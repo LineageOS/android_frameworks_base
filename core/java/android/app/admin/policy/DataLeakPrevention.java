@@ -33,7 +33,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -76,10 +75,7 @@ public class DataLeakPrevention {
      * Policy that controls whether the screen capture is allowed or disallowed. Disallowing screen
      * capture also prevents the content from being shown on display devices that do not have a
      * secure video output. See {@link android.view.Display#FLAG_SECURE} for more details about
-     * secure surfaces and secure displays. Throws SecurityException if the caller is not permitted
-     * to control screen capture policy. If the scope is set to {@link
-     * DevicePolicyManager#POLICY_SCOPE_DEVICE} and the caller is not a profile owner of an
-     * organization-owned managed profile or a device owner, a security exception will be thrown.
+     * secure surfaces and secure displays.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
     @NonNull
