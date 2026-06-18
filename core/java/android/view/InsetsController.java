@@ -1404,6 +1404,11 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             @NonNull WindowInsetsAnimationControlListener listener,
             long durationMs, @Nullable Interpolator interpolator,
             @AnimationType int animationType, boolean fromPredictiveBack) {
+        if (types == 0) {
+            listener.onCancelled(null);
+            return;
+        }
+
         if ((mState.calculateUncontrollableInsetsFromFrame(mFrame, mBounds) & types) != 0
                 || (fromPredictiveBack && ((mRequestedVisibleTypes & ime()) == 0))) {
             // abort if insets are uncontrollable or if control request is from predictive back but
@@ -1496,15 +1501,6 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                     + Type.toString(types)
                     + " while an existing " + Type.toString(mTypesBeingCancelled)
                     + " is being cancelled.");
-        }
-        if (types == 0) {
-            // nothing to animate.
-            listener.onCancelled(null);
-            ProtoLog.d(INSETS_CONTROLLER_DEBUG, "no types to animate in controlAnimationUnchecked");
-            Trace.asyncTraceEnd(TRACE_TAG_VIEW, "IC.showRequestFromApi", 0);
-            Trace.asyncTraceEnd(TRACE_TAG_VIEW, "IC.showRequestFromApiToImeReady", 0);
-            ImeTracker.forLogging().onFailed(statsToken, ImeTracker.PHASE_CLIENT_CONTROL_ANIMATION);
-            return;
         }
         ImeTracker.forLogging().onProgress(statsToken, ImeTracker.PHASE_CLIENT_CONTROL_ANIMATION);
         if (DEBUG) {

@@ -249,6 +249,22 @@ public class InsetsControllerTest {
     }
 
     @Test
+    public void testControlWindowInsetsAnimation_zeroTypes() {
+        WindowInsetsAnimationControlListener controlListener =
+                mock(WindowInsetsAnimationControlListener.class);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mController.setRequestedVisibleTypes(0, statusBars());
+            clearInvocations(mTestHost);
+            mController.controlWindowInsetsAnimation(0, 0 /* durationMs */,
+                    new LinearInterpolator(),
+                    new CancellationSignal(), controlListener);
+        });
+        verify(controlListener).onCancelled(null);
+        verify(controlListener, never()).onReady(any(), anyInt());
+        verify(mTestHost, never()).updateRequestedVisibleTypes(anyInt(), any());
+    }
+
+    @Test
     public void testSystemDrivenInsetsAnimationLoggingListener_onReady() {
         var loggingListener = mock(WindowInsetsAnimationControlListener.class);
 
