@@ -69,6 +69,7 @@ android.content.pm.ProviderInfo
 android.content.pm.ResolveInfo
 android.content.pm.ServiceInfo
 android.content.pm.Signature
+android.content.pm.SignedPackage
 android.content.pm.UserInfo
 android.content.res.ApkAssets
 android.content.res.AssetFileDescriptor
@@ -304,6 +305,7 @@ android.hardware.Sensor
 android.hardware.SensorEvent
 android.hardware.input.AppCustomizationAction
 android.hardware.input.AppLaunchData
+android.hardware.input.ButtonCustomizationTrigger
 android.hardware.input.CustomizationAction
 android.hardware.input.CustomizationTrigger
 android.hardware.input.HostUsiVersion
@@ -322,6 +324,7 @@ android.hardware.input.PeripheralCustomizationData
 android.hardware.input.PhysicalKeyLayout
 android.hardware.input.SimpleCustomizationAction
 android.hardware.input.StickyModifierState
+android.hardware.input.UriCustomizationAction
 android.hardware.input.ViewBehaviorConfig
 android.hardware.input.VirtualInputDeviceConfig
 android.hardware.input.VirtualKeyEvent

@@ -23,6 +23,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.MotionEvent;
 
 import java.lang.annotation.Retention;
@@ -33,6 +34,7 @@ import java.util.Objects;
  * Represents a trigger based on a physical button press on a peripheral (e.g., a mouse).
  */
 @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+@RavenwoodKeepWholeClass
 public final class ButtonCustomizationTrigger extends CustomizationTrigger {
 
     /** Customizable Button code: Tertiary/Middle button. */
