@@ -2810,6 +2810,8 @@ public class MediaQualityService extends SystemService {
             UserState userState = getOrCreateUserState(UserHandle.USER_SYSTEM);
             int n = userState.mPictureProfileCallbacks.beginBroadcast();
 
+            String profilePackageName = getPictureProfilePackageName(profileId, profile);
+
             for (int i = 0; i < n; ++i) {
                 IPictureProfileCallback callback =
                         userState.mPictureProfileCallbacks.getBroadcastItem(i);
@@ -2826,12 +2828,17 @@ public class MediaQualityService extends SystemService {
                         continue;
                     }
 
+                    boolean isPackageOwner = profilePackageName != null
+                            && profilePackageName.equalsIgnoreCase(getPackageOfUid(pidUid.second));
+
                     if ((pidUid.first == pid && pidUid.second == uid)
                             || (hasGlobalPictureQualityServicePermission(
-                            pidUid.second, pidUid.first))) {
+                            pidUid.second, pidUid.first))
+                            || isPackageOwner) {
 
                         if (profile != null
-                                && profile.getProfileType() == PictureProfile.TYPE_SYSTEM) {
+                                && (profile.getProfileType() == PictureProfile.TYPE_SYSTEM
+                                        || isPackageOwner)) {
                             switch (mode) {
                                 case ProfileModes.ADD ->
                                         callback.onPictureProfileAdded(profileId, profile);
@@ -2912,6 +2919,8 @@ public class MediaQualityService extends SystemService {
             UserState userState = getOrCreateUserState(UserHandle.USER_SYSTEM);
             int n = userState.mSoundProfileCallbacks.beginBroadcast();
 
+            String profilePackageName = getSoundProfilePackageName(profileId, profile);
+
             for (int i = 0; i < n; ++i) {
                 ISoundProfileCallback callback =
                         userState.mSoundProfileCallbacks.getBroadcastItem(i);
@@ -2924,12 +2933,17 @@ public class MediaQualityService extends SystemService {
                         continue;
                     }
 
+                    boolean isPackageOwner = profilePackageName != null
+                            && profilePackageName.equalsIgnoreCase(getPackageOfUid(pidUid.second));
+
                     if ((pidUid.first == pid && pidUid.second == uid)
                             || (hasGlobalSoundQualityServicePermission(
-                            pidUid.second, pidUid.first))) {
+                            pidUid.second, pidUid.first))
+                            || isPackageOwner) {
 
                         if (profile != null
-                                && profile.getProfileType() == SoundProfile.TYPE_SYSTEM) {
+                                && (profile.getProfileType() == SoundProfile.TYPE_SYSTEM
+                                        || isPackageOwner)) {
                             switch (mode) {
                                 case ProfileModes.ADD ->
                                         callback.onSoundProfileAdded(profileId, profile);
@@ -2961,6 +2975,54 @@ public class MediaQualityService extends SystemService {
                 }
             }
             userState.mSoundProfileCallbacks.finishBroadcast();
+        }
+
+        private String getPictureProfilePackageName(
+                String profileId, @Nullable PictureProfile profile) {
+            if (profile != null) {
+                return profile.getPackageName();
+            }
+            if (profileId == null) {
+                return null;
+            }
+            Long dbId;
+            synchronized (mPictureProfileLock) {
+                dbId = mPictureProfileTempIdMap.getKey(profileId);
+                if (dbId != null) {
+                    PictureProfile cachedProfile = mOriginalHandleToCurrentPictureProfile.get(dbId);
+                    if (cachedProfile != null) {
+                        return cachedProfile.getPackageName();
+                    }
+                }
+            }
+            if (dbId != null) {
+                PictureProfile dbProfile = mMqDatabaseUtils.getPictureProfile(dbId, true);
+                if (dbProfile != null) {
+                    return dbProfile.getPackageName();
+                }
+            }
+            return null;
+        }
+
+        private String getSoundProfilePackageName(
+                String profileId, @Nullable SoundProfile profile) {
+            if (profile != null) {
+                return profile.getPackageName();
+            }
+            if (profileId == null) {
+                return null;
+            }
+            Long dbId;
+            synchronized (mSoundProfileLock) {
+                dbId = mSoundProfileTempIdMap.getKey(profileId);
+            }
+            if (dbId != null) {
+                SoundProfile dbProfile = mMqDatabaseUtils.getSoundProfile(dbId, true);
+                if (dbProfile != null) {
+                    return dbProfile.getPackageName();
+                }
+            }
+            return null;
         }
 
         private MqManagerNotifier() {
