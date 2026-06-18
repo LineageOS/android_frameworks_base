@@ -180,7 +180,7 @@ constructor(
             .isVisible
             .mapLatest { visible ->
                 if (visible) {
-                    screenRecordOverlayUi().show()
+                    screenCaptureOverlayUiDialog().show()
                 }
             }
             .launchInTraced("ScreenCaptureOverlayStateInteractor#show", coroutineScope())

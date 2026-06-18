@@ -27,9 +27,9 @@ import com.android.systemui.screencapture.common.screenCaptureStartables
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.data.repository.screenCaptureComponentRepository
-import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
+import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUiDialog
 import com.android.systemui.screencapture.ui.ScreenCaptureUiDialogFactory
-import com.android.systemui.screencapture.ui.screenCaptureOverlayUi
+import com.android.systemui.screencapture.ui.screenCaptureOverlayUiDialog
 import com.android.systemui.screencapture.ui.screenCaptureUiDialogFactory
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import kotlinx.coroutines.CoroutineScope
@@ -71,8 +71,8 @@ private class FakeScreenCaptureComponentBuilder(private val kosmos: Kosmos) :
             override fun screenCaptureOverlayStateInteractor():
                 ScreenCaptureOverlayStateInteractor = kosmos.screenCaptureOverlayStateInteractor
 
-            override fun screenRecordOverlayUi(): ScreenCaptureOverlayUi =
-                kosmos.screenCaptureOverlayUi
+            override fun screenCaptureOverlayUiDialog(): ScreenCaptureOverlayUiDialog =
+                kosmos.screenCaptureOverlayUiDialog
 
             override fun screenCaptureUiDialogFactory(): ScreenCaptureUiDialogFactory =
                 kosmos.screenCaptureUiDialogFactory
