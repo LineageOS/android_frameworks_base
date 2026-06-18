@@ -455,3 +455,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_bubble_from_recents"
+    namespace: "multitasking"
+    description: "Enables an option to bubble tasks shown in recents"
+    bug: "501171024"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
