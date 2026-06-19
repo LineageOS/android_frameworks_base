@@ -84,6 +84,23 @@ class FullscreenHeaderAnimator(private val targetView: View) {
             return
         }
 
+        // If we are already visually hidden and not animating, skip and set to GONE.
+        if (
+            inProgress == null &&
+                target == Target.INVISIBLE &&
+                targetView.visibility == View.INVISIBLE
+        ) {
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "%s: already visually hidden, skipping animation and setting to GONE",
+                TAG,
+            )
+            cancel()
+            targetView.visibility = View.GONE
+            targetView.translationY = -targetView.height.toFloat()
+            return
+        }
+
         if (!ValueAnimator.areAnimatorsEnabled()) {
             ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: animations disabled, skip animation", TAG)
             cancel()
