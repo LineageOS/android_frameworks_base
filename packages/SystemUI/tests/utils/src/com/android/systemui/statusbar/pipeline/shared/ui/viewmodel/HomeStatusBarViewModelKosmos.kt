@@ -24,6 +24,7 @@ import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInterac
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.launcherProxyService
 import com.android.systemui.log.logBufferFactory
 import com.android.systemui.log.table.tableLogBufferFactory
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -120,6 +121,7 @@ var Kosmos.homeStatusBarViewModelFactory: (Int) -> HomeStatusBarViewModel by
                 selectedUserInteractor = selectedUserInteractor,
                 scrollToTopInteractor = scrollToTopInteractor,
                 windowDecorations = windowDecorations,
+                launcherProxyService = launcherProxyService,
             )
         }
     }

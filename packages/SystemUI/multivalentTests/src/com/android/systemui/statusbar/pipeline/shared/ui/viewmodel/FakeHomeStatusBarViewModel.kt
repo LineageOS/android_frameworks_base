@@ -67,6 +67,8 @@ class FakeHomeStatusBarViewModel(
 
     override fun onStatusBarTap(eventX: Float) {}
 
+    override fun closeLauncherSystemDialogs() {}
+
     override fun onStatusBarLongPressed() {}
 
     override fun onClockClicked() {}

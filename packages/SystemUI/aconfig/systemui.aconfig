@@ -378,6 +378,13 @@ flag {
 }
 
 flag {
+    name: "desktop_status_bar_taps_close_all_apps"
+    namespace: "systemui"
+    description: "Close all apps when tapping the desktop status bar"
+    bug: "507974479"
+}
+
+flag {
    name: "disable_contextual_tips_frequency_check"
    description: "Disables frequency capping check for contextual tips."
    namespace: "systemui"
