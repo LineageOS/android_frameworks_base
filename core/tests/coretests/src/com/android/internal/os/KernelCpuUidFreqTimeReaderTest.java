@@ -90,7 +90,7 @@ public class KernelCpuUidFreqTimeReaderTest {
         mTestDir = getContext().getDir("test", Context.MODE_PRIVATE);
         mTestFile = new File(mTestDir, "test.file");
         mBpfMapReader = new KernelCpuUidTestBpfMapReader();
-        mReader = new KernelCpuUidFreqTimeReader(mTestFile.getAbsolutePath(),
+        mReader = new KernelCpuUidFreqTimeReader(
                 new KernelCpuProcStringReader(mTestFile.getAbsolutePath()), mBpfMapReader, false);
         mCallback = new VerifiableCallback();
     }
