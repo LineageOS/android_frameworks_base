@@ -334,7 +334,6 @@ public class PowerGroupTest {
 
     @Test
     public void testUpdateWhileAwake_UpdatesDisplayPowerRequest_policyOff() {
-        when(mFeatureFlags.isSeparateTimeoutsFlickerEnabled()).thenReturn(true);
         mPowerGroup.dozeLocked(TIMESTAMP1, UID, GO_TO_SLEEP_REASON_APPLICATION);
 
         final boolean batterySaverEnabled = true;

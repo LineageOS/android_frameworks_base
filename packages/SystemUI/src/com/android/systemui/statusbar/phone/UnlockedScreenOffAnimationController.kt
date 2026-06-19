@@ -15,7 +15,6 @@ import com.android.app.animation.Interpolators
 import com.android.app.tracing.namedRunnable
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.jank.InteractionJankMonitor.CUJ_KEYGUARD_AOD_ENTER_ANIMATION
-import com.android.server.power.feature.flags.Flags as powerManagerFlags
 import com.android.systemui.DejankUtils
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
@@ -282,10 +281,7 @@ constructor(
         }
 
         // If this display is off, skip animation to reduce flickers.
-        if (
-            powerManagerFlags.separateTimeoutsFlicker() &&
-                displayStateInteractorLazy.get().isDefaultDisplayOff.value
-        ) {
+        if (displayStateInteractorLazy.get().isDefaultDisplayOff.value) {
             return false
         }
 
