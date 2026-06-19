@@ -2417,13 +2417,13 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     @Test
     @EnableSceneContainer
     public void testAlphaForLockscreenFadeIn_callsRequestChildrenUpdate() {
-        // Check that for 0f, requestChildrenUpdate is called
-        mStackScroller.setAlphaForLockscreenFadeIn(0f);
+        // Check that for 1f, requestChildrenUpdate is called
+        mStackScroller.setAlphaForLockscreenFadeIn(1f);
         verify(mStackScroller).requestChildrenUpdate();
 
-        // Check that for 1f, requestChildrenUpdate is called
+        // Check that for 0f, requestChildrenUpdate is called
         clearInvocations(mStackScroller);
-        mStackScroller.setAlphaForLockscreenFadeIn(1f);
+        mStackScroller.setAlphaForLockscreenFadeIn(0f);
         verify(mStackScroller).requestChildrenUpdate();
 
         // Check that for other values, requestChildrenUpdate is not called
@@ -2509,5 +2509,69 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         View result = mStackScroller.focusSearch(child1, View.FOCUS_BACKWARD);
 
         assertThat(result).isEqualTo(child3);
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void testGeneratePositionChangeEvents_skipIfTopPaddingAnimation() throws Exception {
+        mStackScroller.setAnimationsEnabled(true);
+        // GIVEN we have some children in NSSL
+        ExpandableNotificationRow row1 = createRow();
+        ExpandableNotificationRow row2 = createRow();
+
+        // add notification
+        mStackScroller.addContainerView(row1);
+        mStackScroller.addContainerView(row2);
+        mStackScroller.onUpdateRowStates();
+        mStackScroller.changeViewPosition(row1, 1);
+        mStackScroller.changeViewPosition(row2, 0);
+
+        // We need to set mTopPaddingNeedsAnimation = true
+        mStackScroller.setStackScrollTop(1234.0f);
+
+        // Check that mAnimationEvents is empty initially
+        assertTrue(mStackScroller.getAnimationEvents().isEmpty());
+
+        // WHEN we call generatePositionChangeEvents()
+        mStackScroller.generatePositionChangeEvents();
+
+        // Check that there no ANIMATION_TYPE_CHANGE_POSITION
+        assertTrue(mStackScroller.getAnimationEvents().isEmpty());
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void testGeneratePositionChangeEvents_created_ifNoTopPaddingAnimation()
+            throws Exception {
+        mStackScroller.setAnimationsEnabled(true);
+        // GIVEN we have some children in NSSL
+        ExpandableNotificationRow row1 = createRow();
+        ExpandableNotificationRow row2 = createRow();
+
+        // add notification
+        mStackScroller.addContainerView(row1);
+        mStackScroller.addContainerView(row2);
+        mStackScroller.onUpdateRowStates();
+        mStackScroller.changeViewPosition(row1, 1);
+        mStackScroller.changeViewPosition(row2, 0);
+
+        // BUT mTopPaddingNeedsAnimation == false
+
+        // Check that mAnimationEvents is empty initially
+        assertTrue(mStackScroller.getAnimationEvents().isEmpty());
+
+        // WHEN we call generatePositionChangeEvents()
+        mStackScroller.generatePositionChangeEvents();
+
+        // Check that there are 2 events of type ANIMATION_TYPE_CHANGE_POSITION
+        assertEquals(2, mStackScroller.getAnimationEvents().size());
+        for (NotificationStackScrollLayout.AnimationEvent event :
+                    mStackScroller.getAnimationEvents()) {
+            assertEquals(
+                    NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION,
+                    event.animationType);
+            // Also check that they are for our rows
+            assertTrue(event.mChangingView == row1 || event.mChangingView == row2);
+        }
     }
 }

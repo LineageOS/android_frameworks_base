@@ -684,7 +684,7 @@ public class AmbientState implements Dumpable {
 
     public boolean isLockscreenStackFadingIn() {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return false;
-        return mLockscreenStackFadeInProgress > 0f && mLockscreenStackFadeInProgress < 1f;
+        return mLockscreenStackFadeInProgress >= 0f && mLockscreenStackFadeInProgress < 1f;
     }
 
     public float getLockscreenStackFadeInProgress() {
