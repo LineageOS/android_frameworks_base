@@ -26,7 +26,6 @@ import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RenderNode;
 import android.os.CancellationSignal;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -328,7 +327,6 @@ public class ScrollCaptureViewSupport<V extends View> implements ScrollCaptureCa
         private final Rect mTempRect = new Rect();
         private final int[] mTempLocation = new int[2];
         private long mLastRenderedSourceDrawingId = -1;
-        private Surface mSurface;
 
         ViewRenderer() {
             mRenderer = new HardwareRenderer();
@@ -341,7 +339,6 @@ public class ScrollCaptureViewSupport<V extends View> implements ScrollCaptureCa
         }
 
         public void setSurface(Surface surface) {
-            mSurface = surface;
             mRenderer.setSurface(surface);
         }
 
@@ -409,7 +406,6 @@ public class ScrollCaptureViewSupport<V extends View> implements ScrollCaptureCa
         }
 
         public void destroy() {
-            mSurface = null;
             mRenderer.destroy();
         }
 
