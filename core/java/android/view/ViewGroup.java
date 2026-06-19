@@ -1495,7 +1495,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     @Hide
     @Override
-    public View findViewByAutofillIdTraversal(int autofillId) {
+    public final View findViewByAutofillIdTraversal(int autofillId) {
         View foundView = super.findViewByAutofillIdTraversal(autofillId);
         if (foundView != null) {
             return foundView;
@@ -1516,7 +1516,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
 
     @Hide
     @Override
-    public void findAutofillableViewsByTraversal(@NonNull List<View> autofillableViews) {
+    public final void findAutofillableViewsByTraversal(@NonNull List<View> autofillableViews) {
         super.findAutofillableViewsByTraversal(autofillableViews);
 
         final int childrenCount = mChildrenCount;
