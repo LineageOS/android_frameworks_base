@@ -26,12 +26,10 @@ import android.content.pm.ResolveInfo
 import android.content.res.Resources
 import android.net.Uri
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
 import android.test.mock.MockContext
 import android.testing.AndroidTestingRunner
 import androidx.core.net.toUri
 import androidx.test.filters.SmallTest
-import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -126,17 +124,15 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
             )
         shellInit.init()
 
-        if (Flags.enableEnhancedAppToWebTransition()) {
-            val callbackCaptor = argumentCaptor<LauncherApps.Callback>()
-            verify(launcherApps).registerCallback(callbackCaptor.capture())
-            launcherAppsCallback = callbackCaptor.firstValue
-            whenever(
-                    mockResources.getStringArray(
-                        R.array.config_appToWebFirstRunPromptExemptPackages
-                    )
+        val callbackCaptor = argumentCaptor<LauncherApps.Callback>()
+        verify(launcherApps).registerCallback(callbackCaptor.capture())
+        launcherAppsCallback = callbackCaptor.firstValue
+        whenever(
+                mockResources.getStringArray(
+                    R.array.config_appToWebFirstRunPromptExemptPackages
                 )
-                .thenReturn(emptyArray<String>())
-        }
+            )
+            .thenReturn(emptyArray<String>())
     }
 
     @After
@@ -230,7 +226,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_isFirstRunPromptShown() {
         // TaskInfo with the same package as `taskInfo` but with different taskId.
         val taskInfo2 =
@@ -250,7 +245,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_removedOnTaskVanished() {
         // Show the first-run prompt for `taskInfo`.
         appToWebRepository.onFirstRunPromptShown(taskInfo)
@@ -263,7 +257,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_resourceFlag() {
         val taskInfoWithCapturedLink =
             createTaskInfo().apply {
@@ -281,7 +274,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_packageRemoved() {
         val taskInfoWithCapturedLink =
             createTaskInfo().apply {
@@ -304,7 +296,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_packageUnavailable() {
         val taskInfoWithCapturedLink =
             createTaskInfo().apply {
@@ -328,7 +319,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_alreadyShown() {
         val taskInfoWithCapturedLink =
             createTaskInfo().apply {
@@ -345,7 +335,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_browserApp() {
         val browserPackageName = "com.android.chrome"
         val nonBrowserPackageName = "not.browser"
@@ -384,7 +373,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_suppressedForBrowserBaseActivity() {
         val browserPackageName = "com.android.chrome"
         val nonBrowserPackageName = "not.browser"
@@ -420,7 +408,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_suppressedClearedOnTaskVanished() {
         val browserPackageName = "com.android.chrome"
         val nonBrowserPackageName = "not.browser"
@@ -459,7 +446,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun firstRunPrompt_exemptPackage() {
         val exemptPackageName = "exempt.package"
         whenever(mockResources.getStringArray(R.array.config_appToWebFirstRunPromptExemptPackages))
@@ -485,7 +471,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun shouldShowFirstRunPrompt_returnsFalse_withRequireNonBrowserFlag() {
         val taskInfoWithFlag =
             createTaskInfo().apply {
@@ -498,7 +483,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun onInit_registersCallback_whenPromptIsSupported() {
         // Reset launcherApps mock to clear invocations from setUp()
         reset(launcherApps)
@@ -526,7 +510,6 @@ class AppToWebRepositoryImplTests : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION)
     fun onInit_doesNotRegisterCallback_whenPromptNotSupported() {
         // Reset launcherApps mock to clear invocations from setUp()
         reset(launcherApps)
