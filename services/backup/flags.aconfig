@@ -115,3 +115,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_custom_kv_backup_agent_timeouts"
+    namespace: "onboarding"
+    description: "Enable dynamic KV backup agent timeouts for specific packages."
+    bug: "502110494"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -38,6 +38,7 @@ android_app {
         "services.backup",
         "services.core",
         "services.net",
+        "backup_flags_lib_test",
     ],
 
     libs: ["android.net.ipsec.ike.stubs.system"],
@@ -59,14 +60,18 @@ android_robolectric_test {
     libs: [
         "Settings-robo-testutils",
         "SettingsLib-robo-testutils",
+        "flag-junit",
         "mockito-robolectric-prebuilt",
         "platform-test-annotations",
         "testng",
         "truth",
     ],
 
+    static_libs: [
+        "backup_flags_lib_test",
+    ],
+
     instrumentation_for: "BackupFrameworksServicesLib",
 
     strict_mode: false,
-
 }
