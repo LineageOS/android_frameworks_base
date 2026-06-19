@@ -110,15 +110,11 @@ constructor(
         activateFlowDumper()
     }
 
-    private fun expandFractionWhileIdle(
-        currentScene: SceneKey,
-        backScene: SceneKey?,
-        currentOverlays: Set<OverlayKey>,
-    ): Float =
+    private fun expandFractionWhileIdle(idleState: Idle, backScene: SceneKey?): Float =
         if (
-            !shouldSuppressNotifications(currentScene, backScene) &&
-                (currentScene.showsNotifications() ||
-                    Overlays.NotificationsShade in currentOverlays)
+            !shouldSuppressNotifications(idleState.currentScene, backScene) &&
+                (idleState.currentScene.showsNotifications() ||
+                    Overlays.NotificationsShade in idleState.currentOverlays)
         ) {
             1f
         } else {
@@ -169,16 +165,16 @@ constructor(
         }
 
     private fun expandFractionDuringOverlayTransition(
-        transitionState: Transition,
-        currentScene: SceneKey,
-        currentOverlays: Set<OverlayKey>,
+        transitionState: OverlayTransition
     ): Flow<Float> =
-        when {
-            currentScene.showsNotifications() -> flowOf(1f)
-            transitionState.isTransitioningFromOrTo(Overlays.NotificationsShade) ->
-                shadeInteractor.shadeExpansionFlow
-            Overlays.NotificationsShade in currentOverlays -> flowOf(1f)
-            else -> flowOf(0f)
+        transitionState.currentOverlays.flatMapLatest { currentOverlays ->
+            when {
+                transitionState.currentScene.showsNotifications() -> flowOf(1f)
+                transitionState.isTransitioningFromOrTo(Overlays.NotificationsShade) ->
+                    shadeInteractor.shadeExpansionFlow
+                Overlays.NotificationsShade in currentOverlays -> flowOf(1f)
+                else -> flowOf(0f)
+            }
         }
 
     val qsExpandFraction: Flow<Float> =
@@ -249,33 +245,12 @@ constructor(
      * transitioning from Shade to QuickSettings scenes.
      */
     val expandFraction: Flow<Float> =
-        combine(
-                sceneInteractor.transitionStateFlow,
-                sceneBackInteractor.backScene,
-                sceneInteractor.currentOverlays,
-            ) { transitionState, backScene, currentOverlays ->
-                Triple(transitionState, backScene, currentOverlays)
-            }
-            .flatMapLatestConflated { (transitionState, backScene, currentOverlays) ->
+        combine(sceneInteractor.transitionStateFlow, sceneBackInteractor.backScene, ::Pair)
+            .flatMapLatestConflated { (transitionState, backScene) ->
                 when (transitionState) {
-                    is Idle -> {
-                        flowOf(
-                            expandFractionWhileIdle(
-                                currentScene = transitionState.currentScene,
-                                backScene = backScene,
-                                currentOverlays = currentOverlays,
-                            )
-                        )
-                    }
-
+                    is Idle -> flowOf(expandFractionWhileIdle(transitionState, backScene))
                     is ChangeScene -> expandFractionDuringSceneChange(transitionState)
-
-                    is OverlayTransition ->
-                        expandFractionDuringOverlayTransition(
-                            transitionState = transitionState,
-                            currentScene = transitionState.currentScene,
-                            currentOverlays = currentOverlays,
-                        )
+                    is OverlayTransition -> expandFractionDuringOverlayTransition(transitionState)
                 }
             }
             .distinctUntilChanged()
