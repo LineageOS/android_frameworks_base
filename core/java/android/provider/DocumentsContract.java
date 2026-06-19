@@ -1641,6 +1641,24 @@ public final class DocumentsContract {
     }
 
     /**
+     * Check if the authority of the {@code result} URI matches the authority of the {@code
+     * inputUri}. Providers should only ever return authorities that match the URI they have been
+     * called on to prevent cross-authority permission leaks.
+     *
+     * @param result the URI returned by the provider.
+     * @param inputUri the URI passed as an argument to the operation.
+     * @throws SecurityException if the authorities do not match.
+     */
+    private static void validateAuthority(@Nullable Uri result, @NonNull Uri inputUri) {
+        if (result != null
+                && !Objects.equals(
+                        ContentProvider.getAuthorityWithoutUserId(result.getAuthority()),
+                        ContentProvider.getAuthorityWithoutUserId(inputUri.getAuthority()))) {
+            throw new SecurityException("Provider returned URI with different authority");
+        }
+    }
+
+    /**
      * Create a new document with given MIME type and display name.
      *
      * @param parentDocumentUri directory with {@link Document#FLAG_DIR_SUPPORTS_CREATE}
@@ -1659,7 +1677,9 @@ public final class DocumentsContract {
 
             final Bundle out = content.call(parentDocumentUri.getAuthority(),
                     METHOD_CREATE_DOCUMENT, null, in);
-            return out.getParcelable(DocumentsContract.EXTRA_URI, android.net.Uri.class);
+            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, Uri.class);
+            validateAuthority(outUri, parentDocumentUri);
+            return outUri;
         } catch (Exception e) {
             Log.w(TAG, "Failed to create document", e);
             rethrowIfNecessary(e);
@@ -1725,7 +1745,8 @@ public final class DocumentsContract {
 
             final Bundle out = content.call(documentUri.getAuthority(),
                     METHOD_RENAME_DOCUMENT, null, in);
-            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, android.net.Uri.class);
+            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, Uri.class);
+            validateAuthority(outUri, documentUri);
             return (outUri != null) ? outUri : documentUri;
         } catch (Exception e) {
             Log.w(TAG, "Failed to rename document", e);
@@ -1774,7 +1795,9 @@ public final class DocumentsContract {
 
             final Bundle out = content.call(sourceDocumentUri.getAuthority(),
                     METHOD_COPY_DOCUMENT, null, in);
-            return out.getParcelable(DocumentsContract.EXTRA_URI, android.net.Uri.class);
+            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, Uri.class);
+            validateAuthority(outUri, sourceDocumentUri);
+            return outUri;
         } catch (Exception e) {
             Log.w(TAG, "Failed to copy document", e);
             rethrowIfNecessary(e);
@@ -1802,7 +1825,9 @@ public final class DocumentsContract {
 
             final Bundle out = content.call(sourceDocumentUri.getAuthority(),
                     METHOD_MOVE_DOCUMENT, null, in);
-            return out.getParcelable(DocumentsContract.EXTRA_URI, android.net.Uri.class);
+            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, Uri.class);
+            validateAuthority(outUri, sourceDocumentUri);
+            return outUri;
         } catch (Exception e) {
             Log.w(TAG, "Failed to move document", e);
             rethrowIfNecessary(e);
@@ -1856,8 +1881,9 @@ public final class DocumentsContract {
 
             final Bundle out = content.call(documentUri.getAuthority(),
                     METHOD_TRASH_DOCUMENT, null, in);
-            return out.getParcelable(DocumentsContract.EXTRA_URI,
-                    android.net.Uri.class);
+            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, Uri.class);
+            validateAuthority(outUri, documentUri);
+            return outUri;
         } catch (Exception e) {
             Log.w(TAG, "Failed to trash document", e);
             rethrowIfNecessary(e);
@@ -1889,8 +1915,9 @@ public final class DocumentsContract {
 
             final Bundle out = content.call(sourceDocumentUri.getAuthority(),
                     METHOD_RESTORE_DOCUMENT_FROM_TRASH, null, in);
-            return out.getParcelable(DocumentsContract.EXTRA_URI,
-                    android.net.Uri.class);
+            final Uri outUri = out.getParcelable(DocumentsContract.EXTRA_URI, Uri.class);
+            validateAuthority(outUri, sourceDocumentUri);
+            return outUri;
         } catch (Exception e) {
             Log.w(TAG, "Failed to restore document", e);
             rethrowIfNecessary(e);
