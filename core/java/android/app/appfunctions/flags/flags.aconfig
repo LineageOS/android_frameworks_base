@@ -90,3 +90,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "cancel_on_caller_death"
+    namespace: "app_function"
+    description: "Cancel dynamic function execution if the calling process dies"
+    bug: "513139846"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
