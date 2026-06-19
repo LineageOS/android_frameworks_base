@@ -1196,10 +1196,9 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     if (mParticipantWallpapers.contains(change.getContainer())
                             || mTaskStates.containsKey(change.getContainer())) {
                         excluded.add(change);
-                        continue;
-                    }
-                    if (TransitionUtil.isWallpaper(change)) {
-                        mParticipantWallpapers.add(change.getContainer());
+                    } else if (TransitionUtil.isWallpaper(change)) {
+                        // TODO (b/403529740): Merge wallpapers into the original transition root.
+                        excluded.add(change);
                     } else if (change.getTaskInfo() != null) {
                         mTaskStates.put(change.getContainer(), new TaskState(change, null));
                     }
