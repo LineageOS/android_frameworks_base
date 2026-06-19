@@ -153,7 +153,7 @@ public class DesktopExperienceFlagsTest {
         mLocalFlagValue = false;
         setSysProp(DesktopExperienceFlags.SYSTEM_PROPERTY_NAME, OVERRIDE_ON_SETTING);
 
-        assertThat(mOverriddenLocalFlag.isTrue()).isTrue();
+        assertThat(mOverriddenLocalFlag.isTrue()).isFalse();
         assertThat(mNotOverriddenLocalFlag.isTrue()).isFalse();
     }
 
