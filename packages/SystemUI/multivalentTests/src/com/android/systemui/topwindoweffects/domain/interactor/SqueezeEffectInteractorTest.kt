@@ -117,7 +117,7 @@ class SqueezeEffectInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun powerButtonSemantics_onLPPAndDisabledAndPowerKeyNotAsSingleGesture_cancelsSqueeze() =
+    fun powerButtonSemantics_onLPPAndDisabledAndPowerKeyLongPressed_playsAssistantHaptics() =
         kosmos.runTest {
             fakeSqueezeEffectRepository.isEffectEnabled.value = false
             fakeSqueezeEffectRepository.isPowerButtonPressedAsSingleGesture.value = false
@@ -125,7 +125,8 @@ class SqueezeEffectInteractorTest : SysuiTestCase() {
 
             val powerButtonSemantics by collectLastValue(underTest.powerButtonSemantics)
 
-            assertThat(powerButtonSemantics).isEqualTo(PowerButtonSemantics.CANCEL_SQUEEZE)
+            assertThat(powerButtonSemantics)
+                .isEqualTo(PowerButtonSemantics.PLAY_DEFAULT_ASSISTANT_HAPTICS)
         }
 
     @Test
