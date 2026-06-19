@@ -341,9 +341,6 @@ public class WindowAreaComponentImpl implements WindowAreaComponent,
      * is triggered, the status is updated to be {@link WindowAreaComponent#STATUS_UNAVAILABLE}.
      * TODO(b/240727590): Prefix with AREA_
      *
-     * TODO(b/239833099): Add a STATUS_ACTIVE option to let apps know if a feature is currently
-     *  enabled.
-     *
      * @param consumer {@link Consumer} interested in receiving updates to the status of
      * rear display presentation mode.
      */
