@@ -16,13 +16,18 @@
 
 package com.android.systemui.recordissue
 
+import android.app.ActivityOptions
 import android.app.IActivityManager
 import android.app.NotificationManager
+import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.media.projection.StopReason
 import android.net.Uri
+import android.os.BugreportParams
 import android.os.UserHandle
 import android.provider.Settings
+import android.tracing.Flags
 import android.view.Display
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
@@ -30,6 +35,8 @@ import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
 import com.android.systemui.settings.UserContextProvider
+import com.android.systemui.util.settings.GlobalSettings
+import com.android.systemui.util.settings.SecureSettings
 import com.android.traceur.PresetTraceConfigs
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +46,12 @@ import kotlinx.coroutines.withContext
 private const val SHELL_PACKAGE = "com.android.shell"
 private const val NOTIFY_SESSION_ENDED_SETTING = "should_notify_trace_session_ended"
 private const val DISABLED = 0
+
+private const val BUGREPORT_MIMETYPE = "application/vnd.android.bugreport"
+private const val EXTRA_BUGREPORT_TYPE = "android.intent.extra.BUGREPORT_TYPE"
+private const val EXTRA_DEEPLINK = "EXTRA_DEEPLINK"
+private const val EXTRA_REQUIRE_BUGREPORT = "EXTRA_REQUIRE_BUGREPORT"
+private const val EXTRA_DELETE_ATTACHMENTS = "EXTRA_DELETE_ATTACHMENTS"
 
 /**
  * This class exists to unit test the business logic encapsulated in IssueRecordingService. Android
@@ -59,6 +72,8 @@ class IssueRecordingServiceSession(
     private val userContextProvider: UserContextProvider,
     private val startTimeStore: ScreenRecordingStartTimeStore,
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
+    private val secureSettings: SecureSettings,
+    private val globalSettings: GlobalSettings,
 ) {
     var takeBugReport = false
     var traceConfig = PresetTraceConfigs.getDefaultConfig()
@@ -93,11 +108,7 @@ class IssueRecordingServiceSession(
         coroutineScope.launch {
             withContext(backgroundContext) {
                 if (traceConfig.longTrace) {
-                    Settings.Global.putInt(
-                        userContextProvider.userContext.contentResolver,
-                        NOTIFY_SESSION_ENDED_SETTING,
-                        DISABLED,
-                    )
+                    globalSettings.putInt(NOTIFY_SESSION_ENDED_SETTING, DISABLED)
                 }
                 traceurConnection.stopTracing()
                 issueRecordingState.isRecording = false
@@ -127,14 +138,7 @@ class IssueRecordingServiceSession(
                         }
                     }
                 if (takeBugReport) {
-                    screenRecordingUris.forEach {
-                        userContextProvider.userContext.grantUriPermission(
-                            SHELL_PACKAGE,
-                            it,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                        )
-                    }
-                    iActivityManager.requestBugReportWithExtraAttachments(screenRecordingUris)
+                    handleBugReport(screenRecordingUris)
                 } else {
                     traceurConnection.shareTraces(screenRecordingUris)
                 }
@@ -160,14 +164,7 @@ class IssueRecordingServiceSession(
                 val traceUris: List<Uri> = listOf(traceUri)
 
                 if (takeBugReport) {
-                    traceUris.forEach {
-                        userContextProvider.userContext.grantUriPermission(
-                            SHELL_PACKAGE,
-                            it,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                        )
-                    }
-                    iActivityManager.requestBugReportWithExtraAttachments(traceUris)
+                    handleBugReport(traceUris)
                 } else {
                     traceurConnection.shareTraces(traceUris)
                 }
@@ -175,6 +172,58 @@ class IssueRecordingServiceSession(
 
             dialogTransitionAnimator.disableAllCurrentDialogsExitAnimations()
             panelInteractor.collapsePanels()
+        }
+    }
+
+    private fun handleBugReport(attachmentUris: List<Uri>) {
+        val context = userContextProvider.userContext
+        val handlerApp = getCustomHandlerApp(context)
+
+        if (Flags.betterbugSeamlessIntegration() && !handlerApp.isNullOrEmpty()) {
+            val customHandlerIntent =
+                Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                    setPackage(handlerApp)
+                    type = BUGREPORT_MIMETYPE
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+                    putExtra(EXTRA_DEEPLINK, true)
+                    putExtra(EXTRA_REQUIRE_BUGREPORT, true)
+                    putExtra(EXTRA_DELETE_ATTACHMENTS, true)
+                    putExtra(EXTRA_BUGREPORT_TYPE, BugreportParams.BUGREPORT_MODE_INTERACTIVE)
+
+                    if (attachmentUris.isNotEmpty()) {
+                        val clipData =
+                            ClipData(
+                                null,
+                                arrayOf(BUGREPORT_MIMETYPE),
+                                ClipData.Item(attachmentUris[0]),
+                            )
+                        for (i in 1 until attachmentUris.size) {
+                            clipData.addItem(ClipData.Item(attachmentUris[i]))
+                        }
+                        this.clipData = clipData
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(attachmentUris))
+                    }
+                }
+
+            val options = ActivityOptions.makeBasic().setShareIdentityEnabled(true).toBundle()
+
+            context.startActivity(customHandlerIntent, options)
+        } else {
+            iActivityManager.requestBugReportWithExtraAttachments(attachmentUris)
+        }
+    }
+
+    private fun getCustomHandlerApp(context: Context): String? {
+        val handlerApp =
+            secureSettings.getString(Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP).takeUnless {
+                it.isNullOrEmpty()
+            }
+                ?: context.resources.getString(
+                    com.android.internal.R.string.config_defaultBugReportHandlerApp
+                )
+        return handlerApp.takeIf {
+            !it.isNullOrEmpty() && it != context.packageName && it != SHELL_PACKAGE
         }
     }
 }
