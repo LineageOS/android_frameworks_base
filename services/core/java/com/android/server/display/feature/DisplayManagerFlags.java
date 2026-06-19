@@ -45,13 +45,6 @@ public class DisplayManagerFlags {
             com.android.graphics.surfaceflinger.flags.Flags::syncedResolutionSwitch
     );
 
-
-
-    private final FlagState mSensorBasedBrightnessThrottling = new FlagState(
-            Flags.FLAG_SENSOR_BASED_BRIGHTNESS_THROTTLING,
-            Flags::sensorBasedBrightnessThrottling
-    );
-
     private final FlagState mBlockAutobrightnessChangesOnStylusUsage = new FlagState(
             Flags.FLAG_BLOCK_AUTOBRIGHTNESS_CHANGES_ON_STYLUS_USAGE,
             Flags::blockAutobrightnessChangesOnStylusUsage
@@ -107,12 +100,6 @@ public class DisplayManagerFlags {
 
     public boolean isSyncedResolutionSwitchEnabled() {
         return mSyncedResolutionSwitch.isEnabled();
-    }
-
-
-
-    public boolean isSensorBasedBrightnessThrottlingEnabled() {
-        return mSensorBasedBrightnessThrottling.isEnabled();
     }
 
     /**
@@ -195,7 +182,6 @@ public class DisplayManagerFlags {
         pw.println("DisplayManagerFlags:");
         pw.println("--------------------");
         pw.println(" " + mSyncedResolutionSwitch);
-        pw.println(" " + mSensorBasedBrightnessThrottling);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
         pw.println(" " + mEnableDisplayContentModeManagementFlagState);
