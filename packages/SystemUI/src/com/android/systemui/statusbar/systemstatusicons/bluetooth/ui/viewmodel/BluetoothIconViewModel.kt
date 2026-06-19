@@ -28,6 +28,8 @@ import com.android.systemui.statusbar.policy.bluetooth.domain.interactor.Bluetoo
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /**
  * View model for the bluetooth connected system status icon. Emits a bluetooth connected icon when
@@ -44,8 +46,18 @@ constructor(@Application context: Context, interactor: BluetoothConnectionStatus
 
     override val slotName = context.getString(com.android.internal.R.string.status_bar_bluetooth)
 
+    private val isBluetoothIconVisible: Flow<Boolean> =
+        combine(
+            interactor.isBluetoothConnected,
+            interactor.isBluetoothEnabled,
+            interactor.isBluetoothAudioActive,
+            interactor.isBluetoothAudioProfileOnly,
+        ) { connected, enabled, audioActive, audioProfileOnly ->
+            connected && enabled && (audioActive || !audioProfileOnly)
+        }
+
     override val visible: Boolean by
-        interactor.isBluetoothConnected.hydratedStateOf(traceName = null, initialValue = false)
+        isBluetoothIconVisible.hydratedStateOf(traceName = null, initialValue = false)
 
     override val icon: Icon?
         get() = visible.toUiState()

@@ -73,6 +73,37 @@ class BluetoothConnectionStatusInteractorTest : SysuiTestCase() {
             assertThat(isConnected).isFalse()
         }
 
+    @Test
+    fun isBluetoothEnabled_delegatesToRepository() =
+        kosmos.runTest {
+            bluetoothRepository.setIsBluetoothEnabled(false)
+            val isEnabled by collectLastValue(underTest.isBluetoothEnabled)
+            assertThat(isEnabled).isFalse()
+
+            bluetoothRepository.setIsBluetoothEnabled(true)
+            assertThat(isEnabled).isTrue()
+        }
+
+    @Test
+    fun isBluetoothAudioActive_delegatesToRepository() =
+        kosmos.runTest {
+            val isActive by collectLastValue(underTest.isBluetoothAudioActive)
+            assertThat(isActive).isFalse()
+
+            bluetoothRepository.setIsBluetoothAudioActive(true)
+            assertThat(isActive).isTrue()
+        }
+
+    @Test
+    fun isBluetoothAudioProfileOnly_delegatesToRepository() =
+        kosmos.runTest {
+            val isProfileOnly by collectLastValue(underTest.isBluetoothAudioProfileOnly)
+            assertThat(isProfileOnly).isFalse()
+
+            bluetoothRepository.setIsBluetoothAudioProfileOnly(true)
+            assertThat(isProfileOnly).isTrue()
+        }
+
     companion object {
         val cachedDevice =
             mock<CachedBluetoothDevice>().apply {

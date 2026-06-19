@@ -33,7 +33,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
@@ -51,6 +53,15 @@ interface BluetoothRepository {
      * considered to be connected.
      */
     val connectedDevices: StateFlow<List<CachedBluetoothDevice>>
+
+    /** A [StateFlow] that emits whether bluetooth is enabled (ON or TURNING_ON). */
+    val isBluetoothEnabled: StateFlow<Boolean>
+
+    /** A [StateFlow] that emits whether bluetooth audio is active on any connected device. */
+    val isBluetoothAudioActive: StateFlow<Boolean>
+
+    /** A [StateFlow] that emits whether all connected devices only support audio profiles. */
+    val isBluetoothAudioProfileOnly: StateFlow<Boolean>
 
     /**
      * Fetches the connection statuses for the given [currentDevices] and invokes [callback] once
@@ -160,6 +171,122 @@ constructor(
                 initialValue = emptyList(),
             )
 
+    override val isBluetoothEnabled: StateFlow<Boolean> =
+        callbackFlow {
+                val callback =
+                    object : BluetoothCallback {
+                        override fun onBluetoothStateChanged(bluetoothState: Int) {
+                            trySendWithFailureLogging(
+                                bluetoothState == BluetoothAdapter.STATE_ON ||
+                                    bluetoothState == BluetoothAdapter.STATE_TURNING_ON,
+                                TAG,
+                                "onBluetoothStateChanged",
+                            )
+                        }
+                    }
+                localBluetoothManager?.eventManager?.registerCallback(callback)
+                awaitClose { localBluetoothManager?.eventManager?.unregisterCallback(callback) }
+            }
+            .onStart { emit(getIsBluetoothEnabled()) }
+            .flowOn(bgDispatcher)
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = false,
+            )
+
+    override val isBluetoothAudioActive: StateFlow<Boolean> =
+        conflatedCallbackFlow {
+                val callback =
+                    object : BluetoothCallback {
+                        override fun onActiveDeviceChanged(
+                            activeDevice: CachedBluetoothDevice?,
+                            bluetoothProfile: Int,
+                        ) {
+                            trySendWithFailureLogging(Unit, TAG, "onActiveDeviceChanged")
+                        }
+
+                        override fun onBluetoothStateChanged(bluetoothState: Int) {
+                            trySendWithFailureLogging(Unit, TAG, "onBluetoothStateChanged")
+                        }
+
+                        override fun onConnectionStateChanged(
+                            cachedDevice: CachedBluetoothDevice?,
+                            state: Int,
+                        ) {
+                            trySendWithFailureLogging(Unit, TAG, "onConnectionStateChanged")
+                        }
+                    }
+
+                localBluetoothManager?.eventManager?.registerCallback(callback)
+                awaitClose { localBluetoothManager?.eventManager?.unregisterCallback(callback) }
+            }
+            .onStart { emit(Unit) }
+            .map { getIsBluetoothAudioActive() }
+            .flowOn(bgDispatcher)
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = false,
+            )
+
+    override val isBluetoothAudioProfileOnly: StateFlow<Boolean> =
+        conflatedCallbackFlow {
+                val callback =
+                    object : BluetoothCallback {
+                        override fun onBluetoothStateChanged(bluetoothState: Int) {
+                            trySendWithFailureLogging(Unit, TAG, "onBluetoothStateChanged")
+                        }
+
+                        override fun onConnectionStateChanged(
+                            cachedDevice: CachedBluetoothDevice?,
+                            state: Int,
+                        ) {
+                            trySendWithFailureLogging(Unit, TAG, "onConnectionStateChanged")
+                        }
+
+                        override fun onProfileConnectionStateChanged(
+                            cachedDevice: CachedBluetoothDevice,
+                            state: Int,
+                            bluetoothProfile: Int,
+                        ) {
+                            trySendWithFailureLogging(Unit, TAG, "onProfileConnectionStateChanged")
+                        }
+
+                        override fun onAclConnectionStateChanged(
+                            cachedDevice: CachedBluetoothDevice,
+                            state: Int,
+                        ) {
+                            trySendWithFailureLogging(Unit, TAG, "onAclConnectionStateChanged")
+                        }
+                    }
+
+                val serviceListener =
+                    object : LocalBluetoothProfileManager.ServiceListener {
+                        override fun onServiceConnected() {
+                            trySendWithFailureLogging(Unit, TAG, "onServiceConnected")
+                        }
+
+                        override fun onServiceDisconnected() {}
+                    }
+
+                localBluetoothManager?.eventManager?.registerCallback(callback)
+                localBluetoothManager?.profileManager?.addServiceListener(serviceListener)
+
+                awaitClose {
+                    localBluetoothManager?.eventManager?.unregisterCallback(callback)
+                    localBluetoothManager?.profileManager?.removeServiceListener(serviceListener)
+                }
+            }
+            .onStart { emit(Unit) }
+            .map { getIsBluetoothAudioProfileOnly() }
+            .flowOn(bgDispatcher)
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = false,
+            )
+
     override fun fetchConnectionStatusInBackground(
         currentDevices: Collection<CachedBluetoothDevice>,
         callback: ConnectionStatusFetchedCallback,
@@ -199,6 +326,47 @@ constructor(
             ConnectionStatusModel(maxConnectionState, connectedDevices)
         }
     }
+
+    private fun getIsBluetoothEnabled(): Boolean {
+        val state =
+            localBluetoothManager?.bluetoothAdapter?.bluetoothState ?: BluetoothAdapter.STATE_OFF
+        return state == BluetoothAdapter.STATE_ON || state == BluetoothAdapter.STATE_TURNING_ON
+    }
+
+    private suspend fun getIsBluetoothAudioActive(): Boolean =
+        withContext(bgDispatcher) {
+            localBluetoothManager?.cachedDeviceManager?.cachedDevicesCopy?.any { device ->
+                device.isActiveDevice(BluetoothProfile.HEADSET) ||
+                    device.isActiveDevice(BluetoothProfile.A2DP) ||
+                    device.isActiveDevice(BluetoothProfile.HEARING_AID) ||
+                    device.isActiveDevice(BluetoothProfile.LE_AUDIO)
+            } ?: false
+        }
+
+    private suspend fun getIsBluetoothAudioProfileOnly(): Boolean =
+        withContext(bgDispatcher) {
+            var audioProfileConnected = false
+            var otherProfileConnected = false
+            val devices =
+                localBluetoothManager?.cachedDeviceManager?.cachedDevicesCopy ?: emptyList()
+            for (device in devices) {
+                for (profile in device.profiles) {
+                    val profileId = profile.profileId
+                    val isConnected = device.isConnectedProfile(profile)
+                    if (
+                        profileId == BluetoothProfile.HEADSET ||
+                            profileId == BluetoothProfile.A2DP ||
+                            profileId == BluetoothProfile.HEARING_AID ||
+                            profileId == BluetoothProfile.LE_AUDIO
+                    ) {
+                        audioProfileConnected = audioProfileConnected || isConnected
+                    } else {
+                        otherProfileConnected = otherProfileConnected || isConnected
+                    }
+                }
+            }
+            audioProfileConnected && !otherProfileConnected
+        }
 
     private suspend fun getCurrentConnectedDevices(): List<CachedBluetoothDevice> {
         return withContext(bgDispatcher) {
