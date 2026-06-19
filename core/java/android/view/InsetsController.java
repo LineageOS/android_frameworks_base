@@ -753,9 +753,13 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
     @InsetsType
     private int mExistingTypes = 0;
 
-    /** Set of inset types which are visible */
+    /** Set of inset types which are visible on the local InsetsState */
     @InsetsType
     private int mVisibleTypes = WindowInsets.Type.defaultVisible();
+
+    /** Set of inset types which are visible in the last InsetsState dispatched from the server. */
+    @InsetsType
+    private int mLastServerVisibleTypes = WindowInsets.Type.defaultVisible();
 
     /** Set of inset types which are requested visible */
     @InsetsType
@@ -1036,11 +1040,11 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         // If a type doesn't have a source, treat it as visible if it is visible by default.
         visibleTypes |= WindowInsets.Type.defaultVisible() & ~existingTypes;
 
-        if (mVisibleTypes != visibleTypes) {
-            if (WindowInsets.Type.hasCompatSystemBars(mVisibleTypes ^ visibleTypes)) {
+        if (mLastServerVisibleTypes != visibleTypes) {
+            if (WindowInsets.Type.hasCompatSystemBars(mLastServerVisibleTypes ^ visibleTypes)) {
                 mCompatSysUiVisibilityStaled = true;
             }
-            mVisibleTypes = visibleTypes;
+            mLastServerVisibleTypes = visibleTypes;
         }
         if (mExistingTypes != existingTypes) {
             if (WindowInsets.Type.hasCompatSystemBars(mExistingTypes ^ existingTypes)) {
@@ -1698,11 +1702,11 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         //
         // However, if controlling multiple sources, we want to treat it as shown if any of the
         // types is currently hidden.
-        final boolean isShown =
+        final boolean toBeShown =
                 com.android.window.flags.Flags.layoutInsetsDuringAnimationModeVisibleTypes()
-                        ? (getVisibleTypes() & types) != types
+                        ? (mVisibleTypes & types) != types
                         : (mRequestedVisibleTypes & types) != types;
-        return isShown
+        return toBeShown
                 ? LAYOUT_INSETS_DURING_ANIMATION_SHOWN
                 : LAYOUT_INSETS_DURING_ANIMATION_HIDDEN;
     }
@@ -1898,8 +1902,9 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         if (mCompatSysUiVisibilityStaled) {
             mCompatSysUiVisibilityStaled = false;
             mHost.updateCompatSysUiVisibility(
+                    mLastServerVisibleTypes, mRequestedVisibleTypes,
                     // Treat non-existing types as controllable types for compatibility.
-                    mVisibleTypes, mRequestedVisibleTypes, mControllableTypes | ~mExistingTypes);
+                    mControllableTypes | ~mExistingTypes);
         }
     }
 
@@ -1955,6 +1960,13 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
                         && runner.isFromPredictiveBack());
     }
 
+    void setVisibleTypes(@InsetsType int visibleTypes, @InsetsType int mask) {
+        final int newVisibleTypes = (mVisibleTypes & ~mask) | (visibleTypes & mask);
+        if (newVisibleTypes != mVisibleTypes) {
+            mVisibleTypes = newVisibleTypes;
+        }
+    }
+
     @VisibleForTesting(visibility = PACKAGE)
     public void setRequestedVisibleTypes(@InsetsType int visibleTypes, @InsetsType int mask) {
         @InsetsType
@@ -1986,22 +1998,6 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             }
         }
         return animatingTypes;
-    }
-
-    @InsetsType
-    private int getVisibleTypes() {
-        @InsetsType int visibleTypes = 0;
-        @InsetsType int existingTypes = 0;
-        for (int i = 0; i < mState.sourceSize(); i++) {
-            final InsetsSource source = mState.sourceAt(i);
-            @InsetsType final int type = source.getType();
-            existingTypes |= type;
-            if (source.isVisible()) {
-                visibleTypes |= type;
-            }
-        }
-        visibleTypes |= WindowInsets.Type.defaultVisible() & ~existingTypes;
-        return visibleTypes;
     }
 
     /**

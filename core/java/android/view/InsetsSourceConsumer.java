@@ -141,6 +141,7 @@ public class InsetsSourceConsumer {
             final boolean serverVisible = serverSource != null && serverSource.isVisible();
             if (localSource != null) {
                 localSource.setVisible(serverVisible);
+                mController.setVisibleTypes(serverVisible ? mType : 0, mType);
             }
             if (localVisible != serverVisible) {
                 mController.notifyVisibilityChanged();
@@ -320,6 +321,9 @@ public class InsetsSourceConsumer {
             }
             boolean wasVisible = source.isVisible();
             source.setVisible(false);
+            if (wasVisible) {
+                mController.setVisibleTypes(0, mType);
+            }
             // only if it was visible before and is now hidden, we want to notify about the
             // changed state
             return wasVisible;
@@ -330,6 +334,7 @@ public class InsetsSourceConsumer {
         if (DEBUG) Log.d(TAG, String.format("applyLocalVisibilityOverride: %s requestedVisible: %b",
                 mController.getHost().getRootViewTitle(), requestedVisible));
         source.setVisible(requestedVisible);
+        mController.setVisibleTypes(requestedVisible ? mType : 0, mType);
         return true;
     }
 
