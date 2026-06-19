@@ -257,6 +257,23 @@ class InputMethodRepositoryTest : SysuiTestCase() {
         }
 
     @Test
+    fun toggleImePicker_forwardsArgs_statusBarChipEntryPoint_hideAuxiliaries() =
+        testScope.runTest {
+            underTest.toggleInputMethodPicker(
+                /* showAuxiliarySubtypes = */ false,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                displayId = DISPLAY_ID,
+            )
+
+            verify(inputMethodManager)
+                .toggleInputMethodPickerFromSystem(
+                    /* showAuxiliarySubtypes = */ eq(false),
+                    /* entryPoint = */ eq(InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP),
+                    /* displayId = */ eq(DISPLAY_ID),
+                )
+        }
+
+    @Test
     fun hideImePicker_forwardsDisplayId() =
         testScope.runTest {
             underTest.hideInputMethodPicker(DISPLAY_ID)

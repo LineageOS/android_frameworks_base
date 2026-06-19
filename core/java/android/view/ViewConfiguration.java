@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.TestApi;
 import android.annotation.UiContext;
 import android.app.Activity;
@@ -38,12 +39,13 @@ import android.os.Bundle;
 import android.os.RemoteException;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
-import android.util.LongSparseArray;
 import android.util.TypedValue;
 import android.view.flags.Flags;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Contains methods to standard constants used in the UI for timeouts, sizes, and distances.
@@ -470,7 +472,8 @@ public class ViewConfiguration {
     @UnsupportedAppUsage
     private boolean sHasPermanentMenuKeySet;
 
-    static final LongSparseArray<ViewConfiguration> sConfigurations = new LongSparseArray<>(2);
+    static final ConcurrentHashMap<Long, ViewConfiguration> sConfigurations =
+            new ConcurrentHashMap<>(2);
 
     /**
      * @deprecated Use {@link android.view.ViewConfiguration#get(android.content.Context)} instead.
@@ -701,6 +704,8 @@ public class ViewConfiguration {
      */
     public static ViewConfiguration get(@NonNull @UiContext Context context) {
         final long key = createKey(context);
+        // We can have a TOCTOU race condition below, but that's fine; in the worst case an extra
+        // ViewConfiguration instance will be created but it will not affect correctness.
         ViewConfiguration configuration = sConfigurations.get(key);
         if (configuration == null) {
             configuration = new ViewConfiguration(context);
@@ -1193,9 +1198,8 @@ public class ViewConfiguration {
     /**
      * @return Amount to scroll in response to a {@link MotionEvent#ACTION_SCROLL} event. Multiply
      * this by the event's axis value to obtain the number of pixels to be scrolled.
-     *
-     * @removed
      */
+    @RemovedFromApi
     public int getScaledScrollFactor() {
         return (int) mVerticalScrollFactor;
     }

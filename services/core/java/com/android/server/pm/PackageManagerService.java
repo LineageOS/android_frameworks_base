@@ -2197,6 +2197,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         mSuspendPackageHelper = new SuspendPackageHelper(this, mInjector, mBroadcastHelper,
                 mProtectedPackages);
         mAppLockPackageHelper = new AppLockPackageHelper(mContext, this, mBroadcastHelper);
+        AppLockPackageHelper.initializeAppLockSupportedState(mContext, this);
         mDistractingPackageHelper = new DistractingPackageHelper(this, mBroadcastHelper,
                 mSuspendPackageHelper);
         mStorageEventHelper = new StorageEventHelper(this, mDeletePackageHelper,
@@ -2524,9 +2525,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
             // Resolve the sdk sandbox package
             mRequiredSdkSandboxPackage = getRequiredSdkSandboxPackageName(computer);
-            if (Flags.protectSystemRequiredPackages()) {
-                buildRequiredSystemPackages();
-            }
+            buildRequiredSystemPackages();
             // Check that the developer verification service provider package specified in the
             // config can indeed be a verifier.
             mDeveloperVerificationServiceProvider =
@@ -4207,19 +4206,17 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                                         + setting.getComponentName() + " to " + newState);
                     }
                 }
-                if (Flags.protectSystemRequiredPackages()) {
-                    final int newState = setting.getEnabledState();
-                    if (isRequiredSystemPackageThatCallerCannotControl(
-                            preLockSnapshot, packageName, callingUid)
-                            && (newState == COMPONENT_ENABLED_STATE_DISABLED
-                                || newState == COMPONENT_ENABLED_STATE_DISABLED_USER
-                                || newState == COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED)
-                            && !setting.isComponent()) {
-                        Log.w(TAG, "Cannot disable system required package " + packageName
-                                + ", callingPackage: " + callingPackage);
-                        throw new SecurityException("Cannot disable required package "
-                                + packageName);
-                    }
+                final int newState = setting.getEnabledState();
+                if (isRequiredSystemPackageThatCallerCannotControl(
+                        preLockSnapshot, packageName, callingUid)
+                        && (newState == COMPONENT_ENABLED_STATE_DISABLED
+                            || newState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                            || newState == COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED)
+                        && !setting.isComponent()) {
+                    Log.w(TAG, "Cannot disable system required package " + packageName
+                            + ", callingPackage: " + callingPackage);
+                    throw new SecurityException("Cannot disable required package "
+                            + packageName);
                 }
                 pkgSettings.put(packageName, pkgSetting);
             }
@@ -6260,9 +6257,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             }
 
             // Don't allow hiding of required system packages as these are required at boot time.
-            if (Flags.protectSystemRequiredPackages()
-                    && isRequiredSystemPackageThatCallerCannotControl(
-                            snapshot, packageName, callingUid)) {
+            if (isRequiredSystemPackageThatCallerCannotControl(
+                    snapshot, packageName, callingUid)) {
                 Slog.w(TAG, "Cannot hide package: " + packageName + " as it is required by the "
                         + "system");
                 return false;

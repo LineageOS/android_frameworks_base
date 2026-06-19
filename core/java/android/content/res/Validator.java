@@ -88,7 +88,8 @@ public class Validator {
             return;
         }
         mElements.peek().validateResStrAttr(index, stringValue);
-        if (index == R.styleable.AndroidManifestMetaData_value) {
+        if (index == R.styleable.AndroidManifestMetaData_value
+                || index == R.styleable.AndroidManifestMetaData_name) {
             validateComponentMetadata(stringValue.toString());
         }
     }
@@ -101,19 +102,19 @@ public class Validator {
             return;
         }
         mElements.peek().validateStrAttr(attrName, attrValue);
-        if (attrName.equals(Element.TAG_ATTR_VALUE)) {
+        if (attrName.equals(Element.TAG_ATTR_VALUE) || attrName.equals(Element.TAG_ATTR_NAME)) {
             validateComponentMetadata(attrValue);
         }
     }
 
-    private void validateComponentMetadata(String attrValue) {
+    private void validateComponentMetadata(String metadata) {
         Element element = mElements.peek();
         // Meta-data values are evaluated on the parent element which is the next element in the
         // mElements stack after the meta-data element. The top of the stack is always the current
         // element being validated so check that the top element is meta-data.
         if (element.mTag.equals(Element.TAG_META_DATA) && mElements.size() > 1) {
             element = mElements.pop();
-            mElements.peek().validateComponentMetadata(attrValue);
+            mElements.peek().validateComponentMetadata(metadata);
             mElements.push(element);
         }
     }

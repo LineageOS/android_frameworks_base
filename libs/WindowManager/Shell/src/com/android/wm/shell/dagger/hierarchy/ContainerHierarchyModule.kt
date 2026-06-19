@@ -33,6 +33,7 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.ContainerHierarchyCommandHandler
 import com.android.wm.shell.hierarchy.ContainerHierarchyController
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequesterImpl
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdater
@@ -197,7 +198,21 @@ abstract class ContainerHierarchyModule {
             if (formFactorCapabilities.isPresent) {
                 return formFactorCapabilities.get()
             }
-            return object : FormFactorCapabilities {}
+            return object : FormFactorCapabilities {
+                override fun exitState(
+                    state: PresentationState,
+                    request: PresentationState.ExitStateParams,
+                ) {}
+
+                override fun enterState(
+                    state: PresentationState,
+                    request: PresentationState.EnterStateParams,
+                ) {}
+
+                override fun getAvailableStatesForDisplay(displayId: Int): List<PresentationState> {
+                    return emptyList()
+                }
+            }
         }
 
         //

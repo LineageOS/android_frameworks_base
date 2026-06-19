@@ -97,7 +97,6 @@ public class SkinThermalStatusObserverTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     public void testNotifyWithDefaultVotesForCritical() {
         // GIVEN 2 displays with no thermalThrottling config
         mObserver.observe();
@@ -185,7 +184,6 @@ public class SkinThermalStatusObserverTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     public void testDisplayAdded() {
         // GIVEN 2 displays with no thermalThrottling config AND temperature level CRITICAL
         mObserver.observe();

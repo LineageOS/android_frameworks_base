@@ -52,6 +52,12 @@ default_enablement_policy=(../texts/enablement-policy-*.txt)
 : ${ROLLING_TF_SUBPROCESS_OUTPUT:=0}
 export ROLLING_TF_SUBPROCESS_OUTPUT
 
+: ${RAVENWOOD_MAX_ALLOWED_WARNINGS:=10000}
+export RAVENWOOD_MAX_ALLOWED_WARNINGS
+
+: ${RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS:=10}
+export RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS
+
 
 show_help() {
     cat <<EOF
@@ -105,6 +111,10 @@ $my_command: Run all or specified ravenwood tests
         Clean output -- don't show disabled tests in atest output
      -P, --dump-tests-only
         Dump test names only
+     -W, --max-warnings LIMIT
+        Crash the process if more than LIMIT warnings are detected (default: 10000)
+     --max-test-warnings LIMIT
+        Crash the process if more than LIMIT warnings are detected in a single test (default: 10)
      -F, --filter-re REGEX
         Set enable filter regex
      -I, --impatient
@@ -115,6 +125,16 @@ $my_command: Run all or specified ravenwood tests
         Do not enable experimental API
      --skip-expected-failure-stack
         Skip expected failure stack trace (set RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1)
+     --logcat-error
+        Set logcat level to ERROR (set RAVENWOOD_ANDROID_LOG_TAGS='*:E')
+     --logcat-warn
+        Set logcat level to WARN (set RAVENWOOD_ANDROID_LOG_TAGS='*:W')
+     --logcat-info
+        Set logcat level to INFO (set RAVENWOOD_ANDROID_LOG_TAGS='*:I')
+     --logcat-debug
+        Set logcat level to DEBUG (set RAVENWOOD_ANDROID_LOG_TAGS='*:D')
+     --logcat-verbose
+        Set logcat level to VERBOSE (set RAVENWOOD_ANDROID_LOG_TAGS='*:V')
      -h, --help
         Show help
      --bash-completion
@@ -140,7 +160,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack -h --help --bash-completion"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -171,8 +191,8 @@ EOF
 }
 
 # Parse options
-TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ES \
-  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,help,bash-completion \
+TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW: \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -289,8 +309,36 @@ while true; do
             no_experimental_api=1
             shift
             ;;
+        -W|--max-warnings)
+            run export RAVENWOOD_MAX_ALLOWED_WARNINGS="$2"
+            shift 2
+            ;;
+        --max-test-warnings)
+            run export RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS="$2"
+            shift 2
+            ;;
         --skip-expected-failure-stack)
             run export RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1
+            shift
+            ;;
+        --logcat-error)
+            run export RAVENWOOD_ANDROID_LOG_TAGS='*:E'
+            shift
+            ;;
+        --logcat-warn)
+            run export RAVENWOOD_ANDROID_LOG_TAGS='*:W'
+            shift
+            ;;
+        --logcat-info)
+            run export RAVENWOOD_ANDROID_LOG_TAGS='*:I'
+            shift
+            ;;
+        --logcat-debug)
+            run export RAVENWOOD_ANDROID_LOG_TAGS='*:D'
+            shift
+            ;;
+        --logcat-verbose)
+            run export RAVENWOOD_ANDROID_LOG_TAGS='*:V'
             shift
             ;;
         -h|--help)
@@ -467,6 +515,9 @@ echo "RAVENWOOD_SKIP_LARGE_TESTS=$RAVENWOOD_SKIP_LARGE_TESTS"
 echo "RAVENWOOD_DUMP_TESTS_ONLY=$RAVENWOOD_DUMP_TESTS_ONLY"
 echo "RAVENWOOD_BUGREPORT_DIR=$RAVENWOOD_BUGREPORT_DIR"
 echo "RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=$RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK"
+echo "RAVENWOOD_MAX_ALLOWED_WARNINGS=$RAVENWOOD_MAX_ALLOWED_WARNINGS"
+echo "RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=$RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS"
+echo "RAVENWOOD_ANDROID_LOG_TAGS=$RAVENWOOD_ANDROID_LOG_TAGS"
 
 # =========================================================
 

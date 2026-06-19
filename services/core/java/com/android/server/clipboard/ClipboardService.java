@@ -17,7 +17,6 @@
 package com.android.server.clipboard;
 
 import static android.app.ActivityManagerInternal.ALLOW_FULL_ONLY;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_CUSTOM;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CLIPBOARD;
 import static android.content.ClipDescription.MIMETYPE_APPLICATION_ACTIVITY;
@@ -1929,7 +1928,7 @@ public class ClipboardService extends SystemService {
     }
 
     private int getPccAwareUid(int uid) {
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             final int appUid = mPm.getAppUidForPrivateComputeCoreUid(uid);
             if (appUid != Process.INVALID_UID) {
                 return appUid;

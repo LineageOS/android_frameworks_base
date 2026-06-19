@@ -17,6 +17,7 @@
 package android.os.allowlist;
 
 import static android.Manifest.permission.QUERY_ALLOWLIST;
+import static android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -29,6 +30,7 @@ import android.annotation.TestApi;
 import android.app.appfunctions.flags.Flags;
 import android.content.Context;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.RemoteCallback;
@@ -216,6 +218,23 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED =
             "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a list of
+     * {@link SignedPackageWithMetadata}.
+     */
+    @FlaggedApi(FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA =
+            "android.allowlist.response.key.ALLOWED_PACKAGES_WITH_METADATA";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a
+     * {@link SignedPackageWithMetadataMultiMap}, which maps each package to a list of its allowed
+     * target apps, all with metadata.
+     */
+    @FlaggedApi(FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP =
+            "android.allowlist.response.key.ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP";
 
     @Hide
     public static final String KEY_ALLOWLIST_RESPONSE = "allowlist_response";

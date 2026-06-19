@@ -34,7 +34,6 @@ import static android.Manifest.permission.RECORD_AUDIO;
 import static android.Manifest.permission.SCHEDULE_EXACT_ALARM;
 import static android.Manifest.permission.USE_EXACT_ALARM;
 import static android.Manifest.permission.WRITE_SECURE_SETTINGS;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 
 import android.annotation.Nullable;
 import android.os.Process;
@@ -435,8 +434,6 @@ public class AudioServerPermissionProvider {
             appIds.add(appId);
         }
 
-        final boolean pccEnabled = enablePccFrameworkSupport();
-
         for (int userId : mUserIdSupplier.get()) {
             for (int i = 0; i < appIds.size(); i++) {
                 int appId = appIds.get(i);
@@ -445,18 +442,16 @@ public class AudioServerPermissionProvider {
                     acc.add(uid);
                 }
 
-                if (pccEnabled) {
-                    // Safely grab the packages for this appId
-                    Map<String, PackageState> packages = mPackageMap.get(appId);
-                    if (packages != null && !packages.isEmpty()) {
-                        // All packages under an appId share the same pccId
-                        int pccId = packages.values().iterator().next().pccId;
+                // Safely grab the packages for this appId
+                Map<String, PackageState> packages = mPackageMap.get(appId);
+                if (packages != null && !packages.isEmpty()) {
+                    // All packages under an appId share the same pccId
+                    int pccId = packages.values().iterator().next().pccId;
 
-                        if (pccId != Process.INVALID_UID) {
-                            int pccUid = UserHandle.getUid(userId, pccId);
-                            if (mPermissionPredicate.test(pccUid, MONITORED_PERMS[perm])) {
-                                acc.add(pccUid);
-                            }
+                    if (pccId != Process.INVALID_UID) {
+                        int pccUid = UserHandle.getUid(userId, pccId);
+                        if (mPermissionPredicate.test(pccUid, MONITORED_PERMS[perm])) {
+                            acc.add(pccUid);
                         }
                     }
                 }

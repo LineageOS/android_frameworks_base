@@ -65,14 +65,16 @@ static bool CopyFileToArchiveRaw(IAaptContext* context, io::IFile* file, std::st
 bool CopyFileToArchive(IAaptContext* context, io::IFile* file, std::string_view out_path,
                        uint32_t compression_flags, IArchiveWriter* writer) {
   TRACE_CALL();
-  // Fast path: if we detect that the entry already used max compression, likely
+  // Fast path: if we detect that the entry already used compression, likely
   // by a previous state of the aapt2 pipeline, we respect that decision and
-  // avoid a costly read and recompression.
-  if (compression_flags & ArchiveEntry::kCompress) {
-    if (file->WasCompressed() && file->UsesMaxCompression()) {
-      auto zip_file = static_cast<io::ZipFile*>(file);
-      return CopyFileToArchiveRaw(context, file, out_path, zip_file->GetZipEntry(), writer);
-    }
+  // avoid a costly read and recompression. If the current compression flags
+  // indicate max compression, skip only if the entry had also been compressed maximally.
+  bool want_max_compression = compression_flags & ArchiveEntry::kCompress;
+  bool want_fast_compression = compression_flags & ArchiveEntry::kCompressOThroughput;
+  if (file->WasCompressed() &&
+      (want_fast_compression || (file->UsesMaxCompression() && want_max_compression))) {
+    auto zip_file = static_cast<io::ZipFile*>(file);
+    return CopyFileToArchiveRaw(context, file, out_path, zip_file->GetZipEntry(), writer);
   }
   std::unique_ptr<io::IData> data = file->OpenAsData();
   if (!data) {
@@ -85,7 +87,11 @@ bool CopyFileToArchive(IAaptContext* context, io::IFile* file, std::string_view 
 
 bool CopyFileToArchivePreserveCompression(IAaptContext* context, io::IFile* file,
                                           std::string_view out_path, IArchiveWriter* writer) {
-  uint32_t compression_flags = file->WasCompressed() ? ArchiveEntry::kCompress : 0u;
+  uint32_t compression_flags = 0u;
+  if (file->WasCompressed()) {
+    compression_flags =
+        file->UsesMinCompression() ? ArchiveEntry::kCompressOThroughput : ArchiveEntry::kCompress;
+  }
   return CopyFileToArchive(context, file, out_path, compression_flags, writer);
 }
 

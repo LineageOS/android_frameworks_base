@@ -15,7 +15,7 @@
  */
 package com.android.server.privatecompute;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
+
 
 import android.content.Context;
 
@@ -43,11 +43,9 @@ public class PccSandboxManagerService extends SystemService {
 
     @Override
     public void onStart() {
-        if (enablePccFrameworkSupport()) {
-            publishBinderService(Context.PCC_SANDBOX_SERVICE, mServiceImpl);
-            publishBinderService(NATIVE_SERVICE_NAME, mServiceImpl.getNativeBinder());
-            LocalServices.addService(PccSandboxManagerInternal.class, mInternal);
-        }
+        publishBinderService(Context.PCC_SANDBOX_SERVICE, mServiceImpl);
+        publishBinderService(NATIVE_SERVICE_NAME, mServiceImpl.getNativeBinder());
+        LocalServices.addService(PccSandboxManagerInternal.class, mInternal);
     }
 
     @Override

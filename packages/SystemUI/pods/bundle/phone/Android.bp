@@ -111,6 +111,7 @@ phone_api_modules = [
     "com.android.systemui.user.data_api",
     "com.android.systemui.user.domain_api",
     "com.android.systemui.user.useraware.ui_api",
+    "com.android.systemui.util.concurrency_api",
     "com.android.systemui.util.dimens_api",
     "com.android.systemui.util.kotlin_api",
     "com.android.systemui.util.policy_api",

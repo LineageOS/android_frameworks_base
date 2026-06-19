@@ -16,7 +16,6 @@
 
 package com.android.server.power.stats;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -146,7 +145,6 @@ public class PowerStatsUidResolverTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void getOwnerUid_privateComputeCoreUid() {
         int appUid = 10100;
         int pccUid = 30000; // Process.FIRST_PCC_UID

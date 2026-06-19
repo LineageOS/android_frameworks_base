@@ -40,8 +40,8 @@ import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpMediaAlertInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
-import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpUmoInteractor
 import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.EmptyShadeViewModelImpl
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
@@ -109,14 +109,17 @@ constructor(
                 .distinctUntilChanged()
         } else flowOf(false)
 
-    private val mediaHuns: List<HeadsUpUmoInteractor> by
+    private val mediaHuns: List<HeadsUpMediaAlertInteractor> by
         headsUpNotificationInteractor.activeHeadsUpRowKeys
             .map { keys -> keys.mapNotNull { headsUpNotificationInteractor.headsUpUmo(it) } }
             .distinctUntilChanged()
             .hydratedStateOf(initialValue = emptyList())
 
-    val umoHunViewModel: UmoHunViewModel?
-        get() = mediaHuns.firstOrNull()?.let { hun -> UmoHunViewModel(mediaViewModelFactory, hun) }
+    val headsUpMediaAlertViewModel: HeadsUpMediaAlertViewModel?
+        get() =
+            mediaHuns.firstOrNull()?.let { hun ->
+                HeadsUpMediaAlertViewModel(mediaViewModelFactory, hun)
+            }
 
     fun setStackScrollTop(value: Float) {
         placeholderStateStorage.setStackScrollTop(contentKey, value)
@@ -291,7 +294,7 @@ constructor(
 
     /** Handles the completion of a vertical swipe-up gesture on the pinned HUN. */
     fun onSwipedUp() {
-        val umoHun = umoHunViewModel
+        val umoHun = headsUpMediaAlertViewModel
         if (umoHun != null) {
             umoHun.onSwipedUp()
         } else {

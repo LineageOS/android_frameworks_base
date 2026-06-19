@@ -782,8 +782,7 @@ public abstract class PermissionControllerService extends Service {
             }
 
             private int getPccAwareUid(int uid) {
-                if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                        && Process.isPrivateComputeCoreUid(uid)) {
+                if (Process.isPrivateComputeCoreUid(uid)) {
                     return getPackageManager().getAppUidForPrivateComputeCoreUid(uid);
                 }
                 return uid;

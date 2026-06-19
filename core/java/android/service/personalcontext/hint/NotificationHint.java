@@ -22,7 +22,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.os.Bundle;
 import android.os.Parcel;
 import android.service.notification.StatusBarNotification;
 import android.service.personalcontext.Flags;
@@ -46,13 +45,16 @@ public final class NotificationHint extends ContextHint {
         mNotificationEvent = notificationEvent;
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
-    @Hide
-    NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
-        super(baseParams);
-        mNotificationEvent = NotificationEvent.fromBundle(bundle);
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                NotificationEvent.readFromParcel(src));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        mNotificationEvent.writeToParcel(dest, flags);
     }
 
     @Override
@@ -67,12 +69,6 @@ public final class NotificationHint extends ContextHint {
     @NonNull
     public NotificationEvent getNotificationEvent() {
         return mNotificationEvent;
-    }
-
-    @NonNull
-    @Override
-    Bundle toBundleImpl() {
-        return mNotificationEvent.toBundle();
     }
 
     @Hide
@@ -101,7 +97,7 @@ public final class NotificationHint extends ContextHint {
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
-        private NotificationEvent mNotificationEvent;
+        private final NotificationEvent mNotificationEvent;
 
         /**
          * Creates an instance of {@link Builder} with the {@link NotificationEvent} contained in

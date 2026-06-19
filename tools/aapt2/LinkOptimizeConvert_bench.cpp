@@ -44,7 +44,7 @@ static void CreateCompressibleFile(const std::string& path, size_t size) {
   android::base::WriteStringToFile(buffer, path);
 }
 
-static void BM_LinkOptimizeConvertPipeline(benchmark::State& state) {
+static void RunPipeline(benchmark::State& state, bool throughput_compression) {
   TemporaryDir temp_dir;
   std::string res_dir = std::string(temp_dir.path) + "/res";
   std::string raw_dir = res_dir + "/raw";
@@ -101,6 +101,9 @@ static void BM_LinkOptimizeConvertPipeline(benchmark::State& state) {
     LinkCommand link_cmd(&diag);
     std::vector<android::StringPiece> link_args = {
         "--manifest", manifest_path, "-A", assets_dir, "--proto-format", "-o", linked_apk};
+    if (throughput_compression) {
+      link_args.emplace_back("-Othroughput");
+    }
     for (const auto& file : flat_files) {
       link_args.push_back(file);
     }
@@ -109,14 +112,28 @@ static void BM_LinkOptimizeConvertPipeline(benchmark::State& state) {
     // Optimize
     OptimizeCommand optimize_cmd;
     std::vector<android::StringPiece> optimize_args = {"-o", optimized_apk, linked_apk};
+    if (throughput_compression) {
+      optimize_args.emplace_back("-Othroughput");
+    }
     CHECK_EQ(0, optimize_cmd.Execute(optimize_args, &std::cerr));
 
     // Convert to binary XML format
     ConvertCommand convert_cmd;
     std::vector<android::StringPiece> convert_args = {"-o", converted_apk, "--output-format",
                                                       "binary", optimized_apk};
+    if (throughput_compression) {
+      convert_args.emplace_back("-Othroughput");
+    }
     CHECK_EQ(0, convert_cmd.Execute(convert_args, &std::cerr));
   }
 }
 
+static void BM_LinkOptimizeConvertPipeline(benchmark::State& state) {
+  RunPipeline(state, false /* throughput_compression */);
+}
 BENCHMARK(BM_LinkOptimizeConvertPipeline);
+
+static void BM_LinkOptimizeConvertPipeline_Othroughput(benchmark::State& state) {
+  RunPipeline(state, true /* throughput_compression */);
+}
+BENCHMARK(BM_LinkOptimizeConvertPipeline_Othroughput);

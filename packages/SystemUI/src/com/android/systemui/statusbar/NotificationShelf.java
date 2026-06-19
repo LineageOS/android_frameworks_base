@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar;
 
 import static com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress;
-import static com.android.systemui.Flags.physicalNotificationMovement;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
 
 import android.content.Context;
@@ -585,20 +584,20 @@ public class NotificationShelf extends ActivatableNotificationView {
     }
 
     public int calcActualWidth(float numViewsInShelf) {
-        final float fractionToShade = SceneContainerFlag.isEnabled()
-                ? Interpolators.STANDARD.getInterpolation(mAmbientState.getLStoShadeProgress())
-                : Interpolators.STANDARD.getInterpolation(mAmbientState.getFractionToShade());
+        final float widthFraction =
+                SceneContainerFlag.isEnabled()
+                        ? mAmbientState.getShelfWidthFraction()
+                        : mAmbientState.isOnKeyguard() ? mAmbientState.getFractionToShade() : 1;
 
-        final boolean isOnLockscreen = mAmbientState.isOnKeyguard();
-
-        if (isOnLockscreen) {
-            float numViews = MathUtils.min(numViewsInShelf, mMaxIconsOnLockscreen + 1);
-            float shortestWidth = mShelfIcons.calculateWidthFor(numViews);
-            float actualWidth = MathUtils.lerp(shortestWidth, getWidth(), fractionToShade);
-            return (int) actualWidth;
-        } else {
+        if (widthFraction == 1) {
             return getWidth();
         }
+
+        float interpolatedWidthFraction = Interpolators.STANDARD.getInterpolation(widthFraction);
+        float numViews = MathUtils.min(numViewsInShelf, mMaxIconsOnLockscreen + 1);
+        float shortestWidth = mShelfIcons.calculateWidthFor(numViews);
+        float actualWidth = MathUtils.lerp(shortestWidth, getWidth(), interpolatedWidthFraction);
+        return (int) actualWidth;
     }
 
     private ExpandableView getHostLayoutChildAt(int index) {
@@ -955,9 +954,6 @@ public class NotificationShelf extends ActivatableNotificationView {
                 "shelf icon");
         boolean isAppearing = row.isDrawingAppearAnimation() && !row.isInShelf();
         iconState.hidden = isAppearing
-                || (!physicalNotificationMovement() && view instanceof ExpandableNotificationRow
-                && ((ExpandableNotificationRow) view).isMinimized()
-                && mShelfIcons.areIconsOverflowing())
                 || (transitionAmount == 0.0f && !iconState.isAnimating(icon))
                 || row.isAboveShelf()
                 || row.showingPulsing()

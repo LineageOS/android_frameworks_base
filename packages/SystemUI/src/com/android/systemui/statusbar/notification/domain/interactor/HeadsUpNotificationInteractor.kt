@@ -22,6 +22,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInt
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
@@ -29,7 +30,7 @@ import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
-import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
+import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -189,11 +190,11 @@ constructor(
         }
 
     fun headsUpRow(key: HeadsUpRowKey): HeadsUpRowInteractor =
-        HeadsUpRowInteractor(key as HeadsUpRowRepository)
+        HeadsUpRowInteractor(headsUpRepository, key as HeadsUpRowRepository)
 
-    fun headsUpUmo(key: HeadsUpRowKey): HeadsUpUmoInteractor? =
-        ((key as HeadsUpRowRepository).elementKey as? AlertingUmoEntryImpl)?.let { umoAlert ->
-            HeadsUpUmoInteractor(umoAlert, headsUpRepository)
+    fun headsUpUmo(key: HeadsUpRowKey): HeadsUpMediaAlertInteractor? =
+        ((key as HeadsUpRowRepository).elementKey as? AlertingMediaEntryImpl)?.let { umoAlert ->
+            HeadsUpMediaAlertInteractor(umoAlert, headsUpRepository)
         }
 
     fun elementKeyFor(key: HeadsUpRowKey) = (key as HeadsUpRowRepository).elementKey
@@ -262,12 +263,25 @@ constructor(
         HeadlineHunAnimation.expectInNewMode()
         headsUpRepository.visibleHuns.update { current -> current - key }
     }
+
+    fun showMediaAlert(session: MediaSessionModel): HeadsUpRowInteractor =
+        HeadsUpRowInteractor(headsUpRepository, headsUpRepository.showMediaAlert(session))
 }
 
-class HeadsUpRowInteractor(repository: HeadsUpRowRepository)
+class HeadsUpRowInteractor(
+    private val headsUpRepo: HeadsUpRepository,
+    private val rowRepo: HeadsUpRowRepository,
+) {
+    val pinnedStatus: StateFlow<PinnedStatus>
+        get() = rowRepo.pinnedStatus
 
-class HeadsUpUmoInteractor(
-    private val umoAlert: AlertingUmoEntryImpl,
+    fun dismissImmediately() {
+        headsUpRepo.removeAlertImmediately(rowRepo.key)
+    }
+}
+
+class HeadsUpMediaAlertInteractor(
+    private val mediaAlert: AlertingMediaEntryImpl,
     private val headsUpRepository: HeadsUpRepository,
 ) {
     /**
@@ -275,12 +289,12 @@ class HeadsUpUmoInteractor(
      * `null` value means that it is not currently laid out on-screen.
      */
     fun setBounds(bounds: Rect?) {
-        umoAlert.setBounds(bounds)
+        mediaAlert.setBounds(bounds)
     }
 
     fun onSwipeUp() {
         headsUpRepository.removeNotification(
-            umoAlert.key,
+            mediaAlert.key,
             /* releaseImmediately = */ true,
             "media hun swipe up",
         )

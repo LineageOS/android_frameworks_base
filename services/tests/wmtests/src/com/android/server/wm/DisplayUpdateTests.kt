@@ -301,6 +301,26 @@ class DisplayUpdateTests : WindowTestsBase() {
     }
 
     @Test
+    @EnableFlags(
+        com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
+        com.android.window.flags.Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION
+    )
+    fun testDisplayChanged_displayStopsHostingTasks_doesNotUpdateContentMode() {
+        spyOn(secondaryDisplay)
+        spyOn(mDisplayContent)
+        secondaryDisplay.displayInfo.canHostTasks = true
+
+        displayManager.updateDisplays {
+            change(secondaryDisplayId) {
+                info.canHostTasks = false
+            }
+        }
+
+        verify(secondaryDisplay, never()).updateContentMode()
+        verify(mDisplayContent, never()).updateContentMode()
+    }
+
+    @Test
     @DisableFlags(com.android.window.flags.Flags.FLAG_ENSURE_WALLPAPER_DRAWN_ON_DISPLAY_SWITCH)
     fun testDefaultDisplaySwitching_wallpaperFlagDisabled_transitionIsReady() {
         notifyDefaultDisplaySwitching(switching = true)

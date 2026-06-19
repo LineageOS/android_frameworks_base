@@ -75,6 +75,7 @@ struct LinkOptions {
   bool no_resource_removal = false;
   bool no_xml_namespaces = false;
   bool do_not_compress_anything = false;
+  bool throughput_compression = false;
   bool use_sparse_encoding = false;
   std::unordered_set<std::string> extensions_to_not_compress;
   std::optional<std::regex> regex_to_not_compress;
@@ -298,6 +299,9 @@ class LinkCommand : public Command {
         &options_.extensions_to_not_compress);
     AddOptionalSwitch("--no-compress", "Do not compress any resources.",
         &options_.do_not_compress_anything);
+    AddOptionalSwitch("-Othroughput",
+                      "Use faster compression (level 1) for better build throughput.",
+                      &options_.throughput_compression);
     AddOptionalSwitch("--keep-raw-values", "Preserve raw attribute values in xml files.",
         &options_.keep_raw_values);
     AddOptionalFlag("--no-compress-regex",

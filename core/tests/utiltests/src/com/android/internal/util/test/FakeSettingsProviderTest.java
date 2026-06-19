@@ -122,9 +122,22 @@ public class FakeSettingsProviderTest {
         Settings.Secure.putStringForUser(mCr, SECURE_SETTING, "newValue3", UserHandle.USER_CURRENT);
         assertEquals("newValue3", Settings.Secure.getString(mCr, SECURE_SETTING));
 
+        // TODO: is this the correct behaviour?
         Settings.Secure.putStringForUser(mCr, SECURE_SETTING, "newValue4",
                 UserHandle.USER_CURRENT_OR_SELF);
         assertEquals("newValue4", Settings.Secure.getString(mCr, SECURE_SETTING));
+        // Verify reading with USER_CURRENT_OR_SELF resolves to the current user
+        assertEquals("newValue4",
+                Settings.Secure.getStringForUser(mCr, SECURE_SETTING,
+                        UserHandle.USER_CURRENT_OR_SELF));
+
+        // TODO: is this the correct behaviour?
+        // Verify writing and reading with USER_NULL resolves to the current user
+        Settings.Secure.putStringForUser(mCr, SECURE_SETTING, "newValue5",
+                UserHandle.USER_NULL);
+        assertEquals("newValue5", Settings.Secure.getString(mCr, SECURE_SETTING));
+        assertEquals("newValue5",
+                Settings.Secure.getStringForUser(mCr, SECURE_SETTING, UserHandle.USER_NULL));
 
         assertUserHandleUnsupported(UserHandle.ALL, SECURE_SETTING);
 

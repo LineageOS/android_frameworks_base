@@ -26,6 +26,7 @@ import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.ActivityManager;
@@ -357,8 +358,8 @@ public abstract class NotificationListenerService extends Service {
 
     /**
      * The full trim of the StatusBarNotification including all its features.
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     public static final int TRIM_FULL = 0;
 
@@ -376,8 +377,8 @@ public abstract class NotificationListenerService extends Service {
      *     <li>{@link Notification#EXTRA_PICTURE extras[EXTRA_PICTURE]}</li>
      *     <li>{@link Notification#EXTRA_BIG_TEXT extras[EXTRA_BIG_TEXT]}</li>
      * </ol>
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     public static final int TRIM_LIGHT = 1;
 
@@ -833,8 +834,8 @@ public abstract class NotificationListenerService extends Service {
      * @param key The key of the notification to snooze
      * @param snoozeCriterionId The{@link SnoozeCriterion#getId()} of a context to snooze the
      *                          notification until.
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     public final void snoozeNotification(String key, String snoozeCriterionId) {
         if (!isBound()) return;
@@ -1053,11 +1054,11 @@ public abstract class NotificationListenerService extends Service {
      *
      * <p>The service should wait for the {@link #onListenerConnected()} event
      * before performing this operation.
-     * @removed
      *
      * @param trim trim of the notifications to be passed via {@link #onNotificationPosted}.
      *             See <code>TRIM_*</code> constants.
      */
+    @RemovedFromApi
     @SystemApi
     public final void setOnNotificationPostedTrim(int trim) {
         if (!isBound()) return;
@@ -1105,11 +1106,11 @@ public abstract class NotificationListenerService extends Service {
     /**
      * Request the list of outstanding notifications (that is, those that are visible to the
      * current user). Useful when you don't know what's already been posted.
-     * @removed
      *
      * @param trim trim of the notifications to be returned. See <code>TRIM_*</code> constants.
      * @return An array of active notifications, sorted in natural order.
      */
+    @RemovedFromApi
     @SystemApi
     public StatusBarNotification[] getActiveNotifications(int trim) {
         StatusBarNotification[] activeNotifications = getActiveNotifications(null, trim);
@@ -1137,13 +1138,13 @@ public abstract class NotificationListenerService extends Service {
      * Request one or more notifications by key. Useful if you have been keeping track of
      * notifications but didn't want to retain the bits, and now need to go back and extract
      * more data out of those notifications.
-     * @removed
      *
      * @param keys the keys of the notifications to request
      * @param trim trim of the notifications to be returned. See <code>TRIM_*</code> constants.
      * @return An array of notifications corresponding to the requested keys, in the
      * same order as the key list.
      */
+    @RemovedFromApi
     @SystemApi
     public StatusBarNotification[] getActiveNotifications(String[] keys, int trim) {
         if (!isBound())
@@ -1395,8 +1396,8 @@ public abstract class NotificationListenerService extends Service {
      *    launched as a real Service when using this method, a context has to be passed in.
      * @param componentName the component that will consume the notification information
      * @param currentUser the user to use as the stream filter
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     public void registerAsSystemService(Context context, ComponentName componentName,
             int currentUser) throws RemoteException {
@@ -1415,8 +1416,8 @@ public abstract class NotificationListenerService extends Service {
      *
      * <p>This method will fail for listeners that were not registered
      * with (@link registerAsService).
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     public void unregisterAsSystemService() throws RemoteException {
         if (mWrapper != null) {
@@ -2082,8 +2083,8 @@ public abstract class NotificationListenerService extends Service {
          * Returns snooze criteria provided by the {@link NotificationAssistantService}. If your
          * user interface displays options for snoozing notifications these criteria should be
          * displayed as well.
-         * @removed
          */
+        @RemovedFromApi
         @SystemApi
         public List<SnoozeCriterion> getSnoozeCriteria() {
             return mSnoozeCriteria;
@@ -2129,8 +2130,8 @@ public abstract class NotificationListenerService extends Service {
         /**
          * If the {@link NotificationAssistantService} has added people to this notification, then
          * this will be non-null.
-         * @removed
          */
+        @RemovedFromApi
         @SystemApi
         public List<String> getAdditionalPeople() {
             return null;

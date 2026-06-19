@@ -18,10 +18,7 @@ package android.os;
 
 import static android.system.OsConstants.PROT_READ;
 
-import android.app.privatecompute.flags.Flags;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -37,12 +34,8 @@ import java.io.FileDescriptor;
 @SmallTest
 public class SharedMemoryTest {
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     @Test
     @DisabledOnRavenwood(reason = "SharedMemory.create() not supported on Ravenwood")
-    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsRegionReadOnly() throws Exception {
         SharedMemory sharedMemory = SharedMemory.create("test", 1024);
         try {
@@ -57,7 +50,6 @@ public class SharedMemoryTest {
 
     @Test
     @DisabledOnRavenwood(reason = "SharedMemory.create() not supported on Ravenwood")
-    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsRegionReadOnlyOnClosedFd() throws Exception {
         SharedMemory sharedMemory = SharedMemory.create("test", 1024);
         FileDescriptor fd = sharedMemory.getFileDescriptor();

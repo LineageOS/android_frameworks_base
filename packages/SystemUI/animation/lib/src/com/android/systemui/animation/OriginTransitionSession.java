@@ -16,6 +16,7 @@
 
 package com.android.systemui.animation;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,9 +51,8 @@ import java.util.function.Supplier;
 /**
  * A session object that holds origin transition states for starting an activity from an on-screen
  * UI component and smoothly transitioning back from the activity to the same UI component.
- *
- * @hide
  */
+@Hide
 public class OriginTransitionSession {
     private static final String TAG = "OriginTransitionSession";
     static final boolean DEBUG = Build.IS_USERDEBUG || Log.isLoggable(TAG, Log.DEBUG);
@@ -245,9 +245,8 @@ public class OriginTransitionSession {
 
     /**
      * A builder to build a {@link OriginTransitionSession}.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
         private final Context mContext;
         @Nullable private final IOriginTransitions mOriginTransitions;

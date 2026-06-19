@@ -23,6 +23,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
@@ -2753,8 +2754,8 @@ public final class TvInputManager {
      * @param callback A callback to receive updates on Hardware.
      * @param info The TV input which will use the acquired Hardware.
      * @return Hardware on success, {@code null} otherwise.
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
     public Hardware acquireTvInputHardware(int deviceId, final HardwareCallback callback,
@@ -4240,7 +4241,7 @@ public final class TvInputManager {
             }
         }
 
-        /** @removed */
+        @RemovedFromApi
         @SystemApi
         public boolean dispatchKeyEventToHdmi(KeyEvent event) {
             return false;

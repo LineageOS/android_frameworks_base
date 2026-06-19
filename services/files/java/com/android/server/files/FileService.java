@@ -51,7 +51,6 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>See {@code services/files/README.md} for architectural details.
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public class FileService extends SystemService {
     private static final String TAG = "FileService";
     private static final int MAX_PENDING_REQUESTS = 50;

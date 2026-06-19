@@ -911,8 +911,8 @@ public class Element {
         }
     }
 
-    void validateComponentMetadata(String value) {
-        mTotalComponentMetadataSize += value.length();
+    void validateComponentMetadata(String metadata) {
+        mTotalComponentMetadataSize += metadata.length();
         if (mTotalComponentMetadataSize > MAX_TOTAL_META_DATA_SIZE) {
             throw new SecurityException("Max total meta data size limit exceeded for " + mTag);
         }

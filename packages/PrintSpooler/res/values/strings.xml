@@ -228,6 +228,9 @@
     <!-- Status text shown when a print job completes successfully. [CHAR LIMIT=30] -->
     <string name="print_completed">Print job completed</string>
 
+    <!-- Status text shown when a print job is canceled. [CHAR LIMIT=30] -->
+    <string name="print_canceled">Print canceled</string>
+
     <!-- Message that there is no connection to a printer. [CHAR LIMIT=40] -->
     <string name="no_connection_to_printer">No connection to printer</string>
 

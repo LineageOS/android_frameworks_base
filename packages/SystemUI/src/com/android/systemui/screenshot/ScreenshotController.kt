@@ -43,6 +43,7 @@ import android.window.WindowContext
 import androidx.core.animation.doOnEnd
 import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.applications.InterestingConfigChanges
+import com.android.systemui.Flags.enableScreenshotListener
 import com.android.systemui.Flags.screenshotExcludeLayers
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.broadcast.BroadcastSender
@@ -87,6 +88,7 @@ internal constructor(
     private val announcementResolver: AnnouncementResolver,
     @Main private val mainExecutor: Executor,
     private val actionIntentCreator: ActionIntentCreator,
+    private val screenshotListenerManager: ScreenshotListenerManager,
     @Assisted private val display: Display,
 ) : InteractiveScreenshotHandler {
     private val context: WindowContext
@@ -208,6 +210,9 @@ internal constructor(
                 val savedScreenshot =
                     ScreenshotSavedResult(result.uri, screenshot.userHandle, result.timestamp)
                 actionsController.setCompletedScreenshot(requestId, savedScreenshot)
+                if (enableScreenshotListener()) {
+                    screenshotListenerManager.onScreenshotSaved(result.uri, screenshot.userHandle)
+                }
             }
         }
 

@@ -22,7 +22,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
@@ -411,55 +410,6 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
             new PolicyIdentifier<>("BLUETOOTH_SHARING");
 
-    /** Safe boot is disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
-    public static final int SAFE_BOOT_DISALLOWED = 1;
-
-    /** Safe boot is allowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
-    public static final int SAFE_BOOT_ALLOWED = 2;
-
-    /** Possible values {@link SAFE_BOOT} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"SAFE_BOOT_"},
-            value = {
-                SAFE_BOOT_DISALLOWED,
-                SAFE_BOOT_ALLOWED,
-            })
-    public @interface SafeBootValue {}
-
-    /**
-     * Policy that controls whether the user is allowed to reboot the device into safe boot mode.
-     *
-     * <p>Note: This policy shares internal state with {@link
-     * android.os.UserManager#DISALLOW_SAFE_BOOT}. Using both simultaneously will cause undefined
-     * behavior.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_SAFE_BOOT,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED,
-                                            financedDeviceOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
-            intDef = SafeBootValue.class,
-            defaultValue = SAFE_BOOT_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
-
     /** Configuring VPN is disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
     public static final int USER_CONFIGURED_VPN_DISALLOWED = 1;
@@ -679,4 +629,28 @@ public final class PolicyIdentifier<T> {
     @NonNull
     public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
             DataLeakPrevention.UNIVERSAL_CLIPBOARD;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    public static final int SAFE_BOOT_DISALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    public static final int SAFE_BOOT_ALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"SAFE_BOOT_"},
+            value = {
+                SAFE_BOOT_DISALLOWED,
+                SAFE_BOOT_ALLOWED,
+            })
+    public @interface SafeBootValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    @NonNull
+    public static final PolicyIdentifier<Integer> SAFE_BOOT = AdvancedSecurityOverrides.SAFE_BOOT;
 }

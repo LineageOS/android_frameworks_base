@@ -16,7 +16,6 @@
 
 package com.android.server.credentials;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.Manifest.permission.CREDENTIAL_MANAGER_SET_ALLOWED_PROVIDERS;
 import static android.Manifest.permission.CREDENTIAL_MANAGER_SET_ORIGIN;
 import static android.content.Context.CREDENTIAL_SERVICE;
@@ -1187,7 +1186,7 @@ public final class CredentialManagerService
         try {
             packageUid = pm.getPackageUid(callingPackage,
                     PackageManager.PackageInfoFlags.of(0));
-            if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(callingUid)) {
+            if (Process.isPrivateComputeCoreUid(callingUid)) {
                 hostAppUid = pm.getAppUidForPrivateComputeCoreUid(callingUid);
             }
         } catch (PackageManager.NameNotFoundException e) {

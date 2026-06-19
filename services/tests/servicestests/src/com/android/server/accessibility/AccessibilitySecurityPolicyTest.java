@@ -173,7 +173,6 @@ public class AccessibilitySecurityPolicyTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_TYPE_SPEECH_STATE_CHANGE_ALLOWED)
     public void canDispatchAccessibilityEvent_alwaysDispatchEvents_returnTrue() {
         for (int i = 0; i < ALWAYS_DISPATCH_EVENTS.length; i++) {
             final AccessibilityEvent event = AccessibilityEvent.obtain(ALWAYS_DISPATCH_EVENTS[i]);

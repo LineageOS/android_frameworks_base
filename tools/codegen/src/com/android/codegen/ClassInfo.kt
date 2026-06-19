@@ -3,7 +3,21 @@ package com.android.codegen
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration
 import com.github.javaparser.ast.body.TypeDeclaration
 
-open class ClassInfo(val classAst: ClassOrInterfaceDeclaration, val fileInfo: FileInfo) {
+open class ClassInfo(
+    val classAst: ClassOrInterfaceDeclaration,
+    val fileInfo: FileInfo,
+    val originalAst: ClassOrInterfaceDeclaration = classAst
+) {
+
+    val enclosingClasses = buildList<String> {
+        var parent = originalAst.parentNode.orElse(null)
+        while (parent is ClassOrInterfaceDeclaration) {
+            add(0, parent.nameAsString)
+            parent = parent.parentNode.orElse(null)
+        }
+    }
+    val enclosingClassPrefix =
+        if (enclosingClasses.isEmpty()) "" else enclosingClasses.joinToString(".") + "."
 
     val fileAst = fileInfo.fileAst
 
@@ -15,7 +29,9 @@ open class ClassInfo(val classAst: ClassOrInterfaceDeclaration, val fileInfo: Fi
 
     val ClassName = classAst.nameAsString
     private val genericArgsAst = classAst.typeParameters
-    val genericArgs = if (genericArgsAst.isEmpty()) "" else {
+    val genericArgs = if (genericArgsAst.isEmpty()) {
+        ""
+    } else {
         genericArgsAst.map { it.nameAsString }.joinToString(", ").let { "<$it>" }
     }
     val ClassType = ClassName + genericArgs

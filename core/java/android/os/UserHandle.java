@@ -16,8 +16,6 @@
 
 package android.os;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
-
 import android.annotation.AppIdInt;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -267,17 +265,13 @@ public final class UserHandle implements Parcelable {
             return true;
         }
 
-        if (enablePccFrameworkSupport()) {
-            if (Process.isPrivateComputeCoreUid(appId1)) {
-                appId1 = Process.getAppUidForPrivateComputeCoreUid(appId1);
-            }
-            if (Process.isPrivateComputeCoreUid(appId2)) {
-                appId2 = Process.getAppUidForPrivateComputeCoreUid(appId2);
-            }
-            return appId1 == appId2;
+        if (Process.isPrivateComputeCoreUid(appId1)) {
+            appId1 = Process.getAppUidForPrivateComputeCoreUid(appId1);
         }
-
-        return false;
+        if (Process.isPrivateComputeCoreUid(appId2)) {
+            appId2 = Process.getAppUidForPrivateComputeCoreUid(appId2);
+        }
+        return appId1 == appId2;
     }
 
     /**
@@ -539,7 +533,7 @@ public final class UserHandle implements Parcelable {
                     sb.append("ai");
                     sb.append(appId - Process.FIRST_APP_ZYGOTE_ISOLATED_UID);
                 }
-            } else if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+            } else if (Process.isPrivateComputeCoreUid(uid)) {
                 sb.append('p');
                 sb.append(appId - Process.FIRST_PCC_UID);
             } else if (appId >= Process.FIRST_APPLICATION_UID) {

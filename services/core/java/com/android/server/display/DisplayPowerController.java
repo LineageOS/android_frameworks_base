@@ -2182,14 +2182,6 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         }
         float luxDelta = mAutomaticBrightnessController == null ? INVALID_LUX
                 : mAutomaticBrightnessController.getLuxDelta();
-        if (Flags.updateIncreaseBrightnessRampSpeed()
-                && mBrightnessReasonTemp.getReason() == BrightnessReason.REASON_OVERRIDE
-                && mBrightnessReasonTemp.getTag() != null
-                && mBrightnessReasonTemp.getTag().toString().contains("FastBrightnessRamp")) {
-            // TODO (b/488511868): temporary solution to ramp brightness increase faster. This
-            // should be removed in the future when a more robust solution is implemented.
-            mScreenBrightnessRampAnimator.setUseCustomAnimationIncreaseMaxTime(true);
-        }
         if (mScreenBrightnessRampAnimator.animateTo(target, sdrTarget, rate,
                 ignoreAnimationLimits, luxDelta)) {
             Trace.traceCounter(Trace.TRACE_TAG_POWER, "TargetScreenBrightness", (int) target);

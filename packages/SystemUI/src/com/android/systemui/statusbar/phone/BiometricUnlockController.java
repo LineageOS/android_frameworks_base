@@ -47,6 +47,8 @@ import com.android.keyguard.KeyguardViewController;
 import com.android.keyguard.logging.BiometricUnlockLogger;
 import com.android.systemui.Dumpable;
 import com.android.systemui.biometrics.AuthController;
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
+import com.android.systemui.bouncer.shared.DeprecateAlternateBouncerKeyguardState;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dump.DumpManager;
@@ -207,6 +209,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
     private final boolean mOrderUnlockAndWake;
     private final Lazy<SelectedUserInteractor> mSelectedUserInteractor;
     private final KeyguardTransitionInteractor mKeyguardTransitionInteractor;
+    private final Lazy<AlternateBouncerInteractor> mAlternateBouncerInteractor;
     private final Lazy<SceneInteractor> mSceneInteractor;
     private long mLastFpFailureUptimeMillis;
     private int mNumConsecutiveFpFailures;
@@ -303,7 +306,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             KeyguardUpdateMonitor keyguardUpdateMonitor,
             @Main Resources resources,
             KeyguardBypassController keyguardBypassController,
-            MetricsLogger metricsLogger, DumpManager dumpManager,
+            MetricsLogger metricsLogger,
+            DumpManager dumpManager,
             PowerManager powerManager,
             BiometricUnlockLogger biometricUnlockLogger,
             NotificationMediaManager notificationMediaManager,
@@ -320,8 +324,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             JavaAdapter javaAdapter,
             KeyguardTransitionInteractor keyguardTransitionInteractor,
             Lazy<SecureLockDeviceInteractor> secureLockDeviceInteractor,
-            Lazy<SceneInteractor> sceneInteractorLazy
-    ) {
+            Lazy<SceneInteractor> sceneInteractorLazy,
+            Lazy<AlternateBouncerInteractor> alternateBouncerInteractorLazy) {
         mPowerManager = powerManager;
         mUpdateMonitor = keyguardUpdateMonitor;
         mUpdateMonitor.registerCallback(this);
@@ -360,6 +364,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
                                 KeyguardState.GONE, (KeyguardState) null)),
                 this::consumeFromGoneTransitions);
         mSceneInteractor = sceneInteractorLazy;
+        mAlternateBouncerInteractor = alternateBouncerInteractorLazy;
         dumpManager.registerDumpable(this);
     }
 
@@ -769,11 +774,16 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
     }
 
     private boolean isBouncerShowing() {
-        return isPrimaryBouncerShowing()
-                || mKeyguardTransitionInteractor.getCurrentState()
-                == KeyguardState.ALTERNATE_BOUNCER
-                || mKeyguardTransitionInteractor.getStartedState()
-                == KeyguardState.ALTERNATE_BOUNCER;
+        if (DeprecateAlternateBouncerKeyguardState.isEnabled()) {
+            return isPrimaryBouncerShowing()
+                    || mAlternateBouncerInteractor.get().isVisible().getValue();
+        } else {
+            return isPrimaryBouncerShowing()
+                    || mKeyguardTransitionInteractor.getCurrentState()
+                            == KeyguardState.ALTERNATE_BOUNCER
+                    || mKeyguardTransitionInteractor.getStartedState()
+                            == KeyguardState.ALTERNATE_BOUNCER;
+        }
     }
 
     private boolean isPrimaryBouncerShowing() {

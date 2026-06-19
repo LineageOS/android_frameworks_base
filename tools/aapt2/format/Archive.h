@@ -36,6 +36,7 @@ struct ArchiveEntry {
   enum : uint32_t {
     kCompress = 0x01,
     kAlign = 0x02,
+    kCompressOThroughput = 0x04,
   };
 
   std::string path;

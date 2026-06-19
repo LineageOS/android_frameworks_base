@@ -39,6 +39,7 @@ class ZipFile : public IFile {
   const android::Source& GetSource() const override;
   bool WasCompressed() override;
   bool UsesMaxCompression() override;
+  bool UsesMinCompression() override;
   std::unique_ptr<IData> OpenAsRawData() override;
   bool GetModificationTime(struct tm* buf) const override;
 

@@ -16,12 +16,12 @@
 
 package android.service.personalcontext.hint;
 
+import static java.util.Objects.requireNonNull;
+
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.util.Log;
@@ -45,12 +45,6 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public abstract class ContentCaptureConversationEvent {
     private static final String TAG = "ContentCaptureConversationEvent";
-
-    private static final String KEY_EVENT_TYPE = "key_event_type";
-    private static final String KEY_CONVERSATION_SESSION_ID = "key_conversation_session_id";
-    private static final String KEY_CLIENT_EVENT_TIMESTAMP = "key_client_event_timestamp";
-    private static final String KEY_TIMESTAMP = "key_timestamp";
-    private static final String KEY_EVENT_DATA = "key_event_data";
 
     /** Indicates an unknown event type. */
     static final int EVENT_TYPE_UNKNOWN = 0;
@@ -141,36 +135,22 @@ public abstract class ContentCaptureConversationEvent {
     @EventType
     abstract int getEventType();
 
-    @NonNull
-    abstract Bundle toBundleImpl();
+    void writeToParcelImpl(Parcel dest, int flags) {}
 
-    /**
-     * Writes the event data to a {@link Bundle}.
-     */
-    @Hide
-    @NonNull
-    public Bundle toBundle() {
-        final Bundle bundle = toBundleBase();
-        bundle.putBundle(KEY_EVENT_DATA, toBundleImpl());
-        return bundle;
+    /** Writes the event data to a {@link Parcel}. */
+    final void writeToParcel(Parcel dest, int flags) {
+        dest.writeInt(getEventType());
+        dest.writeString8(mConversationSessionId);
+        dest.writeLong(mClientEventTimestamp.toEpochMilli());
+        dest.writeLong(mTimestamp.toEpochMilli());
+        writeToParcelImpl(dest, flags);
     }
 
-    /**
-     * Writes this event to a bundle for use by {@link ContentCaptureConversationHint#toBundle()},
-     * minus the event data itself, which might contain binders or file descriptors that aren't
-     * desired in {@link #writeToSignatureParcel(Parcel)}.
-     */
-    private Bundle toBundleBase() {
-        final Bundle bundle = new Bundle();
-        bundle.putInt(KEY_EVENT_TYPE, getEventType());
-        bundle.putString(KEY_CONVERSATION_SESSION_ID, mConversationSessionId);
-        bundle.putLong(KEY_CLIENT_EVENT_TIMESTAMP, mClientEventTimestamp.toEpochMilli());
-        bundle.putLong(KEY_TIMESTAMP, mTimestamp.toEpochMilli());
-        return bundle;
-    }
-
-    void writeToSignatureParcel(@NonNull Parcel dest) {
-        dest.writeBundle(toBundleBase());
+    final void writeToSignatureParcel(@NonNull Parcel dest) {
+        dest.writeInt(getEventType());
+        dest.writeString8(mConversationSessionId);
+        dest.writeLong(mClientEventTimestamp.toEpochMilli());
+        dest.writeLong(mTimestamp.toEpochMilli());
         writeToSignatureParcelImpl(dest);
     }
 
@@ -182,25 +162,13 @@ public abstract class ContentCaptureConversationEvent {
      *
      * @see ContextHint#writeToSignatureParcel(Parcel)
      */
-    void writeToSignatureParcelImpl(@NonNull Parcel dest) {
-        dest.writeBundle(toBundleImpl());
-    }
+    void writeToSignatureParcelImpl(@NonNull Parcel dest) {}
 
-    /**
-     * Unbundles a conversation event into the correct subclass of event based on the event type.
-     */
-    @Hide
-    @NonNull
-    public static ContentCaptureConversationEvent fromBundle(@NonNull Bundle bundle) {
-        final int eventType = bundle.getInt(KEY_EVENT_TYPE);
-        final String conversationSessionId = bundle.getString(KEY_CONVERSATION_SESSION_ID);
-        final Instant clientEventTimestamp =
-                Instant.ofEpochMilli(bundle.getLong(KEY_CLIENT_EVENT_TIMESTAMP));
-        final Instant timestamp = Instant.ofEpochMilli(bundle.getLong(KEY_TIMESTAMP));
-        final Bundle eventData = bundle.getBundle(KEY_EVENT_DATA);
-        Objects.requireNonNull(eventData);
-        Objects.requireNonNull(conversationSessionId);
-        Objects.requireNonNull(clientEventTimestamp);
+    static ContentCaptureConversationEvent readFromParcel(Parcel src) {
+        final int eventType = src.readInt();
+        final String conversationSessionId = requireNonNull(src.readString8());
+        final Instant clientEventTimestamp = Instant.ofEpochMilli(src.readLong());
+        final Instant timestamp = Instant.ofEpochMilli(src.readLong());
 
         return switch (eventType) {
             case EVENT_TYPE_ENTER ->
@@ -211,10 +179,10 @@ public abstract class ContentCaptureConversationEvent {
                             conversationSessionId, clientEventTimestamp, timestamp);
             case EVENT_TYPE_PROCESSING ->
                     new ConversationProcessingEvent(
-                            conversationSessionId, clientEventTimestamp, timestamp, eventData);
+                            conversationSessionId, clientEventTimestamp, timestamp, src);
             case EVENT_TYPE_UPDATE ->
                     new ConversationUpdateEvent(
-                            conversationSessionId, clientEventTimestamp, timestamp, eventData);
+                            conversationSessionId, clientEventTimestamp, timestamp, src);
             default -> {
                 Log.wtf(TAG, "Unknown event type: " + eventType);
                 yield new ContentCaptureConversationEvent(
@@ -222,12 +190,6 @@ public abstract class ContentCaptureConversationEvent {
                     @Override
                     int getEventType() {
                         return EVENT_TYPE_UNKNOWN;
-                    }
-
-                    @NonNull
-                    @Override
-                    Bundle toBundleImpl() {
-                        return new Bundle();
                     }
                 };
             }
@@ -273,12 +235,6 @@ public abstract class ContentCaptureConversationEvent {
         @Override
         int getEventType() {
             return EVENT_TYPE_ENTER;
-        }
-
-        @NonNull
-        @Override
-        Bundle toBundleImpl() {
-            return new Bundle();
         }
 
         @Override
@@ -354,12 +310,6 @@ public abstract class ContentCaptureConversationEvent {
             return super.getTimestamp();
         }
 
-        @NonNull
-        @Override
-        Bundle toBundleImpl() {
-            return new Bundle();
-        }
-
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -428,9 +378,14 @@ public abstract class ContentCaptureConversationEvent {
                 @NonNull String conversationSessionId,
                 @NonNull Instant clientEventTimestamp,
                 @NonNull Instant timestamp,
-                @NonNull Bundle bundle) {
+                @NonNull Parcel src) {
             super(conversationSessionId, clientEventTimestamp, timestamp);
-            mMessageAutofillId = bundle.getParcelable(KEY_MESSAGE_AUTOFILL_ID, AutofillId.class);
+            mMessageAutofillId = src.readParcelable(null, AutofillId.class);
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mMessageAutofillId, flags);
         }
 
         /**
@@ -454,14 +409,6 @@ public abstract class ContentCaptureConversationEvent {
         @Override
         int getEventType() {
             return EVENT_TYPE_PROCESSING;
-        }
-
-        @NonNull
-        @Override
-        Bundle toBundleImpl() {
-            final Bundle bundle = new Bundle();
-            bundle.putParcelable(KEY_MESSAGE_AUTOFILL_ID, mMessageAutofillId);
-            return bundle;
         }
 
         @Override
@@ -536,9 +483,14 @@ public abstract class ContentCaptureConversationEvent {
                 @NonNull String conversationSessionId,
                 @NonNull Instant clientEventTimestamp,
                 @NonNull Instant timestamp,
-                @NonNull Bundle bundle) {
+                @NonNull Parcel src) {
             super(conversationSessionId, clientEventTimestamp, timestamp);
-            mConversationData = bundle.getParcelable(KEY_CONVERSATION_DATA, ConversationData.class);
+            mConversationData = src.readParcelable(null, ConversationData.class);
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mConversationData, flags);
         }
 
         /** Returns the data of the conversation. */
@@ -562,14 +514,6 @@ public abstract class ContentCaptureConversationEvent {
         @Override
         int getEventType() {
             return EVENT_TYPE_UPDATE;
-        }
-
-        @NonNull
-        @Override
-        Bundle toBundleImpl() {
-            final Bundle bundle = new Bundle();
-            bundle.putParcelable(KEY_CONVERSATION_DATA, mConversationData);
-            return bundle;
         }
 
         @Override

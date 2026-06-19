@@ -11,10 +11,10 @@
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
- * limitations under the License
+ * limitations under the License.
  */
 
-package com.android.systemui.statusbar;
+package com.android.systemui.statusbar.notification;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -27,7 +27,7 @@ import android.view.animation.Interpolator;
 
 import com.android.app.animation.Interpolators;
 import com.android.systemui.res.R;
-import com.android.systemui.statusbar.notification.TransformState;
+import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
 
 import java.util.Stack;
@@ -45,10 +45,16 @@ public class ViewTransformationHelper implements TransformableView,
     private ArrayMap<Integer, CustomTransformation> mCustomTransformations = new ArrayMap<>();
     private ValueAnimator mViewTransformationAnimation;
 
+    /**
+     * Adds a view to be transformed, keyed by a specific ID.
+     */
     public void addTransformedView(int key, View transformedView) {
         mTransformedViews.put(key, transformedView);
     }
 
+    /**
+     * Adds a view to be transformed, using its view ID as the key.
+     */
     public void addTransformedView(View transformedView) {
         int key = transformedView.getId();
         if (key == View.NO_ID) {
@@ -70,6 +76,9 @@ public class ViewTransformationHelper implements TransformableView,
         mKeysTransformingToSimilar.add(key);
     }
 
+    /**
+     * Adds a view transforming to a similar sibling, using its view ID as the key.
+     */
     public void addViewTransformingToSimilar(View transformedView) {
         int key = transformedView.getId();
         if (key == View.NO_ID) {
@@ -78,11 +87,17 @@ public class ViewTransformationHelper implements TransformableView,
         addViewTransformingToSimilar(key, transformedView);
     }
 
+    /**
+     * Resets the helper, clearing all tracked transforming views.
+     */
     public void reset() {
         mTransformedViews.clear();
         mKeysTransformingToSimilar.clear();
     }
 
+    /**
+     * Sets a custom transformation for a specific view type.
+     */
     public void setCustomTransformation(CustomTransformation transformation, int viewType) {
         mCustomTransformations.put(viewType, transformation);
     }
@@ -264,7 +279,7 @@ public class ViewTransformationHelper implements TransformableView,
                 }
             }
             child.setTag(TAG_CONTAINS_TRANSFORMED_VIEW, null);
-            if (child instanceof ViewGroup && !mTransformedViews.containsValue(child)){
+            if (child instanceof ViewGroup && !mTransformedViews.containsValue(child)) {
                 ViewGroup group = (ViewGroup) child;
                 for (int i = 0; i < group.getChildCount(); i++) {
                     stack.push(group.getChildAt(i));
@@ -273,6 +288,9 @@ public class ViewTransformationHelper implements TransformableView,
         }
     }
 
+    /**
+     * Resets the transformation state of a specific view.
+     */
     public void resetTransformedView(View view) {
         TransformState state = TransformState.createFrom(view, this);
         state.setVisible(true /* visible */, true /* force */);
@@ -291,7 +309,7 @@ public class ViewTransformationHelper implements TransformableView,
         return mViewTransformationAnimation != null && mViewTransformationAnimation.isRunning();
     }
 
-    public static abstract class CustomTransformation {
+    public abstract static class CustomTransformation {
         /**
          * Transform a state to the given view
          * @param ownState the state to transform
@@ -326,6 +344,9 @@ public class ViewTransformationHelper implements TransformableView,
             return false;
         }
 
+        /**
+         * Performs a custom transformation target logic.
+         */
         public boolean customTransformTarget(TransformState ownState,
                 TransformState otherState) {
             return false;

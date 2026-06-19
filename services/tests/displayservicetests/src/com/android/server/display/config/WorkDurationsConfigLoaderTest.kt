@@ -16,9 +16,6 @@
 
 package com.android.server.display.config
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.TestableContext
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
@@ -35,11 +32,7 @@ class WorkDurationsConfigLoaderTest {
         InstrumentationRegistry.getInstrumentation().getContext()
     )
 
-    @get:Rule
-    val setFlagRule = SetFlagsRule()
-
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     fun displayConfiguration_workDurationsPresentEnabled_parsesWorkDurations() {
         val config: DisplayConfiguration = createDisplayConfiguration {
 
@@ -90,7 +83,6 @@ class WorkDurationsConfigLoaderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     fun displayConfiguration_handlesMissingWorkDurations() {
         val config: DisplayConfiguration = createDisplayConfiguration {
             thermalThrottling { /* No work durations */ }
@@ -103,37 +95,6 @@ class WorkDurationsConfigLoaderTest {
         val thermalDurationsMap = thermalThrottlingData.thermalThrottlingWorkDurations
         val lowPowerDurations = WorkDurationsConfigLoader.loadLowPowerWorkDurations(config.refreshRate)
         val defaultDurations = WorkDurationsConfigLoader.loadDefaultWorkDurations(config.refreshRate)
-
-        assertThat(thermalDurationsMap).isEmpty()
-        assertThat(lowPowerDurations).isNull()
-        assertThat(defaultDurations).isNull()
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
-    fun displayConfiguration_workDurationsDisabled() {
-        val config: DisplayConfiguration = createDisplayConfiguration {
-
-            thermalThrottling {
-                workDurationsThrottlingMap {
-                    workDurationsThrottlingPair {
-                        thermalStatus(ThermalStatusEnum.NONE)
-                        thermalThrottlingWorkDurations("11500000", "17600000", "18600000")
-                    }
-                }
-            }
-
-            refreshRateConfigs {
-                defaultWorkDurations("10500000", "16600000", "16600000")
-                lowPowerWorkDurations("9500000", "15600000", "15600000")
-            }
-        }
-
-        val thermalThrottlingData = ThermalThrottlingData()
-        thermalThrottlingData.loadThermalThrottlingConfig(config)
-        val thermalDurationsMap = thermalThrottlingData.thermalThrottlingWorkDurations
-        val defaultDurations = WorkDurationsConfigLoader.loadDefaultWorkDurations(config.refreshRate)
-        val lowPowerDurations = WorkDurationsConfigLoader.loadLowPowerWorkDurations(config.refreshRate)
 
         assertThat(thermalDurationsMap).isEmpty()
         assertThat(lowPowerDurations).isNull()

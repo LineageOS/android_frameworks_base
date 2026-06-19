@@ -431,6 +431,7 @@ android_library {
     flags_packages: [
         "android.app.flags-aconfig",
         "android.net.platform.flags-aconfig",
+        "android.service.personalcontext.flags-aconfig",
         "com_android_systemui_flags",
         "uilatencystats_flags",
     ],
@@ -746,11 +747,11 @@ java_library {
     name: "SystemUI-tests-concurrency",
     strict_deps: "error",
     srcs: [
-        "src/com/android/systemui/util/concurrency/DelayableExecutor.java",
         "tests/utils/src/com/android/systemui/util/concurrency/FakeExecutor.java",
         "tests/utils/src/com/android/systemui/util/time/FakeSystemClock.java",
     ],
     static_libs: [
+        "com.android.systemui.util.concurrency_api",
         "com.android.systemui.util.time_api",
     ],
     libs: [

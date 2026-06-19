@@ -263,6 +263,7 @@ interface StatusBarPolicyModule {
             userManager: UserManager,
             userTracker: UserTracker,
             @Main mainExecutor: Executor,
+            @Background bgExecutor: Executor,
             wifiPickerTrackerFactory: WifiPickerTrackerFactory,
         ): AccessPointControllerImpl {
             val controller =
@@ -271,6 +272,7 @@ interface StatusBarPolicyModule {
                     userManager,
                     userTracker,
                     mainExecutor,
+                    bgExecutor,
                     wifiPickerTrackerFactory,
                 )
             controller.init()

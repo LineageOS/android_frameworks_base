@@ -23,7 +23,6 @@ import android.app.appfunctions.ExecuteAppFunctionAidlRequest
 import android.app.appfunctions.ExecuteAppFunctionRequest
 import android.app.appfunctions.ExecuteAppFunctionResponse
 import android.app.appfunctions.IExecuteAppFunctionCallback
-import android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS
 import android.app.appsearch.GenericDocument
 import android.content.Context
 import android.content.pm.PackageManager
@@ -348,7 +347,6 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsEnabled(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @Test
     fun testOnSuccess_logsSuccessResponse_withStaticFunctionType() {
         val aidlRequest =
@@ -396,7 +394,6 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsEnabled(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @Test
     fun testOnSuccess_logsSuccessResponse_withDynamicActivityFunctionType() {
         val aidlRequest =
@@ -446,7 +443,6 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsEnabled(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @Test
     fun testOnError_logsFailureResponse_withDynamicGlobalAppFunctionType() {
         val aidlRequest =

@@ -30,10 +30,7 @@ import android.content.res.Resources;
 import android.net.http.HttpEngine;
 import android.os.Build;
 import android.os.Environment;
-import android.os.IInstalld;
 import android.os.Process;
-import android.os.RemoteException;
-import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
@@ -508,7 +505,7 @@ public class ZygoteInit {
                     } catch (RuntimeException e) {
                         Slog.e(TAG, "Failed to set debug.tracing.profile_system_server", e);
                     }
-                } catch (Exception e) {
+                } catch (RuntimeException e) {
                     Log.wtf(TAG, "Failed to set up system server profile", e);
                 }
             }
@@ -612,25 +609,14 @@ public class ZygoteInit {
      * permissions. From the installer perspective the system server is a regular package which can
      * capture profile information.
      */
-    private static void prepareSystemServerProfile(String systemServerPaths)
-            throws RemoteException {
+    private static void prepareSystemServerProfile(String systemServerPaths) {
         if (systemServerPaths.isEmpty()) {
             return;
         }
         String[] codePaths = systemServerPaths.split(":");
 
-        final IInstalld installd = IInstalld.Stub
-                .asInterface(ServiceManager.getService("installd"));
-
         String systemServerPackageName = "android";
         String systemServerProfileName = "primary.prof";
-        installd.prepareAppProfile(
-                systemServerPackageName,
-                UserHandle.USER_SYSTEM,
-                UserHandle.getAppId(Process.SYSTEM_UID),
-                systemServerProfileName,
-                codePaths[0],
-                /*dexMetadata*/ null);
 
         File curProfileDir = Environment.getDataProfilesDePackageDirectory(
                 UserHandle.USER_SYSTEM, systemServerPackageName);

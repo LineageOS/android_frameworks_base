@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.app.jank.AppJankStats;
 import android.app.jank.JankTracker;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -3890,9 +3891,11 @@ public class ListView extends AbsListView {
     }
 
     /**
+     * Removed as this is for internal use only. This should have been hidden.
+     *
      * @see android.view.View#findViewById(int)
-     * @removed For internal use only. This should have been hidden.
      */
+    @RemovedFromApi
     @Override
     protected <T extends View> T findViewTraversal(@IdRes int id) {
         // First look in our children, then in any header and footer views that
@@ -3933,9 +3936,11 @@ public class ListView extends AbsListView {
     }
 
     /**
+     * Removed as this is for internal use only. This should have been hidden.
+     *
      * @see android.view.View#findViewWithTag(Object)
-     * @removed For internal use only. This should have been hidden.
      */
+    @RemovedFromApi
     @Override
     protected <T extends View> T findViewWithTagTraversal(Object tag) {
         // First look in our children, then in any header and footer views that

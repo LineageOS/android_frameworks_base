@@ -37,11 +37,14 @@ fun Clock(
     textStyle: TextStyle = MaterialTheme.typography.bodyMediumEmphasized,
 ) {
     Text(
-        text = clockViewModel.clockText,
+        text = clockViewModel.clockTexts.clockText,
         color = textColor,
         style = textStyle,
         maxLines = 1,
         softWrap = false,
-        modifier = modifier.semantics { contentDescription = clockViewModel.contentDescriptionText },
+        modifier =
+            modifier.semantics {
+                contentDescription = clockViewModel.clockTexts.contentDescriptionText
+            },
     )
 }

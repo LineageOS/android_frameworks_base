@@ -1847,6 +1847,12 @@
     <!-- Ongoing activity chip -->
     <dimen name="ongoing_activity_chip_min_text_width">12dp</dimen>
     <dimen name="ongoing_activity_chip_max_text_width">74dp</dimen>
+    <dimen name="ongoing_activity_chip_icon_size_compose">20dp</dimen>
+
+    <!-- Media chip configurations -->
+    <dimen name="media_chip_max_width">140dp</dimen>
+    <dimen name="media_chip_min_width">46dp</dimen>
+    <dimen name="media_chip_icon_size">18dp</dimen>
     <dimen name="ongoing_activity_chip_margin_start">5dp</dimen>
     <!-- The activity chip side padding, used in the legacy non-Compose chips with an icon that does not have embedded padding. -->
     <dimen name="ongoing_activity_chip_side_padding_legacy">12dp</dimen>

@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
@@ -158,7 +159,10 @@ public final class HdmiControlManager {
     public static final int POWER_STATUS_TRANSIENT_TO_ON = 2;
     public static final int POWER_STATUS_TRANSIENT_TO_STANDBY = 3;
 
-    /** @removed mistakenly exposed previously */
+    /**
+     * mistakenly exposed previously
+     */
+    @RemovedFromApi
     @IntDef ({
         RESULT_SUCCESS,
         RESULT_TIMEOUT,
@@ -1467,9 +1471,9 @@ public final class HdmiControlManager {
     }
 
     /**
-     * @removed
      * @deprecated Please use {@link #getConnectedDevices()} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public List<HdmiDeviceInfo> getConnectedDevicesList() {
         try {
@@ -1514,9 +1518,9 @@ public final class HdmiControlManager {
     }
 
     /**
-     * @removed
      * @deprecated Please use {@link #powerOffDevice(deviceInfo)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public void powerOffRemoteDevice(@NonNull HdmiDeviceInfo deviceInfo) {
         Objects.requireNonNull(deviceInfo);
@@ -1548,9 +1552,9 @@ public final class HdmiControlManager {
     }
 
     /**
-     * @removed
      * @deprecated Please use {@link #powerOnDevice(deviceInfo)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public void powerOnRemoteDevice(HdmiDeviceInfo deviceInfo) {
         Objects.requireNonNull(deviceInfo);
@@ -1583,9 +1587,9 @@ public final class HdmiControlManager {
     }
 
     /**
-     * @removed
      * @deprecated Please use {@link #setActiveSource(deviceInfo)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public void requestRemoteDeviceToBecomeActiveSource(@NonNull HdmiDeviceInfo deviceInfo) {
         Objects.requireNonNull(deviceInfo);
@@ -1784,9 +1788,9 @@ public final class HdmiControlManager {
     }
 
     /**
-     * @removed
      * @deprecated Please use {@link #isDeviceConnected(targetDevice)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public boolean isRemoteDeviceConnected(@NonNull HdmiDeviceInfo targetDevice) {
         Objects.requireNonNull(targetDevice);

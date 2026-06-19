@@ -19,13 +19,17 @@ package com.android.server.allowlist;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.os.Bundle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
 import android.os.allowlist.SignedPackageMultiMap;
+import android.os.allowlist.SignedPackageWithMetadataMultiMap;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+
+import com.android.internal.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,11 +57,7 @@ final class AllowlistShellUtils {
         ArrayList<SignedPackage> filterPackages = request.getData().getParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, SignedPackage.class);
 
-        if (filterPackages == null) {
-            return allowedPackages;
-        }
-
-        if (filterPackages.isEmpty()) {
+        if (CollectionUtils.isEmpty(filterPackages)) {
             // Return allowlist without filtering
             allowedPackages = new ArrayList<>(shellAllowlist);
         } else {
@@ -92,26 +92,16 @@ final class AllowlistShellUtils {
         ArrayList<SignedPackage> filterTargets = request.getData().getParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, SignedPackage.class);
 
-        // If the request doesn't contain both FILTER_PACKAGES and FILTER_TARGETS, return empty
-        // result.
-        if (filterPackages == null || filterTargets == null) {
-            return new SignedPackageMultiMap(filteredMap);
-        }
-
         Map<SignedPackage, List<SignedPackage>> allowedAgentsAndTargets = shellAllowlist.getMap();
-
-        // If REQUEST_KEY_FILTER_PACKAGES is empty, return all allowed packages.
-        if (filterPackages.isEmpty()) {
-            filterPackages = new ArrayList<>(allowedAgentsAndTargets.keySet());
-        }
 
         for (Map.Entry<SignedPackage, List<SignedPackage>> entry :
                 allowedAgentsAndTargets.entrySet()) {
-            if (entry.getKey().isWildcardPackageName() || filterPackages.contains(
-                    entry.getKey())) {
+            if (entry.getKey().isWildcardPackageName()
+                    || CollectionUtils.isEmpty(filterPackages)
+                    || filterPackages.contains(entry.getKey())) {
                 ArrayList<SignedPackage> allowedTargets = new ArrayList<>();
-                // If REQUEST_KEY_FILTER_TARGETS is empty, return all allowed targets.
-                if (filterTargets.isEmpty()) {
+                if (CollectionUtils.isEmpty(filterTargets)) {
+                    // Return all allowed targets
                     allowedTargets.addAll(entry.getValue());
                 } else {
                     for (SignedPackage signedPackage : entry.getValue()) {
@@ -129,6 +119,91 @@ final class AllowlistShellUtils {
     }
 
     /**
+     * Filter the request if there is a list of allowed packages with metadata provided
+     * through Shell.
+     * @param request {@link AllowlistRequest}
+     * @param shellAllowlist A list of {@link SignedPackageWithMetadata} provided through Shell
+     * @return A list of {@link SignedPackageWithMetadata}
+     */
+    @NonNull
+    public static ArrayList<SignedPackageWithMetadata> filterShellAllowlistMetadata(
+            @NonNull AllowlistRequest request,
+            @Nullable List<SignedPackageWithMetadata> shellAllowlist) {
+        ArrayList<SignedPackageWithMetadata> allowedPackages = new ArrayList<>();
+        if (shellAllowlist == null) {
+            return allowedPackages;
+        }
+
+        ArrayList<SignedPackage> filterPackages = request.getData().getParcelableArrayList(
+                AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, SignedPackage.class);
+
+        if (CollectionUtils.isEmpty(filterPackages)) {
+            // Return allowlist without filtering
+            allowedPackages = new ArrayList<>(shellAllowlist);
+        } else {
+            ArraySet<SignedPackage> filterPackageSet = new ArraySet<>(filterPackages);
+            for (SignedPackageWithMetadata packageWithMetadata : shellAllowlist) {
+                SignedPackage signedPackage = packageWithMetadata.getSignedPackage();
+                if (signedPackage.isWildcardPackageName()
+                        || filterPackageSet.contains(signedPackage)) {
+                    allowedPackages.add(packageWithMetadata);
+                }
+            }
+        }
+        return allowedPackages;
+    }
+
+    /**
+     * Filter the request if there is an allowed package to targets mapping with metadata provided
+     * through Shell.
+     * @param request {@link AllowlistRequest}
+     * @param shellAllowlist A {@link SignedPackageWithMetadataMultiMap} provided through Shell
+     * @return A {@link SignedPackageWithMetadataMultiMap}
+     */
+    @NonNull
+    public static SignedPackageWithMetadataMultiMap filterShellAllowlist(
+            @NonNull AllowlistRequest request,
+            @Nullable SignedPackageWithMetadataMultiMap shellAllowlist) {
+        Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>> filteredMap =
+                new ArrayMap<>();
+        if (shellAllowlist == null) {
+            return new SignedPackageWithMetadataMultiMap(filteredMap);
+        }
+
+        ArrayList<SignedPackage> filterPackages = request.getData().getParcelableArrayList(
+                AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, SignedPackage.class);
+
+        ArrayList<SignedPackage> filterTargets = request.getData().getParcelableArrayList(
+                AllowlistManager.REQUEST_KEY_FILTER_TARGETS, SignedPackage.class);
+
+        Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>> allowedAgentsAndTargets =
+                shellAllowlist.getMap();
+
+        for (Map.Entry<SignedPackageWithMetadata, List<SignedPackageWithMetadata>> entry :
+                allowedAgentsAndTargets.entrySet()) {
+            if (entry.getKey().getSignedPackage().isWildcardPackageName()
+                    || CollectionUtils.isEmpty(filterPackages)
+                    || filterPackages.contains(entry.getKey().getSignedPackage())) {
+                ArrayList<SignedPackageWithMetadata> allowedTargets = new ArrayList<>();
+                if (CollectionUtils.isEmpty(filterTargets)) {
+                    // Return all allowed targets
+                    allowedTargets.addAll(entry.getValue());
+                } else {
+                    for (SignedPackageWithMetadata target : entry.getValue()) {
+                        if (target.getSignedPackage().isWildcardPackageName()
+                                || filterTargets.contains(target.getSignedPackage())) {
+                            allowedTargets.add(target);
+                        }
+                    }
+                }
+                filteredMap.put(entry.getKey(), allowedTargets);
+            }
+        }
+
+        return new SignedPackageWithMetadataMultiMap(filteredMap);
+    }
+
+    /**
      * Merge the filtered Shell allowlist with the actual response from the provider in an additive
      * way. If the original AllowlistResponse status code is not
      * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}, it will be overridden to
@@ -141,7 +216,7 @@ final class AllowlistShellUtils {
     public static AllowlistResponse mergeFilteredAllowlistWithResponse(
             @Nullable AllowlistResponse baseResponse,
             @NonNull ArrayList<SignedPackage> filteredShellAllowlist) {
-        Bundle data = baseResponse == null ? new Bundle() : baseResponse.getData();
+        Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
         ArrayList<SignedPackage> allowedPackages = data.getParcelableArrayList(
                 AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES, SignedPackage.class);
         if (allowedPackages == null) {
@@ -170,7 +245,7 @@ final class AllowlistShellUtils {
     public static AllowlistResponse mergeFilteredAllowlistWithResponse(
             @Nullable AllowlistResponse baseResponse,
             @NonNull SignedPackageMultiMap filteredShellAllowlist) {
-        Bundle data = baseResponse == null ? new Bundle() : baseResponse.getData();
+        Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
         SignedPackageMultiMap baseMultiMap = data.getParcelable(
                 AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                 SignedPackageMultiMap.class);
@@ -199,6 +274,90 @@ final class AllowlistShellUtils {
         Bundle newData = new Bundle(data);
         newData.putParcelable(AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
                 new SignedPackageMultiMap(resultMap));
+
+        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
+    }
+
+    /**
+     * Merge the filtered Shell allowlist with the actual response from the provider in an additive
+     * way. If the original AllowlistResponse status code is not
+     * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}, it will be overridden to
+     * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}.
+     * @param baseResponse {@link AllowlistResponse}
+     * @param filteredShellAllowlist A list of {@link SignedPackageWithMetadata}
+     * @return A {@link AllowlistResponse}
+     */
+    @NonNull
+    public static AllowlistResponse mergeFilteredAllowlistWithResponse(
+            @Nullable AllowlistResponse baseResponse,
+            @NonNull List<SignedPackageWithMetadata> filteredShellAllowlist) {
+        Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
+        ArrayList<SignedPackageWithMetadata> allowedMetadataPackages =
+                data.getParcelableArrayList(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                        SignedPackageWithMetadata.class);
+        if (allowedMetadataPackages == null) {
+            allowedMetadataPackages = new ArrayList<>();
+        }
+
+        ArraySet<SignedPackageWithMetadata> mergedSet = new ArraySet<>(allowedMetadataPackages);
+        mergedSet.addAll(filteredShellAllowlist);
+
+        Bundle newData = new Bundle(data);
+        newData.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                new ArrayList<>(mergedSet));
+
+        return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
+    }
+
+    /**
+     * Merge the filtered Shell allowlist with the actual response from the provider in an additive
+     * way. If the original AllowlistResponse status code is not
+     * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}, it will be overridden to
+     * {@link AllowlistManager#RESPONSE_STATUS_SUCCESS}.
+     * @param baseResponse {@link AllowlistResponse}
+     * @param filteredShellAllowlist A {@link SignedPackageWithMetadataMultiMap}
+     * @return A {@link AllowlistResponse}
+     */
+    @NonNull
+    public static AllowlistResponse mergeFilteredAllowlistWithResponse(
+            @Nullable AllowlistResponse baseResponse,
+            @NonNull SignedPackageWithMetadataMultiMap filteredShellAllowlist) {
+        Bundle data = baseResponse == null ? Bundle.EMPTY : baseResponse.getData();
+        SignedPackageWithMetadataMultiMap baseMetadataMultiMap =
+                data.getParcelable(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                        SignedPackageWithMetadataMultiMap.class);
+
+        Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>>
+                resultMetadataMap = new ArrayMap<>();
+        if (baseMetadataMultiMap != null) {
+            resultMetadataMap.putAll(baseMetadataMultiMap.getMap());
+        }
+
+        for (Map.Entry<SignedPackageWithMetadata, List<SignedPackageWithMetadata>> entry :
+                filteredShellAllowlist.getMap().entrySet()) {
+            SignedPackageWithMetadata signedPackage = entry.getKey();
+            List<SignedPackageWithMetadata> targets = entry.getValue();
+
+            resultMetadataMap.compute(signedPackage, (k, existingTargets) -> {
+                if (existingTargets == null) {
+                    return new ArrayList<>(targets);
+                } else {
+                    ArraySet<SignedPackageWithMetadata> mergedTargets =
+                            new ArraySet<>(existingTargets);
+                    mergedTargets.addAll(targets);
+                    return new ArrayList<>(mergedTargets);
+                }
+            });
+        }
+
+        Bundle newData = new Bundle(data);
+        newData.putParcelable(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                new SignedPackageWithMetadataMultiMap(resultMetadataMap));
+
         return new AllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, newData);
     }
 }

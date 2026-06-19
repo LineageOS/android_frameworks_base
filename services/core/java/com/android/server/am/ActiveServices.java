@@ -46,7 +46,6 @@ import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_OK;
 import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_PERMISSION_DENIED_ENFORCED;
 import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_PERMISSION_DENIED_PERMISSIVE;
 import static android.app.ForegroundServiceTypePolicy.FGS_TYPE_POLICY_CHECK_UNKNOWN;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.Context.BIND_ALLOW_WHITELIST_MANAGEMENT;
 import static android.content.flags.Flags.enableBindPackageIsolatedProcess;
 import static android.content.pm.PackageManager.GET_PERMISSIONS;
@@ -4668,11 +4667,8 @@ public final class ActiveServices {
                 final IBinderSession session =
                         mAm.mProcessStateController.getBoundServiceSessionFor(c);
 
-                final boolean isPccFrameworkSupportEnabled = enablePccFrameworkSupport();
-                if (isPccFrameworkSupportEnabled) {
-                    Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
-                            "bindServiceLocked#createPccProxyIfNeededAndNotifyClient");
-                }
+                Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                        "bindServiceLocked#createPccProxyIfNeededAndNotifyClient");
                 try {
                     IBinder serviceBinder = createPccProxyIfNeeded(c, b.intent.binder);
 
@@ -4682,9 +4678,7 @@ public final class ActiveServices {
                             + " to connection " + c.conn.asBinder()
                             + " (in " + c.binding.client.processName + ")", e);
                 } finally {
-                    if (isPccFrameworkSupportEnabled) {
-                        Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-                    }
+                    Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
                 }
 
                 // If this is the first app connected back to this binding,
@@ -4782,11 +4776,9 @@ public final class ActiveServices {
                             final IBinderSession session =
                                     mAm.mProcessStateController.getBoundServiceSessionFor(c);
 
-                            if (enablePccFrameworkSupport()) {
-                                Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
-                                        "publishServiceLocked"
-                                                + "#createPccProxyIfNeededAndNotifyClient");
-                            }
+                            Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                                    "publishServiceLocked"
+                                            + "#createPccProxyIfNeededAndNotifyClient");
                             try {
                                 IBinder serviceBinder = createPccProxyIfNeeded(c, service);
 
@@ -4797,9 +4789,7 @@ public final class ActiveServices {
                                       + " to connection " + c.conn.asBinder()
                                       + " (in " + c.binding.client.processName + ")", e);
                             } finally {
-                                if (enablePccFrameworkSupport()) {
-                                    Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-                                }
+                                Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
                             }
                         }
                     }
@@ -5226,6 +5216,17 @@ public final class ActiveServices {
         return "";
     }
 
+    void updateServiceAdditionalSeInfo(Intent service, @NonNull ServiceRecord r) {
+        final String seInfo = generateAdditionalSeInfoFromService(service, r);
+        if (!TextUtils.isEmpty(seInfo)) {
+            if (TextUtils.isEmpty(r.appInfo.seInfo)) {
+                r.appInfo.seInfo = seInfo;
+            } else if (r.appInfo.seInfo.indexOf(seInfo) < 0) {
+                r.appInfo.seInfo += seInfo;
+            }
+        }
+    }
+
     private ServiceLookupResult retrieveServiceLocked(Intent service,
             String instanceName, boolean isSdkSandboxService, int sdkSandboxClientAppUid,
             String sdkSandboxClientAppPackage, String resolvedType,
@@ -5361,7 +5362,7 @@ public final class ActiveServices {
                 if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "Retrieve created new service: " + r);
                 r.updateRecentCallingAppInfo(callingPackage, callingUid);
             }
-            r.appInfo.seInfo += generateAdditionalSeInfoFromService(service, r);
+            updateServiceAdditionalSeInfo(service, r);
             return new ServiceLookupResult(r, resolution.getAlias());
         }
 
@@ -5619,7 +5620,7 @@ public final class ActiveServices {
                 }
             }
 
-            r.appInfo.seInfo += generateAdditionalSeInfoFromService(service, r);
+            updateServiceAdditionalSeInfo(service, r);
             return new ServiceLookupResult(r, resolution.getAlias());
         }
         return null;
@@ -6538,12 +6539,7 @@ public final class ActiveServices {
         // to be executed when the app comes up.
         if (app == null && !permissionsReviewRequired && !packageFrozen) {
             // Fixup the seInfo as the service's app info might have been updated during restart.
-            final String seInfo = generateAdditionalSeInfoFromService(
-                    r.intent.getIntent(), r);
-            if (!TextUtils.isEmpty(seInfo) && (TextUtils.isEmpty(r.appInfo.seInfo)
-                    || r.appInfo.seInfo.indexOf(seInfo) < 0)) {
-                r.appInfo.seInfo += seInfo;
-            }
+            updateServiceAdditionalSeInfo(r.intent.getIntent(), r);
             // TODO (chriswailes): Change the Zygote policy flags based on if the launch-for-service
             //  was initiated from a notification tap or not.
             if (r.isSdkSandbox) {
@@ -7536,10 +7532,7 @@ public final class ActiveServices {
     }
 
     private void removePccProxyIfNeeded(ConnectionRecord cr) {
-        final boolean isPccFrameworkSupportEnabled = enablePccFrameworkSupport();
-        if (isPccFrameworkSupportEnabled) {
-            Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "removePccProxyIfNeeded");
-        }
+        Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "removePccProxyIfNeeded");
         try {
             if (cr.binding.service.serviceInfo.shouldRunInPccSandbox()) {
                 mPccSandboxManagerInternal.removePccProxyIfNeeded(
@@ -7551,9 +7544,7 @@ public final class ActiveServices {
                 );
             }
         } finally {
-            if (isPccFrameworkSupportEnabled) {
-                Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-            }
+            Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
     }
 
@@ -7656,7 +7647,7 @@ public final class ActiveServices {
      * This is mainly to accommodate returning pccuid instead of app uid in case of pcc services
      */
     private static int getServiceUid(ServiceInfo serviceInfo) {
-        return enablePccFrameworkSupport() ? serviceInfo.getUid() : serviceInfo.applicationInfo.uid;
+        return serviceInfo.getUid();
     }
 
     /*
@@ -7664,8 +7655,7 @@ public final class ActiveServices {
      * This is mainly to accommodate returning pccuid instead of app uid in case of pcc services
      */
     private static int getServiceUid(ServiceRecord serviceRecord) {
-        return enablePccFrameworkSupport()
-                ? serviceRecord.serviceInfo.getUid() : serviceRecord.appInfo.uid;
+        return serviceRecord.serviceInfo.getUid();
     }
 
     boolean attachApplicationLocked(ProcessRecord proc, String processName)

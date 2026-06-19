@@ -231,8 +231,6 @@ public class ThermalThrottlingData {
     }
 
     private void loadThermalThrottlingWorkDurationsMap(ThermalThrottling throttlingConfig) {
-        if (!Flags.enableWorkDurations()) return;
-
         List<WorkDurationsThrottlingMap> maps = throttlingConfig.getWorkDurationsThrottlingMap();
         if (maps == null || maps.isEmpty()) {
             Slog.w(TAG, "ThermalThrottlingWorkDurations: map not found");

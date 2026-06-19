@@ -54,28 +54,34 @@ constructor(
     private val systemClock: SystemClock,
     @param:Background private val backgroundScope: CoroutineScope,
     private val repository: GestureDetectionRepository,
-    private val secureSettingsRepository: SecureSettingsRepository,
+    secureSettingsRepository: SecureSettingsRepository,
 ) {
+    // The detection algorithms currently implemented in this module.
     enum class DetectionVersion {
-        // V2 detector consist of if-then-else checks on hard thresholds.
+        // V2 detector: combination of binary checks on geometric thresholds.
         V2
-        // TODO b/511878622 Add V3 detector.
-        // V3 detector assigns scores to features and outputs an overall confidence score.
     }
 
+    // The interface that consumers of the wiggle gesture must provide to receive notifications.
     interface OnShakeGestureListener {
         /** Notifies that a shake gesture has been detected. */
         fun onShakeGestureDetected(displayId: Int, x: Float, y: Float)
     }
 
+    // Listeners to notify once a gesture is detected.
     private val listeners = ConcurrentHashMap.newKeySet<OnShakeGestureListener>()
+
+    // The background job continuously running wiggle detection on cursor positions.
     private var detectionJob: Job? = null
 
+    // The sensitivity setting currently selected by the user.
     private val sensitivity =
         secureSettingsRepository
             .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 1)
             .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = 1)
 
+    // Add a new listener to be notified when a wiggle is detected. If detection is not already
+    // running then this action will start a new detection job.
     fun addShakeGestureListener(listener: OnShakeGestureListener) {
         val wasEmpty = listeners.isEmpty()
         listeners.add(listener)
@@ -84,16 +90,31 @@ constructor(
         }
     }
 
+    // Remove the given listener. If there is no listeners after this, we stop the detection job.
     fun removeShakeGestureListener(listener: OnShakeGestureListener) {
         listeners.remove(listener)
         if (listeners.isEmpty()) stopDetection()
     }
 
+    // Notify current listeners that a wiggle event has been detected at the given location.
+    private fun notifyListeners(displayId: Int, x: Float, y: Float) {
+        listeners.forEach { it.onShakeGestureDetected(displayId, x, y) }
+    }
+
+    // Stop the background detection job.
+    private fun stopDetection() {
+        detectionJob?.cancel()
+        detectionJob = null
+    }
+
+    // Start the detection job in the background.
     private fun startDetection() {
+        // If the gesture is disabled system-wide then do not start the detection.
         if (!enableContextualCursorDesktopEntrypoints()) {
             return
         }
 
+        // If the detection is already running then do not start another.
         if (detectionJob != null) {
             Log.w(TAG, "startDetection is called when the detection is running.")
             return
@@ -105,27 +126,41 @@ constructor(
 
                 cursorInteractor.cursorPositions
                     .filterNotNull()
+                    // When a new cursor position update arrives, tag it with the current time.
                     .map { pos: CursorPosition ->
                         TimedPosition(pos, systemClock.currentTimeMillis())
                     }
-                    // Construct a sliding window with the new position.
+                    // Construct a sliding window with the new cursor position.
                     .scan(DetectionState()) { state, newTimedPosRaw ->
                         val currentTime = newTimedPosRaw.timestamp
                         val action = newTimedPosRaw.pos.action
                         val source = newTimedPosRaw.pos.source
                         val displayId = newTimedPosRaw.pos.displayId
 
+                        // Clamp the window size to a hard limit to constrain memory usage.
                         val clampedWindowSizeMs =
                             min(currentLevelV2Parameters().windowSizeMs, MAX_WINDOW_SIZE_MS)
 
+                        // ignore_until is the timestamp when detection should start again.
+                        var newIgnoreUntil = state.ignoreUntil
+
+                        // Whether this cursor position is the first one after an IDLE period.
+                        // If at least X milliseconds have elapsed between the last time we received
+                        // a cursor update and now, then this position is considered the first after
+                        // an IDLE.
                         val isIdleLongEnough =
                             state.lastPositionTime != 0L &&
                                 currentTime - state.lastPositionTime >= getIdleThresholdParameter()
 
-                        var newIgnoreUntil = state.ignoreUntil
+                        // If this position is the first after an IDLE state, then ignore the next
+                        // window of events.
                         if (isIdleLongEnough) {
-                            newIgnoreUntil = max(newIgnoreUntil, currentTime + clampedWindowSizeMs)
+                            newIgnoreUntil =
+                                max(newIgnoreUntil, currentTime + getIdleIgnoreForwardParameter())
                         }
+
+                        // If this position is in conjunction with a click action release, then
+                        // ignore the next 'post_click_ignore' milliseconds of events.
                         if (action == MotionEvent.ACTION_BUTTON_RELEASE) {
                             newIgnoreUntil =
                                 max(newIgnoreUntil, currentTime + getPostClickIgnoreParameter())
@@ -202,34 +237,34 @@ constructor(
             }
     }
 
-    private fun stopDetection() {
-        detectionJob?.cancel()
-        detectionJob = null
-    }
-
-    private fun notifyListeners(displayId: Int, x: Float, y: Float) {
-        listeners.forEach { it.onShakeGestureDetected(displayId, x, y) }
-    }
-
-    /** Pre-compute the kinematic effect of adding a new position to a window. */
+    // Compute and cache geometry / kinematic values for the new cursor position relative to the
+    // previous one in the window.
     fun processNewPosition(
         newCursorPos: CursorPosition,
         newTimestamp: Long,
         lastTimedPos: TimedPosition?,
     ): TimedPosition {
-        // If there is no previous point then use default values.
+        // If there is no previous position in the window then there are no geometry to compute.
         if (lastTimedPos == null) {
             return TimedPosition(newCursorPos, newTimestamp)
         }
 
-        // Use the pixels to DIP conversion ratio for the current display.
-        val ratioPxToDp = getPxDipRatioForDisplay(newCursorPos.displayId)
+        // Use the current display density to convert pixels to DIP.
+        val density = getDisplayDensity(newCursorPos.displayId)
 
-        // Compute the raw kinematic values of position when it's added to the window.
+        // The time difference between this position and the previous one in the window.
         val dt = newTimestamp - lastTimedPos.timestamp
-        val (dx, dy, segmentLength) = computeDisplacement(newCursorPos, lastTimedPos, ratioPxToDp)
+
+        // The 2D segment between this position and the previous one.
+        val (dx, dy, segmentLength) = computeDisplacement(newCursorPos, lastTimedPos, density)
+
+        // The 2D velocity vector between this position and the previous one.
         val (vx, vy, vMag) = computeVelocity(dx, dy, dt)
-        val isSharpTurn = computeTurnCharacteristics(vx, vy, vMag, lastTimedPos, dt)
+
+        // The turn characteristics between 3 points: (previous-1, previous, this).
+        // Computed from velocity vectors cached in the structure of the previous point and the
+        // velocity vectors computed for this point.
+        val isSharpTurn = computeTurnCharacteristics(vx, vy, vMag, dt, segmentLength, lastTimedPos)
 
         return TimedPosition(
             newCursorPos,
@@ -245,19 +280,22 @@ constructor(
         )
     }
 
-    /** Compute the displacement between two cursor positions in DIP. */
+    // Compute the 2D displacement between 2 cursor positions.
+    // We compute the displacement values in raw pixels first and then convert them to DIP
+    // (device independent pixels).
     private fun computeDisplacement(
         newCursorPos: CursorPosition,
         lastTimedPos: TimedPosition,
-        ratioPxToDp: Float,
+        density: Float,
     ): Triple<Float, Float, Float> {
-        val dx = (newCursorPos.x - lastTimedPos.pos.x) / ratioPxToDp
-        val dy = (newCursorPos.y - lastTimedPos.pos.y) / ratioPxToDp
+        val dx = (newCursorPos.x - lastTimedPos.pos.x) / density
+        val dy = (newCursorPos.y - lastTimedPos.pos.y) / density
         val segmentLength = hypot(dx, dy)
         return Triple(dx, dy, segmentLength)
     }
 
-    /** Compute the instantaneous velocity between 2 positions. */
+    // Compute the instantaneous velocity vectors between 2 cursor positions, given the
+    // displacements in DIP and time difference in milliseconds.
     private fun computeVelocity(dx: Float, dy: Float, dt: Long): Triple<Float, Float, Float> {
         var vx = 0.0f
         var vy = 0.0f
@@ -270,11 +308,11 @@ constructor(
         return Triple(vx, vy, vMag)
     }
 
-    /** Compute the diagonal of the bounding box around a cursor path. */
-    private fun computeBoundingBoxDiagonal(
-        positions: List<TimedPosition>,
-        ratioPxToDp: Float,
-    ): Float {
+    // Compute the diagonal of the bounding box around the given points. Return the length of the
+    // diagonal in DIP.
+    // This is optionally used to bound the gesture to a local 2D area, and can be used on either
+    // the full window or just the valid turning points (those where isSharpTurn equals true).
+    private fun computeBoundingBoxDiagonal(positions: List<TimedPosition>, density: Float): Float {
         if (positions.isEmpty()) return 0f
         var minX = Float.MAX_VALUE
         var maxX = Float.MIN_VALUE
@@ -285,23 +323,22 @@ constructor(
             if (p.x < minX) minX = p.x else if (p.x > maxX) maxX = p.x
             if (p.y < minY) minY = p.y else if (p.y > maxY) maxY = p.y
         }
-        return hypot(maxX - minX, maxY - minY) / ratioPxToDp
+        return hypot(maxX - minX, maxY - minY) / density
     }
 
-    /**
-     * Compute the characteristics of a turn: how sharp and how fast it is. These characteristics
-     * are used to assign a score to the turn for how close it is to an ideal turn in a wiggle
-     * gesture.
-     */
+    // Compute the characteristics of a turn.
+    // A turn is formed by 3 consecutive points: {p-2, p-1, p}. We compute the geometry of the
+    // turn and decide whether the turn qualifies as a valid sharp turn.
     private fun computeTurnCharacteristics(
         vx: Float,
         vy: Float,
         vMag: Float,
-        lastTimedPos: TimedPosition,
         dt: Long,
+        dMag: Float,
+        lastTimedPos: TimedPosition,
     ): Boolean {
-        var isSharpTurn = false
         if (lastTimedPos.dt > 0L && dt > 0L) {
+            // Turn characteristics are decided by the 2 velocity vectors between the 3 points.
             val v0x = lastTimedPos.vx
             val v0y = lastTimedPos.vy
             val v0Mag = lastTimedPos.vMag
@@ -313,22 +350,41 @@ constructor(
             val magProduct = v0Mag * v1Mag
 
             if (magProduct > 0.0f) {
-                // Use cos between the 2 vectors to measure the angle of the turn.
-                val cos = dot / magProduct
                 val parameters = currentLevelV2Parameters()
+
+                // Use the dot product between the 2 velocity vectors to measure the angle of the
+                // turn as a cosine value.
+                // The cosine must be below a threshold because we want to accept very sharp
+                // direction changes (close to 180 degrees reversals), and reject smooth drift.
+                val cos = dot / magProduct
                 val conditionAngle = cos <= parameters.maxTurnCosine
+                if (!conditionAngle) return false
 
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
-                // This speed threshold is not the same as the peak speed threshold over the window.
+                // The speed of the turn must be above a threshold because we want to accept moving
+                // wiggles and reject static stop-and-turn movements.
+                // Note that this threshold is not the same as the peak speed over the window.
                 val speed = min(v0Mag, v1Mag)
-                val conditionTurnSpeed = speed >= parameters.minTurnSpeedDipms
-                isSharpTurn = conditionAngle && conditionTurnSpeed
+                val conditionTurnSpeed = (speed >= parameters.minTurnSpeedDipms)
+                if (!conditionTurnSpeed) return false
+
+                // The segment lengths of each side of the turn must be above a threshold because
+                // we want to reject small jitters such as those from hand tremors.
+                val segmentLength0 = lastTimedPos.dMag
+                val segmentLength1 = dMag
+                val conditionSegmentLength =
+                    (segmentLength0 >= parameters.minTurnSegmentLengthDip &&
+                        segmentLength1 >= parameters.minTurnSegmentLengthDip)
+                if (!conditionSegmentLength) return false
+
+                return true // All validations passed
             }
         }
-        return isSharpTurn
+        return false // Bypassed checks default to false
     }
 
-    fun getPxDipRatioForDisplay(displayId: Int): Float {
+    @VisibleForTesting
+    fun getDisplayDensity(displayId: Int): Float {
         // We use the current window density to translate thresholds from DIP to PX. If the cursor
         // movement spans multiple densities then we use the last value.
         return displayWindowPropertiesInteractor
@@ -336,8 +392,7 @@ constructor(
             ?.context
             ?.resources
             ?.displayMetrics
-            ?.density
-            ?.let { d -> 1 / d } ?: 1f
+            ?.density ?: 1f
     }
 
     /**
@@ -356,7 +411,7 @@ constructor(
         positions: List<TimedPosition>,
         minPathLengthDip: Int,
         maxBoundingBoxDip: Int?,
-        ratioPxToDp: Float,
+        density: Float,
     ): Float {
         // Sum up the distances between points in the window, cached in the positions themselves.
         var pathLengthDip = 0f
@@ -367,7 +422,7 @@ constructor(
         var score = 0.0f
         if (maxBoundingBoxDip != null) {
             // Calculate the diagonal of the bounding box around the path in this window.
-            val boxDiagDip = computeBoundingBoxDiagonal(positions, ratioPxToDp)
+            val boxDiagDip = computeBoundingBoxDiagonal(positions, density)
 
             // Reward the normalized path length for exceeding the min required length.
             // The path length is normalized with respect to its bounding box.
@@ -468,7 +523,7 @@ constructor(
         if (!conditionSpeed) return false
 
         // Use the pixels to DIP conversion ratio for the current display.
-        val ratioPxToDp = getPxDipRatioForDisplay(positions.last().pos.displayId)
+        val density = getDisplayDensity(positions.last().pos.displayId)
 
         // Compute and score the Length feature as pass / fail.
         val diffPath =
@@ -479,7 +534,7 @@ constructor(
                     parameters.minPathLengthDip,
                 ),
                 null,
-                ratioPxToDp,
+                density,
             )
         val conditionPath = diffPath >= 0
         if (!conditionPath) return false
@@ -520,6 +575,8 @@ constructor(
     fun getPostClickIgnoreParameter(): Long = repository.parameters.postClickIgnoreMs
 
     fun getIdleThresholdParameter(): Long = repository.parameters.idleThresholdMs
+
+    fun getIdleIgnoreForwardParameter(): Long = repository.parameters.idleIgnoreForwardMs
 
     /** Adjust a length threshold parameter in DIP for the given pointing device. */
     fun getAdjustedLengthParameterForDevice(cursorPositionSource: Int, length: Int): Int {
@@ -571,7 +628,6 @@ constructor(
         val lastPosition: CursorPosition? = null,
     )
 
-    // TODO b/484184229 - Create flags for trigger parameters.
     companion object {
         // Maximum cap on windowSizeMs to avoid overconsumption of memory.
         private const val MAX_WINDOW_SIZE_MS = 10_000

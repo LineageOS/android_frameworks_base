@@ -27,7 +27,6 @@ import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.MODE_ERRORED;
 import static android.app.AppOpsManager.MODE_IGNORED;
 import static android.app.AppOpsManager.OP_BLUETOOTH_CONNECT;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.ApplicationInfo.AUTO_REVOKE_DISALLOWED;
 import static android.content.pm.ApplicationInfo.AUTO_REVOKE_DISCOURAGED;
 
@@ -922,8 +921,7 @@ public class PermissionManagerService extends IPermissionManager.Stub {
                     : callingUid));
 
             int sourcePackageUid = sourceUid;
-            if (enablePccFrameworkSupport()
-                    && Process.isPrivateComputeCoreUid(sourceUid)) {
+            if (Process.isPrivateComputeCoreUid(sourceUid)) {
                 sourcePackageUid = mContext.getPackageManager()
                         .getAppUidForPrivateComputeCoreUid(sourceUid);
             }

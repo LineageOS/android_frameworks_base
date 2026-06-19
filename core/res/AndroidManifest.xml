@@ -1197,12 +1197,10 @@
     <!-- Allows an application to act as Private Compute Services, which allows
          the application to communicate with Private Compute Core components.
          <p>Protection level: signature|privileged
-         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     -->
     <permission
         android:name="android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES"
-        android:protectionLevel="signature|privileged"
-        android:featureFlag="android.app.privatecompute.flags.enable_pcc_framework_support" />
+        android:protectionLevel="signature|privileged" />
 
     <!-- Allows a system application to bind to the Private Compute Core egress proxy service.
          <p>Protection level: internal
@@ -4256,6 +4254,17 @@
                 android:protectionLevel="internal"
                 android:featureFlag="android.app.admin.flags.policy_streamlining_cellular_data_usage" />
 
+    <!-- Allows an application to set policy related to tethering.
+        <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
+        required to call APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_TETHERING_SETTINGS) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_TETHERING"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_tethering_settings" />
+
+
     <!-- Allows an application to set policy related to screen capture.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
         required to call APIs protected by this permission on users different to the calling user.
@@ -5632,7 +5641,6 @@
 
     <!-- Allows the system to bind to an application's data migration service for Private Compute.
          <p>Protection level: signature
-         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     -->
     <permission android:name="android.permission.BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE"
       android:protectionLevel="signature" />
@@ -7118,8 +7126,7 @@
     <!-- @hide Allows an application to hide/uninstall/suspend/disable system required apps.
         <p>Not for use by third-party applications. -->
     <permission android:name="android.permission.ALLOW_CONTROL_SYSTEM_REQUIRED_PACKAGES"
-        android:protectionLevel="signature"
-        android:featureFlag="android.content.pm.protect_system_required_packages"/>
+        android:protectionLevel="signature" />
 
     <!-- Allows an application to change whether an application component (other than its own) is
          enabled or not.
@@ -10652,6 +10659,17 @@
         android:protectionLevel="internal|role"
         android:featureFlag="android.permission.flags.registered_app_store">
     </permission>
+
+    <!-- Allows only the default PackageInstaller app to check if an installation session is for
+         a registered app store or to get registered app store details.
+         @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+         @SystemApi
+         @hide
+         <p>Protection level: internal|installer
+    -->
+    <permission android:name="android.permission.GET_REGISTERED_APP_STORE_INFO"
+        android:protectionLevel="internal|installer"
+        android:featureFlag="android.permission.flags.registered_app_store" />
 
     <!-- Attribution for Geofencing service. -->
     <attribution android:tag="GeofencingService" android:label="@string/geofencing_service"/>

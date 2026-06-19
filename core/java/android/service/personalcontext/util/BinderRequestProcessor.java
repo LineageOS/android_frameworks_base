@@ -24,6 +24,7 @@ import android.service.personalcontext.IOpCallback;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
@@ -48,7 +49,7 @@ public class BinderRequestProcessor<T> {
 
     private final WeakReference<T> mServiceReference;
 
-    private boolean mInitialized;
+    private UUID mInitializedComponentId;
 
     private final Executor mExecutor;
 
@@ -90,11 +91,15 @@ public class BinderRequestProcessor<T> {
         mExecutor.execute(() -> {
             try {
                 final T service = getServiceOrThrow();
-                if (!mInitialized) {
+                if (!Objects.equals(params.getComponentId(), mInitializedComponentId)) {
+                    if (mInitializedComponentId != null) {
+                        Log.w(TAG, "Re-initializing component " + mInitializedComponentId + " -> "
+                                + params.getComponentId());
+                    }
                     if (mInitializer != null) {
                         mInitializer.onInitialize(service, params.getComponentId());
                     }
-                    mInitialized = true;
+                    mInitializedComponentId = params.getComponentId();
                 }
                 params.getHandler().handle(service);
             } catch (Exception e) {

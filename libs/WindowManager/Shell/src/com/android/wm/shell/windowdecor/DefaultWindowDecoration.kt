@@ -262,17 +262,20 @@ constructor(
         }
 
     /**
-     * Declares whether a Recents transition is currently active.
+     * Declares whether a real Recents transition is currently active.
      *
-     * <p> When a Recents transition is active we allow that transition to take ownership of the
+     * <p>When a real Recents transition is active we allow that transition to take ownership of the
      * corner radius of its task surfaces, so each window decoration should stop updating the corner
      * radius of its task surface during that time.
+     *
+     * <p>On the other hand, a synthetic Recents transition holds no task leashes and assumes no
+     * responsibilities of corner radius management.
      */
-    private val isRecentsTransitionRunning
+    private val isRealRecentsTransitionRunning
         get() =
             display
                 ?.let { recentsTransitionStateTracker.forDisplay(it.displayId) }
-                ?.isRecentsTransitionRunning() ?: false
+                ?.let { it.isRecentsTransitionRunning() && !it.isSyntheticTransition() } ?: false
 
     /** Adds the [dragResizeListener] which gets notified on the task being drag resized. */
     fun addDragResizeListener(dragResizeListener: DragEventListener?) {
@@ -659,12 +662,12 @@ constructor(
                 true
             }
 
-        // If recents transition is running, app headers should not be updated to prevent incorrect
-        // color changes due to loss of global focus during transition animations.
+        // If real recents transition is running, app headers should not be updated to prevent
+        // incorrect color changes due to loss of global focus during transition animations.
         val skipCaptionViewUpdate =
             Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() &&
                 captionType == CaptionController.CaptionType.APP_HEADER &&
-                isRecentsTransitionRunning
+                isRealRecentsTransitionRunning
 
         // Force controllers to show caption when dragging
         val forceCaptionShow = Flags.enableDelegateShouldShowCaptionToController() && isDragging
@@ -761,7 +764,7 @@ constructor(
         displayId: Int,
         taskBounds: Rect,
     ): Int {
-        if (!desktopConfig.useRoundedCorners || isRecentsTransitionRunning) {
+        if (!desktopConfig.useRoundedCorners || isRealRecentsTransitionRunning) {
             return ID_NULL
         }
 
@@ -772,7 +775,7 @@ constructor(
         val displayLayout = displayController.getDisplayLayout(displayId)
         if (
             Flags.enableRectMaximizedWindows() &&
-                areTaskBoundsStableBounds(taskBounds, displayLayout)
+                areTaskBoundsStableBounds(displayId, taskBounds, displayLayout)
         ) {
             return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
         }

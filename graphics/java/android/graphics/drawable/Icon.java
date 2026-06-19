@@ -62,7 +62,6 @@ import android.ravenwood.annotation.RavenwoodReplace;
 import android.ravenwood.annotation.RavenwoodThrow;
 import android.text.TextUtils;
 import android.util.Log;
-import android.window.DesktopExperienceFlags;
 
 import androidx.annotation.RequiresPermission;
 
@@ -520,14 +519,9 @@ public final class Icon implements Parcelable {
                         resPackage = context.getPackageName();
                     }
                     if ("android".equals(resPackage)) {
-                        if (DesktopExperienceFlags
-                                .USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS.isTrue()) {
-                            // Gets display aware resources from the context, that is already
-                            // supposed to be associated with the display the icon will be shown in.
-                            mObj1 = context.getResources();
-                        } else {
-                            mObj1 = Resources.getSystem();
-                        }
+                        // Gets display aware resources from the context, that is already
+                        // supposed to be associated with the display the icon will be shown in.
+                        mObj1 = context.getResources();
                     } else {
                         var res = getResourcesForPackage(context, resPackage);
                         if (res != null) {
@@ -721,9 +715,6 @@ public final class Icon implements Parcelable {
     }
 
     private void invalidateResourcesCacheIfNeeded(Context context) {
-        if (!DesktopExperienceFlags.USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS.isTrue()) {
-            return;
-        }
         if (mType == TYPE_RESOURCE && mObj1 != null) {
             Resources cachedResources = (Resources) mObj1;
             if (cachedResources == null) {

@@ -252,6 +252,7 @@ internal class Network(
 
         while (outputDeactivations.isNotEmpty()) {
             val toDeactivate = outputDeactivations.removeFirst()
+            toDeactivate.onDeactivated()
             toDeactivate.upstream?.removeDownstreamAndDeactivateIfNeeded(
                 downstream = toDeactivate.schedulable,
                 evalScope = evalScope,

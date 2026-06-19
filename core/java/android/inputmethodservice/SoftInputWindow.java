@@ -43,7 +43,7 @@ final class SoftInputWindow extends Dialog {
     private static final String TAG = "SoftInputWindow";
 
     private final KeyEvent.DispatcherState mDispatcherState;
-    private final InputMethodService mService;
+
 
     @Retention(SOURCE)
     @IntDef(value = {WindowState.TOKEN_PENDING, WindowState.TOKEN_SET,
@@ -136,7 +136,7 @@ final class SoftInputWindow extends Dialog {
     SoftInputWindow(InputMethodService service, int theme,
             KeyEvent.DispatcherState dispatcherState) {
         super(service, theme);
-        mService = service;
+
         mDispatcherState = dispatcherState;
     }
 

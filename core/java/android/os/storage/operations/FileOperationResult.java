@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.Objects;
 
 /** Represents the result of a file operation. */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public final class FileOperationResult implements Parcelable {
 
     /** Unknown status. */

@@ -642,4 +642,32 @@ TEST(JavaClassGeneratorTest, SkipMacros) {
   EXPECT_THAT(output, Not(HasSubstr("bar")));
 }
 
+TEST(JavaClassGeneratorTest, PublicRegisterStyleableWithDocOnly) {
+  std::unique_ptr<ResourceTable> table =
+      test::ResourceTableBuilder()
+          .AddValue("android:styleable/MyStyleable", ResourceId(0x01020000),
+                    test::StyleableBuilder()
+                        .AddItem("android:attr/foo", ResourceId(0x01010000))
+                        .Build())
+          .Build();
+
+  std::unique_ptr<IAaptContext> context =
+      test::ContextBuilder()
+          .AddSymbolSource(util::make_unique<ResourceTableSymbolSource>(table.get()))
+          .SetNameManglerPolicy(NameManglerPolicy{"android"})
+          .Build();
+
+  JavaClassGeneratorOptions options;
+  options.types = JavaClassGeneratorOptions::SymbolTypes::kPublic;
+  JavaClassGenerator generator(context.get(), table.get(), options);
+
+  std::string output;
+  StringOutputStream out(&output);
+  EXPECT_TRUE(generator.Generate("android", &out));
+  out.Flush();
+
+  EXPECT_THAT(output, HasSubstr("@android.annotation.DocOnly"));
+  EXPECT_THAT(output, Not(HasSubstr("@doconly")));
+}
+
 }  // namespace aapt

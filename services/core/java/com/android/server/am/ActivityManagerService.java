@@ -64,7 +64,6 @@ import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_BACKUP;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_INSTRUMENTATION;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_PERSISTENT;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_SYSTEM;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.ApplicationInfo.HIDDEN_API_ENFORCEMENT_DEFAULT;
 import static android.content.pm.PackageManager.GET_SHARED_LIBRARY_FILES;
 import static android.content.pm.PackageManager.MATCH_ALL;
@@ -3012,22 +3011,17 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     int validateAssociationAllowedPerSystemLocked(String pkg1, int uid1,
             String pkg2, int uid2, @AssociationType int associationType, @Nullable Bundle extras) {
-        final boolean isPccFrameworkSupportEnabled = enablePccFrameworkSupport();
-        if (isPccFrameworkSupportEnabled) {
-            Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "validateAssociationAllowedLocked");
-        }
+        Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "validateAssociationAllowedLocked");
         try {
             boolean callerOrTargetIsPcc = false;
-            if (isPccFrameworkSupportEnabled) {
-                callerOrTargetIsPcc = Process.isPrivateComputeCoreUid(uid1)
-                        || Process.isPrivateComputeCoreUid(uid2);
-                if (callerOrTargetIsPcc) {
-                    int associationDecision =
-                            validateAssociationAllowedForPccLocked(
-                                    uid1, pkg1, uid2, pkg2, associationType, extras);
-                    if (PrivateComputeStatsLogUtil.isAssociationAllowed(associationDecision)) {
-                        return associationDecision;
-                    }
+            callerOrTargetIsPcc = Process.isPrivateComputeCoreUid(uid1)
+                    || Process.isPrivateComputeCoreUid(uid2);
+            if (callerOrTargetIsPcc) {
+                int associationDecision =
+                        validateAssociationAllowedForPccLocked(
+                                uid1, pkg1, uid2, pkg2, associationType, extras);
+                if (PrivateComputeStatsLogUtil.isAssociationAllowed(associationDecision)) {
+                    return associationDecision;
                 }
             }
 
@@ -3064,7 +3058,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
             // TODO(b/496974676): Extract sysconfig allow association checks into a common method
             // and reuse in isPccAssociationAllowedBySysConfig()
-            if (isPccFrameworkSupportEnabled && callerOrTargetIsPcc) {
+            if (callerOrTargetIsPcc) {
                 // Framework requires explicit allow associations in sysconfig from PCC
                 // with non-PCC packages.
                 if (associationsOfPkg1 == null && associationsOfPkg2 == null) {
@@ -3106,9 +3100,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
                     true);
         } finally {
-            if (isPccFrameworkSupportEnabled) {
-                Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-            }
+            Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
     }
 
@@ -3125,10 +3117,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     int validateAssociationAllowedForPccLocked(
             int callerUid, String callerPackage, int targetUid, String targetPackage,
             @AssociationType int associationType, Bundle extras) {
-        final boolean isPccFrameworkSupportEnabled = enablePccFrameworkSupport();
-        if (isPccFrameworkSupportEnabled) {
-            Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "validateAssociationAllowedForPcc");
-        }
+        Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "validateAssociationAllowedForPcc");
         try {
             final PccSandboxManagerInternal pccSandboxManagerInternal =
                     LocalServices.getService(PccSandboxManagerInternal.class);
@@ -3139,9 +3128,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             return pccSandboxManagerInternal.validateAssociationAllowed(
                     callerUid, callerPackage, targetUid, targetPackage, associationType, extras);
         } finally {
-            if (isPccFrameworkSupportEnabled) {
-                Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-            }
+            Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
     }
 
@@ -3905,9 +3892,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         final int userId = UserHandle.getUserId(callingUid);
         final PackageManagerInternal pmi = getPackageManagerInternal();
-        boolean isSameApp = enablePccFrameworkSupport()
-                ? pmi.isSameApp(packageName, /*flags*/ 0, callingUid, userId)
-                : pmi.getPackageUid(packageName, /*flags*/ 0, userId) == callingUid;
+        boolean isSameApp = pmi.isSameApp(packageName, /*flags*/ 0, callingUid, userId);
         if (!isSameApp) {
             final SecurityException e =
                     new SecurityException(packageName + " does not belong to uid " + callingUid);
@@ -4445,7 +4430,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
 
                 int hostAppUid = uid;
-                if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+                if (Process.isPrivateComputeCoreUid(uid)) {
                     try {
                         hostAppUid = getPackageManager().getAppUidForPrivateComputeCoreUid(uid);
                     } catch (RemoteException e) {
@@ -15306,10 +15291,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             ProcessRecord proc = getProcessRecordLocked(app.processName, getBackupAgentUid(app));
             boolean isProcessStarted = proc != null;
             if (!isProcessStarted) {
-                HostingRecord hostingRecord = enablePccFrameworkSupport()
-                        ? new HostingRecord(HostingRecord.HOSTING_TYPE_BACKUP, hostingName,
-                        /*isTopApp*/ false, app.shouldBackupAgentRunInPccProcess())
-                        : new HostingRecord(HostingRecord.HOSTING_TYPE_BACKUP, hostingName);
+                HostingRecord hostingRecord = new HostingRecord(
+                        HostingRecord.HOSTING_TYPE_BACKUP, hostingName,
+                        /*isTopApp*/ false, app.shouldBackupAgentRunInPccProcess());
                 proc = startProcessLocked(app.processName, app, false, 0, hostingRecord,
                         ZYGOTE_POLICY_FLAG_SYSTEM_PROCESS, false, false);
             }
@@ -15319,7 +15303,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 return false;
             }
 
-            if (enablePccFrameworkSupport() && app.shouldBackupAgentRunInPccProcess()) {
+            if (app.shouldBackupAgentRunInPccProcess()) {
                 PrivateComputeStatsLogUtil.logPccBackupAgentStarted();
             }
 
@@ -15402,7 +15386,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     private static int getBackupAgentUid(ApplicationInfo appInfo) {
-        return enablePccFrameworkSupport() ? appInfo.getBackupAgentUid() : appInfo.uid;
+        return appInfo.getBackupAgentUid();
     }
 
     // A backup agent has just come up

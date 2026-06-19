@@ -1391,7 +1391,8 @@ internal fun <A> StateScope.takeUntil(
         events
     } else {
         childStateScope(stop, nameData) {
-                holdState(nameData + "forTruncate", emptyEvents, events).switchEvents(nameData)
+                holdState(nameData + "switchedIn", stop.mapCheap { emptyEvents }, events)
+                    .switchEvents(nameData)
             }
             .defer()
     }

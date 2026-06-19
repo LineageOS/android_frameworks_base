@@ -56,7 +56,7 @@ class MultiContainerMode(
     private val overlays = mutableMapOf<WindowContainerToken, ViewOverlayContainer>()
 
     /** @see Mode.onDisplayAdded */
-    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
+    override fun onDisplayAdded(updateModeParams: Mode.UpdateModeParams, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         // Create a root task
         val params =
@@ -104,7 +104,7 @@ class MultiContainerMode(
         val newBounds = RectF(overlay.props.bounds)
         newBounds.offset(100f, 100f)
 
-        val tx = updateContext.preTransitionTx
+        val tx = updateModeParams.preTransitionTx
         overlay.surface.setBounds(tx, newBounds).setLayer(tx, Integer.MAX_VALUE).show(tx)
         overlays[root.token] = overlay
     }
@@ -177,14 +177,14 @@ class MultiContainerMode(
     }
 
     /** @see Mode.onDisplayRemoved */
-    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
+    override fun onDisplayRemoved(updateModeParams: Mode.UpdateModeParams, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
         hierarchyUpdateRequester.removeTask(root!!)
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
-            val tx = updateContext.preTransitionTx
+            val tx = updateModeParams.preTransitionTx
             overlay.release(tx)
             overlay.parent = null
         }
@@ -208,7 +208,7 @@ class MultiContainerMode(
 
     /** @see Mode.createEnterModeTransaction */
     override fun createEnterModeTransaction(
-        request: Mode.EnterRequestContext
+        request: Mode.EnterModeParams
     ): WindowContainerTransaction {
         val task = request.tasks.first()
         val childRootToken = addContainer(request.displayId)
@@ -244,8 +244,7 @@ class MultiContainerMode(
                     return
                 }
 
-                val wct =
-                    createEnterModeTransaction(Mode.EnterRequestContext(displayId, listOf(task)))
+                val wct = createEnterModeTransaction(Mode.EnterModeParams(displayId, listOf(task)))
                 hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,

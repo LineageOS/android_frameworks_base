@@ -16,15 +16,55 @@
 
 package com.android.systemui.screencapture.record.smallscreen.domain.interactor
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.android.systemui.screencapture.common.ScreenCaptureUi
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
+import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
+import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
+import com.android.systemui.screencapture.record.camera.shared.model.CameraState
 import com.android.systemui.screencapture.record.smallscreen.data.repository.RecordDetailsStateRepository
+import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
 import com.android.systemui.screencapture.record.smallscreen.shared.model.ScreenRecordingUiState
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 @ScreenCaptureUiScope
 class RecordDetailsStateInteractor
 @Inject
-constructor(private val repository: RecordDetailsStateRepository) {
+constructor(
+    @ScreenCaptureUi coroutineScope: CoroutineScope,
+    cameraInteractor: ScreenRecordCameraInteractor,
+    private val repository: RecordDetailsStateRepository,
+) {
 
-    var state: ScreenRecordingUiState by repository::state
+    private var cameraBackground: CameraBackground by
+        mutableStateOf(cameraInteractor.cameraBackground.value)
+    private var cameraEnabled: Boolean by
+        mutableStateOf(cameraInteractor.state.value == CameraState.Started)
+    var state: ScreenRecordingUiState
+        get() {
+            if (repository.state.palette == Palette.Selfie) {
+                if (cameraBackground is CameraBackground.Disabled) {
+                    return repository.state.copy(palette = Palette.Invisible)
+                }
+                if (!cameraEnabled) {
+                    return repository.state.copy(palette = Palette.Invisible)
+                }
+            }
+            return repository.state
+        }
+        set(value) {
+            repository.state = value
+        }
+
+    init {
+        cameraInteractor.state
+            .onEach { cameraEnabled = it == CameraState.Started }
+            .launchIn(coroutineScope)
+        cameraInteractor.cameraBackground.onEach { cameraBackground = it }.launchIn(coroutineScope)
+    }
 }

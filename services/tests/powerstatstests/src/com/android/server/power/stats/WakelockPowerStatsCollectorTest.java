@@ -15,7 +15,6 @@
  */
 package com.android.server.power.stats;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static android.os.BatteryConsumer.POWER_COMPONENT_WAKELOCK;
 import static android.os.BatteryStats.WAKE_TYPE_PARTIAL;
 
@@ -71,7 +70,6 @@ public class WakelockPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_pccUidWakelockStats_attributedToParentUid() {
         PowerStatsCollector powerStatsCollector = mBatteryStats.getPowerStatsCollector(
                 POWER_COMPONENT_WAKELOCK);
@@ -101,7 +99,6 @@ public class WakelockPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_pccAndAppUidWakeLocksInterleaved() {
         PowerStatsCollector powerStatsCollector = mBatteryStats.getPowerStatsCollector(
                 POWER_COMPONENT_WAKELOCK);

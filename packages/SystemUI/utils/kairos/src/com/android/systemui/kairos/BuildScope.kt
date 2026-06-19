@@ -85,10 +85,6 @@ interface BuildScope : HasNetwork, StateScope {
      * [transform] can perform modifications to the Kairos network via its [BuildScope] receiver.
      * Unlike [mapLatestBuild], these modifications are not undone with each subsequent emission of
      * the original [Events].
-     *
-     * **NOTE:** This API does not [observe] the original [Events], meaning that unless the returned
-     * (or a downstream) [Events] is observed separately, [transform] will not be invoked, and no
-     * internal side-effects will occur.
      */
     fun <A, B> Events<A>.mapBuild(name: NameTag? = null, transform: BuildScope.(A) -> B): Events<B>
 
@@ -603,6 +599,23 @@ interface BuildScope : HasNetwork, StateScope {
             numKeys,
             transform,
         )
+
+    /**
+     * Returns an [Incremental] containing the results of applying [transform] to each entry of the
+     * original [Incremental].
+     *
+     * [transform] can perform modifications to the Kairos network via its [BuildScope] receiver.
+     * With each invocation of [transform], changes from the previous invocation with the same key
+     * are undone (any registered [observers][observe] are unregistered, and any pending
+     * [side-effects][effect] are cancelled).
+     *
+     * If the [Maybe] value for an associated key is [absent][Maybe.absent], then the
+     * previously-active [BuildSpec] will be undone with no replacement.
+     */
+    fun <K, A, B> Incremental<K, A>.mapLatestBuildForKey(
+        transform: BuildScope.(K, A) -> B
+    ): Incremental<K, B> =
+        mapValues { (k, a) -> buildSpec { transform(k, a) } }.applyLatestSpecForKey()
 
     /** Returns a [Deferred] containing the next value to be emitted from this [Events]. */
     fun <R> Events<R>.nextDeferred(): Deferred<R> =

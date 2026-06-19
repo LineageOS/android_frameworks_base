@@ -2652,6 +2652,53 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (super.dispatchKeyEvent(event)) {
+            return true;
+        }
+
+        if (isContextClickShortcut(event)) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                return onKeyUp(event.getKeyCode(), event);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks if the given key event corresponds to a keyboard shortcut for triggering a
+     * context click (right-click equivalent action).
+     *
+     * <p>Supported shortcuts:
+     * <ul>
+     *   <li>Shift + F10: The standard right-click accessibility shortcut.</li>
+     *   <li>Shift + Alt/Ctrl + Volume Up: fallback shortcut, designed for keyboards
+     *       without F-keys where the Volume Up key behaves as F10.</li>
+     * </ul>
+     *
+     * @param event The key event to evaluate.
+     * @return true if the event matches one of the context click shortcuts, false otherwise.
+     */
+    private boolean isContextClickShortcut(KeyEvent event) {
+        if (!Flags.inlineNotificationSettingsAccess()) {
+            return false;
+        }
+
+        int keyCode = event.getKeyCode();
+        if (keyCode == KeyEvent.KEYCODE_F10) {
+            return event.hasModifiers(KeyEvent.META_SHIFT_ON);
+        }
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+            return event.hasModifiers(KeyEvent.META_SHIFT_ON | KeyEvent.META_ALT_ON)
+                    || event.hasModifiers(KeyEvent.META_SHIFT_ON | KeyEvent.META_CTRL_ON);
+        }
+        return false;
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (KeyEvent.isConfirmKey(keyCode)) {
             event.startTracking();
@@ -2662,6 +2709,13 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (isContextClickShortcut(event)) {
+            if (!event.isCanceled()) {
+                performContextClick();
+            }
+            return true;
+        }
+
         if (KeyEvent.isConfirmKey(keyCode)) {
             if (!event.isCanceled()) {
                 performClick();

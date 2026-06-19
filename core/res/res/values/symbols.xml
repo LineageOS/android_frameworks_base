@@ -3716,6 +3716,8 @@
   <java-symbol type="string" name="app_suspended_default_message" />
 
   <!-- App Lock -->
+  <java-symbol type="bool" name="config_enableAppLock" />
+
   <java-symbol type="dimen" name="app_lock_permission_review_app_list_expanded_height" />
 
   <java-symbol type="drawable" name="app_lock_scrollbar_handle" />
@@ -6632,6 +6634,9 @@
 
   <!-- The location button render service component name -->
   <java-symbol type="string" name="config_locationButtonRenderService" />
+
+  <!-- The Halo Bridge Service component name -->
+  <java-symbol type="string" name="config_haloBridgeComponent" />
 
   <!-- Whether user information setup is enabled in SuW. -->
   <java-symbol type="bool" name="config_enableUserInfoSetupInSuw" />

@@ -206,7 +206,7 @@ flag {
 }
 
 flag {
-  name: "perfetto_tracking_dedupe_ashmem_bitmaps"
+  name: "perfetto_tracking_dedupe_ashmem_bitmaps_v2"
   namespace: "system_performance"
   description: "Deduplicate ashmem-backed bitmap memory tracking within a process."
   bug: "494534833"
@@ -251,4 +251,14 @@ flag {
   namespace: "core_graphics"
   description: "Enables setBackdropRenderEffect API"
   bug: "424498240"
+}
+
+flag {
+  name: "wrap_hardware_buffer_no_density"
+  namespace: "core_graphics"
+  description: "Set density of wrapHardwareBuffer Bitmaps to DENSITY_NONE"
+  bug: "422364846"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

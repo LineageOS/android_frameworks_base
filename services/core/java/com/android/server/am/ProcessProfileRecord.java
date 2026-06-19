@@ -17,6 +17,7 @@
 package com.android.server.am;
 
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
+import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_ACTIVITY;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_EMPTY;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_STARTED_SERVICE;
 
@@ -49,7 +50,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * TODO(b/297542292): Update PSS names with RSS once AppProfiler's PSS profiling has been replaced.
  */
-final class ProcessProfileRecord implements ProcessRecordInternal.StartedServiceObserver {
+final class ProcessProfileRecord implements ProcessRecordInternal.ComponentStateObserver {
     final ProcessRecord mApp;
 
     private final ActivityManagerService mService;
@@ -770,6 +771,15 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
             addHostingComponentType(HOSTING_COMPONENT_TYPE_STARTED_SERVICE);
         } else {
             clearHostingComponentType(HOSTING_COMPONENT_TYPE_STARTED_SERVICE);
+        }
+    }
+
+    @Override
+    public void onHasActivitiesChanged(boolean hasActivities) {
+        if (hasActivities) {
+            addHostingComponentType(HOSTING_COMPONENT_TYPE_ACTIVITY);
+        } else {
+            clearHostingComponentType(HOSTING_COMPONENT_TYPE_ACTIVITY);
         }
     }
 }

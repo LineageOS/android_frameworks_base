@@ -56,7 +56,6 @@ public abstract class NumberKeyListener extends BaseKeyListener
     public CharSequence filter(CharSequence source, int start, int end,
                                Spanned dest, int dstart, int dend) {
         char[] accept = getAcceptedChars();
-        boolean filter = false;
 
         int i;
         for (i = start; i < end; i++) {
@@ -80,7 +79,7 @@ public abstract class NumberKeyListener extends BaseKeyListener
         i -= start;
         end -= start;
 
-        int len = end - start;
+
         // Only count down to i because the chars before that were all OK.
         for (int j = end - 1; j >= i; j--) {
             if (!ok(accept, source.charAt(j))) {

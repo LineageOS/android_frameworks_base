@@ -153,6 +153,10 @@ class ZipFileWriter : public IArchiveWriter {
       zip_flags |= ZipWriter::kCompress;
     }
 
+    if (flags & ArchiveEntry::kCompressOThroughput) {
+      zip_flags |= ZipWriter::kCompress | ZipWriter::kMinimumCompression;
+    }
+
     if (flags & ArchiveEntry::kAlign) {
       zip_flags |= ZipWriter::kAlign32;
     }

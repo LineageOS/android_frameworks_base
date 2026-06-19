@@ -63,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -814,6 +815,24 @@ public final class SystemServiceManager implements Dumpable {
 
     @Override
     public void dump(PrintWriter pw, String[] args) {
+        if (com.android.server.flags.Flags.systemServiceManagerDumpImprovements()
+                && args != null && args.length > 0) {
+            String cmd = args[0];
+            switch (cmd) {
+                case "--list-supported":
+                    runListSupported(pw, args);
+                    return;
+                case "--help":
+                case "-h":
+                    showDumpHelp(pw);
+                    return;
+                default:
+                    pw.println("Unknown option: " + cmd);
+                    showDumpHelp(pw);
+                    return;
+            }
+        }
+
         pw.printf("Current phase: %d\n", mCurrentPhase);
         synchronized (mTargetUsers) {
             if (mCurrentUser != null) {
@@ -847,5 +866,90 @@ public final class SystemServiceManager implements Dumpable {
         } else {
             pw.println("No started services");
         }
+    }
+
+    private void runListSupported(PrintWriter pw, String... args) {
+        boolean verbose = false;
+        String userArg = null;
+
+        for (int i = 1; i < args.length; i++) {
+            String arg = args[i];
+            if ("-V".equals(arg)) {
+                verbose = true;
+            } else if ("--user".equals(arg)) {
+                if (i + 1 < args.length) {
+                    userArg = args[++i];
+                } else {
+                    pw.println("Error: --user requires an argument");
+                    return;
+                }
+            } else {
+                pw.printf("Error: Unknown option: %s\n", arg);
+                return;
+            }
+        }
+
+        if (userArg != null) {
+            int userId;
+            try {
+                userId = UserHandle.parseUserArg(userArg);
+            } catch (IllegalArgumentException e) {
+                pw.printf("Error: Invalid user: %s\n", userArg);
+                return;
+            }
+            if (userId == UserHandle.USER_CURRENT) {
+                userId = ActivityManager.getCurrentUser();
+            }
+
+            TargetUser targetUser = mTargetUsers.get(userId);
+
+            if (targetUser == null) {
+                if (mUserManagerInternal != null) {
+                    UserInfo userInfo = mUserManagerInternal.getUserInfo(userId);
+                    if (userInfo != null) {
+                        targetUser = new TargetUser(userInfo);
+                    }
+                }
+            }
+
+            if (targetUser == null) {
+                pw.printf("Error: User %d not found or cannot be resolved.\n", userId);
+                return;
+            }
+
+            for (SystemService service : mServices) {
+                boolean supported = service.isUserSupported(targetUser);
+                String serviceName = service.getClass().getName();
+                if (verbose) {
+                    pw.printf("%s:%b\n", serviceName, (supported ? "supported" : "unsupported"));
+                } else if (supported) {
+                    pw.println(serviceName);
+                }
+            }
+        } else {
+            synchronized (mTargetUsers) {
+                for (SystemService service : mServices) {
+                    String serviceName = service.getClass().getName();
+                    StringJoiner joiner = new StringJoiner(",");
+                    for (int i = 0; i < mTargetUsers.size(); i++) {
+                        TargetUser u = mTargetUsers.valueAt(i);
+                        if (service.isUserSupported(u)) {
+                            joiner.add(String.valueOf(u.getUserIdentifier()));
+                        }
+                    }
+                    pw.printf("%s:%s\n", serviceName, joiner);
+                }
+            }
+        }
+    }
+
+    private void showDumpHelp(PrintWriter pw) {
+        pw.println("SystemServiceManager dump options:");
+        pw.println("  --help, -h");
+        pw.println("    Show this help message.");
+        pw.println("  --list-supported [-V] [--user ID]");
+        pw.println("    Lists the supported services by the given user "
+                + "(or all users when no user specified).");
+        pw.println("    -V: verbose mode (list all services, including unsupported ones)");
     }
 }

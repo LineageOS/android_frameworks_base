@@ -16,6 +16,7 @@
 
 package com.android.systemui.animation;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
 import android.graphics.Rect;
@@ -29,8 +30,8 @@ import java.util.concurrent.Executor;
 
 /**
  * A {@link UIComponent} representing a {@link SurfaceControl}.
- * @hide
  */
+@Hide
 public class SurfaceUIComponent implements UIComponent {
     private final ArrayList<SurfaceControl> mSurfaces = new ArrayList<>();
     private final RectF mBaseBounds;
@@ -134,8 +135,8 @@ public class SurfaceUIComponent implements UIComponent {
 
     /**
      * A {@link Transaction} wrapping a {@link SurfaceControl.Transaction}.
-     * @hide
      */
+    @Hide
     public static class Transaction implements UIComponent.Transaction<SurfaceUIComponent> {
         private final SurfaceControl.Transaction mTransaction;
         private final ArrayList<Runnable> mChanges = new ArrayList<>();

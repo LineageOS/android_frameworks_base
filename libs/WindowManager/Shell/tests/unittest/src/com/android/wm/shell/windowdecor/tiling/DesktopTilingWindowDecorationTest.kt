@@ -54,6 +54,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
@@ -78,6 +79,7 @@ import org.mockito.Captor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.capture
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -1343,6 +1345,36 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
                     it.includingParents()
             }
         assertThat(reorderOp).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onRecentsAnimationEndedToSameDesk_whilePeeking_dividerIsNotShown() {
+        val peekState = mock<DesktopHomeScreenPeekState> { on { isPeeking(any()) } doReturn true }
+        tilingDecoration.onRecentsAnimationEndedToSameDesk(peekState)
+        verify(desktopTilingDividerWindowManager, never()).showDividerBar(any())
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onRecentsAnimationEndedToSameDesk_notPeeking_dividerIsShown() {
+        val task1 = createVisibleTask()
+        val task2 = createVisibleTask()
+        val additionalTaskHelper: DesktopTilingWindowDecoration.AppResizingHelper = mock()
+        val manager = desktopTilingDividerWindowManager
+        whenever(tiledTaskHelper.taskInfo).thenReturn(task1)
+        whenever(tiledTaskHelper.windowDecoration).thenReturn(windowDecoration)
+        whenever(additionalTaskHelper.taskInfo).thenReturn(task2)
+        whenever(additionalTaskHelper.windowDecoration).thenReturn(windowDecoration)
+        tilingDecoration.apply {
+            leftTaskResizingHelper = tiledTaskHelper
+            rightTaskResizingHelper = additionalTaskHelper
+            this.desktopTilingDividerWindowManager = manager
+            isTilingManagerInitialised = true
+        }
+        val peekState = mock<DesktopHomeScreenPeekState> { on { isPeeking(any()) } doReturn false }
+        tilingDecoration.onRecentsAnimationEndedToSameDesk(peekState)
+        verify(desktopTilingDividerWindowManager).showDividerBar(any())
     }
 
     @Test

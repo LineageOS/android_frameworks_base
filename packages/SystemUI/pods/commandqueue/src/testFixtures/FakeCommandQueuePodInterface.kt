@@ -34,7 +34,7 @@ class FakeCommandQueuePodInterface : CommandQueuePodInterface {
     fun setAgentTask(
         request: AgentTaskUpdate,
         callback: IAgentTaskCallback,
-        packageName: String?,
+        packageName: String,
         userId: Int,
     ) {
         _callbacks.forEach { it.setAgentTask(request, callback, packageName, userId) }

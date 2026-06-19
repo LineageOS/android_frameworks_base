@@ -22,14 +22,13 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.NotificationChannel;
-import android.os.Bundle;
+import android.os.Parcel;
 import android.service.notification.NotificationAssistantService;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.service.personalcontext.Flags;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.Preconditions;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -41,17 +40,6 @@ import java.lang.annotation.RetentionPolicy;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public abstract class NotificationEvent {
-    /**
-     * Bundle key containing the type of the event.
-     */
-    private static final String KEY_EVENT_TYPE = "key_event_type";
-
-    /**
-     * Bundle key containing the {@link Bundle} representation of the event, retrieved through
-     * {@link #toBundleImpl()}.
-     */
-    private static final String KEY_EVENT_DATA = "key_event_data";
-
     /**
      * Indicates an attempt to unbundle an unknown event type.
      */
@@ -92,48 +80,23 @@ public abstract class NotificationEvent {
     @EventType
     public abstract int getEventType();
 
-    /**
-     * Event type implementations should implement this to store their data into a bundle.
-     */
-    @NonNull
-    abstract Bundle toBundleImpl();
+    /** Implementations should implement this to store their data into a {@link Parcel}. */
+    void writeToParcelImpl(Parcel dest, int flags) {}
 
-    /**
-     * Writes the event data to a {@link Bundle}.
-     */
-    @NonNull
-    Bundle toBundle() {
-        final Bundle bundle = new Bundle();
-        bundle.putInt(KEY_EVENT_TYPE, getEventType());
-        bundle.putBundle(KEY_EVENT_DATA, toBundleImpl());
-        return bundle;
+    final void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(getEventType());
+        writeToParcelImpl(dest, flags);
     }
 
-    /**
-     * Unbundles a notification event into the correct subclass of event based on the event type.
-     *
-     * Bundle should have come from {@link #toBundle()} and must contain keys
-     * {@link #KEY_EVENT_TYPE} and {@link #KEY_EVENT_DATA}.
-     */
-    @NonNull
-    static NotificationEvent fromBundle(@NonNull Bundle bundle) {
-        final int eventType = bundle.getInt(KEY_EVENT_TYPE);
-        final Bundle eventData = bundle.getBundle(KEY_EVENT_DATA);
-        Preconditions.checkNotNull(eventData, "Bundle is missing KEY_EVENT_DATA");
-
+    static NotificationEvent readFromParcel(Parcel src) {
+        final int eventType = src.readInt();
         return switch (eventType) {
-            case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(eventData);
-            case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(eventData);
+            case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(src);
+            case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(src);
             default -> new NotificationEvent() {
                 @Override
                 public int getEventType() {
                     return EVENT_TYPE_UNKNOWN;
-                }
-
-                @NonNull
-                @Override
-                Bundle toBundleImpl() {
-                    return new Bundle();
                 }
             };
         };
@@ -147,10 +110,6 @@ public abstract class NotificationEvent {
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class NotificationEnqueuedEvent extends NotificationEvent {
-        private static final String KEY_STATUS_BAR_NOTIFICATION = "key_status_bar_notification";
-        private static final String KEY_NOTIFICATION_CHANNEL = "key_notification_channel";
-        private static final String KEY_RANKING_MAP = "key_ranking_map";
-
         private final StatusBarNotification mStatusBarNotification;
         private final NotificationChannel mNotificationChannel;
         private final NotificationListenerService.RankingMap mRankingMap;
@@ -174,25 +133,21 @@ public abstract class NotificationEvent {
         }
 
         /**
-         * Creates a new {@link NotificationEnqueuedEvent} from a bundle. The bundle should come
-         * from a call to {@link #toBundleImpl()}.
-         *
-         * <p>The expected keys are {@link #KEY_STATUS_BAR_NOTIFICATION}, {@link
-         * #KEY_NOTIFICATION_CHANNEL}, and {@link #KEY_RANKING_MAP}.
+         * Creates a new {@link NotificationEnqueuedEvent} from a parcel. The parcel should come
+         * from a call to {@link #writeToParcelImpl}.
          */
         @Hide
-        NotificationEnqueuedEvent(@NonNull Bundle bundle) {
-            mStatusBarNotification = bundle.getParcelable(KEY_STATUS_BAR_NOTIFICATION,
-                    StatusBarNotification.class);
-            mNotificationChannel = bundle.getParcelable(KEY_NOTIFICATION_CHANNEL,
-                    NotificationChannel.class);
-            mRankingMap = bundle.getParcelable(KEY_RANKING_MAP,
-                    NotificationListenerService.RankingMap.class);
-            Preconditions.checkNotNull(mStatusBarNotification,
-                    "Bundle is missing StatusBarNotification");
-            Preconditions.checkNotNull(mNotificationChannel,
-                    "Bundle is missing NotificationChannel");
-            Preconditions.checkNotNull(mRankingMap, "Bundle is missing RankingMap");
+        NotificationEnqueuedEvent(@NonNull Parcel src) {
+            mStatusBarNotification = src.readParcelable(null, StatusBarNotification.class);
+            mNotificationChannel = src.readParcelable(null, NotificationChannel.class);
+            mRankingMap = src.readParcelable(null, NotificationListenerService.RankingMap.class);
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mStatusBarNotification, flags);
+            dest.writeParcelable(mNotificationChannel, flags);
+            dest.writeParcelable(mRankingMap, flags);
         }
 
         /**
@@ -224,16 +179,6 @@ public abstract class NotificationEvent {
         public int getEventType() {
             return EVENT_TYPE_ENQUEUED;
         }
-
-        @NonNull
-        @Override
-        Bundle toBundleImpl() {
-            final Bundle bundle = new Bundle();
-            bundle.putParcelable(KEY_STATUS_BAR_NOTIFICATION, mStatusBarNotification);
-            bundle.putParcelable(KEY_NOTIFICATION_CHANNEL, mNotificationChannel);
-            bundle.putParcelable(KEY_RANKING_MAP, mRankingMap);
-            return bundle;
-        }
     }
 
     /**
@@ -244,11 +189,6 @@ public abstract class NotificationEvent {
      */
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class NotificationRemovedEvent extends NotificationEvent {
-        private static final String KEY_STATUS_BAR_NOTIFICATION = "key_status_bar_notification";
-        private static final String KEY_RANKING_MAP = "key_ranking_map";
-
-        private static final String KEY_REASON = "key_reason";
-
         private final StatusBarNotification mStatusBarNotification;
         private final NotificationListenerService.RankingMap mRankingMap;
         @NotificationListenerService.NotificationCancelReason
@@ -272,22 +212,21 @@ public abstract class NotificationEvent {
         }
 
         /**
-         * Creates a new {@link NotificationRemovedEvent} from a bundle. The bundle should come from
-         * a call to {@link #toBundleImpl()}.
-         *
-         * The expected keys are {@link #KEY_STATUS_BAR_NOTIFICATION} and {@link #KEY_RANKING_MAP}.
+         * Creates a new {@link NotificationRemovedEvent} from a parcel. The parcel should come from
+         * a call to {@link #writeToParcelImpl}.
          */
         @Hide
-        NotificationRemovedEvent(@NonNull Bundle bundle) {
-            mStatusBarNotification = bundle.getParcelable(KEY_STATUS_BAR_NOTIFICATION,
-                    StatusBarNotification.class);
-            mRankingMap = bundle.getParcelable(KEY_RANKING_MAP,
-                    NotificationListenerService.RankingMap.class);
-            mReason = bundle.getInt(KEY_REASON, -1);
-            Preconditions.checkNotNull(mStatusBarNotification,
-                    "Bundle is missing StatusBarNotification");
-            Preconditions.checkNotNull(mRankingMap, "Bundle is missing RankingMap");
-            Preconditions.checkArgument(mReason != -1, "Bundle is missing reason");
+        NotificationRemovedEvent(@NonNull Parcel src) {
+            mStatusBarNotification = src.readParcelable(null, StatusBarNotification.class);
+            mRankingMap = src.readParcelable(null, NotificationListenerService.RankingMap.class);
+            mReason = src.readInt();
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mStatusBarNotification, flags);
+            dest.writeParcelable(mRankingMap, flags);
+            dest.writeInt(mReason);
         }
 
         /**
@@ -318,16 +257,6 @@ public abstract class NotificationEvent {
         @EventType
         public int getEventType() {
             return EVENT_TYPE_REMOVED;
-        }
-
-        @NonNull
-        @Override
-        Bundle toBundleImpl() {
-            final Bundle bundle = new Bundle();
-            bundle.putParcelable(KEY_STATUS_BAR_NOTIFICATION, mStatusBarNotification);
-            bundle.putParcelable(KEY_RANKING_MAP, mRankingMap);
-            bundle.putInt(KEY_REASON, mReason);
-            return bundle;
         }
     }
 }

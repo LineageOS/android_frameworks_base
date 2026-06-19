@@ -16,9 +16,9 @@
 
 package android.graphics;
 
-/**
- * @removed
- */
+import android.annotation.RemovedFromApi;
+
+@RemovedFromApi
 @Deprecated
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PixelXorXfermode extends Xfermode {

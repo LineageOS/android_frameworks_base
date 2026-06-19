@@ -820,6 +820,9 @@ class DesktopScrimControllerTest : ShellTestCase() {
         com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
         com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
     )
+    @DisableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_DISPLAY_LAYOUT_CHANGE_TRANSITION_BUGFIX
+    )
     fun onTransitionFinished_pipRestoreAborted_doesNotUpdateScrim() {
         controller.onInit()
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }

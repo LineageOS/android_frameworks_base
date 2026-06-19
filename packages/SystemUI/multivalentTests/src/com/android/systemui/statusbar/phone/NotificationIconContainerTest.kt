@@ -15,8 +15,6 @@
  */
 package com.android.systemui.statusbar.phone
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.service.notification.StatusBarNotification
 import android.testing.TestableLooper.RunWithLooper
@@ -180,7 +178,6 @@ class NotificationIconContainerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     fun calculateIconXTranslations_givenWidthNotEnoughForFourIcons_atCorrectXWithOverflowDot() {
         iconContainer.setActualPaddingStart(0f)
         iconContainer.setActualPaddingEnd(0f)
@@ -203,33 +200,6 @@ class NotificationIconContainerTest : SysuiTestCase() {
         assertEquals(10f, iconContainer.getIconState(iconTwo).xTranslation)
         assertEquals(STATE_HIDDEN, iconContainer.getIconState(iconThree).visibleState)
         assertEquals(STATE_DOT, iconContainer.getIconState(iconFour).visibleState)
-        assertTrue(iconContainer.areIconsOverflowing())
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
-    fun calculateIconXTranslations_givenWidthNotEnoughForFourIcons_atCorrectXWithOverflowDotNonPhysical() {
-        iconContainer.setActualPaddingStart(0f)
-        iconContainer.setActualPaddingEnd(0f)
-        iconContainer.setActualLayoutWidth(35)
-        iconContainer.setIconSize(10)
-
-        val iconOne = mockStatusBarIcon()
-        val iconTwo = mockStatusBarIcon()
-        val iconThree = mockStatusBarIcon()
-        val iconFour = mockStatusBarIcon()
-
-        iconContainer.addView(iconOne)
-        iconContainer.addView(iconTwo)
-        iconContainer.addView(iconThree)
-        iconContainer.addView(iconFour)
-        assertEquals(4, iconContainer.childCount)
-
-        iconContainer.calculateIconXTranslations()
-        assertEquals(0f, iconContainer.getIconState(iconOne).xTranslation)
-        assertEquals(10f, iconContainer.getIconState(iconTwo).xTranslation)
-        assertEquals(STATE_DOT, iconContainer.getIconState(iconThree).visibleState)
-        assertEquals(STATE_HIDDEN, iconContainer.getIconState(iconFour).visibleState)
         assertTrue(iconContainer.areIconsOverflowing())
     }
 

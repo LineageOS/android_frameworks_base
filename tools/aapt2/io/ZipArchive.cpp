@@ -83,6 +83,14 @@ bool ZipFile::UsesMaxCompression() {
   return (deflate_level == 1);
 }
 
+bool ZipFile::UsesMinCompression() {
+  if (zip_entry_.method == kCompressStored) {
+    return false;
+  }
+  int deflate_level = (zip_entry_.gpbf >> 1) & 0x3;
+  return (deflate_level == 3);
+}
+
 std::unique_ptr<IData> ZipFile::OpenAsRawData() {
   if (zip_entry_.compressed_length == 0) {
     return util::make_unique<EmptyData>();

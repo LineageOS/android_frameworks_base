@@ -1393,8 +1393,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParsePrivateComputeComponents_FlagEnabled() throws Exception {
+    public void testParsePrivateComputeComponents() throws Exception {
         final File testFile = extractFile(TEST_APP_PCC_APK);
         try {
             final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
@@ -1495,110 +1494,6 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParsePrivateComputeComponents_FlagDisabled() throws Exception {
-        final File testFile = extractFile(TEST_APP_PCC_APK);
-        try {
-            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
-
-            // Check HAS_PCC_COMPONENTS flag
-            assertFalse(pkg.hasPccComponents());
-
-            // Check that PCC components are parsed but don't have FLAG_RUN_IN_PCC_SANDBOX set.
-            // Check activities
-            final List<ParsedActivity> activities = pkg.getActivities();
-            assertThat(activities.stream().map(ParsedActivity::getName).collect(toList()))
-                    .containsAtLeast(
-                            PACKAGE_NAME + ".PccActivity",
-                            PACKAGE_NAME + ".PccActivityAlias",
-                            PACKAGE_NAME + ".PccActivityAliasToNormal",
-                            PACKAGE_NAME + ".MyActivity",
-                            PACKAGE_NAME + ".MyActivityAliasToPcc",
-                            PACKAGE_NAME + ".MyActivityExplicitlyNotPcc",
-                            PACKAGE_NAME + ".MyActivityAliasExplicitlyNotPcc",
-                            "android.app.AppDetailsActivity");
-
-            for (ParsedActivity activity : activities) {
-                final String name = activity.getName();
-                if (name.equals(PACKAGE_NAME + ".PccActivity")
-                        || name.equals(PACKAGE_NAME + ".PccActivityAlias")
-                        || name.equals(PACKAGE_NAME + ".PccActivityAliasToNormal")) {
-                    assertWithMessage("Activity " + name + " should be in PCC sandbox")
-                            .that(activity.getFlags() & ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                } else if (name.equals(PACKAGE_NAME + ".MyActivity")
-                        || name.equals(PACKAGE_NAME + ".MyActivityAliasToPcc")
-                        || name.equals(PACKAGE_NAME + ".MyActivityExplicitlyNotPcc")
-                        || name.equals(PACKAGE_NAME + ".MyActivityAliasExplicitlyNotPcc")) {
-                    assertWithMessage("Activity " + name + " should not be in PCC sandbox")
-                            .that(activity.getFlags() & ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                }
-            }
-
-            // Check services
-            final List<ParsedService> services = pkg.getServices();
-            assertThat(services.stream().map(ParsedService::getName).collect(toList()))
-                    .containsAtLeast(PACKAGE_NAME + ".PccService", PACKAGE_NAME + ".MyService",
-                            PACKAGE_NAME + ".MyServiceExplicitlyNotPcc");
-            for (ParsedService service : services) {
-                final String name = service.getName();
-                if (name.equals(PACKAGE_NAME + ".PccService")) {
-                    assertWithMessage("Service " + name + " should be in PCC sandbox")
-                            .that(service.getFlags() & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                } else if (name.equals(PACKAGE_NAME + ".MyService")
-                        || name.equals(PACKAGE_NAME + ".MyServiceExplicitlyNotPcc")) {
-                    assertWithMessage("Service " + name + " should not be in PCC sandbox")
-                            .that(service.getFlags() & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                }
-            }
-
-            // Check receivers
-            final List<ParsedActivity> receivers = pkg.getReceivers();
-            assertThat(receivers.stream().map(ParsedActivity::getName).collect(toList()))
-                    .containsAtLeast(PACKAGE_NAME + ".PccReceiver", PACKAGE_NAME + ".MyReceiver",
-                            PACKAGE_NAME + ".MyReceiverExplicitlyNotPcc");
-            for (ParsedActivity receiver : receivers) {
-                final String name = receiver.getName();
-                if (name.equals(PACKAGE_NAME + ".PccReceiver")) {
-                    assertWithMessage("Receiver " + name + " should be in PCC sandbox")
-                            .that(receiver.getFlags() & ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                } else if (name.equals(PACKAGE_NAME + ".MyReceiver")
-                        || name.equals(PACKAGE_NAME + ".MyReceiverExplicitlyNotPcc")) {
-                    assertWithMessage("Receiver " + name + " should not be in PCC sandbox")
-                            .that(receiver.getFlags() & ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                }
-            }
-
-            // Check providers
-            final List<ParsedProvider> providers = pkg.getProviders();
-            assertThat(providers.stream().map(ParsedProvider::getName).collect(toList()))
-                    .containsAtLeast(PACKAGE_NAME + ".PccProvider", PACKAGE_NAME + ".MyProvider",
-                            PACKAGE_NAME + ".MyProviderExplicitlyNotPcc");
-            for (ParsedProvider provider : providers) {
-                final String name = provider.getName();
-                if (name.equals(PACKAGE_NAME + ".PccProvider")) {
-                    assertWithMessage("Provider " + name + " should be in PCC sandbox")
-                            .that(provider.getFlags() & ProviderInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                } else if (name.equals(PACKAGE_NAME + ".MyProvider")
-                        || name.equals(PACKAGE_NAME + ".MyProviderExplicitlyNotPcc")) {
-                    assertWithMessage("Provider " + name + " should not be in PCC sandbox")
-                            .that(provider.getFlags() & ProviderInfo.FLAG_RUN_IN_PCC_SANDBOX)
-                            .isEqualTo(0);
-                }
-            }
-        } finally {
-            testFile.delete();
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testParsePccAndIsolatedServiceFails() throws Exception {
         final File testFile = extractFile(TEST_APP_PCC_AND_ISOLATED_SERVICE_APK);
         try {
@@ -1700,8 +1595,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParseBackupAgentProcess_Pcc_FlagEnabled() throws Exception {
+    public void testParseBackupAgentProcess_Pcc() throws Exception {
         final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_PCC_APK);
         try {
             final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
@@ -1714,21 +1608,6 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParseBackupAgentProcess_Pcc_FlagDisabled() throws Exception {
-        final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_PCC_APK);
-        try {
-            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
-            assertThat(pkg.getBackupAgentProcess())
-                    .isEqualTo(ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN);
-            assertThat(pkg.hasPccComponents()).isFalse();
-        } finally {
-            testFile.delete();
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testParsetestParseBackupAgentProcess_Pcc_NoPccComponents_Fails() throws Exception {
         final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_PCC_NO_PCC_COMPONENTS_APK);
         try {
@@ -1745,8 +1624,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParseBackupAgentProcess_Default_FlagEnabled() throws Exception {
+    public void testParseBackupAgentProcess_Default() throws Exception {
         final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_MAIN_APK);
         try {
             final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
@@ -1759,36 +1637,7 @@ public class PackageParserTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParseBackupAgentProcess_Default_FlagDisabled() throws Exception {
-        final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_MAIN_APK);
-        try {
-            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
-            assertThat(pkg.getBackupAgentProcess())
-                    .isEqualTo(ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN);
-            assertThat(pkg.hasPccComponents()).isFalse();
-        } finally {
-            testFile.delete();
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParseBackupAgentProcess_NotSpecified_FlagEnabled() throws Exception {
-        final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_NOT_SPECIFIED_APK);
-        try {
-            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
-            assertThat(pkg.getBackupAgentProcess())
-                    .isEqualTo(ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN);
-            assertThat(pkg.hasPccComponents()).isFalse();
-        } finally {
-            testFile.delete();
-        }
-    }
-
-    @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testParseBackupAgentProcess_NotSpecified_FlagDisabled() throws Exception {
+    public void testParseBackupAgentProcess_NotSpecified() throws Exception {
         final File testFile = extractFile(TEST_APP_BACKUP_AGENT_PROCESS_NOT_SPECIFIED_APK);
         try {
             final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);

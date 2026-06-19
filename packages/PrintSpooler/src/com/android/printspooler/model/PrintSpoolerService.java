@@ -141,8 +141,9 @@ public final class PrintSpoolerService extends Service {
         super.onCreate();
 
         mPersistanceManager = new PersistenceManager();
-        mNotificationController = new NotificationController(PrintSpoolerService.this);
         mCustomIconCache = new CustomPrinterIconCache(getCacheDir());
+        mNotificationController = new NotificationController(
+                PrintSpoolerService.this, mCustomIconCache);
         mKeepAwake = getSystemService(PowerManager.class).newWakeLock(PARTIAL_WAKE_LOCK,
                 "Active Print Job");
 
@@ -610,11 +611,16 @@ public final class PrintSpoolerService extends Service {
                 MetricsLogger.histogram(this, PRINT_JOB_STATE_HISTO, state);
                 switch (state) {
                     case PrintJobInfo.STATE_COMPLETED:
-                        if (Flags.enableLiveUpdateNotifications()) {
-                            mNotificationController.onPrintJobCompleted(printJob);
-                        }
-                        // $fall-through$
                     case PrintJobInfo.STATE_CANCELED:
+                        if (Flags.enableLiveUpdateNotifications()) {
+                            if (state == PrintJobInfo.STATE_COMPLETED) {
+                                mNotificationController.onPrintJobCompleted(printJob);
+                            } else if (oldState != PrintJobInfo.STATE_CREATED) {
+                                // Only post a canceled notification if the job was actually
+                                // started or queued (not canceled directly from the print preview).
+                                mNotificationController.onPrintJobCanceled(printJob);
+                            }
+                        }
                         mPrintJobs.remove(printJob);
                         removePrintJobFileLocked(printJob.getId());
                         // $fall-through$

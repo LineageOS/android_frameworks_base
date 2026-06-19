@@ -415,6 +415,14 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                     wasPipelineRunAllowed, mPipelineRunAllowed,
                     wasReorderingAllowed, mReorderingAllowed,
                     field, value, async);
+            mLogger.logReorderingAllowedValues(
+                    mFullyDozed,
+                    mSleepy,
+                    mPanelExpanded,
+                    mLockscreenShowing,
+                    mCommunalShowing,
+                    mPulsing
+            );
         }
         if (async) {
             mMainExecutor.execute(this::maybeInvalidateList);

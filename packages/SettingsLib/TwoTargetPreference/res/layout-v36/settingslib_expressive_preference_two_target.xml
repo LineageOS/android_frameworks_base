@@ -20,8 +20,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:theme="?expressiveTwoTargetPreferenceTheme"
-    android:minHeight="?android:attr/listPreferredItemHeightSmall"
-    android:gravity="center_vertical"
     style="?expressiveTwoTargetPreferenceRootStyle">
 
     <LinearLayout

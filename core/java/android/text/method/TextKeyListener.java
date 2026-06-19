@@ -125,9 +125,6 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
      * @return whether the character being inserted should be capitalized.
      */
     public static boolean shouldCap(Capitalize cap, CharSequence cs, int off) {
-        int i;
-        char c;
-
         if (cap == Capitalize.NONE) {
             return false;
         }

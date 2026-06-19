@@ -18,14 +18,14 @@ package com.android.systemui.statusbar.notification.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
-import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import javax.inject.Inject
 
 /** Interactor for handling interactions with the Media chip in the Headline. */
 @SysUISingleton
-class MediaHeadlineChipInteractor @Inject constructor(private val headsUpManager: HeadsUpManager) {
+class MediaHeadlineChipInteractor @Inject constructor(private val headsUpRepo: HeadsUpRepository) {
     /** Handles the click event on the Media chip. */
     fun onClicked(session: MediaSessionModel) {
-        headsUpManager.showUmoAlert(session)
+        headsUpRepo.showMediaAlert(session)
     }
 }

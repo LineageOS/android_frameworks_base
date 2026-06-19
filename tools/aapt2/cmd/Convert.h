@@ -76,6 +76,9 @@ class ConvertCommand : public Command {
         "Has no effect on APKs where resource names are kept.",
         &table_flattener_options_.deduplicate_entry_values);
     AddOptionalSwitch("-v", "Enables verbose logging", &verbose_);
+    AddOptionalSwitch("-Othroughput",
+                      "Use faster compression (level 1) for better build throughput.",
+                      &throughput_compression_);
   }
 
   int Action(const std::vector<std::string>& args) override;
@@ -92,12 +95,13 @@ class ConvertCommand : public Command {
   bool enable_sparse_encoding_ = false;
   bool force_sparse_encoding_ = false;
   bool enable_compact_entries_ = false;
+  bool throughput_compression_ = false;
   std::optional<std::string> resources_config_path_;
 };
 
 int Convert(IAaptContext* context, LoadedApk* input, IArchiveWriter* output_writer,
-            ApkFormat output_format,TableFlattenerOptions table_flattener_options,
-            XmlFlattenerOptions xml_flattener_options);
+            ApkFormat output_format, TableFlattenerOptions table_flattener_options,
+            XmlFlattenerOptions xml_flattener_options, bool throughput_compression);
 
 }  // namespace aapt
 

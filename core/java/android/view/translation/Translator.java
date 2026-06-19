@@ -23,6 +23,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Binder;
@@ -267,9 +268,10 @@ public class Translator {
      *
      * @throws IllegalStateException if this Translator session was destroyed when called.
      *
-     * @removed use {@link #translate(TranslationRequest, CancellationSignal,
+     * @deprecated use {@link #translate(TranslationRequest, CancellationSignal,
      *             Executor, Consumer)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     @Nullable
     public void translate(@NonNull TranslationRequest request,

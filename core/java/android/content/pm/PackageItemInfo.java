@@ -25,6 +25,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.app.ActivityThread;
 import android.content.res.XmlResourceParser;
@@ -73,8 +74,8 @@ public class PackageItemInfo {
      * @see #loadSafeLabel(PackageManager, float, int)
      *
      * @deprecated Use {@link TextUtils#SAFE_STRING_FLAG_TRIM} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final int SAFE_LABEL_FLAG_TRIM = SAFE_STRING_FLAG_TRIM;
@@ -86,8 +87,8 @@ public class PackageItemInfo {
      * @see #loadSafeLabel(PackageManager, float, int)
      *
      * @deprecated Use {@link TextUtils#SAFE_STRING_FLAG_SINGLE_LINE} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final int SAFE_LABEL_FLAG_SINGLE_LINE = SAFE_STRING_FLAG_SINGLE_LINE;
@@ -99,8 +100,8 @@ public class PackageItemInfo {
      * @see #loadSafeLabel(PackageManager, float, int)
      *
      * @deprecated Use {@link TextUtils#SAFE_STRING_FLAG_FIRST_LINE} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final int SAFE_LABEL_FLAG_FIRST_LINE = SAFE_STRING_FLAG_FIRST_LINE;

@@ -84,7 +84,6 @@ import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.spy
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
@@ -326,7 +325,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
     fun testNotifyModeAndStates() {
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
 
-        val context = Mode.UpdateContext()
+        val context = Mode.UpdateModeParams()
         updater.notifyModes(context, snapshot)
 
         verify(hierarchyUpdaterCallback)
@@ -347,7 +346,7 @@ class HierarchyUpdaterTest : ShellTestCase() {
         child2.mode = mode2
 
         // Notify modes of the current state first
-        val initialContext = Mode.UpdateContext()
+        val initialContext = Mode.UpdateModeParams()
         updater.notifyModes(initialContext)
 
         // Create a transition that updates focus (by starting a new task)

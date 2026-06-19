@@ -181,9 +181,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 case "list-app-functions":
                     return runListAppFunctions();
                 case "get-app-function-states":
-                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        return -1;
-                    }
                     return runGetAppFunctionStates();
                 case "execute-app-function":
                     return runExecuteAppFunction();
@@ -192,14 +189,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 case "is-enabled":
                     return runIsAppFunctionEnabled();
                 case "set-test-page-size":
-                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        return -1;
-                    }
                     return setTestPageSize();
                 case "reset-test-page-size":
-                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        return -1;
-                    }
                     return resetTestPageSize();
                 case "read-app-description":
                     // Not added to help, because it is not a platform feature yet.

@@ -34,9 +34,9 @@ import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCapture
 import javax.inject.Inject
 
 // Dimensions for system bitmap capture.
-// Must match PREVIEW_WIDTH/PREVIEW_MAX_HEIGHT in ShareContentSelector.kt and ITEM_ICON_SIZE in
-// ShareContentList.kt.
-private val PREVIEW_WIDTH = 230.dp
+// Must match PREVIEW_WIDTH_352 in PreShareUI.kt, PREVIEW_MAX_HEIGHT in ShareContentSelector.kt
+// and ITEM_ICON_SIZE in ShareContentList.kt.
+private val PREVIEW_WIDTH = 352.dp
 private val PREVIEW_MAX_HEIGHT = 224.dp
 private val ICON_SIZE = 24.dp
 

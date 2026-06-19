@@ -272,13 +272,6 @@ flag {
 }
 
 flag {
-    name: "enable_work_durations"
-    namespace: "display_manager"
-    description: "Enable the propagating of work durations from config to surface flinger"
-    bug: "399396620"
-}
-
-flag {
     name: "enable_global_default_work_durations"
     namespace: "display_manager"
     description: "Enable global default work durations in config_display.xml"
@@ -330,13 +323,6 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
-}
-
-flag {
-    name: "update_increase_brightness_ramp_speed"
-    namespace: "display_manager"
-    description: "Updates the brightness ramp increase max idle millis, so brightness ramp is faster"
-    bug: "488510379"
 }
 
 flag {

@@ -18,8 +18,11 @@ package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
 import android.graphics.RectF
 import android.view.ContextThemeWrapper
+import android.view.ViewConfiguration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -50,7 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -66,6 +71,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.ui.composable.Clock
@@ -133,6 +139,10 @@ fun DesktopStatusBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
+                .closeSystemDialogsOnTap(
+                    viewModel,
+                    ViewConfiguration.get(LocalContext.current).scaledTouchSlop.toFloat(),
+                )
                 .fillMaxSize()
                 .sysuiResTag("status_bar")
                 .layout { measurable, constraints ->
@@ -282,8 +292,8 @@ private fun DateTimeChip(
             }
 
             VariableDayDate(
-                longerDateText = clockViewModel.longerDateText,
-                shorterDateText = clockViewModel.shorterDateText,
+                longerDateText = clockViewModel.dateTexts.longerDateText,
+                shorterDateText = clockViewModel.dateTexts.shorterDateText,
                 textColor = tint,
                 textStyle = textStyle,
             )
@@ -335,8 +345,8 @@ private fun DateTime(
             }
 
             VariableDayDate(
-                longerDateText = clockViewModel.longerDateText,
-                shorterDateText = clockViewModel.shorterDateText,
+                longerDateText = clockViewModel.dateTexts.longerDateText,
+                shorterDateText = clockViewModel.dateTexts.shorterDateText,
                 textColor = tint,
                 textStyle = textStyle,
             )
@@ -725,6 +735,40 @@ private fun Modifier.statusBarHover(
                         PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true, 0f, 0f)
                         PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false, 0f, 0f)
                     }
+                }
+            }
+        }
+    }
+
+private fun Modifier.closeSystemDialogsOnTap(
+    viewModel: HomeStatusBarViewModel,
+    touchSlop: Float,
+): Modifier =
+    this.thenIf(Flags.desktopStatusBarTapsCloseAllApps()) {
+        pointerInput(Unit) {
+            awaitEachGesture {
+                val down =
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var upOrCancel: PointerInputChange? = null
+                var isTap = true
+
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull() ?: continue
+
+                    if (change.exceedsTouchSlop(down.position, touchSlop)) {
+                        isTap = false
+                        break
+                    }
+
+                    if (!event.changes.any { it.pressed }) {
+                        upOrCancel = change
+                        break
+                    }
+                }
+
+                if (isTap && upOrCancel != null && !upOrCancel.isConsumed) {
+                    viewModel.closeLauncherSystemDialogs()
                 }
             }
         }

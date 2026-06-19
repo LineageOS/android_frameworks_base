@@ -49,6 +49,13 @@ public class PolicyHandlerFactory {
 
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        AdvancedSecurityOverrides.SAFE_BOOT,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_SAFE_BOOT),
+                        /* trueValue= */ AdvancedSecurityOverrides.SAFE_BOOT_DISALLOWED,
+                        /* falseValue= */ AdvancedSecurityOverrides.SAFE_BOOT_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         AdvancedSecurityOverrides.VERIFY_APPS,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.ENSURE_VERIFY_APPS),
@@ -122,13 +129,6 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_FACTORY_RESET),
                         /* trueValue= */ PolicyIdentifier.FACTORY_RESET_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.FACTORY_RESET_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.SAFE_BOOT,
-                        delegate.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_SAFE_BOOT),
-                        /* trueValue= */ PolicyIdentifier.SAFE_BOOT_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.SAFE_BOOT_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.USER_CONFIGURED_VPN,

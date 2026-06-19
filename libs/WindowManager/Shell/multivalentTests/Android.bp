@@ -75,6 +75,8 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.rules",
         "androidx.test.runner",
+        "flag-junit",
+        "flag-junit-base",
         "frameworks-base-testutils",
         "junit",
         "mockito-kotlin2",

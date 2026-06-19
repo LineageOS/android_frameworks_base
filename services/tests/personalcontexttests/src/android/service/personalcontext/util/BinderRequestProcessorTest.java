@@ -87,8 +87,9 @@ public class BinderRequestProcessorTest {
         final BinderRequestProcessor.OperationHandler opHandler =
                 mock(BinderRequestProcessor.OperationHandler.class);
         final BinderRequestProcessor.ExecutionParams params =
-                new BinderRequestProcessor.ExecutionParams.Builder<>(callback, opHandler)
-                        .build();
+                new BinderRequestProcessor.ExecutionParams.Builder<>(
+                        callback, opHandler).setComponentId(UUID.randomUUID()).build();
+
         mRequestProcessor.execute(params);
 
         assertThrows(Exception.class, () -> mFakeExecutor.runAll());
@@ -123,5 +124,55 @@ public class BinderRequestProcessorTest {
         verify(callback, never()).signalCompletion();
         mFakeExecutor.runAll();
         verify(callback).signalCompletion();
+    }
+
+    @Test
+    public void testReinitializationOnComponentIdChange() throws Exception {
+        final IOpCallback callback = mock(IOpCallback.class);
+        final UUID componentId1 = UUID.randomUUID();
+        final UUID componentId2 = UUID.randomUUID();
+
+        final BinderRequestProcessor.OperationHandler opHandler =
+                mock(BinderRequestProcessor.OperationHandler.class);
+
+        // Execute with the first component ID
+        final BinderRequestProcessor.ExecutionParams params1 =
+                new BinderRequestProcessor.ExecutionParams.Builder<>(
+                        callback, opHandler).setComponentId(componentId1).build();
+
+        mRequestProcessor.execute(params1);
+        mFakeExecutor.runAll();
+
+        // Verify initialization occurred for the first component ID
+        verify(mInitializer).onInitialize(eq(mTestTarget), eq(componentId1));
+        clearInvocations(mInitializer);
+
+        // Execute with a different component ID
+        final BinderRequestProcessor.ExecutionParams params2 =
+                new BinderRequestProcessor.ExecutionParams.Builder<>(
+                        callback, opHandler).setComponentId(componentId2).build();
+        mRequestProcessor.execute(params2);
+        mFakeExecutor.runAll();
+
+        // Verify re-initialization occurred for the new component ID
+        verify(mInitializer).onInitialize(eq(mTestTarget), eq(componentId2));
+    }
+
+    @Test
+    public void testNoInitializationWhenComponentIdIsNull() throws Exception {
+        final IOpCallback callback = mock(IOpCallback.class);
+
+        final BinderRequestProcessor.OperationHandler opHandler =
+                mock(BinderRequestProcessor.OperationHandler.class);
+
+        // Build params without setting a component ID (defaults to null)
+        final BinderRequestProcessor.ExecutionParams params =
+                new BinderRequestProcessor.ExecutionParams.Builder<>(
+                        callback, opHandler).build();
+        mRequestProcessor.execute(params);
+        mFakeExecutor.runAll();
+
+        // Verify initialization is skipped when component ID is null
+        verify(mInitializer, never()).onInitialize(any(), any());
     }
 }

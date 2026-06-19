@@ -91,6 +91,12 @@ private val LOW_POWER_EMPTY_REFRESH_RATE_DATA = createRefreshRateData()
 private val EXPECTED_SUPPORTED_MODES_VOTE = SupportedRefreshRatesVote(
     listOf(RefreshRates(60f, 60f), RefreshRates(60f, 240f)))
 private val EXPECTED_WORK_DURATIONS_VOTE = WorkDurationsVote(WorkDuration(10, 10, 10))
+private val LOW_POWER_MODE_ALL_ENABLED = CombinedVote(
+    listOf(
+        EXPECTED_SUPPORTED_MODES_VOTE,
+        EXPECTED_WORK_DURATIONS_VOTE
+    )
+)
 
 @SmallTest
 @RunWith(TestParameterInjector::class)
@@ -123,7 +129,6 @@ class SettingsObserverTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     fun testLowPowerMode(@TestParameter testCase: LowPowerTestCase) {
         whenever(spyContext.contentResolver)
                 .thenReturn(settingsProviderRule.mockContentResolver(null))
@@ -157,7 +162,7 @@ class SettingsObserverTest {
         internal val displayVote: Vote?
     ) {
         ALL_ENABLED(LOW_POWER_REFRESH_RATE_DATA, true,
-            LOW_POWER_GLOBAL_VOTE, EXPECTED_SUPPORTED_MODES_VOTE),
+            LOW_POWER_GLOBAL_VOTE, LOW_POWER_MODE_ALL_ENABLED),
         LOW_POWER_OFF(LOW_POWER_REFRESH_RATE_DATA, false,
             null, null),
         EMPTY_REFRESH_LOW_POWER_ON(LOW_POWER_EMPTY_REFRESH_RATE_DATA, true,
@@ -167,7 +172,6 @@ class SettingsObserverTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     fun testSettingsRefreshRates(@TestParameter testCase: SettingsRefreshRateTestCase) {
         val displayModeDirector = DisplayModeDirector(
             spyContext, testHandler, mockInjector, mockFlags,
@@ -274,7 +278,6 @@ class SettingsObserverTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
     fun testLowPowerMode_workDurationsInVotes() {
         val configDefaultPeakRefreshRateId = 0x10e0075
         mContext.orCreateTestableResources.addOverride(configDefaultPeakRefreshRateId, 60)
@@ -302,32 +305,5 @@ class SettingsObserverTest {
                     EXPECTED_WORK_DURATIONS_VOTE
                 )
             ))
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
-    fun testLowPowerMode_workDurationsDisabled() {
-        val configDefaultPeakRefreshRateId = 0x10e0075
-        mContext.orCreateTestableResources.addOverride(configDefaultPeakRefreshRateId, 60)
-
-        Settings.Global.putInt(
-            mContext.contentResolver, Settings.Global.LOW_POWER_MODE, 1)
-
-        val displayModeDirector = DisplayModeDirector(
-            mContext, testHandler, mockInjector, mockFlags,
-            mockDisplayDeviceConfigProvider, mockModeRequestManager)
-        val ddcByDisplay = SparseArray<DisplayDeviceConfig>()
-        whenever(mockDeviceConfig.refreshRateData).thenReturn(LOW_POWER_REFRESH_RATE_DATA)
-        ddcByDisplay.put(0, mockDeviceConfig)
-        displayModeDirector.injectDisplayDeviceConfigByDisplay(ddcByDisplay)
-        val settingsObserver = displayModeDirector.SettingsObserver(
-            mContext, testHandler, mockFlags)
-
-        settingsObserver.onChange(
-            false, Settings.Global.getUriFor(Settings.Global.LOW_POWER_MODE), 1)
-
-        // no combined vote with work durations
-        assertThat(displayModeDirector.getVote(0, Vote.PRIORITY_LOW_POWER_MODE_MODES))
-            .isEqualTo(EXPECTED_SUPPORTED_MODES_VOTE)
     }
 }

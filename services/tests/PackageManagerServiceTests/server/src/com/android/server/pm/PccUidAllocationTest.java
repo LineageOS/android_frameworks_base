@@ -32,8 +32,6 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Process;
-import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -102,7 +100,6 @@ public class PccUidAllocationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPccUidAllocation() {
         try {
             ApplicationInfo appInfo = mPackageManager.getApplicationInfo(TEST_PKG_NAME, 0);
@@ -114,20 +111,6 @@ public class PccUidAllocationTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testPccUidAllocation_FlagDisabled() {
-        try {
-            ApplicationInfo appInfo = mPackageManager.getApplicationInfo(TEST_PKG_NAME, 0);
-            assertEquals(Process.INVALID_UID, appInfo.pccUid);
-            assertFalse("PCC UID should not be assigned if PCC flag disabled",
-                    Process.isPrivateComputeCoreUid(appInfo.pccUid));
-        } catch (PackageManager.NameNotFoundException e) {
-            fail("Test package not found: " + e.getMessage());
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPccUidRemovedOnUpgradeWithoutPccComponents() throws Exception {
         try {
             ApplicationInfo appInfo = mPackageManager.getApplicationInfo(TEST_PKG_NAME, 0);

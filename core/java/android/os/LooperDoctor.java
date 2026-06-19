@@ -362,9 +362,16 @@ public final class LooperDoctor {
                     }
                     if (alarmWhen <= now) {
                         if (isMqTracingEnabled()) {
+                            // skipFrames=0 is used because we are sampling another thread (the
+                            // looper thread) from the LooperDoctor watchdog thread. The returned
+                            // stack trace starts directly with the looper thread's frames,
+                            // without any helper frames from the calling watchdog thread. Skipping
+                            // frames would cause us to lose the actual top execution frames of
+                            // the looper thread.
                             PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
                                     LOOPER_DOCTOR_EVENT_LATE_HANDLER,
-                                    alarm.mLooperThread.getStackTrace()).emit();
+                                    alarm.mLooperThread.getStackTrace(),
+                                    0).emit();
                             PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
                                     PERFETTO_TRIGGER_WAIT_MS);
                         }

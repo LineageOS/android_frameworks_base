@@ -62,6 +62,11 @@ class IFile {
     return false;
   }
 
+  // Returns whether the file was compressed using min compression.
+  virtual bool UsesMinCompression() {
+    return false;
+  }
+
   // Returns the raw compressed data if the file was compressed.
   virtual std::unique_ptr<IData> OpenAsRawData() {
     return nullptr;

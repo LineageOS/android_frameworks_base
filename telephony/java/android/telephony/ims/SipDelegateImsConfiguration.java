@@ -19,6 +19,7 @@ package android.telephony.ims;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -34,8 +35,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.net.InetSocketAddress;
 
 /**
- * @removed Use {@link SipDelegateConfiguration} instead.
+ * @deprecated Use {@link SipDelegateConfiguration} instead.
  */
+@RemovedFromApi
 @Deprecated
 @SystemApi
 public final class SipDelegateImsConfiguration implements Parcelable {

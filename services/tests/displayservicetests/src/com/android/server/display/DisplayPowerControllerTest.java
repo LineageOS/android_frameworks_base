@@ -53,6 +53,8 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.content.res.Resources;
 import android.hardware.Sensor;
 import android.hardware.SensorEventListener;
@@ -1386,7 +1388,7 @@ public final class DisplayPowerControllerTest {
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
-                eq(mContext),
+                any(Context.class),
                 any(HighBrightnessModeController.class),
                 any(BrightnessClamperController.class),
                 /* ambientLightHorizonShort= */ anyInt(),
@@ -1435,7 +1437,7 @@ public final class DisplayPowerControllerTest {
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
-                eq(mContext),
+                any(Context.class),
                 any(HighBrightnessModeController.class),
                 any(BrightnessClamperController.class),
                 /* ambientLightHorizonShort= */ anyInt(),
@@ -2789,8 +2791,15 @@ public final class DisplayPowerControllerTest {
         setUpDisplay(displayId, deviceInfo, display, device, config, isEnabled, "display_name");
         when(config.isAutoBrightnessAvailable()).thenReturn(isAutoBrightnessAvailable);
 
+        final Context contextWrapper = new ContextWrapper(mContext) {
+            @Override
+            public void sendBroadcast(Intent intent, String receiverPermission) {
+                // Do nothing to avoid SecurityException for protected broadcast in tests
+            }
+        };
+
         final DisplayPowerController dpc = new DisplayPowerController(
-                mContext, injector, mDisplayPowerCallbacksMock, mHandler,
+                contextWrapper, injector, mDisplayPowerCallbacksMock, mHandler,
                 mSensorManagerMock, mDisplayBlankerMock, display,
                 mBrightnessTrackerMock, brightnessSetting, () -> {
         },

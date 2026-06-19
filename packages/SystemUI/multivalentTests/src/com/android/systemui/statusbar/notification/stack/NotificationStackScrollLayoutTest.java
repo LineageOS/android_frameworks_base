@@ -1573,7 +1573,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapOnTop() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -1602,7 +1601,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapOnTop_groupCollapsed() {
         ExpandableNotificationRow firstRow = createRowGroup();
         mStackScroller.addContainerView(firstRow);
@@ -1631,7 +1629,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT})
     public void testOverlapOnTop_groupExpanded() {
         ExpandableNotificationRow parent = createRowGroup();
         mStackScroller.addContainerView(parent);
@@ -1672,7 +1669,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT})
     public void testOverlapOnBottom_groupExpanded_Transient() {
         ExpandableNotificationRow parent = createRowGroup();
         mStackScroller.addContainerView(parent);
@@ -1719,7 +1715,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapOnBottom_whenTransient() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addTransientView(firstRow, 0);
@@ -1769,7 +1764,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_baseline() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -1808,7 +1802,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_sorted() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -1861,7 +1854,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_transient() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addTransientView(firstRow, 0);
@@ -1902,7 +1894,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_alpha() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -1926,7 +1917,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_gone() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -1951,7 +1941,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_opaque() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -1977,7 +1966,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_invisible() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);
@@ -2001,7 +1989,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT)
     public void testOverlapListCreation_collapsed_group() {
         ExpandableNotificationRow parent = createRowGroup();
         mStackScroller.addContainerView(parent);
@@ -2034,7 +2021,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT})
     public void testOverlapListCreation_expanded_group() {
         ExpandableNotificationRow parent = createRowGroup();
         mStackScroller.addContainerView(parent);
@@ -2069,7 +2055,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT})
     public void testOverlapListCreation_expanded_group_alpha() {
         ExpandableNotificationRow parent = createRowGroup();
         mStackScroller.addContainerView(parent);
@@ -2105,7 +2090,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT})
     public void testOverlapListCreation_expanded_group_transient() {
         ExpandableNotificationRow parent = createRowGroup();
         mStackScroller.addContainerView(parent);
@@ -2144,7 +2128,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags({com.android.systemui.Flags.FLAG_PHYSICAL_NOTIFICATION_MOVEMENT})
     public void testOverlapWhenOutOfBounds() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.addContainerView(firstRow);

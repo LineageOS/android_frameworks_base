@@ -18,9 +18,10 @@ package com.android.systemui.authentication.data.repository
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.user.data.repository.fakeUserRepository
 import kotlinx.coroutines.test.currentTime
 
 var Kosmos.authenticationRepository: AuthenticationRepository by
     Kosmos.Fixture { fakeAuthenticationRepository }
 val Kosmos.fakeAuthenticationRepository by
-    Kosmos.Fixture { FakeAuthenticationRepository { testScope.currentTime } }
+    Kosmos.Fixture { FakeAuthenticationRepository(fakeUserRepository) { testScope.currentTime } }

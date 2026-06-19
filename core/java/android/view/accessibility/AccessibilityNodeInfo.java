@@ -30,6 +30,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
@@ -2648,7 +2649,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @return {@code true} if {@code this} node represents a form field that requires input or
      *     selection, {@code false} otherwise.
      */
-    @FlaggedApi(Flags.FLAG_A11Y_IS_REQUIRED_API)
     public boolean isFieldRequired() {
         return getBooleanProperty(BOOLEAN_PROPERTY_FIELD_REQUIRED);
     }
@@ -2663,7 +2663,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *     false} otherwise.
      * @throws IllegalStateException If called from an AccessibilityService
      */
-    @FlaggedApi(Flags.FLAG_A11Y_IS_REQUIRED_API)
     public void setFieldRequired(boolean required) {
         setBooleanProperty(BOOLEAN_PROPERTY_FIELD_REQUIRED, required);
     }
@@ -7848,8 +7847,8 @@ public class AccessibilityNodeInfo implements Parcelable {
          * @param heading Whether the item is a heading. (Prefer
          *                {@link AccessibilityNodeInfo#setHeading(boolean)})
          * @param selected Whether the item is selected.
-         * @removed
          */
+        @RemovedFromApi
         @Deprecated
         @NonNull
         public static CollectionItemInfo obtain(@Nullable String rowTitle, int rowIndex,

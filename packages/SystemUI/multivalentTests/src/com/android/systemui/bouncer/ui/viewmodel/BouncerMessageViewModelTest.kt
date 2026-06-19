@@ -1030,7 +1030,8 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
                     assertThat(bouncerMessage?.text).isEqualTo(text)
 
                     kosmos.fakeAuthenticationRepository.reportAuthenticationAttempt(
-                        AuthenticationResult.SUCCEEDED
+                        AuthenticationResult.SUCCEEDED,
+                        PRIMARY_USER_ID,
                     )
 
                     job.cancelAndJoin()

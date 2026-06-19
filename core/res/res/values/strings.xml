@@ -2256,7 +2256,7 @@
     <!-- Message shown during face acquisition when the user is not detected [CHAR LIMIT=75] -->
     <string name="face_acquired_not_detected" product="default">Can\u2019t see your face. Hold your phone at eye level.</string>
     <!-- Message shown during face acquisition when the user is not detected [CHAR LIMIT=75] -->
-    <string name="face_acquired_not_detected" product="desktop">Can\u2019t see your face. Hold your device at eye level.</string>
+    <string name="face_acquired_not_detected" product="desktop">Face not detected.</string>
     <!-- Message shown during face acquisition when the device is not steady [CHAR LIMIT=50] -->
     <string name="face_acquired_too_much_motion" product="default">Too much motion. Hold phone steady.</string>
     <!-- Message shown during face acquisition when the device is not steady [CHAR LIMIT=50] -->
@@ -3725,6 +3725,9 @@
     <string name="use_a_different_app">Use a different app</string>
     <!-- Text displayed when the user selects the check box for setting default application.  See the "Use by default for this action" check box. -->
     <string name="clearDefaultHintMsg">Clear default in System settings &gt; Apps &gt; Downloaded.</string>
+    <!-- Accessibility version of clearDefaultHintMsg.
+         Replaces the visual ">" separator with "then" to make it sound natural when read by screen readers. -->
+    <string name="clearDefaultHintMsg_accessibility">Clear default in System settings, then Apps, then Downloaded.</string>
     <!-- Default title for the activity chooser, when one is not given. Android allows multiple activities to perform an action.  for example, there may be many ringtone pickers installed.  A dialog is shown to the user allowing them to pick which activity should be used.  This is the title. -->
     <string name="chooseActivity">Choose an action</string>
     <!-- title for the USB activity chooser. -->

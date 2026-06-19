@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.LoadingIcon
@@ -73,32 +74,21 @@ import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewMod
 import com.android.systemui.screencapture.common.ui.viewmodel.TargetsViewModel
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 
-// UI container for the preview. Matches LargeScreenCaptureShareScreenContent.kt fetch resolution.
-private val PREVIEW_WIDTH = 230.dp
 private val PREVIEW_MIN_HEIGHT = 140.dp
 private val PREVIEW_MAX_HEIGHT = 224.dp
-// The list width is 214dp base. It expands to 280dp when icons are present.
-private val BASE_LIST_WIDTH = 214.dp
-// 36dp accounts for the 24dp icon + 12dp gap.
-private val ICON_COLUMN_WIDTH = 36.dp
-// Add 30dp of extra horizontal room for the text when in App/AppContent mode.
-private val EXTRA_TEXT_SPACE = 30.dp
-// ICON_RESERVED_SPACE = 66dp (36 + 30)
-private val ICON_RESERVED_SPACE = ICON_COLUMN_WIDTH + EXTRA_TEXT_SPACE
 
 @Composable
-fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel) {
+fun ShareContentSelector(
+    shareScreenViewModel: ScreenCaptureShareScreenViewModel,
+    listWidth: Dp,
+    previewWidth: Dp,
+    showLabels: Boolean,
+) {
     val targetsViewModel = shareScreenViewModel.currentTargetsModel
-    val hasIcons = targetsViewModel !is DisplaysViewModel
-
-    val listWidth = if (hasIcons) BASE_LIST_WIDTH + ICON_RESERVED_SPACE else BASE_LIST_WIDTH
-    // Total = (Padding 14 * 2) + List + Gap 16 + Preview
-    val dialogWidth = 28.dp + listWidth + 16.dp + PREVIEW_WIDTH
 
     Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = RoundedCornerShape(20.dp)) {
         Column(
-            modifier =
-                Modifier.width(dialogWidth).padding(14.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val selectedItem by targetsViewModel.selectedTarget
@@ -135,12 +125,16 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // The sharing content item list.
-                ShareContentList(viewModel = targetsViewModel, modifier = Modifier.width(listWidth))
+                ShareContentList(
+                    viewModel = targetsViewModel,
+                    showLabels = showLabels,
+                    modifier = Modifier.width(listWidth),
+                )
                 val preview = selectedItem?.thumbnail?.getOrNull()?.asImageBitmap()
                 val heightModifier =
                     if (preview != null) {
                         val ratio = preview.width.toFloat() / preview.height.toFloat()
-                        val targetHeight = PREVIEW_WIDTH / ratio
+                        val targetHeight = previewWidth / ratio
                         Modifier.height(
                             targetHeight.coerceIn(PREVIEW_MIN_HEIGHT, PREVIEW_MAX_HEIGHT)
                         )
@@ -149,7 +143,8 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
                     }
                 ItemPreview(
                     preview = preview,
-                    modifier = heightModifier.width(PREVIEW_WIDTH),
+                    modifier = heightModifier.width(previewWidth),
+                    previewWidth = previewWidth,
                     itemSelected = selectedItem != null,
                     text =
                         stringResource(
@@ -178,6 +173,7 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
 private fun ItemPreview(
     preview: ImageBitmap?,
     modifier: Modifier = Modifier,
+    previewWidth: Dp,
     itemSelected: Boolean,
     text: String,
 ) {
@@ -193,7 +189,7 @@ private fun ItemPreview(
                 Image(
                     bitmap = preview,
                     contentDescription = null,
-                    modifier = Modifier.width(PREVIEW_WIDTH),
+                    modifier = Modifier.width(previewWidth),
                     contentScale = ContentScale.Fit,
                 )
             }

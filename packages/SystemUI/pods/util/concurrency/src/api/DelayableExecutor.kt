@@ -14,52 +14,50 @@
  * limitations under the License.
  */
 
-package com.android.systemui.util.concurrency;
+package com.android.systemui.util.concurrency
 
-import java.util.concurrent.Executor;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 
-/**
- * A sub-class of {@link Executor} that allows Runnables to be delayed and/or cancelled.
- */
-public interface DelayableExecutor extends Executor {
+/** A sub-class of [Executor] that allows Runnables to be delayed and/or cancelled. */
+interface DelayableExecutor : Executor {
     /**
      * Execute supplied Runnable on the Executors thread after a specified delay.
      *
-     * See {@link android.os.Handler#postDelayed(Runnable, long)}.
+     * See [android.os.Handler.postDelayed].
      *
      * @return A Runnable that, when run, removes the supplied argument from the Executor queue.
      */
-    default Runnable executeDelayed(Runnable r, long delayMillis) {
-        return executeDelayed(r, delayMillis, TimeUnit.MILLISECONDS);
+    fun executeDelayed(r: Runnable, delayMillis: Long): Runnable {
+        return executeDelayed(r, delayMillis, TimeUnit.MILLISECONDS)
     }
 
     /**
      * Execute supplied Runnable on the Executors thread after a specified delay.
      *
-     * See {@link android.os.Handler#postDelayed(Runnable, long)}.
+     * See [android.os.Handler.postDelayed].
      *
-     * @return A Runnable that, when run, removes the supplied argument from the Executor queue..
+     * @return A Runnable that, when run, removes the supplied argument from the Executor queue.
      */
-    Runnable executeDelayed(Runnable r, long delay, TimeUnit unit);
+    fun executeDelayed(r: Runnable, delay: Long, unit: TimeUnit): Runnable
 
     /**
      * Execute supplied Runnable on the Executors thread at a specified uptime.
      *
-     * See {@link android.os.Handler#postAtTime(Runnable, long)}.
+     * See [android.os.Handler.postAtTime].
      *
      * @return A Runnable that, when run, removes the supplied argument from the Executor queue.
      */
-    default Runnable executeAtTime(Runnable r, long uptime) {
-        return executeAtTime(r, uptime, TimeUnit.MILLISECONDS);
+    fun executeAtTime(r: Runnable, uptime: Long): Runnable {
+        return executeAtTime(r, uptime, TimeUnit.MILLISECONDS)
     }
 
     /**
      * Execute supplied Runnable on the Executors thread at a specified uptime.
      *
-     * See {@link android.os.Handler#postAtTime(Runnable, long)}.
+     * See [android.os.Handler.postAtTime].
      *
      * @return A Runnable that, when run, removes the supplied argument from the Executor queue.
      */
-    Runnable executeAtTime(Runnable r, long uptimeMillis, TimeUnit unit);
+    fun executeAtTime(r: Runnable, uptimeMillis: Long, unit: TimeUnit): Runnable
 }

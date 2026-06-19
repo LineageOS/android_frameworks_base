@@ -18,6 +18,7 @@ package android.telephony;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.RemovedFromApi;
 import android.os.RemoteException;
 
 import com.android.internal.telephony.ITelephony;
@@ -121,8 +122,8 @@ public class NetworkScan {
 
     /**
      * @deprecated Use {@link #stopScan()}
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public void stop() throws RemoteException {
         try {

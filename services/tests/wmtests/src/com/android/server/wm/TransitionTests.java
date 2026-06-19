@@ -4139,6 +4139,89 @@ public class TransitionTests extends WindowTestsBase {
         player.finish();
     }
 
+    @Test
+    public void testDeferTaskRemovalInTransition() {
+        final TransitionController controller = new TestTransitionController(mAtm);
+        mSyncEngine = createTestBLASTSyncEngine();
+        controller.setSyncEngine(mSyncEngine);
+
+        final ITransitionPlayer player = new ITransitionPlayer.Default();
+        controller.registerTransitionPlayer(player, null /* playerProc */);
+
+        final Transition transition = createTestTransition(TRANSIT_CLOSE, controller);
+        controller.moveToCollecting(transition);
+
+        // Create a Task with a child Activity.
+        final Task task = createTask(mDisplayContent);
+        makeTaskOrganized(task);
+        final ActivityRecord activity = createActivityRecord(task);
+
+        // Collect the Task and Activity as participants.
+        transition.collect(task);
+        transition.collect(activity);
+
+        // Add them to changes map as closing.
+        transition.mChanges.put(task,
+                new Transition.ChangeInfo(task, true /* vis */, true /* exChg */));
+        transition.mChanges.put(activity,
+                new Transition.ChangeInfo(activity, true /* vis */, true /* exChg */));
+        fillChangeMap(transition.mChanges, task);
+
+        // "Remove" the Task. This should trigger TaskFragment#remove which loops through children.
+        task.remove(true /* withTransition */, "test");
+
+        // Assert that the Task and Activity survive and are NOT removed/detached
+        // because of the active transition.
+        assertTrue(activity.isAttached());
+        assertTrue(task.isAttached());
+    }
+
+    @Test
+    public void testDeferredTaskIncludedInTransitionTargets() {
+        final TransitionController controller = new TestTransitionController(mAtm);
+        mSyncEngine = createTestBLASTSyncEngine();
+        controller.setSyncEngine(mSyncEngine);
+
+        final ITransitionPlayer player = new ITransitionPlayer.Default();
+        controller.registerTransitionPlayer(player, null /* playerProc */);
+
+        final Transition transition = createTestTransition(TRANSIT_CLOSE, controller);
+        controller.moveToCollecting(transition);
+
+        // Create a Task with a child Activity.
+        final Task task = createTask(mDisplayContent);
+        makeTaskOrganized(task);
+        final ActivityRecord activity = createActivityRecord(task);
+
+        // Collect the Task and Activity as participants.
+        transition.collect(task);
+        transition.collect(activity);
+
+        // Add them to changes map as closing.
+        transition.mChanges.put(task,
+                new Transition.ChangeInfo(task, true /* vis */, true /* exChg */));
+        transition.mChanges.put(activity,
+                new Transition.ChangeInfo(activity, true /* vis */, true /* exChg */));
+        fillChangeMap(transition.mChanges, task);
+
+        // "Remove" the Task to make it deferred.
+        task.remove(true /* withTransition */, "test");
+
+        // Calculate targets and assert that the Task is included in the targets.
+        final ArrayList<Transition.ChangeInfo> targets =
+                Transition.calculateTargets(transition.mParticipants, transition.mChanges);
+
+        // The Task should be in the targets list because its removal was deferred.
+        boolean foundTask = false;
+        for (Transition.ChangeInfo change : targets) {
+            if (change.mContainer == task) {
+                foundTask = true;
+                break;
+            }
+        }
+        assertTrue("Task should be in transition targets", foundTask);
+    }
+
     private void tryFinishTransitionSyncSet(Transition transition) {
         transition.setAllReady();
         transition.start();

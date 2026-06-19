@@ -16,12 +16,14 @@
 
 package android.text.style;
 
+import android.annotation.RemovedFromApi;
 import android.graphics.Rasterizer;
 import android.text.TextPaint;
 
 /**
- *  @removed Rasterizer is not supported for hw-accerlerated and PDF rendering
+ * Removed as Rasterizer is not supported for hw-accerlerated and PDF rendering
  */
+@RemovedFromApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class RasterizerSpan extends CharacterStyle implements UpdateAppearance {
 

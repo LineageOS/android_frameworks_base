@@ -301,6 +301,7 @@ struct ResourceFileFlattenerOptions {
   bool no_xml_namespaces = false;
   bool keep_raw_values = false;
   bool do_not_compress_anything = false;
+  bool throughput_compression = false;
   bool update_proguard_spec = false;
   bool do_not_fail_on_missing_resources = false;
   OutputFormat output_format = OutputFormat::kApk;
@@ -347,6 +348,9 @@ uint32_t GetCompressionFlags(StringPiece str, const T& options) {
     if (util::EndsWith(str, extension)) {
       return 0;
     }
+  }
+  if (options.throughput_compression) {
+    return ArchiveEntry::kCompressOThroughput;
   }
   return ArchiveEntry::kCompress;
 }
@@ -1984,6 +1988,7 @@ class Linker {
     ResourceFileFlattenerOptions file_flattener_options;
     file_flattener_options.keep_raw_values = keep_raw_values;
     file_flattener_options.do_not_compress_anything = options_.do_not_compress_anything;
+    file_flattener_options.throughput_compression = options_.throughput_compression;
     file_flattener_options.extensions_to_not_compress = options_.extensions_to_not_compress;
     file_flattener_options.regex_to_not_compress = options_.regex_to_not_compress;
     file_flattener_options.no_auto_version = options_.no_auto_version;

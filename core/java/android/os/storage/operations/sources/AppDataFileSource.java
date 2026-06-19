@@ -64,7 +64,6 @@ import java.util.regex.Pattern;
  *
  * @see android.content.Context#getDataDir()
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 @RavenwoodKeepWholeClass
 public final class AppDataFileSource extends OperationSource {
     private static final String KEY_PATH = "key_path";

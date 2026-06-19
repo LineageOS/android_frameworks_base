@@ -18,15 +18,16 @@
 //#define LOG_NDEBUG 0
 #define ATRACE_TAG ATRACE_TAG_ACTIVITY_MANAGER
 
-#include <errno.h>
-#include <fcntl.h>
-#include <unistd.h>
-
 #include <android-base/logging.h>
 #include <android-base/unique_fd.h>
 #include <binder/IPCThreadState.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <nativehelper/JNIHelp.h>
 #include <processgroup/processgroup.h>
+#include <unistd.h>
+
+#include <iterator>
 
 namespace android {
 namespace {
@@ -118,7 +119,7 @@ static const JNINativeMethod sMethods[] = {
 int register_android_server_am_Freezer(JNIEnv* env)
 {
     char const *className = "com/android/server/am/Freezer";
-    return jniRegisterNativeMethods(env, className, sMethods, NELEM(sMethods));
+    return jniRegisterNativeMethods(env, className, sMethods, std::size(sMethods));
 }
 
 } // end of namespace android

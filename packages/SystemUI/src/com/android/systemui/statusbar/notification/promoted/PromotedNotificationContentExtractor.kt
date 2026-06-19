@@ -59,7 +59,6 @@ import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTIO
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.RedactionType
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.row.shared.SkeletonImageTransform
-import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
 
@@ -191,7 +190,6 @@ constructor(
                         else -> Style.CollapsedBase
                     }
                 copyNonSensitiveFields(privateModel = privateModel, publicBuilder = publicBuilder)
-                publicBuilder.shortCriticalText = publicNotification.shortCriticalText
                 publicBuilder.subText = publicNotification.subText()
                 // The standard public version is extracted as a collapsed notification,
                 //  so avoid using bigTitle or bigText, and instead get the collapsed versions.
@@ -243,11 +241,7 @@ constructor(
         contentBuilder.appName = notification.loadHeaderAppName(packageContext)
         contentBuilder.subText = notification.subText()
         contentBuilder.time = notification.extractWhen()
-        if (NotificationChipFromCompactContent.isEnabled) {
-            contentBuilder.compactContent = notification.resolveCompactContent(packageContext)
-        } else {
-            contentBuilder.shortCriticalText = notification.shortCriticalText
-        }
+        contentBuilder.compactContent = notification.resolveCompactContent(packageContext)
         contentBuilder.lastAudiblyAlertedMs = lastAudiblyAlertedMs
         contentBuilder.profileBadgeBitmap = recoveredBuilder.profileBadge
         contentBuilder.title = notification.title(expanded = true)

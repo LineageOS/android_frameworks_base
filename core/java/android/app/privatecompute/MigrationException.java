@@ -27,7 +27,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Exception thrown when a migration request fails.
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public final class MigrationException extends Exception {
     /** The migration request failed due to an invocation error. */
     public static final int ERROR_INVOCATION_FAILED = 1;

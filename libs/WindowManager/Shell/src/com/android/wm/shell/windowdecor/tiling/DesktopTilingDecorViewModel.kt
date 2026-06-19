@@ -196,7 +196,11 @@ class DesktopTilingDecorViewModel(
     fun onOverviewAnimationEndedToSameDesk() {
         val activeUserHandlers = tilingHandlerByUserAndDeskId[currentUserId] ?: return
         for (tilingHandler in activeUserHandlers.valueIterator()) {
-            tilingHandler.onRecentsAnimationEndedToSameDesk()
+            if (Flags.enableHomeScreenPeeking()) {
+                tilingHandler.onRecentsAnimationEndedToSameDesk(desktopHomeScreenPeekState)
+            } else {
+                tilingHandler.onRecentsAnimationEndedToSameDesk()
+            }
         }
     }
 

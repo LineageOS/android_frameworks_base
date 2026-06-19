@@ -21,3 +21,10 @@ flag {
     description: "Flag for recording API set operation history"
     bug: "372979111"
 }
+
+flag {
+    name: "settings_catalyst_api_26q4"
+    namespace: "android_settings"
+    description: "Enables the Catalyst V2 framework API for remote settings integration."
+    bug: "504772537"
+}

@@ -15,7 +15,7 @@
  */
 package android.app.privatecompute;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
+
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
@@ -29,9 +29,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -60,11 +58,8 @@ public class PccSandboxManagerTest {
 
     private static final long SECOND_TO_NS = TimeUnit.SECONDS.toNanos(1);
 
-    @Rule(order = 0)
+    @Rule
     public final MockitoRule mockito = MockitoJUnit.rule();
-
-    @Rule(order = 1)
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private PccSandboxManager mPccSandboxManager;
     @Mock private Context mContext;
@@ -77,7 +72,6 @@ public class PccSandboxManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testWriteToAuditLog_withoutBatching_callsCorrectMethod() throws RemoteException {
         when(mInjector.auditModeBatchingEnabled()).thenReturn(false);
         when(mInjector.auditModeMaxBatchSize()).thenReturn(1);
@@ -91,7 +85,6 @@ public class PccSandboxManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testWriteToAuditLog_withBatching_callsCorrectMethod() throws RemoteException {
         when(mInjector.auditModeBatchingEnabled()).thenReturn(true);
         when(mInjector.auditModeMaxBatchSize()).thenReturn(1);
@@ -105,7 +98,6 @@ public class PccSandboxManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testWriteToAuditLog_withBatching_batchesCorrectly() throws RemoteException {
         int maxBatchSize = 3;
         when(mInjector.auditModeBatchingEnabled()).thenReturn(true);
@@ -141,7 +133,6 @@ public class PccSandboxManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testWriteToAuditLog_withBatching_flushesWhenOldItemIsPresent()
             throws RemoteException {
         when(mInjector.auditModeBatchingEnabled()).thenReturn(true);
@@ -157,7 +148,6 @@ public class PccSandboxManagerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testWriteToAuditLog_withBatching_isThreadSafe() throws Exception {
         int maxBatchSize = 10;
         int numThreads = 5;

@@ -23,6 +23,7 @@ import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_LAYOUT_CHILD_
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -892,8 +893,8 @@ public class PopupWindow {
      *
      * @return true if popup will be clipped to the screen instead of the window, false otherwise
      * @deprecated Use {@link #isClippedToScreen()} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public boolean isClipToScreenEnabled() {
         return mClipToScreen;
@@ -907,8 +908,8 @@ public class PopupWindow {
      * the {@link #update()} methods.</p>
      *
      * @deprecated Use {@link #setIsClippedToScreen(boolean)} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public void setClipToScreenEnabled(boolean enabled) {
         mClipToScreen = enabled;
@@ -995,8 +996,8 @@ public class PopupWindow {
      * @return true if the window will always be positioned in screen coordinates.
      *
      * @deprecated Use {@link #isLaidOutInScreen()} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public boolean isLayoutInScreenEnabled() {
         return mLayoutInScreen;
@@ -1009,8 +1010,8 @@ public class PopupWindow {
      *
      * @param enabled true if the popup should always be positioned in screen coordinates
      * @deprecated Use {@link #setIsLaidOutInScreen(boolean)} instead
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public void setLayoutInScreenEnabled(boolean enabled) {
         mLayoutInScreen = enabled;

@@ -24,6 +24,8 @@ import android.graphics.RectF
 import android.view.View
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
@@ -61,7 +63,11 @@ class FakeHomeStatusBarViewModel(
 
     override fun onChipBoundsChanged(key: String, bounds: RectF) {}
 
+    override fun onAgentIconWidthChanged(width: Dp) {}
+
     override fun onStatusBarTap(eventX: Float) {}
+
+    override fun closeLauncherSystemDialogs() {}
 
     override fun onStatusBarLongPressed() {}
 
@@ -115,6 +121,8 @@ class FakeHomeStatusBarViewModel(
 
     override val isClockVisible =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
+
+    override val clockPaddingStart = 0.dp
 
     override val isNotificationIconContainerVisible =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))

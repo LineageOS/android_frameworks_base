@@ -69,7 +69,11 @@ private val ITEM_ICON_SIZE = 24.dp
  * @param viewModel The ViewModel that provides the list of tasks and manages selection state.
  */
 @Composable
-fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel) {
+fun ShareContentList(
+    modifier: Modifier = Modifier,
+    viewModel: TargetsViewModel,
+    showLabels: Boolean = true,
+) {
     val targets by viewModel.targets
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -79,7 +83,7 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
         LazyColumn(
             modifier = Modifier.testTag("ShareContentList").selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            contentPadding = PaddingValues(4.dp),
+            contentPadding = PaddingValues(if (showLabels) 4.dp else 0.dp),
         ) {
             targets?.let { targets ->
                 items(items = targets, key = { it.traceTag }) { target ->
@@ -97,6 +101,7 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
                         targetViewModel = targetViewModel,
                         isSelected = targetViewModel == selectedViewModel,
                         onItemSelected = { viewModel.setSelectedTarget(targetViewModel) },
+                        showLabels = showLabels,
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -111,6 +116,7 @@ fun ShareContentList(modifier: Modifier = Modifier, viewModel: TargetsViewModel)
  * @param targetViewModel The view model for this item.
  * @param isSelected Whether this item is selected.
  * @param onItemSelected The callback to be invoked when this item is clicked.
+ * @param showLabels Whether to show the text label for this item.
  * @param modifier The modifier to be applied to the composable.
  */
 @Composable
@@ -118,6 +124,7 @@ private fun SelectorItem(
     targetViewModel: TargetViewModel,
     isSelected: Boolean,
     onItemSelected: () -> Unit,
+    showLabels: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // Get the icon and label from the item's ViewModel.
@@ -126,7 +133,16 @@ private fun SelectorItem(
 
     val actionLabel = stringResource(R.string.screen_capture_a11y_toolbar_radio_button_action)
     val interactionSource = remember { MutableInteractionSource() }
-    val itemShape = if (isSelected) RoundedCornerShape(20.dp) else RoundedCornerShape(4.dp)
+    val itemShape =
+        if (showLabels) (if (isSelected) RoundedCornerShape(20.dp) else RoundedCornerShape(4.dp))
+        else CircleShape
+
+    val surfaceModifier =
+        if (showLabels) {
+            modifier.heightIn(min = 48.dp)
+        } else {
+            modifier.size(48.dp)
+        }
 
     Surface(
         shape = itemShape,
@@ -134,8 +150,7 @@ private fun SelectorItem(
             if (isSelected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.surfaceContainer,
         modifier =
-            modifier
-                .heightIn(min = 48.dp)
+            surfaceModifier
                 .indication(
                     interactionSource = interactionSource,
                     indication = ripple(focusRingShape = itemShape, enableFocusIndication = true),
@@ -149,10 +164,14 @@ private fun SelectorItem(
                 )
                 .semantics(mergeDescendants = true) { onClick(label = actionLabel, action = null) },
     ) {
+        val rowModifier = if (showLabels) Modifier.padding(12.dp) else Modifier
+        val horizontalArrangement =
+            if (showLabels) Arrangement.spacedBy(12.dp, Alignment.Start) else Arrangement.Center
+
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = rowModifier,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
+            horizontalArrangement = horizontalArrangement,
         ) {
             if (icon != null) {
                 Box(
@@ -164,7 +183,7 @@ private fun SelectorItem(
                     Image(bitmap = icon.asImageBitmap(), contentDescription = null)
                 }
             }
-            if (label.isNotEmpty()) {
+            if (showLabels && label.isNotEmpty()) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,

@@ -70,7 +70,6 @@ import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.data.repository.addNotifs
 import com.android.systemui.statusbar.notification.data.repository.removeNotif
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.mockSystemUIDialogFactory
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper
@@ -341,16 +340,12 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                Notification.Metric.FixedText("Some text here"),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.shortCriticalText = "Some text here"
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            Notification.Metric.FixedText("Some text here"),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             activeNotificationListRepository.addNotif(
                 activeNotificationModel(
@@ -1064,10 +1059,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(
-                    com.android.systemui.Flags.FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-                )
-                .andSceneContainer()
+            return FlagsParameterization.allCombinationsOf().andSceneContainer()
         }
 
         private val COMPACT_ICON =
@@ -1221,19 +1213,17 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
         key: String
     ): PromotedNotificationContentBuilder {
         val builder = PromotedNotificationContentBuilder(key)
-        if (NotificationChipFromCompactContent.isEnabled) {
-            builder.applyToShared {
-                // If NOTIFICATION_CHIP_FROM_COMPACT_CONTENT is active, then
-                // PromotedNotificationContentModel must have SOME compactContent, otherwise
-                // toPrunedModel() will throw. We provide a default here. Tests that want to check
-                // chip icon/text should set an explicit one.
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        null,
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+
+        builder.applyToShared {
+            // PromotedNotificationContentModel must have SOME compactContent, otherwise
+            // toPrunedModel() will throw. We provide a default here. Tests that want to check
+            // chip icon/text should set an explicit one.
+            this.compactContent =
+                Notification.ResolvedBasicCompactContent(
+                    COMPACT_ICON,
+                    null,
+                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                )
         }
 
         return builder

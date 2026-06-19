@@ -55,6 +55,8 @@ import android.os.PermissionEnforcer;
 import android.os.SELinux;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.system.Os;
 import android.util.ArrayMap;
 
@@ -103,6 +105,8 @@ public class PackageInstallerServiceTest {
 
     @Rule
     public final MockSystemRule rule = new MockSystemRule();
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setUp() throws Exception {

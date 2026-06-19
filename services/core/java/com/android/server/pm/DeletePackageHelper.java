@@ -813,8 +813,7 @@ final class DeletePackageHelper {
                     return;
                 }
 
-                if (Flags.protectSystemRequiredPackages()
-                        && mPm.isRequiredSystemPackageThatCallerCannotControl(
+                if (mPm.isRequiredSystemPackageThatCallerCannotControl(
                                 snapshot, packageName, callingUid)) {
                     mPm.mHandler.post(() -> {
                         try {

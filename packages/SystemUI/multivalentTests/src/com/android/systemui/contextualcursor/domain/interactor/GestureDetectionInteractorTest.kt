@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.android.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,6 +16,8 @@
 
 package com.android.systemui.contextualcursor.domain.interactor
 
+import android.content.Context
+import android.content.res.Resources
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.provider.DeviceConfig
@@ -111,7 +113,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     @Test
     fun processNewPosition_secondPointKinematicsCalculated() =
         kosmos.runTest {
-            val ratio = underTest.getPxDipRatioForDisplay(Display.DEFAULT_DISPLAY)
+            val density = underTest.getDisplayDensity(Display.DEFAULT_DISPLAY)
             val pos1 = CursorPosition(0f, 0f, 0)
             val time1 = 100L
             val tp1 = underTest.processNewPosition(pos1, time1, null)
@@ -122,14 +124,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
 
             assertEquals(pos2, tp2.pos)
             assertEquals(time2, tp2.timestamp)
-            assertEquals(30f / ratio, tp2.dx, 0.001f)
-            assertEquals(40f / ratio, tp2.dy, 0.001f)
+            assertEquals(30f / density, tp2.dx, 0.001f)
+            assertEquals(40f / density, tp2.dy, 0.001f)
             assertEquals(10L, tp2.dt)
-            assertEquals(50f / ratio, tp2.dMag, 0.001f) // hypot(30, 40) / ratio
-            assertEquals(3f / ratio, tp2.vx, 0.001f) // (30 / 10) / ratio
-            assertEquals(4f / ratio, tp2.vy, 0.001f) // (40 / 10) / ratio
-            assertEquals(5f / ratio, tp2.vMag, 0.001f) // hypot(3, 4) / ratio
-            assertFalse(tp2.isSharpTurn) // Cannot be a sharp turn with only two points
+            assertEquals(50f / density, tp2.dMag, 0.001f) // hypot(30, 40) / density
+            assertEquals((30f / 10L) / density, tp2.vx, 0.001f) // (30 / 10) / density
+            assertEquals((40f / 10L) / density, tp2.vy, 0.001f) // (40 / 10) / density
+            assertEquals((50f / 10L) / density, tp2.vMag, 0.001f) // (50 / 10) / density
+            assertFalse(
+                tp2.isSharpTurn
+            ) // Cannot be a sharp turn with only two points (one segment)
         }
 
     // Kinematics: 3 points, 1 sharp turn
@@ -207,6 +211,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     fun isShakeGestureDetected_twistMotion_becomesTrue() =
         kosmos.runTest {
             underTest.addShakeGestureListener(mockListener)
+
+            // Configure parameters for scribble pattern to be detected as a gesture
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
+                "50",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+
             simulateCursorMovement(pointsScribble)
             verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
         }
@@ -308,7 +322,9 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
 
             // Movement after ignore window
-            systemClock.advanceTime(500) // Now T = 70160 + 10 + 500 = 70670 > 70400
+            systemClock.advanceTime(
+                underTest.getIdleIgnoreForwardParameter() + 100
+            ) // Now T = 70160 + 10 + 2100 = 72270 > 72000
             simulateCursorMovement(pointsSimple)
 
             verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
@@ -449,8 +465,8 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             underTest.addShakeGestureListener(mockListener)
 
             // Calculate the actual path length of pointsSimple in DIP for the current display.
-            val ratio = underTest.getPxDipRatioForDisplay(Display.DEFAULT_DISPLAY)
-            val pathLengthDip = (6 * kotlin.math.hypot(30f, 30f) / ratio).toInt()
+            val density = underTest.getDisplayDensity(Display.DEFAULT_DISPLAY)
+            val pathLengthDip = (6 * kotlin.math.hypot(30f, 30f) / density).toInt()
 
             // Set threshold such that it passes for touchpad but fails for mouse (threshold + 20).
             val threshold = pathLengthDip - 10
@@ -487,6 +503,56 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
                 listOf(Pair(0f, 0f)) + pointsSimple,
                 source = InputDevice.SOURCE_MOUSE,
             )
+            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
+        }
+
+    @Test
+    fun isShakeGestureDetected_tremor_rejected() =
+        kosmos.runTest {
+            // Set sensitivity to Level 2 so we can test on it.
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
+            underTest.addShakeGestureListener(mockListener)
+
+            // Isolation: set other thresholds low so they don't cause rejection.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
+                "1",
+                /* makeDefault= */ false,
+            )
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS,
+                "0.01",
+                /* makeDefault= */ false,
+            )
+            // Explicitly set min turn segment length to 1.0 DIP.
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags
+                    .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_SEGMENT_LENGTH_DIP,
+                "1.0",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+
+            // Small tremor: 0.4px displacement.
+            // density = 2.0.
+            // segmentLengthDip = hypot(0.4, 0.4) / 2.0 = 0.565 / 2.0 = 0.282dip.
+            // Threshold = 1.0dip. Rejected!
+            val tremorPoints =
+                listOf(
+                    Pair(0f, 0f),
+                    Pair(0.4f, 0.4f),
+                    Pair(0f, 0f),
+                    Pair(0.4f, 0.4f),
+                    Pair(0f, 0f),
+                    Pair(0.4f, 0.4f),
+                    Pair(0f, 0f),
+                )
+
+            simulateCursorMovement(tremorPoints)
+
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
@@ -545,14 +611,47 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
                 .isEqualTo(repository.parameters.v2.level1)
         }
 
-    private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
-        DisplayWindowProperties(
+    @Test
+    fun deviceConfig_mouseParameters_updatesRepository() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MOUSE_WINDOW_SIZE_MS,
+                "500",
+                /* makeDefault= */ false,
+            )
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags
+                    .CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MOUSE_MIN_PATH_LENGTH_DIP,
+                "90",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+
+            assertThat(repository.parameters.v2.level2_mouse.windowSizeMs).isEqualTo(500)
+            assertThat(repository.parameters.v2.level2_mouse.minPathLengthDip).isEqualTo(90)
+        }
+
+    private fun createDisplayWindowProperties(
+        displayId: Int = Display.DEFAULT_DISPLAY
+    ): DisplayWindowProperties {
+        val mockContext = mock<Context>()
+        val resources = mock<Resources>()
+        val displayMetrics = android.util.DisplayMetrics().apply { density = 2f }
+        whenever(mockContext.resources).thenReturn(resources)
+        whenever(resources.displayMetrics).thenReturn(displayMetrics)
+
+        return DisplayWindowProperties(
             displayId,
             WindowManager.LayoutParams.TYPE_BASE_APPLICATION,
-            context,
+            mockContext,
             windowManager,
             kosmos.layoutInflater,
         )
+    }
 
     private fun newCursorPosition(
         x: Float,

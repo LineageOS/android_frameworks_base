@@ -260,6 +260,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
 
             assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId)
                 .isEqualTo(Display.DEFAULT_DISPLAY)
+            assertThat(fakeInputMethodRepository.inputMethodPickerAuxShown).isFalse()
 
             chip.onClick(context)
             testScope.runCurrent()
@@ -370,13 +371,6 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             testScope.runCurrent()
 
             assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
-    fun chip_onAssistantChipShown_hidesInputMethodPicker() =
-        kosmos.runTest {
-            // TODO: b/500268788 - Add test coverage.
         }
 
     @Test

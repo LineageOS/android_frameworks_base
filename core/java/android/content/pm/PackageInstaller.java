@@ -1830,6 +1830,73 @@ public class PackageInstaller {
     }
 
     /**
+     * Checks if a session is installing a registered app store.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isInstallingRegisteredAppStore(int sessionId) {
+        try {
+            return mInstaller.isInstallingRegisteredAppStore(sessionId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks if a package being installed is a registered app store.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isInstallingRegisteredAppStore(@NonNull InstallInfo installInfo) {
+        Objects.requireNonNull(installInfo);
+        // Make a binder call to PackageInstallerService to check if the app being installed
+        // is a registered app store only if its manifest meets the criteria of
+        // being a registered app store.
+        if (!installInfo.isRegisteredAppStoreCandidate()) {
+            return false;
+        }
+        try {
+            return mInstaller.isInstallingRegisteredAppStorePackage(
+                    installInfo.getPackageName(), installInfo.mPkg.getSigningDetails());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the detailed information regarding the registered app store, or null if the
+     * target package is not a registered app store.
+     * <p>
+     * Note: The caller must fetch the {@link PackageInfo} with the
+     * {@link PackageManager#GET_SIGNING_CERTIFICATES} flag to ensure signing certificates
+     * are populated.
+     *
+     * @param packageInfo The package info of the target package.
+     * @return The registered app store info, or null if not a registered app store.
+     * @throws IllegalArgumentException if {@code packageInfo.signingInfo} is null.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public @Nullable RegisteredAppStoreInfo getRegisteredAppStoreInfo(
+            @NonNull PackageInfo packageInfo) {
+        Objects.requireNonNull(packageInfo);
+        if (packageInfo.signingInfo == null) {
+            throw new IllegalArgumentException(
+                    "PackageInfo.signingInfo is null. Ensure PackageInfo is retrieved with "
+                            + "GET_SIGNING_CERTIFICATES flag");
+        }
+        try {
+            return mInstaller.getRegisteredAppStoreInfo(
+                    packageInfo.packageName, packageInfo.signingInfo.getSigningDetails());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * An installation that is being actively staged. For an install to succeed,
      * all existing and new packages must have identical package names, version
      * codes, and signing certificates.
@@ -2871,6 +2938,14 @@ public class PackageInstaller {
 
         InstallInfo(ParseResult<PackageLite> result) {
             mPkg = result.getResult();
+        }
+
+        /**
+         * @return {@code true} if the app is a registered app store candidate.
+         */
+        @Hide
+        public boolean isRegisteredAppStoreCandidate() {
+            return mPkg != null && mPkg.isRegisteredAppStoreCandidate();
         }
 
         /**
@@ -5421,13 +5496,13 @@ public class PackageInstaller {
         }
 
         @DataClass.Generated(
-                time = 1676970504308L,
+                time = 1781649375060L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/content/pm/PackageInstaller.java",
                 inputSignatures = "private final @android.annotation.Nullable android.graphics.Bitmap mIcon\nprivate final @android.annotation.NonNull java.lang.CharSequence mLabel\nprivate final @android.annotation.NonNull android.icu.util.ULocale mLocale\nprivate final @android.annotation.NonNull java.lang.String mPackageName\npublic static final @android.annotation.NonNull android.os.Parcelable.Creator<android.content.pm.PackageInstaller.PreapprovalDetails> CREATOR\npublic @java.lang.Override void writeToParcel(android.os.Parcel,int)\npublic @java.lang.Override int describeContents()\nclass PreapprovalDetails extends java.lang.Object implements [android.os.Parcelable]\nprivate @android.annotation.Nullable android.graphics.Bitmap mIcon\nprivate @android.annotation.NonNull java.lang.CharSequence mLabel\nprivate @android.annotation.NonNull android.icu.util.ULocale mLocale\nprivate @android.annotation.NonNull java.lang.String mPackageName\nprivate  long mBuilderFieldsSet\npublic @android.annotation.NonNull android.content.pm.PackageInstaller.PreapprovalDetails.Builder setIcon(android.graphics.Bitmap)\npublic @android.annotation.NonNull android.content.pm.PackageInstaller.PreapprovalDetails.Builder setLabel(java.lang.CharSequence)\npublic @android.annotation.NonNull android.content.pm.PackageInstaller.PreapprovalDetails.Builder setLocale(android.icu.util.ULocale)\npublic @android.annotation.NonNull android.content.pm.PackageInstaller.PreapprovalDetails.Builder setPackageName(java.lang.String)\npublic @android.annotation.NonNull android.content.pm.PackageInstaller.PreapprovalDetails build()\nprivate  void checkNotUsed()\nclass Builder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genConstructor=false, genToString=true)")
-
         @Deprecated
         private void __metadata() {}
+
 
         //@formatter:on
         // End of generated code
@@ -5527,7 +5602,7 @@ public class PackageInstaller {
         };
 
         @DataClass.Generated(
-                time = 1676970504336L,
+                time = 1781649375079L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/content/pm/PackageInstaller.java",
                 inputSignatures = "private  boolean mAllConstraintsSatisfied\npublic  boolean areAllConstraintsSatisfied()\nclass InstallConstraintsResult extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genHiddenConstructor=true)")
@@ -5679,6 +5754,7 @@ public class PackageInstaller {
 
         /**
          * Creates a new InstallConstraints.
+         *
          */
         @Hide
         @DataClass.Generated.Member
@@ -5814,13 +5890,13 @@ public class PackageInstaller {
         };
 
         @DataClass.Generated(
-                time = 1676970504352L,
+                time = 1781649375089L,
                 codegenVersion = "1.0.23",
                 sourceFile = "frameworks/base/core/java/android/content/pm/PackageInstaller.java",
                 inputSignatures = "public static final @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints GENTLE_UPDATE\nprivate final  boolean mDeviceIdleRequired\nprivate final  boolean mAppNotForegroundRequired\nprivate final  boolean mAppNotInteractingRequired\nprivate final  boolean mAppNotTopVisibleRequired\nprivate final  boolean mNotInCallRequired\nclass InstallConstraints extends java.lang.Object implements [android.os.Parcelable]\nprivate  boolean mDeviceIdleRequired\nprivate  boolean mAppNotForegroundRequired\nprivate  boolean mAppNotInteractingRequired\nprivate  boolean mAppNotTopVisibleRequired\nprivate  boolean mNotInCallRequired\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints.Builder setDeviceIdleRequired()\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints.Builder setAppNotForegroundRequired()\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints.Builder setAppNotInteractingRequired()\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints.Builder setAppNotTopVisibleRequired()\npublic @android.annotation.SuppressLint @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints.Builder setNotInCallRequired()\npublic @android.annotation.NonNull android.content.pm.PackageInstaller.InstallConstraints build()\nclass Builder extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genParcelable=true, genHiddenConstructor=true, genEqualsHashCode=true)")
-
         @Deprecated
         private void __metadata() {}
+
 
         //@formatter:on
         // End of generated code
@@ -5996,5 +6072,139 @@ public class PackageInstaller {
         @Nullable PendingIntent getUserActionIntent() {
             return mUserActionIntent;
         }
+    }
+
+    /**
+     * Data class used to communicate the metadata associated with a registered app store.
+     */
+    @SystemApi
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @DataClass(genParcelable = true, genHiddenConstructor = true)
+    public static final class RegisteredAppStoreInfo implements Parcelable {
+        /**
+         * The name of the registered app store developer or entity.
+         */
+        private final @NonNull String mDeveloperName;
+
+        /**
+         * The URI for the registered app store developer website or details.
+         */
+        private final @NonNull Uri mDeveloperUri;
+
+
+
+
+        // Code below generated by codegen v1.0.23.
+        //
+        // DO NOT MODIFY!
+        // CHECKSTYLE:OFF Generated code
+        //
+        // To regenerate run:
+        // $ codegen $ANDROID_BUILD_TOP/frameworks/base/core/java/android/content/pm/PackageInstaller.java
+        //
+        // To exclude the generated code from IntelliJ auto-formatting enable (one-time):
+        //   Settings > Editor > Code Style > Formatter Control
+        //@formatter:off
+
+
+        /**
+         * Creates a new RegisteredAppStoreInfo.
+         *
+         * @param developerName
+         *   The name of the registered app store developer or entity.
+         * @param developerUri
+         *   The URI for the registered app store developer website or details.
+         */
+        @Hide
+        @DataClass.Generated.Member
+        public RegisteredAppStoreInfo(
+                @NonNull String developerName,
+                @NonNull Uri developerUri) {
+            this.mDeveloperName = developerName;
+            com.android.internal.util.AnnotationValidations.validate(
+                    NonNull.class, null, mDeveloperName);
+            this.mDeveloperUri = developerUri;
+            com.android.internal.util.AnnotationValidations.validate(
+                    NonNull.class, null, mDeveloperUri);
+
+            // onConstructed(); // You can define this method to get a callback
+        }
+
+        /**
+         * The name of the registered app store developer or entity.
+         */
+        @DataClass.Generated.Member
+        public @NonNull String getDeveloperName() {
+            return mDeveloperName;
+        }
+
+        /**
+         * The URI for the registered app store developer website or details.
+         */
+        @DataClass.Generated.Member
+        public @NonNull Uri getDeveloperUri() {
+            return mDeveloperUri;
+        }
+
+        @Override
+        @DataClass.Generated.Member
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            // You can override field parcelling by defining methods like:
+            // void parcelFieldName(Parcel dest, int flags) { ... }
+
+            dest.writeString(mDeveloperName);
+            dest.writeTypedObject(mDeveloperUri, flags);
+        }
+
+        @Override
+        @DataClass.Generated.Member
+        public int describeContents() { return 0; }
+
+        @Hide
+        @SuppressWarnings({"unchecked", "RedundantCast"})
+        @DataClass.Generated.Member
+        /* package-private */ RegisteredAppStoreInfo(@NonNull Parcel in) {
+            // You can override field unparcelling by defining methods like:
+            // static FieldType unparcelFieldName(Parcel in) { ... }
+
+            String developerName = in.readString();
+            Uri developerUri = (Uri) in.readTypedObject(Uri.CREATOR);
+
+            this.mDeveloperName = developerName;
+            com.android.internal.util.AnnotationValidations.validate(
+                    NonNull.class, null, mDeveloperName);
+            this.mDeveloperUri = developerUri;
+            com.android.internal.util.AnnotationValidations.validate(
+                    NonNull.class, null, mDeveloperUri);
+
+            // onConstructed(); // You can define this method to get a callback
+        }
+
+        @DataClass.Generated.Member
+        public static final @NonNull Parcelable.Creator<RegisteredAppStoreInfo> CREATOR
+                = new Parcelable.Creator<RegisteredAppStoreInfo>() {
+            @Override
+            public RegisteredAppStoreInfo[] newArray(int size) {
+                return new RegisteredAppStoreInfo[size];
+            }
+
+            @Override
+            public RegisteredAppStoreInfo createFromParcel(@NonNull Parcel in) {
+                return new RegisteredAppStoreInfo(in);
+            }
+        };
+
+        @DataClass.Generated(
+                time = 1781649375097L,
+                codegenVersion = "1.0.23",
+                sourceFile = "frameworks/base/core/java/android/content/pm/PackageInstaller.java",
+                inputSignatures = "private final @android.annotation.NonNull java.lang.String mDeveloperName\nprivate final @android.annotation.NonNull android.net.Uri mDeveloperUri\nclass RegisteredAppStoreInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genParcelable=true, genHiddenConstructor=true)")
+        @Deprecated
+        private void __metadata() {}
+
+
+        //@formatter:on
+        // End of generated code
+
     }
 }

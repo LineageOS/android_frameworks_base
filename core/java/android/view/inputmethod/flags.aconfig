@@ -39,6 +39,13 @@ flag {
 }
 
 flag {
+  name: "configurable_ime_animation_duration"
+  namespace: "input_method"
+  description: "Allows the IME animation duration to be configured."
+  bug: "517858022"
+}
+
+flag {
     name: "connectionless_handwriting"
     is_exported: true
     namespace: "input_method"

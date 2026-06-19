@@ -26,6 +26,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 import android.annotation.CallSuper;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
@@ -129,8 +130,9 @@ public abstract class TranslationService extends Service {
 
     /**
      * Interface definition for a callback to be invoked when the translation is compleled.
-     * @removed use a {@link Consumer} instead.
+     * @deprecated use a {@link Consumer} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public interface OnTranslationResultCallback {
         /**
@@ -152,8 +154,9 @@ public abstract class TranslationService extends Service {
         void onTranslationSuccess(@NonNull TranslationResponse response);
 
         /**
-         * @removed use {@link #onTranslationSuccess} with an error response instead.
+         * @deprecated use {@link #onTranslationSuccess} with an error response instead.
          */
+        @RemovedFromApi
         @Deprecated
         void onError();
     }
@@ -237,9 +240,10 @@ public abstract class TranslationService extends Service {
             int sessionId, @NonNull Consumer<Boolean> callback);
 
     /**
-     * @removed use {@link #onCreateTranslationSession(TranslationContext, int, Consumer)}
+     * @deprecated use {@link #onCreateTranslationSession(TranslationContext, int, Consumer)}
      * instead.
      */
+    @RemovedFromApi
     @Deprecated
     public void onCreateTranslationSession(@NonNull TranslationContext translationContext,
             int sessionId) {
@@ -257,9 +261,10 @@ public abstract class TranslationService extends Service {
     public abstract void onFinishTranslationSession(int sessionId);
 
     /**
-     * @removed use
+     * @deprecated use
      * {@link #onTranslationRequest(TranslationRequest, int, CancellationSignal, Consumer)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public void onTranslationRequest(@NonNull TranslationRequest request, int sessionId,
             @Nullable CancellationSignal cancellationSignal,

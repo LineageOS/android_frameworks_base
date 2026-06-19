@@ -32,6 +32,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
 import android.content.pm.UserInfo;
+import android.content.res.Resources;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Process;
@@ -87,6 +88,33 @@ public final class AppLockPackageHelper {
         mInjector = injector;
         // Reset the static cached value to ensure that each test starts with a clean slate.
         sIsSupportedDeviceForAppLock = null;
+    }
+
+    /**
+     * Initializes the device-level support state for App Lock. This must be called early during
+     * PackageManagerService construction to ensure the state is available for static package
+     * parsing.
+     */
+    @VisibleForTesting
+    static void initializeAppLockSupportedState(
+            @NonNull Context context, @NonNull PackageManagerService pms) {
+        if (sIsSupportedDeviceForAppLock != null) {
+            return;
+        }
+        boolean isAppLockEnabledByConfig = false;
+        try {
+            isAppLockEnabledByConfig =
+                    context.getResources()
+                            .getBoolean(com.android.internal.R.bool.config_enableAppLock);
+        } catch (Resources.NotFoundException e) {
+            // Fallback to false if the resource is missing
+        }
+
+        sIsSupportedDeviceForAppLock =
+                isAppLockEnabledByConfig
+                        && !pms.hasSystemFeature(PackageManager.FEATURE_WATCH, 0)
+                        && !pms.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE, 0)
+                        && !pms.hasSystemFeature(PackageManager.FEATURE_LEANBACK, 0);
     }
 
     public AppLockPackageHelper(Context context, PackageManagerService packageManagerService,
@@ -149,20 +177,11 @@ public final class AppLockPackageHelper {
 
     private static boolean isSupportedDeviceForAppLock() {
         if (sIsSupportedDeviceForAppLock == null) {
-            sIsSupportedDeviceForAppLock = !hasSystemFeature(PackageManager.FEATURE_WATCH)
-                    && !hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
-                    && !hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+            Slog.w(TAG, "isSupportedDeviceForAppLock accessed before initialization, defaulting to "
+                        + "false.");
+            return false;
         }
         return sIsSupportedDeviceForAppLock;
-    }
-
-    private static boolean hasSystemFeature(String featureName) {
-        FeatureInfo feature = SystemConfig.getInstance().getAvailableFeatures().get(featureName);
-        if (feature == null) {
-            return false;
-        } else {
-            return feature.version >= 0;
-        }
     }
 
     private static boolean isPackageExemptInSystemConfig(String packageName) {

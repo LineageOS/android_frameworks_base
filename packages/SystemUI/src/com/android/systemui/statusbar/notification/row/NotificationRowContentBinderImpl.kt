@@ -40,7 +40,6 @@ import android.widget.RemoteViews.OnViewAppliedListener
 import com.android.app.tracing.TraceUtils
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.widget.ImageMessageConsumer
-import com.android.server.notification.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.NotifInflation
 import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
@@ -1313,48 +1312,6 @@ constructor(
                     }
 
                     override fun onViewApplied(v: View) {
-                        if (Flags.notificationCustomViewUriRestriction()) {
-                            onViewAppliedUsingException(v)
-                        } else {
-                            onViewAppliedLegacy(v)
-                        }
-                    }
-
-                    private fun onViewAppliedLegacy(v: View) {
-                        val invalidReason = isValidView(v, entry, row.resources)
-                        if (invalidReason != null) {
-                            handleInflationError(
-                                runningInflations,
-                                InflationException(invalidReason),
-                                row,
-                                entry,
-                                callback,
-                                logger,
-                                "applied invalid view",
-                            )
-                            runningInflations.unregisterRemoteViews(inflationId)
-                            return
-                        }
-                        if (isNewView) {
-                            applyCallback.setResultView(v)
-                        } else {
-                            existingWrapper?.onReinflated()
-                        }
-                        runningInflations.unregisterRemoteViews(inflationId)
-                        finishIfDone(
-                            result,
-                            isMinimized,
-                            reInflateFlags,
-                            remoteViewCache,
-                            runningInflations,
-                            callback,
-                            entry,
-                            row,
-                            logger,
-                        )
-                    }
-
-                    private fun onViewAppliedUsingException(v: View) {
                         try {
                             validateView(v, entry, row.resources)
                             if (isNewView) {

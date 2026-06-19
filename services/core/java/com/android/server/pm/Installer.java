@@ -16,7 +16,6 @@
 
 package com.android.server.pm;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.os.Process.INVALID_UID;
 
 import android.annotation.AppIdInt;
@@ -220,7 +219,7 @@ public class Installer extends SystemService {
         }
         // Hardcode previousAppId to 0 to disable any data migration (http://b/221088088)
         args.previousAppId = 0;
-        args.previousPccId = enablePccFrameworkSupport() ? 0 : INVALID_UID;
+        args.previousPccId = 0;
         try {
             return mInstalld.createAppData(args);
         } catch (Exception e) {

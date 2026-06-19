@@ -16,29 +16,24 @@
 
 package com.android.wm.shell.recents
 
-import android.util.SparseIntArray
 import com.android.internal.protolog.ProtoLog
-import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.protolog.ShellProtoLogGroup
 import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
 import com.android.wm.shell.recents.RecentsTransitionStateListener.isAnimating
 import com.android.wm.shell.recents.RecentsTransitionStateListener.isRunning
-import com.android.wm.shell.sysui.ShellInit
 import javax.inject.Inject
 
 /** Listens and records which displays have an active recents transition. */
 @WMSingleton
-class PerDisplayRecentsTransitionStateListener
-@Inject
-constructor(private val displayId: Int) : RecentsTransitionStateListener {
+class PerDisplayRecentsTransitionStateListener @Inject constructor(private val displayId: Int) :
+    RecentsTransitionStateListener {
     @Volatile
     @RecentsTransitionState
     private var recentsTransitionState: Int =
         RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 
-    @Volatile
-    private var isSyntheticTransition: Boolean = false
+    @Volatile private var isSyntheticTransition: Boolean = false
 
     override fun onTransitionStateChanged(state: Int, displayId: Int) {
         if (displayId != this.displayId) {

@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Resources;
 import android.content.res.Resources.Theme;
@@ -111,9 +112,10 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
      */
     public static final int REPEAT_INFINITE = -1;
 
-    /** @removed
+    /**
      * @deprecated Replaced with REPEAT_INFINITE to match other APIs.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     public static final int LOOP_INFINITE = REPEAT_INFINITE;
 
@@ -150,9 +152,10 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
         }
     }
 
-    /** @removed
+    /**
      * @deprecated Replaced with setRepeatCount to match other APIs.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     public void setLoopCount(int loopCount) {
         setRepeatCount(loopCount);
@@ -179,9 +182,10 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
         return mState.mRepeatCount;
     }
 
-    /** @removed
+    /**
      * @deprecated Replaced with getRepeatCount to match other APIs.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     public int getLoopCount(int loopCount) {
         return getRepeatCount();

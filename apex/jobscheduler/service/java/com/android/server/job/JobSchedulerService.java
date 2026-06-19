@@ -19,7 +19,6 @@ package com.android.server.job;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
 import static android.app.job.JobParameters.OVERRIDE_HANDLE_ABANDONED_JOBS;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER;
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
@@ -1464,7 +1463,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             final int pkgUid = intent.getIntExtra(Intent.EXTRA_UID, Process.INVALID_UID);
             int pccUid = Process.INVALID_UID;
 
-            if (enablePccFrameworkSupport() && pkgUid != Process.INVALID_UID) {
+            if (pkgUid != Process.INVALID_UID) {
                 final int userIdFromPkgUid = UserHandle.getUserId(pkgUid);
                 if (Intent.ACTION_PACKAGE_FULLY_REMOVED.equals(action)) {
                     pccUid = getPccUidFromCache(pkgName, userIdFromPkgUid);
@@ -1480,7 +1479,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 synchronized (mPermissionCache) {
                     // Something changed. Better clear the cached permission set.
                     mPermissionCache.remove(pkgUid);
-                    if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                    if (pccUid != Process.INVALID_UID) {
                         mPermissionCache.remove(pccUid);
                     }
                 }
@@ -1544,7 +1543,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                             for (int c = mControllers.size() - 1; c >= 0; --c) {
                                 final StateController stateController = mControllers.get(c);
                                 stateController.reevaluateStateLocked(pkgUid);
-                                if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                                if (pccUid != Process.INVALID_UID) {
                                     stateController.reevaluateStateLocked(pccUid);
                                 }
                             }
@@ -1557,14 +1556,14 @@ public class JobSchedulerService extends com.android.server.SystemService
                 synchronized (mPermissionCache) {
                     // Something changed. Better clear the cached permission set.
                     mPermissionCache.remove(pkgUid);
-                    if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                    if (pccUid != Process.INVALID_UID) {
                         mPermissionCache.remove(pccUid);
                     }
                 }
                 if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
                     synchronized (mLock) {
                         mUidToPackageCache.remove(pkgUid);
-                        if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                        if (pccUid != Process.INVALID_UID) {
                             mUidToPackageCache.remove(pccUid);
                         }
                     }
@@ -1572,7 +1571,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             } else if (Intent.ACTION_PACKAGE_FULLY_REMOVED.equals(action)) {
                 synchronized (mPermissionCache) {
                     mPermissionCache.remove(pkgUid);
-                    if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                    if (pccUid != Process.INVALID_UID) {
                         mPermissionCache.remove(pccUid);
                     }
                 }
@@ -1581,7 +1580,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 }
                 synchronized (mLock) {
                     mUidToPackageCache.remove(pkgUid);
-                    if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                    if (pccUid != Process.INVALID_UID) {
                         mUidToPackageCache.remove(pccUid);
                         mUidBiasOverride.delete(pccUid);
                         mUidCapabilities.delete(pccUid);
@@ -1597,13 +1596,13 @@ public class JobSchedulerService extends com.android.server.SystemService
                     for (int c = 0; c < mControllers.size(); ++c) {
                         final StateController stateController = mControllers.get(c);
                         stateController.onAppRemovedLocked(pkgName, pkgUid);
-                        if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                        if (pccUid != Process.INVALID_UID) {
                             stateController.onAppRemovedLocked(pkgName, pccUid);
                         }
                     }
                     mDebuggableApps.remove(pkgName);
                     mConcurrencyManager.onAppRemovedLocked(pkgName, pkgUid);
-                    if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                    if (pccUid != Process.INVALID_UID) {
                         mConcurrencyManager.onAppRemovedLocked(pkgName, pccUid);
                     }
                 }
@@ -1650,7 +1649,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                     final ArraySet<JobStatus> jobsForUid = new ArraySet<>();
                     synchronized (mLock) {
                         mJobs.getJobsByUid(pkgUid, jobsForUid);
-                        if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+                        if (pccUid != Process.INVALID_UID) {
                             mJobs.getJobsByUid(pccUid, jobsForUid);
                         }
                     }
@@ -2261,7 +2260,7 @@ public class JobSchedulerService extends com.android.server.SystemService
      * @return The PCC UID if found, otherwise {@link Process#INVALID_UID}.
      */
     private int getPccUid(@Nullable String packageName, @UserIdInt int userId) {
-        if (!enablePccFrameworkSupport() || packageName == null) {
+        if (packageName == null) {
             return Process.INVALID_UID;
         }
         final PackageStateInternal ps = mLocalPM.getPackageStateInternal(packageName);
@@ -2281,7 +2280,7 @@ public class JobSchedulerService extends com.android.server.SystemService
      * @return The PCC UID if found in the cache, otherwise {@link Process#INVALID_UID}.
      */
     private int getPccUidFromCache(@Nullable String pkgName, @UserIdInt int userId) {
-        if (!enablePccFrameworkSupport() || pkgName == null) {
+        if (pkgName == null) {
             return Process.INVALID_UID;
         }
         synchronized (mLock) {
@@ -2306,7 +2305,7 @@ public class JobSchedulerService extends com.android.server.SystemService
      * @return The PCC UID if found in the JobStore, otherwise {@link Process#INVALID_UID}.
      */
     private int getPccUidFromJobStore(@Nullable String pkgName, @UserIdInt int userId) {
-        if (!enablePccFrameworkSupport() || pkgName == null) {
+        if (pkgName == null) {
             return Process.INVALID_UID;
         }
         final int[] resultUid = { Process.INVALID_UID };
@@ -2336,7 +2335,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             mConcurrencyManager.markJobsForUserStopLocked(userId, packageName, debugReason);
             final ArraySet<JobStatus> jobs = new ArraySet<>();
             mJobs.getJobsByUid(packageUid, jobs);
-            if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+            if (pccUid != Process.INVALID_UID) {
                 mJobs.getJobsByUid(pccUid, jobs);
             }
             for (int i = jobs.size() - 1; i >= 0; i--) {
@@ -2410,13 +2409,13 @@ public class JobSchedulerService extends com.android.server.SystemService
         final ArraySet<JobStatus> jobsForUid = new ArraySet<>();
         if (includeSchedulingApp) {
             mJobs.getJobsByUid(pkgUid, jobsForUid);
-            if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+            if (pccUid != Process.INVALID_UID) {
                 mJobs.getJobsByUid(pccUid, jobsForUid);
             }
         }
         if (includeSourceApp) {
             mJobs.getJobsBySourceUid(pkgUid, jobsForUid);
-            if (enablePccFrameworkSupport() && pccUid != Process.INVALID_UID) {
+            if (pccUid != Process.INVALID_UID) {
                 mJobs.getJobsBySourceUid(pccUid, jobsForUid);
             }
         }
@@ -5055,8 +5054,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 if (si == null) {
                     throw new IllegalArgumentException("No such service " + service);
                 }
-                final int serviceUid = enablePccFrameworkSupport() ? si.getUid() :
-                        si.applicationInfo.uid;
+                final int serviceUid = si.getUid();
                 if (serviceUid != uid) {
                     throw new IllegalArgumentException("uid " + uid +
                             " cannot schedule job in " + service.getPackageName());

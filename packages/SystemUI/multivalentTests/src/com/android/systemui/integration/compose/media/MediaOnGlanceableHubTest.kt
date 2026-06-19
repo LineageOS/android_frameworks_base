@@ -83,7 +83,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
 @EnableSceneContainer
-@EnableFlags(Flags.FLAG_GLANCEABLE_HUB_V2, Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
+@EnableFlags(Flags.FLAG_GLANCEABLE_HUB_V2)
 @SystemUiIntegrationTest
 class MediaOnGlanceableHubTest : IntegrationTestBase() {
 

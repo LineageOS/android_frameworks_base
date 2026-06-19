@@ -682,7 +682,7 @@ fun ClassPrinter.generateEqualsHashcode() {
     }
 }
 
-//TODO support IntDef flags?
+// TODO support IntDef flags?
 fun ClassPrinter.generateToString() {
     if (!isMethodGenerationSuppressed("toString")) {
         +"@Override"
@@ -955,7 +955,8 @@ fun ClassPrinter.generateForEachField() {
     "void forEachField(" {
         usedSpecializationsSet.toList().forEachLastAware { specType, isLast ->
             val SpecType = specType.capitalize()
-            val ActionClass = classRef("com.android.internal.util.DataClass.Per${SpecType}FieldAction")
+            val ActionClass =
+                classRef("com.android.internal.util.DataClass.Per${SpecType}FieldAction")
             +"@$NonNull $ActionClass<$ClassType> action$SpecType${if_(!isLast, ",")}"
         }
     }; " {" {
@@ -980,10 +981,17 @@ fun ClassPrinter.generateForEachField() {
 }
 
 fun ClassPrinter.generateMetadata(file: File) {
+    val buildTop = System.getenv("ANDROID_BUILD_TOP")
+    val sourceFilePath =
+        if (buildTop != null) {
+            runCatching { file.relativeTo(File(buildTop)).path }.getOrElse { file.path }
+        } else {
+            file.path
+        }
     "@$DataClassGenerated(" {
         +"time = ${System.currentTimeMillis()}L,"
         +"codegenVersion = \"$CODEGEN_VERSION\","
-        +"sourceFile = \"${file.relativeTo(File(System.getenv("ANDROID_BUILD_TOP")))}\","
+        +"sourceFile = \"$sourceFilePath\","
         +"inputSignatures = \"${getInputSignatures().joinToString("\\n")}\""
     }
     +""

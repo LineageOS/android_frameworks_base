@@ -45,6 +45,19 @@ sealed interface Either<out A, out B> {
 }
 
 /**
+ * Returns an [Either] containing the value in this [Maybe], if [present][Maybe.present], otherwise
+ * the result of invoking [fallback].
+ */
+inline fun <A, B> Maybe<A>.toEither(fallback: () -> B): Either<A, B> =
+    map { Either.first(it) }.orElseGet { Either.second(fallback()) }
+
+/**
+ * Returns an [Either] containing the value in this [Maybe], if [present][Maybe.present], otherwise
+ * [Unit].
+ */
+inline fun <A> Maybe<A>.toEither(): Either<A, Unit> = toEither {}
+
+/**
  * Returns an [Either] containing the result of applying [transform] to the [First] value, or the
  * [Second] value unchanged.
  */

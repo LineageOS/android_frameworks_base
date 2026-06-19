@@ -26,7 +26,6 @@ import static android.content.pm.ActivityInfo.OVERRIDE_AUTO_RESTART_ON_DISPLAY_M
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
-import static com.android.window.flags.Flags.FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,8 +36,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Display;
 
@@ -172,7 +169,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_finishActivity() {
         runTestScenario((robot) -> {
@@ -181,7 +177,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_disconnectDisplay() {
         runTestScenario((robot) -> {
@@ -190,7 +185,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_finishAndRemoveTask() {
         runTestScenario((robot) -> {
@@ -202,7 +196,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_killProcess() {
         runTestScenario((robot) -> {
@@ -214,13 +207,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @DisableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
-    @Test
-    public void testSelfKillRecoveryOnDisplayMove_flagDisabled() {
-        runTestScenario(DisplayCompatRobotTest::selfKillOnDisplayMove);
-    }
-
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryNotOnDisplayMove() {
         runTestScenario((robot) -> {
@@ -229,7 +215,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_noActivityRelaunch() {
         runTestScenario((robot) -> {
@@ -238,7 +223,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_nonStandardTypeActivity() {
         runTestScenario((robot) -> {
@@ -247,7 +231,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_excludeFromRecents() {
         runTestScenario((robot) -> {
@@ -256,7 +239,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_multipleActivities() {
         runTestScenario((robot) -> {
@@ -268,7 +250,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_betweenInternalDisplays_flagEnabled() {
         runTestScenario((robot) -> {
@@ -281,7 +262,6 @@ public class AppCompatDisplayCompatTests extends WindowTestsBase {
         });
     }
 
-    @EnableFlags(FLAG_ENABLE_AUTO_RECOVERY_FROM_SELF_KILL)
     @Test
     public void testSelfKillRecoveryOnDisplayMove_betweenInternalDisplays_flagDisabled() {
         runTestScenario((robot) -> {

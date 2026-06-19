@@ -33,8 +33,8 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
 
 import java.io.IOException;
@@ -109,8 +109,8 @@ public class UniversalClipboardController extends FeatureController {
         }
 
         String transferId = UUID.randomUUID().toString();
-        UniversalClipboardClipMetadata metadata =
-                new UniversalClipboardClipMetadata.Builder()
+        UniversalClipboardClipTransferStartMessage metadata =
+                new UniversalClipboardClipTransferStartMessage.Builder()
                         .setTransferId(transferId)
                         .setDeviceId(String.valueOf(mContext.getDeviceId()))
                         .setExpectedChunkCount(chunks.size())
@@ -118,19 +118,23 @@ public class UniversalClipboardController extends FeatureController {
 
         TaskContinuityMessage metadataMessage =
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(metadata)
+                        .setUniversalClipboardClipTransferStartMessage(metadata)
                         .build();
         TaskContinuityMessenger.SendMessageResult sendMessageResult =
                 mTaskContinuityMessenger.sendMessage(metadataMessage);
         if (sendMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
-            Slog.e(getTag(), "Failed to send clip metadata due to "
-                    + (sendMessageResult != null ? sendMessageResult.name() : "null result"));
+            Slog.e(
+                    getTag(),
+                    "Failed to send clip metadata due to "
+                            + (sendMessageResult != null
+                                    ? sendMessageResult.name()
+                                    : "null result"));
             return;
         }
 
         for (int i = 0; i < chunks.size(); i++) {
-            UniversalClipboardClipChunkData chunk =
-                    new UniversalClipboardClipChunkData.Builder()
+            UniversalClipboardClipTransferChunkMessage chunk =
+                    new UniversalClipboardClipTransferChunkMessage.Builder()
                             .setTransferId(transferId)
                             .setChunkId(i)
                             .setChunkContent(chunks.get(i))
@@ -138,7 +142,7 @@ public class UniversalClipboardController extends FeatureController {
 
             TaskContinuityMessage chunkMessage =
                     new TaskContinuityMessage.Builder()
-                            .setUniversalClipboardClipChunkData(chunk)
+                            .setUniversalClipboardClipTransferChunkMessage(chunk)
                             .build();
 
             TaskContinuityMessenger.SendMessageResult result =
@@ -156,8 +160,8 @@ public class UniversalClipboardController extends FeatureController {
     }
 
     @Override
-    protected void onUniversalClipboardClipMetadataReceived(
-            int associationId, @NonNull UniversalClipboardClipMetadata metadata) {
+    protected void onUniversalClipboardClipTransferStartMessageReceived(
+            int associationId, @NonNull UniversalClipboardClipTransferStartMessage metadata) {
 
         Slog.i(getTag(), "Received Universal Clipboard metadata from " + associationId);
         mClipDataTransferManager.startTransfer(
@@ -165,8 +169,8 @@ public class UniversalClipboardController extends FeatureController {
     }
 
     @Override
-    protected void onUniversalClipboardClipChunkDataReceived(
-            int associationId, @NonNull UniversalClipboardClipChunkData chunkData) {
+    protected void onUniversalClipboardClipTransferChunkMessageReceived(
+            int associationId, @NonNull UniversalClipboardClipTransferChunkMessage chunkData) {
 
         ClipData newClipToSet =
                 mClipDataTransferManager.processChunk(

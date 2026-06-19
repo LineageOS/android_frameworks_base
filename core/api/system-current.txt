@@ -192,6 +192,7 @@ package android {
     field public static final String GET_DEVICE_LOCK_ENROLLMENT_TYPE = "android.permission.GET_DEVICE_LOCK_ENROLLMENT_TYPE";
     field public static final String GET_HISTORICAL_APP_OPS_STATS = "android.permission.GET_HISTORICAL_APP_OPS_STATS";
     field public static final String GET_PROCESS_STATE_AND_OOM_SCORE = "android.permission.GET_PROCESS_STATE_AND_OOM_SCORE";
+    field @FlaggedApi("android.permission.flags.registered_app_store") public static final String GET_REGISTERED_APP_STORE_INFO = "android.permission.GET_REGISTERED_APP_STORE_INFO";
     field @FlaggedApi("android.permission.flags.supervision_role_enabled") public static final String GET_ROLE_HOLDERS = "android.permission.GET_ROLE_HOLDERS";
     field public static final String GET_RUNTIME_PERMISSIONS = "android.permission.GET_RUNTIME_PERMISSIONS";
     field public static final String GET_TOP_ACTIVITY_INFO = "android.permission.GET_TOP_ACTIVITY_INFO";
@@ -5151,6 +5152,9 @@ package android.content.pm {
     method @FlaggedApi("android.content.pm.verification_service") @RequiresPermission(value=android.Manifest.permission.DEVELOPER_VERIFICATION_AGENT, conditional=true) public final int getDeveloperVerificationPolicy();
     method @FlaggedApi("android.content.pm.verification_service") @Nullable @RequiresPermission(android.Manifest.permission.DEVELOPER_VERIFICATION_AGENT) public String getDeveloperVerificationPolicyDelegatePackage();
     method @FlaggedApi("android.content.pm.verification_service") @Nullable @RequiresPermission(android.Manifest.permission.SET_DEVELOPER_VERIFICATION_USER_RESPONSE) public android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo getDeveloperVerificationUserConfirmationInfo(int);
+    method @FlaggedApi("android.permission.flags.registered_app_store") @Nullable @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public android.content.pm.PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(@NonNull android.content.pm.PackageInfo);
+    method @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public boolean isInstallingRegisteredAppStore(@NonNull android.content.pm.PackageInstaller.InstallInfo);
+    method @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public boolean isInstallingRegisteredAppStore(int);
     method @FlaggedApi("android.content.pm.read_install_info") @NonNull public android.content.pm.PackageInstaller.InstallInfo readInstallInfo(@NonNull android.os.ParcelFileDescriptor, @Nullable String, int) throws android.content.pm.PackageInstaller.PackageParsingException;
     method @NonNull public android.content.pm.PackageInstaller.InstallInfo readInstallInfo(@NonNull java.io.File, int) throws android.content.pm.PackageInstaller.PackageParsingException;
     method @FlaggedApi("android.content.pm.verification_service") public final boolean setDeveloperVerificationPolicy(int);
@@ -5206,6 +5210,14 @@ package android.content.pm {
 
   public static class PackageInstaller.PackageParsingException extends Exception {
     method public int getErrorCode();
+  }
+
+  @FlaggedApi("android.permission.flags.registered_app_store") public static final class PackageInstaller.RegisteredAppStoreInfo implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public String getDeveloperName();
+    method @NonNull public android.net.Uri getDeveloperUri();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.PackageInstaller.RegisteredAppStoreInfo> CREATOR;
   }
 
   public static class PackageInstaller.Session implements java.io.Closeable {
@@ -5534,6 +5546,15 @@ package android.content.pm {
     method public boolean hasCertificateDigest();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.SignedPackage> CREATOR;
+  }
+
+  @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public final class SignedPackageWithMetadata implements android.os.Parcelable {
+    ctor public SignedPackageWithMetadata(@NonNull android.content.pm.SignedPackage, @NonNull android.os.Bundle);
+    method public int describeContents();
+    method @NonNull public android.os.Bundle getMetadata();
+    method @NonNull public android.content.pm.SignedPackage getSignedPackage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.SignedPackageWithMetadata> CREATOR;
   }
 
   public final class SuspendDialogInfo implements android.os.Parcelable {
@@ -13381,7 +13402,9 @@ package android.os.allowlist {
     field public static final String REQUEST_KEY_FILTER_TARGETS = "android.allowlist.request.key.FILTER_TARGETS";
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGES = "android.allowlist.response.key.ALLOWED_PACKAGES";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA = "android.allowlist.response.key.ALLOWED_PACKAGES_WITH_METADATA";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED = "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
     field public static final int RESPONSE_STATUS_ERROR_INVALID_REQUEST = 3; // 0x3
     field public static final int RESPONSE_STATUS_ERROR_NETWORK = 4; // 0x4
@@ -13423,6 +13446,14 @@ package android.os.allowlist {
     method @NonNull public java.util.Map<android.content.pm.SignedPackage, java.util.List<android.content.pm.SignedPackage>> getMap();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.allowlist.SignedPackageMultiMap> CREATOR;
+  }
+
+  @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public final class SignedPackageWithMetadataMultiMap implements android.os.Parcelable {
+    ctor public SignedPackageWithMetadataMultiMap(@NonNull java.util.Map<android.content.pm.SignedPackageWithMetadata, java.util.List<android.content.pm.SignedPackageWithMetadata>>);
+    method public int describeContents();
+    method @NonNull public java.util.Map<android.content.pm.SignedPackageWithMetadata, java.util.List<android.content.pm.SignedPackageWithMetadata>> getMap();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.os.allowlist.SignedPackageWithMetadataMultiMap> CREATOR;
   }
 
 }
@@ -17201,6 +17232,7 @@ package android.telephony {
     method public int getCellularIdentifier();
     method public int getNasProtocolMessage();
     method @NonNull public String getPlmn();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public long getTimestampMillis();
     method @FlaggedApi("com.android.internal.telephony.flags.vendor_specific_cellular_identifier_disclosure_indications") public boolean isBenign();
     method public boolean isEmergency();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -17442,6 +17474,7 @@ package android.telephony {
     method @NonNull public String getPlmn();
     method public int getRat();
     method @NonNull public int[] getReasonCodes();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public long getTimestampMillis();
     method public boolean isEmergency();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field public static final int ALERT_CATEGORY_ATTRACTIVE_CELL = 7; // 0x7
@@ -17746,6 +17779,9 @@ package android.telephony {
     method public int getConnectionEvent();
     method public int getEncryption();
     method public int getIntegrity();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public int getSecurityLevel();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public int getSecurityLevel(int);
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public long getTimestampMillis();
     method public boolean isUnprotectedEmergency();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @Deprecated public static final int CONNECTION_EVENT_AS_SIGNALLING_5G = 11; // 0xb
@@ -17812,6 +17848,9 @@ package android.telephony {
     field public static final int SECURITY_ALGORITHM_UEA1 = 30; // 0x1e
     field public static final int SECURITY_ALGORITHM_UEA2 = 31; // 0x1f
     field public static final int SECURITY_ALGORITHM_UNKNOWN = 113; // 0x71
+    field @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public static final int SECURITY_LEVEL_INSECURE = 1; // 0x1
+    field @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public static final int SECURITY_LEVEL_LEGACY = 2; // 0x2
+    field @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public static final int SECURITY_LEVEL_SECURE = 0; // 0x0
   }
 
   public class ServiceState implements android.os.Parcelable {

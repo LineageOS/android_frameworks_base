@@ -501,16 +501,19 @@ class AudioModeSessionTest {
     }
 
     @Test
-    fun defaultRouting_prioritization_Sco() {
-        val request = createDefaultRequest().apply { isDisplayActiveUseCase = true }
-        val session = createSession(request)
-
-        session.onAvailableDevicesChanged(
-            listOf(mSpeaker, mEarpiece, mWiredHeadset, mBleHeadset, mScoHeadset)
-        )
-
+    fun defaultRouting_equalPriority_ScoAndLe_ScoLast() {
+        val session = createSession()
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mBleHeadset, mScoHeadset))
         verify(mDeviceBroker)
             .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
+    }
+
+    @Test
+    fun defaultRouting_equalPriority_ScoAndLe_LeLast() {
+        val session = createSession()
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mScoHeadset, mBleHeadset))
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mBleHeadset), eq(true), eq(true), any())
     }
 
     @Test
@@ -637,7 +640,7 @@ class AudioModeSessionTest {
     @Test
     fun preemptClientRoute_null_appliesDefaultRouting() {
         val session = createSession()
-        val devices = listOf(mScoHeadset, mBleHeadset, mSpeaker, mEarpiece)
+        val devices = listOf(mBleHeadset, mScoHeadset, mSpeaker, mEarpiece)
         session.onAvailableDevicesChanged(devices)
 
         val requestId = session.setRequestedRoute(createRoute(mBleHeadset))
@@ -795,7 +798,7 @@ class AudioModeSessionTest {
 
         // Connect mWiredHeadset (equal priority 30)
         clearInvocations(mDeviceBroker, mCallback)
-        session.onAvailableDevicesChanged(listOf(mWiredHeadset, mSpeaker, mUsbHeadset))
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mUsbHeadset, mWiredHeadset))
 
         val captor = argumentCaptor<Int>()
         verify(mCallback).onExternalRequestedRouteChanged(eq(null), captor.capture())

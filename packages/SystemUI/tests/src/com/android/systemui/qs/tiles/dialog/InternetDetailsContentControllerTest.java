@@ -231,6 +231,17 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         MockitoAnnotations.initMocks(this);
+        mUserRepository.setUserInfos(List.of(FIRST_USER));
+        mUserRepository.setSelectedUserInfoBlocking(FIRST_USER);
+        mKosmos.getTestScope().getTestScheduler().runCurrent();
+        when(mHandler.post(any(Runnable.class))).thenAnswer(invocation -> {
+            ((Runnable) invocation.getArgument(0)).run();
+            return true;
+        });
+        when(mWorkerHandler.post(any(Runnable.class))).thenAnswer(invocation -> {
+            ((Runnable) invocation.getArgument(0)).run();
+            return true;
+        });
         mShadeTestableResources = mShadeContext.getOrCreateTestableResources();
         mTestableResources = mContext.getOrCreateTestableResources();
         mKosmos.getShadeDialogContextInteractor().setContextOverride(mShadeContext);
@@ -1337,6 +1348,8 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
                 SUB_ID)).isNotNull();
         assertThat(mInternetDetailsContentController.mCallback).isNotNull();
 
+        SubscriptionManager.OnSubscriptionsChangedListener listener =
+                mInternetDetailsContentController.mOnSubscriptionsChangedListener;
         mInternetDetailsContentController.onStop();
 
         verify(mTelephonyManager).unregisterTelephonyCallback(any(TelephonyCallback.class));
@@ -1344,9 +1357,7 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
                 mInternetDetailsContentController.mSubIdTelephonyDisplayInfoMap.isEmpty()).isTrue();
         assertThat(mInternetDetailsContentController.mSubIdTelephonyManagerMap.isEmpty()).isTrue();
         assertThat(mInternetDetailsContentController.mSubIdTelephonyCallbackMap.isEmpty()).isTrue();
-        verify(mSubscriptionManager).removeOnSubscriptionsChangedListener(
-                mInternetDetailsContentController
-                        .mOnSubscriptionsChangedListener);
+        verify(mSubscriptionManager).removeOnSubscriptionsChangedListener(listener);
         verify(mAccessPointController).removeAccessPointCallback(mInternetDetailsContentController);
         verify(mConnectivityManager).unregisterNetworkCallback(
                 any(ConnectivityManager.NetworkCallback.class));

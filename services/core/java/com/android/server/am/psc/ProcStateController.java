@@ -46,6 +46,7 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.BucketPriorityQueue;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
@@ -56,6 +57,7 @@ import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
 import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -78,11 +80,31 @@ final class ProcStateController {
 
     /** The global state required for process state evaluation. */
     private final @NonNull GlobalArgs mGlobalArgs;
+
+    /** Lock protecting service-related operations (typically ActivityManagerService.this). */
+    @SuppressWarnings("unused")
+    private final @NonNull Object mServiceLock;
+
+    /** Lock protecting process-related operations (typically ActivityManagerService.mProcLock). */
+    @SuppressWarnings("unused")
+    private final @NonNull Object mProcLock;
+
+    @GuardedBy("mProcLock")
     private final BucketPriorityQueue<GraphEdge> mEdgeQueue =
             new BucketPriorityQueue<>(MAX_PROCESS_STATE);
 
-    ProcStateController(@NonNull GlobalArgs globalArgs) {
-        mGlobalArgs = globalArgs;
+    /**
+     * Constructs a new ProcStateController.
+     *
+     * @param globalArgs the global arguments for process state evaluation.
+     * @param serviceLock the lock protecting service-related operations.
+     * @param procLock the lock protecting process-related operations.
+     */
+    ProcStateController(@NonNull GlobalArgs globalArgs, @NonNull Object serviceLock,
+            @NonNull Object procLock) {
+        mGlobalArgs = Objects.requireNonNull(globalArgs);
+        mServiceLock = Objects.requireNonNull(serviceLock);
+        mProcLock = Objects.requireNonNull(procLock);
     }
 
     /**
@@ -96,6 +118,7 @@ final class ProcStateController {
      *
      * @param systemNode The root node representing the system from which traversal begins.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     void fullUpdate(@NonNull GraphNode systemNode) {
         if (!mEdgeQueue.isEmpty()) {
             Slog.wtf(TAG, "mEdgeQueue is not empty before fullUpdate, dropping stale edges.");
@@ -117,6 +140,7 @@ final class ProcStateController {
      * @param reachableNodes The list of nodes that are affected by these changes and need
      *                       re-computation.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     void partialUpdate(@NonNull List<GraphEdge> edges, @NonNull List<ProcessNode> reachableNodes) {
         // Reset the edges and the reachable nodes.
         for (int i = edges.size() - 1; i >= 0; i--) {
@@ -147,6 +171,7 @@ final class ProcStateController {
      * <p>This traversal ensures that each node is assigned the highest priority process state
      * (lowest numerical value) from its incoming edges.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void propagate() {
         while (!mEdgeQueue.isEmpty()) {
             final GraphEdge edge = mEdgeQueue.remove();
@@ -169,6 +194,7 @@ final class ProcStateController {
      *
      * @param edge The graph edge pointing to the node to be reset and evaluated.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void resetTargetAndEvaluateEdge(@NonNull GraphEdge edge) {
         final ProcessNode node = edge.getTarget();
         if (node == null) {
@@ -186,6 +212,7 @@ final class ProcStateController {
      *
      * @param edge The graph edge to be evaluated and enqueued.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void evaluateAndEnqueueEdge(@NonNull GraphEdge edge) {
         edge.updateProcState(mGlobalArgs);
         mEdgeQueue.add(edge, edge.getProcState());
@@ -197,6 +224,7 @@ final class ProcStateController {
      * Evaluates the process state of the edge and enqueues it if the source node has a known
      * process state.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void evaluateAndEnqueueEdgeIfFeasible(@NonNull GraphEdge edge) {
         final GraphNode source = edge.getSource();
         if (source.getProcState() == PROCESS_STATE_UNKNOWN) {
@@ -215,6 +243,7 @@ final class ProcStateController {
      * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to
      * its target.
      */
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     static @ProcessState int evaluateProcState(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
         final ProcessNode node = edge.getTarget();
@@ -263,6 +292,7 @@ final class ProcStateController {
      *         {@link ActivityManager#MAX_PROCESS_STATE} if the target is not the top application.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateTopPolicy)
     static @ProcessState int evaluateTopPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -282,6 +312,7 @@ final class ProcStateController {
      * process state to ensure smooth performance during transitions.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateRunningRemoteAnimationPolicy)
     static @ProcessState int evaluateRunningRemoteAnimationPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -302,6 +333,7 @@ final class ProcStateController {
      * @return The evaluated {@link ProcessState}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     static @ProcessState int evaluateActivityPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
         final ProcessNode node = edge.getTarget();
@@ -374,6 +406,7 @@ final class ProcStateController {
      *         instrumentation, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateActiveInstrumentationPolicy)
     static @ProcessState int evaluateActiveInstrumentationPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().hasActiveInstrumentation()
@@ -397,6 +430,7 @@ final class ProcStateController {
      *         foreground service, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateForegroundServicePolicy)
     static @ProcessState int evaluateForegroundServicePolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -426,6 +460,7 @@ final class ProcStateController {
      *         external process handles, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHasExternalProcessHandlePolicy)
     static @ProcessState int evaluateHasExternalProcessHandlePolicy(@NonNull ProcessEdge edge) {
         final ProcessNode node = edge.getTarget();
@@ -447,6 +482,7 @@ final class ProcStateController {
      *         overlay UI, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHasOverlayUiPolicy)
     static @ProcessState int evaluateHasOverlayUiPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().hasOverlayUi()
@@ -460,6 +496,7 @@ final class ProcStateController {
      * important state.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateForceToImportantPolicy)
     static @ProcessState int evaluateForceToImportantPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().isForcedToImportant()
@@ -472,6 +509,7 @@ final class ProcStateController {
      * Evaluates the {@link ProcessState} based on whether the target process is showing a toast.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateToastPolicy)
     static @ProcessState int evaluateToastPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().isToastActive()
@@ -489,6 +527,7 @@ final class ProcStateController {
      *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateBackupProcessPolicy)
     static @ProcessState int evaluateBackupProcessPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -507,6 +546,7 @@ final class ProcStateController {
      *         requested to start, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateStartRequestedServicePolicy)
     static @ProcessState int evaluateStartRequestedServicePolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().hasStartedServices()
@@ -524,6 +564,7 @@ final class ProcStateController {
      *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHasExecutingServicesPolicy)
     static @ProcessState int evaluateHasExecutingServicesPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().hasExecutingServices()
@@ -540,6 +581,7 @@ final class ProcStateController {
      *         broadcast, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateReceivingBroadcastPolicy)
     static @ProcessState int evaluateReceivingBroadcastPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().isReceivingBroadcast()
@@ -558,6 +600,7 @@ final class ProcStateController {
      *         process, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHeavyWeightProcessPolicy)
     static @ProcessState int evaluateHeavyWeightProcessPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -576,6 +619,7 @@ final class ProcStateController {
      *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHomeProcessPolicy)
     static @ProcessState int evaluateHomeProcessPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -600,6 +644,7 @@ final class ProcStateController {
      *         {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateProviderRetainTimePolicy)
     static @ProcessState int evaluateProviderRetainTimePolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -626,6 +671,7 @@ final class ProcStateController {
      *         process and has activities, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluatePreviousProcessPolicy)
     static @ProcessState int evaluatePreviousProcessPolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
@@ -647,6 +693,7 @@ final class ProcStateController {
      *         treated like an activity, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateTreatLikeActivityPolicy)
     static @ProcessState int evaluateTreatLikeActivityPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().isTreatLikeActivity()
@@ -666,6 +713,7 @@ final class ProcStateController {
      *         client activities, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHasClientActivitiesPolicy)
     static @ProcessState int evaluateHasClientActivitiesPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().hasClientActivities()
@@ -683,6 +731,7 @@ final class ProcStateController {
      *         tasks, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
      */
     @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     // LINT.IfChange(ProcessEdge_evaluateHasRecentTasksPolicy)
     static @ProcessState int evaluateHasRecentTasksPolicy(@NonNull ProcessEdge edge) {
         return edge.getTarget().hasRecentTasks()

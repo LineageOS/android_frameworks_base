@@ -24,6 +24,7 @@ import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
+import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.updates.FormFactorHierarchyUpdaterCallback
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdater
@@ -53,15 +54,11 @@ class HandheldCapabilities(
         // Bind the root mode
         hierarchyUpdater.hierarchyUpdatedCallback = FormFactorHierarchyUpdaterCallback(this)
         pipMode.createSplitRequest = { displayId, container ->
-            splitMode.createEnterModeTransaction(
-                Mode.EnterRequestContext(displayId, listOf(container))
-            )
+            splitMode.createEnterModeTransaction(Mode.EnterModeParams(displayId, listOf(container)))
         }
 
         splitMode.createPipRequest = { displayId, container ->
-            pipMode.createEnterModeTransaction(
-                Mode.EnterRequestContext(displayId, listOf(container))
-            )
+            pipMode.createEnterModeTransaction(Mode.EnterModeParams(displayId, listOf(container)))
         }
     }
 
@@ -69,4 +66,18 @@ class HandheldCapabilities(
     override fun getAvailableModesForDisplay(displayId: Int): List<Mode> {
         return listOf(alwaysOnTopMode, multiContainerMode, splitMode, pipMode)
     }
+
+    /** @see FormFactorCapabilities.getAvailableStatesForDisplay */
+    override fun getAvailableStatesForDisplay(displayId: Int): List<PresentationState> {
+        return emptyList()
+    }
+
+    /** @see FormFactorCapabilities.enterState */
+    override fun enterState(
+        state: PresentationState,
+        request: PresentationState.EnterStateParams,
+    ) {}
+
+    /** @see FormFactorCapabilities.exitState */
+    override fun exitState(state: PresentationState, request: PresentationState.ExitStateParams) {}
 }

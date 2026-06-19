@@ -26,6 +26,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -584,8 +585,9 @@ public class BatteryManager {
     private final IBatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
 
     /**
-     * @removed Was previously made visible by accident.
+     * Removed as was previously made visible by accident.
      */
+    @RemovedFromApi
     public BatteryManager() {
         mContext = null;
         mBatteryStats = IBatteryStats.Stub.asInterface(

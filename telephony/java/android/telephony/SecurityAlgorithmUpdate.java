@@ -229,6 +229,23 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     public @interface SecurityAlgorithm {
     }
 
+    /** Security algorithm secure */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public static final int SECURITY_LEVEL_SECURE = 0;
+    /** Security algorithm insecure */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public static final int SECURITY_LEVEL_INSECURE = 1;
+    /** Security algorithm legacy */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public static final int SECURITY_LEVEL_LEGACY = 2;
+
+    @android.annotation.Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = {"SECURITY_LEVEL_"}, value = {SECURITY_LEVEL_SECURE, SECURITY_LEVEL_INSECURE,
+            SECURITY_LEVEL_LEGACY})
+    public @interface SecurityLevel {
+    }
+
     /**
      * Used for checking if SDK version for {@code SecurityAlgorithmUpdate#getConnectionEvent} is
      * U or above.
@@ -241,18 +258,35 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     private @SecurityAlgorithm int mEncryption;
     private @SecurityAlgorithm int mIntegrity;
     private boolean mIsUnprotectedEmergency;
+    private long mTimestampMillis;
 
     /**
      * Constructor for new SecurityAlgorithmUpdate instances.
+     * @deprecated Use
+     * {@link #SecurityAlgorithmUpdate(int, int, int, boolean, long)} instead.
      */
+    @Deprecated
     @TestApi
     public SecurityAlgorithmUpdate(@ConnectionEvent int connectionEvent,
             @SecurityAlgorithm int encryption, @SecurityAlgorithm int integrity,
             boolean isUnprotectedEmergency) {
+        this(connectionEvent, encryption, integrity, isUnprotectedEmergency,
+                0L /* timestampMillis */);
+    }
+
+    /**
+     * Constructor for new SecurityAlgorithmUpdate instances.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    @TestApi
+    public SecurityAlgorithmUpdate(@ConnectionEvent int connectionEvent,
+            @SecurityAlgorithm int encryption, @SecurityAlgorithm int integrity,
+            boolean isUnprotectedEmergency, long timestampMillis) {
         mConnectionEvent = connectionEvent;
         mEncryption = encryption;
         mIntegrity = integrity;
         mIsUnprotectedEmergency = isUnprotectedEmergency;
+        mTimestampMillis = timestampMillis;
     }
 
     private SecurityAlgorithmUpdate(Parcel in) {
@@ -297,6 +331,61 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
         return mIsUnprotectedEmergency;
     }
 
+    /**
+     * @return the event time stamp in millis.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public long getTimestampMillis() {
+        return mTimestampMillis;
+    }
+
+    /**
+     * @return the SecurityLevel of the cellular security algorithm.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public @SecurityLevel int getSecurityLevel() {
+        if (getSecurityLevel(mEncryption) == SECURITY_LEVEL_LEGACY
+                && getSecurityLevel(mIntegrity) == SECURITY_LEVEL_LEGACY) {
+            return SECURITY_LEVEL_LEGACY;
+        } else if (getSecurityLevel(mEncryption) == SECURITY_LEVEL_SECURE
+                && getSecurityLevel(mIntegrity) == SECURITY_LEVEL_SECURE) {
+            return SECURITY_LEVEL_SECURE;
+        } else if ((getSecurityLevel(mEncryption) == SECURITY_LEVEL_LEGACY
+                || getSecurityLevel(mIntegrity) == SECURITY_LEVEL_LEGACY) && (
+                getSecurityLevel(mEncryption) == SECURITY_LEVEL_SECURE
+                        || getSecurityLevel(mIntegrity) == SECURITY_LEVEL_SECURE)) {
+            return SECURITY_LEVEL_LEGACY;
+        } else {
+            return SECURITY_LEVEL_INSECURE;
+        }
+    }
+
+    /**
+     * @return the SecurityLevel of the provided SecurityAlgorithm.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public @SecurityLevel int getSecurityLevel(@SecurityAlgorithm int algorithm) {
+        return switch (algorithm) {
+            case SECURITY_ALGORITHM_A50,
+                 SECURITY_ALGORITHM_A51,
+                 SECURITY_ALGORITHM_A52,
+                 SECURITY_ALGORITHM_GEA0,
+                 SECURITY_ALGORITHM_GEA1,
+                 SECURITY_ALGORITHM_GEA2,
+                 SECURITY_ALGORITHM_UEA0,
+                 SECURITY_ALGORITHM_EEA0,
+                 SECURITY_ALGORITHM_NEA0,
+                 SECURITY_ALGORITHM_IMS_NULL,
+                 SECURITY_ALGORITHM_SIP_NULL,
+                 SECURITY_ALGORITHM_SRTP_NULL,
+                 SECURITY_ALGORITHM_DES_EDE3_CBC -> SECURITY_LEVEL_INSECURE;
+            case SECURITY_ALGORITHM_UEA1,
+                 SECURITY_ALGORITHM_HMAC_SHA1_96,
+                 SECURITY_ALGORITHM_HMAC_MD5_96 -> SECURITY_LEVEL_LEGACY;
+            default -> SECURITY_LEVEL_SECURE;
+        };
+    }
+
     @Override
     public int describeContents() {
         return 0;
@@ -308,6 +397,7 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
         out.writeInt(mEncryption);
         out.writeInt(mIntegrity);
         out.writeBoolean(mIsUnprotectedEmergency);
+        out.writeLong(mTimestampMillis);
     }
 
     private void readFromParcel(@NonNull Parcel in) {
@@ -315,6 +405,7 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
         mEncryption = in.readInt();
         mIntegrity = in.readInt();
         mIsUnprotectedEmergency = in.readBoolean();
+        mTimestampMillis = in.readLong();
     }
 
     public static final @NonNull Parcelable.Creator<SecurityAlgorithmUpdate> CREATOR =
@@ -332,7 +423,7 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     public String toString() {
         return TAG + ":{ mConnectionEvent = " + mConnectionEvent + " mEncryption = " + mEncryption
                 + " mIntegrity = " + mIntegrity + " mIsUnprotectedEmergency = "
-                + mIsUnprotectedEmergency;
+                + mIsUnprotectedEmergency + " mTimestampMillis = " + mTimestampMillis + "}";
     }
 
     @Override
@@ -343,11 +434,13 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
         return mConnectionEvent == that.mConnectionEvent
                 && mEncryption == that.mEncryption
                 && mIntegrity == that.mIntegrity
-                && mIsUnprotectedEmergency == that.mIsUnprotectedEmergency;
+                && mIsUnprotectedEmergency == that.mIsUnprotectedEmergency
+                && mTimestampMillis == that.mTimestampMillis;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mConnectionEvent, mEncryption, mIntegrity, mIsUnprotectedEmergency);
+        return Objects.hash(mConnectionEvent, mEncryption, mIntegrity, mIsUnprotectedEmergency,
+                mTimestampMillis);
     }
 }

@@ -65,13 +65,6 @@ flag {
 }
 
 flag {
-  name: "aosp_posture_detection"
-  namespace: "systemui"
-  description: "Enables an AOSP-based posture detection algorithm using device accelerometer data"
-  bug: "456482519"
-}
-
-flag {
     name: "async_notification_launch_ipc"
     namespace: "systemui"
     description: "Makes StatusBarNotificationActivityStarter do binder transactions on background"
@@ -385,6 +378,13 @@ flag {
 }
 
 flag {
+    name: "desktop_status_bar_taps_close_all_apps"
+    namespace: "systemui"
+    description: "Close all apps when tapping the desktop status bar"
+    bug: "507974479"
+}
+
+flag {
    name: "disable_contextual_tips_frequency_check"
    description: "Disables frequency capping check for contextual tips."
    namespace: "systemui"
@@ -547,13 +547,6 @@ flag {
 }
 
 flag {
-    name: "enable_halo_ace_rendering"
-    namespace: "systemui"
-    description: "Add a personal context renderer to handle output to halo."
-    bug: "510874345"
-}
-
-flag {
     name: "enable_inset_focus_rings"
     namespace: "systemui"
     description: "Decides whether to enable inset focus rings in the global actions dialog."
@@ -624,6 +617,13 @@ flag {
 }
 
 flag {
+    name: "enable_screenshot_listener"
+    namespace: "globalintl"
+    description: "Enables screenshot listener for screenshot generation"
+    bug: "521697948"
+}
+
+flag {
     name: "enable_suggested_device_ui"
     namespace: "systemui"
     description: "Enables the UI for the suggested devices feature."
@@ -653,6 +653,17 @@ flag {
     description: "Whether to show lock screen consent flow for notes lock screen entry points"
     bug: "491809338"
 }
+
+flag {
+    name: "end_going_away_transition_on_lockscreen_shown"
+    namespace: "systemui"
+    description: "Explicitly ends the going away animation on setLockScreenShown(true)"
+    bug: "512813555"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
 
 flag {
     name: "example_flag"
@@ -1085,6 +1096,13 @@ flag {
 }
 
 flag {
+    name: "lazy_load_pin_shape_animations"
+    namespace: "systemui"
+    description: "Lazy load PIN bouncer shape animations"
+    bug: "519052043"
+}
+
+flag {
     name: "lockscreen_blur_for_notifications"
     namespace: "systemui"
     description: "Enable lockscreen blur for notifications"
@@ -1402,13 +1420,6 @@ flag {
 }
 
 flag {
-   name: "physical_notification_movement"
-   namespace: "systemui"
-   description: "Make notifications use physics based animations for movement"
-   bug: "393581344"
-}
-
-flag {
    name: "pin_input_field_styled_focus_state"
    namespace: "systemui"
    description: "Enables styled focus states on pin input field if keyboard is connected"
@@ -1700,6 +1711,13 @@ flag {
     namespace: "systemui"
     description: "Enables new screen reactions EDU and color picker"
     bug: "517442033"
+}
+
+flag {
+    name: "screen_recording_api"
+    namespace: "systemui"
+    description: "Enables screen recording api"
+    bug: "524998390"
 }
 
 flag {
@@ -2168,6 +2186,13 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "updated_media_chip"
+    namespace: "systemui"
+    description: "Enables the new styling and layout updates for the status bar media control chip"
+    bug: "510360637"
 }
 
 flag {

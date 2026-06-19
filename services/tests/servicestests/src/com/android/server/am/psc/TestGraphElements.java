@@ -90,7 +90,8 @@ final class TestGraphElements {
         private final ArrayList<GraphEdge> mOutgoingEdges = new ArrayList<>();
 
         private TestProcessNode(@NonNull Builder builder) {
-            super(mock(ProcessRecordInternal.class));
+            super(mock(ProcessRecordInternal.class), /*serviceLock=*/ new Object(),
+                    /*procLock=*/ new Object());
             mIsBackupProcess = builder.mIsBackupProcess;
             mIsProcessRunning = builder.mIsProcessRunning;
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;

@@ -224,28 +224,4 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(callback.outcome!!.isStateChanged).isTrue()
             assertThat(callback.outcome!!.isEventShown).isTrue()
         }
-
-    @Test
-    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTask_nullPackageName_reposNotUpdated() =
-        kosmos.runTest {
-            underTest.start()
-            val state = createAgentTaskState(context)
-            val event = createAgentTaskEvent(context)
-            val update = createAgentTaskUpdate(state = state, event = event)
-            val callback = FakeAgentTaskCallback()
-            fakeCommandQueuePodInterface.setAgentTask(
-                request = update,
-                callback = callback,
-                packageName = null,
-                userId = 0,
-            )
-
-            assertThat(whisperSceneRepository.text).isNull()
-            assertThat(iconSceneRepository.icon).isNull()
-
-            assertThat(callback.outcome).isNotNull()
-            assertThat(callback.outcome!!.isStateChanged).isFalse()
-            assertThat(callback.outcome!!.isEventShown).isFalse()
-        }
 }

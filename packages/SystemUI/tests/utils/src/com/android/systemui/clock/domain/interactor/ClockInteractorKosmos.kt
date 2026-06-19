@@ -19,7 +19,10 @@ package com.android.systemui.clock.domain.interactor
 import android.content.applicationContext
 import com.android.systemui.clock.data.repository.clockRepositorySwitcher
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.util.time.dateFormatUtil
 
 var Kosmos.clockInteractor: ClockInteractor by
     Kosmos.Fixture {
@@ -27,5 +30,8 @@ var Kosmos.clockInteractor: ClockInteractor by
             context = applicationContext,
             clockRepository = clockRepositorySwitcher,
             activityStarter = activityStarter,
+            dateFormatUtil = dateFormatUtil,
+            backgroundScope = backgroundScope,
+            backgroundDispatcher = testDispatcher,
         )
     }

@@ -18,6 +18,7 @@ package android.test.mock;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.app.IApplicationThread;
 import android.app.IServiceConnection;
@@ -151,7 +152,7 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Override
     public SharedPreferences getSharedPreferences(File file, int mode) {
         throw new UnsupportedOperationException();
@@ -193,7 +194,7 @@ public class MockContext extends Context {
         throw new UnsupportedOperationException();
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Override
     public File getSharedPreferencesPath(String name) {
         throw new UnsupportedOperationException();

@@ -16,8 +16,6 @@
 
 package com.android.server.am;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
-
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_MU;
 import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_MU;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
@@ -221,7 +219,6 @@ public class PendingIntentController {
                 return false;
             }
 
-            final boolean pccEnabled = enablePccFrameworkSupport();
             Iterator<WeakReference<PendingIntentRecord>> it
                     = mIntentSenderRecords.values().iterator();
             while (it.hasNext()) {
@@ -242,9 +239,7 @@ public class PendingIntentController {
                         continue;
                     }
                 } else {
-                    final boolean isSameApp = pccEnabled
-                            ? UserHandle.isSameAppIdWithPcc(pir.uid, appId)
-                            : UserHandle.getAppId(pir.uid) == appId;
+                    final boolean isSameApp = UserHandle.isSameAppIdWithPcc(pir.uid, appId);
                     if (!isSameApp) {
                         // Different app id, skip it.
                         continue;

@@ -50,6 +50,7 @@ import android.util.LongSparseArray;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.media.flags.Flags;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -95,6 +96,34 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     @GuardedBy("mLock")
     private final Map<String, SessionCreationOrTransferRequest> mSessionOriginalIdToTransferRequest;
 
+    /**
+     * Holds {@link PrivilegedRoutingSessionCallback privileged session callbacks} for sessions that
+     * have not yet been created, whose creation request has already been sent to the provider
+     * service.
+     *
+     * <p>Mapped by request id, as passed to {@link #requestCreatePrivilegedRoutingSession}.
+     *
+     * <p>From this collection, a callback may be moved to {@link
+     * #mSessionIdToPrivilegedSessionCallback}, if the session creation succeeds (after which a
+     * session id is assigned), or removed altogether if the session creation {@link
+     * #onRequestFailed fails}.
+     */
+    @GuardedBy("mLock")
+    private final LongSparseArray<PrivilegedRoutingSessionCallback>
+            mRequestIdToPrivilegedSessionCallback = new LongSparseArray<>();
+
+    /**
+     * Holds {@link PrivilegedRoutingSessionCallback privileged session callbacks} for ongoing
+     * privileged routing sessions.
+     *
+     * <p>These callbacks are mapped by {@link RoutingSessionInfo#getOriginalId() original id} (not
+     * {@link RoutingSessionInfo#getId() unique id}), and are used to report session changes to the
+     * system provider.
+     */
+    @GuardedBy("mLock")
+    private final Map<String, PrivilegedRoutingSessionCallback>
+            mSessionIdToPrivilegedSessionCallback = new HashMap<>();
+
     MediaRoute2ProviderServiceProxy(
             @NonNull Context context,
             @NonNull Looper looper,
@@ -134,7 +163,52 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                                 transferInitiatorPackageName));
             }
             mActiveConnection.requestCreateSession(
-                    requestId, packageName, routeOriginalId, sessionHints);
+                    requestId,
+                    packageName,
+                    routeOriginalId,
+                    MediaRoute2Info.ROUTING_TYPE_REMOTE,
+                    sessionHints);
+            updateBinding();
+        }
+    }
+
+    /**
+     * Requests the creation of a privileged routing session.
+     *
+     * @param requestId The ID of this request.
+     * @param packageName The package name of the app to create a session for.
+     * @param routeOriginalId The original ID of the route.
+     * @param sessionHints The optional hints for session creation.
+     * @param transferReason The reason for the routing transfer.
+     * @param transferInitiatorUserHandle The user handle of the user initiating the transfer.
+     * @param transferInitiatorPackageName The package name of the app initiating the transfer.
+     * @param routingType The routing type of the session to create.
+     * @param callback The callback to notify when the session state changes.
+     */
+    public void requestCreatePrivilegedRoutingSession(
+            long requestId,
+            @NonNull String packageName,
+            @NonNull String routeOriginalId,
+            @Nullable Bundle sessionHints,
+            @RoutingSessionInfo.TransferReason int transferReason,
+            @NonNull UserHandle transferInitiatorUserHandle,
+            @NonNull String transferInitiatorPackageName,
+            @MediaRoute2Info.RoutingType int routingType,
+            @NonNull PrivilegedRoutingSessionCallback callback) {
+        if (mConnectionReady) {
+            synchronized (mLock) {
+                mRequestIdToSessionCreationRequest.put(
+                        requestId,
+                        new SessionCreationOrTransferRequest(
+                                requestId,
+                                routeOriginalId,
+                                transferReason,
+                                transferInitiatorUserHandle,
+                                transferInitiatorPackageName));
+                mRequestIdToPrivilegedSessionCallback.put(requestId, callback);
+            }
+            mActiveConnection.requestCreateSession(
+                    requestId, packageName, routeOriginalId, routingType, sessionHints);
             updateBinding();
         }
     }
@@ -300,6 +374,13 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                         && mLastDiscoveryPreference.shouldPerformActiveScan()
                         && mSupportsPrivilegedRouting;
         boolean bindDueToOngoingPrivilegedRoutingSessions = false;
+        if (Flags.enableMirroringInMediaRouter2()) {
+            synchronized (mLock) {
+                bindDueToOngoingPrivilegedRoutingSessions =
+                        !mSessionIdToPrivilegedSessionCallback.isEmpty()
+                                || mRequestIdToPrivilegedSessionCallback.size() > 0;
+            }
+        }
         if (!getSessionInfos().isEmpty()
                 || bindDueToOngoingPrivilegedRoutingSessions
                 || bindDueToPrivilegedRoutingSupport) {
@@ -437,6 +518,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         newSession = assignProviderIdForSession(newSession);
         String newSessionId = newSession.getId();
 
+        PrivilegedRoutingSessionCallback privilegedCallback = null;
         synchronized (mLock) {
             newSession =
                     createSessionWithPopulatedTransferInitiationDataLocked(
@@ -449,9 +531,21 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 return;
             }
             mSessionInfos.add(newSession);
-        }
 
-        notifySessionCreated(requestId, newSession);
+            if (Flags.enableMirroringInMediaRouter2()) {
+                privilegedCallback = mRequestIdToPrivilegedSessionCallback.get(requestId);
+                if (privilegedCallback != null) {
+                    mRequestIdToPrivilegedSessionCallback.remove(requestId);
+                    mSessionIdToPrivilegedSessionCallback.put(
+                            newSession.getOriginalId(), privilegedCallback);
+                }
+            }
+        }
+        if (privilegedCallback != null) {
+            privilegedCallback.onSessionUpdate(newSession);
+        } else {
+            notifySessionCreated(requestId, newSession);
+        }
     }
 
     @GuardedBy("mLock")
@@ -488,13 +582,13 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                                     REQUEST_ID_NONE, oldSessionInfo, session);
                     mSessionInfos.set(sourceIndex, session);
                     Collections.swap(mSessionInfos, sourceIndex, targetIndex++);
-                    dispatchSessionUpdated(session);
+                    dispatchSessionUpdatedLocked(session);
                 }
             }
             for (int i = mSessionInfos.size() - 1; i >= targetIndex; i--) {
                 RoutingSessionInfo releasedSession = mSessionInfos.remove(i);
                 mSessionOriginalIdToTransferRequest.remove(releasedSession.getId());
-                dispatchSessionReleased(releasedSession);
+                dispatchSessionReleasedLocked(releasedSession);
             }
         }
     }
@@ -564,7 +658,10 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         releasedSession = assignProviderIdForSession(releasedSession);
 
         boolean found = false;
+        PrivilegedRoutingSessionCallback privilegedCallback;
         synchronized (mLock) {
+            privilegedCallback =
+                    mSessionIdToPrivilegedSessionCallback.remove(releasedSession.getOriginalId());
             mSessionOriginalIdToTransferRequest.remove(releasedSession.getId());
             for (RoutingSessionInfo session : mSessionInfos) {
                 if (TextUtils.equals(session.getId(), releasedSession.getId())) {
@@ -588,7 +685,11 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             return;
         }
 
-        notifySessionReleased(releasedSession);
+        if (privilegedCallback != null) {
+            privilegedCallback.onSessionReleased();
+        } else {
+            notifySessionReleased(releasedSession);
+        }
     }
 
     private void dispatchSessionCreated(long requestId, RoutingSessionInfo session) {
@@ -596,19 +697,36 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 obtainMessage(this::notifySessionCreated, requestId, session));
     }
 
-    private void dispatchSessionUpdated(RoutingSessionInfo session) {
-        mHandler.sendMessage(
-                obtainMessage(
-                        this::notifySessionUpdated,
-                        this,
-                        session,
-                        /* packageNamesWithRoutingSessionOverrides= */ Set.of(),
-                        /* shouldShowVolumeUi= */ false));
+    @GuardedBy("mLock")
+    private void dispatchSessionUpdatedLocked(RoutingSessionInfo session) {
+        PrivilegedRoutingSessionCallback privilegedCallback =
+                mSessionIdToPrivilegedSessionCallback.get(session.getOriginalId());
+        if (privilegedCallback != null) {
+            mHandler.post(() -> privilegedCallback.onSessionUpdate(session));
+        } else {
+            mHandler.sendMessage(
+                    obtainMessage(
+                            this::notifySessionUpdated,
+                            this,
+                            session,
+                            /* packageNamesWithRoutingSessionOverrides= */ Set.of(),
+                            /* shouldShowVolumeUi= */ false));
+        }
     }
 
-    private void dispatchSessionReleased(RoutingSessionInfo session) {
-        mHandler.sendMessage(
-                obtainMessage(this::notifySessionReleased, session));
+    @GuardedBy("mLock")
+    private void dispatchSessionReleasedLocked(RoutingSessionInfo session) {
+        PrivilegedRoutingSessionCallback privilegedCallback =
+                mSessionIdToPrivilegedSessionCallback.remove(session.getOriginalId());
+        if (privilegedCallback != null) {
+            mHandler.post(
+                    () -> {
+                        privilegedCallback.onSessionReleased();
+                        updateBinding();
+                    });
+        } else {
+            mHandler.sendMessage(obtainMessage(this::notifySessionReleased, session));
+        }
     }
 
     private RoutingSessionInfo assignProviderIdForSession(RoutingSessionInfo sessionInfo) {
@@ -737,10 +855,15 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             mCallbackStub.dispose();
         }
 
-        public void requestCreateSession(long requestId, String packageName, String routeId,
+        public void requestCreateSession(
+                long requestId,
+                String packageName,
+                String routeId,
+                int routingType,
                 Bundle sessionHints) {
             try {
-                mService.requestCreateSession(requestId, packageName, routeId, sessionHints);
+                mService.requestCreateSession(
+                        requestId, packageName, routeId, routingType, sessionHints);
             } catch (RemoteException ex) {
                 Slog.e(TAG, "requestCreateSession: Failed to deliver request.");
             }

@@ -198,6 +198,16 @@ run_all_commands() {
 
     run_test "Skip expected failure stack" run-ravenwood-tests-wrapper --skip-expected-failure-stack
 
+    run_test "Max warnings" run-ravenwood-tests-wrapper -W 50
+    run_test "Max warnings (long option)" run-ravenwood-tests-wrapper --max-warnings 50
+    run_test "Max test warnings (long option)" run-ravenwood-tests-wrapper --max-test-warnings 5
+
+    run_test "Logcat error" run-ravenwood-tests-wrapper --logcat-error
+    run_test "Logcat warn" run-ravenwood-tests-wrapper --logcat-warn
+    run_test "Logcat info" run-ravenwood-tests-wrapper --logcat-info
+    run_test "Logcat debug" run-ravenwood-tests-wrapper --logcat-debug
+    run_test "Logcat verbose" run-ravenwood-tests-wrapper --logcat-verbose
+
     # Run the `false` command to get exit code 1. (`false` would conveniently ignore the arguments like --class-level-report)
     # We actually need to run it, so disable dry-run.
     ATEST="false" run_test "Atest returned 1" run-ravenwood-tests-wrapper-no-dry -m TestX

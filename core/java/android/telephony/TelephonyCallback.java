@@ -592,7 +592,7 @@ public class TelephonyCallback {
     /**
      * Event for listening to changes in carrier roaming non-terrestrial network mode.
      *
-     * @see CarrierRoamingNtnModeListener
+     * @see CarrierRoamingNtnListener
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
@@ -602,7 +602,7 @@ public class TelephonyCallback {
     /**
      * Event for listening to changes in carrier roaming non-terrestrial network eligibility.
      *
-     * @see CarrierRoamingNtnModeListener#onCarrierRoamingNtnEligibleStateChanged(boolean)
+     * @see CarrierRoamingNtnListener#onCarrierRoamingNtnEligibleStateChanged(boolean)
      *
      * Device is eligible for satellite communication if all the following conditions are met:
      * <ul>
@@ -624,7 +624,7 @@ public class TelephonyCallback {
     /**
      * Event for listening to changes in carrier roaming non-terrestrial network available services
      * via callback {@link
-     * CarrierRoamingNtnModeListener#onCarrierRoamingNtnAvailableServicesChanged(List)}
+     * CarrierRoamingNtnListener#onCarrierRoamingNtnAvailableServicesChanged(int[])}
      * This callback is triggered when the available services provided by the carrier roaming
      * satellite changes. The carrier roaming satellite is defined by the following conditions.
      * <ul>
@@ -640,7 +640,7 @@ public class TelephonyCallback {
     /**
      * Event for listening to carrier roaming non-terrestrial network signal strength changes.
      *
-     * @see CarrierRoamingNtnModeListener#onCarrierRoamingNtnSignalStrengthChanged(
+     * @see CarrierRoamingNtnListener#onCarrierRoamingNtnSignalStrengthChanged(
      * NtnSignalStrength)
      */
     @SystemApi
@@ -666,7 +666,7 @@ public class TelephonyCallback {
 
     /**
      * Event for updates to network security events.
-     * See {@link NetworkSecurityEventListener#onNetworkSecurityEvents}
+     * See {@link NetworkSecurityEventsListener#onNetworkSecurityEvents}
      */
     @FlaggedApi(Flags.FLAG_NETWORK_SECURITY_EVENT_INDICATIONS)
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)

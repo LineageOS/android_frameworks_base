@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Representation of a top-level heads up row. */
 interface HeadsUpRowRepository : HeadsUpRowKey {
     /**
-     * The key for this notification. Guaranteed to be immutable and unique.
+     * The key for this row. Guaranteed to be immutable and unique.
      *
      * @see com.android.systemui.statusbar.notification.collection.NotificationEntry.getKey
      */
@@ -32,6 +32,6 @@ interface HeadsUpRowRepository : HeadsUpRowKey {
     /** A key to identify this row in the view hierarchy. */
     val elementKey: Any
 
-    /** This notification's pinning status. */
+    /** This row's pinning status. */
     val pinnedStatus: StateFlow<PinnedStatus>
 }

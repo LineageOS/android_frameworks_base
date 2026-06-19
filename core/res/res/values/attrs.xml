@@ -2818,7 +2818,11 @@
              belongs to an app targeting {@link android.os.Build.VERSION_CODES#BAKLAVA BAKLAVA} or
              above, this attribute is ignored and the enforcement is applied regardless.
 
-             <p>This is false by default. -->
+             <p>This is false by default.
+             @deprecated Change the app's layout so it
+             <a href="{@docRoot}develop/ui/views/layout/edge-to-edge">display content edge-to-edge</a>.
+             @FlaggedApi(com.android.window.flags.Flags.FLAG_DEPRECATE_WINDOW_OPT_OUT_EDGE_TO_EDGE_ENFORCEMENT)
+             -->
         <attr name="windowOptOutEdgeToEdgeEnforcement" format="boolean"/>
     </declare-styleable>
 

@@ -140,8 +140,8 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             }
             Set<AudioDeviceInfo> oldDevices = new HashSet<>(mAvailableDevices);
             mAvailableDevices = availableDevices;
-            dispatchRemote(() ->
-                        mCallback.onAvailableRoutesChanged(getSessionRoutes(availableDevices)));
+            List<IAudioModeSession.Route> routes = getSessionRoutes(availableDevices);
+            dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
             if (mRequestedRoute != null) {
                 AudioDeviceInfo requestedDevice = getDeviceForRoute(mRequestedRoute);
                 @SuppressWarnings("GuardedBy") // lambda is inline invoked
@@ -337,7 +337,8 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 updateAudioFocus();
                 mAudioService.setMode(
                         mMode, mCallback.asBinder(), mAttributionSource.getPackageName());
-                dispatchRemote(() -> mCallback.onResumed(applyRouteAndTrack()));
+                int requestId = applyRouteAndTrack();
+                dispatchRemote(() -> mCallback.onResumed(requestId));
             }
         }
     }
@@ -411,7 +412,8 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 updateAudioFocus();
                 mAudioService.setMode(
                         mMode, mCallback.asBinder(), mAttributionSource.getPackageName());
-                dispatchRemote(() -> mCallback.onResumed(applyRouteAndTrack()));
+                int requestId = applyRouteAndTrack();
+                dispatchRemote(() -> mCallback.onResumed(requestId));
             }
         }
     }
@@ -425,8 +427,8 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 return;
             }
             mRequestedRoute = route;
-            dispatchRemote(() -> mCallback.onExternalRequestedRouteChanged(
-                    route, applyRouteAndTrack()));
+            int requestId = applyRouteAndTrack();
+            dispatchRemote(() -> mCallback.onExternalRequestedRouteChanged(route, requestId));
         }
     }
 
@@ -443,8 +445,11 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             // succeed current if already set, and no change is pending
             if (mSetCommDevice != null && selectedDevice.equals(mSetCommDevice) &&
                     mPendingRequestId == 0) {
-                dispatchRemote(() -> mCallback.onRoutingResult(requestId, mSelectedRoute,
-                        ROUTING_RESULT_SUCCESSFUL));
+                final IAudioModeSession.Route selectedRoute = mSelectedRoute;
+                dispatchRemote(
+                        () ->
+                                mCallback.onRoutingResult(
+                                        requestId, selectedRoute, ROUTING_RESULT_SUCCESSFUL));
                 return requestId;
             }
             // Preempt previous if exists
@@ -481,6 +486,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 });
     }
 
+    @GuardedBy("mLock")
     private boolean isLive() {
         return !mIsClosed && !mIsClientPaused && !mIsServerPaused;
     }
@@ -519,7 +525,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 deviceTypes += AudioSystem.getDeviceName(device.getInternalType());
             }
             int score = getDeviceScore(device);
-            if (score < bestScore) {
+            if (score <= bestScore) {
                 bestScore = score;
                 bestDevice = device;
             }
@@ -556,7 +562,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
     private static int getDevicePriority(AudioDeviceInfo device, boolean isDisplayActiveUseCase) {
         return switch (device.getType()) {
             case AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> 10;
-            case AudioDeviceInfo.TYPE_BLE_HEADSET -> 20;
+            case AudioDeviceInfo.TYPE_BLE_HEADSET -> 10;
             case AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> 30;
             // 40 is external strategy
             case AudioDeviceInfo.TYPE_BLE_HEARING_AID, AudioDeviceInfo.TYPE_HEARING_AID -> 50;

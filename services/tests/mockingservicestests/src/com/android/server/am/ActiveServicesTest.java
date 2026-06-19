@@ -50,7 +50,6 @@ import android.app.Notification;
 import android.app.IServiceConnection;
 import android.app.NotificationChannel;
 import android.app.compat.CompatChanges;
-import android.app.privatecompute.flags.Flags;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
 import android.content.Context;
@@ -67,7 +66,6 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -638,7 +636,6 @@ public final class ActiveServicesTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void bringUpServiceLocked_pcc() throws Exception {
         prepareTestRescheduleServiceRestarts();
         mService.mPackageManagerInt = mock(PackageManagerInternal.class);
@@ -940,7 +937,6 @@ public final class ActiveServicesTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void attachApplicationLocked_pcc() throws Exception {
         prepareTestRescheduleServiceRestarts();
         mService.mProcessStateController = mock(ProcessStateController.class);
@@ -980,7 +976,6 @@ public final class ActiveServicesTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPostNotification_usesPccUid() {
         setMockHandlerOnAms();
         mContext = mock(Context.class);
@@ -1050,7 +1045,6 @@ public final class ActiveServicesTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testCancelNotification_usesPccUid() {
         setMockHandlerOnAms();
         List<ForegroundServiceStateListener> fsslList = new ArrayList<>();
@@ -1388,6 +1382,76 @@ public final class ActiveServicesTest {
     }
 
     @Test
+    public void testUpdateServiceAdditionalSeInfo_whenSeInfoIsNull_setsSeInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = null;
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo(":isolatedComputeApp");
+    }
+
+    @Test
+    public void testUpdateServiceAdditionalSeInfo_whenSeInfoIsEmpty_setsSeInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = "";
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo(":isolatedComputeApp");
+    }
+
+    @Test
+    public void testUpdateServiceAdditionalSeInfo_whenSeInfoAlreadyExists_appendsSeInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = "defaultSeInfo";
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+    }
+
+
+    @Test
+    public void
+            testUpdateServiceAdditionalSeInfo_whenSeInfoAlreadyContainsAddition_doesNotAppend() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = "defaultSeInfo:isolatedComputeApp";
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+    }
+
+    @Test
     public void testGetNotificationPermissionState_notificationPermissionNotDeclared() {
         mActiveServices = new ActiveServices(mService);
         mPackageManagerInternal = mock(PackageManagerInternal.class);
@@ -1676,7 +1740,6 @@ public final class ActiveServicesTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testServiceRecordGetUid_PccService() {
         // This test verifies that ServiceRecord.getUid() returns the PCC UID
         // when the service is configured to run in the PCC sandbox.
@@ -1692,7 +1755,6 @@ public final class ActiveServicesTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testServiceRecordGetUid_NormalService() {
         // This test verifies that ServiceRecord.getUid() returns the App UID
         // when the service is NOT configured to run in the PCC sandbox.

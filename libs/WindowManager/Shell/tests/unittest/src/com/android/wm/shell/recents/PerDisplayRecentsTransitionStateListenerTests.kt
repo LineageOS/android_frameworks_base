@@ -46,10 +46,7 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isTrue()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isTrue()
     }
 
     @Test
@@ -59,10 +56,7 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isTrue()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isTrue()
     }
 
     @Test
@@ -98,10 +92,7 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isFalse()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isFalse()
     }
 
     @Test
@@ -115,9 +106,6 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isTrue()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isTrue()
     }
 }

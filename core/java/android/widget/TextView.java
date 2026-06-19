@@ -52,6 +52,7 @@ import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Px;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.Size;
 import android.annotation.StringRes;
@@ -13600,9 +13601,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Returns the TextView_textColor attribute from the TypedArray, if set, or
      * the TextAppearance_textColor from the TextView_textAppearance attribute,
      * if TextView_textColor was not set directly.
-     *
-     * @removed
      */
+    @RemovedFromApi
     public static ColorStateList getTextColors(Context context, TypedArray attrs) {
         if (attrs == null) {
             // Preserve behavior prior to removal of this API.
@@ -13634,9 +13634,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * AttributeSet, if set, or the default color from the
      * TextAppearance_textColor from the TextView_textAppearance attribute, if
      * TextView_textColor was not set directly.
-     *
-     * @removed
      */
+    @RemovedFromApi
     public static int getTextColor(Context context, TypedArray attrs, int def) {
         final ColorStateList colors = getTextColors(context, attrs);
         if (colors == null) {

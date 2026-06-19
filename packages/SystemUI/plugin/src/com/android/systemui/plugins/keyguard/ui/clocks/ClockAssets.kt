@@ -19,7 +19,10 @@ import com.android.systemui.plugins.keyguard.VRectF
 /** Assets bundle for clock rendering */
 data class ClockAssets(
     /** Atlas image configurations for bitmap glyph rendering */
-    val atlasConfigs: List<AtlasConfig>
+    val atlasConfigs: List<AtlasConfig>,
+
+    /** Decoded thumbnail image for the clock */
+    val thumbnail: Bitmap? = null,
 )
 
 /** Supported atlas image types */

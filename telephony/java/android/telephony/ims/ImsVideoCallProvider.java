@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -125,7 +126,7 @@ public abstract class ImsVideoCallProvider {
         public void setCamera(String cameraId, int uid) {
             SomeArgs args = SomeArgs.obtain();
             args.arg1 = cameraId;
-            args.argi1 = uid;
+            args.argi1 = Binder.getCallingUid();
             mProviderHandler.obtainMessage(MSG_SET_CAMERA, args).sendToTarget();
         }
 
