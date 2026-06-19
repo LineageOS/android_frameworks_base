@@ -1852,7 +1852,7 @@
     <!-- Media chip configurations -->
     <dimen name="media_chip_max_width">140dp</dimen>
     <dimen name="media_chip_min_width">46dp</dimen>
-    <dimen name="media_chip_icon_size">18dp</dimen>
+    <dimen name="media_chip_icon_size">18sp</dimen>
     <dimen name="ongoing_activity_chip_margin_start">5dp</dimen>
     <!-- The activity chip side padding, used in the legacy non-Compose chips with an icon that does not have embedded padding. -->
     <dimen name="ongoing_activity_chip_side_padding_legacy">12dp</dimen>
@@ -1866,6 +1866,7 @@
     <dimen name="ongoing_activity_chip_icon_text_padding">4dp</dimen>
     <!-- The end padding for the timer text view. Only used if an embedded padding icon is used. -->
     <dimen name="ongoing_activity_chip_text_end_padding_for_embedded_padding_icon">6dp</dimen>
+    <dimen name="media_chip_text_fading_edge_length">12sp</dimen>
     <dimen name="ongoing_activity_chip_text_fading_edge_length">12dp</dimen>
     <dimen name="ongoing_activity_chip_corner_radius">28dp</dimen>
     <dimen name="ongoing_activity_chip_outline_width">2px</dimen>

@@ -30,9 +30,9 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager
-import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.shared.model.MediaAction
 import com.android.systemui.media.controls.shared.model.MediaButton
+import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.res.R
@@ -96,6 +96,7 @@ class MediaControlChipViewModelTest(flags: FlagsParameterization) : SysuiTestCas
 
             assertThat(underTest.chip).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
         }
+
     @Test
     fun chip_visuallyIdenticalUpdates_doesNotEmitNewInstances() =
         kosmos.runTest {
@@ -107,42 +108,42 @@ class MediaControlChipViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             val testIcon = context.getDrawable(R.drawable.ic_music_note)!!
 
             // 1. Initial active media with a play/pause action
-            val action1 = MediaAction(
-                icon = testIcon,
-                action = Runnable { /* play */ },
-                contentDescription = "Pause",
-                background = null
-            )
-            val media1 = MediaData(
-                active = true,
-                song = "test",
-                app = "Spotify",
-                semanticActions = MediaButton(playOrPause = action1)
-            )
+            val action1 =
+                MediaAction(
+                    icon = testIcon,
+                    action = Runnable { /* play */ },
+                    contentDescription = "Pause",
+                    background = null,
+                )
+            val media1 =
+                MediaData(
+                    active = true,
+                    song = "test",
+                    app = "Spotify",
+                    semanticActions = MediaButton(playOrPause = action1),
+                )
             updateMedia(media1)
 
             // 2. Update with same metadata but different Runnable instance for action
-            val action2 = MediaAction(
-                icon = testIcon,
-                action = Runnable { /* play */ },
-                contentDescription = "Pause",
-                background = null
-            )
-            val media2 = media1.copy(
-                semanticActions = MediaButton(playOrPause = action2)
-            )
+            val action2 =
+                MediaAction(
+                    icon = testIcon,
+                    action = Runnable { /* play */ },
+                    contentDescription = "Pause",
+                    background = null,
+                )
+            val media2 = media1.copy(semanticActions = MediaButton(playOrPause = action2))
             updateMedia(media2)
 
             // 3. Update again
-            val action3 = MediaAction(
-                icon = testIcon,
-                action = Runnable { /* play */ },
-                contentDescription = "Pause",
-                background = null
-            )
-            val media3 = media1.copy(
-                semanticActions = MediaButton(playOrPause = action3)
-            )
+            val action3 =
+                MediaAction(
+                    icon = testIcon,
+                    action = Runnable { /* play */ },
+                    contentDescription = "Pause",
+                    background = null,
+                )
+            val media3 = media1.copy(semanticActions = MediaButton(playOrPause = action3))
             updateMedia(media3)
 
             // We expect:
