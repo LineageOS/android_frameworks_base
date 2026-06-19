@@ -14,15 +14,15 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
+package com.android.systemui.statusbar.quickactions.ui.viewmodel
 
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 
 /**
  * Interface for a view model that knows the display requirements for a single type of status bar
- * popup chip.
+ * quick action chip.
  */
-interface StatusBarPopupChipViewModel {
-    /** A snapshot [State] modeling the popup chip that should be shown (or not shown). */
+interface QuickActionChipViewModel {
+    /** A snapshot [State] modeling the quick action chip that should be shown (or not shown). */
     val chip: QuickActionChipModel
 }
