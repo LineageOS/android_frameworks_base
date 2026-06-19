@@ -58,11 +58,13 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
     fun setUp() {
         whenever(mockContext.resources).thenReturn(mockResources)
         whenever(mockResources.getInteger(anyInt())).thenReturn(DEFAULT_DISPLAY_DURATION)
+        whenever(mockResources.getFloat(anyInt())).thenReturn(DEFAULT_SWAP_POINT)
 
         whenever(mockDisplayController.getDisplay(SECONDARY_DISPLAY_ID)).thenReturn(mockDisplay)
         whenever(mockContext.createDisplayContext(mockDisplay)).thenReturn(mockDisplayContext)
         whenever(mockDisplayContext.resources).thenReturn(mockDisplayResources)
         whenever(mockDisplayResources.getInteger(anyInt())).thenReturn(SECONDARY_DISPLAY_DURATION)
+        whenever(mockDisplayResources.getFloat(anyInt())).thenReturn(SECONDARY_DISPLAY_SWAP_POINT)
 
         config = DesktopModeAnimationConfig(mockContext, mockDisplayController)
 
@@ -132,6 +134,32 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
     }
 
     @Test
+    fun getResizeAnimationScaleUpSwapPoint_readsFromResources() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(
+                R.dimen.desktop_mode_resize_animation_scale_up_swap_point,
+                SCALE_UP_SWAP_POINT_OVERRIDE,
+            )
+        val testConfig = DesktopModeAnimationConfig(mContext, mockDisplayController)
+        assertThat(testConfig.getResizeAnimationScaleUpSwapPoint())
+            .isEqualTo(SCALE_UP_SWAP_POINT_OVERRIDE)
+    }
+
+    @Test
+    fun getResizeAnimationScaleDownSwapPoint_readsFromResources() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(
+                R.dimen.desktop_mode_resize_animation_scale_down_swap_point,
+                SCALE_DOWN_SWAP_POINT_OVERRIDE,
+            )
+        val testConfig = DesktopModeAnimationConfig(mContext, mockDisplayController)
+        assertThat(testConfig.getResizeAnimationScaleDownSwapPoint())
+            .isEqualTo(SCALE_DOWN_SWAP_POINT_OVERRIDE)
+    }
+
+    @Test
     fun properties_areCached() {
         // Access methods multiple times for default display
         config.getToggleResizeDuration()
@@ -149,6 +177,12 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
         config.getMinimizeWindowTaskbarOffsetDp()
         config.getMinimizeWindowTaskbarOffsetDp()
 
+        config.getResizeAnimationScaleUpSwapPoint()
+        config.getResizeAnimationScaleUpSwapPoint()
+
+        config.getResizeAnimationScaleDownSwapPoint()
+        config.getResizeAnimationScaleDownSwapPoint()
+
         // Verify each resource was fetched only once
         verify(mockResources, times(1)).getInteger(R.integer.desktop_mode_toggle_resize_duration_ms)
         verify(mockResources, times(1)).getInteger(R.integer.to_desktop_animation_duration_ms)
@@ -157,6 +191,10 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
             .getInteger(R.integer.desktop_mode_default_minimize_duration_ms)
         verify(mockResources, times(1))
             .getInteger(R.integer.desktop_mode_default_minimize_offset_dp)
+        verify(mockResources, times(1))
+            .getFloat(R.dimen.desktop_mode_resize_animation_scale_up_swap_point)
+        verify(mockResources, times(1))
+            .getFloat(R.dimen.desktop_mode_resize_animation_scale_down_swap_point)
     }
 
     @Test
@@ -206,5 +244,9 @@ class DesktopModeAnimationConfigTest : ShellTestCase() {
         const val TO_FULLSCREEN_DURATION_OVERRIDE = 789
         const val MINIMIZE_WINDOW_DURATION_OVERRIDE = 357
         const val MINIMIZE_WINDOW_TASKBAR_OFFSET_OVERRIDE = 100
+        const val DEFAULT_SWAP_POINT = 0.3f
+        const val SECONDARY_DISPLAY_SWAP_POINT = 0.7f
+        const val SCALE_UP_SWAP_POINT_OVERRIDE = 0.45f
+        const val SCALE_DOWN_SWAP_POINT_OVERRIDE = 0.55f
     }
 }
