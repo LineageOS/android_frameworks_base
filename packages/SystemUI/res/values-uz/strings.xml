@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Skrinshot nusxalandi"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Tahrirlash"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Skrinshotni tahrirlash"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Skrinshotga razm solish"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Ulashish"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Skrinshot yuborish"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Skrinshot sohasini kengaytirish"</string>
@@ -197,6 +196,14 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Ovozni yoqish"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> / <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Sozlash uchun selfini chimdib torting va bosing"</string>
+    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
+    <skip />
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Ekranni tasvirga olishni AT administratori taqiqlagan"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Butun ekran skrinshotini olish"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Butun ekranni yozib olish"</string>
@@ -482,6 +489,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Eshitish moslamalari"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Yoqilmoqda…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Avto-burilish"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Tashqi displeylar"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Ekranni kengaytirish uchun displeyni tanlang"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Ekranning avtomatik burilishi"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Joylashuv"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Kameraga ruxsat"</string>
@@ -1123,8 +1132,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Oxirgi ilovalarni oldinga varaqlash"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Oxirgi ilovalarni orqaga varaqlash"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Tizim oynalari orasida fokusni almashtirish"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Tizim oynalari orasida fokusni teskari tartibda almashtirish"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Ilovalar roʻyxatini ochish"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Sozlamalarni ochish"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Raqamli assistentni ochish"</string>
@@ -1238,10 +1246,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Muhim boʻlmagan bildirishnoma ikonkalarini koʻrsatish"</string>
     <string name="other" msgid="429768510980739978">"Boshqa"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"<xliff:g id="TILE_NAME">%1$s</xliff:g> katak oʻlchamini kattalashtirish"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"<xliff:g id="TILE_NAME">%1$s</xliff:g> katak oʻlchamini kichraytirish"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Katakchani olib tashlash"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Katakchani joylash"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"joylash rejimini yoqish"</string>
@@ -1250,10 +1256,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"tanlovni bekor qilish"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g>ni oxirgi oʻringa qoʻshish"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Katakcha allaqachon kiritilgan"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"kichik"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"katta"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Katakcha kiritildi"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Katakcha olib tashlandi"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Tezkor sozlamalar muharriri"</string>

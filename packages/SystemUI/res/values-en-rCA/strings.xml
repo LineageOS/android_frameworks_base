@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Screenshot copied"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Edit"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Edit screenshot"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Screenshot preview"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Share"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Share screenshot"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Capture more"</string>
@@ -197,6 +196,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Unmute"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> of <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Pinch, drag, and tap selfie to adjust"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Drag and pinch to adjust"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Drag to reposition and pinch to change the size of your selfie."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Tap to change shape"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Tap your selfie to change its background shape."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Screen capture is blocked by your IT admin"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Take screenshot of entire screen"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Record entire screen"</string>
@@ -482,6 +485,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Hearing aids"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Turning on…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Auto-rotate"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"External Displays"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Choose a display to extend your screen"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Auto-rotate screen"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Location"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Camera access"</string>
@@ -1237,10 +1242,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Show low-priority notification icons"</string>
     <string name="other" msgid="429768510980739978">"Other"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"increase <xliff:g id="TILE_NAME">%1$s</xliff:g> tile\'s size"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"decrease <xliff:g id="TILE_NAME">%1$s</xliff:g> tile\'s size"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Remove tile"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Place tile"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"enable placement mode"</string>
@@ -1249,10 +1252,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"unselect"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Add <xliff:g id="NAME">%1$s</xliff:g> to the last position"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Tile already added"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"small"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"large"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Tile added"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Tile removed"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Quick settings editor."</string>
