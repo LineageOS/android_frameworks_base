@@ -31,6 +31,7 @@ import java.util.Objects;
 public class WindowingExemptionsInfo {
     @Nullable
     private final ComponentName mBaseActivity;
+    private final ComponentName mTopActivity;
     private final boolean mIsTopActivityNoDisplay;
     private final boolean mIsActivityStackTransparent;
     private final int mNumActivities;
@@ -42,6 +43,7 @@ public class WindowingExemptionsInfo {
 
     private WindowingExemptionsInfo(Builder builder) {
         this.mBaseActivity = builder.mBaseActivity;
+        this.mTopActivity = builder.mTopActivity;
         this.mIsTopActivityNoDisplay = builder.mIsTopActivityNoDisplay;
         this.mIsActivityStackTransparent = builder.mIsActivityStackTransparent;
         this.mNumActivities = builder.mNumActivities;
@@ -57,6 +59,7 @@ public class WindowingExemptionsInfo {
     public static WindowingExemptionsInfo fromTaskInfo(@NonNull TaskInfo taskInfo) {
         return new WindowingExemptionsInfo.Builder()
                 .setBaseActivity(taskInfo.baseActivity)
+                .setTopActivity(taskInfo.topActivity)
                 .setTopActivityNoDisplay(taskInfo.isTopActivityNoDisplay)
                 .setActivityStackTransparent(taskInfo.isActivityStackTransparent)
                 .setNumActivities(taskInfo.numActivities)
@@ -72,6 +75,14 @@ public class WindowingExemptionsInfo {
     @Nullable
     public ComponentName getBaseActivity() {
         return mBaseActivity;
+    }
+
+    /**
+     * Returns the top activity component name.
+     */
+    @Nullable
+    public ComponentName getTopActivity() {
+        return mTopActivity;
     }
 
     /**
@@ -129,19 +140,22 @@ public class WindowingExemptionsInfo {
                 && mUserId == that.mUserId
                 && mTopActivityType == that.mTopActivityType
                 && Objects.equals(mBaseActivity, that.mBaseActivity)
+                && Objects.equals(mTopActivity, that.mTopActivity)
                 && Objects.equals(mTopActivityInfo, that.mTopActivityInfo);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mBaseActivity, mIsTopActivityNoDisplay, mIsActivityStackTransparent,
-                mNumActivities, mUserId, mTopActivityInfo, mTopActivityType);
+        return Objects.hash(mBaseActivity, mTopActivity, mIsTopActivityNoDisplay,
+                mIsActivityStackTransparent, mNumActivities, mUserId, mTopActivityInfo,
+                mTopActivityType);
     }
 
     @Override
     public String toString() {
         return "WindowingExemptionsInfo{"
                 + "baseActivity=" + mBaseActivity
+                + "topActivity=" + mTopActivity
                 + ", isTopActivityNoDisplay=" + mIsTopActivityNoDisplay
                 + ", isActivityStackTransparent=" + mIsActivityStackTransparent
                 + ", numActivities=" + mNumActivities
@@ -156,6 +170,7 @@ public class WindowingExemptionsInfo {
      */
     public static class Builder {
         private ComponentName mBaseActivity;
+        private ComponentName mTopActivity;
         private boolean mIsTopActivityNoDisplay;
         private boolean mIsActivityStackTransparent;
         private int mNumActivities;
@@ -168,6 +183,14 @@ public class WindowingExemptionsInfo {
          */
         public Builder setBaseActivity(@Nullable ComponentName baseActivity) {
             this.mBaseActivity = baseActivity;
+            return this;
+        }
+
+        /**
+         * Sets the top activity component name.
+         */
+        public Builder setTopActivity(@Nullable ComponentName topActivity) {
+            this.mTopActivity = topActivity;
             return this;
         }
 

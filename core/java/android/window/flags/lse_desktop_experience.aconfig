@@ -1055,6 +1055,14 @@ flag {
 }
 
 flag {
+    name: "enable_property_based_transparent_window_exemptions"
+    namespace: "lse_desktop_experience"
+    description: "Enables transparent system window exempting via activity property through /n"
+                 "DesktopModeCompatPolicy."
+    bug: "474591688"
+}
+
+flag {
     name: "enable_recents_during_bubbles_mixed_transition"
     namespace: "lse_desktop_experience"
     description: "Gates mixed transition for recents during bubbles transition."
