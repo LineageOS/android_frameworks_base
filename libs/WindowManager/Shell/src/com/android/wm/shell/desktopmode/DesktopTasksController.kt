@@ -1945,7 +1945,7 @@ class DesktopTasksController(
         }
         val backgroundTask = recentTasksController?.findTaskInBackground(taskId)
         if (backgroundTask != null) {
-            return moveBackgroundTaskToDesktop(
+            return moveBackgroundTaskToDesk(
                 taskId = taskId,
                 deskId = deskId,
                 userId = userId,
@@ -1962,7 +1962,7 @@ class DesktopTasksController(
         return false
     }
 
-    private fun moveBackgroundTaskToDesktop(
+    private fun moveBackgroundTaskToDesk(
         taskId: Int,
         deskId: Int,
         userId: Int,
@@ -1979,11 +1979,11 @@ class DesktopTasksController(
         val displayLayout = displayController.getDisplayLayout(targetDisplayId) ?: return false
         val task = recentTasksController?.findTaskInBackground(taskId)
         if (task == null) {
-            logW("moveBackgroundTaskToDesktop taskId=%d not found", taskId)
+            logW("moveBackgroundTaskToDesk taskId=%d not found", taskId)
             return false
         }
         logV(
-            "moveBackgroundTaskToDesktop with taskId=%d to deskId=%d activateDesk=%b",
+            "moveBackgroundTaskToDesk with taskId=%d to deskId=%d activateDesk=%b",
             taskId,
             deskId,
             activateDesk,
@@ -2018,12 +2018,11 @@ class DesktopTasksController(
             }
         wct.startTask(
             taskId,
-            ActivityOptions.makeBasic()
-                .apply {
-                    launchWindowingMode = WINDOWING_MODE_FREEFORM
-                    launchBounds = initialBounds
-                    launchDisplayId = targetDisplayId
-                }
+            createActivityOptionsForStartTask(
+                    deskId = deskId,
+                    desksOrganizer = desksOrganizer,
+                    launchBounds = initialBounds,
+                )
                 .toBundle(),
         )
 
@@ -2853,8 +2852,8 @@ class DesktopTasksController(
 
     /**
      * Launch a background task in desktop. Note that this should be used when we are already in
-     * desktop. If outside of desktop and want to launch a background task in desktop, use
-     * [moveBackgroundTaskToDesktop] instead.
+     * desktop. If outside of desktop and want to move a background task to desk#n, use
+     * [moveBackgroundTaskToDesk] instead.
      */
     private fun moveBackgroundTaskToFront(
         taskId: Int,

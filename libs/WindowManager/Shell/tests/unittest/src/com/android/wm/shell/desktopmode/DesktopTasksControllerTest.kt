@@ -89,6 +89,7 @@ import android.window.DisplayAreaInfo
 import android.window.IRemoteTransition
 import android.window.IWindowContainerToken
 import android.window.RemoteTransition
+import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import android.window.TaskSnapshotManager
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
@@ -2402,7 +2403,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesktop_remoteTransition_usesOneShotHandler() =
+    fun moveBackgroundTaskToDesk_remoteTransition_usesOneShotHandler() =
         testScope.runTest {
             val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
             whenever(
@@ -2430,7 +2431,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesktop_nonDefaultDisplay_reordersHomeAndWallpaperOfNonDefaultDisplay() =
+    fun moveBackgroundTaskToDesk_nonDefaultDisplay_reordersHomeAndWallpaperOfNonDefaultDisplay() =
         testScope.runTest {
             val homeTask = setUpHomeTask(displayId = SECOND_DISPLAY)
             val wallpaperToken = MockToken().token()
@@ -2456,7 +2457,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesktop_invalidDisplay_invalidFocusedDisplay_reordersHomeAndWallpaperInDefaultDisplay() =
+    fun moveBackgroundTaskToDesk_invalidDisplay_invalidFocusedDisplay_reordersHomeAndWallpaperInDefaultDisplay() =
         testScope.runTest {
             val task = createRecentTaskInfo(1, INVALID_DISPLAY)
             val homeTask = setUpHomeTask(displayId = DEFAULT_DISPLAY)
@@ -2480,7 +2481,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesktop_invalidDisplay_validFocusedDisplay_reordersHomeAndWallpaperInFocusedDisplay() =
+    fun moveBackgroundTaskToDesk_invalidDisplay_validFocusedDisplay_reordersHomeAndWallpaperInFocusedDisplay() =
         testScope.runTest {
             val task = createRecentTaskInfo(1, INVALID_DISPLAY)
             val focusedDisplayId = 5
@@ -2506,7 +2507,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesktop_invalidDisplay_invalidFocusedDisplay_activatesDeskInDefaultDisplay() =
+    fun moveBackgroundTaskToDesk_invalidDisplay_invalidFocusedDisplay_activatesDeskInDefaultDisplay() =
         testScope.runTest {
             val task = createRecentTaskInfo(1, INVALID_DISPLAY)
             val deskId = 2
@@ -2532,7 +2533,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         Flags.FLAG_DESKTOP_SCRIM_PASS_PENDING_TASK_BOUNDS_ON_DESK_ACTIVATION,
         Flags.FLAG_DESKTOP_SCRIM_ALWAYS_USE_ALTERED_TASK_BOUNDS_BUGFIX,
     )
-    fun moveBackgroundTaskToDesktop_passesInitialBoundsToScrimControllerOnDeskActivation() =
+    fun moveBackgroundTaskToDesk_passesInitialBoundsToScrimControllerOnDeskActivation() =
         testScope.runTest {
             val task = createRecentTaskInfo(1, DEFAULT_DISPLAY)
             val deskId = 2
@@ -2562,7 +2563,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesktop_invalidDisplay_validFocusedDisplay_activatesDeskInFocusedDisplay() =
+    fun moveBackgroundTaskToDesk_invalidDisplay_validFocusedDisplay_activatesDeskInFocusedDisplay() =
         testScope.runTest {
             val task = createRecentTaskInfo(1, INVALID_DISPLAY)
             val focusedDisplayId = 5
@@ -2581,6 +2582,30 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             val wct = getLatestTransition()
             verify(desksOrganizer).activateDesk(wct, deskId = deskId)
+        }
+
+    @Test
+    fun moveBackgroundTaskToDesk_addsActivityOptions() =
+        testScope.runTest {
+            val task = createRecentTaskInfo(1)
+            val deskId = 2
+            whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
+            whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
+            taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+
+            controller.moveTaskToDesk(
+                taskId = task.taskId,
+                deskId = deskId,
+                transitionSource = UNKNOWN,
+            )
+            runCurrent()
+
+            verify(desksOrganizer).addLaunchDeskToActivityOptions(any(), eq(deskId))
+            val wct = getLatestEnterDesktopWct()
+            val op = wct.hierarchyOps.first { it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK }
+            val activityOptions = ActivityOptions.fromBundle(op.launchOptions)
+            assertThat(activityOptions.launchWindowingMode).isEqualTo(WINDOWING_MODE_FREEFORM)
+            assertThat(activityOptions.splashScreenStyle).isEqualTo(SPLASH_SCREEN_STYLE_ICON)
         }
 
     @Test
