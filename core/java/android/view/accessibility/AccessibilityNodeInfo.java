@@ -2649,7 +2649,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @return {@code true} if {@code this} node represents a form field that requires input or
      *     selection, {@code false} otherwise.
      */
-    @FlaggedApi(Flags.FLAG_A11Y_IS_REQUIRED_API)
     public boolean isFieldRequired() {
         return getBooleanProperty(BOOLEAN_PROPERTY_FIELD_REQUIRED);
     }
@@ -2664,7 +2663,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *     false} otherwise.
      * @throws IllegalStateException If called from an AccessibilityService
      */
-    @FlaggedApi(Flags.FLAG_A11Y_IS_REQUIRED_API)
     public void setFieldRequired(boolean required) {
         setBooleanProperty(BOOLEAN_PROPERTY_FIELD_REQUIRED, required);
     }
