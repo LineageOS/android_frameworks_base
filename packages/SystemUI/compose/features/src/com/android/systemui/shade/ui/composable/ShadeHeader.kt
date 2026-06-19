@@ -247,8 +247,8 @@ fun ContentScope.CollapsedShadeHeader(
                             .wrapContentSize(Alignment.CenterStart),
                 )
                 VariableDayDate(
-                    longerDateText = viewModel.longerDateText,
-                    shorterDateText = viewModel.shorterDateText,
+                    longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
+                    shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
                     textColor = textColor,
                     modifier =
                         Modifier.element(ShadeHeader.Elements.CollapsedContentStart)
@@ -435,8 +435,8 @@ fun ContentScope.ExpandedShadeHeader(
                 modifier = Modifier.element(ShadeHeader.Elements.ExpandedContent).fillMaxWidth(),
             ) {
                 VariableDayDate(
-                    longerDateText = viewModel.longerDateText,
-                    shorterDateText = viewModel.shorterDateText,
+                    longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
+                    shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
                     textColor = textColor,
                     modifier = Modifier.sysuiResTag("expanded_shade_header_day_date"),
                 )
@@ -513,8 +513,8 @@ fun ContentScope.OverlayShadeHeader(
                         )
                     }
                     VariableDayDate(
-                        longerDateText = viewModel.longerDateText,
-                        shorterDateText = viewModel.shorterDateText,
+                        longerDateText = viewModel.clockViewModel.dateTexts.longerDateText,
+                        shorterDateText = viewModel.clockViewModel.dateTexts.shorterDateText,
                         textColor = notificationsHighlight.foregroundColor,
                     )
                 }
@@ -773,7 +773,7 @@ private fun ContentScope.Clock(
                     update = { view ->
                         // Access clockText to force Compose to remeasure the AndroidView when the
                         // time changes.
-                        val _clockText = viewModel.clockViewModel.clockText
+                        val _clockText = viewModel.clockViewModel.clockTexts.clockText
                         textColor?.let { view.setTextColor(it.toArgb()) }
                     },
                     modifier = clockModifier.defaultMinSize(minWidth = 48.dp),

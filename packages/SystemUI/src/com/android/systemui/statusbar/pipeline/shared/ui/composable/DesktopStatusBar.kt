@@ -282,8 +282,8 @@ private fun DateTimeChip(
             }
 
             VariableDayDate(
-                longerDateText = clockViewModel.longerDateText,
-                shorterDateText = clockViewModel.shorterDateText,
+                longerDateText = clockViewModel.dateTexts.longerDateText,
+                shorterDateText = clockViewModel.dateTexts.shorterDateText,
                 textColor = tint,
                 textStyle = textStyle,
             )
@@ -335,8 +335,8 @@ private fun DateTime(
             }
 
             VariableDayDate(
-                longerDateText = clockViewModel.longerDateText,
-                shorterDateText = clockViewModel.shorterDateText,
+                longerDateText = clockViewModel.dateTexts.longerDateText,
+                shorterDateText = clockViewModel.dateTexts.shorterDateText,
                 textColor = tint,
                 textStyle = textStyle,
             )

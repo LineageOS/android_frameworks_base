@@ -64,8 +64,6 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -162,20 +160,6 @@ constructor(
             !disableEducationTooltips &&
                 dualShadeEducationInteractor.education ==
                     DualShadeEducationModel.ForQuickSettingsShade
-
-    val longerDateText: String by
-        combine(clockInteractor.longerDateFormat, clockInteractor.currentTime) { format, time ->
-                format.format(time)
-            }
-            .flowOn(backgroundDispatcher)
-            .hydratedStateOf(initialValue = "")
-
-    val shorterDateText: String by
-        combine(clockInteractor.shorterDateFormat, clockInteractor.currentTime) { format, time ->
-                format.format(time)
-            }
-            .flowOn(backgroundDispatcher)
-            .hydratedStateOf(initialValue = "")
 
     val inactiveChipHighlight: ChipHighlightModel
         get() =
