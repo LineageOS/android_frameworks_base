@@ -17,12 +17,18 @@
 package com.android.wm.shell.windowdecor.caption
 
 import android.content.Context
+import android.graphics.Insets
+import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.view.Display
+import android.view.InsetsBoundingRect
 import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets.Type.captionBar
+import android.view.WindowInsets.Type.mandatorySystemGestures
+import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.testing.wm.util.StubTransaction
 import com.android.wm.shell.ShellTaskOrganizer
@@ -50,6 +56,8 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.never
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -319,6 +327,103 @@ class CaptionControllerTest : ShellTestCase() {
                     MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0)
                 )
             )
+        }
+
+    @Test
+    fun relayout_captionHides_removesCaptionInsets() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            taskInfo.isVisible = true
+
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                )
+
+            // Pass 1: Relayout with caption visible
+            val paramsVisible =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    isCaptionVisible = true,
+                    shouldForceShowCaption = true,
+                    isInsetSource = true,
+                )
+            val wct1 = mock<WindowContainerTransaction>()
+            target.relayout(
+                params = paramsVisible,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = wct1,
+            )
+            runCurrent()
+
+            // Verify insets were added in Pass 1
+            verify(wct1)
+                .addInsetsSource(
+                    any<WindowContainerToken>(),
+                    any<IBinder>(),
+                    any<Int>(),
+                    eq(captionBar()),
+                    any<Insets>(),
+                    anyOrNull<Array<InsetsBoundingRect>>(),
+                    any<Int>(),
+                )
+            verify(wct1)
+                .addInsetsSource(
+                    any<WindowContainerToken>(),
+                    any<IBinder>(),
+                    any<Int>(),
+                    eq(mandatorySystemGestures()),
+                    any<Insets>(),
+                    anyOrNull<Array<InsetsBoundingRect>>(),
+                    any<Int>(),
+                )
+
+            // Pass 2: Relayout with caption hidden
+            taskInfo.isVisible = false
+            val paramsHidden =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    isCaptionVisible = false,
+                    shouldForceShowCaption = false,
+                    isInsetSource = true,
+                )
+            val wct2 = mock<WindowContainerTransaction>()
+            target.relayout(
+                params = paramsHidden,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = wct2,
+            )
+            runCurrent()
+
+            // Verify insets were removed in Pass 2
+            verify(wct2).removeInsetsSource(any(), any(), any(), eq(captionBar()))
+            verify(wct2).removeInsetsSource(any(), any(), any(), eq(mandatorySystemGestures()))
+
+            // Verify insets were NOT added in Pass 2
+            verify(wct2, never())
+                .addInsetsSource(
+                    any<WindowContainerToken>(),
+                    any<IBinder>(),
+                    any<Int>(),
+                    any<Int>(),
+                    any<Insets>(),
+                    anyOrNull<Array<InsetsBoundingRect>>(),
+                    any<Int>(),
+                )
         }
 
     private class TestCaptionView(context: Context) : View(context), TaskFocusStateConsumer {
