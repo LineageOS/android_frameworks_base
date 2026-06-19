@@ -17,6 +17,8 @@
 package com.android.internal.app
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.media.MediaRouter
 import android.platform.test.annotations.DisableFlags
@@ -310,6 +312,46 @@ class MediaRouteChooserContentManagerTest {
         assertThat(shareCast.visibility).isEqualTo(View.GONE)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    fun onAttachedToWindow_isTablet_shareCastButtonNotVisible() {
+        val contentManager =
+            setupContentManager(
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+                isTablet = true,
+            )
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    fun onAttachedToWindow_isDesktop_shareCastButtonNotVisible() {
+        val contentManager =
+            setupContentManager(
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+                isDesktop = true,
+            )
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+    }
+
     private fun inflateMediaRouteChooserDialog(): View {
         val view =
             LayoutInflater.from(context).inflate(R.layout.media_route_chooser_dialog, null, false)
@@ -321,7 +363,13 @@ class MediaRouteChooserContentManagerTest {
         shareCastRouteIdCorrectFormat: Boolean = false,
         shareCastConfigReady: Boolean = false,
         showShareCastButton: Boolean = true,
+        isTablet: Boolean = false,
+        isDesktop: Boolean = false,
     ): MediaRouteChooserContentManager {
+        val configuration = Configuration()
+        configuration.smallestScreenWidthDp =
+            if (isTablet) SMALLEST_TABLET_SCREEN_WIDTH
+            else Configuration.SMALLEST_SCREEN_WIDTH_DP_UNDEFINED
         val routeId = if (shareCastRouteIdCorrectFormat) SHARE_CAST_ROUTE_ID else INCORRECT_ROUTE_ID
         val delegate: MediaRouteChooserContentManager.Delegate = mock {
             on { showShareCastButton() } doReturn showShareCastButton
@@ -346,6 +394,13 @@ class MediaRouteChooserContentManagerTest {
                     if (shareCastConfigReady) SHARE_CAST_PACKAGE_NAME else ""
                 on { getString(R.string.config_shareCastRouteId) } doReturn
                     if (shareCastConfigReady) SHARE_CAST_ID else ""
+                on { getConfiguration() } doReturn configuration
+                on { getIntArray(R.array.config_foldedDeviceStates) } doReturn intArrayOf()
+            }
+        val packageManager: PackageManager =
+            mock<PackageManager> {
+                on { hasSystemFeature(PackageManager.FEATURE_PC) } doReturn
+                    if (isDesktop) true else false
             }
         val mockContext: Context =
             mock<Context> {
@@ -354,6 +409,7 @@ class MediaRouteChooserContentManagerTest {
                 on { getSystemService(MediaRouter::class.java) } doReturn mediaRouter
                 on { getSystemService(Context.LAYOUT_INFLATER_SERVICE) } doReturn layoutInflater
                 on { getResources() } doReturn resources
+                on { getPackageManager() } doReturn packageManager
             }
         val contentManager = MediaRouteChooserContentManager(mockContext, delegate)
         return contentManager
@@ -365,5 +421,6 @@ class MediaRouteChooserContentManagerTest {
         const val SHARE_CAST_ROUTE_ID = SHARE_CAST_PACKAGE_NAME + ":" + SHARE_CAST_ID
         const val INCORRECT_ROUTE_ID = ":" + SHARE_CAST_ROUTE_ID
         const val SHARE_CAST_ROUTE_NAME = "<Share Cast>"
+        const val SMALLEST_TABLET_SCREEN_WIDTH = 600
     }
 }
