@@ -1186,7 +1186,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * Collects a window container which will be removed or invisible.
      */
     void collectClose(@NonNull WindowContainer<?> wc) {
-        if (wc.isVisibleRequested()) {
+        if (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested()) {
             collectExistenceChange(wc);
         } else {
             // Removing a non-visible window doesn't require a transition, but if there is one
