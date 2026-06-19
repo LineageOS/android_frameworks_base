@@ -21595,7 +21595,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public ThreadedRenderer getThreadedRenderer() {
+    public final ThreadedRenderer getThreadedRenderer() {
         return mAttachInfo != null ? mAttachInfo.mThreadedRenderer : null;
     }
 
