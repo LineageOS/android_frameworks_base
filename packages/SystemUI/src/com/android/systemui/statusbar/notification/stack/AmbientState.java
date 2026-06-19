@@ -965,6 +965,9 @@ public class AmbientState implements Dumpable {
             pw.println("mHeadsUpTop=" + mHeadsUpTop);
             pw.println("mPlaceholderAlpha=" + mPlaceholderAlpha);
             pw.println("mShelfWidthFraction=" + mShelfWidthFraction);
+            pw.println("mShowingStackOnLockscreen=" + mShowingStackOnLockscreen);
+            pw.println("mLockscreenStackFadeInProgress=" + mLockscreenStackFadeInProgress);
+            pw.println("mCurrentSceneLockscreen=" + mCurrentSceneLockscreen);
         } else {
             // fields which will be removed with SceneContainer
             pw.println("mTopPadding=" + mTopPadding);
@@ -1009,5 +1012,7 @@ public class AmbientState implements Dumpable {
         pw.println("mZDistanceBetweenElements=" + mZDistanceBetweenElements);
         pw.println("mBaseZHeight=" + mBaseZHeight);
         pw.println("mIsClosing=" + mIsClosing);
+        pw.println("mApplyHunTranslation=" + mApplyHunTranslation);
+        pw.println("mUseSplitShade=" + mUseSplitShade);
     }
 }
