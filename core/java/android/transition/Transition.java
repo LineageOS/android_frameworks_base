@@ -806,7 +806,7 @@ public abstract class Transition implements Cloneable {
      * views are ignored and only the ids are used).
      */
     @Hide
-    public boolean isValidTarget(View target) {
+    public final boolean isValidTarget(View target) {
         if (target == null) {
             return false;
         }
@@ -1399,7 +1399,7 @@ public abstract class Transition implements Cloneable {
      * To be removed before L release.
      */
     @Hide
-    public List<String> getTargetViewNames() {
+    public final List<String> getTargetViewNames() {
         return mTargetNames;
     }
 
@@ -1855,7 +1855,7 @@ public abstract class Transition implements Cloneable {
      * @param animator The Animator to be run during this transition.
      */
     @Hide
-    protected void animate(Animator animator) {
+    protected final void animate(Animator animator) {
         // TODO: maybe pass auto-end as a boolean parameter?
         if (animator == null) {
             end();
