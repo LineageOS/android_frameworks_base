@@ -198,11 +198,11 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
             underTest.bundlesQueueLightMode.add(ArrayList())
             underTest.bundlesQueueDarkMode.add(ArrayList())
 
-            underTest.onUpdateLightSensorEvent(1.0f)
-            underTest.onUpdateLightSensorEvent(1.0f)
-            underTest.onUpdateLightSensorEvent(2.0f)
-            underTest.onUpdateLightSensorEvent(3.0f)
-            underTest.onUpdateLightSensorEvent(4.0f)
+            updateLightSensorEvent(1.0f)
+            updateLightSensorEvent(1.0f)
+            updateLightSensorEvent(2.0f)
+            updateLightSensorEvent(3.0f)
+            updateLightSensorEvent(4.0f)
 
             val expectedValues = listOf(1.0f, 1.0f, 2.0f, 3.0f, 4.0f)
 
@@ -315,13 +315,13 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
         kosmos.runTest {
             startAlgorithm()
 
-            underTest.onUpdateLightSensorEvent(1.0f)
+            updateLightSensorEvent(1.0f)
             assertThat(underTest.lightSensorLevel).isEqualTo(1.0f)
 
-            underTest.onUpdateLightSensorEvent(10.0f)
+            updateLightSensorEvent(10.0f)
             assertThat(underTest.lightSensorLevel).isEqualTo(10.0f)
 
-            underTest.onUpdateLightSensorEvent(0.0f)
+            updateLightSensorEvent(0.0f)
             assertThat(underTest.lightSensorLevel).isEqualTo(0.0f)
         }
 
@@ -331,10 +331,10 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
             val callback = startAlgorithm()
 
             // Sensor event updates.
-            underTest.onUpdateLightSensorEvent(10.0f)
-            underTest.onUpdateLightSensorEvent(15.0f)
-            underTest.onUpdateLightSensorEvent(12.0f)
-            underTest.onUpdateLightSensorEvent(10.0f)
+            updateLightSensorEvent(10.0f)
+            updateLightSensorEvent(15.0f)
+            updateLightSensorEvent(12.0f)
+            updateLightSensorEvent(10.0f)
 
             // Advances time so both light and dark claims have been calculated.
             fakeSystemClock.advanceTime((LIGHT_MODE_SPAN + 1).toLong())
@@ -349,10 +349,10 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
             val callback = startAlgorithm()
 
             // Sensor event updates.
-            underTest.onUpdateLightSensorEvent(1.0f)
-            underTest.onUpdateLightSensorEvent(0.5f)
-            underTest.onUpdateLightSensorEvent(1.2f)
-            underTest.onUpdateLightSensorEvent(0.8f)
+            updateLightSensorEvent(1.0f)
+            updateLightSensorEvent(0.5f)
+            updateLightSensorEvent(1.2f)
+            updateLightSensorEvent(0.8f)
 
             // Advances time so both light and dark claims have been calculated.
             fakeSystemClock.advanceTime((LIGHT_MODE_SPAN + 1).toLong())
@@ -367,13 +367,13 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
             val callback = startAlgorithm()
 
             // Mock first sensor event, which is between thresholds 2 and 5.
-            underTest.onUpdateLightSensorEvent(3.0f)
+            updateLightSensorEvent(3.0f)
 
             // Verify callback not triggered, because mode is undetermined.
             verify(callback, never()).onChange(any())
 
             // Mock second sensor event, which is below dark threshold 2.
-            underTest.onUpdateLightSensorEvent(1.0f)
+            updateLightSensorEvent(1.0f)
 
             // Verify mode immediately changed to dark.
             verify(callback).onChange(AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_DARK)
@@ -385,18 +385,20 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
             val callback = startAlgorithm()
 
             // Mock sensor event, which is above light threshold 5.
-            underTest.onUpdateLightSensorEvent(10.0f)
+            updateLightSensorEvent(10.0f)
 
             // Verify mode immediately changed to light.
             verify(callback).onChange(AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_LIGHT)
 
             // Restart underTest.
             underTest.stop()
+            fakeExecutor.runAllReady()
             clearInvocations(callback)
             underTest.start(callback)
+            fakeExecutor.runAllReady()
 
             // Mock sensor event, which is below dark threshold 2.
-            underTest.onUpdateLightSensorEvent(1.0f)
+            updateLightSensorEvent(1.0f)
 
             // Verify mode immediately changed to dark.
             verify(callback).onChange(AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_DARK)
@@ -419,6 +421,7 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
 
             // Stop underTest.
             underTest.stop()
+            fakeExecutor.runAllReady()
 
             // Verifies algorithm data cleared immediately.
             assertThatAlgorithmDataIsClear()
@@ -504,4 +507,117 @@ class LightSensorDebounceAlgorithmTest : SysuiTestCase() {
             underTest.isLightMode = false
             assertThat(underTest.mode).isEqualTo(AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_DARK)
         }
+
+    @Test
+    fun stopCalledFromBackgroundThread_doesNotMutateStateConcurrently() =
+        kosmos.runTest {
+            startAlgorithm()
+
+            // Populate the bundle with some data
+            underTest.bundleDarkMode = arrayListOf(1.0f, 2.0f, 3.0f, 4.0f, 5.0f)
+
+            // We will simulate a background thread calling stop()
+            val thread = Thread { underTest.stop() }
+
+            thread.start()
+            thread.join()
+
+            // Verify that the data is NOT cleared yet (because stop() was posted to the executor)
+            assertThat(underTest.bundleDarkMode).isNotEmpty()
+
+            // Now run the executor to let the stop operation complete
+            fakeExecutor.runAllReady()
+
+            // Verify that the data is now cleared
+            assertThat(underTest.bundleDarkMode).isEmpty()
+        }
+
+    @Test
+    fun startCalledFromBackgroundThread_doesNotMutateStateConcurrently() =
+        kosmos.runTest {
+            val callback = mock<AmbientLightModeMonitor.Callback>()
+
+            // Call start() from a background thread
+            val thread = Thread { underTest.start(callback) }
+            thread.start()
+            thread.join()
+
+            // Verify that the algorithm is NOT started yet (because start() was posted to the
+            // executor)
+            assertThat(underTest.isStarted).isFalse()
+
+            // Now run the executor to let the start operation complete
+            fakeExecutor.runAllReady()
+
+            // Verify that the algorithm is now started
+            assertThat(underTest.isStarted).isTrue()
+        }
+
+    @Test
+    fun onUpdateLightSensorEventCalledFromBackgroundThread_doesNotMutateStateConcurrently() =
+        kosmos.runTest {
+            startAlgorithm()
+
+            // Call onUpdateLightSensorEvent() from a background thread
+            val thread = Thread { underTest.onUpdateLightSensorEvent(10.0f) }
+            thread.start()
+            thread.join()
+
+            // Verify that the sensor level is NOT updated yet (because it was posted to the
+            // executor)
+            assertThat(underTest.lightSensorLevel).isZero()
+
+            // Now run the executor to let the update complete
+            fakeExecutor.runAllReady()
+
+            // Verify that the sensor level is now updated
+            assertThat(underTest.lightSensorLevel).isEqualTo(10.0f)
+        }
+
+    @Test
+    fun stop_cancelsPendingTasks() =
+        kosmos.runTest {
+            startAlgorithm()
+
+            // Stop the algorithm. This should cancel all pending tasks!
+            underTest.stop()
+            fakeExecutor.runAllReady()
+
+            // Verify that all scheduled tasks (enqueue & dequeue) are cancelled
+            assertThat(fakeExecutor.numPending()).isEqualTo(0)
+        }
+
+    @Test
+    fun rapidRestart_doesNotStartMultipleLoops() =
+        kosmos.runTest {
+            val callback1 = mock<AmbientLightModeMonitor.Callback>()
+            val callback2 = mock<AmbientLightModeMonitor.Callback>()
+
+            // 1. Call start() from background (posts Start Block 1)
+            val thread1 = Thread { underTest.start(callback1) }
+            thread1.start()
+            thread1.join()
+
+            // 2. Call stop() from background (posts Stop Block)
+            val thread2 = Thread { underTest.stop() }
+            thread2.start()
+            thread2.join()
+
+            // 3. Call start() from background (posts Start Block 2)
+            val thread3 = Thread { underTest.start(callback2) }
+            thread3.start()
+            thread3.join()
+
+            // Run the executor to let all three blocks execute in sequence
+            fakeExecutor.runAllReady()
+
+            // Verify that only the single new loop is active (which schedules exactly 4 tasks:
+            // 2 enqueues and 2 dequeues)
+            assertThat(fakeExecutor.numPending()).isEqualTo(4)
+        }
+
+    private fun Kosmos.updateLightSensorEvent(value: Float) {
+        underTest.onUpdateLightSensorEvent(value)
+        fakeExecutor.runAllReady()
+    }
 }
