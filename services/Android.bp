@@ -102,7 +102,6 @@ filegroup {
     name: "services-main-sources",
     srcs: [
         "java/**/*.java",
-        "java/**/package.html",
     ],
     exclude_srcs: [
         "java/com/android/server/binder_observer/enabled/BinderObserverConfig.java",
