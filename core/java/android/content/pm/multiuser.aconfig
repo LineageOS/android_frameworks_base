@@ -357,6 +357,16 @@ flag {
 }
 
 flag {
+    name: "user_switching_dialog_new_user_message"
+    namespace: "users_and_accounts"
+    description: "Use a customized user switching message when switching to a new user."
+    bug: "518664776"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "kiosk_user"
     namespace: "multiuser"
     description: "Enables Kiosk User type"
