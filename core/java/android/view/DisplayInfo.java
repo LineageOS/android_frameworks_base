@@ -391,6 +391,15 @@ public final class DisplayInfo implements Parcelable {
     @Nullable
     public SurfaceControl.RefreshRateRange layoutLimitedRefreshRate;
 
+
+
+    /**
+     * The app request render refresh rate range.
+     */
+    @Hide
+    @Nullable
+    public SurfaceControl.RefreshRateRange appRequestRenderRefreshRateRange;
+
     /**
      * The current hdr/sdr ratio for the display. If the display doesn't support hdr/sdr ratio
      * queries then this is NaN
@@ -545,6 +554,7 @@ public final class DisplayInfo implements Parcelable {
         installOrientation = other.installOrientation;
         displayShape = other.displayShape;
         layoutLimitedRefreshRate = other.layoutLimitedRefreshRate;
+        appRequestRenderRefreshRateRange = other.appRequestRenderRefreshRateRange;
         hdrSdrRatio = other.hdrSdrRatio;
         thermalRefreshRateThrottling = other.thermalRefreshRateThrottling;
         thermalBrightnessThrottlingDataId = other.thermalBrightnessThrottlingDataId;
@@ -622,6 +632,8 @@ public final class DisplayInfo implements Parcelable {
         installOrientation = source.readInt();
         displayShape = source.readTypedObject(DisplayShape.CREATOR);
         layoutLimitedRefreshRate = source.readTypedObject(SurfaceControl.RefreshRateRange.CREATOR);
+        appRequestRenderRefreshRateRange = source.readTypedObject(
+                SurfaceControl.RefreshRateRange.CREATOR);
         hdrSdrRatio = source.readFloat();
         thermalRefreshRateThrottling = source.readSparseArray(null,
                 SurfaceControl.RefreshRateRange.class);
@@ -696,6 +708,7 @@ public final class DisplayInfo implements Parcelable {
         dest.writeInt(installOrientation);
         dest.writeTypedObject(displayShape, flags);
         dest.writeTypedObject(layoutLimitedRefreshRate, flags);
+        dest.writeTypedObject(appRequestRenderRefreshRateRange, flags);
         dest.writeFloat(hdrSdrRatio);
         dest.writeSparseArray(thermalRefreshRateThrottling);
         dest.writeString8(thermalBrightnessThrottlingDataId);
@@ -1080,6 +1093,8 @@ public final class DisplayInfo implements Parcelable {
                 || !Objects.equals(frameRateCategoryRate, other.frameRateCategoryRate)
                 || !Objects.equals(frameRateVelocityMapping, other.frameRateVelocityMapping)
                 || !Objects.equals(layoutLimitedRefreshRate, other.layoutLimitedRefreshRate)
+                || !Objects.equals(appRequestRenderRefreshRateRange,
+                        other.appRequestRenderRefreshRateRange)
                 || !thermalRefreshRateThrottling.contentEquals(other.thermalRefreshRateThrottling)
                 || userPreferredModeId != other.userPreferredModeId
                 || !Arrays.equals(supportedModes, other.supportedModes)
@@ -1219,6 +1234,8 @@ public final class DisplayInfo implements Parcelable {
         sb.append(Surface.rotationToString(installOrientation));
         sb.append(", layoutLimitedRefreshRate ");
         sb.append(layoutLimitedRefreshRate);
+        sb.append(", appRequestRenderRefreshRateRange ");
+        sb.append(appRequestRenderRefreshRateRange);
         sb.append(", hdrSdrRatio ");
         if (Float.isNaN(hdrSdrRatio)) {
             sb.append("not_available");
