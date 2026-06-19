@@ -20,6 +20,8 @@ import static android.os.PowerManager.SCREEN_TIMEOUT_ACTIVE;
 import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManagerInternal.WAKEFULNESS_ASLEEP;
 import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
+import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
+import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -142,6 +144,7 @@ public class NotifierTest {
     @Mock private InputMethodManagerInternal mInputMethodManagerInternal;
     @Mock private DisplayManagerInternal mDisplayManagerInternal;
     @Mock private ActivityManagerInternal mActivityManagerInternal;
+    @Mock private WakefulnessLog mWakefulnessLog;
     @Mock private WakeLockLog mWakeLockLog;
     @Mock private WakelockTracer mWakelockTracer;
     @Mock private WakelockMapper mWakelockMapper;
@@ -350,6 +353,42 @@ public class NotifierTest {
 
         verify(mInputManagerInternal, never()).setDisplayInteractivities(any());
         verify(mInputMethodManagerInternal).setInteractive(/* interactive= */ true);
+    }
+
+    @Test
+    @EnableFlags(android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED)
+    public void testOnGlobalWakefulnessChangeStarted_eventsLogged() {
+        createNotifier();
+        final int displayId1 = 101;
+        final int displayId2 = 102;
+        final int[] displayIds = new int[]{displayId1, displayId2};
+        when(mDisplayManagerInternal.getDisplayIds(eq(false))).thenReturn(displayIds);
+        mNotifier.onGlobalWakefulnessChangeStarted(WAKEFULNESS_ASLEEP,
+                PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, /* eventTime= */ 1000);
+        mTestLooper.dispatchAll();
+
+        mNotifier.onGlobalWakefulnessChangeStarted(WAKEFULNESS_AWAKE,
+                PowerManager.WAKE_REASON_TAP, /* eventTime= */ 2000);
+        mTestLooper.dispatchAll();
+
+        mNotifier.onGlobalWakefulnessChangeStarted(WAKEFULNESS_DREAMING,
+                /* reason= */ 0, /* eventTime= */ 3000);
+        mTestLooper.dispatchAll();
+
+        mNotifier.onGlobalWakefulnessChangeStarted(WAKEFULNESS_DOZING,
+                PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, /* eventTime= */ 4000);
+        mTestLooper.dispatchAll();
+
+        InOrder inOrder = inOrder(mWakefulnessLog);
+        inOrder.verify(mWakefulnessLog).recordChange(eq(WAKEFULNESS_ASLEEP), eq(1000L),
+                eq(PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON));
+        inOrder.verify(mWakefulnessLog).recordChange(eq(WAKEFULNESS_AWAKE), eq(2000L),
+                eq(PowerManager.WAKE_REASON_TAP));
+        inOrder.verify(mWakefulnessLog).recordChange(eq(WAKEFULNESS_DREAMING), eq(3000L),
+                eq(0));
+        inOrder.verify(mWakefulnessLog).recordChange(eq(WAKEFULNESS_DOZING), eq(4000L),
+                eq(PowerManager.GO_TO_SLEEP_REASON_TIMEOUT));
+        inOrder.verifyNoMoreInteractions();
     }
 
     @Test
@@ -1496,6 +1535,11 @@ public class NotifierTest {
                     @Override
                     public long currentTimeMillis() {
                         return 1;
+                    }
+
+                    @Override
+                    public @NonNull WakefulnessLog getWakefulnessLog() {
+                        return mWakefulnessLog;
                     }
 
                     @Override
