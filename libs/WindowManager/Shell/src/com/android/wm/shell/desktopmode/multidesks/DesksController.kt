@@ -159,20 +159,29 @@ class DesksController(
         activateDesk: Boolean = false,
         enterReason: EnterReason = EnterReason.UNKNOWN_ENTER,
     ): Int? {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "createDeskSuspending displayId=%d, userId=%d enforceDeskLimit=%b",
             displayId,
             userId,
             enforceDeskLimit,
         )
         if (!canCreateDeskInDisplay(displayId, userId, enforceDeskLimit)) {
-            logW("createDeskSuspending new desk cannot be created, ignoring request")
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "createDeskSuspending new desk cannot be created, ignoring request",
+            )
             return null
         }
         val repository = userRepositories.getProfile(userId)
         val deskId = createDeskRootSuspending(displayId, userId)
         if (deskId == null) {
-            logW("Failed to add desk in displayId=%d for userId=%d", displayId, userId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "Failed to add desk in displayId=%d for userId=%d",
+                displayId,
+                userId,
+            )
         } else {
             repository.addDesk(
                 displayId = displayId,
@@ -202,20 +211,29 @@ class DesksController(
         enterReason: EnterReason = EnterReason.UNKNOWN_ENTER,
         onResult: ((Int) -> Unit) = {},
     ) {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "createDesk displayId=%d, userId=%d enforceDeskLimit=%b",
             displayId,
             userId,
             enforceDeskLimit,
         )
         if (!canCreateDeskInDisplay(displayId, userId, enforceDeskLimit)) {
-            logW("createDesk new desk cannot be created, ignoring request")
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "createDesk new desk cannot be created, ignoring request",
+            )
             return
         }
         val repository = userRepositories.getProfile(userId)
         createDeskRoot(displayId, userId) { deskId ->
             if (deskId == null) {
-                logW("Failed to add desk in displayId=%d for userId=%d", displayId, userId)
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Failed to add desk in displayId=%d for userId=%d",
+                    displayId,
+                    userId,
+                )
             } else {
                 repository.addDesk(
                     displayId = displayId,
@@ -254,17 +272,22 @@ class DesksController(
 
     private fun createDeskRoot(displayId: Int, userId: Int, onResult: (Int?) -> Unit) {
         if (displayId == INVALID_DISPLAY) {
-            logW("createDesk attempt with invalid displayId: %d", displayId)
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "createDesk attempt with invalid displayId: %d",
+                displayId,
+            )
             onResult(null)
             return
         }
         if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == userId) {
-            logW("createDesk ignoring attempt for system user")
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "createDesk ignoring attempt for system user")
             onResult(null)
             return
         }
         desksOrganizer.createDesk(displayId, userId) { deskId ->
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "createDesk obtained deskId=%d for displayId=%d and userId=%d",
                 deskId,
                 displayId,
@@ -272,27 +295,6 @@ class DesksController(
             )
             onResult(deskId)
         }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {
