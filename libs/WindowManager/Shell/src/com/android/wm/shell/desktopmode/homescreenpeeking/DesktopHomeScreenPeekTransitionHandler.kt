@@ -108,8 +108,9 @@ class DesktopHomeScreenPeekTransitionHandler(
         transition: IBinder,
         isPeek: Boolean,
         displayIds: Set<Int> = setOf(DEFAULT_DISPLAY),
+        deskId: Int? = null,
     ) {
-        activeTransitions[transition] = TransitionData(isPeek, displayIds)
+        activeTransitions[transition] = TransitionData(isPeek, displayIds, deskId)
     }
 
     // Setting this as active handler directly in startTransition.
@@ -169,8 +170,14 @@ class DesktopHomeScreenPeekTransitionHandler(
         }
         val isAnimatingToPeek = transitionData.isPeek
         val handledLocally = desktopChanges + homeChanges.values + wallpaperChanges.values
-        info.changes.removeAll(handledLocally.toSet())
-        if (info.changes.isNotEmpty()) {
+        val hasRemainingChanges =
+            if (dispatchRemaining) {
+                info.changes.removeAll(handledLocally.toSet())
+                info.changes.isNotEmpty()
+            } else {
+                false
+            }
+        if (hasRemainingChanges) {
             val zOrder =
                 zOrderHandledChanges(
                     desktopChanges,
@@ -469,17 +476,19 @@ class DesktopHomeScreenPeekTransitionHandler(
     private fun resetTransition(transition: IBinder) {
         val transitionData = activeTransitions.remove(transition) ?: return
         transitionData.displayIds.forEach { displayId ->
-            val activeDeskId =
-                userRepositories
-                    .getProfile(shellController.currentUserId)
-                    .getActiveDeskId(displayId) ?: return@forEach
+            val deskIdToReset =
+                transitionData.deskId
+                    ?: userRepositories
+                        .getProfile(shellController.currentUserId)
+                        .getActiveDeskId(displayId)
+                    ?: return@forEach
             if (transitionData.isPeek) {
                 desktopHomeScreenPeekState.setPeekState(
-                    activeDeskId,
+                    deskIdToReset,
                     DesktopHomeScreenPeekState.PeekState.PEEKING,
                 )
             } else {
-                desktopHomeScreenPeekState.clearPeekState(activeDeskId)
+                desktopHomeScreenPeekState.clearPeekState(deskIdToReset)
             }
         }
     }
@@ -512,8 +521,13 @@ class DesktopHomeScreenPeekTransitionHandler(
      *
      * @property isPeek True if peeking, false if unpeeking.
      * @property displayIds Displays involved in the transition.
+     * @property deskId Optional desk ID to override the active desk when resetting state.
      */
-    private data class TransitionData(val isPeek: Boolean, val displayIds: Set<Int>)
+    private data class TransitionData(
+        val isPeek: Boolean,
+        val displayIds: Set<Int>,
+        val deskId: Int? = null,
+    )
 
     private class PeekAnimationProgress(var progress: Float)
 

@@ -88,12 +88,15 @@ import org.mockito.Answers
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.Mockito.verify
+import org.mockito.kotlin.KArgumentCaptor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 
@@ -1058,6 +1061,144 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun startAnimation_deskToDeskTransition_whilePeeking_chainsUnpeekAndSlide() {
+        val fromDeskId = 1
+        val toDeskId = 2
+        whenever(desksTransitionObserver.findDeskToDeskTransition(TRANSITION))
+            .thenReturn(
+                DesksTransitionObserver.DeskToDeskTransition(
+                    displayId = DEFAULT_DISPLAY,
+                    userId = USER_ID_10,
+                    fromDeskId = fromDeskId,
+                    toDeskId = toDeskId,
+                )
+            )
+        val peekHandlerStartAnimationCaptor = mockStartPeekAnimation(returnValue = true)
+        mockDeskSwitchStartAnimation(returnValue = true)
+
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SwitchDesk(transition = TRANSITION, isPeeking = true)
+        )
+        val parentFinishCallback = mock<TransitionFinishCallback>()
+        val info = createTransitionInfo(TRANSIT_CHANGE)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = TRANSITION,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = parentFinishCallback,
+            )
+
+        assertTrue("Should start animation", started)
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .markTransition(
+                transition = eq(TRANSITION),
+                isPeek = eq(false),
+                displayIds = eq(setOf(DEFAULT_DISPLAY)),
+                deskId = eq(fromDeskId),
+            )
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .startPeekAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = any(),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = any(),
+                dispatchRemaining = eq(false),
+            )
+        verify(deskSwitchTransitionHandler, never())
+            .startAnimation(
+                transition = any(),
+                info = any(),
+                startTransaction = any(),
+                finishTransaction = any(),
+                finishCallback = any(),
+            )
+
+        peekHandlerStartAnimationCaptor.firstValue.onTransitionFinished(null)
+
+        val slideHandlerFinishCallbackCaptor = argumentCaptor<TransitionFinishCallback>()
+        verify(deskSwitchTransitionHandler)
+            .startAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = any(),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = slideHandlerFinishCallbackCaptor.capture(),
+            )
+        verify(parentFinishCallback, never()).onTransitionFinished(anyOrNull())
+
+        slideHandlerFinishCallbackCaptor.firstValue.onTransitionFinished(null)
+        verify(parentFinishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    fun startAnimation_deskToDeskTransition_doesNotUnpeek_runsDeskSwitchHandler() {
+        val fromDeskId = 1
+        val toDeskId = 2
+        whenever(desksTransitionObserver.findDeskToDeskTransition(TRANSITION))
+            .thenReturn(
+                DesksTransitionObserver.DeskToDeskTransition(
+                    displayId = DEFAULT_DISPLAY,
+                    userId = USER_ID_10,
+                    fromDeskId = fromDeskId,
+                    toDeskId = toDeskId,
+                )
+            )
+        mockStartPeekAnimation(returnValue = false)
+        mockDeskSwitchStartAnimation(returnValue = true)
+
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SwitchDesk(transition = TRANSITION, isPeeking = true)
+        )
+        val parentFinishCallback = mock<TransitionFinishCallback>()
+        val info = createTransitionInfo(TRANSIT_CHANGE)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = TRANSITION,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = parentFinishCallback,
+            )
+
+        // Should still start (due to fallback)
+        assertTrue("Should start animation", started)
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .markTransition(
+                transition = eq(TRANSITION),
+                isPeek = eq(false),
+                displayIds = eq(setOf(DEFAULT_DISPLAY)),
+                deskId = eq(fromDeskId),
+            )
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .startPeekAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = any(),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = any(),
+                dispatchRemaining = eq(false),
+            )
+        // Verify we immediately fallback and start desk switch animation
+        verify(deskSwitchTransitionHandler)
+            .startAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = eq(startTransaction),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = eq(parentFinishCallback),
+            )
+    }
+
+    @Test
     fun startAnimation_slideToDeskTransition_delegatesToSlideToDeskHandler() {
         val transition = Binder()
         val fromDeskId = 1
@@ -1606,5 +1747,41 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             lastTransitionHandled = transition
             finishCallback.onTransitionFinished(null)
         }
+    }
+
+    private fun mockStartPeekAnimation(
+        returnValue: Boolean
+    ): KArgumentCaptor<TransitionFinishCallback> {
+        val captor = argumentCaptor<TransitionFinishCallback>()
+        whenever(
+                desktopHomeScreenPeekTransitionHandler.startPeekAnimation(
+                    transition = eq(TRANSITION),
+                    info = any(),
+                    startTransaction = any(),
+                    finishTransaction = any(),
+                    finishCallback = captor.capture(),
+                    dispatchRemaining = eq(false),
+                )
+            )
+            .thenReturn(returnValue)
+        return captor
+    }
+
+    private fun mockDeskSwitchStartAnimation(returnValue: Boolean) {
+        whenever(
+                deskSwitchTransitionHandler.startAnimation(
+                    transition = eq(TRANSITION),
+                    info = any(),
+                    startTransaction = any(),
+                    finishTransaction = any(),
+                    finishCallback = any(),
+                )
+            )
+            .thenReturn(returnValue)
+    }
+
+    companion object {
+        private val TRANSITION = Binder()
+        private val USER_ID_10 = 10
     }
 }

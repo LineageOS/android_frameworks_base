@@ -185,10 +185,13 @@ class DesktopMixedTransitionHandler(
     fun startSwitchDeskTransition(
         @WindowManager.TransitionType transitionType: Int,
         wct: WindowContainerTransaction,
+        isPeeking: Boolean = false,
     ): IBinder {
         return transitions.startTransition(transitionType, wct, /* handler= */ this).also {
             transition ->
-            pendingMixedTransitions.add(PendingMixedTransition.SwitchDesk(transition = transition))
+            pendingMixedTransitions.add(
+                PendingMixedTransition.SwitchDesk(transition = transition, isPeeking = isPeeking)
+            )
         }
     }
 
@@ -262,6 +265,7 @@ class DesktopMixedTransitionHandler(
                     startTransaction,
                     finishTransaction,
                     finishCallback,
+                    pending.isPeeking,
                 )
             is PendingMixedTransition.SlideToDeskFromFullscreen ->
                 slideToDeskFromFullscreenTransitionHandler.startAnimation(
@@ -700,29 +704,104 @@ class DesktopMixedTransitionHandler(
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: TransitionFinishCallback,
+        isPeeking: Boolean = false,
     ): Boolean {
-        desksTransitionObserver.findDeskToDeskTransition(transition)?.let { deskToDesk ->
-            with(deskToDesk) {
-                logV(
-                    "Animating mixed desk switch transition from desk=%d to desk%d",
-                    fromDeskId,
-                    toDeskId,
-                )
-                deskSwitchTransitionHandler.addPendingTransition(
+        val deskToDesk =
+            desksTransitionObserver.findDeskToDeskTransition(transition) ?: return false
+
+        with(deskToDesk) {
+            logV(
+                "Animating mixed desk switch transition from desk=%d to desk%d",
+                fromDeskId,
+                toDeskId,
+            )
+            deskSwitchTransitionHandler.addPendingTransition(
+                transition,
+                userId,
+                displayId,
+                fromDeskId,
+                toDeskId,
+            )
+        }
+
+        if (!isPeeking) {
+            return deskSwitchTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+        }
+
+        val startedUnpeek =
+            animateUnpeekAndDeskSwitch(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+                deskToDesk,
+            )
+
+        return if (startedUnpeek) {
+            true
+        } else {
+            logW("Failed to start unpeek animation for desk switch")
+            deskSwitchTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+        }
+    }
+
+    private fun animateUnpeekAndDeskSwitch(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+        deskToDesk: DesksTransitionObserver.DeskToDeskTransition,
+    ): Boolean {
+        logV("Desk switch initiating while peeking. Running unpeek first.")
+        desktopHomeScreenPeekTransitionHandler.markTransition(
+            transition,
+            isPeek = false,
+            displayIds = setOf(deskToDesk.displayId),
+            deskId = deskToDesk.fromDeskId,
+        )
+
+        val syncedFinishCallback = createFinishCallback(animCount = 2, finishCallback)
+
+        val unpeekFinishCallback = TransitionFinishCallback { wct ->
+            logV("Unpeek finished, starting desk switch slide animation.")
+            val success =
+                deskSwitchTransitionHandler.startAnimation(
                     transition,
-                    userId,
-                    displayId,
-                    fromDeskId,
-                    toDeskId,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    syncedFinishCallback,
                 )
+
+            if (success) {
+                syncedFinishCallback.onTransitionFinished(wct)
+            } else {
+                logW("Failed to start desk switch animation after unpeek")
+                finishCallback.onTransitionFinished(wct)
             }
-        } ?: return false
-        return deskSwitchTransitionHandler.startAnimation(
+        }
+
+        return desktopHomeScreenPeekTransitionHandler.startPeekAnimation(
             transition,
             info,
-            startTransaction,
+            startTransaction = SurfaceControl.Transaction(),
             finishTransaction,
-            finishCallback,
+            unpeekFinishCallback,
+            dispatchRemaining = false,
         )
     }
 
@@ -1028,7 +1107,15 @@ class DesktopMixedTransitionHandler(
             val isLastTask: Boolean,
         ) : PendingMixedTransition()
 
-        data class SwitchDesk(override val transition: IBinder) : PendingMixedTransition()
+        /**
+         * A transition to switch between two desks in the same display.
+         *
+         * @property isPeeking whether the active desk was in a peeking state when the desk switch
+         *   was initiated. If true, the mixed handler will chain an unpeek animation before the
+         *   switch animation plays.
+         */
+        data class SwitchDesk(override val transition: IBinder, val isPeeking: Boolean = false) :
+            PendingMixedTransition()
 
         /** Moving from a fullscreen task to a desk. */
         data class SlideToDeskFromFullscreen(

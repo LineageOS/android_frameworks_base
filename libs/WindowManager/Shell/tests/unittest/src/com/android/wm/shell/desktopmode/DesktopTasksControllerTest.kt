@@ -3221,12 +3221,52 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun activateDeskWhilePeeking_withoutRemoteTransition_unpeeksAndUsesPeekHandler() {
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun activateDeskWhilePeeking_withoutRemoteTransition_unpeeksAndSlides_usesMixedHandler() {
         whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
         whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(DEFAULT_DISPLAY)
 
+        val targetDeskId = 1
+        val activeDeskId = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = targetDeskId)
+
         controller.activateDesk(
-            deskId = DEFAULT_DESK_ID,
+            deskId = targetDeskId,
+            userId = taskRepository.userId,
+            remoteTransition = null,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(any(), anyOrNull(), anyOrNull(), anyInt())
+
+        verify(transitions)
+            .startTransition(eq(TRANSIT_NONE), any(), eq(desktopMixedTransitionHandler))
+
+        val captor = argumentCaptor<PendingMixedTransition>()
+        verify(desktopMixedTransitionHandler).addPendingMixedTransition(captor.capture())
+        val pendingTransition = captor.firstValue
+        assertThat(pendingTransition).isInstanceOf(PendingMixedTransition.SwitchDesk::class.java)
+        val switchDeskTransition = pendingTransition as PendingMixedTransition.SwitchDesk
+        assertTrue("isPeeking should be true", switchDeskTransition.isPeeking)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun activateDeskWhilePeeking_withoutRemoteTransition_flagDisabled_unpeeksAndUsesPeekHandler() {
+        whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(DEFAULT_DISPLAY)
+
+        val targetDeskId = 1
+        val activeDeskId = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = targetDeskId)
+
+        controller.activateDesk(
+            deskId = targetDeskId,
             userId = taskRepository.userId,
             remoteTransition = null,
             enterReason = EnterReason.UNKNOWN_ENTER,
@@ -3238,7 +3278,41 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(transitions)
             .startTransition(eq(TRANSIT_NONE), any(), eq(desktopHomeScreenPeekTransitionHandler))
         verify(desktopHomeScreenPeekController)
-            .markTransition(any(), eq(false), eq(setOf(DEFAULT_DISPLAY)))
+            .markTransition(any(), eq(false), eq(setOf(DEFAULT_DISPLAY)), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ALT_TAB_DESK_SWITCH_ANIMATIONS_IN_SHELL)
+    fun activateNextDeskWhilePeeking_unpeeksAndSlides_usesMixedHandler() {
+        whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(DEFAULT_DISPLAY)
+        val transition = Binder()
+        whenever(
+                desktopMixedTransitionHandler.startSwitchDeskTransition(
+                    anyInt(),
+                    any(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(transition)
+
+        val targetDeskId = 1
+        val activeDeskId = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = activeDeskId)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = targetDeskId)
+
+        controller.activateNextDesk(
+            displayId = DEFAULT_DISPLAY,
+            userId = taskRepository.userId,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(any(), anyOrNull(), anyOrNull(), anyInt())
+
+        verify(desktopMixedTransitionHandler)
+            .startSwitchDeskTransition(eq(WindowManager.TRANSIT_NONE), any(), eq(true))
     }
 
     @Test
@@ -10585,7 +10659,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = inactiveDesk)
         val launchingTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = inactiveDesk)
         val transition = Binder()
-        whenever(desktopMixedTransitionHandler.startSwitchDeskTransition(eq(TRANSIT_OPEN), any()))
+        whenever(
+                desktopMixedTransitionHandler.startSwitchDeskTransition(
+                    eq(TRANSIT_OPEN),
+                    any(),
+                    any(),
+                )
+            )
             .thenReturn(transition)
 
         val wct = WindowContainerTransaction()
@@ -10827,7 +10907,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         verify(desktopHomeScreenPeekController)
             .addUnpeekToWct(eq(wct), anyOrNull(), anyOrNull(), any())
-        verify(desktopHomeScreenPeekController).markTransition(eq(transition), eq(false), any())
+        verify(desktopHomeScreenPeekController)
+            .markTransition(eq(transition), eq(false), any(), anyOrNull())
     }
 
     @Test

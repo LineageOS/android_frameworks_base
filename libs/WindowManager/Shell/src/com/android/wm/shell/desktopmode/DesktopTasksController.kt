@@ -3087,7 +3087,8 @@ class DesktopTasksController(
                     userId = userId,
                 )
             }
-        if (desktopHomeScreenPeekController.isPeeking(displayId)) {
+        val isPeeking = desktopHomeScreenPeekController.isPeeking(displayId)
+        if (isPeeking) {
             logD("startLaunchTransition: is peeking home screen, adding unpeek to wct")
             desktopHomeScreenPeekController.addUnpeekToWct(launchTransaction, displayId = displayId)
         }
@@ -3101,6 +3102,7 @@ class DesktopTasksController(
                 desktopMixedTransitionHandler.startSwitchDeskTransition(
                     transitionType = transitionType,
                     wct = launchTransaction,
+                    isPeeking = isPeeking,
                 )
             } else if (remoteTransition == null) {
                 logV("startLaunchTransition -- no remoteTransition -- wct = %s", launchTransaction)
@@ -6194,14 +6196,26 @@ class DesktopTasksController(
                 enterReason = enterReason,
             )
         logV("activatePreviousDesk from deskId=%d to deskId=%d", activeDeskId, destinationDeskId)
+
         val transition =
-            deskSwitchTransitionHandler.startTransition(
-                wct = wct,
-                userId = userId,
-                displayId = displayId,
-                fromDeskId = activeDeskId,
-                toDeskId = destinationDeskId,
-            )
+            if (
+                enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(validDisplay)
+            ) {
+                desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = validDisplay)
+                desktopMixedTransitionHandler.startSwitchDeskTransition(
+                    transitionType = WindowManager.TRANSIT_NONE,
+                    wct = wct,
+                    isPeeking = true,
+                )
+            } else {
+                deskSwitchTransitionHandler.startTransition(
+                    wct = wct,
+                    userId = userId,
+                    displayId = displayId,
+                    fromDeskId = activeDeskId,
+                    toDeskId = destinationDeskId,
+                )
+            }
         runOnTransitStart(transition)
     }
 
@@ -6241,14 +6255,26 @@ class DesktopTasksController(
                 enterReason = enterReason,
             )
         logV("activateNextDesk from deskId=%d to deskId=%d", activeDeskId, destinationDeskId)
+
         val transition =
-            deskSwitchTransitionHandler.startTransition(
-                wct = wct,
-                userId = userId,
-                displayId = displayId,
-                fromDeskId = activeDeskId,
-                toDeskId = destinationDeskId,
-            )
+            if (
+                enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(validDisplay)
+            ) {
+                desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = validDisplay)
+                desktopMixedTransitionHandler.startSwitchDeskTransition(
+                    transitionType = WindowManager.TRANSIT_NONE,
+                    wct = wct,
+                    isPeeking = true,
+                )
+            } else {
+                deskSwitchTransitionHandler.startTransition(
+                    wct = wct,
+                    userId = userId,
+                    displayId = displayId,
+                    fromDeskId = activeDeskId,
+                    toDeskId = destinationDeskId,
+                )
+            }
         runOnTransitStart(transition)
     }
 
@@ -6279,6 +6305,7 @@ class DesktopTasksController(
                 logW("Request to activate desk=%d but desk not found for user=%d", deskId, userId)
                 return
             }
+            val displayId = repository.getDisplayForDesk(deskId)
             if (
                 taskIdToReorderToFront != null &&
                     repository.getDeskIdForTask(taskIdToReorderToFront) != deskId
@@ -6340,9 +6367,6 @@ class DesktopTasksController(
                     )
                 }
 
-            val displayId =
-                taskIdToReorderToFront?.let { shellTaskOrganizer.getRunningTaskInfo(it)?.displayId }
-                    ?: focusTransitionObserver.globallyFocusedDisplayId
             val isPeeking =
                 enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(displayId)
             if (isPeeking) {
@@ -6352,13 +6376,14 @@ class DesktopTasksController(
             // No remote handler for activation, use the mixed handler for animation.
             // TODO(b/482303451): Clean up startActivateDeskTransitionWithRemoteHandler once the
             // flag is removed and handler is guaranteed non-null.
-            if (Flags.enableAltTabDeskSwitchAnimationsInShell() && handler == null && !isPeeking) {
+            if (Flags.enableAltTabDeskSwitchAnimationsInShell() && handler == null) {
                 startActivateDeskTransition(
                     taskIdToReorderToFront,
                     transitionType,
                     wct,
                     userId,
                     runOnTransitStart,
+                    isPeeking,
                 )
             } else {
                 startActivateDeskTransitionWithRemoteHandler(
@@ -6388,6 +6413,7 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         userId: Int,
         runOnTransitStart: RunOnTransitStart,
+        isPeeking: Boolean = false,
     ) {
         val displayId =
             taskIdToReorderToFront?.let { shellTaskOrganizer.getRunningTaskInfo(it)?.displayId }
@@ -6412,7 +6438,7 @@ class DesktopTasksController(
             if (activeDeskId == null) {
                 PendingMixedTransition.SlideToDeskFromFullscreen(transition, taskIdToReorderToFront)
             } else {
-                PendingMixedTransition.SwitchDesk(transition)
+                PendingMixedTransition.SwitchDesk(transition, isPeeking)
             }
         desktopMixedTransitionHandler.addPendingMixedTransition(pendingTransition)
         runOnTransitStart.invoke(transition)
