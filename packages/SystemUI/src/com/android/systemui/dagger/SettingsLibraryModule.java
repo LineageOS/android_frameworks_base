@@ -20,7 +20,9 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Handler;
+import android.os.Process;
 import android.os.UserHandle;
+import android.util.Log;
 
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
 import com.android.settingslib.bluetooth.LocalBluetoothManager;
@@ -40,6 +42,13 @@ public class SettingsLibraryModule {
     @Nullable
     static LocalBluetoothManager provideLocalBluetoothController(Context context,
             @Background Handler bgHandler) {
+        if (!Process.myUserHandle().isSystem()) {
+            // When a process is spun up for the non-0 user ID (a secondary user), that process will
+            // not have Bluetooth permissions so using this API would result in security exceptions.
+            // By returning null here, those issues are prevented.
+            return null;
+        }
+
         return LocalBluetoothManager.create(context, bgHandler, UserHandle.ALL);
     }
 
