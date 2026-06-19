@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
+package com.android.systemui.statusbar.quickactions.ui.viewmodel
 
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
  * View model deciding which system process chips to show in the status bar. Emits a list of
  * [QuickActionChipModel]s.
  */
-class StatusBarPopupChipsViewModel
+class QuickActionChipsViewModel
 @AssistedInject
 constructor(
     @Assisted private val displayId: Int,
@@ -188,6 +188,6 @@ constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(displayId: Int): StatusBarPopupChipsViewModel
+        fun create(displayId: Int): QuickActionChipsViewModel
     }
 }

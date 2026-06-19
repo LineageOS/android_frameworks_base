@@ -89,8 +89,8 @@ import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.ImeIndicatorChipInteractor
 import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupChipsViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipsViewModel
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -208,8 +208,8 @@ interface HomeStatusBarViewModel : Activatable {
     /** View model for the carrier name that may show in the status bar based on carrier config */
     val operatorNameViewModel: StatusBarOperatorNameViewModel
 
-    /** The popup chips that should be shown on the right-hand side of the status bar. */
-    val popupChips: List<QuickActionChipModel>
+    /** The quick action chips that should be shown on the right-hand side of the status bar. */
+    val quickActionChips: List<QuickActionChipModel>
 
     /**
      * True if the status bar should be visible.
@@ -337,7 +337,7 @@ constructor(
     private val imeIndicatorChipInteractor: ImeIndicatorChipInteractor,
     shareToAppChipViewModel: ShareToAppChipViewModel,
     @DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
-    statusBarPopupChipsViewModelFactory: StatusBarPopupChipsViewModel.Factory,
+    quickActionChipsViewModelFactory: QuickActionChipsViewModel.Factory,
     @DisplayAware animations: SystemStatusEventAnimationInteractor,
     @DisplayAware private val statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     @DisplayAware bgDisplayScope: CoroutineScope,
@@ -354,8 +354,8 @@ constructor(
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
     val tableLogger = tableLoggerFactory.getOrCreate(tableLogBufferName(thisDisplayId), 200)
 
-    private val statusBarPopupChips by lazy {
-        statusBarPopupChipsViewModelFactory.create(thisDisplayId)
+    private val quickActionChipsViewModel by lazy {
+        quickActionChipsViewModelFactory.create(thisDisplayId)
     }
 
     private var agentIconWidth by mutableStateOf(0.dp)
@@ -388,8 +388,8 @@ constructor(
     override val mediaProjectionStopDialogDueToCallEndedState =
         shareToAppChipViewModel.stopDialogToShow
 
-    override val popupChips
-        get() = statusBarPopupChips.shownQuickActionChips
+    override val quickActionChips
+        get() = quickActionChipsViewModel.shownQuickActionChips
 
     override val areNotificationsLightsOut: Flow<Boolean> =
         combine(
@@ -764,7 +764,7 @@ constructor(
     override suspend fun onActivated() {
         coroutineScope {
             if (StatusBarPopupChips.isEnabled) {
-                launch { statusBarPopupChips.activate() }
+                launch { quickActionChipsViewModel.activate() }
             }
             if (StatusBarAgentIcon.isEnabled) {
                 launch { statusBarContentInsetsViewModel.activate() }

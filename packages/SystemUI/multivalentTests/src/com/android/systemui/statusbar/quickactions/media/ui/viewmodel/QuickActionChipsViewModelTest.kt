@@ -33,9 +33,9 @@ import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.mediaControlChipInteractor
 import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.statusBarPopupChipsViewModelFactory
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.quickActionChipsViewModelFactory
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertIs
@@ -47,10 +47,9 @@ import org.junit.runner.RunWith
 @SmallTest
 @EnableFlags(StatusBarPopupChips.FLAG_NAME)
 @RunWith(AndroidJUnit4::class)
-class StatusBarPopupChipsViewModelTest : SysuiTestCase() {
+class QuickActionChipsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val underTest =
-        kosmos.statusBarPopupChipsViewModelFactory.create(Display.DEFAULT_DISPLAY)
+    private val underTest = kosmos.quickActionChipsViewModelFactory.create(Display.DEFAULT_DISPLAY)
 
     @Before
     fun setUp() {

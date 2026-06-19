@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
+package com.android.systemui.statusbar.quickactions.ui.viewmodel
 
 import android.view.Display
 import com.android.systemui.contextualcursor.ui.viewmodel.contextualCursorChipViewModelFactory
@@ -30,9 +30,9 @@ import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaContr
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.largeScreenRecordingChipViewModelFactory
 import com.android.systemui.statusbar.quickactions.sharescreen.ui.viewmodel.shareScreenPrivacyIndicatorViewModelFactory
 
-private val Kosmos.statusBarPopupChipsViewModel: StatusBarPopupChipsViewModel by
+private val Kosmos.quickActionChipsViewModel: QuickActionChipsViewModel by
     Kosmos.Fixture {
-        StatusBarPopupChipsViewModel(
+        QuickActionChipsViewModel(
             displayId = Display.DEFAULT_DISPLAY,
             displayAwareShadeElementToggleInteractor = displayAwareShadeElementToggleInteractor,
             sceneInteractor = sceneInteractor,
@@ -48,10 +48,10 @@ private val Kosmos.statusBarPopupChipsViewModel: StatusBarPopupChipsViewModel by
         )
     }
 
-val Kosmos.statusBarPopupChipsViewModelFactory by
+val Kosmos.quickActionChipsViewModelFactory by
     Kosmos.Fixture {
-        object : StatusBarPopupChipsViewModel.Factory {
-            override fun create(displayId: Int): StatusBarPopupChipsViewModel =
-                statusBarPopupChipsViewModel
+        object : QuickActionChipsViewModel.Factory {
+            override fun create(displayId: Int): QuickActionChipsViewModel =
+                quickActionChipsViewModel
         }
     }

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.quickactions.popups.ui.viewmodel
+package com.android.systemui.statusbar.quickactions.ui.viewmodel
 
 import android.graphics.RectF
 import android.platform.test.annotations.EnableFlags
@@ -41,10 +41,9 @@ import org.junit.runner.RunWith
 @SmallTest
 @EnableFlags(StatusBarPopupChips.FLAG_NAME)
 @RunWith(AndroidJUnit4::class)
-class StatusBarPopupChipsViewModelTest : SysuiTestCase() {
+class QuickActionChipsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val underTest =
-        kosmos.statusBarPopupChipsViewModelFactory.create(Display.DEFAULT_DISPLAY)
+    private val underTest = kosmos.quickActionChipsViewModelFactory.create(Display.DEFAULT_DISPLAY)
 
     @Before
     fun setUp() {
