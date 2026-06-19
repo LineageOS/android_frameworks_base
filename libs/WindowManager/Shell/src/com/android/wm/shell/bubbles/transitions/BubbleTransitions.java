@@ -365,6 +365,9 @@ public class BubbleTransitions {
     /** Starts a transition that converts an expanded bubble bar bubble to floating. */
     public BubbleTransition startBarToFloatingConversion(Bubble bubble,
             BubblePositioner positioner) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new BarToFloatingPlanner(this, bubble, positioner);
+        }
         return new BarToFloatingConversion(bubble, positioner);
     }
 
@@ -473,7 +476,8 @@ public class BubbleTransitions {
                     || (this instanceof FloatingToBarPlanner);
         }
         default boolean isConvertingBubbleToFloating() {
-            return (this instanceof BarToFloatingConversion);
+            return (this instanceof BarToFloatingConversion)
+                    || (this instanceof BarToFloatingPlanner);
         }
         /** Whether this transition is for switching from one bubble to another using jumpcut. */
         default boolean isJumpcutBubbleSwitching() {
