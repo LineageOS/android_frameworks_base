@@ -56,6 +56,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 import android.util.DisplayMetrics;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -1711,6 +1712,159 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
 
         // Verify ENR height is now targetBgHeight
         assertThat(row.getActualHeight()).isEqualTo(targetBgHeight);
+    }
+
+    @Test
+    public void testShiftF10_performsContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        KeyEvent shiftF10Down = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F10, 0, KeyEvent.META_SHIFT_ON);
+        boolean handledDown = row.dispatchKeyEvent(shiftF10Down);
+
+        KeyEvent shiftF10Up = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F10, 0, KeyEvent.META_SHIFT_ON);
+        boolean handledUp = row.dispatchKeyEvent(shiftF10Up);
+
+        assertTrue("Key down should be handled", handledDown);
+        assertTrue("Key up should be handled", handledUp);
+        verify(listener, times(1)).onContextClick(row);
+    }
+
+    @Test
+    public void testShiftF10_dispatchedToFocusedChild_performsContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        // Add a focusable child to the row
+        View child = new View(mContext);
+        child.setFocusable(true);
+        child.setFocusableInTouchMode(true);
+        row.addView(child);
+        child.requestFocus();
+        assertTrue("Child should have focus", child.isFocused());
+
+        KeyEvent shiftF10Down = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F10, 0, KeyEvent.META_SHIFT_ON);
+        boolean handledDown = row.dispatchKeyEvent(shiftF10Down);
+
+        KeyEvent shiftF10Up = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F10, 0, KeyEvent.META_SHIFT_ON);
+        boolean handledUp = row.dispatchKeyEvent(shiftF10Up);
+
+        assertTrue("Key down should be handled", handledDown);
+        assertTrue("Key up should be handled", handledUp);
+        verify(listener, times(1)).onContextClick(row);
+    }
+
+    @Test
+    public void testF10WithoutShift_doesNotPerformContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        KeyEvent f10Down = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_F10, 0, 0);
+        boolean handledDown = row.dispatchKeyEvent(f10Down);
+
+        KeyEvent f10Up = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_F10, 0, 0);
+        boolean handledUp = row.dispatchKeyEvent(f10Up);
+
+        assertFalse("Key down without shift should not be handled", handledDown);
+        assertFalse("Key up without shift should not be handled", handledUp);
+        verify(listener, never()).onContextClick(row);
+    }
+
+    @Test
+    public void testShiftAltVolumeUp_performsContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        KeyEvent shiftAltVolumeUpDown = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0,
+                KeyEvent.META_SHIFT_ON | KeyEvent.META_ALT_ON);
+        boolean handledDown = row.dispatchKeyEvent(shiftAltVolumeUpDown);
+
+        KeyEvent shiftAltVolumeUpUp = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0,
+                KeyEvent.META_SHIFT_ON | KeyEvent.META_ALT_ON);
+        boolean handledUp = row.dispatchKeyEvent(shiftAltVolumeUpUp);
+
+        assertTrue("Key down should be handled", handledDown);
+        assertTrue("Key up should be handled", handledUp);
+        verify(listener, times(1)).onContextClick(row);
+    }
+
+    @Test
+    public void testShiftAltVolumeUp_dispatchedToFocusedChild_performsContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        // Add a focusable child to the row
+        View child = new View(mContext);
+        child.setFocusable(true);
+        child.setFocusableInTouchMode(true);
+        row.addView(child);
+        child.requestFocus();
+        assertTrue("Child should have focus", child.isFocused());
+
+        KeyEvent shiftAltVolumeUpDown = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0,
+                KeyEvent.META_SHIFT_ON | KeyEvent.META_ALT_ON);
+        boolean handledDown = row.dispatchKeyEvent(shiftAltVolumeUpDown);
+
+        KeyEvent shiftAltVolumeUpUp = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0,
+                KeyEvent.META_SHIFT_ON | KeyEvent.META_ALT_ON);
+        boolean handledUp = row.dispatchKeyEvent(shiftAltVolumeUpUp);
+
+        assertTrue("Key down should be handled", handledDown);
+        assertTrue("Key up should be handled", handledUp);
+        verify(listener, times(1)).onContextClick(row);
+    }
+
+    @Test
+    public void testShiftVolumeUpWithoutAltOrCtrl_doesNotPerformContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        KeyEvent shiftVolumeUpDown = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, KeyEvent.META_SHIFT_ON);
+        boolean handledDown = row.dispatchKeyEvent(shiftVolumeUpDown);
+
+        KeyEvent shiftVolumeUpUp = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, KeyEvent.META_SHIFT_ON);
+        boolean handledUp = row.dispatchKeyEvent(shiftVolumeUpUp);
+
+        assertFalse("Key down without Alt or Ctrl should not be handled", handledDown);
+        assertFalse("Key up without Alt or Ctrl should not be handled", handledUp);
+        verify(listener, never()).onContextClick(row);
+    }
+
+    @Test
+    public void testVolumeUpWithoutShift_doesNotPerformContextClick() {
+        ExpandableNotificationRow row = mKosmos.createRow();
+        View.OnContextClickListener listener = mock(View.OnContextClickListener.class);
+        row.setOnContextClickListener(listener);
+
+        KeyEvent volumeUpDown = new KeyEvent(
+                0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, 0);
+        boolean handledDown = row.dispatchKeyEvent(volumeUpDown);
+
+        KeyEvent volumeUpUp = new KeyEvent(
+                0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_VOLUME_UP, 0, 0);
+        boolean handledUp = row.dispatchKeyEvent(volumeUpUp);
+
+        assertFalse("Key down without shift should not be handled", handledDown);
+        assertFalse("Key up without shift should not be handled", handledUp);
+        verify(listener, never()).onContextClick(row);
     }
 
     @After
