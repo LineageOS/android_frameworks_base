@@ -11539,9 +11539,14 @@ public class AudioService extends IAudioService.Stub
         // must be sync'd on mSettingsLock before mVolumeStateLock
         @GuardedBy("mVolumeStateLock")
         public void setAllIndexesToMax() {
-            for (int i = 0; i < mIndexMap.size(); i++) {
-                mIndexMap.put(mIndexMap.keyAt(i), mIndexMax);
+            mIsMuted = mIsMutedInternally = false;
+            final SparseIntArray map = mIndexMap.clone();
+            for (int i = 0; i < map.size(); i++) {
+                int device = map.keyAt(i);
+                mIndexMap.put(device, mIndexMax);
+                updateVolumeGroupIndex(device, false /*forceMuteState*/);
             }
+            applyAllVolumes();
         }
 
         // If associated to volume group, update group cache
@@ -14581,7 +14586,8 @@ public class AudioService extends IAudioService.Stub
     //==========================================================================================
 
     // cached value of com.android.internal.R.bool.config_camera_sound_forced
-    private AtomicBoolean mCameraSoundForced = new AtomicBoolean(false);
+    @VisibleForTesting
+    /*package*/ AtomicBoolean mCameraSoundForced = new AtomicBoolean(false);
 
     // called by android.hardware.Camera to populate CameraInfo.canDisableShutterSound
     public boolean isCameraSoundForced() {

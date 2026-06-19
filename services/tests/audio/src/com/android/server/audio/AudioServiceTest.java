@@ -1164,4 +1164,70 @@ public class AudioServiceTest {
     public void testGetRegisteredPolicyMixes_withPermission_succeeds() {
         Assert.assertNotNull(mAudioService.getRegisteredPolicyMixes());
     }
+
+    private AudioService createAudioServiceWithCameraSoundForced() {
+        mTestLooper = new TestLooper();
+        setupLocalServices();
+        AudioService audioService = new AudioService(mContext, mSpyAudioSystem,
+                mSpySystemServer, mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper,
+                mMockAudioPolicy, mTestLooper.getLooper(), mMockAppOpsManager,
+                mMockPermissionEnforcer, mMockPermissionProvider, r -> r.run());
+        mTestLooper.dispatchAll();
+        audioService.mCameraSoundForced.set(true);
+        return audioService;
+    }
+
+    @Test
+    public void testCameraSoundEnforced_ringVolumeChangesDoNotAffectEnforcedStream()
+            throws Exception {
+        AudioService audioService = createAudioServiceWithCameraSoundForced();
+        final int maxIndex = audioService.getStreamMaxVolume(
+                AudioSystem.STREAM_SYSTEM_ENFORCED);
+
+        audioService.setStreamVolume(STREAM_RING, 0, 0, "test");
+        mTestLooper.dispatchAll();
+        Assert.assertEquals("STREAM_SYSTEM_ENFORCED should remain at max index when RING is 0",
+                maxIndex, audioService.getStreamVolume(AudioSystem.STREAM_SYSTEM_ENFORCED));
+
+        audioService.setStreamVolume(STREAM_RING, 1, 0, "test");
+        mTestLooper.dispatchAll();
+        Assert.assertEquals("STREAM_SYSTEM_ENFORCED should remain at max index when RING is 1",
+                maxIndex, audioService.getStreamVolume(AudioSystem.STREAM_SYSTEM_ENFORCED));
+    }
+
+    @Test
+    public void testCameraSoundEnforced_ringMuteDoesNotMuteEnforcedStream() throws Exception {
+        AudioService audioService = createAudioServiceWithCameraSoundForced();
+        final int maxIndex = audioService.getStreamMaxVolume(
+                AudioSystem.STREAM_SYSTEM_ENFORCED);
+
+        audioService.adjustStreamVolume(STREAM_RING, ADJUST_MUTE, 0, "test");
+        mTestLooper.dispatchAll();
+        Assert.assertEquals("STREAM_SYSTEM_ENFORCED should remain at max index when RING is muted",
+                maxIndex, audioService.getStreamVolume(AudioSystem.STREAM_SYSTEM_ENFORCED));
+        Assert.assertFalse("STREAM_SYSTEM_ENFORCED should not be muted when RING is muted",
+                audioService.isStreamMute(AudioSystem.STREAM_SYSTEM_ENFORCED));
+    }
+
+    @Test
+    public void testCameraSoundEnforced_setAllIndexesToMaxDoesNotChangeRingVolume()
+            throws Exception {
+        AudioService audioService = createAudioServiceWithCameraSoundForced();
+        final int maxIndex = audioService.getStreamMaxVolume(
+                AudioSystem.STREAM_SYSTEM_ENFORCED);
+
+        audioService.setStreamVolume(STREAM_RING, 3, 0, "test");
+        mTestLooper.dispatchAll();
+        Assert.assertEquals("STREAM_RING should be set to 3",
+                3, audioService.getStreamVolume(STREAM_RING));
+
+        audioService.getVssForStreamOrDefault(AudioSystem.STREAM_SYSTEM_ENFORCED)
+                .setAllIndexesToMax();
+        mTestLooper.dispatchAll();
+
+        Assert.assertEquals("STREAM_RING should not change when setAllIndexesToMax is called",
+                3, audioService.getStreamVolume(STREAM_RING));
+        Assert.assertEquals("STREAM_SYSTEM_ENFORCED should be at max index",
+                maxIndex, audioService.getStreamVolume(AudioSystem.STREAM_SYSTEM_ENFORCED));
+    }
 }
