@@ -35,6 +35,8 @@ import static android.view.WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 
+import static com.android.window.flags.Flags.FLAG_LAYOUT_INSETS_DURING_ANIMATION_MODE_VISIBLE_TYPES;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -628,6 +630,25 @@ public class InsetsControllerTest {
         verify(mTestHost).updateRequestedVisibleTypes(anyInt(), tokenCaptor.capture());
         assertNull("No statsToken should be created for non-IME animations",
                 tokenCaptor.getValue());
+    }
+
+    @Test
+    @EnableFlags(FLAG_LAYOUT_INSETS_DURING_ANIMATION_MODE_VISIBLE_TYPES)
+    public void testControlWindowInsetsAnimation_afterShow_notReady() {
+        prepareControls(false /* imeControlHasLeash */);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mController.show(ime());
+            assertTrue(isRequestedVisible(mController, ime()));
+            assertFalse(mController.getState().peekSource(ID_IME).isVisible());
+
+            WindowInsetsAnimationControlListener listener =
+                    mock(WindowInsetsAnimationControlListener.class);
+            mController.controlWindowInsetsAnimation(ime(), 0, new LinearInterpolator(),
+                    null /* cancellationSignal */, listener);
+
+            assertTrue("IME requested visibility must be preserved",
+                    isRequestedVisible(mController, ime()));
+        });
     }
 
     @Test
