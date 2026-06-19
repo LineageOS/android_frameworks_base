@@ -138,8 +138,6 @@ public enum DesktopExperienceFlags {
 
     /**
      * Flag class, to be used in case the enum cannot be used because the flag is not accessible.
-     *
-     * <p>This class will still use the process-wide cache.
      */
     public static class DesktopExperienceFlag {
         // Function called to obtain aconfig flag value.
@@ -168,7 +166,7 @@ public enum DesktopExperienceFlags {
          * user will reboot very soon so being inconsistent across threads is ok.
          */
         public boolean isTrue() {
-            return isFlagTrue(mFlagFunction, mShouldOverrideByDevOption);
+            return mFlagFunction.getAsBoolean();
         }
 
         public String getFlagName() {
@@ -191,11 +189,6 @@ public enum DesktopExperienceFlags {
     private final String mFlagName;
     // Whether the flag state should be affected by developer option.
     private final boolean mShouldOverrideByDevOption;
-
-    // Local cache for toggle override, which is initialized once on its first access. It needs to
-    // be refreshed only on reboots as overridden state is expected to take effect on reboots.
-    @Nullable
-    private static Boolean sCachedToggleOverride;
 
     // Local cache for the application context.
     @Nullable
@@ -227,7 +220,7 @@ public enum DesktopExperienceFlags {
      * user will reboot very soon so being inconsistent across threads is ok.
      */
     public boolean isTrue() {
-        return isFlagTrue(mFlagFunction, mShouldOverrideByDevOption);
+        return getFlagValue();
     }
 
     public boolean getFlagValue() {
@@ -243,14 +236,6 @@ public enum DesktopExperienceFlags {
         return mShouldOverrideByDevOption;
     }
 
-    private static boolean isFlagTrue(
-            BooleanSupplier flagFunction, boolean shouldOverrideByDevOption) {
-        if (shouldOverrideByDevOption && getToggleOverride()) {
-            return true;
-        }
-        return flagFunction.getAsBoolean();
-    }
-
     private static void registerFlag(String name, DesktopExperienceFlag flag) {
         sDynamicFlags.put(name, flag);
     }
@@ -261,16 +246,7 @@ public enum DesktopExperienceFlags {
 
     /** Check whether the flags are overridden to true or not. */
     public static boolean getToggleOverride() {
-        // If cached, return it
-        if (sCachedToggleOverride != null) {
-            return sCachedToggleOverride;
-        }
-
-        // Otherwise, fetch and cache it
-        boolean override = isToggleOverriddenBySystem();
-        sCachedToggleOverride = override;
-        Log.d(TAG, "Toggle override initialized to: " + override);
-        return override;
+        return false;
     }
 
     static Context getApplicationContext() {
@@ -287,14 +263,7 @@ public enum DesktopExperienceFlags {
 
     /** Returns whether the toggle is overridden by the relevant system property.. */
     private static boolean isToggleOverriddenBySystem() {
-        // We never override if display content mode management is enabled (except when desktop
-        // mode dev option is enabled on the device, which indicates that the device only supports
-        // desktop mode) or if the desktop experience dev option is not enabled in the build.
-        if ((enableDisplayContentModeManagement() && (!isDesktopModeDevOptionSupported()))
-                || !Flags.showDesktopExperienceDevOption()) {
-            return false;
-        }
-        return SystemProperties.getBoolean(SYSTEM_PROPERTY_NAME, false);
+        return false;
     }
 
     private static boolean isDesktopModeDevOptionSupported() {
