@@ -5822,8 +5822,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             boolean isUserSelectable) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
-                || isCredentialManagementApp);
+        Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
         if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
                 && !caller.hasAdminComponent()) {
             throw new SecurityException("DPC must specify ComponentName");
@@ -5831,9 +5830,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(!isUserSelectable, "The credential "
                     + "management app is not allowed to install a user selectable key pair");
-            Preconditions.checkCallAuthorization(
-                    isAliasInCredentialManagementAppPolicy(caller, alias),
-                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
         }
         checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_INSTALL_KEY_PAIR);
 
@@ -5887,16 +5883,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public boolean removeKeyPair(ComponentName who, String callerPackage, String alias) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
-                || isCredentialManagementApp);
+        Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
         if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
                 && !caller.hasAdminComponent()) {
             throw new SecurityException("DPC must specify ComponentName");
-        }
-        if (isCredentialManagementApp) {
-            Preconditions.checkCallAuthorization(
-                    isAliasInCredentialManagementAppPolicy(caller, alias),
-                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
         }
         checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_REMOVE_KEY_PAIR);
 
@@ -5931,17 +5921,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (!android.security.Flags.enableDeviceCertificates()) {
             throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
         }
+        validateKeyScope(scope);
         final CallerIdentity caller = getCallerIdentity(callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((mDeviceAdmins.isProfileOwner(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller))
-                || (isCallerDelegate || isCredentialManagementApp));
-        if (isCredentialManagementApp) {
-            Preconditions.checkCallAuthorization(
-                    isAliasInCredentialManagementAppPolicy(caller, alias),
-                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
-        }
+        Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
         if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             if (isCredentialManagementApp) {
                 throw new SecurityException(
@@ -5965,14 +5948,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public boolean hasKeyPair(String callerPackage, String alias) {
         final CallerIdentity caller = getCallerIdentity(callerPackage);
-        final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
-                || isCredentialManagementApp);
-        if (isCredentialManagementApp) {
-            Preconditions.checkCallAuthorization(
-                    isAliasInCredentialManagementAppPolicy(caller, alias),
-                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
-        }
+        Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
 
         return mInjector.binderWithCleanCallingIdentity(() -> {
             try (KeyChainConnection keyChainConnection =
@@ -5996,19 +5972,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (!android.security.Flags.enableDeviceCertificates()) {
             throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
         }
+        validateKeyScope(scope);
 
         final CallerIdentity caller = getCallerIdentity(callerPackage);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
-                || isCredentialManagementApp);
-        if (isCredentialManagementApp) {
-            Preconditions.checkCallAuthorization(
-                    isAliasInCredentialManagementAppPolicy(caller, alias),
-                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
-            if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
-                throw new SecurityException(
-                        "Credential management app cannot check device keys.");
-            }
+        Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
+        if (isCredentialManagementApp && scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            throw new SecurityException(
+                    "Credential management app cannot check device keys.");
         }
 
         if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
@@ -6026,10 +5997,20 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         });
     }
 
-    private boolean canInstallCertificates(CallerIdentity caller) {
-        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_CERTIFICATES, caller)
+    /**
+     * Verifies if the caller is authorized to manage or query key pairs (DO, PO, delegated cert
+     * installer, platform permission holder, or Credential Management App with alias check).
+     */
+    private boolean canManageCertificates(CallerIdentity caller, String alias) {
+        if (mPermissions.hasPermission(MANAGE_DEVICE_POLICY_CERTIFICATES, caller)
                 || mPermissions.hasPermission(
-                        MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION, caller);
+                        MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION, caller)) {
+            return true;
+        }
+        // If the call originates from a Credential Management App, only allow it to manipulate or
+        // query an alias allowed by its policy.
+        return isCredentialManagementApp(caller)
+                && isAliasInCredentialManagementAppPolicy(caller, alias);
     }
 
     private boolean canChooseCertificates(CallerIdentity caller) {
@@ -6220,16 +6201,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     caller.getPackageName(), caller.getUid()));
             enforceIndividualAttestationSupportedIfRequested(attestationUtilsFlags);
         } else {
-            Preconditions.checkCallAuthorization(canInstallCertificates(caller)
-                    || isCredentialManagementApp);
+            Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
             if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
                     && !caller.hasAdminComponent()) {
                 throw new SecurityException("DPC must specify ComponentName");
-            }
-            if (isCredentialManagementApp) {
-                Preconditions.checkCallAuthorization(
-                        isAliasInCredentialManagementAppPolicy(caller, alias),
-                        CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
             }
         }
 
@@ -6368,6 +6343,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         KeyGenParameterSpec keySpec = parcelableKeySpec.getSpec();
         validateKeySpecInputs(keySpec, idAttestationFlags);
+        validateKeyScope(scope);
 
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
@@ -6385,10 +6361,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final int[] attestationUtilsFlags = translateIdAttestationFlags(idAttestationFlags);
         final boolean deviceIdAttestationRequired = attestationUtilsFlags != null;
 
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
-
         checkCallerAuthorization(caller, keySpec.getKeystoreAlias(), deviceIdAttestationRequired,
-                attestationUtilsFlags, isCallerDelegate, isCredentialManagementApp);
+                attestationUtilsFlags);
 
         if (deviceIdAttestationRequired) {
             KeyGenParameterSpec.Builder specBuilder = new KeyGenParameterSpec.Builder(keySpec);
@@ -6442,13 +6416,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
     }
 
+    private void validateKeyScope(int scope) {
+        if (scope != KeyChainManager.KEYPAIR_SCOPE_USER
+                && scope != KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid key pair scope: " + scope);
+        }
+    }
+
     /**
      * Checks if the caller has the necessary permissions to generate the key pair.
      * Throws SecurityException if authorization fails.
      */
     private void checkCallerAuthorization(CallerIdentity caller, String alias,
-            boolean deviceIdAttestationRequired, int[] attestationUtilsFlags,
-            boolean isCallerDelegate, boolean isCredentialManagementApp) {
+            boolean deviceIdAttestationRequired, int[] attestationUtilsFlags) {
 
         if (deviceIdAttestationRequired && attestationUtilsFlags.length > 0) {
             Preconditions.checkCallAuthorization(hasDeviceIdAccessUnchecked(
@@ -6456,26 +6436,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             enforceIndividualAttestationSupportedIfRequested(attestationUtilsFlags);
         } else {
             Preconditions.checkCallAuthorization(
-                    hasBaseCertificateManipulationPermission(
-                            caller, isCallerDelegate, isCredentialManagementApp),
+                    canManageCertificates(caller, alias),
                     "Calling identity is not authorized");
-            if (isCredentialManagementApp) {
-                Preconditions.checkCallAuthorization(
-                        isAliasInCredentialManagementAppPolicy(caller, alias),
-                        CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
-            }
         }
-    }
-
-    /**
-     * Checks if the caller has the base permissions for certificate manipulation
-     * (Device Owner, Profile Owner, delegated, or Credential Management App).
-     */
-    private boolean hasBaseCertificateManipulationPermission(CallerIdentity caller,
-            boolean isCallerDelegate, boolean isCredentialManagementApp) {
-        return   (mDeviceAdmins.isProfileOwner(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp));
     }
 
     private void enforceIndividualAttestationSupportedIfRequested(int[] attestationUtilsFlags) {
@@ -6493,17 +6456,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public boolean setKeyPairCertificate(ComponentName who, String callerPackage, String alias,
             byte[] cert, byte[] chain, boolean isUserSelectable) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
-                || isCredentialManagementApp);
+        Preconditions.checkCallAuthorization(canManageCertificates(caller, alias));
         if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
                 && !caller.hasAdminComponent()) {
             throw new SecurityException("DPC must specify ComponentName");
-        }
-        if (isCredentialManagementApp) {
-            Preconditions.checkCallAuthorization(
-                    isAliasInCredentialManagementAppPolicy(caller, alias),
-                    CREDENTIAL_MANAGEMENT_APP_INVALID_ALIAS_MSG);
         }
 
         final long id = mInjector.binderClearCallingIdentity();
@@ -6519,7 +6475,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     .setAdmin(caller.getPackageName())
                     .setBoolean(/* isDelegate */
                             isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
-                    .setStrings(isCredentialManagementApp
+                    .setStrings(isCredentialManagementApp(caller)
                             ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                     .write();
             return true;
