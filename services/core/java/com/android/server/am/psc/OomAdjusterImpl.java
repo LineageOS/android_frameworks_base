@@ -804,14 +804,15 @@ public class OomAdjusterImpl extends OomAdjuster {
         computeConnectionsLSP();
 
         if (Flags.enableProcstateControllerComputation()) {
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
+                    topApp != null ? topApp.getProcessNode() : null, now);
+
             final ArrayList<? extends ProcessRecordInternal> processes =
                     mProcessList.getLruProcessesLOSP();
             for (int i = processes.size() - 1; i >= 0; i--) {
-                processes.get(i).getProcessNode().updateCachedFields();
+                processes.get(i).getProcessNode().updateCachedFields(mGraphGlobalArgs);
             }
 
-            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
-                    topApp != null ? topApp.getProcessNode() : null, now);
             mProcStateController.fullUpdate(SystemNode.getInstance());
         }
         // Capability computation needs updated process state values, so this should be after
@@ -960,12 +961,16 @@ public class OomAdjusterImpl extends OomAdjuster {
             mReachableNodes.clear();
         }
 
+        if (Flags.enableProcstateControllerComputation()) {
+            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
+                    topApp != null ? topApp.getProcessNode() : null, now);
+        }
         for (int i = 0, size = targets.size(); i < size; i++) {
             final ProcessNode node = targets.valueAt(i).getProcessNode();
             node.forEachIncomingEdge(mAddEdgeToUpdateConsumer);
 
             if (Flags.enableProcstateControllerComputation()) {
-                node.updateCachedFields();
+                node.updateCachedFields(mGraphGlobalArgs);
             }
         }
         for (int i = 0, size = reachables.size(); i < size; i++) {
@@ -974,8 +979,6 @@ public class OomAdjusterImpl extends OomAdjuster {
 
         // Only triggers computations without using its result.
         if (Flags.enableProcstateControllerComputation()) {
-            mGraphGlobalArgs.updateArgs(mProcessStateCurTop,
-                    topApp != null ? topApp.getProcessNode() : null, now);
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
@@ -1340,7 +1343,11 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCompletedAdjSeq(app.getAdjSeq());
             return;
         }
-        // LINT.ThenChange(CapabilityController.java:evaluateMaxAdjPolicy)
+        // LINT.ThenChange(
+        //     CapabilityController.java:evaluateMaxAdjPolicy|
+        //     ProcStateController.java:evaluateProcState_maxAdjBelowForeground|
+        //     ProcStateController.java:ProcessEdge_evaluateSystemProcessPolicy|
+        //     ProcessGraph.java:ProcessNode_updateHasUi)
 
         app.setSystemNoUi(false);
 
@@ -1993,6 +2000,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
         // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
 
+        // LINT.IfChange(computeOomAdjLSP_isPendingFinishAttach)
         if (app.isPendingFinishAttach()) {
             // If the app is still starting up. We reset the computations to the
             // hardcoded values in setAttachingProcessStatesLSP. This ensures that the app keeps
@@ -2003,6 +2011,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCompletedAdjSeq(app.getAdjSeq());
             return;
         }
+        // LINT.ThenChange(ProcStateController.java:evaluateProcState_isPendingFinishAttach)
 
         // Do final modification to adj.  Everything we do between here and applying
         // the final setAdj must be done in this function, because we will also use
@@ -2407,10 +2416,14 @@ public class OomAdjusterImpl extends OomAdjuster {
     @Override
     public boolean computeProviderHostOomAdjLSP(ContentProviderConnectionInternal conn,
             ProcessRecordInternal app, ProcessRecordInternal client, boolean dryRun) {
+        // LINT.IfChange(computeProviderHostOomAdjLSP_isPendingFinishAttach)
         if (app.isPendingFinishAttach()) {
-            // We've set the attaching process state in the computeInitialOomAdjLSP. Skip it here.
+            // We've set the attaching process state in the setAttachingProcessStatesLSP.
+            // Skip it here.
             return false;
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:evaluateProcState_ProviderBindingEdge_isPendingFinishAttach)
 
         if (client == app) {
             // Being our own client is not interesting.
@@ -2438,6 +2451,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         capability |= getBfslCapabilityFromClient(client);
         capability |= getCpuCapabilitiesFromClient(app, client, conn);
 
+        // LINT.IfChange(computeProviderHostOomAdjLSP_ProcState)
         if (clientProcState >= PROCESS_STATE_CACHED_ACTIVITY) {
             // If the other app is cached for any reason, for purposes here
             // we are going to consider it empty.
@@ -2482,6 +2496,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                 clientProcState = PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
             }
         }
+        // LINT.ThenChange(ProcStateController.java:evaluateProviderPolicy)
 
         if (!dryRun) {
             conn.trackProcState(clientProcState, mAdjSeq);

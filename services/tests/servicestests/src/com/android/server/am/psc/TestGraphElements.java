@@ -31,6 +31,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
@@ -60,6 +61,8 @@ final class TestGraphElements {
         private final boolean mIsPreviousProcess;
         private final boolean mIsBackupProcess;
         private final boolean mIsProcessRunning;
+        private final boolean mHasUi;
+        private final boolean mIsVisibleDozeUi;
         private final boolean mHasActiveInstrumentation;
         private final boolean mHasOverlayUi;
         private final boolean mHasForegroundServices;
@@ -73,6 +76,8 @@ final class TestGraphElements {
         private final boolean mHasExecutingServices;
         private final boolean mIsReceivingBroadcast;
         private final boolean mIsRunningRemoteAnimation;
+        private final boolean mIsScreenOnOrAnimating;
+        private final boolean mIsPendingFinishAttach;
         private final boolean mHasActivities;
         private final boolean mHasClientActivities;
         private final boolean mHasRecentTasks;
@@ -94,6 +99,8 @@ final class TestGraphElements {
                     /*procLock=*/ new Object());
             mIsBackupProcess = builder.mIsBackupProcess;
             mIsProcessRunning = builder.mIsProcessRunning;
+            mHasUi = builder.mHasUi;
+            mIsVisibleDozeUi = builder.mIsVisibleDozeUi;
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;
             mIsHomeProcess = builder.mIsHomeProcess;
             mIsPreviousProcess = builder.mIsPreviousProcess;
@@ -112,6 +119,8 @@ final class TestGraphElements {
             mHasExecutingServices = builder.mHasExecutingServices;
             mIsReceivingBroadcast = builder.mIsReceivingBroadcast;
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
+            mIsScreenOnOrAnimating = builder.mIsScreenOnOrAnimating;
+            mIsPendingFinishAttach = builder.mIsPendingFinishAttach;
             mHasActivities = builder.mHasActivities;
             mHasClientActivities = builder.mHasClientActivities;
             mHasRecentTasks = builder.mHasRecentTasks;
@@ -169,6 +178,21 @@ final class TestGraphElements {
         @Override
         boolean isProcessRunning() {
             return mIsProcessRunning;
+        }
+
+        @Override
+        boolean hasUi() {
+            return mHasUi;
+        }
+
+        @Override
+        boolean isScreenOnOrAnimating(@NonNull GlobalArgs args) {
+            return mIsScreenOnOrAnimating;
+        }
+
+        @Override
+        boolean isVisibleDozeUiProcess(@NonNull GlobalArgs args) {
+            return mIsVisibleDozeUi;
         }
 
         @Override
@@ -237,6 +261,11 @@ final class TestGraphElements {
         @Override
         boolean isReceivingBroadcast() {
             return mIsReceivingBroadcast;
+        }
+
+        @Override
+        boolean isPendingFinishAttach() {
+            return mIsPendingFinishAttach;
         }
 
         @Override
@@ -327,6 +356,8 @@ final class TestGraphElements {
             private boolean mIsHomeProcess = false;
             private boolean mIsPreviousProcess = false;
             private boolean mIsProcessRunning = true;
+            private boolean mHasUi = false;
+            private boolean mIsVisibleDozeUi = false;
             private boolean mHasActiveInstrumentation = false;
             private boolean mHasOverlayUi = false;
             private boolean mHasForegroundServices = false;
@@ -340,6 +371,8 @@ final class TestGraphElements {
             private boolean mHasExecutingServices = false;
             private boolean mIsReceivingBroadcast = false;
             private boolean mIsRunningRemoteAnimation = false;
+            private boolean mIsScreenOnOrAnimating = false;
+            private boolean mIsPendingFinishAttach = false;
             private boolean mHasActivities = false;
             private boolean mHasClientActivities = false;
             private boolean mHasRecentTasks = false;
@@ -357,6 +390,16 @@ final class TestGraphElements {
 
             Builder withProcessRunning(boolean isProcessRunning) {
                 mIsProcessRunning = isProcessRunning;
+                return this;
+            }
+
+            Builder withHasUi(boolean hasUi) {
+                mHasUi = hasUi;
+                return this;
+            }
+
+            Builder withIsVisibleDozeUi(boolean isVisibleDozeUi) {
+                mIsVisibleDozeUi = isVisibleDozeUi;
                 return this;
             }
 
@@ -442,6 +485,16 @@ final class TestGraphElements {
 
             Builder withRunningRemoteAnimation(boolean isRunningRemoteAnimation) {
                 mIsRunningRemoteAnimation = isRunningRemoteAnimation;
+                return this;
+            }
+
+            Builder withIsScreenOnOrAnimating(boolean isScreenOnOrAnimating) {
+                mIsScreenOnOrAnimating = isScreenOnOrAnimating;
+                return this;
+            }
+
+            Builder withIsPendingFinishAttach(boolean isPendingFinishAttach) {
+                mIsPendingFinishAttach = isPendingFinishAttach;
                 return this;
             }
 
@@ -660,15 +713,22 @@ final class TestGraphElements {
      * A test implementation of {@link ProviderBindingEdge}.
      */
     static class TestProviderBindingEdge extends ProviderBindingEdge {
+        private final ProcessNode mSource;
         private final ProcessNode mTarget;
 
-        TestProviderBindingEdge(@NonNull ProcessNode target) {
+        TestProviderBindingEdge(@NonNull ProcessNode source, @Nullable ProcessNode target) {
             super(mock(ContentProviderConnectionInternal.class));
+            mSource = source;
             mTarget = target;
         }
 
         @Override
-        @NonNull ProcessNode getTarget() {
+        @NonNull ProcessNode getSource() {
+            return mSource;
+        }
+
+        @Override
+        @Nullable ProcessNode getTarget() {
             return mTarget;
         }
     }
