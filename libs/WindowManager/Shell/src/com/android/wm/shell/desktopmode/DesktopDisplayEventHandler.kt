@@ -169,11 +169,12 @@ class DesktopDisplayEventHandler(
         finishTransaction: SurfaceControl.Transaction,
     ) {
         if (info.changes.isEmpty()) return
-        val displayId = info.changes[0].endDisplayId
-        if (displayId !in displayConfigById) return
-        val config = displayConfigById[displayId]
+        val foundDisplayId =
+            info.changes.firstOrNull { it.endDisplayId in displayConfigById }?.endDisplayId
+                ?: return
+        val config = displayConfigById[foundDisplayId]
         if (info.type == TRANSIT_CHANGE) {
-            resizeTasksIfPreconditionsSatisfied(displayId, config, true)
+            resizeTasksIfPreconditionsSatisfied(foundDisplayId, config, true)
         }
     }
 
