@@ -87,7 +87,9 @@ import android.view.IWindowManager;
 import android.view.InsetsState;
 import android.view.Surface;
 import android.view.WindowManager;
+import android.window.DisplayAreaInfo;
 import android.window.TransitionRequestInfo;
+import android.window.WindowContainerToken;
 
 import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
@@ -854,6 +856,73 @@ public class DisplayRotationTests {
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
         thawRotation();
 
+        final InsetsState endInsetsState = setupInsetsStateForShellTransitions();
+
+        // Set current rotation and target rotation for orientation
+        mTarget.setRotation(Surface.ROTATION_0);
+        spyOn(mTarget);
+        doReturn(Surface.ROTATION_90).when(mTarget).rotationForOrientation(anyInt(), anyInt());
+
+        // Trigger rotation change
+        mTarget.updateOrientation(SCREEN_ORIENTATION_UNSPECIFIED, true /* forceUpdate */);
+        assertTrue(waitForUiHandler());
+
+        // Verify that requestChangeTransition was called with the new InsetsState
+        final ArgumentCaptor<TransitionRequestInfo.DisplayChange> displayChangeCaptor =
+                ArgumentCaptor.forClass(TransitionRequestInfo.DisplayChange.class);
+        verify(mMockDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
+                any());
+
+        assertNotNull(displayChangeCaptor.getValue().getEndInsetsState());
+        assertEquals(endInsetsState, displayChangeCaptor.getValue().getEndInsetsState());
+        assertEquals(Surface.ROTATION_90, displayChangeCaptor.getValue().getEndRotation());
+    }
+
+    @Test
+    @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
+    public void testUpdateRotationUnchecked_modesetMultiDisplay() throws Exception {
+        mBuilder.build();
+        configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
+        thawRotation();
+
+        final InsetsState endInsetsState = setupInsetsStateForShellTransitions();
+
+        // Prepare DisplayAreaInfo
+        final WindowContainerToken token = mock(WindowContainerToken.class);
+        final DisplayAreaInfo displayAreaInfo = new DisplayAreaInfo(token, DEFAULT_DISPLAY, 0);
+        doReturn(displayAreaInfo).when(mMockDisplayContent).getDisplayAreaInfo();
+
+        // Stub computeScreenConfiguration to simulate real behavior of updating configuration
+        org.mockito.Mockito.doAnswer(invocation -> {
+            final android.content.res.Configuration config = invocation.getArgument(0);
+            final int rotation = invocation.getArgument(1);
+            config.windowConfiguration.setRotation(rotation);
+            config.windowConfiguration.setDisplayRotation(rotation);
+            return new android.view.DisplayInfo();
+        }).when(mMockDisplayContent).computeScreenConfiguration(any(), anyInt());
+
+        // Set current rotation and target rotation for orientation
+        mTarget.setRotation(Surface.ROTATION_0);
+        spyOn(mTarget);
+        doReturn(Surface.ROTATION_90).when(mTarget).rotationForOrientation(anyInt(), anyInt());
+
+        // Trigger rotation change
+        mTarget.updateOrientation(SCREEN_ORIENTATION_UNSPECIFIED, true /* forceUpdate */);
+        assertTrue(waitForUiHandler());
+
+        // Verify that requestChangeTransition was called with the new InsetsState
+        final ArgumentCaptor<TransitionRequestInfo.DisplayChange> displayChangeCaptor =
+                ArgumentCaptor.forClass(TransitionRequestInfo.DisplayChange.class);
+        verify(mMockDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
+                any());
+
+        assertNotNull(displayChangeCaptor.getValue().getEndInsetsState());
+        assertEquals(endInsetsState, displayChangeCaptor.getValue().getEndInsetsState());
+        assertEquals(Surface.ROTATION_0, displayChangeCaptor.getValue().getStartRotation());
+        assertEquals(Surface.ROTATION_90, displayChangeCaptor.getValue().getEndRotation());
+    }
+
+    private InsetsState setupInsetsStateForShellTransitions() throws Exception {
         // Enable shell transitions
         final TransitionController mockTransitionController = mock(TransitionController.class);
         final Field transitionControllerField = WindowContainer.class
@@ -875,24 +944,7 @@ public class DisplayRotationTests {
         doReturn(endInsetsState).when(mMockDisplayContent).getInsetsStateForRotation(anyInt());
         doNothing().when(mMockDisplayContent).requestChangeTransition(anyInt(), any(), any());
 
-        // Set current rotation and target rotation for orientation
-        mTarget.setRotation(Surface.ROTATION_0);
-        spyOn(mTarget);
-        doReturn(Surface.ROTATION_90).when(mTarget).rotationForOrientation(anyInt(), anyInt());
-
-        // Trigger rotation change
-        mTarget.updateOrientation(SCREEN_ORIENTATION_UNSPECIFIED, true /* forceUpdate */);
-        assertTrue(waitForUiHandler());
-
-        // Verify that requestChangeTransition was called with the new InsetsState
-        final ArgumentCaptor<TransitionRequestInfo.DisplayChange> displayChangeCaptor =
-                ArgumentCaptor.forClass(TransitionRequestInfo.DisplayChange.class);
-        verify(mMockDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
-                any());
-
-        assertNotNull(displayChangeCaptor.getValue().getEndInsetsState());
-        assertEquals(endInsetsState, displayChangeCaptor.getValue().getEndInsetsState());
-        assertEquals(Surface.ROTATION_90, displayChangeCaptor.getValue().getEndRotation());
+        return endInsetsState;
     }
 
     private boolean waitForUiHandler() {
