@@ -81,7 +81,6 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.Pair;
@@ -91,7 +90,6 @@ import android.view.DisplayInfo;
 import androidx.test.filters.MediumTest;
 
 import com.android.internal.app.ResolverActivity;
-import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -121,24 +119,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
-    public void testUpdateDefaultTaskDisplayAreaWindowingModeOnSettingsRetrieved_freeform() {
-        assertEquals(WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
-                mWm.getDefaultDisplayContentLocked().getDefaultTaskDisplayArea()
-                        .getWindowingMode());
-
-        mWm.mIsPc = true;
-        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
-
-        mWm.mRoot.onSettingsRetrieved();
-
-        assertEquals(WindowConfiguration.WINDOWING_MODE_FREEFORM,
-                mWm.getDefaultDisplayContentLocked().getDefaultTaskDisplayArea()
-                        .getWindowingMode());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testUpdateDefaultTaskDisplayAreaWindowingModeOnSettingsRetrieved_fullscreen() {
         assertEquals(WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
                 mWm.getDefaultDisplayContentLocked().getDefaultTaskDisplayArea()

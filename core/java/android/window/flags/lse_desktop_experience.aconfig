@@ -226,16 +226,6 @@ flag {
 }
 
 flag {
-    name: "disable_display_force_freeform_on_pc"
-    namespace: "lse_desktop_experience"
-    description: "Prevents a display from being forced to freeform solely due to it being on PC."
-    bug: "467351253"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "disable_home_animation_when_sliding_to_desk"
     namespace: "lse_desktop_experience"
     description: "Prevents home fade in animation when sliding from fullscreen to desk"
