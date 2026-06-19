@@ -156,6 +156,17 @@ fun ShadeHighlightChip(
                         indication = null, // The indication is applied in the Row below instead.
                         onClick = onClick,
                     )
+                    .onKeyEvent { keyEvent ->
+                        if (
+                            keyEvent.type == KeyEventType.KeyDown &&
+                                (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter)
+                        ) {
+                            onClick()
+                            true
+                        } else {
+                            false
+                        }
+                    }
                     .then(clickTargetModifier)
             } else {
                 clickTargetModifier
@@ -169,17 +180,6 @@ fun ShadeHighlightChip(
                     isClickable
                 ) {
                     Modifier.clip(CircleShape)
-                        .onKeyEvent { keyEvent ->
-                            if (
-                                keyEvent.type == KeyEventType.KeyDown &&
-                                    (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter)
-                            ) {
-                                onClick()
-                                true
-                            } else {
-                                false
-                            }
-                        }
                         .indication(
                             interactionSource = interactionSource,
                             indication =
