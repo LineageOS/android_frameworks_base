@@ -32,6 +32,7 @@ import android.util.SparseArray;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
+import android.window.DisplayAreaInfo;
 import android.window.TransitionRequestInfo;
 import android.window.TransitionRequestInfo.DisplayChange;
 
@@ -384,8 +385,15 @@ class DisplayUpdater implements MultiDisplayListener {
         final int toRotation = displayContent.getRotation();
         final boolean physicalDisplayChanged = fromUniqueId != null
                 && !fromUniqueId.equals(displayContent.getDisplayInfo().uniqueId);
+        final DisplayAreaInfo displayAreaInfo = displayContent.getDisplayAreaInfo();
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+            // Pre-populate target rotation config because layout deferral
+            // during transition collection might cause getDisplayAreaInfo()
+            // to return stale config.
+            displayContent.computeScreenConfiguration(displayAreaInfo.configuration, toRotation);
+        }
         final TransitionRequestInfo.DisplayChange displayChange =
-                new TransitionRequestInfo.DisplayChange(displayContent.getDisplayAreaInfo());
+                new TransitionRequestInfo.DisplayChange(displayAreaInfo);
         displayChange.setStartAbsBounds(startBounds);
         displayChange.setStartRotation(fromRotation);
         displayChange.setDisconnectReparentDisplay(disconnectReparentDisplay);
