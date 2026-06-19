@@ -814,7 +814,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Померите уређај надесно"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Гледајте право у камеру"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Не види се лице. Држите телефон у висини очију."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Не види се лице. Држите уређај у висини очију."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Много се померате. Држите телефон мирно."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Много се померате. Не померајте уређај."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Поново региструјте лице."</string>
@@ -1305,6 +1306,7 @@
     <string name="undo" msgid="3175318090002654673">"Опозови"</string>
     <string name="redo" msgid="7231448494008532233">"Понови"</string>
     <string name="autofill" msgid="511224882647795296">"Аутоматско попуњавање"</string>
+    <string name="look_up" msgid="8408830447823037446">"Потражи"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Избор текста"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Додај у речник"</string>
     <string name="deleteText" msgid="4200807474529938112">"Избриши"</string>
@@ -2209,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Апликације са приступом фајловима"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Прикажи све"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Настави"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Можете додати закључавање апликација у више апликација одједном у Подешавањима"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"У сваком тренутку можете брзо да додате закључавање апликација и управљате њиме. Ради додатне безбедности, можете и да ограничите приступ апликацијама тако што ћете тражити само биометријске податке."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Укључити пословне апликације?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Поново активирај"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Хитан случај"</string>
@@ -2747,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Пребацуј на друге"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"разделник који може да се превуче"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Не можете да прилагодите осветљеност јер је контролише апликација у првом плану"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Прилагођавање осветљености на овом екрану није успело"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Синхронизација у режиму рада у авиону"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Режим рада у авиону"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Режим рада у авиону ће се сада синхронизовати на телефону и сату.\n\nУправљајте подешавањима синхронизације режима у подешавањима сата и телефона."</string>

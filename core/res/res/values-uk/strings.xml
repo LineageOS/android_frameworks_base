@@ -815,7 +815,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Перемістіть пристрій праворуч"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Дивіться прямо в камеру"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Обличчя не видно. Утримуйте телефон на рівні очей."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Обличчя не видно. Тримайте телефон на рівні очей."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Забагато рухів. Тримайте телефон нерухомо."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Забагато рухів. Тримайте пристрій нерухомо."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Повторно проскануйте обличчя."</string>
@@ -1306,6 +1307,8 @@
     <string name="undo" msgid="3175318090002654673">"Відмінити"</string>
     <string name="redo" msgid="7231448494008532233">"Повторити"</string>
     <string name="autofill" msgid="511224882647795296">"Автозаповнення"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Вибір тексту"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Додати в словник"</string>
     <string name="deleteText" msgid="4200807474529938112">"Видалити"</string>
@@ -1531,7 +1534,7 @@
     <string name="usb_power_notification_message" msgid="7284765627437897702">"Під’єднаний пристрій заряджається. Торкніться, щоб побачити більше опцій."</string>
     <string name="usb_unsupported_audio_accessory_title" msgid="2335775548086533065">"Виявлено аналоговий аксесуар для аудіо"</string>
     <string name="usb_unsupported_audio_accessory_message" msgid="1300168007129796621">"Під’єднаний пристрій несумісний із цим телефоном. Торкніться, щоб дізнатися більше."</string>
-    <string name="adb_active_notification_title" msgid="408390247354560331">"Налагодження через USB активне"</string>
+    <string name="adb_active_notification_title" msgid="408390247354560331">"Налагодження через USB"</string>
     <string name="adb_active_notification_message" msgid="5617264033476778211">"Торкніться, щоб вимкнути його"</string>
     <string name="adb_active_notification_message" product="tv" msgid="6624498401272780855">"Виберіть, щоб вимкнути налагодження за USB"</string>
     <string name="adbwifi_active_notification_title" msgid="6147343659168302473">"Активне налагодження через Wi-Fi"</string>
@@ -2210,10 +2213,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Додатки з доступом до ваших файлів"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Переглянути всі"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Продовжити"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Тепер у налаштуваннях можна застосувати блокування доступу одразу до кількох додатків"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Швидко вмикайте блокування доступу до додатків і керуйте ним будь-коли. Задля додаткової безпеки можна обмежити доступ до додатків, вимагаючи лише біометричні дані."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Увімкнути робочі додатки?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Увімкнути"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Екстрений виклик"</string>
@@ -2748,8 +2749,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Транслювати іншим"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"роздільник, який можна перетягувати"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Не вдається змінити яскравість, оскільки нею керує основний додаток"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Не вдається налаштувати яскравість на цьому дисплеї"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Синхронізація в режимі польоту"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Режим польоту"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Тепер режим польоту синхронізуватиметься на телефоні й годиннику.\n\nКеруйте синхронізацією режимів у налаштуваннях годинника й телефона."</string>

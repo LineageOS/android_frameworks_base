@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"උපාංගය ඔබේ දකුණට ගෙන යන්න"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"ඔබේ කැමරාව දෙස වඩාත් සෘජුව බලන්න"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ඔබගේ මුහුණ දැකිය නොහැකිය. ඔබගේ දුරකථනය ඇස් මට්ටමින් අල්ලා ගන්න."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"ඔබේ මුහුණ දැකිය නොහැක. ඔබගේ උපාංගය ඇස් මට්ටමින් අල්ලා ගන්න."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"චලනය ඉතා වැඩියි. දුරකථනය ස්ථිරව අල්ලා සිටින්න."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"චලනය ඉතා වැඩියි. උපාංගය ස්ථාවරව අල්ලා ගන්න."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"ඔබේ මුහුණ යළි ලියාපදිංචි කරන්න."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"අස් කරන්න"</string>
     <string name="redo" msgid="7231448494008532233">"යළි කරන්න"</string>
     <string name="autofill" msgid="511224882647795296">"ස්වයංක්‍රිය පිරවුම"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"පෙළ තේරීම"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"ශබ්ද කෝෂයට එක් කරන්න"</string>
     <string name="deleteText" msgid="4200807474529938112">"මකන්න"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ඔබේ ගොනු වෙත ප්‍රවේශය සහිත යෙදුම්"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"සියල්ල බලන්න"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ඉදිරියට යන්න"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ඔබට දැන් සැකසීම් තුළ එකවර යෙදුම් කිහිපයකට යෙදුම් අගුල එක් කළ හැකි ය"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"ඕනෑම වේලාවක යෙදුම් අගුල ඉක්මනින් එක් කර කළමනාකරණය කරන්න. අමතර ආරක්ෂාව සඳහා, ජෛවමිතික පමණක් අවශ්‍ය කරවීමෙන් ඔබට ඔබේ යෙදුම් වෙත ප්‍රවේශය සීමා කිරීමට ද හැකි ය."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"කාර්ය යෙදුම් විරාම නොකරන්න ද?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"විරාම නොකරන්න"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"හදිසි අවස්ථාව"</string>
@@ -2747,8 +2748,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"අන් අයට විකාශය කරන්න"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ඇදගෙන යා හැකි බෙදනය"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ඉහළ යෙදුම මඟින් එය පාලනය වන නිසා දීප්තිය ගැළපුම් කළ නොහැක"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"මෙම සංදර්ශකයෙහි දීප්තිය සීරුමාරු කළ නොහැකි ය"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"අහස්යානා ආකාරය සමමුහුර්ත කරන්න"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"අහස්යානා ආකාරය"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"අහස්යානා ප්‍රකාරය දැන් ඔබේ දුරකථනය සහ ඔරලෝසුව හරහා සමමුහුර්ත වනු ඇත.\n\nඔබේ ඔරලෝසු සහ දුරකථන සැකසීම් මත ප්‍රකාර සමමුහුර්ත මනාප කළමනාකරණය කරන්න."</string>

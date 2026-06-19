@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Lëvize pajisjen në të djathtën tënde"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Shiko më drejtpërdrejt te kamera"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Fytyra s\'mund të shihet. Mbaje telefonin në nivelin e syve."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Fytyra jote nuk shfaqet. Mbaje pajisjen në nivelin e syve."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Ka shumë lëvizje. Mbaje telefonin të palëvizur."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Ka shumë lëvizje. Mbaje pajisjen të palëvizur."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Regjistroje përsëri fytyrën tënde."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"Zhbëj"</string>
     <string name="redo" msgid="7231448494008532233">"Ribëj"</string>
     <string name="autofill" msgid="511224882647795296">"Plotësim automatik"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Përzgjedhja e tekstit"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Shto në fjalor"</string>
     <string name="deleteText" msgid="4200807474529938112">"Fshi"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Aplikacionet me qasje te skedarët e tu"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Shiko të gjitha"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Vazhdo"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Tani mund ta shtosh kyçjen e aplikacioneve në disa apl. njëherësh te \"Cilësimet\""</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Shto dhe menaxho me shpejtësi kyçjen e aplikacioneve në çdo kohë. Për siguri shtesë, mund të kufizosh gjithashtu qasjen në aplikacionet e tua duke kërkuar vetëm të dhënat biometrike."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Hiq nga pauza apl. e punës?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Hiq nga pauza"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Urgjenca"</string>
@@ -2746,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmeto te të tjerët"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ndarësi i zvarritshëm"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Ndriçimi nuk mund të rregullohet, pasi po kontrollohet nga aplikacioni në plan të parë"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Ndriçimi nuk mund të rregullohet në këtë ekran"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sinkronizimi i \"Modalitetit të aeroplanit\""</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Modaliteti i aeroplanit"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"\"Modaliteti i aeroplanit\" tani do të sinkronizohet në telefonin dhe orën tënde.\n\nMenaxho preferencat e sinkronizimit të modaliteteve te cilësimet e orës dhe telefonit."</string>
