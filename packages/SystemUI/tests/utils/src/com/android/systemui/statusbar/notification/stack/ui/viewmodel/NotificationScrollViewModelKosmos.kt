@@ -33,6 +33,7 @@ import com.android.systemui.statusbar.domain.interactor.remoteInputInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.lockscreenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackVisibilityInteractor
 
 val Kosmos.notificationScrollViewModel by Fixture {
     NotificationScrollViewModel(
@@ -41,6 +42,7 @@ val Kosmos.notificationScrollViewModel by Fixture {
         placeholderStateStorage = notificationPlaceholderStateStorage,
         lockscreenNotificationsInteractor = lockscreenNotificationsInteractor,
         stackAppearanceInteractor = notificationStackAppearanceInteractor,
+        stackVisibilityInteractor = notificationStackVisibilityInteractor,
         brightnessMirrorShowingInteractorLazy = { brightnessMirrorShowingInteractor },
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,
