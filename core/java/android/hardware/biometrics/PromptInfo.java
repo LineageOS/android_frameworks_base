@@ -337,7 +337,7 @@ public class PromptInfo implements Parcelable {
     }
 
     public void setAuthenticators(int authenticators) {
-        if (Flags.doubleAuth() && authenticators
+        if (authenticators
                 == BiometricManager.Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK) {
             mIdentityCheckInfo.setDeviceCredentialAndIdentityCheck(true);
             authenticators = BiometricManager.Authenticators.DEVICE_CREDENTIAL

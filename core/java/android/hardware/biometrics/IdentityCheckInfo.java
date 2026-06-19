@@ -53,9 +53,7 @@ public class IdentityCheckInfo implements Parcelable {
         mIdentityCheckActive = in.readBoolean();
         mIdentityCheckInactiveReason = in.readInt();
         mClearIdentityCheckFallbackOption = in.readBoolean();
-        if (Flags.doubleAuth()) {
-            mDeviceCredentialAndIdentityCheck = in.readBoolean();
-        }
+        mDeviceCredentialAndIdentityCheck = in.readBoolean();
     }
 
     public static final Creator<IdentityCheckInfo> CREATOR = new Creator<IdentityCheckInfo>() {
@@ -80,9 +78,7 @@ public class IdentityCheckInfo implements Parcelable {
         dest.writeBoolean(mIdentityCheckActive);
         dest.writeInt(mIdentityCheckInactiveReason);
         dest.writeBoolean(mClearIdentityCheckFallbackOption);
-        if (Flags.doubleAuth()) {
-            dest.writeBoolean(mDeviceCredentialAndIdentityCheck);
-        }
+        dest.writeBoolean(mDeviceCredentialAndIdentityCheck);
     }
 
     public void setIdentityCheckActive(boolean identityCheckActive) {

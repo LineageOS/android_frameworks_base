@@ -36,7 +36,6 @@ import android.hardware.biometrics.BiometricAuthenticator;
 import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.PromptInfo;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -179,8 +178,7 @@ public class UtilsTest {
         for (int i = 8; i < 32; i++) {
             int authenticators = 1 << i;
             promptInfo.setAuthenticators(authenticators);
-            if (Flags.doubleAuth()
-                    && authenticators == Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK) {
+            if (authenticators == Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK) {
                 assertThat(Utils.isBiometricRequested(promptInfo)).isTrue();
             } else {
                 assertFalse(Utils.isBiometricRequested(promptInfo));
@@ -225,21 +223,15 @@ public class UtilsTest {
         assertTrue(Utils.isValidAuthenticatorConfig(mContext,
                 Authenticators.IDENTITY_CHECK));
 
-        if (Flags.doubleAuth()) {
-            assertThat(Utils.isValidAuthenticatorConfig(mContext,
-                    Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK)).isTrue();
-        } else {
-            assertThat(Utils.isValidAuthenticatorConfig(mContext,
-                    Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK)).isFalse();
-        }
+        assertThat(Utils.isValidAuthenticatorConfig(mContext,
+                Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK)).isTrue();
 
         // The rest of the bits are not allowed to integrate with the public APIs
         for (int i = 8; i < 32; i++) {
             final int authenticator = 1 << i;
             if (authenticator == Authenticators.DEVICE_CREDENTIAL
                     || authenticator == Authenticators.IDENTITY_CHECK
-                    || (Flags.doubleAuth()
-                    && authenticator == Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK)) {
+                    || authenticator == Authenticators.DEVICE_CREDENTIAL_AND_IDENTITY_CHECK) {
                 continue;
             }
             assertFalse(Utils.isValidAuthenticatorConfig(mContext, 1 << i));
