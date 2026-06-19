@@ -357,6 +357,7 @@ package android {
     field @FlaggedApi("android.permission.flags.factory_reset_prep_permission_apis") public static final String PREPARE_FACTORY_RESET = "android.permission.PREPARE_FACTORY_RESET";
     field public static final String PROVIDE_DEFAULT_ENABLED_CREDENTIAL_SERVICE = "android.permission.PROVIDE_DEFAULT_ENABLED_CREDENTIAL_SERVICE";
     field @FlaggedApi("android.permission.flags.health_connect_provide_device_data_permission_enabled") public static final String PROVIDE_HEALTH_CONNECT_DEVICE_DATA = "android.permission.PROVIDE_HEALTH_CONNECT_DEVICE_DATA";
+    field @FlaggedApi("android.app.ondeviceintelligence.flags.on_device_intelligence_26q4") public static final String PROVIDE_ON_DEVICE_INTELLIGENCE = "android.permission.PROVIDE_ON_DEVICE_INTELLIGENCE";
     field public static final String PROVIDE_RESOLVER_RANKER_SERVICE = "android.permission.PROVIDE_RESOLVER_RANKER_SERVICE";
     field public static final String PROVIDE_TRUST_AGENT = "android.permission.PROVIDE_TRUST_AGENT";
     field public static final String PROVISION_DEMO_DEVICE = "android.permission.PROVISION_DEMO_DEVICE";
