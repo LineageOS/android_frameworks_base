@@ -31,6 +31,7 @@ import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteCallback;
+import android.view.Display;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -143,6 +144,7 @@ public final class BackNavigationInfo implements Parcelable {
 
     private boolean mAppProgressGenerationAllowed;
     private final int mFocusedTaskId;
+    private final int mTargetDisplayId;
 
     /**
      * Create a new {@link BackNavigationInfo} instance.
@@ -161,7 +163,8 @@ public final class BackNavigationInfo implements Parcelable {
             int letterboxColor,
             @Nullable Rect touchableRegion,
             boolean appProgressGenerationAllowed,
-            int focusedTaskId) {
+            int focusedTaskId,
+            int targetDisplayId) {
         mType = type;
         mOnBackNavigationDone = onBackNavigationDone;
         mOnBackInvokedCallback = onBackInvokedCallback;
@@ -172,6 +175,7 @@ public final class BackNavigationInfo implements Parcelable {
         mTouchableRegion = new Rect(touchableRegion);
         mAppProgressGenerationAllowed = appProgressGenerationAllowed;
         mFocusedTaskId = focusedTaskId;
+        mTargetDisplayId = targetDisplayId;
     }
 
     private BackNavigationInfo(@NonNull Parcel in) {
@@ -185,6 +189,7 @@ public final class BackNavigationInfo implements Parcelable {
         mTouchableRegion = in.readTypedObject(Rect.CREATOR);
         mAppProgressGenerationAllowed = in.readBoolean();
         mFocusedTaskId = in.readInt();
+        mTargetDisplayId = in.readInt();
     }
 
     @Hide
@@ -200,6 +205,7 @@ public final class BackNavigationInfo implements Parcelable {
         dest.writeTypedObject(mTouchableRegion, flags);
         dest.writeBoolean(mAppProgressGenerationAllowed);
         dest.writeInt(mFocusedTaskId);
+        dest.writeInt(mTargetDisplayId);
     }
 
     /**
@@ -272,6 +278,14 @@ public final class BackNavigationInfo implements Parcelable {
     @Hide
     public int getFocusedTaskId() {
         return mFocusedTaskId;
+    }
+
+    /**
+     * @return The target display id to inject back key.
+     */
+    @Hide
+    public int getTargetDisplayId() {
+        return mTargetDisplayId;
     }
 
     /**
@@ -470,6 +484,7 @@ public final class BackNavigationInfo implements Parcelable {
         private Rect mTouchableRegion;
         private boolean mAppProgressGenerationAllowed;
         private int mFocusedTaskId = INVALID_TASK_ID;
+        private int mTargetDisplayId = Display.INVALID_DISPLAY;
 
         /**
          * @see BackNavigationInfo#getType()
@@ -570,6 +585,14 @@ public final class BackNavigationInfo implements Parcelable {
         }
 
         /**
+         * @param targetDisplayId The target display id to inject back key.
+         */
+        public Builder setTargetDisplayId(int targetDisplayId) {
+            mTargetDisplayId = targetDisplayId;
+            return this;
+        }
+
+        /**
          * Builds and returns an instance of {@link BackNavigationInfo}
          */
         public BackNavigationInfo build() {
@@ -581,7 +604,8 @@ public final class BackNavigationInfo implements Parcelable {
                     mLetterboxColor,
                     mTouchableRegion,
                     mAppProgressGenerationAllowed,
-                    mFocusedTaskId);
+                    mFocusedTaskId,
+                    mTargetDisplayId);
         }
     }
 }

@@ -2002,6 +2002,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 if (dc.mTransitionController.hasTransientLaunch(dc)) {
                     return false;
                 }
+                // Special case: Do not shift focus if the display is being used as a fallback
+                // display for IME, ensuring the display which has top focus keeps its focus.
+                if (dc.isUsedAsFallbackDisplayForIme() && dc.getImeContainer().isVisible()) {
+                    return false;
+                }
                 mWindowManager.mInternal.moveFocusToAdjacentEmbeddedActivityIfNeeded();
                 final DisplayContent focusedDisplay = mRootWindowContainer
                         .getTopFocusedDisplayContent();

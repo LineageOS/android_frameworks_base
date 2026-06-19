@@ -17,6 +17,7 @@
 package com.android.wm.shell.back;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.RemoteAnimationTarget.MODE_CLOSING;
 import static android.view.RemoteAnimationTarget.MODE_OPENING;
@@ -925,9 +926,37 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
         if (mBackNavigationInfo != null && !mRealCallbackInvoked) {
             final IOnBackInvokedCallback callback = mBackNavigationInfo.getOnBackInvokedCallback();
             if (touchTracker.getTriggerBack()) {
-                dispatchOnBackInvoked(callback);
+                if (callback != null) {
+                    dispatchOnBackInvoked(callback);
+                } else {
+                    // TODO (b/525721755): Remove this special case handling and detect this case in
+                    //  ImeBackAnimationController and skip predictive back directly there
+                    // Special case: If callback is null but we have mBackNavigationInfo, it
+                    // indicates we bypassed the callback (e.g. for fallback IME display).
+                    // We fallback to injecting the back key targeting the specified
+                    // targetDisplayId (where focus is).
+                    int targetDisplayId = mBackNavigationInfo.getTargetDisplayId();
+                    if (targetDisplayId == INVALID_DISPLAY) {
+                        if (mBackAnimationAdapter.mOriginDisplayId != INVALID_DISPLAY) {
+                            Log.w(TAG,
+                                    "Provided targetDisplayId is INVALID_DISPLAY, using "
+                                            + "mOriginDisplayId = "
+                                            + mBackAnimationAdapter.mOriginDisplayId
+                                            + " to inject back key");
+                            targetDisplayId = mBackAnimationAdapter.mOriginDisplayId;
+                        } else {
+                            Log.w(TAG,
+                                    "Provided targetDisplayId is INVALID_DISPLAY, using "
+                                            + "DEFAULT_DISPLAY to inject back key");
+                            targetDisplayId = DEFAULT_DISPLAY;
+                        }
+                    }
+                    injectBackKey(targetDisplayId);
+                }
             } else {
-                tryDispatchOnBackCancelled(callback);
+                if (callback != null) {
+                    tryDispatchOnBackCancelled(callback);
+                }
             }
         }
         mRealCallbackInvoked = false;
