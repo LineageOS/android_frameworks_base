@@ -21,7 +21,7 @@ import com.android.systemui.media.controls.ui.view.MediaHost
 import com.android.systemui.media.controls.ui.view.MediaHostState
 import com.android.systemui.media.dagger.MediaModule
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import javax.inject.Named
@@ -31,7 +31,7 @@ class MediaControlPopupViewModel
 constructor(
     val mediaViewModelFactory: MediaViewModel.Factory,
     @param:Named(MediaModule.POPUP) val mediaHost: MediaHost,
-) : StatusBarPopupViewModel {
+) : QuickActionPopupViewModel {
 
     init {
         with(mediaHost) {
@@ -45,7 +45,7 @@ constructor(
     }
 
     @AssistedFactory
-    interface Factory : StatusBarPopupViewModel.Factory.MediaControl {
+    interface Factory : QuickActionPopupViewModel.Factory.MediaControl {
         override fun create(): MediaControlPopupViewModel
     }
 }

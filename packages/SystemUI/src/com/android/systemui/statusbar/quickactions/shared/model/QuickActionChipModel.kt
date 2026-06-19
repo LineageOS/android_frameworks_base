@@ -21,8 +21,8 @@ import android.graphics.RectF
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
 import com.android.systemui.statusbar.quickactions.ui.compose.ChipColors
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import com.android.systemui.util.time.SystemClock
 
 /**
@@ -104,7 +104,7 @@ sealed class QuickActionChipModel {
         val isPopupShown: Boolean = false,
         val togglePopup: (RectF) -> Unit = { _ -> },
         val contentDescription: ContentDescription? = null,
-        val popupViewModelFactory: StatusBarPopupViewModel.Factory? = null,
+        val popupViewModelFactory: QuickActionPopupViewModel.Factory? = null,
         val hoverIcons: List<ChipIcon>? = null,
         val style: QuickActionChipStyle = QuickActionChipStyle.Default,
     ) : QuickActionChipModel() {

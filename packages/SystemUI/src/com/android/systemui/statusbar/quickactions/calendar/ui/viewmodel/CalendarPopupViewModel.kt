@@ -19,14 +19,14 @@ package com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel
 import android.content.Context
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.shared.Flags.enableSurfaceShadow
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
-/** A [StatusBarPopupViewModel] for the calendar popup. */
+/** A [QuickActionPopupViewModel] for the calendar popup. */
 class CalendarPopupViewModel
 @AssistedInject
-constructor(@Application private val context: Context) : StatusBarPopupViewModel {
+constructor(@Application private val context: Context) : QuickActionPopupViewModel {
 
     val addShadow: Boolean =
         enableSurfaceShadow() &&
@@ -34,7 +34,7 @@ constructor(@Application private val context: Context) : StatusBarPopupViewModel
 
     /** A factory for creating a [CalendarPopupViewModel]. */
     @AssistedFactory
-    interface Factory : StatusBarPopupViewModel.Factory.Calendar {
+    interface Factory : QuickActionPopupViewModel.Factory.Calendar {
         override fun create(): CalendarPopupViewModel
     }
 }

@@ -58,12 +58,12 @@ import com.android.systemui.statusbar.quickactions.calendar.ui.compose.CalendarP
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
 import com.android.systemui.statusbar.quickactions.media.ui.compose.MediaControlPopup
 import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.MediaControlPopupViewModel
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.compose.LargeScreenStopRecordingPopup
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.LargeScreenStopRecordingPopupViewModel
 import com.android.systemui.statusbar.quickactions.sharescreen.ui.compose.ShareScreenPrivacyIndicatorPopup
 import com.android.systemui.statusbar.quickactions.sharescreen.ui.viewmodel.ShareScreenPrivacyIndicatorPopupViewModel
 import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionOverlayViewModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
@@ -110,7 +110,7 @@ constructor(private val viewModelFactory: QuickActionOverlayViewModel.Factory) :
 
 @Composable
 fun ContentScope.QuickActionPanel(
-    viewModel: StatusBarPopupViewModel,
+    viewModel: QuickActionPopupViewModel,
     anchorBounds: RectF?,
     onBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit,
     modifier: Modifier = Modifier,

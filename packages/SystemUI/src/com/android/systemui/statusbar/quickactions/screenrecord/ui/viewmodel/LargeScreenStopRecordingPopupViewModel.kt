@@ -23,7 +23,7 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
-import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionPopupViewModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
@@ -34,7 +34,7 @@ constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
     private val uiEventLogger: UiEventLogger,
-) : StatusBarPopupViewModel {
+) : QuickActionPopupViewModel {
 
     fun dismiss() {
         screenCaptureUiInteractor.hide(ScreenCaptureType.RECORD)
@@ -48,7 +48,7 @@ constructor(
 
     @AssistedFactory
     @ScreenCaptureUiScope
-    interface Factory : StatusBarPopupViewModel.Factory.ScreenRecording {
+    interface Factory : QuickActionPopupViewModel.Factory.ScreenRecording {
         override fun create(): LargeScreenStopRecordingPopupViewModel
     }
 }
