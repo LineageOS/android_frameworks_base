@@ -25,13 +25,13 @@ import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.shade.domain.interactor.DisplayAwareShadeElementToggleInteractor
 import com.android.systemui.shade.domain.interactor.QuickActionsShadeElement
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.statusbar.quickactions.assistant.StatusBarAssistantIcon
 import com.android.systemui.statusbar.quickactions.assistant.ui.viewmodel.AssistantIconViewModel
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.AvControlsChipViewModel
 import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import com.android.systemui.statusbar.quickactions.ime.ui.viewmodel.ImeIndicatorChipViewModel
 import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.MediaControlChipViewModel
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel.LargeScreenRecordingChipViewModel
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
@@ -97,7 +97,7 @@ constructor(
     }
 
     val shownQuickActionChips: List<QuickActionChipModel> by derivedStateOf {
-        if (StatusBarPopupChips.isEnabled) {
+        if (StatusBarQuickActionChips.isEnabled) {
             val bundle = incomingQuickActionChipBundle
 
             listOfNotNull(

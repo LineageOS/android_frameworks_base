@@ -87,8 +87,8 @@ import com.android.systemui.statusbar.pipeline.shared.ui.model.ChipsVisibilityMo
 import com.android.systemui.statusbar.pipeline.shared.ui.model.SystemInfoCombinedVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.ImeIndicatorChipInteractor
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import com.android.systemui.statusbar.quickactions.ui.viewmodel.QuickActionChipsViewModel
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
@@ -763,7 +763,7 @@ constructor(
 
     override suspend fun onActivated() {
         coroutineScope {
-            if (StatusBarPopupChips.isEnabled) {
+            if (StatusBarQuickActionChips.isEnabled) {
                 launch { quickActionChipsViewModel.activate() }
             }
             if (StatusBarAgentIcon.isEnabled) {

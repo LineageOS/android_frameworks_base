@@ -37,7 +37,7 @@ import com.android.systemui.scene.shared.model.TransitionKeys.ToSplitShade
 import com.android.systemui.shade.ShadeOverlayBoundsListener
 import com.android.systemui.shade.data.repository.ShadeRepository
 import com.android.systemui.shade.shared.model.ShadeMode
-import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
+import com.android.systemui.statusbar.quickactions.StatusBarQuickActionChips
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -558,12 +558,12 @@ constructor(
     private val notificationsMutuallyExclusiveOverlays =
         setOfNotNull(
             Overlays.QuickSettingsShade,
-            Overlays.QuickAction.takeIf { StatusBarPopupChips.isEnabled },
+            Overlays.QuickAction.takeIf { StatusBarQuickActionChips.isEnabled },
         )
 
     private val qsMutuallyExclusiveOverlays =
         setOfNotNull(
             Overlays.NotificationsShade,
-            Overlays.QuickAction.takeIf { StatusBarPopupChips.isEnabled },
+            Overlays.QuickAction.takeIf { StatusBarQuickActionChips.isEnabled },
         )
 }
