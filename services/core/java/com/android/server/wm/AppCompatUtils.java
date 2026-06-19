@@ -30,6 +30,7 @@ import android.app.AppCompatTaskInfo;
 import android.app.TaskInfo;
 import android.app.WindowConfiguration.WindowingMode;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.view.InsetsSource;
@@ -194,6 +195,7 @@ final class AppCompatUtils {
         final float aspectRatio = task.getCompatAspectRatio();
         appCompatTaskInfo.topNonResizableActivityAspectRatio = aspectRatio >= 0
                 ? aspectRatio : TaskInfo.PROPERTY_VALUE_UNSET;
+        appCompatTaskInfo.idealTaskOrientation = computeIdealTaskOrientation(task);
         final AppCompatLetterboxPolicy letterboxPolicy =
                 top.mAppCompatController.getLetterboxPolicy();
         final boolean isLetterboxRunning = letterboxPolicy.isRunning();
@@ -371,6 +373,8 @@ final class AppCompatUtils {
         info.topActivityAppBounds.setEmpty();
         info.topActivityLetterboxBounds = null;
         info.topNonResizableActivityAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
+        info.idealTaskOrientation =
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
         info.clearTopActivityFlags();
     }
 
@@ -409,5 +413,27 @@ final class AppCompatUtils {
             }
         }
         return computeAspectRatio(bounds);
+    }
+
+    /**
+     * Computes the ideal orientation for the task by finding the top-most activity with a valid
+     * requested orientation, bypassing visibility checks.
+     */
+    @ActivityInfo.ScreenOrientation
+    private static int computeIdealTaskOrientation(@NonNull Task task) {
+        final ActivityRecord activityWithOrientation = task.getActivity(ar -> {
+            if (ar.finishing || ar.shouldIgnoreOrientationRequests()) {
+                return false;
+            }
+            final int overrideOrientation = ar.getOverrideOrientation();
+            return overrideOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSET
+                    && overrideOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    && overrideOrientation != ActivityInfo.SCREEN_ORIENTATION_BEHIND;
+        });
+
+        if (activityWithOrientation != null) {
+            return activityWithOrientation.getOverrideOrientation();
+        }
+        return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     }
 }

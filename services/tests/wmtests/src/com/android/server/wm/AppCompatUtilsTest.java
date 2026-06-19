@@ -320,6 +320,28 @@ public class AppCompatUtilsTest extends WindowTestsBase {
         });
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_RESPECT_DYNAMIC_ORIENTATION_IN_DESKTOP)
+    public void computeAppCompatTaskInfo_readsIdealTaskOrientation() {
+        final Task task = new TaskBuilder(mSupervisor).build();
+        task.mDisplayContent.setIgnoreOrientationRequest(false);
+        new ActivityBuilder(mAtm).setTask(task)
+                .setScreenOrientation(
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+                .build();
+        final ActivityRecord topActivity = new ActivityBuilder(mAtm).setTask(task)
+                .setScreenOrientation(
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+                .build();
+        // Top activity is unspecified, bottom is landscape.
+        android.app.ActivityManager.RunningTaskInfo info = task.getTaskInfo();
+
+        AppCompatUtils.fillAppCompatTaskInfo(task, info, topActivity);
+
+        Assert.assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+                info.appCompatTaskInfo.idealTaskOrientation);
+    }
+
     /**
      * Runs a test scenario providing a Robot.
      */

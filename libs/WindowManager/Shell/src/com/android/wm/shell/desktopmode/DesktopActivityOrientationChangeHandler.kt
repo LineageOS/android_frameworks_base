@@ -24,6 +24,7 @@ import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Rect
 import android.window.WindowContainerTransaction
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.TaskStackListenerCallback
@@ -56,8 +57,10 @@ class DesktopActivityOrientationChangeHandler(
                     taskId: Int,
                     @ScreenOrientation requestedOrientation: Int,
                 ) {
-                    // Handle requested screen orientation changes at runtime.
-                    handleActivityOrientationChange(taskId, requestedOrientation)
+                    if (!Flags.respectDynamicOrientationInDesktop()) {
+                        // Handle requested screen orientation changes at runtime.
+                        handleActivityOrientationChange(taskId, requestedOrientation)
+                    }
                 }
             }
         )
@@ -71,10 +74,25 @@ class DesktopActivityOrientationChangeHandler(
     fun handleActivityOrientationChange(oldTask: RunningTaskInfo, newTask: RunningTaskInfo) {
         val newTopActivityInfo = newTask.topActivityInfo ?: return
         val oldTopActivityInfo = oldTask.topActivityInfo ?: return
+
+        val oldOrientation =
+            if (Flags.respectDynamicOrientationInDesktop()) {
+                oldTask.appCompatTaskInfo.idealTaskOrientation
+            } else {
+                oldTopActivityInfo.screenOrientation
+            }
+
+        val newOrientation =
+            if (Flags.respectDynamicOrientationInDesktop()) {
+                newTask.appCompatTaskInfo.idealTaskOrientation
+            } else {
+                newTopActivityInfo.screenOrientation
+            }
+
         // Check if screen orientation is different from old task info so there is no duplicated
         // calls to handle runtime requested orientation changes.
-        if (oldTopActivityInfo.screenOrientation != newTopActivityInfo.screenOrientation) {
-            handleActivityOrientationChange(newTask.taskId, newTopActivityInfo.screenOrientation)
+        if (oldOrientation != newOrientation) {
+            handleActivityOrientationChange(newTask.taskId, newOrientation)
         }
     }
 
@@ -94,21 +112,40 @@ class DesktopActivityOrientationChangeHandler(
         val orientation =
             if (taskWidth > taskHeight) ORIENTATION_LANDSCAPE else ORIENTATION_PORTRAIT
 
+        val displayLayout = displayController.getDisplayLayout(task.displayId) ?: return
+
+        val desiredOrientation =
+            when {
+                ActivityInfo.isFixedOrientationLandscape(requestedOrientation) ->
+                    ORIENTATION_LANDSCAPE
+                ActivityInfo.isFixedOrientationPortrait(requestedOrientation) ->
+                    ORIENTATION_PORTRAIT
+                Flags.respectDynamicOrientationInDesktop() &&
+                    (requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED ||
+                        requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSET) -> {
+                    val stableBounds = Rect()
+                    displayLayout.getStableBoundsForDesktopMode(stableBounds)
+                    if (stableBounds.width() > stableBounds.height()) ORIENTATION_LANDSCAPE
+                    else ORIENTATION_PORTRAIT
+                }
+                else -> orientation
+            }
+
         // Non-resizeable activity requested opposite orientation.
-        if (
-            orientation == ORIENTATION_PORTRAIT &&
-                ActivityInfo.isFixedOrientationLandscape(requestedOrientation) ||
-                orientation == ORIENTATION_LANDSCAPE &&
-                    ActivityInfo.isFixedOrientationPortrait(requestedOrientation)
-        ) {
-            val displayLayout = displayController.getDisplayLayout(task.displayId) ?: return
+        if (orientation != desiredOrientation) {
+            val calculatedScreenOrientation =
+                if (desiredOrientation == ORIENTATION_LANDSCAPE) {
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
             val captionInsets = task.freeformCaptionInsets(displayLayout)
             val newOrientationBounds =
                 calculateInitialBounds(
                     displayLayout = displayLayout,
                     taskInfo = task,
                     captionInsets = captionInsets,
-                    requestedScreenOrientation = requestedOrientation,
+                    requestedScreenOrientation = calculatedScreenOrientation,
                 )
 
             // Use the center x as the resizing anchor point.
