@@ -2189,6 +2189,13 @@ flag {
 }
 
 flag {
+    name: "updated_media_chip"
+    namespace: "systemui"
+    description: "Enables the new styling and layout updates for the status bar media control chip"
+    bug: "510360637"
+}
+
+flag {
   name: "upright_charging_dreams_setup"
   namespace: "systemui"
   description: "Trigger a setup component based on the first time the user is upright + charging"
