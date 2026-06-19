@@ -139,7 +139,7 @@ constructor(
 
                         // Clamp the window size to a hard limit to constrain memory usage.
                         val clampedWindowSizeMs =
-                            min(currentLevelV2Parameters().windowSizeMs, MAX_WINDOW_SIZE_MS)
+                            min(getWindowSizeParameter(source), MAX_WINDOW_SIZE_MS)
 
                         // ignore_until is the timestamp when detection should start again.
                         var newIgnoreUntil = state.ignoreUntil
@@ -264,7 +264,16 @@ constructor(
         // The turn characteristics between 3 points: (previous-1, previous, this).
         // Computed from velocity vectors cached in the structure of the previous point and the
         // velocity vectors computed for this point.
-        val isSharpTurn = computeTurnCharacteristics(vx, vy, vMag, dt, segmentLength, lastTimedPos)
+        val isSharpTurn =
+            computeTurnCharacteristics(
+                vx,
+                vy,
+                vMag,
+                segmentLength,
+                dt,
+                newCursorPos.source,
+                lastTimedPos,
+            )
 
         return TimedPosition(
             newCursorPos,
@@ -333,12 +342,12 @@ constructor(
         vx: Float,
         vy: Float,
         vMag: Float,
-        dt: Long,
         dMag: Float,
+        dt: Long,
+        inputDevice: Int,
         lastTimedPos: TimedPosition,
     ): Boolean {
         if (lastTimedPos.dt > 0L && dt > 0L) {
-            // Turn characteristics are decided by the 2 velocity vectors between the 3 points.
             val v0x = lastTimedPos.vx
             val v0y = lastTimedPos.vy
             val v0Mag = lastTimedPos.vMag
@@ -350,14 +359,12 @@ constructor(
             val magProduct = v0Mag * v1Mag
 
             if (magProduct > 0.0f) {
-                val parameters = currentLevelV2Parameters()
-
                 // Use the dot product between the 2 velocity vectors to measure the angle of the
                 // turn as a cosine value.
                 // The cosine must be below a threshold because we want to accept very sharp
                 // direction changes (close to 180 degrees reversals), and reject smooth drift.
                 val cos = dot / magProduct
-                val conditionAngle = cos <= parameters.maxTurnCosine
+                val conditionAngle = cos <= getTurnCosParameter(inputDevice)
                 if (!conditionAngle) return false
 
                 // Use the min of the 2 vector magnitudes as the speed of the turn.
@@ -365,16 +372,16 @@ constructor(
                 // wiggles and reject static stop-and-turn movements.
                 // Note that this threshold is not the same as the peak speed over the window.
                 val speed = min(v0Mag, v1Mag)
-                val conditionTurnSpeed = (speed >= parameters.minTurnSpeedDipms)
+                val conditionTurnSpeed = speed >= getTurnSpeedParameter(inputDevice)
                 if (!conditionTurnSpeed) return false
 
                 // The segment lengths of each side of the turn must be above a threshold because
                 // we want to reject small jitters such as those from hand tremors.
                 val segmentLength0 = lastTimedPos.dMag
                 val segmentLength1 = dMag
+                val segmentThreshold = getTurnSegmentLengthParameter(inputDevice)
                 val conditionSegmentLength =
-                    (segmentLength0 >= parameters.minTurnSegmentLengthDip &&
-                        segmentLength1 >= parameters.minTurnSegmentLengthDip)
+                    (segmentLength0 >= segmentThreshold && segmentLength1 >= segmentThreshold)
                 if (!conditionSegmentLength) return false
 
                 return true // All validations passed
@@ -510,15 +517,14 @@ constructor(
     }
 
     private fun detectionV2(positions: List<TimedPosition>): Boolean {
-        val parameters = currentLevelV2Parameters()
-
         // detectionV2 requires there to be at least 2 samples in the window.
         // Additionally, we may choose to require a higher sample count as an optimization.
         if (positions.size < max(2, MIN_SAMPLE_COUNT_IN_WINDOW)) return false
+        val inputDevice = positions.last().pos.source
 
         // Compute and score the Speed feature as pass / fail.
         // Check this feature first as it's the cheapest and can be used as an early gate.
-        val diffSpeed = computeFeaturePeakSpeed(positions, parameters.minPeakSpeedDipms)
+        val diffSpeed = computeFeaturePeakSpeed(positions, getPeakSpeedParameter(inputDevice))
         val conditionSpeed = diffSpeed >= 0
         if (!conditionSpeed) return false
 
@@ -527,20 +533,12 @@ constructor(
 
         // Compute and score the Length feature as pass / fail.
         val diffPath =
-            computeFeaturePathLength(
-                positions,
-                getAdjustedLengthParameterForDevice(
-                    positions.last().pos.source,
-                    parameters.minPathLengthDip,
-                ),
-                null,
-                density,
-            )
+            computeFeaturePathLength(positions, getPathLengthParameter(inputDevice), null, density)
         val conditionPath = diffPath >= 0
         if (!conditionPath) return false
 
         // Compute and score the Turn feature as pass / fail.
-        val diffTurn = computeFeatureSharpTurns(positions, parameters.minTurnCount, null)
+        val diffTurn = computeFeatureSharpTurns(positions, getTurnCountParameter(inputDevice), null)
         val conditionTurn = diffTurn >= 0
         if (!conditionTurn) return false
 
@@ -559,13 +557,26 @@ constructor(
     }
 
     @VisibleForTesting
-    fun currentLevelV2Parameters(): GestureDetectionParameters.V2LevelParameters =
-        when (sensitivity.value) {
-            0 -> repository.parameters.v2.level0
-            1 -> repository.parameters.v2.level1
-            2 -> repository.parameters.v2.level2
-            3 -> repository.parameters.v2.level3
-            else -> repository.parameters.v2.level1
+    fun getCurrentParametersForDevice(
+        inputDevice: Int
+    ): GestureDetectionParameters.V2LevelParameters =
+        when (inputDevice) {
+            InputDevice.SOURCE_MOUSE ->
+                when (sensitivity.value) {
+                    0 -> repository.parameters.v2.level0_mouse
+                    1 -> repository.parameters.v2.level1_mouse
+                    2 -> repository.parameters.v2.level2_mouse
+                    3 -> repository.parameters.v2.level3_mouse
+                    else -> repository.parameters.v2.level1_mouse
+                }
+            else ->
+                when (sensitivity.value) {
+                    0 -> repository.parameters.v2.level0
+                    1 -> repository.parameters.v2.level1
+                    2 -> repository.parameters.v2.level2
+                    3 -> repository.parameters.v2.level3
+                    else -> repository.parameters.v2.level1
+                }
         }
 
     fun getLoggingForFeedbackParameter(): Boolean = repository.parameters.loggingForFeedback
@@ -578,17 +589,26 @@ constructor(
 
     fun getIdleIgnoreForwardParameter(): Long = repository.parameters.idleIgnoreForwardMs
 
-    /** Adjust a length threshold parameter in DIP for the given pointing device. */
-    fun getAdjustedLengthParameterForDevice(cursorPositionSource: Int, length: Int): Int {
-        // If the pointing device is a mouse, then increase the threshold by a fixed gain.
-        // Currently, the only parameter we change to adapt to different pointing devices is the
-        // path length threshold. This is intentional as the effect of the pointing device on the
-        // other parameters is not yet clear.
-        val gain =
-            if (cursorPositionSource == InputDevice.SOURCE_MOUSE) INPUT_GAIN_PATH_LENGTH_MOUSE
-            else 0
-        return length + gain
-    }
+    fun getWindowSizeParameter(inputDevice: Int): Int =
+        getCurrentParametersForDevice(inputDevice).windowSizeMs
+
+    fun getPathLengthParameter(inputDevice: Int): Int =
+        getCurrentParametersForDevice(inputDevice).minPathLengthDip
+
+    fun getPeakSpeedParameter(inputDevice: Int): Float =
+        getCurrentParametersForDevice(inputDevice).minPeakSpeedDipms
+
+    fun getTurnCountParameter(inputDevice: Int): Int =
+        getCurrentParametersForDevice(inputDevice).minTurnCount
+
+    fun getTurnCosParameter(inputDevice: Int): Float =
+        getCurrentParametersForDevice(inputDevice).maxTurnCosine
+
+    fun getTurnSpeedParameter(inputDevice: Int): Float =
+        getCurrentParametersForDevice(inputDevice).minTurnSpeedDipms
+
+    fun getTurnSegmentLengthParameter(inputDevice: Int): Float =
+        getCurrentParametersForDevice(inputDevice).minTurnSegmentLengthDip
 
     data class TimedPosition(
         // Cursor position with timestamp for when we queried the position from the repository.
