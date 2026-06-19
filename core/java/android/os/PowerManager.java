@@ -2255,7 +2255,6 @@ public final class PowerManager {
     /**
      * Returns true if Battery Saver is supported on this device.
      */
-    @FlaggedApi(android.os.Flags.FLAG_BATTERY_SAVER_SUPPORTED_CHECK_API)
     @TestApi
     public boolean isBatterySaverSupported() {
         try {
