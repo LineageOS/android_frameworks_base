@@ -794,7 +794,6 @@ filegroup {
         ":opt-net-voip-srcs",
         ":modules-utils-xml-shared-srcs",
         "core/java/**/*.logtags",
-        "**/package.html",
     ],
     visibility: ["//frameworks/base/api"],
 }
