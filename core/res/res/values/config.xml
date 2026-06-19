@@ -8189,9 +8189,6 @@
     <string-array translatable="false" name="config_allowlistPersonalContextInsightFiltering">
     </string-array>
 
-    <!-- Component name of the OEM understander component -->
-    <string translatable="false" name="config_oemPersonalContextUnderstanderComponentName"></string>
-
     <!-- Default value for the per-app personal context mode setting.
          This is used when the user has not manually set the value for an app. -->
     <bool name="config_personalContextPerAppSettingDefault">false</bool>
