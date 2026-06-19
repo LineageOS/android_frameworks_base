@@ -3110,6 +3110,12 @@ public class DisplayManagerServiceTest {
     @Test
     public void testShouldNotifyChangeWhenDisplayInfoRenderFrameRateChanged() {
         mDisplayManager = new DisplayManagerService(mContext, mShortMockedInjector);
+        // Initialize Activity Manager
+        mDisplayManager.windowManagerAndInputReady();
+        // Simulate a foreground process. Refresh rate events might be deferred for background
+        // processes.
+        when(mMockActivityManagerInternal.getUidProcessState(Process.myUid()))
+                .thenReturn(ActivityManager.PROCESS_STATE_TOP);
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
         registerDefaultDisplays(mDisplayManager);
