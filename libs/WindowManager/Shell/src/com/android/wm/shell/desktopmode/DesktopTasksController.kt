@@ -1398,7 +1398,9 @@ class DesktopTasksController(
         }
         val transition = transitions.startTransition(TRANSIT_CHANGE, wct, null)
         if (Flags.desktopScrimDisplayLayoutChangeTransitionBugfix()) {
-            desktopScrimController.trackTransitionToUpdateScrim(transition)
+            // The scrim effect needs to be re-evaluated even without any window change when the
+            // display layout changed. Ignore the aborted flag will ensure the finish update.
+            desktopScrimController.trackTransitionToUpdateScrim(transition, ignoreAborted = true)
         }
     }
 
