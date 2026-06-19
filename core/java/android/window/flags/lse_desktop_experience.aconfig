@@ -361,13 +361,6 @@ flag {
 }
 
 flag {
-    name: "enable_connected_displays_wallpaper_presentations"
-    namespace: "lse_desktop_experience"
-    description: "Enables wallpaper presentations shown in connected displays."
-    bug: "429395688"
-}
-
-flag {
     name: "enable_consolidated_window_options"
     namespace: "lse_desktop_experience"
     description: "Whether to consolidate window options into MaximizeMenu"

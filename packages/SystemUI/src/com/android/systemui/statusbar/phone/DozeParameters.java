@@ -39,7 +39,6 @@ import com.android.systemui.Dumpable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
-import com.android.systemui.display.flags.DisplayComponentRepositoryFlag;
 import com.android.systemui.doze.AlwaysOnDisplayPolicy;
 import com.android.systemui.doze.DozeScreenState;
 import com.android.systemui.dump.DumpManager;
@@ -164,12 +163,8 @@ public class DozeParameters implements
         mSecureSettings = secureSettings;
         mMinModeManager = minModeManager;
 
-        if (DisplayComponentRepositoryFlag.INSTANCE.isEagerInitializationEnabled()) {
-            uiExecutor.execute(
-                    () -> keyguardUpdateMonitor.registerCallback(mKeyguardVisibilityCallback));
-        } else {
-            keyguardUpdateMonitor.registerCallback(mKeyguardVisibilityCallback);
-        }
+        uiExecutor.execute(
+                () -> keyguardUpdateMonitor.registerCallback(mKeyguardVisibilityCallback));
         tunerService.addTunable(
                 this,
                 Settings.Secure.DOZE_ALWAYS_ON,

@@ -146,7 +146,6 @@ import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.communal.ui.viewmodel.CommunalTransitionViewModel;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.UiBackground;
-import com.android.systemui.display.flags.DisplayComponentRepositoryFlag;
 import com.android.systemui.dreams.DreamOverlayStateController;
 import com.android.systemui.dreams.ui.viewmodel.DreamViewModel;
 import com.android.systemui.dump.DumpManager;
@@ -2924,10 +2923,7 @@ public class KeyguardViewMediator implements CoreStartable,
     };
 
     private Looper getHandlerLooper() {
-        if (DisplayComponentRepositoryFlag.INSTANCE.isEagerInitializationEnabled()) {
-            return Looper.getMainLooper();
-        }
-        return Looper.myLooper();
+        return Looper.getMainLooper();
     }
 
     /**
