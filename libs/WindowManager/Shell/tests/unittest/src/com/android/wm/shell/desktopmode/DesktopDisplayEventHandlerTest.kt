@@ -118,8 +118,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         shellInit = spy(ShellInit(testExecutor))
         whenever(mockDesktopUserRepositories.current).thenReturn(mockDesktopRepository)
         whenever(mockDesktopRepository.userId).thenReturn(PRIMARY_USER_ID)
-        whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any()))
-            .thenReturn(true)
+        whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any())).thenReturn(true)
         handler =
             DesktopDisplayEventHandler(
                 shellInit,
@@ -301,8 +300,12 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         testScope.runTest {
             setUpDisplayDesktopSupport(DEFAULT_DISPLAY)
             whenever(mockDesktopRepository.getNumberOfDesks(DEFAULT_DISPLAY)).thenReturn(0)
-            whenever(mockDesksOrganizer
-                .isDeskCreationInProgress(DEFAULT_DISPLAY, mockDesktopRepository.userId))
+            whenever(
+                    mockDesksOrganizer.isDeskCreationInProgress(
+                        DEFAULT_DISPLAY,
+                        mockDesktopRepository.userId,
+                    )
+                )
                 .thenReturn(true)
 
             addDisplay(DEFAULT_DISPLAY, withTda = true)
@@ -717,14 +720,20 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         // 3. Transition ready
         val transition = mock<IBinder>()
         val info = TransitionInfo(TRANSIT_CHANGE, 0)
+        // It is possible the displayId we want is not in the first change, so catching that case
         val change = TransitionInfo.Change(null, mock<SurfaceControl>())
-        change.setDisplayId(displayId, displayId)
+        change.setDisplayId(externalDisplayId, externalDisplayId)
         info.addChange(change)
+        val change2 = TransitionInfo.Change(null, mock<SurfaceControl>())
+        change2.setDisplayId(displayId, displayId)
+        info.addChange(change2)
 
         handler.onTransitionReady(transition, info, mock(), mock())
 
         verify(mockDesktopTasksController)
             .onDisplayLayoutChanging(eq(displayId), eq(config), eq(oldLayout))
+        verify(mockDesktopTasksController, never())
+            .onDisplayLayoutChanging(eq(externalDisplayId), anyOrNull(), anyOrNull())
     }
 
     @Test
