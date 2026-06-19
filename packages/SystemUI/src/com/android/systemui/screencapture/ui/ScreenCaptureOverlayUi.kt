@@ -75,7 +75,7 @@ private val outsideRegionUpdateSampleDuration = 200.milliseconds
 @Composable
 fun ScreenCaptureOverlayUi(
     cameraViewModelFactory: ScreenCaptureCameraViewModel.Factory,
-    cameraTransformationViewModel: ScreenCaptureCameraTransformationViewModel.Factory,
+    cameraTransformationViewModelFactory: ScreenCaptureCameraTransformationViewModel.Factory,
     cameraTouchableRegion: Region,
     modifier: Modifier = Modifier,
 ) {
@@ -83,7 +83,7 @@ fun ScreenCaptureOverlayUi(
         Camera(
             outTouchableRegion = cameraTouchableRegion,
             cameraViewModelFactory = cameraViewModelFactory,
-            cameraTransformationViewModel = cameraTransformationViewModel,
+            cameraTransformationViewModelFactory = cameraTransformationViewModelFactory,
             modifier = Modifier,
         )
     }
@@ -93,7 +93,7 @@ fun ScreenCaptureOverlayUi(
 private fun Camera(
     outTouchableRegion: Region,
     cameraViewModelFactory: ScreenCaptureCameraViewModel.Factory,
-    cameraTransformationViewModel: ScreenCaptureCameraTransformationViewModel.Factory,
+    cameraTransformationViewModelFactory: ScreenCaptureCameraTransformationViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
     val display = LocalContext.current.display
@@ -107,7 +107,7 @@ private fun Camera(
     if (shouldShowCamera != null && surfaceSize != null) {
         val transformationViewModel =
             rememberViewModel("ScreenCaptureCameraTransformationViewModel") {
-                cameraTransformationViewModel.create()
+                cameraTransformationViewModelFactory.create()
             }
         var windowBounds: Rect by remember { mutableStateOf(Rect.Zero) }
         transformationViewModel.onUiBoundsChangedWithInsets(windowBounds)

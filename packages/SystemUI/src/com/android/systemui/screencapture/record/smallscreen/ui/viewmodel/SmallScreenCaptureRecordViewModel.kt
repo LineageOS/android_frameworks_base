@@ -34,6 +34,7 @@ import com.android.systemui.screencapture.common.domain.interactor.ScreenCapture
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarget
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
+import com.android.systemui.screencapture.domain.interactor.ScreenCaptureOverlayStateInteractor
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTransformationInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
@@ -77,6 +78,7 @@ constructor(
     recordDetailsTargetInteractor: RecordDetailsTargetInteractor,
     private val recordDetailsStateInteractor: RecordDetailsStateInteractor,
     private val screenRecordCameraInteractor: ScreenRecordCameraInteractor,
+    screenCaptureOverlayStateInteractor: ScreenCaptureOverlayStateInteractor,
     private val uiEventLogger: UiEventLogger,
     private val defaultDetailsPopupType: Details,
 ) : HydratedActivatable(), DrawableLoaderViewModel by drawableLoaderViewModel {
@@ -99,6 +101,7 @@ constructor(
         recordDetailsTargetInteractor: RecordDetailsTargetInteractor,
         recordDetailsStateInteractor: RecordDetailsStateInteractor,
         screenRecordCameraInteractor: ScreenRecordCameraInteractor,
+        screenCaptureOverlayStateInteractor: ScreenCaptureOverlayStateInteractor,
         uiEventLogger: UiEventLogger,
     ) : this(
         bgContext,
@@ -116,6 +119,7 @@ constructor(
         recordDetailsTargetInteractor,
         recordDetailsStateInteractor,
         screenRecordCameraInteractor,
+        screenCaptureOverlayStateInteractor,
         uiEventLogger,
         Details.Invisible,
     )
@@ -199,6 +203,11 @@ constructor(
         !isRecording && !recordDetailsParametersViewModel.shouldShowFrontCamera
     }
     val isTransient: Boolean by screenCaptureCameraTransformationInteractor::isTransforming
+    val shouldShowOverlay: Boolean by
+        screenCaptureOverlayStateInteractor.isVisible.hydratedStateOf(
+            traceName = "SmallScreenCaptureRecordViewModel#shouldShowOverlay",
+            initialValue = false,
+        )
 
     override suspend fun onActivated() {
         coroutineScope {

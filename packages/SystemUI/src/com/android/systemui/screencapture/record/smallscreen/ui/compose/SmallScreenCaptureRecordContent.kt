@@ -71,6 +71,7 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,11 +105,14 @@ import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
+import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraTransformationViewModel
+import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraViewModel
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Palette
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.CameraBackgroundPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.MarkupColorPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
+import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -127,6 +131,9 @@ constructor(
     private val viewModelFactory: SmallScreenCaptureRecordViewModel.Factory,
     private val cameraBackgroundPickerViewModelFactory: CameraBackgroundPickerViewModel.Factory,
     private val markupColorPickerViewModelFactory: MarkupColorPickerViewModel.Factory,
+    private val cameraViewModelFactory: ScreenCaptureCameraViewModel.Factory,
+    private val cameraTransformationViewModelFactory:
+        ScreenCaptureCameraTransformationViewModel.Factory,
 ) : ScreenCaptureContent {
 
     @Composable
@@ -141,17 +148,16 @@ constructor(
         val toolbarBounds = remember { Region.obtain() }
         val paletteBounds = remember { Region.obtain() }
         val settingsBounds = remember { Region.obtain() }
+        val cameraBounds = remember { Region.obtain() }
         val dimBounds = remember { Region.obtain() }
         LaunchedEffect(viewTreeObserver) {
             viewTreeObserver?.listenToComputeInternalInsets {
-                if (viewModel.shouldShowDim) {
-                    touchableRegion.op(dimBounds, Region.Op.UNION)
-                } else {
-                    setTouchableInsets(InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
-                    touchableRegion.op(toolbarBounds, Region.Op.UNION)
-                    touchableRegion.op(paletteBounds, Region.Op.UNION)
-                    touchableRegion.op(settingsBounds, Region.Op.UNION)
-                }
+                setTouchableInsets(InternalInsetsInfo.TOUCHABLE_INSETS_REGION)
+                touchableRegion.op(toolbarBounds, Region.Op.UNION)
+                touchableRegion.op(paletteBounds, Region.Op.UNION)
+                touchableRegion.op(settingsBounds, Region.Op.UNION)
+                touchableRegion.op(cameraBounds, Region.Op.UNION)
+                touchableRegion.op(dimBounds, Region.Op.UNION)
             }
         }
 
@@ -164,6 +170,16 @@ constructor(
                     onClick = { viewModel.dismiss() },
                 ),
         ) {
+            if (viewModel.shouldShowOverlay) {
+                ScreenCaptureOverlayUi(
+                    cameraViewModelFactory = cameraViewModelFactory,
+                    cameraTransformationViewModelFactory = cameraTransformationViewModelFactory,
+                    cameraTouchableRegion = cameraBounds,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                SideEffect { cameraBounds.setEmpty() }
+            }
             Toolbar(
                 viewModel = viewModel,
                 toolbarBounds = toolbarBounds,
@@ -587,6 +603,10 @@ private fun TransientSurface(
 private fun Modifier.dim(isVisible: Boolean, onClick: () -> Unit, region: Region): Modifier {
     val backgroundScrim = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
     val backgroundOpacity by animateFloatAsState(if (isVisible) 1f else 0f)
+    DisposableEffect(isVisible, region) {
+        if (!isVisible) region.setEmpty()
+        onDispose {}
+    }
     return animatedBackground(color = { backgroundScrim }, alpha = { backgroundOpacity })
         .clickable(
             enabled = isVisible,

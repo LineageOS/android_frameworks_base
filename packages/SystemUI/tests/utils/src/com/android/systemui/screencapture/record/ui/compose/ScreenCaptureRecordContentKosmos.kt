@@ -18,6 +18,8 @@ package com.android.systemui.screencapture.record.ui.compose
 
 import androidx.compose.animation.core.Transition
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.screencapture.record.camera.ui.viewmodel.screenCaptureCameraTransformationViewModelFactory
+import com.android.systemui.screencapture.record.camera.ui.viewmodel.screenCaptureCameraViewModelFactory
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.smallscreen.ui.compose.LegacySmallScreenCaptureRecordContent
 import com.android.systemui.screencapture.record.smallscreen.ui.compose.SmallScreenCaptureRecordContent
@@ -45,6 +47,9 @@ fun Kosmos.screenCaptureRecordContent(transition: Transition<Boolean>): ScreenCa
                 viewModelFactory = smallScreenCaptureRecordViewModelFactory,
                 cameraBackgroundPickerViewModelFactory = cameraBackgroundPickerViewModelFactory,
                 markupColorPickerViewModelFactory = markupColorPickerViewModelFactory,
+                cameraViewModelFactory = screenCaptureCameraViewModelFactory,
+                cameraTransformationViewModelFactory =
+                    screenCaptureCameraTransformationViewModelFactory,
             )
         },
     )

@@ -82,7 +82,7 @@ constructor(
         }
         ScreenCaptureOverlayUi(
             cameraViewModelFactory = cameraViewModelFactory,
-            cameraTransformationViewModel = cameraTransformationViewModel,
+            cameraTransformationViewModelFactory = cameraTransformationViewModel,
             cameraTouchableRegion = cameraTouchableRegion,
             modifier = Modifier.fillMaxSize(),
         )
