@@ -703,6 +703,14 @@ cc_defaults {
                 "libipcrenderbuffer_static",
             ],
 
+            shared_libs: [
+                "libmedia",
+                "libmedia_codeclist",
+                "libmedia_codeclist_capabilities",
+                "libstagefright",
+                "libstagefright_foundation",
+            ],
+
             // Allow implicit fallthroughs in HardwareBitmapUploader.cpp until they are fixed.
             cflags: ["-Wno-implicit-fallthrough"],
         },

@@ -18,6 +18,17 @@
 
 #include <HardwareBitmapUploader.h>
 
+#include <mutex>
+
+#ifdef __ANDROID__
+#include <media/MediaCodecInfo.h>
+#include <media/stagefright/MediaCodecConstants.h>
+#include <media/stagefright/MediaCodecList.h>
+#include <media/stagefright/foundation/MediaDefs.h>
+#include <utils/StrongPointer.h>
+#include <utils/Vector.h>
+#endif
+
 namespace android {
 
 bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator allocator,
@@ -80,10 +91,88 @@ SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
 
     // b/276879147, fallback to RGBA_8888 when decoding HEIF and P010 is not supported.
     if (colorType == kRGBA_1010102_SkColorType && format == SkEncodedImageFormat::kHEIF &&
-            !(opts.test(DecodeOptions::P10Supported))) {
+            !isP010SupportedForHEVC()) {
         colorType = kN32_SkColorType;
     }
 
     return colorType;
 }
+
+static void checkP010SupportforAV1HEVC(bool& outSupportAV1, bool& outSupportHEVC) {
+    static std::once_flag sInitOnce;
+    static bool sIsP010SupportedForAV1 = false;
+    static bool sIsP010SupportedForHEVC = false;
+
+    std::call_once(sInitOnce, []() {
+#ifdef __ANDROID__
+        sp<IMediaCodecList> codecList = MediaCodecList::getInstance();
+        if (codecList == nullptr) {
+            return;
+        }
+
+        size_t numCodecs = codecList->countCodecs();
+        for (size_t i = 0; i < numCodecs; ++i) {
+            sp<MediaCodecInfo> codecInfo = codecList->getCodecInfo(i);
+            if (codecInfo == nullptr || codecInfo->isEncoder()) {
+                continue;
+            }
+
+            Vector<AString> mediaTypes;
+            codecInfo->getSupportedMediaTypes(&mediaTypes);
+            for (const AString& mediaType : mediaTypes) {
+                bool isAV1 = (strcasecmp(mediaType.c_str(), MEDIA_MIMETYPE_VIDEO_AV1) == 0);
+                bool isHEVC = (strcasecmp(mediaType.c_str(), MEDIA_MIMETYPE_VIDEO_HEVC) == 0);
+
+                if (!isAV1 && !isHEVC) {
+                    continue;
+                }
+
+                std::shared_ptr<CodecCapabilities> codecCaps =
+                        codecInfo->getCodecCapsFor(mediaType.c_str());
+
+                if (codecCaps == nullptr || !codecCaps->isRegular()) {
+                    continue;
+                }
+
+                sp<MediaCodecInfo::Capabilities> caps =
+                        codecInfo->getCapabilitiesFor(mediaType.c_str());
+
+                if (caps == nullptr) {
+                    continue;
+                }
+
+                Vector<uint32_t> colorFormats;
+                caps->getSupportedColorFormats(&colorFormats);
+                for (size_t j = 0; j < colorFormats.size(); ++j) {
+                    if (colorFormats[j] == COLOR_FormatYUVP010) {
+                        if (isAV1) {
+                            sIsP010SupportedForAV1 = true;
+                        } else {
+                            sIsP010SupportedForHEVC = true;
+                        }
+                    }
+                }
+            }
+        }
+#endif
+    });
+
+    outSupportAV1 = sIsP010SupportedForAV1;
+    outSupportHEVC = sIsP010SupportedForHEVC;
+}
+
+bool isP010SupportedForAV1() {
+    bool supportAV1 = false;
+    bool supportHEVC = false;
+    checkP010SupportforAV1HEVC(supportAV1, supportHEVC);
+    return supportAV1;
+}
+
+bool isP010SupportedForHEVC() {
+    bool supportAV1 = false;
+    bool supportHEVC = false;
+    checkP010SupportforAV1HEVC(supportAV1, supportHEVC);
+    return supportHEVC;
+}
+
 }  // namespace android
