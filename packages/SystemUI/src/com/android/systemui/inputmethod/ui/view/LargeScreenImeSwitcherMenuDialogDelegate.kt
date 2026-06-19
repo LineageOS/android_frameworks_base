@@ -17,9 +17,12 @@
 package com.android.systemui.inputmethod.ui.view
 
 import android.content.Context
+import android.graphics.Rect
 import android.util.IndentingPrintWriter
 import android.util.Slog
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.Flags
@@ -107,6 +110,27 @@ constructor(
 
         currentDialog = dialog
         return dialog
+    }
+
+    override fun onTouchEvent(dialog: SystemUIDialog, motionEvent: MotionEvent): Boolean {
+        if (motionEvent.action != MotionEvent.ACTION_DOWN) {
+            return false
+        }
+        val contentView = dialog.window?.findViewById<View>(android.R.id.content) ?: return false
+        val location = IntArray(2)
+        contentView.getLocationInWindow(location)
+        val rect =
+            Rect(
+                location[0],
+                location[1],
+                location[0] + contentView.width,
+                location[1] + contentView.height,
+            )
+        if (!rect.contains(motionEvent.x.toInt(), motionEvent.y.toInt())) {
+            dialog.cancel()
+            return true
+        }
+        return false
     }
 
     override fun onStop(dialog: SystemUIDialog?) {
