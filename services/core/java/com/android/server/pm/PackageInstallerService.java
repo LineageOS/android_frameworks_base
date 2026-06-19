@@ -74,6 +74,7 @@ import android.content.pm.PackageInstaller;
 import android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo;
 import android.content.pm.PackageInstaller.InstallConstraints;
 import android.content.pm.PackageInstaller.InstallConstraintsResult;
+import android.content.pm.PackageInstaller.RegisteredAppStoreInfo;
 import android.content.pm.PackageInstaller.SessionInfo;
 import android.content.pm.PackageInstaller.SessionParams;
 import android.content.pm.PackageInstaller.UnarchivalStatus;
@@ -81,6 +82,7 @@ import android.content.pm.PackageItemInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.DeleteFlags;
 import android.content.pm.ParceledListSlice;
+import android.content.pm.SigningDetails;
 import android.content.pm.VersionedPackage;
 import android.content.pm.parsing.FrameworkParsingPackageUtils;
 import android.graphics.Bitmap;
@@ -2355,6 +2357,38 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 return false;
             }
         }
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isInstallingRegisteredAppStorePackage(
+            @NonNull String packageName, @NonNull SigningDetails signingDetails) {
+        isInstallingRegisteredAppStorePackage_enforcePermission();
+        Objects.requireNonNull(packageName);
+        Objects.requireNonNull(signingDetails);
+
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+
+        // TODO(b/452944332): implement allowlist validation
+        return false;
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public @Nullable RegisteredAppStoreInfo getRegisteredAppStoreInfo(
+            @NonNull String packageName, @NonNull SigningDetails signingDetails) {
+        getRegisteredAppStoreInfo_enforcePermission();
+        Objects.requireNonNull(packageName);
+        Objects.requireNonNull(signingDetails);
+
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return null;
+        }
+
+        // TODO(b/452944332): get allowlisted registered app store info.
+        return null;
     }
 
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,

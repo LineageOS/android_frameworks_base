@@ -24,7 +24,9 @@ import android.content.pm.IPackageInstallerCallback;
 import android.content.pm.IPackageInstallerSession;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo;
+import android.content.pm.PackageInstaller.RegisteredAppStoreInfo;
 import android.content.pm.ParceledListSlice;
+import android.content.pm.SigningDetails;
 import android.content.pm.VersionedPackage;
 import android.content.IntentSender;
 import android.os.PersistableBundle;
@@ -115,4 +117,10 @@ interface IPackageInstaller {
 
     @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
     boolean isInstallingRegisteredAppStore(int sessionId);
+
+    @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
+    boolean isInstallingRegisteredAppStorePackage(in String packageName, in SigningDetails signingDetails);
+
+    @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
+    RegisteredAppStoreInfo getRegisteredAppStoreInfo(in String packageName, in SigningDetails signingDetails);
 }

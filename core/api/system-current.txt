@@ -5152,6 +5152,8 @@ package android.content.pm {
     method @FlaggedApi("android.content.pm.verification_service") @RequiresPermission(value=android.Manifest.permission.DEVELOPER_VERIFICATION_AGENT, conditional=true) public final int getDeveloperVerificationPolicy();
     method @FlaggedApi("android.content.pm.verification_service") @Nullable @RequiresPermission(android.Manifest.permission.DEVELOPER_VERIFICATION_AGENT) public String getDeveloperVerificationPolicyDelegatePackage();
     method @FlaggedApi("android.content.pm.verification_service") @Nullable @RequiresPermission(android.Manifest.permission.SET_DEVELOPER_VERIFICATION_USER_RESPONSE) public android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo getDeveloperVerificationUserConfirmationInfo(int);
+    method @FlaggedApi("android.permission.flags.registered_app_store") @Nullable @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public android.content.pm.PackageInstaller.RegisteredAppStoreInfo getRegisteredAppStoreInfo(@NonNull android.content.pm.PackageInfo);
+    method @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public boolean isInstallingRegisteredAppStore(@NonNull android.content.pm.PackageInstaller.InstallInfo);
     method @FlaggedApi("android.permission.flags.registered_app_store") @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO) public boolean isInstallingRegisteredAppStore(int);
     method @FlaggedApi("android.content.pm.read_install_info") @NonNull public android.content.pm.PackageInstaller.InstallInfo readInstallInfo(@NonNull android.os.ParcelFileDescriptor, @Nullable String, int) throws android.content.pm.PackageInstaller.PackageParsingException;
     method @NonNull public android.content.pm.PackageInstaller.InstallInfo readInstallInfo(@NonNull java.io.File, int) throws android.content.pm.PackageInstaller.PackageParsingException;
@@ -5208,6 +5210,14 @@ package android.content.pm {
 
   public static class PackageInstaller.PackageParsingException extends Exception {
     method public int getErrorCode();
+  }
+
+  @FlaggedApi("android.permission.flags.registered_app_store") public static final class PackageInstaller.RegisteredAppStoreInfo implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public String getDeveloperName();
+    method @NonNull public android.net.Uri getDeveloperUri();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.PackageInstaller.RegisteredAppStoreInfo> CREATOR;
   }
 
   public static class PackageInstaller.Session implements java.io.Closeable {
