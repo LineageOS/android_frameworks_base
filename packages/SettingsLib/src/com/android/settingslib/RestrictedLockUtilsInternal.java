@@ -21,6 +21,9 @@ import static android.app.admin.DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_NO
 import static android.app.admin.DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY;
 import static android.app.admin.DevicePolicyManager.PROFILE_KEYGUARD_FEATURES_AFFECT_OWNER;
 import static android.app.admin.DpcAuthority.DPC_AUTHORITY;
+import static android.app.admin.flags.Flags.policyStreamlining;
+import static android.app.admin.flags.Flags.policyStreamliningSubscriptions;
+import static android.app.admin.flags.Flags.policyStreamliningWifiTetheringMinimumSecurityLevel;
 import static android.app.role.RoleManager.ROLE_FINANCED_DEVICE_KIOSK;
 
 import static com.android.settingslib.Utils.getColorAttrDefaultColor;
@@ -34,6 +37,7 @@ import android.app.admin.EnforcingAdmin;
 import android.app.admin.PackagePolicy;
 import android.app.admin.PolicyEnforcementInfo;
 import android.app.admin.SystemAuthority;
+import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.ecm.EnhancedConfirmationManager;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
@@ -44,6 +48,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
+import android.net.wifi.SoftApConfiguration;
 import android.os.Binder;
 import android.os.Build;
 import android.os.RemoteException;
@@ -1158,6 +1163,58 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
         }
 
         return new PolicyEnforcementInfo(List.of(admin));
+    }
+
+    /** Checks whether Wi-Fi tethering security level is restricted by the enterprise policy. */
+    @RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+    public static @Nullable EnforcedAdmin checkIfWifiTetheringSecurityLevelIsRestricted(
+            @NonNull Context context, int securityType) {
+        if (!policyStreamlining()
+                || !policyStreamliningSubscriptions()
+                || !policyStreamliningWifiTetheringMinimumSecurityLevel()) {
+            return null;
+        }
+        final DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        if (dpm == null) {
+            return null;
+        }
+        Integer policy =
+                dpm.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL);
+        if (policy == null
+                || policy == DeviceConnectivityManagement
+                        .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY) {
+            return null;
+        }
+        if (policy == DeviceConnectivityManagement
+                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL) {
+            if (securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE) {
+                return getEnforcedAdminForWifiTetheringSecurity(context);
+            }
+        } else if (policy == DeviceConnectivityManagement
+                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL) {
+            if (securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE
+                    && securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION) {
+                return getEnforcedAdminForWifiTetheringSecurity(context);
+            }
+        } else if (policy == DeviceConnectivityManagement
+                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL) {
+            if (securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE
+                    && securityType != SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION
+                    && securityType != SoftApConfiguration.SECURITY_TYPE_WPA2_PSK) {
+                return getEnforcedAdminForWifiTetheringSecurity(context);
+            }
+        }
+        return null;
+    }
+
+    private static EnforcedAdmin getEnforcedAdminForWifiTetheringSecurity(Context context) {
+        EnforcedAdmin admin = getProfileOrDeviceOwner(context,
+                null, UserHandle.of(UserHandle.myUserId()));
+        if (admin != null) {
+            return admin;
+        }
+        return EnforcedAdmin.createDefaultEnforcedAdminWithRestriction(null);
     }
 
     /**

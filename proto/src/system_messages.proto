@@ -438,5 +438,9 @@ message SystemMessage {
     // authorized at the login screen (or before-first-unlock).
     // Package: android
     NOTE_USB_AUTH_FINISH_LOGGING_IN_REMINDER = 1015;
+
+    // Notify the user that Wi-Fi tethering security level was updated by admin
+    // Package: android
+    NOTE_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_CHANGED = 1016;
   }
 }

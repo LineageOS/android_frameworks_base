@@ -45,17 +45,21 @@ import android.app.admin.RoleAuthority;
 import android.app.admin.SystemAuthority;
 import android.app.admin.UnknownAuthority;
 import android.app.admin.flags.Flags;
+import android.app.admin.policy.DeviceConnectivityManagement;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
+import android.net.wifi.SoftApConfiguration;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
 import org.junit.Before;
@@ -74,6 +78,8 @@ import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 public class RestrictedLockUtilsTest {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
@@ -794,6 +800,190 @@ public class RestrictedLockUtilsTest {
 
         assertThat(info).isNotNull();
         assertThat(info.getAllAdmins()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_noRestriction_returnsNull() {
+        when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY);
+
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNull();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_wpa3Personal()
+            throws PackageManager.NameNotFoundException {
+        when(mContext.createPackageContextAsUser(any(), eq(0), any())).thenReturn(mContext);
+        when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(
+                        DeviceConnectivityManagement
+                                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL);
+
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNotNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA2_PSK))
+                .isNotNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION))
+                .isNotNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE))
+                .isNull();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_wpa2Wpa3Personal()
+            throws PackageManager.NameNotFoundException {
+        when(mContext.createPackageContextAsUser(any(), eq(0), any())).thenReturn(mContext);
+        when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(
+                        DeviceConnectivityManagement
+                                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL);
+
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNotNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA2_PSK))
+                .isNotNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION))
+                .isNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE))
+                .isNull();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_wpa2Personal()
+            throws PackageManager.NameNotFoundException {
+        when(mContext.createPackageContextAsUser(any(), eq(0), any())).thenReturn(mContext);
+        when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(
+                        DeviceConnectivityManagement
+                                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL);
+
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNotNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA2_PSK))
+                .isNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE_TRANSITION))
+                .isNull();
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_WPA3_SAE))
+                .isNull();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_dpmIsNull() {
+        when(mContext.getSystemService(DevicePolicyManager.class)).thenReturn(null);
+
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNull();
+    }
+
+    @Test
+    @RequiresFlagsDisabled(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING)
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_flagsDisabled() {
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNull();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_policyNull() {
+        when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(null);
+
+        assertThat(
+                        RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                                mContext, SoftApConfiguration.SECURITY_TYPE_OPEN))
+                .isNull();
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
+        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
+    })
+    public void checkIfWifiTetheringSecurityLevelIsRestricted_adminIsNotNull()
+            throws PackageManager.NameNotFoundException {
+        when(mDevicePolicyManager.getResolvedDeviceWidePolicy(
+                        DeviceConnectivityManagement.WIFI_TETHERING_MINIMUM_SECURITY_LEVEL))
+                .thenReturn(
+                        DeviceConnectivityManagement
+                                .WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL);
+
+        when(mContext.createPackageContextAsUser(
+                        any(), eq(0), eq(UserHandle.of(UserHandle.myUserId()))))
+                .thenReturn(mContext);
+        setUpDeviceOwner(mAdmin1, UserHandle.myUserId());
+
+        EnforcedAdmin enforcedAdmin =
+                RestrictedLockUtilsInternal.checkIfWifiTetheringSecurityLevelIsRestricted(
+                        mContext, SoftApConfiguration.SECURITY_TYPE_OPEN);
+
+        assertThat(enforcedAdmin).isNotNull();
+        assertThat(enforcedAdmin.component).isEqualTo(mAdmin1);
     }
 
     private UserInfo setUpUser(int userId, ComponentName[] admins) {

@@ -1334,6 +1334,8 @@
   <java-symbol type="string" name="network_logging_notification_text" />
   <java-symbol type="string" name="location_changed_notification_title" />
   <java-symbol type="string" name="location_changed_notification_text" />
+  <java-symbol type="string" name="wifi_tethering_minimum_security_level_changed_title" />
+  <java-symbol type="string" name="wifi_tethering_minimum_security_level_changed_text" />
   <java-symbol type="string" name="personal_apps_suspension_title" />
   <java-symbol type="string" name="personal_apps_suspension_soon_text" />
   <java-symbol type="string" name="personal_apps_suspension_text" />
