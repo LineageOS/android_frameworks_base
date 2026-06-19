@@ -51,7 +51,10 @@ class FlowLatestDetectorTest : SystemUILintDetectorTest() {
             .run()
             .expect(
                 """
-                src/test/pkg/test.kt:7: Warning: This mapLatest lambda does not call any suspending functions, so starting and canceling coroutines for each emission is unnecessary overhead. Use mapDirect if you need conflation (e.g. rapidly emitting values are dropped if your collector is too slow in handling them), or map otherwise. [MapLatestUsage]
+                src/test/pkg/test.kt:7: Warning: This mapLatest lambda does not call any suspending functions, so starting and canceling
+                coroutines for each emission is unnecessary overhead. Use mapDirect if you need conflation
+                (e.g. rapidly emitting values are dropped if your collector is too slow in handling them), or
+                map otherwise. [FlowLatestUsage]
                     flow.mapLatest { value ->
                          ~~~~~~~~~
                 0 errors, 1 warnings
@@ -103,7 +106,7 @@ class FlowLatestDetectorTest : SystemUILintDetectorTest() {
     }
 
     @Test
-    fun mapLatestWithNonSuspendingCallableReference_flagsWarning() {
+    fun collectLatestWithNonSuspendingLambda_flagsWarning() {
         lint()
             .files(
                 TestFiles.kotlin(
@@ -111,12 +114,12 @@ class FlowLatestDetectorTest : SystemUILintDetectorTest() {
                     package test.pkg
 
                     import kotlinx.coroutines.flow.Flow
-                    import kotlinx.coroutines.flow.mapLatest
+                    import kotlinx.coroutines.flow.collectLatest
 
-                    fun transform(value: Int): Int = value * 2
-
-                    fun test(flow: Flow<Int>) {
-                        flow.mapLatest(::transform)
+                    suspend fun test(flow: Flow<Int>) {
+                        flow.collectLatest { value ->
+                            println(value)
+                        }
                     }
                     """
                         .trimIndent()
@@ -126,17 +129,35 @@ class FlowLatestDetectorTest : SystemUILintDetectorTest() {
             .run()
             .expect(
                 """
-                src/test/pkg/test.kt:9: Warning: This mapLatest lambda does not call any suspending functions, so starting and canceling coroutines for each emission is unnecessary overhead. Use mapDirect if you need conflation (e.g. rapidly emitting values are dropped if your collector is too slow in handling them), or map otherwise. [MapLatestUsage]
-                    flow.mapLatest(::transform)
-                         ~~~~~~~~~
+                src/test/pkg/test.kt:7: Warning: This collectLatest lambda does not call any suspending functions, so starting and canceling
+                coroutines for each emission is unnecessary overhead. Use collectDirect if you need conflation
+                (e.g. rapidly emitting values are dropped if your collector is too slow in handling them), or
+                collect otherwise. [FlowLatestUsage]
+                    flow.collectLatest { value ->
+                         ~~~~~~~~~~~~~
                 0 errors, 1 warnings
+                """
+                    .trimIndent()
+            )
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 7: Replace with collectDirect:
+                @@ -2,0 +3 @@
+                +import com.android.systemui.util.kotlin.collectDirect
+                @@ -7 +8 @@
+                -    flow.collectLatest { value ->
+                +    flow.collectDirect { value ->
+                Fix for src/test/pkg/test.kt line 7: Replace with collect:
+                @@ -7 +7 @@
+                -    flow.collectLatest { value ->
+                +    flow.collect { value ->
                 """
                     .trimIndent()
             )
     }
 
     @Test
-    fun mapLatestWithSuspendingCallableReference_doesNotFlag() {
+    fun collectLatestWithSuspendingLambda_doesNotFlag() {
         lint()
             .files(
                 TestFiles.kotlin(
@@ -144,12 +165,92 @@ class FlowLatestDetectorTest : SystemUILintDetectorTest() {
                     package test.pkg
 
                     import kotlinx.coroutines.flow.Flow
-                    import kotlinx.coroutines.flow.mapLatest
+                    import kotlinx.coroutines.flow.collectLatest
+                    import kotlinx.coroutines.delay
 
-                    suspend fun transform(value: Int): Int = value * 2
+                    suspend fun test(flow: Flow<Int>) {
+                        flow.collectLatest { value ->
+                            delay(100)
+                            println(value)
+                        }
+                    }
+                    """
+                        .trimIndent()
+                ),
+                *androidStubs,
+            )
+            .run()
+            .expectClean()
+    }
+
+    @Test
+    fun transformLatestWithNonSuspendingLambda_flagsWarning() {
+        lint()
+            .files(
+                TestFiles.kotlin(
+                    """
+                    package test.pkg
+
+                    import kotlinx.coroutines.flow.Flow
+                    import kotlinx.coroutines.flow.transformLatest
 
                     fun test(flow: Flow<Int>) {
-                        flow.mapLatest(::transform)
+                        flow.transformLatest { value ->
+                            emit(value * 2)
+                        }
+                    }
+                    """
+                        .trimIndent()
+                ),
+                *androidStubs,
+            )
+            .run()
+            .expect(
+                """
+                src/test/pkg/test.kt:7: Warning: This transformLatest lambda does not call any suspending functions, so starting and canceling
+                coroutines for each emission is unnecessary overhead. Use transformDirect if you need conflation
+                (e.g. rapidly emitting values are dropped if your collector is too slow in handling them), or
+                transform otherwise. [FlowLatestUsage]
+                    flow.transformLatest { value ->
+                         ~~~~~~~~~~~~~~~
+                0 errors, 1 warnings
+                """
+                    .trimIndent()
+            )
+            .expectFixDiffs(
+                """
+                Fix for src/test/pkg/test.kt line 7: Replace with transformDirect:
+                @@ -2,0 +3 @@
+                +import com.android.systemui.util.kotlin.transformDirect
+                @@ -7 +8 @@
+                -    flow.transformLatest { value ->
+                +    flow.transformDirect { value ->
+                Fix for src/test/pkg/test.kt line 7: Replace with transform:
+                @@ -7 +7 @@
+                -    flow.transformLatest { value ->
+                +    flow.transform { value ->
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun transformLatestWithSuspendingLambda_doesNotFlag() {
+        lint()
+            .files(
+                TestFiles.kotlin(
+                    """
+                    package test.pkg
+
+                    import kotlinx.coroutines.flow.Flow
+                    import kotlinx.coroutines.flow.transformLatest
+                    import kotlinx.coroutines.delay
+
+                    fun test(flow: Flow<Int>) {
+                        flow.transformLatest { value ->
+                            delay(100)
+                            emit(value * 2)
+                        }
                     }
                     """
                         .trimIndent()
