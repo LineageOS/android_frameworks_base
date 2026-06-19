@@ -811,7 +811,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
 
                 @Override
                 public boolean canChildBeDismissedInDirection(View v, boolean isRightOrDown) {
-                    //TODO: b/131242807 for why this doesn't do anything with direction
+                    // This method ignores the swipe direction parameter and behaves
+                    // identically to canChildBeDismissed. See b/131242807 for context.
                     return canChildBeDismissed(v);
                 }
             };
