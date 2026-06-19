@@ -85,6 +85,13 @@ flag {
 }
 
 flag {
+    name: "aapm_pass_status_to_bootloader"
+    namespace: "preload_safety"
+    description: "Android Advanced Protection Mode Feature: Pass Status to Bootloader"
+    bug: "485599943"
+}
+
+flag {
     name: "asm_ignore_grace_period_exemption"
     namespace: "responsible_apis"
     description: "Ignore grace period exemption for ASM apps"
