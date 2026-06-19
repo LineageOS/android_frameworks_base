@@ -56,6 +56,22 @@ public class ViewRootInsetsControllerHost implements InsetsController.Host {
     }
 
     @Override
+    public void dispatchWindowInsetsAnimationPrepareToObserver(
+            @NonNull WindowInsetsAnimation animation) {
+        if (mViewRoot.mView != null) {
+            mViewRoot.mAttachInfo.mTreeObserver.dispatchOnWindowInsetsAnimationPrepare(animation);
+        }
+    }
+
+    @Override
+    public void dispatchWindowInsetsAnimationEndToObserver(
+            @NonNull WindowInsetsAnimation animation) {
+        if (mViewRoot.mView != null) {
+            mViewRoot.mAttachInfo.mTreeObserver.dispatchOnWindowInsetsAnimationEnd(animation);
+        }
+    }
+
+    @Override
     public void notifyInsetsChanged() {
         mViewRoot.notifyInsetsChanged();
     }

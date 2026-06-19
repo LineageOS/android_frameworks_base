@@ -56903,10 +56903,13 @@ package android.view {
     method public void addOnWindowAttachListener(android.view.ViewTreeObserver.OnWindowAttachListener);
     method public void addOnWindowFocusChangeListener(android.view.ViewTreeObserver.OnWindowFocusChangeListener);
     method public void addOnWindowVisibilityChangeListener(@NonNull android.view.ViewTreeObserver.OnWindowVisibilityChangeListener);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void addWindowInsetsAnimationListener(@NonNull android.view.ViewTreeObserver.WindowInsetsAnimationListener);
     method public void dispatchOnDraw();
     method public void dispatchOnGlobalLayout();
     method public boolean dispatchOnPreDraw();
     method @FlaggedApi("android.view.flags.enable_dispatch_on_scroll_changed") public void dispatchOnScrollChanged();
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationEnd(@NonNull android.view.WindowInsetsAnimation);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationPrepare(@NonNull android.view.WindowInsetsAnimation);
     method public boolean isAlive();
     method public void registerFrameCommitCallback(@NonNull Runnable);
     method @Deprecated public void removeGlobalOnLayoutListener(android.view.ViewTreeObserver.OnGlobalLayoutListener);
@@ -56920,6 +56923,7 @@ package android.view {
     method public void removeOnWindowAttachListener(android.view.ViewTreeObserver.OnWindowAttachListener);
     method public void removeOnWindowFocusChangeListener(android.view.ViewTreeObserver.OnWindowFocusChangeListener);
     method public void removeOnWindowVisibilityChangeListener(@NonNull android.view.ViewTreeObserver.OnWindowVisibilityChangeListener);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void removeWindowInsetsAnimationListener(@NonNull android.view.ViewTreeObserver.WindowInsetsAnimationListener);
     method public boolean unregisterFrameCommitCallback(@NonNull Runnable);
   }
 
@@ -56958,6 +56962,11 @@ package android.view {
 
   public static interface ViewTreeObserver.OnWindowVisibilityChangeListener {
     method public void onWindowVisibilityChanged(int);
+  }
+
+  @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public static interface ViewTreeObserver.WindowInsetsAnimationListener {
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public default void onEnd(@NonNull android.view.WindowInsetsAnimation);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public default void onPrepare(@NonNull android.view.WindowInsetsAnimation);
   }
 
   public abstract class Window {
