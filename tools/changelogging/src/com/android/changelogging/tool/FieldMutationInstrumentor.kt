@@ -39,8 +39,7 @@ import com.intellij.psi.PsiWhileStatement
 import com.intellij.psi.SyntaxTraverser
 import kotlin.collections.flatten
 
-class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
-    private val fingerprintToTrackedField = trackedFields.associateBy { FieldFingerprint(it) }
+class FieldMutationInstrumentor(private val graph: TrackedGraph) {
     private var counter = 0
 
     fun instrument(psiFile: PsiFile): List<CodeChange> {
@@ -126,7 +125,7 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
 
     private fun instrumentCollectionMutation(
         fieldQualifier: PsiExpression?,
-        trackedField: TrackedField,
+        trackedField: TrackedGraph.Field,
     ): MutationInstrumentation {
         val instrumentation = MutationInstrumentation()
 
@@ -142,7 +141,7 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
             }
 
         instrumentation.collectionSetDirtyExpr =
-            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClassFqn)}(${trackedField.id});"
+            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${trackedField.id});"
 
         return instrumentation
     }
@@ -150,7 +149,7 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
     private fun instrumentFieldMutation(
         fieldRef: PsiReferenceExpression,
         fieldQualifier: PsiExpression?,
-        trackedField: TrackedField,
+        trackedField: TrackedGraph.Field,
     ): MutationInstrumentation {
         val instrumentation = MutationInstrumentation()
 
@@ -162,7 +161,7 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
             val type = requireNotNull(fieldQualifier?.type?.canonicalText)
             instrumentation.scopeExtractionExpr =
                 "$type ${instrumentation.scopeVar} = ${fieldQualifier.text};"
-            refText = "${instrumentation.scopeVar}.${trackedField.fieldName}"
+            refText = "${instrumentation.scopeVar}.${trackedField.name}"
             setDirtyQualifier = "${instrumentation.scopeVar}."
         } else {
             refText = fieldRef.text
@@ -170,13 +169,12 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
         }
 
         val setDirtyCall =
-            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClassFqn)}(${trackedField.id});"
+            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${trackedField.id});"
 
         instrumentation.fieldSetDirtyExpr =
-            if (trackedField.fieldTypeFqn in PRIMITIVE_TYPES) {
+            if (trackedField.type.fqn in PRIMITIVE_TYPES) {
                 val backupVar = InjectedNames.backupVariable(counter++)
-                instrumentation.valueBackupExpr =
-                    "${trackedField.fieldTypeFqn} $backupVar = $refText;"
+                instrumentation.valueBackupExpr = "${trackedField.type.fqn} $backupVar = $refText;"
                 "if ($backupVar != $refText) { $setDirtyCall }"
             } else {
                 setDirtyCall
@@ -365,12 +363,12 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
         }
     }
 
-    private fun tryResolveToTrackedField(fieldRef: PsiReferenceExpression): TrackedField? {
+    private fun tryResolveToTrackedField(fieldRef: PsiReferenceExpression): TrackedGraph.Field? {
         val field = fieldRef.resolve() as? PsiField ?: return null
         val fieldName = field.name
         val containingClass = field.containingClass ?: return null
         val containingClassFqn = containingClass.qualifiedName ?: return null
-        return fingerprintToTrackedField[FieldFingerprint(containingClassFqn, fieldName)]
+        return graph.getField(containingClassFqn, fieldName)
     }
 
     private fun getTargetFieldRef(expression: PsiExpression?): PsiReferenceExpression? {
@@ -407,13 +405,6 @@ class FieldMutationInstrumentor(trackedFields: List<TrackedField>) {
         var collectionSetDirtyExpr: String? = null,
         var fieldSetDirtyExpr: String? = null,
     )
-
-    private data class FieldFingerprint(
-        private val containingClassFqn: String,
-        private val fieldName: String,
-    ) {
-        constructor(field: TrackedField) : this(field.containingClassFqn, field.fieldName)
-    }
 
     companion object {
         private val LIST_MODIFYING_METHODS =
