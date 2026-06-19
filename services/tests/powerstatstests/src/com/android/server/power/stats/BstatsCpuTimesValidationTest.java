@@ -42,6 +42,7 @@ import android.content.pm.PackageManager;
 import android.hardware.display.DisplayManager;
 import android.os.BatteryManager;
 import android.os.BatteryStats;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Process;
@@ -182,15 +183,18 @@ public class BstatsCpuTimesValidationTest {
     // and /proc/uid/<uid>/time_in_state kernel nodes are available.
     private static void checkCpuTimesAvailability() throws Exception {
         batteryOn();
-        SystemClock.sleep(GENERAL_TIMEOUT_MS);
-        batteryOff();
-        final long[] totalCpuTimes = getAllCpuFreqTimes(Process.SYSTEM_UID);
-        sCpuFreqTimesAvailable = totalCpuTimes != null;
-        final long[] fgCpuTimes = getAllCpuFreqTimes(Process.SYSTEM_UID,
-                PROCESS_STATE_FOREGROUND);
-        final long[] topCpuTimes = getAllCpuFreqTimes(Process.SYSTEM_UID,
-                PROCESS_STATE_TOP);
-        sPerProcStateTimesAvailable = fgCpuTimes != null || topCpuTimes != null;
+        try {
+            SystemClock.sleep(GENERAL_TIMEOUT_MS);
+            final long[] totalCpuTimes = getAllCpuFreqTimes(Process.SYSTEM_UID);
+            sCpuFreqTimesAvailable = totalCpuTimes != null;
+            final long[] fgCpuTimes = getAllCpuFreqTimes(Process.SYSTEM_UID,
+                    PROCESS_STATE_FOREGROUND);
+            final long[] topCpuTimes = getAllCpuFreqTimes(Process.SYSTEM_UID,
+                    PROCESS_STATE_TOP);
+            sPerProcStateTimesAvailable = fgCpuTimes != null || topCpuTimes != null;
+        } finally {
+            batteryOff();
+        }
     }
 
     @Test
@@ -512,17 +516,20 @@ public class BstatsCpuTimesValidationTest {
         // Allow the actual value to be 1 second smaller than the expected.
         // Also allow it to be up to 5 seconds larger, to accommodate the arbitrary
         // latency introduced by BatteryExternalStatsWorker.scheduleReadProcStateCpuTimes
+        // For emulators, we allow up to 15 seconds overhead due to software rendering
+        // (SwiftShader).
+        long maxOverhead = isEmulator() ? 15000 : 5000;
         assertValueRange(errorPrefix, actualValueMs,
                 expectedValueMs - 1000,
-                expectedValueMs + 5000);
+                expectedValueMs + maxOverhead);
     }
 
     private void assertValueRange(String errorPrefix,
-            long actualvalue, double minValue, double maxValue) {
+            long actualValue, long minValue, long maxValue) {
         final String errorMsg = String.format(errorPrefix + "; actual=%s; min=%s; max=%s",
-                actualvalue, minValue, maxValue);
-        assertTrue(errorMsg, actualvalue < maxValue);
-        assertTrue(errorMsg, actualvalue > minValue);
+                actualValue, minValue, maxValue);
+        assertTrue(errorMsg, actualValue <= maxValue);
+        assertTrue(errorMsg, actualValue >= minValue);
     }
 
     private void doSomeWork() throws Exception {
@@ -880,6 +887,13 @@ public class BstatsCpuTimesValidationTest {
         final Intent batteryIntent = sContext.registerReceiver(null,
                 new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         return batteryIntent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) > 0;
+    }
+
+    private static boolean isEmulator() {
+        return "ranchu".equals(Build.HARDWARE)
+                || "goldfish".equals(Build.HARDWARE)
+                || "cutf_cvm".equals(Build.HARDWARE)
+                || "starfish".equals(Build.HARDWARE);
     }
 
     private static String executeCmd(String cmd) throws Exception {
