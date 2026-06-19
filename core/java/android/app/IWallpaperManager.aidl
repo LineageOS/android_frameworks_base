@@ -205,11 +205,6 @@ interface IWallpaperManager {
     String getName();
 
     /**
-     * Informs the service that wallpaper settings have been restored. Private API.
-     */
-    void settingsRestored();
-
-    /**
      * Check whether wallpapers are supported for the calling user.
      */
     boolean isWallpaperSupported(in String callingPackage);
