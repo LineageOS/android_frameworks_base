@@ -3072,6 +3072,10 @@ class DesktopTasksController(
                     desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
                 )
             }
+        } else if (deskId != null) {
+            // Even though the desk is already active, we still need to bring it to front in case
+            // it was previously sent to back due to it being empty.
+            desksOrganizer.activateDesk(launchTransaction, deskId)
         }
 
         val pipTaskInfo = pipTransitionState.getOrNull()?.pipTaskInfo
@@ -3419,7 +3423,6 @@ class DesktopTasksController(
         )
         val ops =
             ActivityOptions.fromBundle(options ?: Bundle()).apply {
-                launchWindowingMode = WINDOWING_MODE_FREEFORM
                 pendingIntentBackgroundActivityStartMode =
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
                 launchBounds = bounds
@@ -3427,6 +3430,7 @@ class DesktopTasksController(
                 // Set launch bounds size as flexible so core can recalculate.
                 flexibleLaunchSize = rememberedBounds == null
             }
+        desksOrganizer.addLaunchDeskToActivityOptions(ops, deskId)
 
         wct.sendPendingIntent(pendingIntent, null, ops.toBundle())
         startLaunchTransition(
