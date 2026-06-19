@@ -50,9 +50,9 @@ class HeaderThemeResolverTest : ShellTestCase() {
     fun testGetCustomOccludingElements() {
         val elements = HeaderThemeResolver.getCustomOccludingElements(100, 150)
         assertEquals(2, elements.size)
-        assertEquals(100, elements[0].width)
+        assertEquals(100, elements[0].size)
         assertEquals(OccludingElement.Alignment.START, elements[0].alignment)
-        assertEquals(150, elements[1].width)
+        assertEquals(150, elements[1].size)
         assertEquals(OccludingElement.Alignment.END, elements[1].alignment)
     }
 

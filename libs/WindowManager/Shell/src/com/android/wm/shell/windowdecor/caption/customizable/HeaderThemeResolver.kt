@@ -83,8 +83,8 @@ object HeaderThemeResolver {
     /** Calculates the occluding elements based on the customizable margins. */
     fun getCustomOccludingElements(marginStart: Int, marginEnd: Int): List<OccludingElement> {
         return listOf(
-            OccludingElement(width = marginStart, alignment = OccludingElement.Alignment.START),
-            OccludingElement(width = marginEnd, alignment = OccludingElement.Alignment.END),
+            OccludingElement(size = marginStart, alignment = OccludingElement.Alignment.START),
+            OccludingElement(size = marginEnd, alignment = OccludingElement.Alignment.END),
         )
     }
 
