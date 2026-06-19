@@ -33,8 +33,10 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipM
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipStyle
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transformLatest
 
 /**
  * [StatusBarPopupChipViewModel] for a media control chip in the status bar. This view model is
@@ -66,6 +68,13 @@ constructor(
                     oldHasAction == newHasAction &&
                     old.playOrPause?.contentDescription?.toString() ==
                         new.playOrPause?.contentDescription?.toString()
+            }
+            // TODO(b/519016760): Remove this temporary debounce fix once the underlying media session flashing is resolved.
+            .transformLatest { model ->
+                if (model == null) {
+                    delay(HIDE_DEBOUNCE_DELAY_MS)
+                }
+                emit(model)
             }
             .map { model -> toPopupChipModel(model) }
             .hydratedStateOf(
@@ -144,6 +153,10 @@ constructor(
             }
 
         return ChipIcon(icon = defaultIcon)
+    }
+
+    companion object {
+        private const val HIDE_DEBOUNCE_DELAY_MS = 1000L
     }
 
     @AssistedFactory

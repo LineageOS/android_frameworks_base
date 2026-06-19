@@ -39,6 +39,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipM
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertIs
+import kotlinx.coroutines.delay
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,6 +115,9 @@ class StatusBarPopupChipsViewModelTest : SysuiTestCase() {
             // Update the media to hide the chip while the popup is still showing.
             val noMedia = MediaData(active = false, song = "")
             updateMedia(noMedia)
+
+            // Wait for debounce delay
+            delay(1001)
 
             assertThat(underTest.shownQuickActionChips).hasSize(0)
 
