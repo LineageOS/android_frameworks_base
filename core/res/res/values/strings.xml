@@ -341,6 +341,10 @@
     <string name="notification_channel_wfc">Wi-Fi calling</string>
     <!-- Telephony notification channel name for a channel containing SIM notifications -->
     <string name="notification_channel_sim">SIM status</string>
+    <!-- Telephony notification channel description for a channel containing SIM notifications -->
+    <string name="notification_channel_sim_desc">This channel is used for SIM status change notifications.</string>
+    <!-- Telephony notification substitute app name for SIM notifications -->
+    <string name="sim_notifications_substitute_app_name">Security &amp; Privacy</string>
     <!-- Telephony notification channel name for a channel containing high priority SIM notifications -->
     <string name="notification_channel_sim_high_prio">High priority SIM status</string>
 
@@ -4071,6 +4075,14 @@
     <string name="sim_removed_title">SIM removed</string>
     <!-- See SIM_REMOVED_DIALOG.  This is the message of that dialog. -->
     <string name="sim_removed_message">The mobile network will be unavailable until you restart with a valid SIM.</string>
+    <!-- Title for SIM protection notification -->
+    <string name="sim_protection_title"><xliff:g id="carrier" example="Verizon">%1$s</xliff:g> SIM card locked</string>
+    <!-- Title for SIM protection notification without a carrier name -->
+    <string name="sim_protection_title_no_carrier">SIM card locked</string>
+    <!-- Text for SIM protection notification -->
+    <string name="sim_protection_notification_text">Your SIM is locked. You\u2019ll need the SIM PIN to use it on another device.</string>
+    <!-- Action text for SIM protection notification -->
+    <string name="sim_protection_view_pin">View PIN</string>
     <!-- See SIM_REMOVED_DIALOG.  This is the button of that dialog. -->
     <string name="sim_done_button">Done</string>
     <!-- See SIM_ADDED_DIALOG.  This is the title of that dialog. -->

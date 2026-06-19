@@ -318,6 +318,14 @@ message SystemMessage {
     // Package: android
     NOTE_WRONG_HSUM_STATUS = 77;
 
+    // Notify user to manage their SIM PIN.
+    // Package: android
+    // Note: this is a base ID. Multiple notifications will be posted for each SIM slot,
+    // with notification ID NOTE_ID_SIM_PROTECTION + slotId (reserving IDs 78..87).
+    // NEXT AVAILABLE ID: 88
+    NOTE_ID_SIM_PROTECTION = 78;
+
+    // NEXT AVAILABLE ID: 88
     // ADD_NEW_IDS_ABOVE_THIS_LINE
     // Legacy IDs with arbitrary values appear below
     // Legacy IDs existed as stable non-conflicting constants prior to the O release

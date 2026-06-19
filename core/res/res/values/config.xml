@@ -3857,6 +3857,9 @@
         com.android.settings.intelligence
     </string>
 
+    <!-- Package name for the settings app. [DO NOT TRANSLATE] -->
+    <string name="config_settingsPackageName" translatable="false">com.android.settings</string>
+
     <!-- System bluetooth stack package name -->
     <string name="config_systemBluetoothStack" translatable="false">
         com.android.bluetooth
