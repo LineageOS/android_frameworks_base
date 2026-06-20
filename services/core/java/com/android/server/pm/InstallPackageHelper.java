@@ -4748,7 +4748,7 @@ final class InstallPackageHelper {
                             ParsingPackageUtils.getSigningDetails(input, parsedPackage,
                                     // It is safe to skip the full verification here because the APK
                                     // is in an immutable partition secured by dm-verity.
-                                    Flags.trustSystemApkSignatures() /*skipVerify*/);
+                                    true /*skipVerify*/);
                     if (result.isError()) {
                         throw new PrepareFailure("Failed collect during scanPackageForInitLI",
                                 result.getException());
