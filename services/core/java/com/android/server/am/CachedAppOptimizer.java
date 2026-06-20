@@ -1925,9 +1925,6 @@ public class CachedAppOptimizer {
                         + hasActivities
                         );
         }
-        if (!Flags.logZramWritebackEvents() && !zramWritebackEnabled) {
-            return;
-        }
         int eventTypeToLog =
                 FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_OTHER_REASONS;
         final String processNameForLogging = getProcessNameForLogging(processName, packageName);
