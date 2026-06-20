@@ -3857,6 +3857,9 @@
         com.android.settings.intelligence
     </string>
 
+    <!-- Package name for the settings app. [DO NOT TRANSLATE] -->
+    <string name="config_settingsPackageName" translatable="false">com.android.settings</string>
+
     <!-- System bluetooth stack package name -->
     <string name="config_systemBluetoothStack" translatable="false">
         com.android.bluetooth
@@ -8188,9 +8191,6 @@
     <!-- Packages allowed to get insights without a RenderToken from PersonalContextManagerService -->
     <string-array translatable="false" name="config_allowlistPersonalContextInsightFiltering">
     </string-array>
-
-    <!-- Component name of the OEM understander component -->
-    <string translatable="false" name="config_oemPersonalContextUnderstanderComponentName"></string>
 
     <!-- Default value for the per-app personal context mode setting.
          This is used when the user has not manually set the value for an app. -->

@@ -26,6 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
@@ -395,4 +396,15 @@ class ExpandableTest : SysuiTestCase() {
             verify(source2).dialogTransitionController(cujType)
         }
     }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun testVisibilityOverrides() =
+        kosmos.runTest {
+            expandable.markWaitingToAnimateIn()
+            assertThat(expandable.shouldBeVisible(default = true)).isFalse()
+
+            expandable.resetVisibilityOverrides()
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+        }
 }

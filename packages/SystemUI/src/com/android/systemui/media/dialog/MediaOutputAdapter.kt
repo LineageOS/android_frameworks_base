@@ -688,33 +688,15 @@ class MediaOutputAdapter(controller: MediaSwitchingController) :
         val contentAlpha: Float = DEVICE_ACTIVE_ALPHA,
     ) {
         private val colorScheme: MediaOutputColorScheme = mController.getColorScheme()
-        private val isExpandedAudioTileDetailsFeatureEnabled: Boolean =
-            mController.isExpandedAudioTileDetailsFeatureEnabled()
 
         val titleColor =
-            if (!isExpandedAudioTileDetailsFeatureEnabled && isConnectedWithFixedVolume) {
-                colorScheme.getOnPrimary()
-            } else {
-                colorScheme.getOnSurface()
-            }
+            if (isConnectedWithFixedVolume) colorScheme.getOnPrimary()
+            else colorScheme.getOnSurface()
         val subtitleColor =
-            if (!isExpandedAudioTileDetailsFeatureEnabled && isConnectedWithFixedVolume) {
-                colorScheme.getOnPrimary()
-            } else {
-                colorScheme.getOnSurfaceVariant()
-            }
-        val iconColor =
-            if (!isExpandedAudioTileDetailsFeatureEnabled && isConnectedWithFixedVolume) {
-                colorScheme.getOnPrimary()
-            } else {
-                colorScheme.getOnSurface()
-            }
-        val statusIconColor =
-            if (!isExpandedAudioTileDetailsFeatureEnabled && isConnectedWithFixedVolume) {
-                colorScheme.getOnPrimary()
-            } else {
-                colorScheme.getOnSurfaceVariant()
-            }
+            if (isConnectedWithFixedVolume) colorScheme.getOnPrimary()
+            else colorScheme.getOnSurfaceVariant()
+        val iconColor = titleColor
+        val statusIconColor = subtitleColor
         val sliderActiveColor = colorScheme.getPrimary()
         val sliderActiveIconColor = colorScheme.getOnPrimary()
         val sliderInactiveColor = colorScheme.getSecondaryContainer()

@@ -1149,6 +1149,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
             mBroadcastsHandler.removeCallbacksAndMessages(null);
         }
 
+
         if (mTestableLooper != null) {
             // Must remove static reference to this test object to prevent leak (b/261039202)
             mTestableLooper.remove(this);
@@ -22170,5 +22171,9 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mTestableLooper.processAllMessages();
 
         verify(mListeners, times(1)).onStatusBarIconsBehaviorChanged(false);
+
+        // Clean up settings callback to prevent polluting subsequent tests.
+        // TODO(b/525763171): Move this to tearDown() once we can do so safely without Mockito pollution.
+        mContext.getSettingsProvider().setOnChangeCallback(null);
     }
 }

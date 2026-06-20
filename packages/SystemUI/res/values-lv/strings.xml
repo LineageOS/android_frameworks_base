@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Ekrānuzņēmums nokopēts"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Rediģēt"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Rediģēt ekrānuzņēmumu"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Ekrānuzņēmuma priekšskatījums"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Kopīgot"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Kopīgot ekrānuzņēmumu"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Tvert vairāk"</string>
@@ -197,6 +196,14 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Ieslēgt skaņu"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> no: <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Lai pielāgotu pašbildi, savelciet pirkstus, velciet to un pieskarieties tai."</string>
+    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
+    <skip />
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Jūsu IT administrators ir bloķējis ekrānuzņēmumu izveidi."</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Izveidot visa ekrāna ekrānuzņēmumu"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Ierakstīt visu ekrānu"</string>
@@ -482,6 +489,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Dzirdes aparāti"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Notiek ieslēgšana…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Automātiska pagriešana"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Ārējie displeji"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Izvēlieties displeju ekrāna paplašināšanai"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Automātiska ekrāna pagriešana"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Atrašanās vieta"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Kamera"</string>
@@ -525,8 +534,7 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Notiek ieslēgšana…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Datu liet. s. iesl."</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# ierīce}zero{# ierīču}one{# ierīce}other{# ierīces}}"</string>
-    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
-    <skip />
+    <string name="quick_settings_hotspot_unlock_to_enable" msgid="2787560235687464552">"Ierīce ir atbloķēta. Pieskarieties vēlreiz, lai iespējotu tīklāju."</string>
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Lukturītis"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Kamera tiek lietota"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Lukturīša stiprums"</string>
@@ -1009,23 +1017,20 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Gatavs"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Lietot"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Izslēgt"</string>
-    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
-    <skip />
+    <string name="bridged_by_header_subtext" msgid="1545832586801138027">"Sinhronizēja <xliff:g id="BRIDGING_APP">%1$s</xliff:g>"</string>
     <string name="bridged_source_device" msgid="3547318634370157430">"Tālrunis"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>: iestatījumi"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Klusums"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Noklusējums"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automātiski"</string>
-    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
-    <skip />
+    <string name="notification_bridged_title" msgid="4714558108207991174">"Šis paziņojums ir sinhronizēts"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Nav skaņas signāla vai vibrācijas"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Netiek aktivizēts skaņas signāls vai vibrācija, tomēr paziņojums tiek rādīts sarunu sadaļā."</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Atkarībā no iestatījumiem var zvanīt vai vibrēt"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Atkarībā no ierīces iestatījumiem var zvanīt vai vibrēt. Sarunas no lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g> pēc noklusējuma tiek parādītas burbulī."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Iestatiet, lai sistēma noteiktu, vai šim paziņojumam būs skaņa vai vibrācija"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Statuss:&lt;/b&gt; svarīgums paaugstināts līdz noklusējumam"</string>
-    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"Varat pielāgot iestatījumus savā ierīcē <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Statuss:&lt;/b&gt; svarīgums pazemināts, un paziņojums tiks rādīts bez skaņas"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Statuss:&lt;/b&gt; rangs paaugstināts"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Statuss:&lt;/b&gt; rangs pazemināts"</string>
@@ -1127,8 +1132,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Secīgi pārlūkot nesen izmantotās lietotnes (pāriet uz nākamo)"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Secīgi pārlūkot nesen izmantotās lietotnes (pāriet uz iepriekšējo)"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Cikliski pārslēgt fokusu starp sistēmas logiem"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Pārslēgt fokusu starp sistēmas logiem apgrieztā secībā"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Atvērt lietotņu sarakstu"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Atvērt iestatījumus"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Atvērt digitālo asistentu"</string>
@@ -1242,10 +1246,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Rādīt zemas prioritātes paziņojumu ikonas"</string>
     <string name="other" msgid="429768510980739978">"Citi"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"palielinātu elementa “<xliff:g id="TILE_NAME">%1$s</xliff:g>” lielumu"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"samazinātu elementa “<xliff:g id="TILE_NAME">%1$s</xliff:g>” lielumu"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Noņemt elementu"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Izvietot elementu"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"iespējot izvietojuma režīmu"</string>
@@ -1254,10 +1256,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"noņemt atlasi"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Pievienot elementu “<xliff:g id="NAME">%1$s</xliff:g>” pēdējā pozīcijā"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Elements jau ir pievienots"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"mazs"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"liels"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Elements ir pievienots"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Elements ir noņemts"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Ātro iestatījumu redaktors."</string>

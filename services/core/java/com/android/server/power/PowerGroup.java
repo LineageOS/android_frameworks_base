@@ -556,8 +556,7 @@ public class PowerGroup {
         } else if (wakefulness == WAKEFULNESS_DOZING) {
             if ((wakeLockSummary & WAKE_LOCK_DOZE) != 0) {
                 policy = DisplayPowerRequest.POLICY_DOZE;
-            } else if (dozeAfterScreenOff || (mFeatureFlags.isSeparateTimeoutsFlickerEnabled()
-                    && allAdjacentGroupsAreNonInteractive
+            } else if (dozeAfterScreenOff || (allAdjacentGroupsAreNonInteractive
                     && mGroupId == Display.DEFAULT_DISPLAY_GROUP)) {
                 // If we force dozeAfterScreenOff or
                 // if we have adjacent groups, but they are all non-interactive now,

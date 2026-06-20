@@ -136,14 +136,14 @@ class AppPinnedController(
     override val occludingElements: List<OccludingElement> =
         arrayListOf(
             OccludingElement(
-                width =
+                size =
                     decorWindowContext.resources.getDimensionPixelSize(
                         R.dimen.desktop_mode_pinned_header_margin_start
                     ),
                 alignment = OccludingElement.Alignment.START,
             ),
             OccludingElement(
-                width =
+                size =
                     decorWindowContext.resources.getDimensionPixelSize(
                         R.dimen.desktop_mode_pinned_header_margin_end
                     ),

@@ -57,13 +57,6 @@ flag {
 }
 
 flag {
-    name: "nfc_read_polling_loop_st_shim"
-    namespace: "nfc"
-    description: "Enable NFC Polling Loop Notifications ST shim"
-    bug: "294217286"
-}
-
-flag {
     name: "enable_tag_detection_broadcasts"
     namespace: "nfc"
     description: "Enable sending broadcasts to Wallet role holder when a tag enters/leaves the field."

@@ -52,24 +52,12 @@ public class PowerManagerFlags {
             Flags::partialSleepWakelocks
     );
 
-    private final FlagState mSeparateTimeoutsFlicker = new FlagState(
-            Flags.FLAG_SEPARATE_TIMEOUTS_FLICKER,
-            Flags::separateTimeoutsFlicker
-    );
-
     private final FlagState mWaitForUserBootComplete =
             new FlagState(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE, Flags::waitForUserBootComplete);
 
     /** Returns whether early-screen-timeout-detector is enabled on not. */
     public boolean isEarlyScreenTimeoutDetectorEnabled() {
         return mEarlyScreenTimeoutDetectorFlagState.isEnabled();
-    }
-
-    /**
-     * @return {@code true} if the flag for the flicker when timing out bugfix is enabled
-     */
-    public boolean isSeparateTimeoutsFlickerEnabled() {
-        return mSeparateTimeoutsFlicker.isEnabled();
     }
 
     /**
@@ -111,7 +99,6 @@ public class PowerManagerFlags {
         pw.println(" " + mLockOnUnplug);
         pw.println(" " + mDisableFrozenProcessWakelocks);
         pw.println(" " + mPartialSleepWakelocks);
-        pw.println(" " + mSeparateTimeoutsFlicker);
         pw.println(" " + mWaitForUserBootComplete);
     }
 

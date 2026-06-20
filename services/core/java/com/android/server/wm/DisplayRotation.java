@@ -72,6 +72,7 @@ import android.view.DisplayAddress;
 import android.view.IWindowManager;
 import android.view.Surface;
 import android.window.DesktopExperienceFlags;
+import android.window.DisplayAreaInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerTransaction;
 
@@ -610,8 +611,14 @@ public class DisplayRotation {
                             mRotation);
                     final TransitionRequestInfo.DisplayChange change;
                     if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
-                        change = new TransitionRequestInfo.DisplayChange(mDisplayContent
-                                        .getDisplayAreaInfo());
+                        final DisplayAreaInfo displayAreaInfo =
+                                mDisplayContent.getDisplayAreaInfo();
+                        // Pre-populate target rotation config because layout deferral
+                        // during transition collection might cause getDisplayAreaInfo()
+                        // to return stale config.
+                        mDisplayContent.computeScreenConfiguration(displayAreaInfo.configuration,
+                                mRotation);
+                        change = new TransitionRequestInfo.DisplayChange(displayAreaInfo);
                         change.setStartRotation(oldRotation);
                         change.setEndInsetsState(endRotationInsetsState);
                     } else {

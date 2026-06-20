@@ -16,6 +16,8 @@
 
 package com.android.server.am.psc;
 
+import static android.app.ActivityManager.PROCESS_STATE_TOP;
+
 import static com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import static com.android.server.am.psc.ProcessGraph.GraphEdge;
 import static com.android.server.am.psc.ProcessGraph.ProcessEdge;
@@ -42,6 +44,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import java.util.function.Consumer;
 
 @Presubmit
+@SuppressWarnings("GuardedBy")
 @RunWith(MockitoJUnitRunner.class)
 public final class ProcessNodeTest {
     @Mock
@@ -178,7 +181,7 @@ public final class ProcessNodeTest {
         when(mPsr.numberOfRunningServices()).thenReturn(1);
         when(mPsr.getRunningServiceInternalAt(0)).thenReturn(s);
 
-        mProcessNode.updateCachedFields();
+        mProcessNode.updateCachedFields(mArgs);
 
         assertThat(mProcessNode.hasStartedServices()).isTrue();
     }
@@ -191,8 +194,94 @@ public final class ProcessNodeTest {
         when(mPsr.numberOfRunningServices()).thenReturn(1);
         when(mPsr.getRunningServiceInternalAt(0)).thenReturn(s);
 
-        mProcessNode.updateCachedFields();
+        mProcessNode.updateCachedFields(mArgs);
 
         assertThat(mProcessNode.hasStartedServices()).isFalse();
+    }
+
+    @Test
+    public void testUpdateCachedFields_HasUi_NoUi() {
+        when(mProc.getHasTopUi()).thenReturn(false);
+        when(mProc.getHasVisibleActivities()).thenReturn(false);
+        // The process node is not the top app.
+        mArgs.updateArgs(PROCESS_STATE_TOP, mock(ProcessNode.class), /*nowMs=*/ 0);
+
+        mProcessNode.updateCachedFields(mArgs);
+        assertThat(mProcessNode.hasUi()).isFalse();
+    }
+
+    @Test
+    public void testUpdateCachedFields_HasUi_TopApp() {
+        when(mProc.getHasTopUi()).thenReturn(false);
+        when(mProc.getHasVisibleActivities()).thenReturn(false);
+        // The process node is the top app.
+        mArgs.updateArgs(PROCESS_STATE_TOP, mProcessNode, /*nowMs=*/ 0);
+
+        mProcessNode.updateCachedFields(mArgs);
+        assertThat(mProcessNode.hasUi()).isTrue();
+    }
+
+    @Test
+    public void testUpdateCachedFields_HasUi_HasTopUi() {
+        when(mProc.getHasTopUi()).thenReturn(true);
+        when(mProc.getHasVisibleActivities()).thenReturn(false);
+        mArgs.updateArgs(PROCESS_STATE_TOP, mock(ProcessNode.class), /*nowMs=*/ 0);
+
+        mProcessNode.updateCachedFields(mArgs);
+        assertThat(mProcessNode.hasUi()).isTrue();
+    }
+
+    @Test
+    public void testUpdateCachedFields_HasUi_HasVisibleActivities() {
+        when(mProc.getHasTopUi()).thenReturn(false);
+        when(mProc.getHasVisibleActivities()).thenReturn(true);
+        mArgs.updateArgs(PROCESS_STATE_TOP, mock(ProcessNode.class), /*nowMs=*/ 0);
+
+        mProcessNode.updateCachedFields(mArgs);
+        assertThat(mProcessNode.hasUi()).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsScreenOnOrAnimating_Awake() {
+        when(mGlobalState.isAwake()).thenReturn(true);
+        when(mProc.isRunningRemoteAnimation()).thenReturn(false);
+
+        assertThat(mProcessNode.isScreenOnOrAnimating(mArgs)).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsScreenOnOrAnimating_RunningRemoteAnimation() {
+        when(mGlobalState.isAwake()).thenReturn(false);
+        when(mProc.isRunningRemoteAnimation()).thenReturn(true);
+
+        assertThat(mProcessNode.isScreenOnOrAnimating(mArgs)).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsScreenOnOrAnimating_NotAwakeNorAnimating() {
+        when(mGlobalState.isAwake()).thenReturn(false);
+        when(mProc.isRunningRemoteAnimation()).thenReturn(false);
+
+        assertThat(mProcessNode.isScreenOnOrAnimating(mArgs)).isFalse();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsVisibleDozeUiProcess_Matches() {
+        when(mGlobalState.getShowingUiWhileDozingProcess()).thenReturn(mProc);
+
+        assertThat(mProcessNode.isVisibleDozeUiProcess(mArgs)).isTrue();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testIsVisibleDozeUiProcess_DoesNotMatch() {
+        ProcessRecordInternal otherProc = mock(ProcessRecordInternal.class);
+        when(mGlobalState.getShowingUiWhileDozingProcess()).thenReturn(otherProc);
+
+        assertThat(mProcessNode.isVisibleDozeUiProcess(mArgs)).isFalse();
     }
 }

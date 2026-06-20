@@ -29,4 +29,12 @@
 
     <!-- The default taskbar vertical settle offset in dp for minimizing a desktop window. -->
     <integer name="desktop_mode_default_minimize_offset_dp">50</integer>
+
+    <!-- The swap point fraction (0.0 to 1.0) for veil-less resize animation during Scale-Up
+         (Maximize/Fullscreen). -->
+    <item name="desktop_mode_resize_animation_scale_up_swap_point" format="float" type="dimen">0.3</item>
+
+    <!-- The swap point fraction (0.0 to 1.0) for veil-less resize animation during Scale-Down
+         (Restore/Exit Fullscreen). -->
+    <item name="desktop_mode_resize_animation_scale_down_swap_point" format="float" type="dimen">0.7</item>
 </resources>

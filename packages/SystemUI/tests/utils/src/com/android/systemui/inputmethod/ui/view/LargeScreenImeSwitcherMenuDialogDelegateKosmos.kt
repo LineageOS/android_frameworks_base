@@ -18,6 +18,7 @@ package com.android.systemui.inputmethod.ui.view
 
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.navigationbar.navigationModeController
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 
 val Kosmos.largeScreenImeSwitcherMenuDialogDelegateFactory by
@@ -25,5 +26,6 @@ val Kosmos.largeScreenImeSwitcherMenuDialogDelegateFactory by
         LargeScreenImeSwitcherMenuDialogDelegate.Factory(
             desktopInteractor = desktopInteractor,
             sysuiDialogFactory = systemUIDialogFactory,
+            navigationModeController = navigationModeController,
         )
     }

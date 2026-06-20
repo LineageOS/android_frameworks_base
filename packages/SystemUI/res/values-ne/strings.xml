@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"स्क्रिनसट कपी गरिएको छ"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"सम्पादन गर्नुहोस्"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"स्क्रिनसट सम्पादन गर्नुहोस्"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"स्क्रिनसटको प्रिभ्यू"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"सेयर गर्नुहोस्"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"स्क्रिनसट सेयर गर्नुहोस्"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"अन्य कुराहरू खिच्नुहोस्"</string>
@@ -197,6 +196,14 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"अनम्युट गर्नुहोस्"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="DURATION">%2$s</xliff:g> मध्ये <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"सेल्फी मिलाउन पिन्च, ड्र्याग तथा ट्याप गर्नुहोस्"</string>
+    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
+    <skip />
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"तपाईंका IT एड्मिनले स्क्रिन क्याप्चर ब्लक गर्नुभएको छ"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"सम्पूर्ण स्क्रिनको स्क्रिनसट लिनुहोस्"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"सम्पूर्ण स्क्रिन रेकर्ड गर्नुहोस्"</string>
@@ -482,6 +489,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"हियरिङ डिभाइसहरू"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"सक्रिय गर्दै…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"अटो रोटेट"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"बाह्य डिस्प्लेहरू"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"आफ्नो स्क्रिन एक्सटेन्ड गर्न कुनै डिस्प्ले छनौट गर्नुहोस्"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"स्क्रिन स्वतःघुम्ने"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"लोकेसन"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"क्यामेरा एक्सेस"</string>
@@ -525,8 +534,7 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"सक्रिय गर्दै…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"डेटा सेभर सक्रिय छ"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# डिभाइस}other{# वटा डिभाइस}}"</string>
-    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
-    <skip />
+    <string name="quick_settings_hotspot_unlock_to_enable" msgid="2787560235687464552">"डिभाइस अनलक गरिएको छ। हटस्पट अन गर्न फेरि ट्याप गर्नुहोस्।"</string>
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"फ्ल्यासलाइट"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"क्यामेरा प्रयोग भइरहेको छ"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"फ्ल्यासलाइटको तीव्रता"</string>
@@ -1009,23 +1017,20 @@
     <string name="inline_done_button" msgid="6043094985588909584">"सम्पन्न भयो"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"लागू गर्नुहोस्"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"अफ गर्नुहोस्"</string>
-    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
-    <skip />
+    <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g> द्वारा सिंक गरिएको"</string>
     <string name="bridged_source_device" msgid="3547318634370157430">"फोन"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>सम्बन्धी सेटिङ"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"साइलेन्ट"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"डिफल्ट"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"स्वचालित"</string>
-    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
-    <skip />
+    <string name="notification_bridged_title" msgid="4714558108207991174">"यो नोटिफिकेसन सिंक गरिएको छ"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"बज्दैन पनि, भाइब्रेट पनि हुँदैन"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"नोटिफिकेसन आउँदा भाइब्रेसन वा साउन्ड आउँदैन तर अझै पनि \"वार्तालाप\" खण्डमा देखिन्छ"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"डिभाइसको सेटिङका आधारमा घन्टी बज्न वा भाइब्रेट हुन सक्छ"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"डिभाइसको सेटिङका आधारमा घन्टी बज्न वा कम्पन हुन सक्छ। <xliff:g id="APP_NAME">%1$s</xliff:g> मार्फत गरिएका वार्तालापहरू स्वतः बबलमा देखिन्छन्।"</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"सिस्टमलाई यो नोटिफिकेसन आउँदा ध्वनि बज्नु पर्छ वा कम्पन हुनु पर्छ भन्ने कुराको निधो गर्न दिनुहोस्"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;स्थिति:&lt;/b&gt; सूचनालाई महत्त्वपूर्ण ठानी डिफल्ट मोडमा सेट गरिएको छ"</string>
-    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"तपाईं आफ्नो <xliff:g id="DEVICE_NAME">%1$s</xliff:g> मा सेटिङ मिलाउन सक्नुहुन्छ"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;स्थिति:&lt;/b&gt; सूचनालाई कम महत्त्वपूर्ण ठानी साइलेन्ट मोडमा सेट गरिएको छ"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;स्थिति:&lt;/b&gt; धेरै महत्त्वपूर्ण सूचनाका रूपमा सेट गरिएको छ"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;स्थिति:&lt;/b&gt; कम महत्त्वपूर्ण सूचनाका रूपमा सेट गरिएको छ"</string>
@@ -1127,8 +1132,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"हालसालै चलाइएका एपहरू अगाडिबाट हेर्दै जानुहोस्"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"हालसालै चलाइएका एपहरू पछाडिबाट हेर्दै जानुहोस्"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"सिस्टम विन्डोहरूबीच पालैपालो फोकस बदल्नुहोस्"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"सिस्टम विन्डोका बिचमा उल्टो क्रमअनुसार पालैपालो फोकस बदल्नुहोस्"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"एपहरूको सूची खोल्नुहोस्"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"सेटिङ खोल्नुहोस्"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"डिजिटल एसिस्टेन्ट खोल्नुहोस्"</string>
@@ -1242,10 +1246,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"कम प्राथमिकताका सूचना आइकनहरू देखाउनुहोस्"</string>
     <string name="other" msgid="429768510980739978">"अन्य"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"<xliff:g id="TILE_NAME">%1$s</xliff:g> टाइलको आकार बढाउनुहोस्"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"<xliff:g id="TILE_NAME">%1$s</xliff:g> टाइलको आकार घटाउनुहोस्"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"टाइल हटाउनुहोस्"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"टाइल राख्नुहोस्"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"प्लेसमेन्ट मोड अन गर्नुहोस्"</string>
@@ -1254,10 +1256,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"चयन रद्द गर्नुहोस्"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"अन्तिम स्थानमा <xliff:g id="NAME">%1$s</xliff:g> हाल्नुहोस्"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"टाइल हालिसकिएको छ"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"सानो"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"ठुलो"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"टाइल हालियो"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"टाइल हटाइयो"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"द्रुत सेटिङ सम्पादक।"</string>

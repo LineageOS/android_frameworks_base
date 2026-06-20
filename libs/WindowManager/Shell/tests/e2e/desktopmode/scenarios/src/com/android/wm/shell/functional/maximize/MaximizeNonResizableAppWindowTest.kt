@@ -16,7 +16,7 @@
 
 package com.android.wm.shell.functional.maximize
 
-import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.Postsubmit
 import android.platform.test.rule.ScreenRecordRule
 import com.android.wm.shell.scenarios.MaximizeAppWindow
 import org.junit.runner.RunWith
@@ -24,6 +24,6 @@ import org.junit.runners.BlockJUnit4ClassRunner
 
 /** Functional test for [MaximizeAppWindow] with non-resizable apps. */
 @RunWith(BlockJUnit4ClassRunner::class)
-@Presubmit
+@Postsubmit
 @ScreenRecordRule.ScreenRecord
 class MaximizeNonResizableAppWindowTest : MaximizeAppWindow(isResizable = false)

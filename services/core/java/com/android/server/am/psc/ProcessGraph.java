@@ -328,6 +328,16 @@ final class ProcessGraph {
         @GuardedBy("mProcLock")
         private boolean mHasStartedServices;
 
+        /**
+         * Whether this process has a user interface.
+         *
+         * TODO: b/485393520 - Replace {@link ProcessRecordInternal#mSystemNoUi} field
+         *                     with `getMaxAdj() <= Constants.FOREGROUND_APP_ADJ && !mHasUi`
+         *                     after rolling out ProcStateController.
+         */
+        @GuardedBy("mProcLock")
+        private boolean mHasUi;
+
         /** The process state of this process, calculated by {@link ProcStateController}. */
         @GuardedBy("mProcLock")
         private @ProcessState int mProcState = PROCESS_STATE_UNKNOWN;
@@ -374,6 +384,21 @@ final class ProcessGraph {
             return mProc.getProviders().getLastProviderTime()
                     + args.mOomConstants.mContentProviderRetainTime;
         }
+
+        /** Returns whether this process is currently awake or running a remote animation. */
+        // LINT.IfChange(ProcessNode_isScreenOnOrAnimating)
+        @GuardedBy("mServiceLock")
+        boolean isScreenOnOrAnimating(@NonNull GlobalArgs args) {
+            return args.mOomGlobalState.isAwake() || isRunningRemoteAnimation();
+        }
+        // LINT.ThenChange(OomAdjuster.java:isScreenOnOrAnimatingLocked)
+
+        /** Returns whether this process is the one currently showing UI while dozing. */
+        // LINT.IfChange(ProcessNode_isVisibleDozeUiProcess)
+        boolean isVisibleDozeUiProcess(@NonNull GlobalArgs args) {
+            return mProc == args.mOomGlobalState.getShowingUiWhileDozingProcess();
+        }
+        // LINT.ThenChange(OomAdjuster.java:isVisibleDozeUiProcess)
 
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
@@ -561,10 +586,11 @@ final class ProcessGraph {
          * Updates the cached state of this process node by evaluating the state of its underlying
          * process record.
          *
-         * <p>Currently, this method updates the {@link #hasStartedServices()} flag.</p>
+         * <p>Currently, this method updates the {@link #hasStartedServices()} and
+         * {@link #hasUi()} flags.</p>
          */
-        @GuardedBy("mProcLock")
-        void updateCachedFields() {
+        @GuardedBy({"mServiceLock", "mProcLock"})
+        void updateCachedFields(@NonNull GlobalArgs globalArgs) {
             boolean hasStartedServices = false;
             for (int index = getNumberOfRunningServices() - 1; index >= 0; index--) {
                 if (getRunningServiceAt(index).isStartRequested()) {
@@ -573,6 +599,14 @@ final class ProcessGraph {
                 }
             }
             setHasStartedServices(hasStartedServices);
+
+            // LINT.IfChange(ProcessNode_updateHasUi)
+            setHasUi(this == globalArgs.getTopAppNode()
+                    || getHasTopUi()
+                    || getHasVisibleActivities());
+            // LINT.ThenChange(
+            //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground|
+            //     ProcStateController.java:ProcessEdge_evaluateSystemProcessPolicy)
         }
 
         @GuardedBy("mProcLock")
@@ -583,6 +617,16 @@ final class ProcessGraph {
         @GuardedBy("mProcLock")
         void setHasStartedServices(boolean hasStartedServices) {
             mHasStartedServices = hasStartedServices;
+        }
+
+        @GuardedBy("mProcLock")
+        boolean hasUi() {
+            return mHasUi;
+        }
+
+        @GuardedBy("mProcLock")
+        void setHasUi(boolean hasUi) {
+            mHasUi = hasUi;
         }
 
         @Override
@@ -630,6 +674,16 @@ final class ProcessGraph {
         @GuardedBy("mServiceLock")
         boolean getHasActivities() {
             return mProc.getHasActivities();
+        }
+
+        @GuardedBy("mServiceLock")
+        boolean getHasVisibleActivities() {
+            return mProc.getHasVisibleActivities();
+        }
+
+        @GuardedBy("mServiceLock")
+        boolean getHasTopUi() {
+            return mProc.getHasTopUi();
         }
 
         @GuardedBy("mServiceLock")

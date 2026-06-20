@@ -25,7 +25,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.server.display.feature.flags.Flags as displayManagerFlags
-import com.android.server.power.feature.flags.Flags as powerManagerFlags
 import com.android.systemui.DejankUtils
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
@@ -200,10 +199,7 @@ class UnlockedScreenOffAnimationControllerTest : SysuiTestCase() {
         assertFalse(controller.isAnimationPlaying())
     }
 
-    @RequiresFlagsEnabled(
-        displayManagerFlags.FLAG_SEPARATE_TIMEOUTS,
-        powerManagerFlags.FLAG_SEPARATE_TIMEOUTS_FLICKER,
-    )
+    @RequiresFlagsEnabled(displayManagerFlags.FLAG_SEPARATE_TIMEOUTS)
     @Test
     fun testNoAnimationPlaying_whenDefaultDisplayIsOff() {
         `when`(displayStateInteractor.isDefaultDisplayOff).thenReturn(MutableStateFlow(true))

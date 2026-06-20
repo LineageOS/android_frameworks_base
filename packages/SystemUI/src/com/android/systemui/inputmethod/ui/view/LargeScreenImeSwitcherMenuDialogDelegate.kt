@@ -17,11 +17,15 @@
 package com.android.systemui.inputmethod.ui.view
 
 import android.content.Context
+import android.graphics.Rect
 import android.util.IndentingPrintWriter
 import android.util.Slog
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams
+import android.view.WindowManagerPolicyConstants
 import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
@@ -33,6 +37,7 @@ import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.composable.LargeScreenImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
+import com.android.systemui.navigationbar.NavigationModeController
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -49,6 +54,7 @@ constructor(
     @param:IMPickerEntryPoint private val entryPoint: Int,
     private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
+    private val navigationModeController: NavigationModeController,
 ) : SystemUIDialog.Delegate, ImeSwitcherMenuUi {
 
     /** The currently showing IME Switcher Menu dialog, or `null` if no menu is showing. */
@@ -109,6 +115,27 @@ constructor(
         return dialog
     }
 
+    override fun onTouchEvent(dialog: SystemUIDialog, motionEvent: MotionEvent): Boolean {
+        if (motionEvent.action != MotionEvent.ACTION_DOWN) {
+            return false
+        }
+        val contentView = dialog.window?.findViewById<View>(android.R.id.content) ?: return false
+        val location = IntArray(2)
+        contentView.getLocationInWindow(location)
+        val rect =
+            Rect(
+                location[0],
+                location[1],
+                location[0] + contentView.width,
+                location[1] + contentView.height,
+            )
+        if (!rect.contains(motionEvent.x.toInt(), motionEvent.y.toInt())) {
+            dialog.cancel()
+            return true
+        }
+        return false
+    }
+
     override fun onStop(dialog: SystemUIDialog?) {
         currentDialog = null
     }
@@ -164,8 +191,19 @@ constructor(
 
     private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int): Int {
         val gravity =
-            if (isTopEndAligned(entryPoint)) Gravity.TOP or Gravity.END
-            else Gravity.BOTTOM or Gravity.END
+            if (isTopEndAligned(entryPoint)) {
+                Gravity.TOP or Gravity.END
+            } else {
+                // TODO(522174847): Remove direct access to NavigationModeController. Instead
+                // consider
+                // adding more IMPickerEntryPoint enum options.
+                val mode = navigationModeController.navigationMode
+                if (mode == WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON) {
+                    Gravity.BOTTOM or Gravity.START
+                } else {
+                    Gravity.BOTTOM or Gravity.END
+                }
+            }
         return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
     }
 
@@ -192,6 +230,7 @@ constructor(
     constructor(
         private val desktopInteractor: DesktopInteractor,
         private val sysuiDialogFactory: SystemUIDialogFactory,
+        private val navigationModeController: NavigationModeController,
     ) : ImeSwitcherMenuUi.Factory {
 
         override fun create(
@@ -210,6 +249,7 @@ constructor(
                     entryPoint,
                     viewModelFactory,
                     sysuiDialogFactory,
+                    navigationModeController,
                 )
             } else {
                 ImeSwitcherMenuDialogDelegate(

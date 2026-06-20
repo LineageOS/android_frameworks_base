@@ -12,16 +12,6 @@ flag {
 }
 
 flag {
-    name: "separate_timeouts_flicker"
-    namespace: "lse_desktop_experience"
-    description: "Prevent timeout flicker when timing out"
-    bug: "425275163"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "lock_on_unplug"
     namespace: "lse_desktop_experience"
     description: "Fixes device locking when all remaining external displays are unplugged"

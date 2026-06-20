@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"डिवाइस को अपनी दाईं ओर ले जाएं"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"कैमरे की तरफ़ सीधे देखें"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"आपका चेहरा नहीं दिख रहा है. फ़ोन को अपनी आंखों की सीध में रखें."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"आपका चेहरा नहीं दिख रहा है. अपने डिवाइस को आंखों के ठीक सामने रखें."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"डिवाइस बहुत ज़्यादा हिल रहा है. फ़ोन को बिना हिलाएं पकड़ें."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"डिवाइस ज़्यादा हिल रहा है. डिवाइस को स्थिर रखें."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"कृपया फिर से अपने चेहरे की पहचान कराएं."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"पहले जैसा करें"</string>
     <string name="redo" msgid="7231448494008532233">"फिर से करें"</string>
     <string name="autofill" msgid="511224882647795296">"ऑटोमैटिक भरना"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"टेक्स्ट चुनें"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"शब्दकोश में जोड़ें"</string>
     <string name="deleteText" msgid="4200807474529938112">"मिटाएं"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"वे ऐप जो आपकी फ़ाइलें ऐक्सेस कर सकते हैं"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सभी ऐप्लिकेशन देखें"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"जारी रखें"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"अब \'सेटिंग\' से, एक साथ कई ऐप्लिकेशन के लिए ऐप्लिकेशन लॉक सेट किया जा सकता है"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"ऐप्लिकेशन लॉक को तुरंत जोड़ें और कभी भी मैनेज करें. ज़्यादा सुरक्षा के लिए, सिर्फ़ बायोमेट्रिक्स सेट करके अपने ऐप्लिकेशन का ऐक्सेस सीमित किया जा सकता है."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"वर्क ऐप्लिकेशन चालू करने हैं?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"चालू करें"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"आपातकालीन कॉल"</string>

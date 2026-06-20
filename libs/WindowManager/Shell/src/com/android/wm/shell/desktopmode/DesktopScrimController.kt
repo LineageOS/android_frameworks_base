@@ -83,6 +83,7 @@ class DesktopScrimController(
     private val maximizingTasks = mutableSetOf<Int>()
 
     private val trackedTransitions = mutableSetOf<IBinder>()
+    private val trackedTransitionsIgnoreAborted = mutableSetOf<IBinder>()
 
     fun onInit() {
         if (Flags.updateDesktopScrimWhenLockedBugfix()) {
@@ -650,9 +651,13 @@ class DesktopScrimController(
         }
     }
 
-    fun trackTransitionToUpdateScrim(transition: IBinder) {
-        logD("trackTransitionToUpdateScrim: %s", transition)
-        trackedTransitions.add(transition)
+    fun trackTransitionToUpdateScrim(transition: IBinder, ignoreAborted: Boolean = false) {
+        logD("trackTransitionToUpdateScrim: %s, ignoreAborted=%b", transition, ignoreAborted)
+        if (ignoreAborted) {
+            trackedTransitionsIgnoreAborted.add(transition)
+        } else {
+            trackedTransitions.add(transition)
+        }
     }
 
     override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
@@ -661,17 +666,23 @@ class DesktopScrimController(
             trackedTransitions.add(playing)
             trackedTransitions.remove(merged)
         }
+        if (trackedTransitionsIgnoreAborted.contains(merged)) {
+            trackedTransitionsIgnoreAborted.add(playing)
+            trackedTransitionsIgnoreAborted.remove(merged)
+        }
     }
 
     override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
-        // When the display layout change triggered transition is handled here, we should not abort
-        // anything. Even without a window change due to the aborted transition, we need to react to
-        // the display change.
-        val shouldAbort = !Flags.desktopScrimDisplayLayoutChangeTransitionBugfix() && aborted
-        if (trackedTransitions.remove(transition) && !shouldAbort) {
-            logD("onTransitionFinished - Tracked Transition %s", transition)
-            for (displayId in rootTaskDisplayAreaOrganizer.displayIds) {
-                updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+        val isTrackedIgnoreAborted = trackedTransitionsIgnoreAborted.remove(transition)
+        val isTracked = trackedTransitions.remove(transition)
+
+        if (isTrackedIgnoreAborted || isTracked) {
+            val shouldAbort = !isTrackedIgnoreAborted && aborted
+            if (!shouldAbort) {
+                logD("onTransitionFinished - Tracked Transition %s", transition)
+                for (displayId in rootTaskDisplayAreaOrganizer.displayIds) {
+                    updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+                }
             }
         }
     }

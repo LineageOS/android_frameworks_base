@@ -9418,6 +9418,11 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL = 3; // 0x3
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL = 4; // 0x4
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
@@ -10397,14 +10402,15 @@ package android.app.privatecompute {
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class AssistantQueryResponse extends android.app.privatecompute.EgressResponse implements android.os.Parcelable {
-    method @NonNull public String getQueryId();
+    method @Nullable public String getQueryId();
     method @Nullable public String getQueryResponse();
     field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryResponse> CREATOR;
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryResponse.Builder {
-    ctor public AssistantQueryResponse.Builder(@NonNull String);
+    ctor public AssistantQueryResponse.Builder();
     method @NonNull public android.app.privatecompute.AssistantQueryResponse build();
+    method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryId(@Nullable String);
     method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryResponse(@Nullable String);
   }
 
@@ -10414,6 +10420,13 @@ package android.app.privatecompute {
     method public abstract void onMigrationRequested(@NonNull java.util.function.Consumer<android.app.privatecompute.MigrationRequestResult>);
     field public static final long MIGRATION_TIMEOUT_MS = 60000L; // 0xea60L
     field public static final String SERVICE_INTERFACE = "android.app.privatecompute.DataMigrationToPccService";
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressReceiverService extends android.app.Service {
+    ctor public EgressReceiverService();
+    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public void onQueryReceived(@NonNull android.app.privatecompute.AssistantQueryRequest, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.AssistantQueryResponse, android.app.privatecompute.PccEgressException>);
+    field public static final String SERVICE_INTERFACE = "android.app.privatecompute.EgressReceiverService";
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressRequest<R extends android.app.privatecompute.EgressResponse> implements android.os.Parcelable {
@@ -56890,10 +56903,13 @@ package android.view {
     method public void addOnWindowAttachListener(android.view.ViewTreeObserver.OnWindowAttachListener);
     method public void addOnWindowFocusChangeListener(android.view.ViewTreeObserver.OnWindowFocusChangeListener);
     method public void addOnWindowVisibilityChangeListener(@NonNull android.view.ViewTreeObserver.OnWindowVisibilityChangeListener);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void addWindowInsetsAnimationListener(@NonNull android.view.ViewTreeObserver.WindowInsetsAnimationListener);
     method public void dispatchOnDraw();
     method public void dispatchOnGlobalLayout();
     method public boolean dispatchOnPreDraw();
     method @FlaggedApi("android.view.flags.enable_dispatch_on_scroll_changed") public void dispatchOnScrollChanged();
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationEnd(@NonNull android.view.WindowInsetsAnimation);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationPrepare(@NonNull android.view.WindowInsetsAnimation);
     method public boolean isAlive();
     method public void registerFrameCommitCallback(@NonNull Runnable);
     method @Deprecated public void removeGlobalOnLayoutListener(android.view.ViewTreeObserver.OnGlobalLayoutListener);
@@ -56907,6 +56923,7 @@ package android.view {
     method public void removeOnWindowAttachListener(android.view.ViewTreeObserver.OnWindowAttachListener);
     method public void removeOnWindowFocusChangeListener(android.view.ViewTreeObserver.OnWindowFocusChangeListener);
     method public void removeOnWindowVisibilityChangeListener(@NonNull android.view.ViewTreeObserver.OnWindowVisibilityChangeListener);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void removeWindowInsetsAnimationListener(@NonNull android.view.ViewTreeObserver.WindowInsetsAnimationListener);
     method public boolean unregisterFrameCommitCallback(@NonNull Runnable);
   }
 
@@ -56945,6 +56962,11 @@ package android.view {
 
   public static interface ViewTreeObserver.OnWindowVisibilityChangeListener {
     method public void onWindowVisibilityChanged(int);
+  }
+
+  @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public static interface ViewTreeObserver.WindowInsetsAnimationListener {
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public default void onEnd(@NonNull android.view.WindowInsetsAnimation);
+    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public default void onPrepare(@NonNull android.view.WindowInsetsAnimation);
   }
 
   public abstract class Window {

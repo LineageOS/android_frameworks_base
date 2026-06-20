@@ -257,7 +257,6 @@ public class DreamServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_HANDLES_CONFIRM_KEYS)
     public void testPartialKeyHandling() throws Exception {
         TestDreamEnvironment environment =
                 new TestDreamEnvironment.Builder(mTestableLooper).build();
@@ -324,7 +323,6 @@ public class DreamServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_HANDLES_CONFIRM_KEYS)
     public void testConfirmKey_dismissKeyguardSucceeded_wakesUp() throws Exception {
         TestDreamEnvironment environment =
                 new TestDreamEnvironment.Builder(mTestableLooper).build();
@@ -353,7 +351,6 @@ public class DreamServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_HANDLES_CONFIRM_KEYS)
     public void testConfirmKey_keyguardNotLocked_wakesUp() throws Exception {
         TestDreamEnvironment environment =
                 new TestDreamEnvironment.Builder(mTestableLooper).build();

@@ -18,6 +18,8 @@ package com.android.server.am.psc;
 
 import static android.app.ActivityManager.MAX_PROCESS_STATE;
 import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
+import static android.app.ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
@@ -28,11 +30,17 @@ import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
+import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
+import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_TOP;
+import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
+import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
@@ -254,8 +262,19 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isProcessNotRunning)
 
+        // LINT.IfChange(evaluateProcState_maxAdjBelowForeground)
+        if (node.getMaxAdj() <= FOREGROUND_APP_ADJ) {
+            return evaluateSystemProcessPolicy(edge, globalArgs);
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
+
+        // LINT.IfChange(evaluateProcState_isPendingFinishAttach)
+        if (node.isPendingFinishAttach()) {
+            return evaluatePendingAttachingProcessPolicy(edge, globalArgs);
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPendingFinishAttach)
+
         // Evaluate all the policies and return the minimum result.
-        // TODO: b/479360024 - Implement other policies.
         @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
         result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
         result = Math.min(result, evaluateActivityPolicy(edge, globalArgs));
@@ -281,6 +300,68 @@ final class ProcStateController {
         result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
         return result;
     }
+
+    /**
+     * Evaluates the {@link ProcessState} for the system process policy.
+     *
+     * <p>A system process (defined as having a maximum OOM adjustment score of {@link
+     * Constants#FOREGROUND_APP_ADJ} or lower) is assigned a state based on its UI visibility:
+     * <ul>
+     *   <li>{@link ActivityManager#PROCESS_STATE_PERSISTENT_UI} if the screen is on or the process
+     *       is animating.</li>
+     *   <li>{@link ActivityManager#PROCESS_STATE_BOUND_FOREGROUND_SERVICE} if the screen is off and
+     *       it is not the process currently showing UI while dozing.</li>
+     *   <li>{@link ActivityManager#PROCESS_STATE_PERSISTENT} otherwise (e.g., system processes
+     *       without UI, or those showing UI while dozing).</li>
+     * </ul>
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current state and screen status.
+     * @return The evaluated {@link ProcessState} for the system process.
+     */
+    @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    // LINT.IfChange(ProcessEdge_evaluateSystemProcessPolicy)
+    static @ProcessState int evaluateSystemProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+
+        if (!node.hasUi()) {
+            return PROCESS_STATE_PERSISTENT;
+        }
+        if (node.isScreenOnOrAnimating(globalArgs)) {
+            // System processes with UI get a higher priority state when the screen is on.
+            return PROCESS_STATE_PERSISTENT_UI;
+        }
+        if (!node.isVisibleDozeUiProcess(globalArgs)) {
+            // System processes with UI that are not visible during doze are treated as
+            // bound foreground services.
+            return PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+        }
+
+        return PROCESS_STATE_PERSISTENT;
+    }
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground|
+    //     ProcessGraph.java:ProcessNode_updateHasUi)
+
+    /**
+     * Evaluates the {@link ProcessState} for a process that is in the pending finish attach state.
+     * This logic ensures consistency with the legacy behavior where newly attaching processes
+     * with foreground activities while the screen is on are assigned PROCESS_STATE_TOP.
+     */
+    @VisibleForTesting
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    // LINT.IfChange(ProcessEdge_evaluatePendingAttachingProcessPolicy)
+    static @ProcessState int evaluatePendingAttachingProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+
+        return (node.hasForegroundActivities() && node.isScreenOnOrAnimating(globalArgs))
+                ? PROCESS_STATE_TOP
+                : PROCESS_STATE_CACHED_EMPTY;
+    }
+    // LINT.ThenChange(OomAdjuster.java:setAttachingProcessStatesLSP)
 
     /**
      * Evaluates the {@link ProcessState} for the top app policy, which checks if the target
@@ -753,10 +834,73 @@ final class ProcStateController {
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProviderBindingEdge} to
      * its target.
+     *
+     * @param edge The provider binding edge representing the connection.
+     * @param globalArgs The global arguments for evaluation.
+     * @return The propagated process state.
      */
+    @GuardedBy({"edge.getSource().mServiceLock", "edge.getSource().mProcLock"})
     static @ProcessState int evaluateProcState(@NonNull ProviderBindingEdge edge,
             @NonNull GlobalArgs globalArgs) {
-        // TODO: b/479360024 - Implement the method.
-        return MAX_PROCESS_STATE;
+        final ProcessNode target = edge.getTarget();
+        if (target == null) {
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.IfChange(evaluateProcState_ProviderBindingEdge_isPendingFinishAttach)
+        if (target.isPendingFinishAttach()) {
+            // This process is still in the process of being attached, its process state shouldn't
+            // be affected by bindings yet. We bail out here, and the correct process state will
+            // be calculated in a follow-up update once the attachment is complete.
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeProviderHostOomAdjLSP_isPendingFinishAttach)
+
+        return evaluateProviderPolicy(edge);
     }
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from a source process to a provider target
+     * node.
+     *
+     * @param edge The provider binding edge representing the connection.
+     * @return The propagated process state.
+     */
+    @VisibleForTesting
+    @GuardedBy("edge.getSource().mProcLock")
+    // LINT.IfChange(evaluateProviderPolicy)
+    static @ProcessState int evaluateProviderPolicy(@NonNull ProviderBindingEdge edge) {
+        final @ProcessState int sourceProcState = edge.getSource().getProcState();
+
+        return switch (sourceProcState) {
+            case PROCESS_STATE_PERSISTENT,
+                 PROCESS_STATE_PERSISTENT_UI
+                    -> PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+            case PROCESS_STATE_TOP
+                    -> PROCESS_STATE_BOUND_TOP;
+            case PROCESS_STATE_BOUND_TOP,
+                 PROCESS_STATE_FOREGROUND_SERVICE
+                    -> PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+            case PROCESS_STATE_BOUND_FOREGROUND_SERVICE,
+                 PROCESS_STATE_IMPORTANT_FOREGROUND,
+                 PROCESS_STATE_IMPORTANT_BACKGROUND,
+                 PROCESS_STATE_TRANSIENT_BACKGROUND,
+                 PROCESS_STATE_BACKUP,
+                 PROCESS_STATE_SERVICE,
+                 PROCESS_STATE_RECEIVER,
+                 PROCESS_STATE_TOP_SLEEPING,
+                 PROCESS_STATE_HEAVY_WEIGHT,
+                 PROCESS_STATE_HOME,
+                 PROCESS_STATE_LAST_ACTIVITY
+                    -> sourceProcState;
+            case PROCESS_STATE_CACHED_ACTIVITY,
+                 PROCESS_STATE_CACHED_ACTIVITY_CLIENT,
+                 PROCESS_STATE_CACHED_RECENT,
+                 PROCESS_STATE_CACHED_EMPTY
+                    -> PROCESS_STATE_CACHED_EMPTY;
+            case PROCESS_STATE_NONEXISTENT
+                    -> PROCESS_STATE_NONEXISTENT;
+            default -> PROCESS_STATE_UNKNOWN;
+        };
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeProviderHostOomAdjLSP_ProcState)
 }

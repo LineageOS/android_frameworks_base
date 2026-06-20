@@ -641,6 +641,7 @@ flag {
     namespace: "windowing_frontend"
     description: "Introduce ViewTreeObserver.WindowInsetsAnimationListener to receive insets animation lifecycle events without forcing main thread animations."
     bug: "519146828"
+    is_exported: true
 }
 
 flag {
@@ -652,3 +653,14 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "layout_insets_during_animation_mode_visible_types"
+  namespace: "windowing_frontend"
+  description: "Compare visible types instead of requested visible types in getLayoutInsetsDuringAnimationMode"
+  bug: "524150345"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+

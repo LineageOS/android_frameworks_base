@@ -18,6 +18,10 @@ package com.android.wm.shell.windowdecor.common
 import android.graphics.Rect
 import android.graphics.Region
 import android.testing.AndroidTestingRunner
+import android.view.InsetsBoundingRect
+import android.view.WindowInsets.Side.LEFT
+import android.view.WindowInsets.Side.RIGHT
+import android.view.WindowInsets.Side.TOP
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.createCustomAppHeaderTask
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.createOpaqueAppHeaderTask
@@ -63,7 +67,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     fun calculateLimitedTouchableRegion_transparentAndFullyCustomized_returnsOnlyOccludingArea() {
         val task = createCustomAppHeaderTask(TASK_BOUNDS)
         // System button: local rect (0, 0, 50, 80)
-        val startButton = OccludingElement(width = 50, OccludingElement.Alignment.START)
+        val startButton = OccludingElement(size = 50, OccludingElement.Alignment.START)
         val elements = listOf(startButton)
         // Customizable area (display coords): (60, 10, 1010, 90)
         // App reports it is excluding (customizing) this *entire* area.
@@ -88,7 +92,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     fun calculateLimitedTouchableRegion_transparentAndPartialCustomization_returnsOcclusionsPlusUncustomized() {
         val task = createCustomAppHeaderTask(TASK_BOUNDS)
         // System button: local rect (0, 0, 50, 80)
-        val startButton = OccludingElement(width = 50, OccludingElement.Alignment.START)
+        val startButton = OccludingElement(size = 50, OccludingElement.Alignment.START)
         val elements = listOf(startButton)
         // App reports it is customizing only a small piece: (100, 10, 200, 90) [display coords]
         // This corresponds to local coordinates: (90, 0, 190, 80)
@@ -126,7 +130,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     fun calculateLimitedTouchableRegion_transparentAndNoCustomization_returnsFullCaption() {
         val task = createCustomAppHeaderTask(TASK_BOUNDS)
         // System button: local rect (0, 0, 50, 80)
-        val startButton = OccludingElement(width = 50, OccludingElement.Alignment.START)
+        val startButton = OccludingElement(size = 50, OccludingElement.Alignment.START)
         val elements = listOf(startButton)
         // App provides an EMPTY exclusion region.
         val displayExclusionRegion = Region()
@@ -166,7 +170,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     @Test
     fun calculateCustomizableRegion_transparent_returnsDisplayCaptionMinusOcclusions() {
         val task = createCustomAppHeaderTask(TASK_BOUNDS)
-        val startButton = OccludingElement(width = 50, OccludingElement.Alignment.START)
+        val startButton = OccludingElement(size = 50, OccludingElement.Alignment.START)
         val elements = listOf(startButton)
 
         val customizableRegion =
@@ -186,7 +190,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     @Test
     fun calculateBoundingRectsInsets_ltrStartElement_returnsRectAtStart() {
         setIsRtl(false)
-        val element = OccludingElement(width = 50, OccludingElement.Alignment.START)
+        val element = OccludingElement(size = 50, OccludingElement.Alignment.START)
 
         val rects =
             CaptionRegionHelper.calculateBoundingRectsInsets(
@@ -201,7 +205,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     @Test
     fun calculateBoundingRectsInsets_rtlStartElement_returnsRectAtEnd() {
         setIsRtl(true)
-        val element = OccludingElement(width = 50, OccludingElement.Alignment.START)
+        val element = OccludingElement(size = 50, OccludingElement.Alignment.START)
 
         val rects =
             CaptionRegionHelper.calculateBoundingRectsInsets(
@@ -217,7 +221,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     @Test
     fun calculateBoundingRectsInsets_ltrEndElement_returnsRectAtEnd() {
         setIsRtl(false)
-        val element = OccludingElement(width = 60, OccludingElement.Alignment.END)
+        val element = OccludingElement(size = 60, OccludingElement.Alignment.END)
 
         val rects =
             CaptionRegionHelper.calculateBoundingRectsInsets(
@@ -232,7 +236,7 @@ class CaptionRegionHelperTest : ShellTestCase() {
     @Test
     fun calculateBoundingRectsInsets_rtlEndElement_returnsRectAtStart() {
         setIsRtl(true)
-        val element = OccludingElement(width = 60, OccludingElement.Alignment.END)
+        val element = OccludingElement(size = 60, OccludingElement.Alignment.END)
 
         val rects =
             CaptionRegionHelper.calculateBoundingRectsInsets(
@@ -248,8 +252,8 @@ class CaptionRegionHelperTest : ShellTestCase() {
     @Test
     fun calculateBoundingRectsInsets_ltrMultipleElements_returnsAllRectsInOrder() {
         setIsRtl(false)
-        val start = OccludingElement(width = 50, OccludingElement.Alignment.START)
-        val end = OccludingElement(width = 60, OccludingElement.Alignment.END)
+        val start = OccludingElement(size = 50, OccludingElement.Alignment.START)
+        val end = OccludingElement(size = 60, OccludingElement.Alignment.END)
 
         val rects =
             CaptionRegionHelper.calculateBoundingRectsInsets(
@@ -259,6 +263,34 @@ class CaptionRegionHelperTest : ShellTestCase() {
             )
 
         assertThat(rects).containsExactly(Rect(0, 0, 50, 80), Rect(940, 0, 1000, 80))
+    }
+
+    @Test
+    fun calculateBoundingRectsInsets_topElement_returnsRectSpanningFullWidth() {
+        val element = OccludingElement(size = 40, OccludingElement.Alignment.TOP)
+
+        val rects =
+            CaptionRegionHelper.calculateBoundingRectsInsets(
+                mContext,
+                LOCAL_CAPTION_BOUNDS,
+                listOf(element),
+            )
+
+        assertThat(rects).containsExactly(Rect(0, 0, 1000, 40))
+    }
+
+    @Test
+    fun calculateInsetsBoundingRectsInsets_topElement_returnsRectSpanningFullWidth() {
+        val element = OccludingElement(size = 40, OccludingElement.Alignment.TOP)
+
+        val rects =
+            CaptionRegionHelper.calculateInsetsBoundingRectsInsets(
+                mContext,
+                LOCAL_CAPTION_BOUNDS,
+                listOf(element),
+            )
+
+        assertThat(rects).containsExactly(InsetsBoundingRect(LEFT or RIGHT or TOP, 0, 0, 0, 40))
     }
 
     private fun setIsRtl(isRtl: Boolean) {

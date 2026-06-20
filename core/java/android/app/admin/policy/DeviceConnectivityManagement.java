@@ -21,6 +21,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
@@ -28,6 +29,7 @@ import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_PHYSICAL_SIM_POLICY;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
@@ -271,4 +273,86 @@ public class DeviceConnectivityManagement {
                             }))
     public static final PolicyIdentifier<Integer> NETWORK_RESET =
             new PolicyIdentifier<>("NETWORK_RESET");
+
+    /** Wi-Fi tethering can use any security level. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
+    public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY = 1;
+
+    /** Wi-Fi tethering must use at least WPA2 personal security level. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
+    public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL = 2;
+
+    /** Wi-Fi tethering must use at least WPA2/WPA3 personal security level. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
+    public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL = 3;
+
+    /** Wi-Fi tethering must use at least WPA3 personal security level. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
+    public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL = 4;
+
+    /** Possible values for {@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_"},
+            value = {
+                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY,
+                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL,
+                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL,
+                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL,
+            })
+    public @interface WifiTetheringSecurityLevel {}
+
+    /**
+     * Policy that controls the minimum security level required for Wi-Fi tethering.
+     *
+     * <p>This policy applies to the device's Wi-Fi hotspot (SoftAp) configuration. When set, the
+     * Wi-Fi tethering configuration is immediately checked for compliance. If the existing
+     * configuration is less secure than the required minimum level, the configuration will be
+     * updated to meet the minimum security requirement. If Wi-Fi tethering is currently active when
+     * a more restrictive policy is enacted, it will be stopped immediately (disconnecting any
+     * connected clients) before the configuration is automatically updated to the new minimum
+     * security level. A system notification will also be shown to the user to inform them of the
+     * security level change.
+     *
+     * <p>The available security levels get progressively more restrictive in the following order
+     * (from least to most restrictive):
+     * <ul>
+     *   <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.
+     *   <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2
+     *       personal security.
+     *   <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL}: Requires at least
+     *       WPA2/WPA3 personal transition mode security.
+     *   <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL}: Requires WPA3 personal
+     *       security.
+     * </ul>
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_WIFI,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = WifiTetheringSecurityLevel.class,
+            defaultValue = WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL,
+                                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL,
+                                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL,
+                                WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY
+                            }))
+    public static final PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL =
+            new PolicyIdentifier<>("WIFI_TETHERING_MINIMUM_SECURITY_LEVEL");
 }

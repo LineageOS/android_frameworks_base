@@ -4196,7 +4196,7 @@ public class UserBackupManagerService {
             pw.println(userPrefix + "Agent timeouts:");
             pw.println(
                     "    KvBackupAgentTimeoutMillis: "
-                            + mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis());
+                            + mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis(null));
             pw.println(
                     "    FullBackupAgentTimeoutMillis: "
                             + mAgentTimeoutParameters.getFullBackupAgentTimeoutMillis());

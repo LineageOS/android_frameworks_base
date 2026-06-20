@@ -319,7 +319,6 @@ public class BugreportManagerServiceImplTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.os.Flags.FLAG_BUGREPORT_MULTI_DISPLAY_SCREENSHOT_ENABLED)
     public void testStartBugreportWithMultiDisplayScreenshotFlag() throws Exception {
         CountDownLatch hasStarted = new CountDownLatch(1);
         mService.startBugreport(mCallingUid, mContext.getPackageName(),

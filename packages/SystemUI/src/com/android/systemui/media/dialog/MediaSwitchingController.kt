@@ -442,9 +442,7 @@ constructor(
     }
 
     fun tryToLaunchMediaApplication(view: View) {
-        if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionTapMetadata()
-        }
+        mMetricLogger.logInteractionTapMetadata()
         val controller = mDialogTransitionAnimator.createActivityTransitionController(view)
         getAppLaunchIntent()?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -454,9 +452,7 @@ constructor(
     }
 
     fun tryToLaunchMissingPermissionsResolveIntent() {
-        if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionResolveMissingPermissions()
-        }
+        mMetricLogger.logInteractionResolveMissingPermissions()
         getMissingPermissionsResolveIntent()?.apply {
             mCallback.dismissDialog()
             startMediaAppActivity(intent = this)
@@ -645,9 +641,7 @@ constructor(
             return
         }
 
-        if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionTransferPlayback(device)
-        }
+        mMetricLogger.logInteractionTransferPlayback(device)
         mMetricLogger.updateOutputEndPoints(getCurrentConnectedMediaDevice(), device)
         mBackgroundExecutor.execute {
             mLocalMediaManager.connectDevice(
@@ -852,9 +846,7 @@ constructor(
     }
 
     fun logInteractionDismissWithButton() {
-        if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionDismissWithButton()
-        }
+        mMetricLogger.logInteractionDismissWithButton()
     }
 
     fun hasAdjustVolumeUserRestriction(): Boolean = mHasAdjustVolumeUserRestriction
@@ -891,9 +883,7 @@ constructor(
     }
 
     fun launchBluetoothPairing(view: View) {
-        if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionConnectNewDevice()
-        }
+        mMetricLogger.logInteractionConnectNewDevice()
         val controller = mDialogTransitionAnimator.createActivityTransitionController(view)
 
         if (controller == null || (mKeyGuardManager?.isKeyguardLocked == true)) {
@@ -925,9 +915,7 @@ constructor(
     }
 
     fun launchAudioSharing(view: View) {
-        if (Flags.enableOutputSwitcherInteractionLogging()) {
-            mMetricLogger.logInteractionShareAudio()
-        }
+        mMetricLogger.logInteractionShareAudio()
         val controller = mDialogTransitionAnimator.createActivityTransitionController(view)
 
         if (controller == null || (mKeyGuardManager?.isKeyguardLocked == true)) {

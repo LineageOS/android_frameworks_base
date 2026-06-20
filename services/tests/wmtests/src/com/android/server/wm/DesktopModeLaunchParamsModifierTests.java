@@ -851,42 +851,8 @@ public class DesktopModeLaunchParamsModifierTests extends
         // New instance should not inherit task bounds of old instance.
         assertNotEquals(existingFreeformTask.getBounds(), mResult.mBounds);
     }
-
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    @DisableFlags(Flags.FLAG_ENABLE_TRAMPOLINE_TASK_AFFINITY_BUGFIX)
-    public void testDontInheritTaskBoundsFromExistingInstanceIfDifferentPackage() {
-        setupDesktopModeLaunchParamsModifier();
-
-        final String packageName1 = "com.package.one";
-        final String packageName2 = "com.package.two";
-        // Setup existing task.
-        final DisplayContent dc = spy(createNewDisplay());
-        final Task existingFreeformTask = createFreeformTask(
-                /* createActivity */ true, packageName1);
-        existingFreeformTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
-        existingFreeformTask.setBounds(
-                /* left */ 0,
-                /* top */ 0,
-                /* right */ 500,
-                /* bottom */ 500);
-        doReturn(existingFreeformTask.getTopMostActivity()).when(dc)
-                .getTopMostVisibleNonAotFreeformActivity();
-        // Set up new instance of a task from a different package.
-        final Task launchingTask = createStandardTaskWithActivity(packageName2, TEST_USER_ID);
-        launchingTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
-        launchingTask.onDisplayChanged(dc);
-
-
-        new CalculateRequestBuilder().setTask(launchingTask)
-                .setActivity(launchingTask.getTopMostActivity()).calculate();
-        // New instance should not inherit task bounds of old instance as packages differ.
-        assertNotEquals(existingFreeformTask.getBounds(), mResult.mBounds);
-    }
-
-    @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_TRAMPOLINE_TASK_AFFINITY_BUGFIX})
     public void testDontInheritTaskBoundsFromExistingInstanceIfDifferentBasePackage() {
         setupDesktopModeLaunchParamsModifier();
 

@@ -19,7 +19,6 @@ package android.service.dreams;
 import static android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
-import static android.service.dreams.Flags.dreamHandlesConfirmKeys;
 import static android.service.dreams.Flags.userSelectableMetadata;
 
 import android.annotation.FlaggedApi;
@@ -429,58 +428,56 @@ public class DreamService extends Service implements Window.Callback {
     /** {@inheritDoc} */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (dreamHandlesConfirmKeys()) {
-            // In the case of an interactive dream that consumes the event, do not process further.
-            if (mInteractive && mWindow.superDispatchKeyEvent(event)) {
-                return true;
-            }
+        // In the case of an interactive dream that consumes the event, do not process further.
+        if (mInteractive && mWindow.superDispatchKeyEvent(event)) {
+            return true;
+        }
 
-            // If the key is a confirm key and on up, either unlock (no auth) or show bouncer.
-            if (KeyEvent.isConfirmKey(event.getKeyCode())) {
-                switch (event.getAction()) {
-                    case KeyEvent.ACTION_DOWN -> {
-                        if (mTrackingConfirmKey != null) {
-                            return true;
-                        }
-
-                        mTrackingConfirmKey = event.getKeyCode();
+        // If the key is a confirm key and on up, either unlock (no auth) or show bouncer.
+        if (KeyEvent.isConfirmKey(event.getKeyCode())) {
+            switch (event.getAction()) {
+                case KeyEvent.ACTION_DOWN -> {
+                    if (mTrackingConfirmKey != null) {
+                        return true;
                     }
-                    case KeyEvent.ACTION_UP -> {
-                        if (mTrackingConfirmKey == null
-                                || mTrackingConfirmKey != event.getKeyCode()) {
-                            return true;
-                        }
 
-                        mTrackingConfirmKey = null;
-
-                        final KeyguardManager keyguardManager =
-                                getSystemService(KeyguardManager.class);
-
-                        // Simply wake up in the case the device is not locked.
-                        if (!keyguardManager.isKeyguardLocked()) {
-                            wakeUp();
-                            return true;
-                        }
-
-                        keyguardManager.requestDismissKeyguard(getActivity(),
-                                new KeyguardManager.KeyguardDismissCallback() {
-                                    @Override
-                                    public void onDismissError() {
-                                        Log.e(TAG, "Could not dismiss keyguard on confirm key");
-                                    }
-
-                                    @Override
-                                    public void onDismissSucceeded() {
-                                        wakeUp();
-                                    }
-                                });
-                    }
+                    mTrackingConfirmKey = event.getKeyCode();
                 }
+                case KeyEvent.ACTION_UP -> {
+                    if (mTrackingConfirmKey == null
+                            || mTrackingConfirmKey != event.getKeyCode()) {
+                        return true;
+                    }
 
-                // All key events for matching key codes should be consumed to prevent other actions
-                // from triggering.
-                return true;
+                    mTrackingConfirmKey = null;
+
+                    final KeyguardManager keyguardManager =
+                            getSystemService(KeyguardManager.class);
+
+                    // Simply wake up in the case the device is not locked.
+                    if (!keyguardManager.isKeyguardLocked()) {
+                        wakeUp();
+                        return true;
+                    }
+
+                    keyguardManager.requestDismissKeyguard(getActivity(),
+                            new KeyguardManager.KeyguardDismissCallback() {
+                                @Override
+                                public void onDismissError() {
+                                    Log.e(TAG, "Could not dismiss keyguard on confirm key");
+                                }
+
+                                @Override
+                                public void onDismissSucceeded() {
+                                    wakeUp();
+                                }
+                            });
+                }
             }
+
+            // All key events for matching key codes should be consumed to prevent other actions
+            // from triggering.
+            return true;
         }
 
         if (!mInteractive) {

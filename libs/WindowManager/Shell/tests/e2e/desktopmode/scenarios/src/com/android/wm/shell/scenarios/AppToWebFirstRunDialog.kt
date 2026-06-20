@@ -44,7 +44,6 @@ import org.junit.Test
 @Ignore("Test Base Class")
 @RequiresFlagsEnabled(
     Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-    Flags.FLAG_ENABLE_ENHANCED_APP_TO_WEB_TRANSITION,
 )
 abstract class AppToWebFirstRunDialog(val rotation: Rotation = Rotation.ROTATION_0) :
     TestScenarioBase(rotation) {

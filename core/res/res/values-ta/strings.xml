@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"சாதனத்தை உங்களுக்கு வலதுபுறம் நகர்த்துங்கள்"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"கேமராவை நேராகப் பார்க்கவும்"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"முகம் சரியாகத் தெரியவில்லை. மொபைலைக் கண்களுக்கு நேராகப் பிடிக்கவும்."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"முகம் சரியாகத் தெரியவில்லை. சாதனத்தைக் கண்களுக்கு நேராகப் பிடிக்கவும்."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"அதிகமாக அசைகிறது. மொபைலை அசைக்காமல் பிடிக்கவும்."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"அதிகமாக அசைகிறது. சாதனத்தை அசைக்காமல் பிடியுங்கள்."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"உங்கள் முகத்தை மீண்டும் பதிவுசெய்யுங்கள்."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"செயல்தவிர்"</string>
     <string name="redo" msgid="7231448494008532233">"மீண்டும்செய்"</string>
     <string name="autofill" msgid="511224882647795296">"தன்னிரப்பி"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"உரை தேர்ந்தெடுத்தல்"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"அகராதியில் சேர்"</string>
     <string name="deleteText" msgid="4200807474529938112">"நீக்கு"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"உங்கள் ஃபைல்களுக்கான அணுகல் உள்ள ஆப்ஸ்"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"அனைத்தையும் காட்டு"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"தொடர்க"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"இப்போது அமைப்புகளில் ஒரே நேரத்தில் பல ஆப்ஸுக்கு ஆப்ஸ் பூட்டைச் சேர்க்கலாம்"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"ஆப்ஸ் பூட்டை எப்போது வேண்டுமானாலும் விரைவாகச் சேர்க்கலாம் நிர்வகிக்கலாம். கூடுதல் பாதுகாப்பிற்காக, பயோமெட்ரிக்ஸ் முறையை மட்டும் அமைத்தும் உங்கள் ஆப்ஸ் அணுகலைக் கட்டுப்படுத்தலாம்."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"பணி ஆப்ஸை மீண்டும் இயக்கவா?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"மீண்டும் இயக்கு"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"அவசர அழைப்பு"</string>
@@ -2746,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"மற்றவர்களுக்கு அலைபரப்பு"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"இழுக்கத்தக்க டிவைடர்"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"திரையில் முதன்மையாகக் காட்டப்படும் ஆப்ஸ் ஒளிர்வைக் கட்டுப்படுத்துவதால் அதை மாற்ற முடியவில்லை"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"இந்த டிஸ்ப்ளேயில் ஒளிர்வைச் சரிசெய்ய முடியாது"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"விமான மோட் ஒத்திசைவு"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"விமான மோட்"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"விமான மோட் இப்போது உங்கள் மொபைலிலும் வாட்ச்சிலும் ஒத்திசைக்கப்படும்.\n\nஉங்கள் வாட்ச் மற்றும் மொபைல் அமைப்புகளில் மோட் ஒத்திசைவு விருப்பத்தேர்வுகளை நிர்வகிக்கலாம்."</string>

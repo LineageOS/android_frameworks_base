@@ -457,20 +457,26 @@
         <item name="android:background">@drawable/settingslib_expressive_button_background_text</item>
     </style>
 
+    <style name="ThemeOverlay.SettingsLib.DialogButton.FocusRings" parent="">
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+    </style>
+
     <style name="Widget.SettingsLib.DialogButton.Filled">
         <item name="android:layout_marginEnd">@dimen/settingslib_expressive_space_extrasmall6</item>
         <item name="android:background">@drawable/settingslib_expressive_button_background_filled</item>
-        <item name="backgroundTint">@color/settingslib_materialColorPrimary</item>
         <item name="android:textColor">@color/settingslib_materialColorOnPrimary</item>
-        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/ThemeOverlay.SettingsLib.DialogButton.FocusRings</item>
+        <item name="backgroundTint">@color/settingslib_materialColorPrimary</item>
     </style>
 
     <style name="Widget.SettingsLib.DialogButton.Outline">
         <item name="android:layout_marginEnd">@dimen/settingslib_expressive_space_extrasmall4</item>
         <item name="android:background">@drawable/settingslib_expressive_button_background_outline</item>
-        <item name="backgroundTint">@color/settingslib_materialColorOutlineVariant</item>
         <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
-        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/ThemeOverlay.SettingsLib.DialogButton.FocusRings</item>
+        <item name="backgroundTint">@color/settingslib_materialColorOutlineVariant</item>
     </style>
 
     <style name="SettingslibSliderStyle.Expressive" parent="">
@@ -481,6 +487,7 @@
         <item name="tickColorInactive">@color/settingslib_expressive_color_slider_track_active</item>
         <item name="haloColor">@color/settingslib_expressive_color_slider_halo</item>
     </style>
+
     <!-- ButtonPreference Style Overrides for API 36+ to enable Focus Rings -->
     <style name="SettingsLibButtonStyle.Expressive.Filled" parent="Base.SettingsLibButtonStyle.Expressive.Filled">
         <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>

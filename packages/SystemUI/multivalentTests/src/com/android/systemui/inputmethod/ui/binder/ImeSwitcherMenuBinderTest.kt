@@ -167,14 +167,42 @@ class ImeSwitcherMenuBinderTest : SysuiTestCase() {
             verify(mockUi, times(2)).show()
         }
 
-    private fun createModel(selectedImeId: String? = "id", displayId: Int = 0) =
+    /**
+     * Verifies that when a model changes for the same user but with a different entry point, the UI
+     * is re-created.
+     */
+    @Test
+    fun onModelChange_sameUserDifferentEntryPoint_recreatesUi() =
+        kosmos.runTest {
+            underTest.start()
+            val userId = 10
+            val model = createModel(entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT)
+            val otherModel =
+                createModel(entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP)
+
+            repository.setModel(userId, model)
+            verify(imeSwitcherMenuUiFactory).create(any(), any(), any())
+            verify(mockUi, times(1)).show()
+
+            repository.setModel(userId, otherModel)
+            // Created again for new entry point.
+            verify(imeSwitcherMenuUiFactory, times(2)).create(any(), any(), any())
+            // Shown again.
+            verify(mockUi, times(2)).show()
+        }
+
+    private fun createModel(
+        selectedImeId: String? = "id",
+        displayId: Int = 0,
+        entryPoint: Int = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+    ) =
         ImeSwitcherMenuModel(
             items = emptyList(),
             selectedImeId,
             selectedSubtypeIndex = 0,
             selectedImeSettingsIntent = null,
             isScreenLocked = false,
-            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            entryPoint,
             displayId,
         )
 }

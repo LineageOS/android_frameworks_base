@@ -2703,6 +2703,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return false;
         }
 
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            if ((mAttrs.inputFeatures
+                    & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH) != 0) {
+                // Disallow windows that skip focus during search from being IME layering targets.
+                return false;
+            }
+        }
+
         if (inPinnedWindowingMode()) {
             return false;
         }

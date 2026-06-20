@@ -67,6 +67,14 @@ constructor(private val context: Context, private val displayController: Display
     fun getMinimizeWindowTaskbarOffsetDp(displayId: Int = Display.DEFAULT_DISPLAY): Long =
         getDisplayConfig(displayId).minimizeWindowTaskbarOffsetDp
 
+    /** Returns the swap point fraction for veil-less resize animation during Scale-Up. */
+    fun getResizeAnimationScaleUpSwapPoint(displayId: Int = Display.DEFAULT_DISPLAY): Float =
+        getDisplayConfig(displayId).resizeAnimationScaleUpSwapPoint
+
+    /** Returns the swap point fraction for veil-less resize animation during Scale-Down. */
+    fun getResizeAnimationScaleDownSwapPoint(displayId: Int = Display.DEFAULT_DISPLAY): Float =
+        getDisplayConfig(displayId).resizeAnimationScaleDownSwapPoint
+
     private fun getDisplayConfig(displayId: Int): CachedConfig {
         var config = configs.get(displayId)
         if (config == null) {
@@ -100,5 +108,9 @@ constructor(private val context: Context, private val displayController: Display
                 .toLong()
         val minimizeWindowTaskbarOffsetDp: Long =
             context.resources.getInteger(R.integer.desktop_mode_default_minimize_offset_dp).toLong()
+        val resizeAnimationScaleUpSwapPoint: Float =
+            context.resources.getFloat(R.dimen.desktop_mode_resize_animation_scale_up_swap_point)
+        val resizeAnimationScaleDownSwapPoint: Float =
+            context.resources.getFloat(R.dimen.desktop_mode_resize_animation_scale_down_swap_point)
     }
 }

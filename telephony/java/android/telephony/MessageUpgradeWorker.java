@@ -248,7 +248,7 @@ public class MessageUpgradeWorker {
 
         if (shouldLog && !isSupported) {
             logMessageUpgradeResolved(
-                    TelephonyStatsLog.MESSAGE_UPGRADE_RESOLVED__STATUS__STATUS_SUCCEEDED,
+                    TelephonyStatsLog.MESSAGE_UPGRADE_RESOLVED__STATUS__STATUS_NOT_SUPPORTED,
                     MessageType.UNKNOWN, 0, false);
         }
         return isSupported;

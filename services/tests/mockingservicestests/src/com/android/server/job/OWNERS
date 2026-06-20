@@ -4,3 +4,6 @@ include /apex/jobscheduler/JOB_OWNERS
 per-file *DesktopIdlenessTracker* = set noparent
 per-file *DesktopIdlenessTracker* = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
 per-file *DesktopIdlenessTracker* = file:/apex/jobscheduler/JOB_OWNERS
+
+# Car Idleness Tracker Test
+per-file *CarIdlenessTracker* = file:/apex/jobscheduler/CAR_IDLE_OWNERS

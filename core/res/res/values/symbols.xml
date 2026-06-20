@@ -706,6 +706,8 @@
   <java-symbol type="string" name="notification_channel_voice_mail" />
   <java-symbol type="string" name="notification_channel_wfc" />
   <java-symbol type="string" name="notification_channel_sim" />
+  <java-symbol type="string" name="notification_channel_sim_desc" />
+  <java-symbol type="string" name="sim_notifications_substitute_app_name" />
   <java-symbol type="string" name="notification_channel_sim_high_prio" />
   <java-symbol type="string" name="SetupCallDefault" />
   <java-symbol type="string" name="accept" />
@@ -1086,6 +1088,10 @@
   <java-symbol type="string" name="sim_added_title" />
   <java-symbol type="string" name="sim_removed_message" />
   <java-symbol type="string" name="sim_removed_title" />
+  <java-symbol type="string" name="sim_protection_title" />
+  <java-symbol type="string" name="sim_protection_title_no_carrier" />
+  <java-symbol type="string" name="sim_protection_notification_text" />
+  <java-symbol type="string" name="sim_protection_view_pin" />
   <java-symbol type="string" name="sim_restart_button" />
   <java-symbol type="string" name="sipAddressTypeCustom" />
   <java-symbol type="string" name="sipAddressTypeHome" />
@@ -1334,6 +1340,8 @@
   <java-symbol type="string" name="network_logging_notification_text" />
   <java-symbol type="string" name="location_changed_notification_title" />
   <java-symbol type="string" name="location_changed_notification_text" />
+  <java-symbol type="string" name="wifi_tethering_minimum_security_level_changed_title" />
+  <java-symbol type="string" name="wifi_tethering_minimum_security_level_changed_text" />
   <java-symbol type="string" name="personal_apps_suspension_title" />
   <java-symbol type="string" name="personal_apps_suspension_soon_text" />
   <java-symbol type="string" name="personal_apps_suspension_text" />
@@ -1632,6 +1640,7 @@
   <java-symbol type="drawable" name="ic_dual_screen" />
   <java-symbol type="drawable" name="ic_thermostat" />
   <java-symbol type="drawable" name="ic_security_privacy_notification_badge" />
+  <java-symbol type="drawable" name="ic_notification_sim_badge" />
   <java-symbol type="color" name="user_icon_1" />
   <java-symbol type="color" name="user_icon_2" />
   <java-symbol type="color" name="user_icon_3" />
@@ -2345,6 +2354,7 @@
   <java-symbol type="string" name="chooser_wallpaper" />
   <java-symbol type="string" name="config_preferredSystemImageEditor" />
   <java-symbol type="string" name="config_systemImageEditor" />
+  <java-symbol type="string" name="config_settingsPackageName" />
   <java-symbol type="string" name="config_datause_iface" />
   <java-symbol type="string" name="config_activityRecognitionHardwarePackageName" />
   <java-symbol type="string" name="config_extensionFallbackPackageName" />
@@ -3298,7 +3308,6 @@
   <java-symbol type="string" name="ext_media_unsupported_notification_message" />
   <java-symbol type="string" name="ext_media_unsupported_notification_title" />
   <java-symbol type="drawable" name="ic_dialog_alert_material" />
-
 
   <java-symbol type="string" name="lockscreen_access_pattern_area" />
 
@@ -6682,8 +6691,6 @@
   <java-symbol type="array" name="config_allowlistPersonalContextVisualizers" />
   <!-- Packages allowed to filter for context insights -->
   <java-symbol type="array" name="config_allowlistPersonalContextInsightFiltering" />
-  <!-- Component name of the OEM understander component -->
-  <java-symbol type="string" name="config_oemPersonalContextUnderstanderComponentName" />
   <!-- Default value for the per-app personal context mode setting.
        This is used when the user has not manually set the value for an app. -->
   <java-symbol type="bool" name="config_personalContextPerAppSettingDefault" />

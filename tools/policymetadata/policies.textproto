@@ -1161,6 +1161,77 @@ policy_metadata {
   allowed_roles: ROLE_DEVICE_CONTROLLER
   feature_flag: "android.app.admin.flags.policy_streamlining_wifi_network_selection"
 }
+policy_metadata {
+  identifier {
+    field_name: "WIFI_TETHERING_MINIMUM_SECURITY_LEVEL"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls the minimum security level required for Wi-Fi tethering.\n\n<p>This policy applies to the device\'s Wi-Fi hotspot (SoftAp) configuration. When set, the\nWi-Fi tethering configuration is immediately checked for compliance. If the existing\nconfiguration is less secure than the required minimum level, the configuration will be\nupdated to meet the minimum security requirement. If Wi-Fi tethering is currently active when\na more restrictive policy is enacted, it will be stopped immediately (disconnecting any\nconnected clients) before the configuration is automatically updated to the new minimum\nsecurity level. A system notification will also be shown to the user to inform them of the\nsecurity level change.\n\n<p>The available security levels get progressively more restrictive in the following order\n(from least to most restrictive):\n<ul>\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2\n      personal security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL}: Requires at least\n      WPA2/WPA3 personal transition mode security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL}: Requires WPA3 personal\n      security.\n</ul>"
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.WifiTetheringSecurityLevel"
+      documentation: "Possible values for {@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL} "
+      values {
+        field_name {
+          field_name: "WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Wi-Fi tethering can use any security level."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Wi-Fi tethering must use at least WPA2 personal security level."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 3
+        documentation: "Wi-Fi tethering must use at least WPA2/WPA3 personal security level."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 4
+        documentation: "Wi-Fi tethering must use at least WPA3 personal security level."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 4
+          most_to_least_restrictive: 3
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_WIFI"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level"
+}
 policy_groups {
   class_name {
     class_name: "PolicyIdentifier"

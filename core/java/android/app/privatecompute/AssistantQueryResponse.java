@@ -22,7 +22,7 @@ import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-import java.util.Objects;
+
 
 /**
  * Specialized response for Assistant Query use-cases. Includes the specific query ID and the
@@ -32,7 +32,7 @@ import java.util.Objects;
 public final class AssistantQueryResponse extends EgressResponse implements Parcelable {
 
     /** The unique identifier for the query. */
-    private final String mQueryId;
+    @Nullable private final String mQueryId;
 
     /** The raw query response string. */
     private final String mQueryResponse;
@@ -52,9 +52,9 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
     /**
      * Returns the unique identifier of the query associated with this egress response.
      *
-     * @return A string representing the unique query ID.
+     * @return A string representing the unique query ID, or {@code null} if unavailable.
      */
-    @NonNull
+    @Nullable
     public String getQueryId() {
         return mQueryId;
     }
@@ -104,18 +104,27 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
     /** Builder for {@link AssistantQueryResponse}. */
     public static final class Builder {
         /** The unique identifier for the query. */
-        private final String mQueryId;
+        private String mQueryId;
 
         /** The raw query response payload. */
         private String mQueryResponse;
 
         /**
          * Creates a new Builder for an AssistantQueryResponse.
-         *
-         * @param queryId The ID of the query this response corresponds to.
          */
-        public Builder(@NonNull String queryId) {
-            this.mQueryId = Objects.requireNonNull(queryId);
+        public Builder() {
+        }
+
+        /**
+         * Sets the optional unique identifier for the query.
+         *
+         * @param queryId The unique identifier.
+         * @return This Builder instance.
+         */
+        @NonNull
+        public Builder setQueryId(@Nullable String queryId) {
+            this.mQueryId = queryId;
+            return this;
         }
 
         /**

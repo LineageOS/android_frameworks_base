@@ -39,7 +39,6 @@ import android.graphics.Rect;
 import android.provider.Settings;
 import android.util.Slog;
 import android.view.Display;
-import android.window.DesktopExperienceFlags;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.DesktopModeCompatPolicy;
@@ -129,6 +128,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             if (activity != null) {
                 WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
                         .setBaseActivity(activity.mActivityComponent)
+                        .setTopActivity(activity.mActivityComponent)
                         .setIsTopActivityNoDisplay(activity.isNoDisplay())
                         .setIsActivityStackTransparent(!activity.occludesParent())
                         .setNumActivities(1)
@@ -214,6 +214,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             });
             WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
                     .setBaseActivity(targetActivity.mActivityComponent)
+                    .setTopActivity(targetActivity.mActivityComponent)
                     .setIsTopActivityNoDisplay(targetActivity.isNoDisplay())
                     .setIsActivityStackTransparent(isActivityStackTransparent)
                     .setNumActivities(numActivities.get())
@@ -456,6 +457,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         if (isFullscreenRelaunch) {
             WindowingExemptionsInfo exemptionsInfo = new WindowingExemptionsInfo.Builder()
                     .setBaseActivity(source.mActivityComponent)
+                    .setTopActivity(source.mActivityComponent)
                     .setIsTopActivityNoDisplay(source.isNoDisplay())
                     .setIsActivityStackTransparent(!source.occludesParent())
                     .setNumActivities(task.getNonFinishingActivityCount())
@@ -631,17 +633,10 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             @NonNull ActivityRecord activityToCheck,
             @NonNull ActivityRecord launchingActivity,
             @NonNull Task launchingTask) {
-        if (Flags.enableTrampolineTaskAffinityBugfix()) {
-            if (!Objects.equals(activityToCheck.getTask().getBasePackageName(),
-                    launchingTask.getBasePackageName())) {
-                // Tasks belong to different packages so do not inherit.
-                return false;
-            }
-        } else {
-            if (!Objects.equals(activityToCheck.packageName, launchingActivity.packageName)) {
-                // Activities are not from the same package so do not inherit.
-                return false;
-            }
+        if (!Objects.equals(activityToCheck.getTask().getBasePackageName(),
+                launchingTask.getBasePackageName())) {
+            // Tasks belong to different packages so do not inherit.
+            return false;
         }
         if (activityToCheck.mUserId != launchingTask.mUserId) {
             // Activities belong to different users so do not inherit.
@@ -669,8 +664,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
     private boolean persisitSourceBoundsForTabTearingTrampoline(
             @NonNull ActivityRecord source,
             @Nullable ActivityRecord activity) {
-        return DesktopExperienceFlags.ENABLE_INTERACTION_DEPENDENT_TAB_TEARING_BOUNDS.isTrue()
-                && activity != null
+        return activity != null
                 && source.isNoDisplay()
                 && source.packageName.equals(activity.packageName)
                 && isChromiumDragAndDropAction(activity);

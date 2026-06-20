@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.common.shared.model.ContentDescription
@@ -245,7 +247,7 @@ private fun ChipText(
         text = text,
         style = textStyle,
         softWrap = false,
-        textAlign = if (useUpdatedMediaChip) TextAlign.Center else null,
+        textAlign = if (useUpdatedMediaChip && !textOverflow) TextAlign.Center else null,
         color =
             colors.chipContent(isSelected = isSelected, colorScheme = MaterialTheme.colorScheme),
         modifier =
@@ -256,8 +258,9 @@ private fun ChipText(
                     val intrinsicWidth =
                         textMeasurer.measure(text, textStyle, softWrap = false).size.width
                     textOverflow = intrinsicWidth > constraints.maxWidth
+                    val layoutWidth = placeable.width.coerceAtMost(constraints.maxWidth)
 
-                    layout(placeable.width, placeable.height) {
+                    layout(layoutWidth, placeable.height) {
                         if (textOverflow) {
                             placeable.placeWithLayer(0, 0) {
                                 compositingStrategy = CompositingStrategy.Offscreen
@@ -270,13 +273,20 @@ private fun ChipText(
                 .overflowFade(
                     hasOverflow = { textOverflow },
                     fadeLength =
-                        dimensionResource(
-                            id = R.dimen.ongoing_activity_chip_text_fading_edge_length
-                        ),
+                        if (useUpdatedMediaChip) {
+                            dimensionResource(id = R.dimen.media_chip_text_fading_edge_length)
+                        } else {
+                            dimensionResource(
+                                id = R.dimen.ongoing_activity_chip_text_fading_edge_length
+                            )
+                        },
                     fadeType = fadeType,
                 )
                 .thenIf(useUpdatedMediaChip && isHovered) {
                     Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 0)
+                }
+                .thenIf(useUpdatedMediaChip && !isHovered) {
+                    Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)
                 },
     )
 }
@@ -330,19 +340,24 @@ private fun Modifier.overflowFade(
         val width = size.width
         val fadeLengthPx = fadeLength.toPx()
 
-        val endGradient =
+        val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+
+        val leftFade =
+            Brush.horizontalGradient(
+                colors = listOf(Color.Transparent, Color.Black),
+                startX = 0f,
+                endX = fadeLengthPx,
+            )
+
+        val rightFade =
             Brush.horizontalGradient(
                 colors = listOf(Color.Black, Color.Transparent),
                 startX = (width - fadeLengthPx).coerceAtLeast(0f),
                 endX = width,
             )
 
-        val startGradient =
-            Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, Color.Black),
-                startX = 0f,
-                endX = fadeLengthPx,
-            )
+        val startGradient = if (isRtl) rightFade else leftFade
+        val endGradient = if (isRtl) leftFade else rightFade
 
         onDrawWithContent {
             drawContent()

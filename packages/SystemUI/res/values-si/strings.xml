@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"තිර රුව පිටපත් කරන ලදි"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"සංස්කරණය කරන්න"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"තිර රුව සංස්කරණය කරන්න"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"තිර රූ පෙර දසුන"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"බෙදා ගන්න"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"තිර රුව බෙදා ගන්න"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"තව ග්‍රහණය කරන්න"</string>
@@ -197,6 +196,14 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"නිහඬ නොකරන්න"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="DURATION">%2$s</xliff:g>න් <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"සකස් කිරීමට සෙල්ෆිය කොණින් කොණට අදින්න, ඇදගෙන ගොස් තට්ටු කරන්න"</string>
+    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
+    <skip />
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"ඔබේ IT පරිපාලක විසින් තිර ග්‍රහණය අවහිර කර ඇත"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"මුළු තිරයේම තිර රුවක් ගන්න"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"සම්පූර්ණ තිරය පටිගත කරන්න"</string>
@@ -482,6 +489,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"ශ්‍රවණාධාරක"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"ක්‍රියාත්මක කරමින්…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ස්වයංක්‍රීය කරකැවීම"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"බාහිර සංදර්ශක"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"ඔබේ තිරය දිගු කිරීමට සංදර්ශකයක් තෝරා ගන්න"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"ස්වයංක්‍රීයව-භ්‍රමණය වන තිරය"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"ස්ථානය"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"කැමරා ප්‍රවේශය"</string>
@@ -525,8 +534,7 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"ක්‍රියාවිරහිත කරමින්…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"දත්ත සුරැකුම ක්‍රියාත්මකයි"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# උපාංගයක්}one{උපාංග #ක්}other{උපාංග #ක්}}"</string>
-    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
-    <skip />
+    <string name="quick_settings_hotspot_unlock_to_enable" msgid="2787560235687464552">"උපාංගය අගුළු හරින ලදී. හොට්ස්පොට් සබල කිරීමට නැවත තට්ටු කරන්න."</string>
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"සැණෙළි ආලෝකය"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"කැමරාව භාවිතයේ ඇත"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"සැණෙළි ආලෝකය ප්‍රබලතාව"</string>
@@ -1009,23 +1017,20 @@
     <string name="inline_done_button" msgid="6043094985588909584">"නිමයි"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"යොදන්න"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ක්‍රියාවිරහිත කරන්න"</string>
-    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
-    <skip />
+    <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g> විසින් සමමුහුර්ත කරන ලදි"</string>
     <string name="bridged_source_device" msgid="3547318634370157430">"දුරකථනය"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> සැකසීම්"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"නිහඬ"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"පෙරනිමි"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"ස්වයංක්‍රිය"</string>
-    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
-    <skip />
+    <string name="notification_bridged_title" msgid="4714558108207991174">"මෙම දැනුම්දීම සමමුහුර්ත කර ඇත"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"හඬක් හෝ කම්පනයක් නැත"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"ශබ්දයක් හෝ කම්පනයක් නොමැති නමුත් තවමත් සංවාද කොටසේ දිස් වේ"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"උපාංග සැකසීම් මත පදනම්ව නාද වීමට හෝ කම්පනය විය හැක"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"උපාංග සැකසීම් මත පදනම්ව නාද වීමට හෝ කම්පනය විය හැක. <xliff:g id="APP_NAME">%1$s</xliff:g> වෙතින් සංවාද පෙරනිමියෙන් බුබුළු දමයි."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"මෙම දැනුම් දීම ශබ්දයක් හෝ කම්පනයක් ඇති කළ යුතු ද යන්න පද්ධතිය මගින් තීරණය කර තිබේද"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;තත්ත්වය:&lt;/b&gt; පෙරනිමි වෙත ප්‍රවර්ධනය කරන ලදි"</string>
-    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"ඔබට ඔබේ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> මත සැකසීම් ගළපා ගත හැකි ය"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;තත්ත්වය:&lt;/b&gt; නිශ්ශබ්ද වෙත පහත දමන ලදි"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;තත්ත්වය:&lt;/b&gt; ඉහළට ශ්‍රේණිගත කරන ලදි"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;තත්ත්වය:&lt;/b&gt; පහළට ශ්‍රේණිගත කරන ලදි"</string>
@@ -1127,8 +1132,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"මෑත යෙදුම් හරහා ඉදිරියට කාලක්‍රම කරන්න"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"මෑත යෙදුම් හරහා ආපස්සට කාලක්‍රම කරන්න"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"පද්ධති කවුළු අතර අනුක්‍රමයෙන් මාරු වන්න"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"පද්ධති කවුළු අතර ප්‍රතිලෝම අනුපිළිවෙලට මාරු වන්න"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"යෙදුම් ලැයිස්තුව විවෘත කරන්න"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"සැකසීම් විවෘත කරන්න"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ඩිජිටල් සහායක විවෘත කරන්න"</string>
@@ -1242,10 +1246,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"අඩු ප්‍රමුඛතා දැනුම්දීම් අයිකන පෙන්වන්න"</string>
     <string name="other" msgid="429768510980739978">"වෙනත්"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"<xliff:g id="TILE_NAME">%1$s</xliff:g> ටයිල් එකේ ප්‍රමාණය වැඩි කරන්න"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"<xliff:g id="TILE_NAME">%1$s</xliff:g> ටයිල් එකේ ප්‍රමාණය අඩු කරන්න"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"කැබැල්ල ඉවත් කරන්න"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"ටයිල් තබන්න"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"ස්ථානගත කිරීමේ මාදිලිය සබල කරන්න"</string>
@@ -1254,10 +1256,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"නොතෝරන්න"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"අවසාන ස්ථානයට <xliff:g id="NAME">%1$s</xliff:g> එක් කරන්න"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ටයිලය දැනටමත් එක් කර ඇත"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"කුඩා"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"විශාල"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"ටයිල් එක එක් කරන ලදි"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"ටයිල් ඉවත් කරන ලදි"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"ඉක්මන් සැකසුම් සංස්කාරකය."</string>

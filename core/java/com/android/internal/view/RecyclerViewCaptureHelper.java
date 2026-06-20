@@ -147,7 +147,7 @@ public class RecyclerViewCaptureHelper implements ScrollCaptureViewHelper<ViewGr
     static View findChildNearestTarget(ViewGroup parent, Rect targetRect) {
         View selected = null;
         int minCenterDistance = Integer.MAX_VALUE;
-        int maxOverlap = 0;
+
 
         // allowable center-center distance, relative to targetRect.
         // if within this range, taller views are preferred

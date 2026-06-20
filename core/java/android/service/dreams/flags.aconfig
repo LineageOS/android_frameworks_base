@@ -10,17 +10,6 @@ flag {
 }
 
 flag {
-  name: "dream_handles_confirm_keys"
-  namespace: "communal"
-  description: "This flag enables dreams processing confirm keys to show the bouncer or dismiss "
-       "the keyguard"
-  bug: "326975875"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
     name: "dismiss_dream_on_keyguard_dismiss"
     namespace: "systemui"
     description: "Dismisses the dream in the keyguard-going-away transition, preventing it from being visible"

@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.isHeadlessSystemUserMode;
+import static android.view.WindowManager.PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK;
 
 import android.Manifest;
 import android.annotation.NonNull;
@@ -154,17 +155,8 @@ public class DesktopModeCompatPolicy {
         if (isPartOfDefaultHomePackageOrNoHomeAvailable(packageName, info.getUserId(), className)) {
             return true;
         }
-        // If all activities in task stack are transparent AND package has the relevant
-        // fullscreen transparent permission OR is signed with platform key, safe to force out
-        // of desktop.
-        // TODO: b/458693972 - Replace with permission and manifest check.
-        return isTransparentTask(info.isActivityStackTransparent(), info.getNumActivities())
-                && (hasFullscreenTransparentPermission(packageName, info.getUserId(),
-                        info.getTopActivityInfo())
-                    || hasPlatformSignature(info.getTopActivityInfo())
-                    || (Flags.enablePrivilegedAppTransparentWindowingExemptions()
-                        && isPrivilegedApp(info.getTopActivityInfo())))
-                && !mConfigTransparentExemptionIgnoreList.contains(packageName);
+        // If transparent task qualifies, force out of desktop.
+        return isTransparentTaskExempt(info, packageName);
     }
 
     /**
@@ -251,17 +243,57 @@ public class DesktopModeCompatPolicy {
         return mConfigExemptPackages.contains(packageName);
     }
 
-    // Checks if the app for the given package has the SYSTEM_ALERT_WINDOW permission.
-    private boolean hasFullscreenTransparentPermission(
+    private boolean isTransparentTaskExempt(WindowingExemptionsInfo info, String packageName) {
+        if (Flags.enableFullscreenInNewTaskPreference()
+                && Flags.enablePropertyBasedTransparentWindowExemptions()) {
+            if (info.getTopActivity() == null) {
+                return false;
+            }
+            final PackageManager.Property property;
+            try {
+                property = getPackageManager().getProperty(
+                        PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK,
+                        info.getTopActivity());
+            } catch (PackageManager.NameNotFoundException e) {
+                return false;
+            }
+            return property.isBoolean()
+                    && property.getBoolean()
+                    && hasPermission(
+                    Manifest.permission.PREFER_FULLSCREEN_IN_NEW_TASK,
+                    packageName,
+                    info.getUserId())
+                    && isTransparentTask(info.isActivityStackTransparent(),
+                    info.getNumActivities())
+                    && !mConfigTransparentExemptionIgnoreList.contains(packageName);
+        }
+        // If all activities in task stack are transparent AND package has the relevant
+        // fullscreen transparent permission OR is signed with platform key, safe to force out
+        // of desktop.
+        return isTransparentTask(info.isActivityStackTransparent(), info.getNumActivities())
+                && (hasSystemAlertWindowPermission(packageName, info.getUserId(),
+                info.getTopActivityInfo())
+                || hasPlatformSignature(info.getTopActivityInfo())
+                || (Flags.enablePrivilegedAppTransparentWindowingExemptions()
+                && isPrivilegedApp(info.getTopActivityInfo())))
+                && !mConfigTransparentExemptionIgnoreList.contains(packageName);
+    }
+
+    private boolean hasSystemAlertWindowPermission(
             @NonNull String packageName, int userId, ActivityInfo info) {
         if (info != null && info.applicationInfo != null) {
             int uid = info.applicationInfo.uid;
-            Boolean appOpState = Settings.isCallingPackageAllowedToDrawOverlays(
+            boolean appOpState = Settings.isCallingPackageAllowedToDrawOverlays(
                     mContext, uid, packageName, false);
             if (appOpState) return true;
         }
+        return hasPermission(Manifest.permission.SYSTEM_ALERT_WINDOW, packageName, userId);
+    }
 
-        final String cacheKey = userId + "@" + packageName;
+    // Checks if the package holds the desired permission for the given user.
+    private boolean hasPermission(@NonNull String desiredPermission, @NonNull String packageName,
+            int userId) {
+        final String cacheKey = userId + "@" + desiredPermission + "@" + packageName;
         if (mPackageInfoCache.containsKey(cacheKey)) {
             return mPackageInfoCache.get(cacheKey);
         }
@@ -276,7 +308,7 @@ public class DesktopModeCompatPolicy {
                 for (int i = 0; i < packageInfo.requestedPermissions.length; i++) {
                     if (Objects.equals(
                             packageInfo.requestedPermissions[i],
-                            Manifest.permission.SYSTEM_ALERT_WINDOW)) {
+                            desiredPermission)) {
                         if ((packageInfo.requestedPermissionsFlags[i]
                                 & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) {
                             hasPermission = true;

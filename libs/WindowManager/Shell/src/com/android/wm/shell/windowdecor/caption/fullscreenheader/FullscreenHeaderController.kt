@@ -759,7 +759,17 @@ class FullscreenHeaderController(
     override val occludingElements: List<OccludingElement>
         get() =
             if (Flags.enableCustomHeaderInFullscreen() && this::viewHolder.isInitialized) {
-                viewHolder.getOccludingElements()
+                val elements = viewHolder.getOccludingElements()
+                val topPadding = getCaptionTopPadding()
+                if (topPadding > 0) {
+                    elements +
+                        OccludingElement(
+                            size = topPadding,
+                            alignment = OccludingElement.Alignment.TOP,
+                        )
+                } else {
+                    elements
+                }
             } else {
                 emptyList()
             }

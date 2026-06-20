@@ -194,7 +194,7 @@ class TraceurConnectionTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
-    fun shareTraces_withSeamlessIntegrationEnabled_grantsPermissionsToTracesAndScreenRecording() {
+    fun shareTraces_withSeamlessIntegrationEnabled_doesNotGrantPermanentUriReadPermissions() {
         mContext
             .getOrCreateTestableResources()
             .addOverride(com.android.internal.R.bool.config_bugReportHandlerEnabled, true)
@@ -248,24 +248,7 @@ class TraceurConnectionTest : SysuiTestCase() {
         assertThat(wrapperContext.startIntent).isNotNull()
         assertThat(wrapperContext.startIntent!!.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
 
-        assertThat(wrapperContext.grantedPermissions)
-            .containsExactly(
-                Triple(
-                    "com.android.test.bugreporthandler",
-                    Uri.parse("content://perfetto"),
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                ),
-                Triple(
-                    "com.android.test.bugreporthandler",
-                    Uri.parse("content://winscope"),
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                ),
-                Triple(
-                    "com.android.test.bugreporthandler",
-                    Uri.parse("content://test"),
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                ),
-            )
+        assertThat(wrapperContext.grantedPermissions).isEmpty()
     }
 }
 

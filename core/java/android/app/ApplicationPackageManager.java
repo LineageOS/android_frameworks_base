@@ -30,6 +30,7 @@ import static android.content.pm.Checksum.TYPE_WHOLE_SHA1;
 import static android.content.pm.Checksum.TYPE_WHOLE_SHA256;
 import static android.content.pm.Checksum.TYPE_WHOLE_SHA512;
 import static android.content.pm.Flags.isDeviceUpgradingUsesSharedMemory;
+import static android.hardware.camera2.CameraManager.OVERRIDE_CAMERA_LENS_FACING_FRONT;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
@@ -40,6 +41,7 @@ import android.annotation.StringRes;
 import android.annotation.UserIdInt;
 import android.annotation.XmlRes;
 import android.app.admin.DevicePolicyManager;
+import android.app.compat.CompatChanges;
 import android.app.role.RoleManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -144,6 +146,7 @@ import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.pm.RoSystemFeatures;
 import com.android.internal.util.UserIcons;
+import com.android.internal.R;
 
 import dalvik.system.VMRuntime;
 
@@ -793,8 +796,22 @@ public class ApplicationPackageManager extends PackageManager {
             }
             final List<FeatureInfo> list = parceledList.getList();
             final FeatureInfo[] res = new FeatureInfo[list.size()];
+            final boolean overrideCamera = shouldOverrideCameraFeatures();
             for (int i = 0; i < res.length; i++) {
-                res[i] = list.get(i);
+                FeatureInfo fi = list.get(i);
+                // This is a temporary compatibility treatment for b/490021436
+                // TODO: Remove according to the plan in b/524455565
+                if (overrideCamera && fi.name != null
+                        && fi.name.equals(PackageManager.FEATURE_CAMERA_FRONT)) {
+                    FeatureInfo overridden = new FeatureInfo(fi);
+                    overridden.name = PackageManager.FEATURE_CAMERA;
+                    res[i] = overridden;
+                    Log.v(TAG,
+                            "b/490021436: Overriding PackageManager.FEATURE_CAMERA_FRONT " +
+                            "with PackageManager.FEATURE_CAMERA");
+                } else {
+                    res[i] = fi;
+                }
             }
             return res;
         } catch (RemoteException e) {
@@ -841,6 +858,30 @@ public class ApplicationPackageManager extends PackageManager {
     @Override
     @RavenwoodRedirect
     public boolean hasSystemFeature(String name, int version) {
+
+        // This is a temporary compatibility treatment for b/490021436
+        // TODO: Remove according to the plan in b/524455565
+        boolean shouldOverrideCameraFeatures = false;
+        if ((name != null) && (name.equals(PackageManager.FEATURE_CAMERA) ||
+                name.equals(PackageManager.FEATURE_CAMERA_FRONT))) {
+            shouldOverrideCameraFeatures = shouldOverrideCameraFeatures();
+        }
+
+        if (shouldOverrideCameraFeatures) {
+            if (name.equals(PackageManager.FEATURE_CAMERA)) {
+            // We look for FEATURE_CAMERA_ANY here since this case is explicitly for
+            // compat treatment for apps which are specifically looking for a BACK camera
+            // regardless of what camera (EXTERNAL, FRONT) is available.
+                return hasSystemFeatureInternal(PackageManager.FEATURE_CAMERA_ANY, version);
+            }
+            // PackageManager.FEATURE_CAMERA_FRONT false in case the camera features are overridden
+            return false;
+        }
+
+        return hasSystemFeatureInternal(name, version);
+    }
+
+    private boolean hasSystemFeatureInternal(String name, int version) {
         // We check for system features in the following order:
         //    * Build time-defined system features (constant, very efficient)
         //    * SDK-defined system features (cached at process start, very efficient)
@@ -859,6 +900,27 @@ public class ApplicationPackageManager extends PackageManager {
             }
         }
         return mHasSystemFeatureCache.query(new HasSystemFeatureQuery(name, version));
+    }
+
+    private boolean shouldOverrideCameraFeatures() {
+        String packageName = mContext.getOpPackageName();
+        boolean overrideCameraFeaturesThroughPmProperty = true;
+        if (packageName != null) {
+            try {
+                overrideCameraFeaturesThroughPmProperty = getProperty(
+                        PackageManager.PROPERTY_COMPAT_OVERRIDE_LENS_FACING_FRONT, packageName)
+                        .getBoolean();
+            } catch (PackageManager.NameNotFoundException e) {
+                // No such property, default to true because since we check if the override
+                // is enabled as well.
+            }
+        }
+
+        return com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()
+                && mContext.getResources().getBoolean(
+                        R.bool.config_isCameraCompatOverrideLensFacingTreatmentEnabled)
+                && CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LENS_FACING_FRONT)
+                && overrideCameraFeaturesThroughPmProperty;
     }
 
     @Hide

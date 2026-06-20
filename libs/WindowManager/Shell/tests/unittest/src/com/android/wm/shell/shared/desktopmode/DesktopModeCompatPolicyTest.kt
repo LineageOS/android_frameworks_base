@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.shared.desktopmode
 
+import android.Manifest.permission.PREFER_FULLSCREEN_IN_NEW_TASK
 import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.app.TaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT
@@ -26,14 +27,17 @@ import android.content.ComponentName
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
+import android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED
 import android.content.pm.PackageManager
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
+import android.view.WindowManager.PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
@@ -124,6 +128,10 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PRIVILEGED_APP_TRANSPARENT_WINDOWING_EXEMPTIONS)
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExempt_isPrivilegedApp_onlyTransparentActivitiesInStack() {
         assertTrue(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
@@ -146,6 +154,10 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PRIVILEGED_APP_TRANSPARENT_WINDOWING_EXEMPTIONS)
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExempt_isPrivilegedApp_nonTransparentActivitiesInStack() {
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
@@ -167,6 +179,10 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExemptWithPlatformSignature_onlyTransparentActivitiesInStack() {
         assertTrue(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
@@ -189,6 +205,10 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExemptWithoutPlatformSignature_onlyTransparentActivitiesInStack() {
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
@@ -207,8 +227,13 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExemptWithPermission_onlyTransparentActivitiesInStack() {
-        allowOverlayPermissionForAllUsers(arrayOf(SYSTEM_ALERT_WINDOW))
+        allowPermissionForAllUsers(arrayOf(SYSTEM_ALERT_WINDOW))
+        toggleOverlayAppOpForAllUsers(true)
         assertTrue(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                 createFreeformTask().apply {
@@ -222,8 +247,12 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExemptWithNoPermission_onlyTransparentActivitiesInStack() {
-        allowOverlayPermissionForAllUsers(arrayOf())
+        allowPermissionForAllUsers(arrayOf())
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                 createFreeformTask().apply {
@@ -237,8 +266,9 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS)
     fun testIsTopActivityExemptCachedPermissionCheckIsUsed() {
-        allowOverlayPermissionForAllUsers(arrayOf())
+        allowPermissionForAllUsers(arrayOf())
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                 createFreeformTask().apply {
@@ -270,6 +300,7 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS)
     fun testIsTopActivityExemptWithOnlyRequestedPermission_onlyTransparentActivitiesInStack() {
         requestOverlayPermissionForAllUsers(arrayOf(SYSTEM_ALERT_WINDOW))
         assertFalse(
@@ -285,6 +316,7 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS)
     fun testIsTopActivityExemptWithAppOpAllowed_onlyTransparentActivitiesInStack() {
         toggleOverlayAppOpForAllUsers(true)
         assertTrue(
@@ -301,6 +333,7 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS)
     fun testIsTopActivityExemptWithAppOpIgnored_onlyTransparentActivitiesInStack() {
         toggleOverlayAppOpForAllUsers(false)
         assertFalse(
@@ -317,9 +350,10 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS)
     fun testIsTopActivityExempt_packageInConfigIgnoreList() {
         toggleOverlayAppOpForAllUsers(true)
-        requestOverlayPermissionForAllUsers(arrayOf(SYSTEM_ALERT_WINDOW))
+        allowPermissionForAllUsers(arrayOf(SYSTEM_ALERT_WINDOW))
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                 createFreeformTask().apply {
@@ -342,6 +376,7 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS)
     fun testIsTopActivityExemptFromDesktopWindowing_noActivitiesInStack() {
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
@@ -349,19 +384,109 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
                     isActivityStackTransparent = true
                     isTopActivityNoDisplay = false
                     numActivities = 0
+                    baseActivity = baseActivityTest
                 }
             )
         )
     }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
     fun testIsTopActivityExemptFromDesktopWindowing_nonTransparentActivitiesInStack() {
+        assertFalse(
+            desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
+                createFreeformTask().apply {
+                    baseActivity = baseActivityTest
+                    isActivityStackTransparent = false
+                    isTopActivityNoDisplay = false
+                    numActivities = 1
+                }
+            )
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
+    fun testIsTopActivityExemptFromWindowing_transparentTask_withPropertyAndPermission() {
+        allowPermissionForAllUsers(arrayOf(PREFER_FULLSCREEN_IN_NEW_TASK))
+        setProperty(PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK, true)
+        assertTrue(
+            desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
+                createFreeformTask().apply {
+                    isActivityStackTransparent = true
+                    isTopActivityNoDisplay = false
+                    numActivities = 1
+                    baseActivity = baseActivityTest
+                    topActivity = baseActivityTest
+                }
+            )
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
+    fun testIsTopActivityExemptFromWindowing_nontransparentTask_withPropertyAndPermission() {
+        allowPermissionForAllUsers(arrayOf(PREFER_FULLSCREEN_IN_NEW_TASK))
+        setProperty(PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK, true)
         assertFalse(
             desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
                 createFreeformTask().apply {
                     isActivityStackTransparent = false
                     isTopActivityNoDisplay = false
                     numActivities = 1
+                    baseActivity = baseActivityTest
+                    topActivity = baseActivityTest
+                }
+            )
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
+    fun testIsTopActivityExemptFromWindowing_transparentTask_withPropertyButNoPermission() {
+        allowPermissionForAllUsers(arrayOf())
+        setProperty(PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK, true)
+        assertFalse(
+            desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
+                createFreeformTask().apply {
+                    isActivityStackTransparent = false
+                    isTopActivityNoDisplay = false
+                    numActivities = 1
+                    baseActivity = baseActivityTest
+                    topActivity = baseActivityTest
+                }
+            )
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+    )
+    fun testIsTopActivityExemptFromWindowing_transparentTask_withPermissionButNoProperty() {
+        allowPermissionForAllUsers(arrayOf(PREFER_FULLSCREEN_IN_NEW_TASK))
+        setProperty(PROPERTY_PREFER_FULLSCREEN_IN_NEW_TASK, false)
+        assertFalse(
+            desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
+                createFreeformTask().apply {
+                    isActivityStackTransparent = false
+                    isTopActivityNoDisplay = false
+                    numActivities = 1
+                    baseActivity = baseActivityTest
+                    topActivity = baseActivityTest
                 }
             )
         )
@@ -711,6 +836,21 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
                 }
         }
 
+    fun allowPermissionForAllUsers(permissions: Array<String>) {
+        val packageInfo = mock<PackageInfo>()
+        packageInfo.requestedPermissions = permissions
+        packageInfo.requestedPermissionsFlags =
+            IntArray(permissions.size) { REQUESTED_PERMISSION_GRANTED }
+        whenever(
+                packageManager.getPackageInfoAsUser(
+                    anyString(),
+                    eq(PackageManager.GET_PERMISSIONS),
+                    anyInt(),
+                )
+            )
+            .thenReturn(packageInfo)
+    }
+
     fun requestOverlayPermissionForAllUsers(permissions: Array<String>) {
         val packageInfo = mock<PackageInfo>()
         packageInfo.requestedPermissions = permissions
@@ -725,24 +865,15 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
             .thenReturn(packageInfo)
     }
 
-    fun allowOverlayPermissionForAllUsers(permissions: Array<String>) {
-        val packageInfo = mock<PackageInfo>()
-        packageInfo.requestedPermissions = permissions
-        packageInfo.requestedPermissionsFlags =
-            IntArray(permissions.size) { PackageInfo.REQUESTED_PERMISSION_GRANTED }
-        whenever(
-                packageManager.getPackageInfoAsUser(
-                    anyString(),
-                    eq(PackageManager.GET_PERMISSIONS),
-                    anyInt(),
-                )
-            )
-            .thenReturn(packageInfo)
-    }
-
     fun toggleOverlayAppOpForAllUsers(toggle: Boolean) {
         ExtendedMockito.doReturn(toggle).`when` {
             Settings.isCallingPackageAllowedToDrawOverlays(any(), anyInt(), anyString(), any())
         }
+    }
+
+    fun setProperty(property: String, value: Boolean) {
+        val activityProperty = PackageManager.Property(property, value, "", "")
+        whenever(packageManager.getProperty(eq(property), any<ComponentName>()))
+            .thenReturn(activityProperty)
     }
 }

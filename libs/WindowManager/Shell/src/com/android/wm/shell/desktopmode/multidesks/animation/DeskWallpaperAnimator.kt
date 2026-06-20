@@ -54,7 +54,12 @@ private constructor(
         val offsetStep = 1f / (animation.numberOfDesks - 1)
         val finalOffset = animation.toDeskIndex * offsetStep
         if (DeskSwitchAnimationConfig.DEBUG) {
-            logD("startAnimation: offsetStep=%f finalOffset=%f", offsetStep, finalOffset)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "startAnimation: offsetStep=%f finalOffset=%f",
+                offsetStep,
+                finalOffset,
+            )
         }
         setWallpaperOffset(offsetStep, finalOffset)
     }
@@ -64,7 +69,8 @@ private constructor(
         val initialOffset = animation.fromDeskIndex * offsetStep
         val finalOffset = animation.toDeskIndex * offsetStep
         if (DeskSwitchAnimationConfig.DEBUG) {
-            logD(
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
                 "startAnimation: offsetStep=%f initialOffset=%f finalOffset=%f",
                 offsetStep,
                 initialOffset,
@@ -77,13 +83,21 @@ private constructor(
                 addListener(
                     onStart = {
                         if (DeskSwitchAnimationConfig.DEBUG) {
-                            logD("startAnimation(start): initialOffset=%f", initialOffset)
+                            ProtoLog.d(
+                                WM_SHELL_DESKTOP_MODE,
+                                "startAnimation(start): initialOffset=%f",
+                                initialOffset,
+                            )
                         }
                         setWallpaperOffset(offsetStep, initialOffset)
                     },
                     onEnd = {
                         if (DeskSwitchAnimationConfig.DEBUG) {
-                            logD("startAnimation(end): finalOffset=%f", finalOffset)
+                            ProtoLog.d(
+                                WM_SHELL_DESKTOP_MODE,
+                                "startAnimation(end): finalOffset=%f",
+                                finalOffset,
+                            )
                         }
                         setWallpaperOffset(offsetStep, finalOffset)
                     },
@@ -91,19 +105,16 @@ private constructor(
                 addUpdateListener { animator ->
                     val offsetX = animator.animatedValue as Float
                     if (DeskSwitchAnimationConfig.DEBUG) {
-                        logD("startAnimation(update): offset=%f", offsetX)
+                        ProtoLog.d(
+                            WM_SHELL_DESKTOP_MODE,
+                            "startAnimation(update): offset=%f",
+                            offsetX,
+                        )
                     }
                     setWallpaperOffset(offsetStep, offsetX)
                 }
                 start()
             }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     private sealed class Animation {

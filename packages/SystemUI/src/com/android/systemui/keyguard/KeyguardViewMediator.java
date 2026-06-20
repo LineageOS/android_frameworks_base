@@ -42,7 +42,6 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STR
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_FOR_UNATTENDED_UPDATE;
 import static com.android.systemui.DejankUtils.whitelistIpcs;
-import static com.android.systemui.Flags.simPinBouncerReset;
 import static com.android.systemui.keyguard.ui.viewmodel.LockscreenToDreamingTransitionViewModel.DREAMING_ANIMATION_DURATION_MS;
 
 import android.animation.Animator;
@@ -854,13 +853,11 @@ public class KeyguardViewMediator implements CoreStartable,
                             }
                             mSimWasLocked.append(slotId, false);
                         } else if (simState == TelephonyManager.SIM_STATE_NOT_READY) {
-                            if (simPinBouncerReset()) {
-                                // Support eSIM disablement, and do not clear `mSimWasLocked`.
-                                // NOT_READY could just be a temporary state
-                                if (lastSimStateWasLocked) {
-                                    Log.d(TAG, "NOT_READY when the previous SIM state was locked");
-                                    resetStateLocked();
-                                }
+                            // Support eSIM disablement, and do not clear `mSimWasLocked`.
+                            // NOT_READY could just be a temporary state
+                            if (lastSimStateWasLocked) {
+                                Log.d(TAG, "NOT_READY when the previous SIM state was locked");
+                                resetStateLocked();
                             }
                         }
                     }

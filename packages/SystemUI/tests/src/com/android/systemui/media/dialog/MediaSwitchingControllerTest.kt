@@ -1168,7 +1168,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionAdjustVolume(mMediaDevice1)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
     fun logInteractionDismissWithButton_triggersFromMetricLogger() {
         val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
@@ -1179,7 +1178,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionDismissWithButton()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
     fun connectDevice_triggersLogInteractionTransferPlayback() {
         val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
@@ -1190,7 +1188,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionTransferPlayback(mMediaDevice1)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
     fun tryToLaunchMediaApplication_triggersLogInteractionTapMetadata() {
         val userHandle = UserHandle.of(25)
@@ -1208,7 +1205,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionTapMetadata()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
     fun launchBluetoothPairing_triggersLogInteractionConnectNewDevice() {
         val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
@@ -1222,7 +1218,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionConnectNewDevice()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
     fun launchAudioSharing_triggersLogInteractionShareAudio() {
         val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
@@ -1236,7 +1231,6 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(spyMediaOutputMetricLogger).logInteractionShareAudio()
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
     fun tryToLaunchMissingPermissionsResolveIntent_triggersLogInteractionResolveMissingPermissions() {
         val userHandle = UserHandle.of(25)

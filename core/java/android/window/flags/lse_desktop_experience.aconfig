@@ -149,6 +149,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_move_to_display_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Updates the desktop scrim when moving a task to another display."
+    bug: "523061369"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_non_resizable_maximize_bugfix"
     namespace: "lse_desktop_experience"
     description: "Updates desktop scrim calculation to check actual task bounds when maximized."
@@ -210,16 +220,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Disables the full-immersive windowing feature in WMShell."
     bug: "467422220"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "disable_display_force_freeform_on_pc"
-    namespace: "lse_desktop_experience"
-    description: "Prevents a display from being forced to freeform solely due to it being on PC."
-    bug: "467351253"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -721,13 +721,6 @@ flag {
 }
 
 flag {
-    name: "enable_enhanced_app_to_web_transition"
-    namespace: "lse_desktop_experience"
-    description: "Enables the enhanced app-to-web transition feature."
-    bug: "448269346"
-}
-
-flag {
     name: "enable_exclude_tiled_tasks_from_remembered_bounds"
     namespace: "lse_desktop_experience"
     description: "Excludes tiled tasks from floating remembered bounds in Desktop Mode."
@@ -880,17 +873,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables peeking the home screen behind desktop tasks."
     bug: "447218327"
-}
-
-flag {
-    name: "enable_interaction_dependent_tab_tearing_bounds"
-    namespace: "lse_desktop_experience"
-    description: "Update bounds of a torn tab and position it with respect to user /n"
-                 "interactions such drag-drop location and existing size of the parent window."
-    bug: "436502207"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -1070,6 +1052,14 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enable Desktop Mode on Projected Mode devices but constrained to the external display."
     bug: "384568161"
+}
+
+flag {
+    name: "enable_property_based_transparent_window_exemptions"
+    namespace: "lse_desktop_experience"
+    description: "Enables transparent system window exempting via activity property through /n"
+                 "DesktopModeCompatPolicy."
+    bug: "474591688"
 }
 
 flag {
@@ -1295,16 +1285,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Show recent apps in the taskbar overflow."
     bug: "375627272"
-}
-
-flag {
-    name: "enable_trampoline_task_affinity_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Use task base package instead of activity package for trampoline task detection."
-    bug: "475747784"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -1626,6 +1606,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables repository based persistence to run on background thread."
     bug: "436785583"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "respect_dynamic_orientation_in_desktop"
+    namespace: "lse_desktop_experience"
+    description: "Respect dynamic requested orientation in desktop mode"
+    bug: "522506613"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

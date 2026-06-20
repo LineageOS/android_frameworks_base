@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Құрылғыңызды оңға жылжытыңыз."</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Камераға барынша тура қараңыз."</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Бетіңіз көрінбей тұр. Телефонды көз деңгейінде ұстаңыз."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Бетіңіз көрінбейді. Құрылғыны көз деңгейінде ұстаңыз."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Қозғалыс тым көп. Телефонды қозғалтпаңыз."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Қозғалыс тым көп. Құрылғыны қозғалтпай ұстаңыз."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Қайта тіркеліңіз."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"Қайтару"</string>
     <string name="redo" msgid="7231448494008532233">"Қайтару"</string>
     <string name="autofill" msgid="511224882647795296">"Aвтотолтыру"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Мәтін таңдау"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Сөздікке қосу"</string>
     <string name="deleteText" msgid="4200807474529938112">"Жою"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Файлға кіру рұқсаты бар қолданбалар"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Барлығын көру"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Жалғастыру"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Енді Параметрлерде бір уақытта бірнеше қолданбаға құлып қоюға болады."</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Қолданба құлпын кез келген уақытта орнатып, басқарыңыз. Қауіпсіздікті күшейту үшін қолданбаларға кіру рұқсатын тек биометриямен шектеуге болады."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Жұмыс қолданбаларын қайта қосасыз ба?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Қайта қосу"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Құтқару қызметіне қоңырау шалу"</string>
@@ -2746,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Басқаларға трансляциялау"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"жылжымалы бөлгіш"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Жарықтықты реттеу мүмкін емес, себебі ол жетекші қолданба арқылы басқарылады."</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Бұл дисплейдің жарықтығын реттеу мүмкін емес."</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Ұшақ режимінде синхрондау"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Ұшақ режимі"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Ұшақ режимі енді телефоныңыз бен сағатыңызда синхрондалатын болады.\n\nРежимді синхрондау параметрлерін сағат пен телефон параметрлерінен басқара аласыз."</string>

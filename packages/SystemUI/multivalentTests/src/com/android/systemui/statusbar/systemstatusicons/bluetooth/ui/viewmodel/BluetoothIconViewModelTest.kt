@@ -80,6 +80,35 @@ class BluetoothIconViewModelTest : SysuiTestCase() {
 
     @Test fun icon_notVisible_isNull() = kosmos.runTest { assertThat(underTest.icon).isNull() }
 
+    @Test
+    fun visible_connectedButDisabled_isFalse() =
+        kosmos.runTest {
+            kosmos.bluetoothRepository.setConnectedDevices(listOf(cachedDevice))
+            kosmos.bluetoothRepository.setIsBluetoothEnabled(false)
+
+            assertThat(underTest.visible).isFalse()
+        }
+
+    @Test
+    fun visible_connectedAndAudioProfileOnlyButInactive_isFalse() =
+        kosmos.runTest {
+            kosmos.bluetoothRepository.setConnectedDevices(listOf(cachedDevice))
+            kosmos.bluetoothRepository.setIsBluetoothAudioProfileOnly(true)
+            kosmos.bluetoothRepository.setIsBluetoothAudioActive(false)
+
+            assertThat(underTest.visible).isFalse()
+        }
+
+    @Test
+    fun visible_connectedAndAudioProfileOnlyAndActive_isTrue() =
+        kosmos.runTest {
+            kosmos.bluetoothRepository.setConnectedDevices(listOf(cachedDevice))
+            kosmos.bluetoothRepository.setIsBluetoothAudioProfileOnly(true)
+            kosmos.bluetoothRepository.setIsBluetoothAudioActive(true)
+
+            assertThat(underTest.visible).isTrue()
+        }
+
     companion object {
         private val expectedBluetoothIcon =
             Icon.Resource(

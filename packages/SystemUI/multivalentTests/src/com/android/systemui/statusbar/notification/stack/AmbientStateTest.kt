@@ -21,6 +21,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator
@@ -404,6 +405,23 @@ class AmbientStateTest(flags: FlagsParameterization) : SysuiTestCase() {
         whenever(headsupRepository.isHeadsUpEntry(anyString())).thenReturn(false)
         sut.isPulsing = true
         assertThat(sut.isPulsing("key")).isFalse()
+    }
+
+    // endregion
+
+    // region isLockscreenStackFadingIn
+    @Test
+    @EnableSceneContainer
+    fun isLockscreenStackFadingIn_enabled_progressZero_returnsTrue() {
+        sut.lockscreenStackFadeInProgress = 0f
+        assertThat(sut.isLockscreenStackFadingIn).isTrue()
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun isLockscreenStackFadingIn_enabled_progressOne_returnsFalse() {
+        sut.lockscreenStackFadeInProgress = 1f
+        assertThat(sut.isLockscreenStackFadingIn).isFalse()
     }
     // endregion
 }

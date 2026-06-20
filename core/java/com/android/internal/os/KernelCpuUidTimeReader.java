@@ -30,8 +30,6 @@ import com.android.internal.os.KernelCpuUidBpfMapReader.BpfMapIterator;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.CharBuffer;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 /**
  * Reads per-UID CPU time proc files. Concrete implementations are all nested inside.
@@ -334,20 +332,13 @@ public abstract class KernelCpuUidTimeReader<T> {
      * delta.
      */
     public static class KernelCpuUidFreqTimeReader extends KernelCpuUidTimeReader<long[]> {
-        private static final String UID_TIMES_PROC_FILE = "/proc/uid_time_in_state";
-        // We check the existence of proc file a few times (just in case it is not ready yet when we
-        // start reading) and if it is not available, we simply ignore further read requests.
-        private static final int MAX_ERROR_COUNT = 5;
 
-        private final Path mProcFilePath;
         private long[] mBuffer;
         private long[] mCurTimes;
         private long[] mDeltaTimes;
         private long[] mCpuFreqs;
 
         private int mFreqCount = 0;
-        private int mErrors = 0;
-        private boolean mPerClusterTimesAvailable;
         private boolean mAllUidTimesAvailable;
 
         public KernelCpuUidFreqTimeReader(boolean throttle) {
@@ -355,20 +346,19 @@ public abstract class KernelCpuUidTimeReader<T> {
         }
 
         public KernelCpuUidFreqTimeReader(boolean throttle, Clock clock) {
-            this(UID_TIMES_PROC_FILE, KernelCpuProcStringReader.getFreqTimeReaderInstance(),
+            this(KernelCpuProcStringReader.getFreqTimeReaderInstance(),
                     KernelCpuUidBpfMapReader.getFreqTimeReaderInstance(), throttle, clock);
         }
 
         @VisibleForTesting
-        public KernelCpuUidFreqTimeReader(String procFile, KernelCpuProcStringReader reader,
+        public KernelCpuUidFreqTimeReader(KernelCpuProcStringReader reader,
                 KernelCpuUidBpfMapReader bpfReader, boolean throttle) {
-            this(procFile, reader, bpfReader, throttle, Clock.SYSTEM_CLOCK);
+            this(reader, bpfReader, throttle, Clock.SYSTEM_CLOCK);
         }
 
-        private KernelCpuUidFreqTimeReader(String procFile, KernelCpuProcStringReader reader,
+        private KernelCpuUidFreqTimeReader(KernelCpuProcStringReader reader,
                 KernelCpuUidBpfMapReader bpfReader, boolean throttle, Clock clock) {
             super(reader, bpfReader, throttle, clock);
-            mProcFilePath = Paths.get(procFile);
         }
 
         /**
@@ -773,7 +763,6 @@ public abstract class KernelCpuUidTimeReader<T> {
      */
     public static class KernelCpuUidClusterTimeReader extends KernelCpuUidTimeReader<long[]> {
         private int mNumClusters;
-        private int mNumCores;
         private int[] mCoresOnClusters; // # cores on each cluster.
         private long[] mBuffer; // To store data returned from ProcFileIterator.
         private long[] mCurTime;
@@ -802,7 +791,6 @@ public abstract class KernelCpuUidTimeReader<T> {
                 mLastTimes.put(uid, lastTimes);
             }
             sumClusterTime();
-            boolean valid = true;
             boolean notify = false;
             for (int i = 0; i < mNumClusters; i++) {
                 mDeltaTime[i] = mCurTime[i] - lastTimes[i];
@@ -910,7 +898,6 @@ public abstract class KernelCpuUidTimeReader<T> {
                 mCoresOnClusters[i] = (int) coresOnClusters[i];
                 cores += mCoresOnClusters[i];
             }
-            mNumCores = cores;
             mBuffer = new long[cores + 1];
             mCurTime = new long[mNumClusters];
             mDeltaTime = new long[mNumClusters];
@@ -948,7 +935,6 @@ public abstract class KernelCpuUidTimeReader<T> {
                 cores += clusters[i];
             }
             mNumClusters = clusters.length;
-            mNumCores = cores;
             mCoresOnClusters = clusters;
             mBuffer = new long[cores + 1];
             mCurTime = new long[mNumClusters];

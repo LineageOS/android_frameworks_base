@@ -120,13 +120,6 @@ flag {
 
 flag {
     namespace: "personal_context"
-    name: "new_understander_registration"
-    description: "Guards registration mechanisms for the new OEM and agent understanders"
-    bug: "517303005"
-}
-
-flag {
-    namespace: "personal_context"
     name: "service_executor"
     description: "Runs all service methods on the executor"
     bug: "520066113"

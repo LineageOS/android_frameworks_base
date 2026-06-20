@@ -47,7 +47,6 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STR
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE;
 import static com.android.systemui.Flags.glanceableHubV2;
-import static com.android.systemui.Flags.simPinBouncerReset;
 import static com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_OPENED;
 
 import android.annotation.MainThread;
@@ -2056,10 +2055,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
             int state = TelephonyManager.SIM_STATE_UNKNOWN;
             String stateExtra = intent.getStringExtra(Intent.EXTRA_SIM_STATE);
 
-            int defaultSlotId = 0;
-            if (simPinBouncerReset()) {
-                defaultSlotId = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
-            }
+            int defaultSlotId = SubscriptionManager.INVALID_SIM_SLOT_INDEX;
             int slotId = intent.getIntExtra(SubscriptionManager.EXTRA_SLOT_INDEX,
                     defaultSlotId);
             int subId = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,

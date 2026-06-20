@@ -738,8 +738,11 @@ public class SmsMessage extends SmsMessageBase {
             // User Data NUM_FIELDS
             mBearerData.userData.numFields = inStream.read(8);
             consumedBits += 8;
-
             int remainingBits = userDataLen - consumedBits;
+            if (remainingBits < 0) {
+                Rlog.e(LOG_TAG, "Invalid FDEA WDP Header remainingBits < 0");
+                return false;
+            }
             int dataBits = mBearerData.userData.numFields * 8;
             dataBits = dataBits < remainingBits ? dataBits : remainingBits;
             mBearerData.userData.payload = inStream.readByteArray(dataBits);

@@ -1716,7 +1716,6 @@ public class TelephonyManager {
      * <p class="note">This is a protected intent that can only be sent by the system.
      */
     @Hide
-    @FlaggedApi(Flags.FLAG_KEY_CARRIER_2G_TOGGLE)
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_2G_DISABLED_BY_CARRIER =
@@ -2090,6 +2089,19 @@ public class TelephonyManager {
     @SystemApi
     public static final String ACTION_SHOW_NOTICE_ECM_BLOCK_OTHERS =
             "android.telephony.action.SHOW_NOTICE_ECM_BLOCK_OTHERS";
+
+    /**
+     * Activity Action: Show the auto SIM PIN management in settings.
+     */
+    @Hide
+    public static final String ACTION_SHOW_AUTO_SIM_PIN_MANAGEMENT =
+            "android.telephony.action.SHOW_AUTO_SIM_PIN_MANAGEMENT";
+
+    /**
+     * Extra for showing the PIN dialog.
+     */
+    @Hide
+    public static final String EXTRA_SHOW_PIN_DIALOG = "android.telephony.extra.SHOW_PIN_DIALOG";
 
     /**
      * Broadcast Action: The default data subscription has changed in a multi-SIM device.

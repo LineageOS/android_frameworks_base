@@ -29,7 +29,6 @@ import android.util.SparseArray
 import androidx.core.net.toUri
 import androidx.core.util.forEach
 import com.android.internal.protolog.ProtoLog
-import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTaskOrganizer.TaskVanishedListener
@@ -131,7 +130,7 @@ class AppToWebRepositoryImpl(
     private fun onInit() {
         shellTaskOrganizer.addTaskVanishedListener(this)
 
-        if (Flags.enableEnhancedAppToWebTransition() && isFirstRunPromptSupportedOnDevice()) {
+        if (isFirstRunPromptSupportedOnDevice()) {
             launcherApps.registerCallback(launcherAppsCallback)
             mainCoroutineScope.launch {
                 val appToWebProto = appToWebDatastoreRepository.getAppToWebProto() ?: return@launch
@@ -146,10 +145,8 @@ class AppToWebRepositoryImpl(
     override fun onTaskVanished(taskInfo: RunningTaskInfo) {
         logD("Task %d is vanishing. Removing task data from repository", taskInfo.taskId)
         appToWebDataByTask.remove(taskInfo.taskId)
-        if (Flags.enableEnhancedAppToWebTransition()) {
-            firstRunPromptShownByTaskId.remove(taskInfo.taskId)
-            firstRunPromptSuppressedByTaskId.remove(taskInfo.taskId)
-        }
+        firstRunPromptShownByTaskId.remove(taskInfo.taskId)
+        firstRunPromptSuppressedByTaskId.remove(taskInfo.taskId)
     }
 
     /** Sets the captured link for the given task if a new link is provided. */
@@ -235,9 +232,6 @@ class AppToWebRepositoryImpl(
     }
 
     override fun shouldShowFirstRunPrompt(taskInfo: RunningTaskInfo): Boolean {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            return false
-        }
         if (!isFirstRunPromptSupportedOnDevice()) {
             return false
         }
@@ -323,23 +317,14 @@ class AppToWebRepositoryImpl(
             context.resources.getStringArray(R.array.config_appToWebFirstRunPromptExemptPackages)
 
     override fun isFirstRunPromptShown(taskInfo: RunningTaskInfo): Boolean {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            return false
-        }
         return firstRunPromptShownByTaskId.contains(taskInfo.taskId)
     }
 
     override fun onFirstRunPromptShown(taskInfo: RunningTaskInfo) {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            return
-        }
         firstRunPromptShownByTaskId.add(taskInfo.taskId)
     }
 
     override fun onFirstRunPromptAcked(taskInfo: RunningTaskInfo) {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            return
-        }
         val packageName = taskInfo.baseActivity?.packageName ?: return
         firstRunPromptAckedPackagesByUserId.putIfAbsent(taskInfo.userId, mutableSetOf())
         checkNotNull(firstRunPromptAckedPackagesByUserId[taskInfo.userId]) {
@@ -350,17 +335,11 @@ class AppToWebRepositoryImpl(
     }
 
     override fun clearFirstRunPromptAckedPackages(userId: Int, packageName: String) {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            return
-        }
         firstRunPromptAckedPackagesByUserId[userId]?.remove(packageName)
         persistFirstRunPromptAckedPackages()
     }
 
     override fun clearAllFirstRunPromptAckedPackages(userId: Int) {
-        if (!Flags.enableEnhancedAppToWebTransition()) {
-            return
-        }
         firstRunPromptAckedPackagesByUserId[userId]?.clear()
         persistFirstRunPromptAckedPackages()
     }
