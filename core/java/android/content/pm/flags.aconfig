@@ -322,13 +322,6 @@ flag {
 }
 
 flag {
-    name: "is_device_upgrading_uses_shared_memory"
-    namespace: "watch_software_performance"
-    description: "ApplicationPackageManager.isDeviceUpgrading() reads the value from shared memory"
-    bug: "452842853"
-}
-
-flag {
     name: "protect_emergency_packages"
     namespace: "package_manager_service"
     description: "Feature flag to enable protecting Emergency packages."

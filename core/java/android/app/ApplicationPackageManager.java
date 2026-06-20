@@ -29,7 +29,6 @@ import static android.content.pm.Checksum.TYPE_WHOLE_MERKLE_ROOT_4K_SHA256;
 import static android.content.pm.Checksum.TYPE_WHOLE_SHA1;
 import static android.content.pm.Checksum.TYPE_WHOLE_SHA256;
 import static android.content.pm.Checksum.TYPE_WHOLE_SHA512;
-import static android.content.pm.Flags.isDeviceUpgradingUsesSharedMemory;
 import static android.hardware.camera2.CameraManager.OVERRIDE_CAMERA_LENS_FACING_FRONT;
 
 import android.annotation.CallbackExecutor;
@@ -3544,15 +3543,13 @@ public class ApplicationPackageManager extends PackageManager {
 
     @Override
     public boolean isDeviceUpgrading() {
-        if (isDeviceUpgradingUsesSharedMemory()) {
-            int deviceUpgrading = ApplicationSharedMemory.getInstance().getIsDeviceUpgrading();
+        int deviceUpgrading = ApplicationSharedMemory.getInstance().getIsDeviceUpgrading();
 
-            if (deviceUpgrading != ApplicationSharedMemory.PM_DEVICE_UPGRADING_UNSET) {
-                return deviceUpgrading == ApplicationSharedMemory.PM_DEVICE_UPGRADING_TRUE;
-            }
-            // When deviceUpgrading is UNSET the value was not yet set by packageManagerService,
-            // fallthrough and do a normal binder call to read the value instantly.
+        if (deviceUpgrading != ApplicationSharedMemory.PM_DEVICE_UPGRADING_UNSET) {
+            return deviceUpgrading == ApplicationSharedMemory.PM_DEVICE_UPGRADING_TRUE;
         }
+        // When deviceUpgrading is UNSET the value was not yet set by packageManagerService,
+        // fallthrough and do a normal binder call to read the value instantly.
         try {
             return mPM.isDeviceUpgrading();
         } catch (RemoteException e) {

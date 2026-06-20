@@ -20,7 +20,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_ADMINS;
 import static android.Manifest.permission.SET_HARMFUL_APP_WARNINGS;
 import static android.app.AppOpsManager.MODE_IGNORED;
 import static android.app.admin.flags.Flags.crossUserSuspensionEnabledRo;
-import static android.content.pm.Flags.isDeviceUpgradingUsesSharedMemory;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED;
@@ -4497,9 +4496,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         mSystemReady = true;
 
         // Initialize Application Shared Memory isDeviceUpgrading flag.
-        if (isDeviceUpgradingUsesSharedMemory()) {
-            ApplicationSharedMemory.getInstance().setIsDeviceUpgrading(isDeviceUpgrading());
-        }
+        ApplicationSharedMemory.getInstance().setIsDeviceUpgrading(isDeviceUpgrading());
 
         ContentObserver co = new ContentObserver(mHandler) {
             @Override
