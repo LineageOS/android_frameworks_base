@@ -29,6 +29,7 @@ import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -76,8 +77,10 @@ import java.util.Objects;
  * <ol>
  *     <li>If a screen lock is not set, a dialog prompts the user to set one. This launches the
  *         system's screen lock setup activity with the
- *         {@link android.app.admin.DevicePolicyManager#ACTION_SET_NEW_PASSWORD} action and the
- *         request code {@code REQUEST_CODE_SET_SCREEN_LOCK}.</li>
+ *         {@link android.provider.Settings#ACTION_BIOMETRIC_ENROLL} action, setting the
+ *         {@link android.provider.Settings#EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED} extra to
+ *         {@link android.hardware.biometrics.BiometricManager.Authenticators#DEVICE_CREDENTIAL},
+ *         and the request code {@code REQUEST_CODE_SET_SCREEN_LOCK}.</li>
  *     <li>After a screen lock is set (or if one already exists), a user education dialog activity
  *         with the request code {@code REQUEST_CODE_USER_EDUCATION_DIALOG} is shown.</li>
  *     <li>If the target app is a Photos or Files app, a permission review dialog activity with the
@@ -305,8 +308,19 @@ public class AppLockActivity extends Activity {
         }
 
         final View.OnClickListener addScreenLockClickListener = v -> {
-            final Intent setLockIntent = new Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD);
-            startActivityForResult(setLockIntent, REQUEST_CODE_SET_SCREEN_LOCK);
+            final Intent setLockIntent = new Intent(Settings.ACTION_BIOMETRIC_ENROLL);
+            setLockIntent.putExtra(
+                    Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
+                    Authenticators.DEVICE_CREDENTIAL);
+            try {
+                startActivityForResult(setLockIntent, REQUEST_CODE_SET_SCREEN_LOCK);
+            } catch (ActivityNotFoundException e) {
+                Slog.w(TAG, "ACTION_BIOMETRIC_ENROLL not found, falling back to"
+                        + " ACTION_SET_NEW_PASSWORD", e);
+                final Intent fallbackIntent = new Intent(
+                        DevicePolicyManager.ACTION_SET_NEW_PASSWORD);
+                startActivityForResult(fallbackIntent, REQUEST_CODE_SET_SCREEN_LOCK);
+            }
         };
         final Button addScreenLockButton = dialogView.findViewById(
                 R.id.app_lock_dialog_add_screen_lock_button);
@@ -522,8 +536,9 @@ public class AppLockActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
 
         // The following fails fast on non-OK results, except for REQUEST_CODE_SET_SCREEN_LOCK,
-        // because SetNewPasswordActivity (launched via ACTION_SET_NEW_PASSWORD) doesn't reliably
-        // return a result code. REQUEST_CODE_SET_SCREEN_LOCK is handled in the switch statement.
+        // because the biometric enroll activity (launched via ACTION_BIOMETRIC_ENROLL) doesn't
+        // reliably return a result code. REQUEST_CODE_SET_SCREEN_LOCK is handled in the switch
+        // statement.
         if (requestCode != REQUEST_CODE_SET_SCREEN_LOCK && resultCode != Activity.RESULT_OK) {
             Slog.e(TAG, "onActivityResult failed for request code: " + requestCode
                     + ", result code: " + resultCode);

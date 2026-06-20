@@ -44,6 +44,7 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -163,6 +164,7 @@ public class AppLockActivityTest {
         TestAppLockActivity.sKeyguardManager = mKeyguardManager;
         TestAppLockActivity.sShownToastText = null;
         TestAppLockActivity.sShownToastDuration = INVALID_TOAST_DURATION;
+        TestAppLockActivity.sThrowOnBiometricEnroll = false;
     }
 
     @After
@@ -328,11 +330,34 @@ public class AppLockActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
-    public void clickAddScreenLockButtonOnAddScreenLockDialog_startsSetPasswordIntent() {
+    public void clickAddScreenLockButtonOnAddScreenLockDialog_startsBiometricEnrollIntent() {
         final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
         mApplicationInfo.isAppLockSupported = true;
         mApplicationInfo.isAppLockEnabled = false;
         when(mKeyguardManager.isDeviceSecure(anyInt())).thenReturn(false);
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            onView(withId(ADD_SCREEN_LOCK_BUTTON_RES_ID)).inRoot(isDialog()).perform(click());
+
+            scenario.onActivity(activity -> {
+                assertThat(activity.mStartedIntentForResult).isNotNull();
+                assertThat(activity.mStartedIntentForResult.getAction()).isEqualTo(
+                        Settings.ACTION_BIOMETRIC_ENROLL);
+                assertThat(activity.mStartedIntentForResult.getIntExtra(
+                        Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, 0))
+                        .isEqualTo(BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            });
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void clickAddScreenLockButton_whenBiometricEnrollThrows_fallsBackToSetNewPassword() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        mApplicationInfo.isAppLockSupported = true;
+        mApplicationInfo.isAppLockEnabled = false;
+        when(mKeyguardManager.isDeviceSecure(anyInt())).thenReturn(false);
+        TestAppLockActivity.sThrowOnBiometricEnroll = true;
 
         try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
             onView(withId(ADD_SCREEN_LOCK_BUTTON_RES_ID)).inRoot(isDialog()).perform(click());
@@ -824,6 +849,7 @@ public class AppLockActivityTest {
         static PackageManager sPackageManager;
         static CharSequence sShownToastText;
         static int sShownToastDuration;
+        static boolean sThrowOnBiometricEnroll = false;
 
         int mLastRequestCode = -1;
         boolean mBiometricPromptShown = false;
@@ -851,6 +877,10 @@ public class AppLockActivityTest {
 
         @Override
         public void startActivityForResult(Intent intent, int requestCode) {
+            if (sThrowOnBiometricEnroll
+                    && Settings.ACTION_BIOMETRIC_ENROLL.equals(intent.getAction())) {
+                throw new ActivityNotFoundException("Biometric enroll not found");
+            }
             mStartedIntentForResult = intent;
             mLastRequestCode = requestCode;
         }
