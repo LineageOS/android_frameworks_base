@@ -599,13 +599,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_free_floating_pip"
-    namespace: "lse_desktop_experience"
-    description: "Enables free-floating PiP in desktop windowing."
-    bug: "416788567"
-}
-
-flag {
     name: "enable_desktop_windowing_mode"
     namespace: "lse_desktop_experience"
     description: "Enables desktop windowing"

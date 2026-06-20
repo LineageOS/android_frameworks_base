@@ -20,7 +20,6 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.window.DesktopExperienceFlags
 import com.android.internal.protolog.ProtoLog
-import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
@@ -109,18 +108,16 @@ class PipDesktopState(
     /**
      * Returns whether PiP is allowed to free-float (can be placed anywhere on the screen, but will
      * snap to edge if dragged past display bounds, and doesn't stash) by checking the following:
-     * - ENABLE_DESKTOP_WINDOWING_FREE_FLOATING_PIP flag is enabled
      * - The display that PiP is active in is a Desktop-first display
      */
     fun isFreeFloatingPipEnabled(): Boolean {
         val displayId = pipDisplayLayoutState.displayId
         logD(
-            "isFreeFloatingPipEnabled displayId=%d flag=%b isDisplayDesktopFirst=%b",
+            "isFreeFloatingPipEnabled displayId=%d isDisplayDesktopFirst=%b",
             displayId,
-            Flags.enableDesktopWindowingFreeFloatingPip(),
             isDisplayDesktopFirst(displayId),
         )
-        return Flags.enableDesktopWindowingFreeFloatingPip() && isDisplayDesktopFirst(displayId)
+        return isDisplayDesktopFirst(displayId)
     }
 
     /** Returns whether Recents is in the middle of animating. */
