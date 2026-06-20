@@ -3074,21 +3074,17 @@ public final class SystemServer implements Dumpable {
         }
 
         // UprobeStats
-        if (android.security.Flags.uprobestatsBridgeService()) {
-            t.traceBegin("StartUprobeStatsService");
-            // The service class is defined in a mainline module, and is not providing any
-            // core, user facing functionality. It is only used for collecting telemetry
-            // and anti-abuse. Thus, catch any startup exceptions and report them as WTFs.
-            try {
-                mSystemServiceManager.startServiceFromJar(
-                        UPROBESTATS_BRIDGE_SERVICE_CLASS, UPROBESTATS_BRIDGE_SERVICE_JAR_PATH);
-            } catch (Throwable e) {
-                reportWtf("StartUprobeStatsService", e);
-            }
-            t.traceEnd();
-        } else if (Build.IS_DEBUGGABLE) {
-            Slog.d(TAG, "UprobeStatsService disabled by flag");
+        t.traceBegin("StartUprobeStatsService");
+        // The service class is defined in a mainline module, and is not providing any
+        // core, user facing functionality. It is only used for collecting telemetry
+        // and anti-abuse. Thus, catch any startup exceptions and report them as WTFs.
+        try {
+            mSystemServiceManager.startServiceFromJar(
+                    UPROBESTATS_BRIDGE_SERVICE_CLASS, UPROBESTATS_BRIDGE_SERVICE_JAR_PATH);
+        } catch (Throwable e) {
+            reportWtf("StartUprobeStatsService", e);
         }
+        t.traceEnd();
 
         if (safeMode) {
             mActivityManagerService.enterSafeMode();
