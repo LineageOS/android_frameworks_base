@@ -47,7 +47,6 @@ import androidx.test.filters.LargeTest;
 
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
-import com.android.server.am.MemoryLimiter.ControllerEnabled.LimiterEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
 import com.android.server.am.MemoryLimiter.ProcessLimits;
 
@@ -150,9 +149,8 @@ public class MemoryLimiterTest {
     private static final long MEM_MARGIN = 100 * MB;
 
     // The limits for FG and BG processes, and the limits for an unlimited process.
-    private static final Limits limitsFG = new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB);
-    private static final Limits limitsBG = new Limits(LIMIT_MEM / 2 * MB, LIMIT_SWAP * MB);
-    private static final Limits limitsMax = new Limits(sProcessMemoryMax, sProcessMemoryMax);
+    private static final Limits limitsFG =
+            new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB, MemoryLimiter.BUCKET_FOREGROUND);
 
     // An Injector for testing.
     private class TestInjector extends MemoryLimiter.Injector {
@@ -215,12 +213,6 @@ public class MemoryLimiterTest {
                 mObserver.onUidStateChanged(uid, newState, mSeqNum, 0xbeef);
             }
         }
-    }
-
-    // Take a Limiter that must be of type LimiterEnabled and return the limits for the input
-    // state.  This will fail if the input limiter is not a LimiterEnabled.
-    private static Limits getStateLimit(MemoryLimiter.Limiter limiter, int procState) {
-        return ((LimiterEnabled) limiter).getStateLimit(procState);
     }
 
     // Capture over-limit events.
@@ -368,7 +360,9 @@ public class MemoryLimiterTest {
                 for (int state = ActivityManager.MIN_PROCESS_STATE;
                         state <= ActivityManager.MAX_PROCESS_STATE;
                         state++) {
-                    assertThat(getStateLimit(limiter, state)).isNotNull();
+                    // Call the method.  If it throws, there is a failure.  This relies on the
+                    // method throwing for out-of-bounds inputs.
+                    MemoryLimiter.bucketForProcState(state);
                 }
             }
         }
@@ -859,31 +853,32 @@ public class MemoryLimiterTest {
         assertThat(Limits.contains(disabled, 16 * GB)).isTrue();
 
         final long ignored = MemoryLimiter.LIMIT_IS_IGNORED;
+        final @MemoryLimiter.TargetBucket int bucket = MemoryLimiter.BUCKET_IGNORED;
         assertThat(Limits.contains(ignored, ignored)).isTrue();
-        assertThat(Limits.contains(disabled, ignored)).isFalse();
-        assertThat(Limits.contains(ignored, disabled)).isFalse();
-        assertThat(Limits.contains(ignored, 16 * GB)).isFalse();
+        assertThat(Limits.contains(disabled, ignored)).isTrue();
+        assertThat(Limits.contains(ignored, disabled)).isTrue();
+        assertThat(Limits.contains(ignored, 16 * GB)).isTrue();
         assertThat(Limits.contains(16 * GB, ignored)).isFalse();
 
-        Limits big1 = new Limits(2 * GB, 1 * GB);
-        Limits big2 = new Limits(2 * GB, 2 * GB);
+        Limits big1 = new Limits(2 * GB, 1 * GB, bucket);
+        Limits big2 = new Limits(2 * GB, 2 * GB, bucket);
         assertThat(big2.contains(big1)).isTrue();
 
-        ProcessLimits pbig1 = new ProcessLimits(big1, big1);
-        ProcessLimits pbig2 = new ProcessLimits(big2, big2);
-        ProcessLimits pbig3 = new ProcessLimits(big2, big2);
+        ProcessLimits pbig1 = new ProcessLimits(big1, big1, big1);
+        ProcessLimits pbig2 = new ProcessLimits(big2, big2, big2);
+        ProcessLimits pbig3 = new ProcessLimits(big2, big2, big2);
         assertThat(pbig2.contains(pbig1)).isTrue();
         assertThat(pbig2.contains(pbig3)).isTrue();
         assertThat(pbig3.contains(pbig2)).isTrue();
 
         try {
-            new Limits(-3, 10);
+            new Limits(-3, 10, bucket);
             fail("Limits cannot accept a negative value");
         } catch (IllegalArgumentException e) {
             // Expected result
         }
         try {
-            new ProcessLimits(new Limits(3, 3), null);
+            new ProcessLimits(big1, null, big2);
             fail("ProcessLimits cannot accept a null value");
         } catch (NullPointerException e) {
             // Expected result
