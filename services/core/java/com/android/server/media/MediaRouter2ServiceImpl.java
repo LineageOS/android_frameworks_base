@@ -258,10 +258,8 @@ class MediaRouter2ServiceImpl {
                 AppOpsManager.OP_MEDIA_ROUTING_CONTROL,
                 /* packageName */ null,
                 mOnOpChangedListener);
-        if (Flags.enableMr2ProxyInvalidationOnTargetUninstall()) {
-            mPackageMonitor.register(
-                    mContext, mLooper, UserHandle.ALL, /* externalStorage= */ true);
-        }
+        mPackageMonitor.register(
+                mContext, mLooper, UserHandle.ALL, /* externalStorage= */ true);
 
         mContext.getPackageManager().addOnPermissionsChangeListener(this::onPermissionsChanged);
     }

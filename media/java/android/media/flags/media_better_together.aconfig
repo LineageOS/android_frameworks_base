@@ -105,13 +105,6 @@ flag {
 }
 
 flag {
-    name: "enable_mr2_proxy_invalidation_on_target_uninstall"
-    namespace: "media_better_together"
-    description: "Enables the invalidation of MediaRouter2 proxy instances when the target application being controlled is uninstalled."
-    bug: "331204554"
-}
-
-flag {
     name: "enable_new_media_route_2_info_types"
     is_exported: true
     namespace: "media_solutions"
