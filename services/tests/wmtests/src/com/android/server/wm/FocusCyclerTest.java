@@ -166,6 +166,51 @@ public class FocusCyclerTest extends WindowTestsBase {
     }
 
     @Test
+    public void testCycleGlobalFocus_usesApplicationOverlayIfLastFocused() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        // Create background app
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        // Create an application overlay
+        final WindowState overlayWin = newWindowBuilder("overlayWin",
+                android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        overlayWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(overlayWin);
+
+        // Simulate appWin getting focus
+        mWm.mWindowMap.put(appWin.mClient.asBinder(), appWin);
+        mFocusCycler.focusChanged(appWin.mClient.asBinder());
+
+        // Simulate overlayWin getting focus
+        mWm.mWindowMap.put(overlayWin.mClient.asBinder(), overlayWin);
+        mFocusCycler.focusChanged(overlayWin.mClient.asBinder());
+
+        // Set current focus to StatusBar, so next should be the top app
+        mDisplayContent.mCurrentFocus = statusBar;
+        mFocusCycler.onFocusedInputTargetChanged(statusBar);
+
+        mFocusCycler.cycleGlobalFocus(true);
+
+        // It should pick overlayWin because it was the last focused app window!
+        assertEquals(overlayWin, mDisplayContent.mCurrentFocus);
+    }
+
+
+    @Test
     public void testCycleGlobalFocus_CycleBetweenWindowsIncludesnavBarPanel() {
         final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
                 .setDisplay(mDisplayContent)
