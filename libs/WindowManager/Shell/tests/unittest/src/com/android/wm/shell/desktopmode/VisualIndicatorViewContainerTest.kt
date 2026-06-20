@@ -484,11 +484,12 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
             displayLayout,
             taskInfo, // taskInfo.displayId is DEFAULT_DISPLAY
             taskSurface,
+            shouldShowIndicatorAtStart = true,
         )
         desktopExecutor.flushAll()
         mainExecutor.flushAll()
 
-        verify(spyViewContainer).showIndicator(any(), any(), eq(false))
+        verify(spyViewContainer).setIndicatorLayer(any(), any(), eq(false), eq(true))
     }
 
     @Test
@@ -514,18 +515,19 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
             displayLayout,
             taskInfo, // taskInfo.displayId is DEFAULT_DISPLAY
             taskSurface,
+            shouldShowIndicatorAtStart = true,
         )
         desktopExecutor.flushAll()
         mainExecutor.flushAll()
 
-        verify(spyViewContainer).showIndicator(any(), any(), eq(true))
+        verify(spyViewContainer).setIndicatorLayer(any(), any(), eq(true), eq(true))
     }
 
     @Test
     fun testShowIndicator_sameDisplay_crossDisplayFalse() {
         val spyViewContainer = setupSpyViewContainer()
         val leash = SurfaceControl.Builder().setName("leash").build()
-        spyViewContainer.showIndicator(taskSurface, leash, false)
+        spyViewContainer.setIndicatorLayer(taskSurface, leash, false, true)
         mainExecutor.flushAll()
     }
 
@@ -533,7 +535,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     fun testShowIndicator_differentDisplay_crossDisplayTrue() {
         val spyViewContainer = setupSpyViewContainer()
         val leash = SurfaceControl.Builder().setName("leash").build()
-        spyViewContainer.showIndicator(taskSurface, leash, true)
+        spyViewContainer.setIndicatorLayer(taskSurface, leash, true, true)
         mainExecutor.flushAll()
     }
 
@@ -554,6 +556,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
             displayLayout,
             taskInfo,
             taskSurface,
+            shouldShowIndicatorAtStart = true,
         )
         desktopExecutor.flushAll()
         mainExecutor.flushAll()

@@ -89,6 +89,7 @@ constructor(
         layout: DisplayLayout,
         taskInfo: ActivityManager.RunningTaskInfo,
         taskSurface: SurfaceControl,
+        shouldShowIndicatorAtStart: Boolean,
     ) {
         if (isReleased) return
         desktopExecutor.execute {
@@ -141,26 +142,35 @@ constructor(
                     "VisualIndicatorViewContainer",
                 )
             indicatorView?.let { indicatorViewHost?.setView(it, lp) }
-            showIndicator(
+            setIndicatorLayer(
                 taskSurface,
                 leash,
                 /* crossDisplay= */ taskInfo.displayId != display.displayId,
+                shouldShowIndicatorAtStart,
             )
         }
     }
 
-    /** Reparent the indicator to {@code newParent}. */
-    fun reparentLeash(t: SurfaceControl.Transaction, newParent: SurfaceControl) {
+    /** Shows and reparent the indicator to {@code newParent}. */
+    fun reparentAndShowLeash(t: SurfaceControl.Transaction, newParent: SurfaceControl) {
         val leash = indicatorLeash ?: return
+        t.show(leash)
         t.reparent(leash, newParent)
     }
 
     @VisibleForTesting
-    fun showIndicator(taskSurface: SurfaceControl, leash: SurfaceControl, crossDisplay: Boolean) {
+    fun setIndicatorLayer(
+        taskSurface: SurfaceControl,
+        leash: SurfaceControl,
+        crossDisplay: Boolean,
+        shouldShowIndicatorAtStart: Boolean,
+    ) {
         mainExecutor.execute {
             indicatorLeash = leash
             val t = SurfaceControl.Transaction()
-            t.show(leash)
+            if (shouldShowIndicatorAtStart) {
+                t.show(leash)
+            }
             if (!crossDisplay) {
                 // We want this indicator to be behind the dragged task, but in front of all others.
                 t.setRelativeLayer(leash, taskSurface, -1)
