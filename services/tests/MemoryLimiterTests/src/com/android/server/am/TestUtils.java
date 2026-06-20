@@ -16,15 +16,22 @@
 
 package com.android.server.am;
 
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.junit.Assert.fail;
+
+import android.content.pm.PackageManager;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
 
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 /**
  * Commonly utilities in the MemoryLimiter test suite.
@@ -32,6 +39,14 @@ import java.util.function.BooleanSupplier;
 public class TestUtils {
 
     private static final String TAG = "MemoryLimiterTest.TestUtils";
+
+    // The location of data files on the device.
+    private static final String DATA_DIR = "/data/local/tmp/cts/memorylimiter/";
+
+    // Return the path to a single data file.
+    static String dataFile(String file) {
+        return DATA_DIR + file;
+    }
 
     // Wrap the instrumentation shell command API.
     static String shellCommand(String cmd) {
@@ -62,9 +77,71 @@ public class TestUtils {
         }
     }
 
+    // Spin until the long value detected by the function matches the expected value.  If there is
+    // no match, fail, but do so showing the actual and expected values.
+    static void expectThat(LongSupplier l, long expected, long  timeoutMs) {
+        if (!waitUntil(() -> l.getAsLong() == expected, timeoutMs)) {
+            assertThat(l.getAsLong()).isEqualTo(expected);
+        }
+    }
+
+    // Prepare the helper group by allowing world access to the cgroup tree for the helper UID.
+    // The UID is specific to the helper package, so there is no impact to any other functions on
+    // the system.  This must be done every time the helper app is started because the cgroup path
+    // disappears if there are no processes with the UID.
+    static void resetCgroup(int uid) throws Exception {
+        String path = String.format("/sys/fs/cgroup/apps/uid_%d", uid);
+        String r = shellCommand("chmod -R a+rw " + path);
+        if (r != null && !r.trim().equals("")) {
+            Log.i(TAG, "unprotecting " + path + ": \"" + r + "\"");
+            fail("failed to prepare cgroup");
+        }
+    }
+
+    // Reset a single cgroup limit for the test app.
+    static void resetCgroupLimit(int uid, String file) throws Exception {
+        String src = TestUtils.dataFile("value-for-max-limit");
+        String dst = String.format("/sys/fs/cgroup/apps/uid_%d/%s", uid, file);
+
+        String r = shellCommand("cp " + src + " " + dst);
+        if (r != null && !r.trim().equals("")) {
+            Log.i(TAG, "resetting " + dst + ": \"" + r + "\"");
+            fail("failed to reset cgroup limit");
+        }
+    }
+
+    // Update the permissions on the helper group and set the uid-level limits to "max".  This is
+    // useful because the kernel does not erase the uid cgroup as soon as the uid is no longer in
+    // use, which means that values from one test can confuse the next test.
+    static void resetCgroupFull(int uid) throws Exception {
+        resetCgroup(uid);
+        resetCgroupLimit(uid, "memory.high");
+        resetCgroupLimit(uid, "memory.swap.max");
+    }
+
     // Return true if MemoryLimiter is running in system_server.
     static boolean isMemoryLimiterRunning() {
         String response = shellCommand("am memory-limiter status");
         return response.contains("enabled");
+    }
+
+    // Fetch the pid of a process, given the name of the process.
+    static int findPid(String name) {
+        String pid = shellCommand("pidof " + name).trim();
+        if (pid == null || pid.equals("")) {
+            return -1;
+        }
+        try {
+            return Integer.parseInt(pid);
+        } catch (NumberFormatException e) {
+            Log.i(TAG, "pid for \"" + name + "\" is not a number: " + pid);
+            return -1;
+        }
+    }
+
+    // Fetch the uid of an application.
+    static int findUid(String app) throws Exception {
+        PackageManager pm = ApplicationProvider.getApplicationContext().getPackageManager();
+        return pm.getApplicationInfo(app, 0).uid;
     }
 }
