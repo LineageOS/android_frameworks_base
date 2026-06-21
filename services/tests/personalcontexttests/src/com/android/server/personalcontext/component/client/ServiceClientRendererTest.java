@@ -87,6 +87,7 @@ public class ServiceClientRendererTest {
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getSystemService(PermissionManager.class)).thenReturn(mPermissionManager);
         when(mContext.getSystemService(eq(RoleManager.class))).thenReturn(mock(RoleManager.class));
+        when(mContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true);
 
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.packageName = TEST_PACKAGE_NAME;

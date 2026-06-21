@@ -647,7 +647,7 @@ sealed class DragToDesktopTransitionHandler(
         state.visualIndicator?.let {
             // Attach the indicator to the transition root so that it's removed at the end of the
             // transition regardless of whether we managed to release the indicator.
-            it.reparentLeash(t, transitionRoot.leash)
+            it.reparentAndShowLeash(t, transitionRoot.leash)
             it.fadeInIndicator()
         }
     }
@@ -1009,6 +1009,7 @@ sealed class DragToDesktopTransitionHandler(
         if (!aborted) {
             return
         }
+        dragToDesktopStateListener?.onTransitionAborted()
         if (state.startTransitionToken == transition) {
             logV("onTransitionConsumed() start transition aborted")
             state.startAborted = true
@@ -1238,6 +1239,9 @@ sealed class DragToDesktopTransitionHandler(
 
         /** Indicates that the drag-to-desktop transition has been interrupted. */
         fun onTransitionInterrupted()
+
+        /** Indicates that the drag-to-desktop transition has been aborted. */
+        fun onTransitionAborted()
     }
 
     sealed class TransitionState {

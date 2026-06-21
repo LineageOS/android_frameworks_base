@@ -156,15 +156,8 @@ constructor(
         _notificationPlaceholderBounds.value = position
     }
 
-    fun setSystemReady(value: Boolean) {
-        repository.setSystemReady(value)
-    }
-
     /** Whether the system is in doze mode. */
     val isDozing: StateFlow<Boolean> = repository.isDozing
-
-    /** Whether the system is ready. */
-    val isSystemReady: StateFlow<Boolean> = repository.isSystemReady
 
     /** Receive an event for doze time tick */
     val dozeTimeTick: Flow<Long> = repository.dozeTimeTick

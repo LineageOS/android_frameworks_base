@@ -69,8 +69,9 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
     public void focusChanged(@NonNull IBinder focusedWindowToken) {
         synchronized (mWmService.mGlobalLock) {
             WindowState w = mWmService.mWindowMap.get(focusedWindowToken);
-            if (w != null && w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
-                    && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+            if (w != null && ((w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                    && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW)
+                    || w.mAttrs.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)) {
                 mLastFocusedAppWindow = w;
             } else {
                 EmbeddedWindowController.EmbeddedWindow ew =
@@ -83,8 +84,9 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                     WindowState host = ew.mHostWindowState;
                     if (host != null) {
                         final int type = host.mAttrs.type;
-                        if (type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
-                                && type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+                        if ((type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                                && type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW)
+                                || type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
                             // TODO: We are not tracking the embedded window focus correctly.
                             mLastFocusedAppWindow = host;
                         }
@@ -135,8 +137,9 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE
                         && notificationShade[0] == null) {
                     notificationShade[0] = w;
-                } else if (w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
-                        && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
+                } else if ((w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
+                        && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW)
+                        || w.mAttrs.type == WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY) {
                     if (topApp[0] == null) {
                         topApp[0] = w;
                     }

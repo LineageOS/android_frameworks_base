@@ -20,17 +20,13 @@ import android.app.ActivityManagerInternal;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.am.CachedAppOptimizer;
-import com.android.server.am.Flags;
 import com.android.server.am.psc.OomAdjuster;
 
 import dalvik.annotation.optimization.NeverCompile;
 
 import java.io.PrintWriter;
-import java.util.Random;
 
 public final class SingleCompactionStats {
-    private static final float STATSD_SAMPLE_RATE = 0.1f;
-    private static final Random mRandom = new Random();
     private final long[] mRssAfterCompaction;
     public @CachedAppOptimizer.CompactSource int mSourceType;
     public String mProcessName;
@@ -105,10 +101,8 @@ public final class SingleCompactionStats {
     }
 
     void sendStat() {
-        if (mRandom.nextFloat() < STATSD_SAMPLE_RATE || Flags.unsampledCompactAtomLogging()) {
-            FrameworkStatsLog.write(FrameworkStatsLog.APP_COMPACTED_V2, mUid, mProcState,
-                    mOomAdj, mDeltaAnonRssKBs, mZramConsumedKBs, mCpuTimeMillis, mOrigAnonRss,
-                    mOomAdjReason, mPid, mProcessNameForStats);
-        }
+        FrameworkStatsLog.write(FrameworkStatsLog.APP_COMPACTED_V2, mUid, mProcState,
+                mOomAdj, mDeltaAnonRssKBs, mZramConsumedKBs, mCpuTimeMillis, mOrigAnonRss,
+                mOomAdjReason, mPid, mProcessNameForStats);
     }
 }

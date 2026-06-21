@@ -1289,7 +1289,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             transitionRootLeash = rootLeash,
         )
 
-        verify(visualIndicator).reparentLeash(startTransaction, rootLeash)
+        verify(visualIndicator).reparentAndShowLeash(startTransaction, rootLeash)
         verify(visualIndicator).fadeInIndicator()
     }
 

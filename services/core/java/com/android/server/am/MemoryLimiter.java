@@ -24,6 +24,7 @@ import static android.text.TextUtils.formatSimple;
 import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -63,6 +64,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
@@ -180,35 +183,179 @@ class MemoryLimiter implements AutoCloseable {
     static final String CONFIG_PATH = "/vendor/etc/memory-limiter-config.xml";
 
     /**
-     * This is a single set of limits to be applied to a process simultaneously.  memHigh is
-     * applied to memory.high and swapHigh is applied to memory.swap.max.  There values have units
-     * of bytes and must be non-negative, except for two distinguished values:
+     * Every target (process or group) managed by the MemoryLimiter is assigned to a bucket; the
+     * bucket determines the target's limits.  Buckets have no intrinsic order.  Buckets are also
+     * not public and may be reordered or changed at any time, provided the JNI layer is kept
+     * consistent.
+     */
+    // LINT.IfChange(bucketTypes)
+    /**
+     * MemoryLimiter ignores processes in the IGNORED bucket.  Whatever limits may have been set
+     * remain unchanged while the target is this bucket.
+     */
+    static final int BUCKET_IGNORED = 0;
+
+    /**
+     * A FOREGROUND process is hosting an Activity, or another form of visible UI.  Processes in
+     * this bucket is expected to have the highest memory footprint due to graphics, complex view
+     * hierarchies, and animations.
+     */
+    static final int BUCKET_FOREGROUND = 1;
+
+    /**
+     * A PERCEPTIBLE process is perceptible to the user, for instance due to hosting a Foreground
+     * Service, such as Media Playback, turn-by-turn navigation, or an ongoing phone call.  It
+     * requires a generous and stable budget to prevent user-facing disruptions, but does not
+     * require the overhead of full UI rendering.
+     */
+    static final int BUCKET_PERCEPTIBLE = 2;
+
+    /**
+     * A BACKGROUND process is handling background work that may be brief or lightweight, such as
+     * running a BroadcastReceiver, a JobService, SyncAdapter, or backup.  The app is expected to
+     * maintain a minimal memory working set and aggressively trim caches.
+     */
+    static final int BUCKET_BACKGROUND = 3;
+
+    /**
+     * A CACHED process is cached and should not be actively performing work.
+     */
+    static final int BUCKET_CACHED = 4;
+
+    /**
+     * An UNLIMITED process is one that has no memory limits, by policy.
+     */
+    static final int BUCKET_UNLIMITED = 5;
+    // LINT.ThenChange(/services/core/jni/com_android_server_am_MemoryLimiter.cpp:bucketTypes)
+
+    @IntDef(prefix = "BUCKET_", value = {
+        BUCKET_IGNORED,
+        BUCKET_FOREGROUND,
+        BUCKET_PERCEPTIBLE,
+        BUCKET_BACKGROUND,
+        BUCKET_CACHED,
+        BUCKET_UNLIMITED,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface TargetBucket {
+    }
+
+    // Nice names for the buckets, for debug and log messages.
+    static String bucketName(@TargetBucket int bucket) {
+        return switch(bucket) {
+            case BUCKET_IGNORED -> "ignored";
+            case BUCKET_FOREGROUND -> "foreground";
+            case BUCKET_PERCEPTIBLE -> "perceptible";
+            case BUCKET_BACKGROUND -> "background";
+            case BUCKET_CACHED -> "cached";
+            case BUCKET_UNLIMITED -> "unlimited";
+            default -> "unknown";
+        };
+    }
+
+    // The translation from process state to target bucket.
+    //
+    // NOTE: This mapping is consistent with Android 17 MemoryLimiter limits.  It is not suitable
+    // for memory budgets.  A second, parallel mapping will be needed for budgets.
+    @VisibleForTesting
+    static @TargetBucket int bucketForProcState(@ProcessState int state) {
+        return switch (state) {
+            // IGNORED
+            case ActivityManager.PROCESS_STATE_UNKNOWN -> BUCKET_IGNORED;
+            case ActivityManager.PROCESS_STATE_NONEXISTENT -> BUCKET_IGNORED;
+
+            // FOREGROUND
+            case ActivityManager.PROCESS_STATE_TOP -> BUCKET_FOREGROUND;
+            case ActivityManager.PROCESS_STATE_BOUND_TOP -> BUCKET_FOREGROUND;
+            case ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND -> BUCKET_FOREGROUND;
+            case ActivityManager.PROCESS_STATE_TOP_SLEEPING -> BUCKET_FOREGROUND;
+
+            // PERCEPTIBLE is empty.
+
+            // BACKGROUND
+            case ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_BACKUP -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_SERVICE -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_RECEIVER -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_HEAVY_WEIGHT -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_HOME -> BUCKET_BACKGROUND;
+            case ActivityManager.PROCESS_STATE_LAST_ACTIVITY -> BUCKET_BACKGROUND;
+
+            // CACHED
+            case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY -> BUCKET_CACHED;
+            case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT -> BUCKET_CACHED;
+            case ActivityManager.PROCESS_STATE_CACHED_RECENT -> BUCKET_CACHED;
+            case ActivityManager.PROCESS_STATE_CACHED_EMPTY -> BUCKET_CACHED;
+
+            // UNLIMITED
+            case ActivityManager.PROCESS_STATE_PERSISTENT -> BUCKET_UNLIMITED;
+            case ActivityManager.PROCESS_STATE_PERSISTENT_UI -> BUCKET_UNLIMITED;
+
+            // Hitting this condition is a programming issue.  All process states must be mapped.
+            default -> {
+                throw new IllegalArgumentException("Process state "
+                        + state + " is not covered");
+            }
+        };
+    }
+
+    /**
+     * This is a single set of limits to be applied to a target simultaneously.  memHigh limits
+     * memory use and swapHigh limits swap use. There values have units of bytes and must be
+     * non-negative, except for two distinguished values:
      *   LIMIT_IS_DISABLED indicates that the associated limit is turned off in the kernel.
-     *      Technically, it means the cgroup limit is set to "max".
-     *   LIMIT_IS_IGNORED indicates that the Java layer should skip programming the cgroup limit.
+     *     Technically, it means the cgroup limit is set to "max".
+     *   LIMIT_IS_IGNORED indicates that the Java layer should skip programming the
+     *     cgroup limit.
      *
      * Limits can be evaluated for containment.  If A contains B then any process that honors the
-     * B limits implicitly honors the A limits.  For the purpose of evaluating containment,
-     * LIMIT_IS_IGNORED is contained only by another LIMIT_IS_IGNORED.
+     * B limits implicitly honors the A limits.
+     *
+     * A Limit has an associated bucket.  The bucket is part of the information passed down to the
+     * native layer.
      */
     @VisibleForTesting
-    record Limits(long memHigh, long swapHigh) {
+    record Limits(long memHigh, long swapHigh, @TargetBucket int bucket) {
 
-        Limits(long memHigh, long swapHigh) {
+        Limits(long memHigh, long swapHigh, @TargetBucket int bucket) {
             checkArgument(memHigh >= LIMIT_IS_IGNORED, "Invalid memHigh %d", memHigh);
             checkArgument(swapHigh >= LIMIT_IS_IGNORED, "Invalid swapHigh %d", swapHigh);
             this.memHigh = memHigh;
             this.swapHigh = swapHigh;
+            this.bucket = bucket;
         }
 
-        // Return true if the limit value A contains the limit value B.  A contains B if A is
-        // equal to B (this is approximately greater-than-or-equal).  Note that LIMIT_IS_DISABLED
-        // is "maximum", and contains all possible values.
+        // Construct a Limits with the default bucket (IGNORED).  This is a convenience for when
+        // the bucket does not matter, mostly because the result will be passed into
+        // ProcessLimits, and ProcessLimits fixes up the bucket information.
+        Limits(long memHigh, long swapHigh) {
+            this(memHigh, swapHigh, BUCKET_IGNORED);
+        }
+
+        // Return a Limits object with the specified bucket.  If 'this' has the correct bucket,
+        // 'this' is returned.  Otherwise a new Limits object is created with the same memory and
+        // swap limits and the correct bucket.
+        Limits withBucket(@TargetBucket int bucket) {
+            return (bucket == this.bucket) ? this : new Limits(this.memHigh, this.swapHigh, bucket);
+        }
+
+        // Return true if the single limit value A contains the limit value B.  A contains B if A
+        // is is greater than or equal to B.  For containment purposes, LIMIT_IS_IGNORED and
+        // LIMIT_IS_DISABLED are treated as containing everything.
         static boolean contains(long a, long b) {
-            if (a == LIMIT_IS_IGNORED || b == LIMIT_IS_IGNORED) {
-                return a == b;
+            if (a == LIMIT_IS_IGNORED || a == LIMIT_IS_DISABLED) {
+                // A contains everything.
+                return true;
+            } else if (b == LIMIT_IS_IGNORED || b == LIMIT_IS_DISABLED) {
+                // A does not contain everything but B wants to remove all limits.
+                return false;
+            } else {
+                // Both limits are numeric.
+                return a >= b;
             }
-            return a == LIMIT_IS_DISABLED || (b != LIMIT_IS_DISABLED && a >=  b);
         }
 
         // Return true if "this" contains the right hand side.  Note that this function cannot be
@@ -236,55 +383,59 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
-     * A ProcessLimits maps limits to proc states. The object is created with the limits for
-     * visible and non-visible proc states.  ProcessLimits have a contains relationship (like that
-     * for Limits).  ProcessLimits A contains ProcessLimits B if every Limits in A contains the
-     * corresponding element in B.
+     * A ProcessLimits maps buckets to limits. The object is created with the limits each of the
+     * known buckets.  ProcessLimits have a "contains" relationship (like that for Limits).
+     * ProcessLimits A contains ProcessLimits B if every Limits in A contains the corresponding
+     * element in B.
      */
-    record ProcessLimits(Limits mVisible, Limits mNotVisible) {
-        // Three well-known limits that are shared by all limit sets.
-        static final Limits sIgnored = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED);
-        static final Limits sUnlimited = new Limits(LIMIT_IS_DISABLED, LIMIT_IS_DISABLED);
-        static final Limits sCached = new Limits(LIMIT_IS_IGNORED, LIMIT_IS_DISABLED);
+    record ProcessLimits(Limits foreground, Limits perceptible, Limits background) {
+        // Three well-known Limits that are shared by all ProcessLimits. The bucket information is
+        // correct.
+        static final Limits sCachedLimits =
+                new Limits(LIMIT_IS_IGNORED, LIMIT_IS_DISABLED, BUCKET_CACHED);
+        static final Limits sUnlimitedLimits =
+                new Limits(LIMIT_IS_DISABLED, LIMIT_IS_DISABLED, BUCKET_UNLIMITED);
+        static final Limits sIgnoredLimits =
+                new Limits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED, BUCKET_IGNORED);
 
-        // A convenience declaration for "no limits at all"
-        static final ProcessLimits sDisabled = new ProcessLimits(sUnlimited, sUnlimited);
+        // A convenience declaration for "don't set any limits at all".
+        static final ProcessLimits sIgnored =
+                new ProcessLimits(LIMIT_IS_IGNORED, LIMIT_IS_IGNORED, LIMIT_IS_IGNORED);
 
-        ProcessLimits(@NonNull Limits mVisible, @NonNull Limits mNotVisible) {
-            checkNotNull(mVisible);
-            checkNotNull(mNotVisible);
-            this.mVisible = mVisible;
-            this.mNotVisible = mNotVisible;
+        // A convenience declaration for "set everything to max".
+        static final ProcessLimits sDisabled =
+                new ProcessLimits(sUnlimitedLimits, sUnlimitedLimits, sUnlimitedLimits);
+
+        // Create the object from the three Limits.  The incoming bucket information is ignored.
+        ProcessLimits(@NonNull Limits foreground, @NonNull Limits perceptible,
+                @NonNull Limits background) {
+            checkNotNull(foreground);
+            checkNotNull(perceptible);
+            checkNotNull(background);
+            this.foreground = foreground.withBucket(BUCKET_FOREGROUND);
+            this.perceptible = perceptible.withBucket(BUCKET_PERCEPTIBLE);
+            this.background = background.withBucket(BUCKET_BACKGROUND);
+        }
+
+        // Create the object from the three memory values.  The swap values are ignored, which is
+        // not the same as being disabled.
+        ProcessLimits(long foreground, long perceptible, long background) {
+            this(new Limits(foreground, LIMIT_IS_IGNORED, BUCKET_FOREGROUND),
+                    new Limits(perceptible, LIMIT_IS_IGNORED, BUCKET_PERCEPTIBLE),
+                    new Limits(background, LIMIT_IS_IGNORED, BUCKET_BACKGROUND));
         }
 
         @NonNull
-        Limits limitForProcState(@ProcessState int state) {
-            return switch (state) {
-                case ActivityManager.PROCESS_STATE_UNKNOWN -> sIgnored;
-                case ActivityManager.PROCESS_STATE_PERSISTENT -> sUnlimited;
-                case ActivityManager.PROCESS_STATE_PERSISTENT_UI -> sUnlimited;
-                case ActivityManager.PROCESS_STATE_TOP -> mVisible;
-                case ActivityManager.PROCESS_STATE_BOUND_TOP -> mVisible;
-                case ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND -> mVisible;
-                case ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_BACKUP -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_SERVICE -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_RECEIVER -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_TOP_SLEEPING -> mVisible;
-                case ActivityManager.PROCESS_STATE_HEAVY_WEIGHT -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_HOME -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_LAST_ACTIVITY -> mNotVisible;
-                case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY -> sCached;
-                case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT -> sCached;
-                case ActivityManager.PROCESS_STATE_CACHED_RECENT -> sCached;
-                case ActivityManager.PROCESS_STATE_CACHED_EMPTY -> sCached;
-                case ActivityManager.PROCESS_STATE_NONEXISTENT -> sIgnored;
+        Limits limitForBucket(@TargetBucket int bucket) {
+            return switch (bucket) {
+                case BUCKET_IGNORED -> sIgnoredLimits;
+                case BUCKET_FOREGROUND -> foreground;
+                case BUCKET_PERCEPTIBLE -> perceptible;
+                case BUCKET_BACKGROUND -> background;
+                case BUCKET_CACHED -> sCachedLimits;
+                case BUCKET_UNLIMITED -> sUnlimitedLimits;
                 default -> {
-                    throw new IllegalArgumentException("Process state "
-                            + state + " is not covered");
+                    throw new IllegalArgumentException("Invalid bucket: " + bucket);
                 }
             };
         }
@@ -292,15 +443,15 @@ class MemoryLimiter implements AutoCloseable {
         // Return true if this object wholly contains the right hand side.  This is true if every
         // element contains the corresponding element from the right hand side.
         boolean contains(@NonNull ProcessLimits rhs) {
-            return mVisible.contains(rhs.mVisible) && mNotVisible.contains(rhs.mNotVisible);
+            return foreground.contains(rhs.foreground)
+                && perceptible.contains(rhs.perceptible)
+                && background.contains(rhs.background);
         }
 
         @Override
         public String toString() {
-            final String b =
-                    "visibleMem=%dMB visibleSwap=%dMB notVisibleMem=%dMB notVisibleSwap=%dMB";
-            return formatSimple("visible=[%s] notVisible=[%s]",
-                    mVisible.toString(), mNotVisible.toString());
+            return formatSimple("foreground=[%s] perceptible=[%s] background=[%s]",
+                    foreground.toString(), perceptible.toString(), background.toString());
         }
     }
 
@@ -720,7 +871,7 @@ class MemoryLimiter implements AutoCloseable {
                                 if (msg.obj != null && !shouldIgnore(uid)) {
                                     Limits limit = (Limits) msg.obj;
                                     configureLimiter(service, pid, uid, limit.memHigh,
-                                            limit.swapHigh, true);
+                                            limit.swapHigh, limit.bucket, true);
                                 }
                             }
 
@@ -782,15 +933,17 @@ class MemoryLimiter implements AutoCloseable {
                     }
                 };
 
-            // Note that getConfiguration() accepts a null input.
-            mConfiguration = getConfiguration(mInjector.configFile());
-            Limits notVisible = new Limits(mConfiguration.memNotVisible,
-                    mConfiguration.swapNotVisible);
-            Limits visible = new Limits(mConfiguration.memVisible,
-                    mConfiguration.swapVisible);
-            mUserAppLimits = new ProcessLimits(visible, notVisible);
-            mSystemAppLimits =
-                    new ProcessLimits(ProcessLimits.sUnlimited, ProcessLimits.sUnlimited);
+            // Fetch the configuration and construct the correct ceiling limits. Note that
+            // getConfiguration() accepts a null input.  The configuration is only used to
+            // construct the ceiling ProcessLimits, but it is saved for later debug reporting.
+            Configuration config = getConfiguration(mInjector.configFile());
+            Limits visible = new Limits(config.memVisible, config.swapVisible);
+            Limits perceptible = ProcessLimits.sUnlimitedLimits;
+            Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
+            mConfiguration = config;
+
+            mUserAppLimits = new ProcessLimits(visible, perceptible, notVisible);
+            mSystemAppLimits = ProcessLimits.sIgnored;
         }
 
         // Initialize the allow-list
@@ -977,7 +1130,7 @@ class MemoryLimiter implements AutoCloseable {
                 // Release all limits.  This call is safe because the native layer is not
                 // holding  any locks.
                 configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
-                               false);
+                        BUCKET_UNLIMITED, false);
             }
 
             onLimitExceeded(pid, uid, type, memHigh, swapHigh, pkg);
@@ -1111,7 +1264,7 @@ class MemoryLimiter implements AutoCloseable {
             private Limits mLimit = null;
             // The past proc state reported for this process.  This is only used when the process
             // limits are refresehed asynchronously.
-            private @ProcessState int mProcState;
+            private @TargetBucket int mBucket;
 
             // No limits are applied until this flag goes true.
             private boolean mIsReady = false;
@@ -1227,31 +1380,35 @@ class MemoryLimiter implements AutoCloseable {
 
             @GuardedBy("this")
             @Nullable
-            private Limits getStateLimitLocked(@ProcessState int newState) {
+            private Limits getBucketLimitLocked(@TargetBucket int bucket) {
                 // If the feature is enabled at runtime then return the limit set appropriate to
                 // the proc state.  If the feature is disabled at runtime, return the wide-open
                 // limit set.  Every process that is currently under the feature's control will
                 // have its limits set to "max" on the next proc state change.
                 if (mDisableLimits) {
-                    return ProcessLimits.sUnlimited;
+                    return ProcessLimits.sDisabled.limitForBucket(bucket);
                 } else if (mDynamic != null) {
-                    return mDynamic.limitForProcState(newState);
+                    return mDynamic.limitForBucket(bucket);
                 } else if (mBaseline != null) {
-                    return mBaseline.limitForProcState(newState);
+                    return mBaseline.limitForBucket(bucket);
                 } else {
                     return null;
                 }
             }
 
             /**
-             * This API exists only for testing.  It ensures the lock is taken when calling the
-             * internal method.
+             * Refresh the target in case the limits have changed. This does not update the target
+             * unless the limits are now different.
              */
-            @VisibleForTesting
-            @Nullable
-            Limits getStateLimit(@ProcessState int newState) {
-                synchronized (this) {
-                    return getStateLimitLocked(newState);
+            @GuardedBy("this")
+            void refreshLimitsLocked() {
+                // Do not assign limits if the process is not ready.
+                if (!mIsReady) return;
+
+                final Limits newLimit = getBucketLimitLocked(mBucket);
+                if (newLimit != null && !Objects.equals(mLimit, newLimit)) {
+                    mLimit = newLimit;
+                    setLimit(mPid, mUid, mLimit);
                 }
             }
 
@@ -1261,20 +1418,13 @@ class MemoryLimiter implements AutoCloseable {
              */
             @Override
             public void onProcStateUpdated(@ProcessState int newState) {
+                @TargetBucket int bucket = bucketForProcState(newState);
                 synchronized (this) {
-                    // Remember the process state in case the object needs to be refreshed.
-                    // Because the state is used during refresh, never check the incoming state
-                    // against the saved state.
-                    mProcState = newState;
-
-                    // Do not assign limits if the process is not ready.
-                    if (!mIsReady) return;
-
-                    final Limits newLimit = getStateLimitLocked(newState);
-                    if (newLimit != null && !Objects.equals(mLimit, newLimit)) {
-                        mLimit = newLimit;
-                        setLimit(mPid, mUid, mLimit);
-                    }
+                    // Remember the bucket in case the object needs to be refreshed.  Because the
+                    // bucket is used during refresh, never check the new bucket against the saved
+                    // bucket.
+                    mBucket = bucket;
+                    refreshLimitsLocked();
                 }
             }
 
@@ -1320,9 +1470,9 @@ class MemoryLimiter implements AutoCloseable {
                             setOverrideLimits(ProcessLimits.sDisabled);
                         } else {
                             Limits manual = new Limits(limitMb * MB, limitMb * MB);
-                            setOverrideLimits(new ProcessLimits(manual, manual));
+                            setOverrideLimits(new ProcessLimits(manual, manual, manual));
                         }
-                        onProcStateUpdated(mProcState);
+                        refreshLimitsLocked();
                     }
                 }
             }
@@ -1576,7 +1726,7 @@ class MemoryLimiter implements AutoCloseable {
      * Note that the pid can be zero, in which case the object being configured is the UID cgroup.
      */
     private static native void configureLimiter(long service, int pid, int uid, long memHigh,
-            long swapHigh, boolean watch);
+            long swapHigh, @TargetBucket int bucket, boolean watch);
 
     /**
      * Fetch the native statistics.  This returns an null pointer if the service pointer is
