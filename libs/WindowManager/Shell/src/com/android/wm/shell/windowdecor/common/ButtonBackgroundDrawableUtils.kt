@@ -19,6 +19,7 @@ import android.annotation.ColorInt
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RoundRectShape
@@ -90,3 +91,75 @@ fun createBackgroundDrawable(
                 drawableInsets.b,
             )
         }
+
+/**
+ * Creates a focusable background drawable with specified color, corner radius, insets, and focus
+ * stroke. Uses [GradientDrawable] to support stateful stroke (focus ring).
+ */
+fun createFocusableBackgroundDrawable(
+    @ColorInt color: Int,
+    cornerRadius: Int,
+    drawableInsets: DrawableInsets,
+    strokeWidth: Int,
+): Drawable =
+    createFocusableBackgroundDrawable(
+        color,
+        FloatArray(8) { cornerRadius.toFloat() },
+        drawableInsets,
+        strokeWidth,
+    )
+
+/**
+ * Creates a focusable background drawable with specified color, corner radius, insets, and focus
+ * stroke. Uses [GradientDrawable] to support stateful stroke (focus ring).
+ */
+fun createFocusableBackgroundDrawable(
+    @ColorInt color: Int,
+    cornerRadius: FloatArray,
+    drawableInsets: DrawableInsets,
+    strokeWidth: Int,
+): Drawable {
+    val solidColorStateList =
+        ColorStateList(
+            arrayOf(
+                intArrayOf(android.R.attr.state_pressed),
+                intArrayOf(android.R.attr.state_hovered),
+                intArrayOf(),
+            ),
+            intArrayOf(
+                replaceColorAlpha(color, OPACITY_15),
+                replaceColorAlpha(color, OPACITY_11),
+                Color.TRANSPARENT,
+            ),
+        )
+
+    val strokeColorStateList =
+        ColorStateList(
+            arrayOf(
+                intArrayOf(android.R.attr.state_focused, android.R.attr.state_window_focused),
+                intArrayOf(),
+            ),
+            intArrayOf(color, Color.TRANSPARENT),
+        )
+
+    val gradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadii = cornerRadius
+            setColor(solidColorStateList)
+            if (strokeWidth > 0) {
+                setStroke(strokeWidth, strokeColorStateList)
+            }
+        }
+
+    return LayerDrawable(arrayOf(gradientDrawable)).apply {
+        require(numberOfLayers == 1) { "Must only contain one layer" }
+        setLayerInset(
+            /* index= */ 0,
+            drawableInsets.l,
+            drawableInsets.t,
+            drawableInsets.r,
+            drawableInsets.b,
+        )
+    }
+}
