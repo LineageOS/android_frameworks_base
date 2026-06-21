@@ -9500,14 +9500,14 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public void setAllowFds(boolean allowFds) {
+    public final void setAllowFds(boolean allowFds) {
         if (mExtras != null) {
             mExtras.setAllowFds(allowFds);
         }
     }
 
     @Hide
-    public void setDefusable(boolean defusable) {
+    public final void setDefusable(boolean defusable) {
         if (mExtras != null) {
             mExtras.setDefusable(defusable);
         }
@@ -9526,7 +9526,7 @@ public class Intent implements Parcelable, Cloneable {
     @Hide
     @Deprecated
     @UnsupportedAppUsage
-    public Object getExtra(String name) {
+    public final Object getExtra(String name) {
         return getExtra(name, null);
     }
 
@@ -10047,7 +10047,7 @@ public class Intent implements Parcelable, Cloneable {
     @Hide
     @Deprecated
     @UnsupportedAppUsage
-    public IBinder getIBinderExtra(String name) {
+    public final IBinder getIBinderExtra(String name) {
         return mExtras == null ? null : mExtras.getIBinder(name);
     }
 
@@ -10068,7 +10068,7 @@ public class Intent implements Parcelable, Cloneable {
     @Hide
     @Deprecated
     @UnsupportedAppUsage
-    public Object getExtra(String name, Object defaultValue) {
+    public final Object getExtra(String name, Object defaultValue) {
         Object result = defaultValue;
         if (mExtras != null) {
             Object result2 = mExtras.get(name);
@@ -10096,7 +10096,7 @@ public class Intent implements Parcelable, Cloneable {
      * Returns the total size of the extras in bytes, or 0 if no extras are present.
      */
     @Hide
-    public int getExtrasTotalSize() {
+    public final int getExtrasTotalSize() {
         return (mExtras != null)
                 ? mExtras.getSize()
                 : 0;
@@ -10155,7 +10155,7 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @UnsupportedAppUsage
-    public boolean isExcludingStopped() {
+    public final boolean isExcludingStopped() {
         return (mFlags&(FLAG_EXCLUDE_STOPPED_PACKAGES|FLAG_INCLUDE_STOPPED_PACKAGES))
                 == FLAG_EXCLUDE_STOPPED_PACKAGES;
     }
@@ -10670,7 +10670,7 @@ public class Intent implements Parcelable, Cloneable {
      * who sent the intent.
      */
     @Hide
-    public void prepareToLeaveUser(int userId) {
+    public final void prepareToLeaveUser(int userId) {
         // If mContentUserHint is not UserHandle.USER_CURRENT, the intent has already left a user.
         // We want mContentUserHint to refer to the original user, so don't do anything.
         if (mContentUserHint == UserHandle.USER_CURRENT) {
@@ -11517,7 +11517,7 @@ public class Intent implements Parcelable, Cloneable {
      * @see #addExtendedFlags
      */
     @Hide
-    public void removeExtendedFlags(@ExtendedFlags int flags) {
+    public final void removeExtendedFlags(@ExtendedFlags int flags) {
         mExtendedFlags &= ~flags;
     }
 
@@ -11907,7 +11907,7 @@ public class Intent implements Parcelable, Cloneable {
      * when using the passed in {@link BundleMerger} object.
      */
     @Hide
-    public void mergeExtras(@NonNull Intent other, @NonNull BundleMerger extrasMerger) {
+    public final void mergeExtras(@NonNull Intent other, @NonNull BundleMerger extrasMerger) {
         mExtras = extrasMerger.merge(mExtras, other.mExtras);
     }
 
@@ -12030,7 +12030,7 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public String toInsecureString() {
+    public final String toInsecureString() {
         StringBuilder b = new StringBuilder(128);
 
         b.append("Intent { ");
@@ -12041,7 +12041,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public String toShortString(boolean secure, boolean comp, boolean extras, boolean clip) {
+    public final String toShortString(boolean secure, boolean comp, boolean extras, boolean clip) {
         StringBuilder b = new StringBuilder(128);
         toShortString(b, secure, comp, extras, clip);
         return b.toString();
@@ -12164,13 +12164,13 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public void dumpDebug(ProtoOutputStream proto, long fieldId) {
+    public final void dumpDebug(ProtoOutputStream proto, long fieldId) {
         // Same input parameters that toString() gives to toShortString().
         dumpDebug(proto, fieldId, true, true, true, false);
     }
 
     @Hide
-    public void dumpDebug(ProtoOutputStream proto) {
+    public final void dumpDebug(ProtoOutputStream proto) {
         // Same input parameters that toString() gives to toShortString().
         dumpDebugWithoutFieldId(proto, true, true, true, false);
     }
@@ -12534,7 +12534,7 @@ public class Intent implements Parcelable, Cloneable {
      * of these keys and create IntentCreatorToken for them.
      */
     @Hide
-    public void collectExtraIntentKeys() {
+    public final void collectExtraIntentKeys() {
         collectExtraIntentKeys(false);
     }
 
@@ -12550,7 +12550,7 @@ public class Intent implements Parcelable, Cloneable {
      *                      intent. Otherwise, do not unparcel anything.
      */
     @Hide
-    public void collectExtraIntentKeys(boolean forceUnparcel) {
+    public final void collectExtraIntentKeys(boolean forceUnparcel) {
         if (preventIntentRedirect()) {
             collectNestedIntentKeysRecur(new ArraySet<>(), forceUnparcel);
         }
@@ -13008,7 +13008,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public void saveToXml(XmlSerializer out) throws IOException {
+    public final void saveToXml(XmlSerializer out) throws IOException {
         if (mAction != null) {
             out.attribute(null, ATTR_ACTION, mAction);
         }
@@ -13306,7 +13306,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public boolean hasWebURI() {
+    public final boolean hasWebURI() {
         if (getData() == null) {
             return false;
         }
@@ -13318,7 +13318,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public boolean isWebIntent() {
+    public final boolean isWebIntent() {
         return ACTION_VIEW.equals(mAction)
                 && hasWebURI();
     }
@@ -13332,7 +13332,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public boolean isImplicitImageCaptureIntent() {
+    public final boolean isImplicitImageCaptureIntent() {
         return mPackage == null && mComponent == null && isImageCaptureIntent();
     }
 
