@@ -350,7 +350,7 @@ public class ActivityChooserView extends ViewGroup implements ActivityChooserMod
      * Set the provider hosting this view, if applicable.
      */
     @Hide
-    public void setProvider(ActionProvider provider) {
+    public final void setProvider(ActionProvider provider) {
         mProvider = provider;
     }
 
