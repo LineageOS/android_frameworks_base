@@ -24,6 +24,7 @@ import com.android.internal.widget.remotecompose.core.operations.Theme;
 import com.android.internal.widget.remotecompose.core.operations.Utils;
 import com.android.internal.widget.remotecompose.core.operations.layout.Component;
 import com.android.internal.widget.remotecompose.core.operations.layout.managers.LayoutManager;
+import com.android.internal.widget.remotecompose.core.operations.layout.measure.ComponentMeasurePool;
 import com.android.internal.widget.remotecompose.core.operations.layout.utils.DebugLog;
 import com.android.internal.widget.remotecompose.core.operations.utilities.ArrayAccess;
 import com.android.internal.widget.remotecompose.core.operations.utilities.CollectionsAccess;
@@ -71,6 +72,12 @@ public abstract class RemoteContext {
     private boolean mUseChoreographer = true;
 
     private int mTouchVersion = LayoutManager.DEFAULT_TOUCH_VERSION;
+
+    private final ComponentMeasurePool mComponentMeasurePool = new ComponentMeasurePool();
+
+    public @NonNull ComponentMeasurePool getComponentMeasurePool() {
+        return mComponentMeasurePool;
+    }
 
     public RemoteContext() {
         this(RemoteClock.SYSTEM);
