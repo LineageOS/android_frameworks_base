@@ -896,12 +896,22 @@ class MemoryLimiter implements AutoCloseable {
 
                             case MESSAGE_IGNORE -> {
                                 // This message is only issued during testing.  The MemoryLimiter
-                                // will ignore all further configuration messages to this UID.
-                                // However, if the native layer is already watching the UID or
-                                // any process in the UID, it will continue watching, and will
-                                // respond to events.
-                                String oldValue = ignoredUid();
+                                // will ignore all further configuration messages to this UID.  If
+                                // the native layer is already watching any process in the UID, it
+                                // will continue watching, and will respond to events.  However,
+                                // the native layer immediately stops watching for UID events.
                                 Boolean ignored = (Boolean) msg.obj;
+                                if (ignored) {
+                                    // If a uid is being ignored, stop watching it but do not
+                                    // touch any limits that might be in place.  Do this before
+                                    // updating mIgnoredUid, because test code monitors that value
+                                    // to know that the command has completed.
+                                    final long lim = LIMIT_IS_IGNORED;
+                                    configureLimiter(service, 0, uid, lim, lim, lim,
+                                            BUCKET_IGNORED, false);
+                                }
+
+                                String oldValue = ignoredUid();
                                 // Normalize the UID to INVALID if no UID is being ignored.
                                 mIgnoredUid.set(ignored ? uid : INVALID_UID);
                                 Slog.i(TAG, "ignoring " + ignoredUid() + " was " + oldValue);
@@ -1126,9 +1136,10 @@ class MemoryLimiter implements AutoCloseable {
             final String pkg = (pid != 0) ? mInjector.getPackageNameForPid(pid)
                                : mInjector.getPackageNameForUid(uid);
 
-            Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s memHigh=%d"
-                            + " swapHigh=%d pkg=%s",
-                            pid, uid, limitTypeToString(type), memHigh, swapHigh, pkg));
+            Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s memHigh=%s"
+                            + " swapHigh=%s pkg=%s",
+                            pid, uid, limitTypeToString(type), Limits.limStr(memHigh),
+                            Limits.limStr(swapHigh), pkg));
 
             // TODO (491137082) The limit is no longer a percentage of available memory and a new
             // definition must be found.  For the moment, the percentage is set to zero.

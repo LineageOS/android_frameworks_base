@@ -17,21 +17,15 @@
 package com.android.memorylimitertests.apps.memorylimitertestapp;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
-import android.os.SharedMemory;
-import android.system.ErrnoException;
 import android.util.Log;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
-
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * This application acts as a client that provides data to the SharedFileClientTest.
@@ -44,7 +38,27 @@ public class TestActivity extends Activity {
     static final String SELF = "com.android.memorylimitertests.apps.memorylimitertestapp";
 
     // The broadcast receiver for instructions.
-    ClientTestReceiver mReceiver;
+    BroadcastReceiver mReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                final String action = intent.getAction();
+                if (action.contains(".MEMORY")) {
+                    int size = intent.getIntExtra("size", 0);
+                    int delay = intent.getIntExtra("delay", 0);
+                    Log.i(TAG, "handling memory size " + size + "MB, delay " + delay + "s");
+                    if (size > 0) {
+                        mGrower.setMemory(size, delay);
+                    }
+                } else if (action.contains(".EXIT")) {
+                    // Hard exit.  The test program is testing how the memory limiter responds to
+                    // process exits.
+                    Log.i(TAG, "handling exit request");
+                    System.exit(0);
+                } else {
+                    Log.w(TAG, "unexpected intent: " + intent.toString());
+                }
+            }
+        };
 
     // The display field.
     TextView mDisplayField;
@@ -56,32 +70,32 @@ public class TestActivity extends Activity {
     Test[] mTests = new Test[] {
         new Test("Add 256MB") {
             void run() {
-                growMemory(256, 0);
+                mGrower.growMemory(256, 0);
             }
         },
         new Test("Add 2048MB") {
             void run() {
-                growMemory(2048, 0);
+                mGrower.growMemory(2048, 0);
             }
         },
         new Test("Add 4096MB") {
             void run() {
-                growMemory(4096, 0);
+                mGrower.growMemory(4096, 0);
             }
         },
         new Test("Add 6144MB") {
             void run() {
-                growMemory(6144, 0);
+                mGrower.growMemory(6144, 0);
             }
         },
         new Test("Add 8192MB") {
             void run() {
-                growMemory(8192, 0);
+                mGrower.growMemory(8192, 0);
             }
         },
         new Test("Grow forever (but slowly)") {
             void run() {
-                growMemoryToKill(2);
+                mGrower.growMemoryToKill(2);
             }
         },
     };
@@ -93,10 +107,6 @@ public class TestActivity extends Activity {
         }
         abstract void run();
     }
-
-    // An executor for adjusting memory.  The thread pool consists ofa single thread, which
-    // serializes jobs.
-    ExecutorService mMemoryService = Executors.newFixedThreadPool(1);
 
     @Override
     public void onCreate(Bundle icicle) {
@@ -121,7 +131,9 @@ public class TestActivity extends Activity {
             t.run();
         });
 
-        mReceiver = new ClientTestReceiver(this);
+        String mSelf = getPackageName();
+        Log.i(TAG, "Package name " + mSelf);
+
         IntentFilter memFilter = new IntentFilter(SELF + ".MEMORY");
         IntentFilter exitFilter = new IntentFilter(SELF + ".EXIT");
         int flags = Context.RECEIVER_EXPORTED;
@@ -132,155 +144,8 @@ public class TestActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (mReceiver != null) {
-            unregisterReceiver(mReceiver);
-        }
-    }
-
-    // 1M
-    static final int MEG = 1024 * 1024;
-
-    // The memory that is currently in use.  This is implemented as a list of 1M arrays.  There
-    // is no reason to be fast or efficient.  The array is merely holding memory to bloat the
-    // application.
-    final ArrayList<ByteBuffer> mMemory = new ArrayList<>();
-
-    private void reportSize(int scale) {
-        updateDisplayField(String.format("%dMB", mMemory.size() * scale));
-    }
-
-    private void addBlock(int bytes) throws ErrnoException {
-        SharedMemory mem = SharedMemory.create(null, bytes);
-        ByteBuffer b = mem.mapReadWrite();
-        for (int i = 0; i < bytes; i++) {
-            b.put(i, (byte) ThreadLocalRandom.current().nextInt(0, 256));
-        }
-        mMemory.add(b);
-    }
-
-    // Wait for delay seconds.  Ignore exceptions.  The delay can be zero.
-    private void wait(int delay) {
-        if (delay > 0) {
-            try {
-                Thread.sleep(delay * 1000);
-            } catch (InterruptedException e) {
-                // Meh.  Ignore and keep going.
-            }
-        }
-    }
-
-    // A special adjustment routine that grows without bound.  This is an infinite loop that exits
-    // when the process is killed.  This growth method allocates shared memory rather than rather
-    // than direct byte buffers.  The shared memory does not contribute to the JVM heap and can,
-    // therefore, grow past the heap limit.
-    //
-    // This method grows memory in 10MB chunks with a small delay in between.  This causes the
-    // growth to be slow enough that the application is not killed by a system OOM before the
-    // MemoryLimiter can get to it.
-    void adjustMemoryToKill(int delay) {
-        final int scale = 10;
-        final int bytes = scale * MEG;
-        Log.i(TAG, "Adjusting memory to infinite");
-        try {
-            while (true) {
-                addBlock(bytes);
-                reportSize(scale);
-                wait(delay);
-            }
-        } catch (ErrnoException e) {
-            Log.e(TAG, "Growth interrupted: " + e);
-            updateDisplayField("ERROR");
-        } finally {
-            // This line of code will never execute unless there is some error.
-            Log.e(TAG, "Infinite memory growth interrupted");
-        }
-    }
-
-    // Change the bloat memory to <size> units. The units are 1M.  The target is absolute, not
-    // relative.  The delay has units of seconds and is the time between 1M allocations.
-    // Allocation is in native memory to avoid JVM restrictions.  The direct arrays are filled
-    // with random numbers to make compaction in zram inefficient.
-    // As a special case, a size of 0 means "grow forever".
-    void adjustMemory(int size, int delay) {
-        final int scale = 10;
-        final int bytes = scale * MEG;
-        final int blocks = size / scale;
-
-        Log.i(TAG, String.format("Adjusting memory to %dMB, delay=%ds", blocks, delay));
-
-        try {
-            updateDisplayField(String.format("Adding %dMB", size));
-            for (int i = 0; i < blocks; i++) {
-                addBlock(bytes);
-                reportSize(scale);
-                wait(delay);
-            }
-            reportSize(scale);
-            Log.i(TAG, String.format("Memory set to %dMB (%d blocks)", size, mMemory.size()));
-        } catch (ErrnoException e) {
-            Log.e(TAG, "Growth interrupted: " + e);
-            updateDisplayField("ERROR");
-        }
-    }
-
-    // Change the bloat memory to <size> units. The units are 1M.  The target is absolute, not
-    // relative.  The delay has units of seconds and is the time between 1M allocations.
-    // Allocation is in native memory to avoid JVM restrictions.  The direct arrays are filled
-    // with random numbers to make compaction in zram inefficient.
-    // As a special case, a size of 0 means "grow forever".
-    void adjustMemoryUpDown(int size, int delay) {
-        final int scale = 10;
-        final int bytes = scale * MEG;
-        final int blocks = size / scale;
-
-        Log.i(TAG, String.format("Adjusting memory to %dMB, delay=%ds", blocks, delay));
-
-        updateDisplayField(String.format("Adding %dMB", size));
-        while (mMemory.size() > blocks) {
-            mMemory.remove(0);
-        }
-        try {
-            for (int j = mMemory.size(); j < blocks; j++) {
-                addBlock(bytes);
-                wait(delay);
-            }
-            reportSize(scale);
-            Log.i(TAG, String.format("Memory set to %dMB (%d blocks)", size, mMemory.size()));
-        } catch (ErrnoException e) {
-            Log.e(TAG, "Growth interrupted: " + e);
-            updateDisplayField("ERROR");
-        }
-    }
-
-    void setMemory(int size, int delay) {
-        // Adjust the memory in a separate thread.  The allocations may take some time, and that
-        // can lead to an ANR if synchronous with the broadcast intent reply.
-        Runnable myTask = () -> {
-            adjustMemoryUpDown(size, delay);
-        };
-
-        // Submit the task for execution.  The Future<> is discarded.
-        mMemoryService.submit(myTask);
-    }
-
-    void growMemoryToKill(int delay) {
-        // Adjust the memory in a separate thread to avoid an input ANR.
-        Runnable myTask = () -> {
-            adjustMemoryToKill(delay);
-        };
-
-        // Submit the task for execution.  The Future<> is discarded.
-        mMemoryService.submit(myTask);
-    }
-
-    void growMemory(int size, int delay) {
-        // Adjust the memory in a separate thread to avoid an input ANR.
-        Runnable myTask = () -> {
-            adjustMemory(size, delay);
-        };
-
-        // Submit the task for execution.  The Future<> is discarded.
-        mMemoryService.submit(myTask);
+        unregisterReceiver(mReceiver);
+        mGrower.close();
     }
 
     /**
@@ -293,4 +158,12 @@ public class TestActivity extends Activity {
             }
         });
     }
+
+    // The class that grow process memory up or down.  All methods are asynchronous and do not
+    // block the caller.
+    Grower mGrower = new Grower(TAG) {
+            @Override
+            void status(String msg) {
+                updateDisplayField(msg);
+            }};
 }

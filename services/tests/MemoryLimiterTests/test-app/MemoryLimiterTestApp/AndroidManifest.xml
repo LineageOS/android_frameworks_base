@@ -26,9 +26,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service android:name=".TestService"
+                 android:process=":extra"
+                 android:exported="true" />
     </application>
 
 </manifest>
 <!-- LINT.ThenChange(
-     /services/tests/MemoryLimiterTests/src/com/android/server/am/MemoryLimiterTest.java:testapp)
+     /services/tests/MemoryLimiterTests/src/com/android/server/am/TestApp.java:testapp)
 -->

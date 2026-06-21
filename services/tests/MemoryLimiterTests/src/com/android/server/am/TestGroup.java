@@ -74,19 +74,20 @@ class TestGroup extends LimiterTarget {
     // Conditionally change the process state.  This simply computes the new state over all known
     // processes.  It may not be very efficient but this is test code.
     void onProcStateChange() {
-        @ProcessState int current = ActivityManager.MAX_PROCESS_STATE;
+        @ProcessState int newState = ActivityManager.MAX_PROCESS_STATE;
         for (TestApp app : mApps) {
             int appState = app.getProcState();
-            Log.i(TAG, String.format("comparing app state %d to current %d", appState, current));
-            current = Math.min(current, appState);
+            Log.i(TAG, String.format("comparing app state %d to new state %d", appState, newState));
+            newState = Math.min(newState, appState);
         }
-        if (current != mState) {
-            Log.i(TAG, "notifying uid observers of state change");
+        if (newState != mState) {
+            Log.i(TAG, String.format("notifying uid observers of state change %d -> %d",
+                            mState, newState));
+            mState = newState;
             for (UidObserver o : sObservers) {
-                o.onUidStateChanged(mUid, current, mSeqNum, 0);
+                o.onUidStateChanged(mUid, mState, mSeqNum, 0);
             }
             mSeqNum++;
-            mState = current;
         } else {
             Log.i(TAG, "no state change");
         }
