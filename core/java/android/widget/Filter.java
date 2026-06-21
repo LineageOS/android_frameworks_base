@@ -68,7 +68,7 @@ public abstract class Filter {
      */
     @Hide
     @UnsupportedAppUsage
-    public void setDelayer(Delayer delayer) {
+    public final void setDelayer(Delayer delayer) {
         synchronized (mLock) {
             mDelayer = delayer;
         }
