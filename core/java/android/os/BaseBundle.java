@@ -400,7 +400,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * return true if the value corresponding to this key is still parceled.
      */
     @Hide
-    public boolean isValueParceled(String key) {
+    public final boolean isValueParceled(String key) {
         if (mMap == null) return true;
         int i = mMap.indexOfKey(key);
         return (mMap.valueAt(i) instanceof BiFunction<?, ?, ?>);
@@ -609,7 +609,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * we aren't trying to stabilize.)
      */
     @Hide
-    public boolean isDefinitelyEmpty() {
+    public final boolean isDefinitelyEmpty() {
         if (isParcelled()) {
             return isEmptyParcel();
         } else {
@@ -640,7 +640,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * The point is that this method is a light-weight check in performance terms.
      */
     @Hide
-    public boolean kindofEquals(BaseBundle other) {
+    public final boolean kindofEquals(BaseBundle other) {
         if (other == null) {
             return false;
         }
