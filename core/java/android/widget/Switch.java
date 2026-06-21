@@ -557,7 +557,7 @@ public class Switch extends CompoundButton {
     }
 
     @Hide
-    public Runnable setTrackResourceAsync(@DrawableRes int resId) {
+    public final Runnable setTrackResourceAsync(@DrawableRes int resId) {
         Drawable drawable = resId == 0 ? null : getContext().getDrawable(resId);
         return () -> setTrackDrawable(drawable);
     }
@@ -586,7 +586,7 @@ public class Switch extends CompoundButton {
     }
 
     @Hide
-    public Runnable setTrackIconAsync(@Nullable Icon icon) {
+    public final Runnable setTrackIconAsync(@Nullable Icon icon) {
         Drawable track = icon == null ? null : icon.loadDrawable(getContext());
         return () -> setTrackDrawable(track);
     }
@@ -736,7 +736,7 @@ public class Switch extends CompoundButton {
     }
 
     @Hide
-    public Runnable setThumbResourceAsync(@DrawableRes int resId) {
+    public final Runnable setThumbResourceAsync(@DrawableRes int resId) {
         Drawable drawable = resId == 0 ? null : getContext().getDrawable(resId);
         return () -> setThumbDrawable(drawable);
     }
@@ -767,7 +767,7 @@ public class Switch extends CompoundButton {
     }
 
     @Hide
-    public Runnable setThumbIconAsync(@Nullable Icon icon) {
+    public final Runnable setThumbIconAsync(@Nullable Icon icon) {
         Drawable track = icon == null ? null : icon.loadDrawable(getContext());
         return () -> setThumbDrawable(track);
     }
