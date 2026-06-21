@@ -30,6 +30,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
+import android.graphics.Rect;
 import android.platform.test.annotations.Presubmit;
 import android.view.WindowManager;
 
@@ -323,6 +324,15 @@ public class FocusCyclerTest extends WindowTestsBase {
                 .setDisplay(mDisplayContent)
                 .build();
 
+        spyOn(statusBar);
+        spyOn(notificationShade);
+
+        Rect statusBounds = new Rect(0, 0, 1080, 100);
+        Rect shadeBounds = new Rect(0, 100, 1080, 1920);
+
+        doReturn(statusBounds).when(statusBar).getBounds();
+        doReturn(shadeBounds).when(notificationShade).getBounds();
+
         statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         makeWindowVisible(statusBar);
 
@@ -399,5 +409,61 @@ public class FocusCyclerTest extends WindowTestsBase {
         assertEquals(statusBar, visited.get(0));
         assertEquals(taskBar, visited.get(1));
         assertEquals(appWin, visited.get(2));
+    }
+
+    @Test
+    public void testCycleGlobalFocus_skipsObscuredStatusBar() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState notificationShade = newWindowBuilder(
+                    "notificationShade", TYPE_NOTIFICATION_SHADE)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        spyOn(statusBar);
+        spyOn(notificationShade);
+
+        Rect statusBounds = new Rect(0, 0, 1080, 100);
+        Rect shadeBounds = new Rect(0, 0, 1080, 1920);
+
+        doReturn(statusBounds).when(statusBar).getBounds();
+        doReturn(shadeBounds).when(notificationShade).getBounds();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        notificationShade.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(notificationShade);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        assertTrue(statusBar.canReceiveKeys());
+        assertTrue(notificationShade.canReceiveKeys());
+        assertTrue(appWin.canReceiveKeys());
+
+        mDisplayContent.mCurrentFocus = notificationShade;
+        mFocusCycler.onFocusedInputTargetChanged(notificationShade);
+
+        List<WindowState> visited = new ArrayList<>();
+        WindowState current = notificationShade;
+
+        for (int i = 0; i < 2; i++) {
+            mFocusCycler.onFocusedInputTargetChanged(current);
+            mDisplayContent.mCurrentFocus = current;
+            mFocusCycler.cycleGlobalFocus(true);
+            WindowState target = mDisplayContent.mCurrentFocus;
+
+            visited.add(target);
+            current = target;
+        }
+
+        assertEquals(2, visited.size());
+        assertEquals(appWin, visited.get(0));
+        assertEquals(notificationShade, visited.get(1));
     }
 }
