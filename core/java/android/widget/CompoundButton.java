@@ -293,7 +293,7 @@ public abstract class CompoundButton extends Button implements Checkable {
     }
 
     @Hide
-    public Runnable setButtonDrawableAsync(@DrawableRes int resId) {
+    public final Runnable setButtonDrawableAsync(@DrawableRes int resId) {
         Drawable drawable = resId == 0 ? null : getContext().getDrawable(resId);
         return () -> setButtonDrawable(drawable);
     }
@@ -358,7 +358,7 @@ public abstract class CompoundButton extends Button implements Checkable {
     }
 
     @Hide
-    public Runnable setButtonIconAsync(@Nullable Icon icon) {
+    public final Runnable setButtonIconAsync(@Nullable Icon icon) {
         Drawable button = icon == null ? null : icon.loadDrawable(getContext());
         return () -> setButtonDrawable(button);
     }
