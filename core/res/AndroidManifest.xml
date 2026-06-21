@@ -9864,6 +9864,18 @@
     <permission android:name="android.permission.BIND_ON_DEVICE_INTELLIGENCE_SERVICE"
         android:protectionLevel="signature" />
 
+    <!-- @SystemApi Allows an app to provide the on-device intelligence service.
+            <p> The holder of this permission is expected to be bound by the
+            on-device-intelligence system service.
+            <p> The holder of this permission cannot simultaneously also have INTERNET permission.
+
+             <p>Protection level: signature|privileged
+             @hide
+             @FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)        -->
+    <permission android:name="android.permission.PROVIDE_ON_DEVICE_INTELLIGENCE"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.app.ondeviceintelligence.flags.on_device_intelligence_26q4" />
+
     <!-- @SystemApi Allows an app to bind the on-device sandboxed service.
              <p>Protection level: signature
              @hide

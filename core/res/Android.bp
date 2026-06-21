@@ -180,6 +180,7 @@ android_app {
         "android.app.contentsafety-aconfig",
         "android.app.contextualsearch.flags-aconfig",
         "android.app.flags-aconfig",
+        "android.app.ondeviceintelligence-aconfig",
         "android.app.privatecompute.flags-aconfig",
         "android.appwidget.flags-aconfig",
         "android.bluetooth.platform.flags-aconfig",

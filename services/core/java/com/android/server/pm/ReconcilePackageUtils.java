@@ -26,6 +26,7 @@ import static com.android.server.pm.PackageManagerService.SCAN_BOOTING;
 import static com.android.server.pm.PackageManagerService.SCAN_DONT_KILL_APP;
 import static com.android.server.pm.PackageManagerService.TAG;
 
+import android.Manifest;
 import android.content.pm.Flags;
 import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
@@ -46,6 +47,7 @@ import com.android.server.utils.WatchedLongSparseArray;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Package scan results and related request details used to reconcile the potential addition of
@@ -153,6 +155,9 @@ final class ReconcilePackageUtils {
             final boolean isApex = (scanFlags & SCAN_AS_APEX) != 0;
             SharedUserSetting sharedUserSetting = settings.getSharedUserSettingLPr(
                     signatureCheckPs);
+            if (android.app.ondeviceintelligence.flags.Flags.onDeviceIntelligence26q4()) {
+                validateOnDeviceIntelligencePackage(installPackageName, parsedPackage);
+            }
             if (ksms.shouldCheckUpgradeKeySetLocked(
                     signatureCheckPs, sharedUserSetting, scanFlags)) {
                 if (ksms.checkUpgradeKeySetLocked(signatureCheckPs, parsedPackage)) {
@@ -349,5 +354,41 @@ final class ReconcilePackageUtils {
 
     public static boolean isRecoverSignatureUpdateNeeded(Settings.VersionInfo ver) {
         return ver.databaseVersion < Settings.DatabaseVersion.SIGNATURE_MALFORMED_RECOVER;
+    }
+
+    /**
+     * Validates that the on-device intelligence package does not request internet permission and
+     * does not share a sharedUserId with a package.
+     */
+    private static void validateOnDeviceIntelligencePackage(
+            String installPackageName,
+            ParsedPackage parsedPackage)
+            throws ReconcileFailure {
+        if (parsedPackage == null) {
+            return;
+        }
+        Set<String> requestedPermissions = parsedPackage.getRequestedPermissions();
+        boolean requestsOdi =
+                requestedPermissions.contains(Manifest.permission.PROVIDE_ON_DEVICE_INTELLIGENCE);
+        boolean requestsInternet = requestedPermissions.contains(Manifest.permission.INTERNET);
+
+        if (requestsOdi && requestsInternet) {
+            throw new ReconcileFailure(
+                    PackageManager.INSTALL_FAILED_INVALID_APK,
+                    "Package "
+                            + installPackageName
+                            + " cannot request both "
+                            + "PROVIDE_ON_DEVICE_INTELLIGENCE and INTERNET");
+        }
+        // Do not allow a shared UID with PROVIDE_ON_DEVICE_INTELLIGENCE as it is a deprecated
+        // feature, and it complicates the security model overall.
+        if (requestsOdi && parsedPackage.getSharedUserId() != null) {
+            throw new ReconcileFailure(
+                    PackageManager.INSTALL_FAILED_INVALID_APK,
+                    "Package "
+                            + installPackageName
+                            + " cannot request PROVIDE_ON_DEVICE_INTELLIGENCE "
+                            + "and specify a sharedUserId");
+        }
     }
 }
