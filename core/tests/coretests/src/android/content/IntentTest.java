@@ -320,4 +320,52 @@ public class IntentTest {
         assertTrue(original.filterEquals(restored));
     }
 
+    @Test
+    public void testStripForHistory_noExtrasOrClipData() {
+        Intent intent = new Intent("action.TEST");
+
+        assertFalse(intent.canStripForHistory());
+        assertThat(intent.maybeStripForHistory()).isSameInstanceAs(intent);
+    }
+
+    @Test
+    public void testStripForHistory_withUnparcelledExtras() {
+        Intent intent = new Intent("action.TEST");
+        intent.putExtra("key", "value");
+
+        assertFalse(intent.canStripForHistory());
+        assertThat(intent.maybeStripForHistory()).isSameInstanceAs(intent);
+    }
+
+    @Test
+    public void testStripForHistory_withParcelledExtras() {
+        Intent intent = new Intent("action.TEST");
+        intent.putExtra("key", "value");
+
+        Parcel parcel = Parcel.obtain();
+        intent.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        Intent unparcelledIntent = Intent.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertTrue(unparcelledIntent.canStripForHistory());
+
+        Intent stripped = unparcelledIntent.maybeStripForHistory();
+        assertThat(stripped).isNotSameInstanceAs(unparcelledIntent);
+        assertThat(stripped.getAction()).isEqualTo("action.TEST");
+        assertFalse(stripped.hasExtra("key"));
+    }
+
+    @Test
+    public void testStripForHistory_withClipData() {
+        Intent intent = new Intent("action.TEST");
+        intent.setClipData(ClipData.newPlainText("label", "text"));
+
+        assertTrue(intent.canStripForHistory());
+
+        Intent stripped = intent.maybeStripForHistory();
+        assertThat(stripped).isNotSameInstanceAs(intent);
+        assertThat(stripped.getAction()).isEqualTo("action.TEST");
+        assertThat(stripped.getClipData()).isNull();
+    }
 }
