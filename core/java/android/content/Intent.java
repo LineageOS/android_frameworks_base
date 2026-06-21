@@ -12499,12 +12499,12 @@ public class Intent implements Parcelable, Cloneable {
     private @Nullable CreatorTokenInfo mCreatorTokenInfo;
 
     @Hide
-    public void removeCreatorTokenInfo() {
+    public final void removeCreatorTokenInfo() {
         mCreatorTokenInfo = null;
     }
 
     @Hide
-    public void removeCreatorToken() {
+    public final void removeCreatorToken() {
         if (mCreatorTokenInfo != null) {
             mCreatorTokenInfo.mCreatorToken = null;
         }
@@ -12516,12 +12516,12 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public Set<NestedIntentKey> getExtraIntentKeys() {
+    public final Set<NestedIntentKey> getExtraIntentKeys() {
         return mCreatorTokenInfo == null ? null : mCreatorTokenInfo.mNestedIntentKeys;
     }
 
     @Hide
-    public void setCreatorToken(@NonNull IBinder creatorToken) {
+    public final void setCreatorToken(@NonNull IBinder creatorToken) {
         if (mCreatorTokenInfo == null) {
             mCreatorTokenInfo = new CreatorTokenInfo();
         }
@@ -12663,7 +12663,7 @@ public class Intent implements Parcelable, Cloneable {
     };
 
     @Hide
-    public void checkCreatorToken() {
+    public final void checkCreatorToken() {
         forEachNestedCreatorToken(MARK_TRUSTED_TOKEN_PRESENT_ACTION, ENABLE_TOKEN_VERIFY_ACTION);
         if (mExtras != null) {
             // mark the bundle as intent extras after calls to getParcelable.
@@ -12677,7 +12677,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public void forEachNestedCreatorToken(Consumer<? super Intent> action) {
+    public final void forEachNestedCreatorToken(Consumer<? super Intent> action) {
         forEachNestedCreatorToken(action, null);
     }
 
