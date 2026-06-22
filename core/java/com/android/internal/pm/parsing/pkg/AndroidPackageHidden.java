@@ -19,6 +19,7 @@ package com.android.internal.pm.parsing.pkg;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Methods that normal consumers should not have access to. This usually means the field is stateful
@@ -33,6 +34,7 @@ import android.content.pm.PackageInfo;
  * @hide
  */
 // TODO: remove public after moved PackageImpl and AndroidPackageUtils
+@RavenwoodKeepWholeClass
 public interface AndroidPackageHidden {
 
     /**

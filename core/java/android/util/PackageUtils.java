@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.pm.Signature;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import libcore.util.HexEncoding;
@@ -38,6 +39,7 @@ import java.util.Arrays;
  * Helper functions applicable to packages.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public final class PackageUtils {
 
     private static final int LOW_RAM_BUFFER_SIZE_BYTES = 1 * 1000;            // 1 kB

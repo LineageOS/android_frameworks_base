@@ -19,6 +19,7 @@ package com.android.internal.pm.pkg.component;
 import android.annotation.NonNull;
 import android.content.pm.SignedPackage;
 import android.processor.immutability.Immutable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.List;
 
@@ -30,6 +31,7 @@ import java.util.List;
  * @hide
  * @see R.styleable#AndroidManifestAllowComponentAccess
  */
+@RavenwoodKeepWholeClass
 public interface ParsedAllowComponentAccessPolicy {
 
     /**

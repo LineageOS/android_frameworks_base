@@ -28,6 +28,7 @@ import android.app.appfunctions.flags.Flags;
 import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -43,6 +44,7 @@ import java.util.Objects;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
+@RavenwoodKeepWholeClass
 public final class SignedPackage implements Parcelable {
 
     private static final String WILDCARD_PACKAGE_NAME = "*";

@@ -28,6 +28,7 @@ import android.content.pm.MemoryBudget;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
 import android.os.Bundle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.SparseArray;
@@ -59,6 +60,7 @@ import java.util.Set;
  * @hide
  */
 @SuppressWarnings("UnusedReturnValue")
+@RavenwoodKeepWholeClass
 public interface ParsingPackage {
 
     ParsingPackage addActivity(ParsedActivity parsedActivity);

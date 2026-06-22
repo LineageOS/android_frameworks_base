@@ -17,6 +17,7 @@
 package com.android.internal.pm.pkg.component;
 
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * A {@link android.R.styleable#AndroidManifestValidGeneralPurpose &lt;valid-general-purpose&gt;}
@@ -24,6 +25,7 @@ import android.annotation.NonNull;
  *
  * @hide
  */
+@RavenwoodKeepWholeClass
 public interface ParsedValidGeneralPurpose {
     @NonNull
     String getName();

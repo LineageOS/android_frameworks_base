@@ -17,12 +17,14 @@ package android.content.pm;
 
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * A set of features that can be requested by an application. This corresponds
  * to information collected from the
  * AndroidManifest.xml's {@code <feature-group>} tag.
  */
+@RavenwoodKeepWholeClass
 public final class FeatureGroupInfo implements Parcelable {
 
     /**

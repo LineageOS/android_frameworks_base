@@ -40,7 +40,6 @@ import android.view.LayoutInflater;
 import android.view.WindowManager;
 import android.view.WindowManagerImpl;
 import android.view.autofill.AutofillManager;
-
 import android.view.contentcapture.ContentCaptureManager;
 import android.view.inputmethod.InputMethodManager;
 import android.view.textclassifier.TextClassificationManager;
@@ -106,6 +105,16 @@ public class SystemServiceRegistry_ravenwood {
                     @Override
                     public PermissionEnforcer createService() {
                         return new RavenwoodPermissionEnforcer();
+                    }
+                });
+
+        // Internally uses IInputManager_ravenwood, which provides a basic
+        // implementation for primitive functionality.
+        registerService(InputManager.class,
+                new CachedServiceFetcher<>() {
+                    @Override
+                    public InputManager createService(ContextImpl ctx) {
+                        return new InputManager(ctx.getOuterContext());
                     }
                 });
 
@@ -193,14 +202,6 @@ public class SystemServiceRegistry_ravenwood {
         if (!isExperimentalApiEnabled()) {
             return;
         }
-
-        registerService(InputManager.class,
-                new CachedServiceFetcher<>() {
-                    @Override
-                    public InputManager createService(ContextImpl ctx) {
-                        return new InputManager(ctx.getOuterContext());
-                    }
-                });
 
         registerService(InputMethodManager.class,
                 new CachedServiceFetcher<>() {

@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DataClass;
@@ -28,6 +29,7 @@ import com.android.internal.util.DataClass;
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = true,
         genAidl = false)
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+@RavenwoodKeepWholeClass
 public class ParsedPermissionGroupImpl extends ParsedComponentImpl implements
         ParsedPermissionGroup, Parcelable {
 

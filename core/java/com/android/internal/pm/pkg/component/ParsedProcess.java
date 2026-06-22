@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.MemoryBudget;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 
 import java.util.List;
@@ -27,6 +28,7 @@ import java.util.Set;
 
 /** @hide */
 //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+@RavenwoodKeepWholeClass
 public interface ParsedProcess {
 
     @NonNull

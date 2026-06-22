@@ -24,6 +24,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.MemoryBudget;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 
@@ -38,6 +39,7 @@ import java.util.Set;
 @Hide
 @DataClass(genGetters = true, genSetters = true, genParcelable = true, genAidl = false,
         genBuilder = false)
+@RavenwoodKeepWholeClass
 public class ParsedProcessImpl implements ParsedProcess, Parcelable {
 
     @NonNull

@@ -20,11 +20,13 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.pm.pkg.parsing.ParsingPackageHidden;
 import com.android.server.pm.pkg.AndroidPackage;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public class AndroidPackageLegacyUtils {
 
     private AndroidPackageLegacyUtils() {

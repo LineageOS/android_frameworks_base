@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -31,6 +32,7 @@ import java.util.Set;
  */
 @Hide
 @DataClass(genParcelable = true, genAidl = true, genEqualsHashCode = true)
+@RavenwoodKeepWholeClass
 public class DomainSet implements Parcelable {
 
     @NonNull

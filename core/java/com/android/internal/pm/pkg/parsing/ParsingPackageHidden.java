@@ -18,6 +18,7 @@ package com.android.internal.pm.pkg.parsing;
 
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Methods that normal consumers should not have access to. This usually means the field is stateful
@@ -28,6 +29,7 @@ import android.content.pm.PackageInfo;
  *
  * @hide
  */
+@RavenwoodKeepWholeClass
 public interface ParsingPackageHidden {
 
     /**

@@ -17,9 +17,11 @@
 package com.android.internal.pm.pkg.component;
 
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /** @hide */
 //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+@RavenwoodKeepWholeClass
 public interface ParsedInstrumentation extends ParsedComponent {
 
     @Nullable

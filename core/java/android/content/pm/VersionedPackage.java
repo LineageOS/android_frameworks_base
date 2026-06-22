@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -28,6 +29,7 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Encapsulates a package and its version code.
  */
+@RavenwoodKeepWholeClass
 public final class VersionedPackage implements Parcelable {
     private final String mPackageName;
     private final long mVersionCode;

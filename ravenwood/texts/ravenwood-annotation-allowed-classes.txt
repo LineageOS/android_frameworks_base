@@ -4,9 +4,11 @@
 # go/keep-sorted start
 android.aconfig.*
 android.app.compat.*
+android.content.pm.*
 android.internal.aconfig.*
 android.os.flagging.*
 com.android.internal.compat.*
+com.android.internal.pm.*
 com.android.internal.ravenwood.*
 com.android.server.compat.*
 # go/keep-sorted end
@@ -57,19 +59,8 @@ android.content.Intent
 android.content.IntentFilter
 android.content.SharedPreferences
 android.content.UriMatcher
-android.content.pm.ActivityInfo
-android.content.pm.ApplicationInfo
-android.content.pm.ComponentInfo
-android.content.pm.InstrumentationInfo
-android.content.pm.PackageInfo
-android.content.pm.PackageItemInfo
-android.content.pm.PackageManager
-android.content.pm.PathPermission
-android.content.pm.ProviderInfo
-android.content.pm.ResolveInfo
-android.content.pm.ServiceInfo
-android.content.pm.Signature
-android.content.pm.UserInfo
+android.content.UriRelativeFilter
+android.content.UriRelativeFilterGroup
 android.content.res.ApkAssets
 android.content.res.AssetFileDescriptor
 android.content.res.AssetManager
@@ -304,6 +295,7 @@ android.hardware.Sensor
 android.hardware.SensorEvent
 android.hardware.input.AppCustomizationAction
 android.hardware.input.AppLaunchData
+android.hardware.input.ButtonCustomizationTrigger
 android.hardware.input.CustomizationAction
 android.hardware.input.CustomizationTrigger
 android.hardware.input.HostUsiVersion
@@ -322,6 +314,7 @@ android.hardware.input.PeripheralCustomizationData
 android.hardware.input.PhysicalKeyLayout
 android.hardware.input.SimpleCustomizationAction
 android.hardware.input.StickyModifierState
+android.hardware.input.UriCustomizationAction
 android.hardware.input.ViewBehaviorConfig
 android.hardware.input.VirtualInputDeviceConfig
 android.hardware.input.VirtualKeyEvent
@@ -440,6 +433,7 @@ android.os.WorkSource
 android.os.connectivity.CellularBatteryStats
 android.os.connectivity.WifiActivityEnergyInfo
 android.os.connectivity.WifiBatteryStats
+android.os.storage.StorageManager
 android.os.storage.operations.sources.AppDataFileSource
 android.os.storage.operations.sources.OperationSource
 android.os.storage.operations.sources.OperationSourceWrapper
@@ -671,6 +665,7 @@ android.util.MutableInt
 android.util.MutableLong
 android.util.MutableShort
 android.util.NoSuchPropertyException
+android.util.PackageUtils
 android.util.Pair
 android.util.PathParser
 android.util.Patterns
@@ -778,8 +773,6 @@ com.android.internal.os.RuntimeInit
 com.android.internal.os.SomeArgs
 com.android.internal.os.StoragedUidIoStatsReader
 com.android.internal.os.ZygoteArguments
-com.android.internal.pm.pkg.component.AconfigFlags
-com.android.internal.pm.pkg.parsing.ParsingPackageUtils
 com.android.internal.power.EnergyConsumerStats
 com.android.internal.power.ModemPowerProfile
 com.android.internal.protolog.LogcatOnlyProtoLogImpl
@@ -870,6 +863,8 @@ com.android.server.am.psc.ServiceBindingEdge
 com.android.server.am.psc.ServiceRecordInternal
 com.android.server.am.psc.ServiceStateUpdate
 com.android.server.am.psc.SyncBatchSession
+com.android.server.pm.pkg.AndroidPackage
+com.android.server.pm.pkg.AndroidPackageSplit
 com.android.server.power.PowerManagerBatchProxy
 com.android.server.utils.TimingsTraceAndSlog
 com.google.android.collect.Lists

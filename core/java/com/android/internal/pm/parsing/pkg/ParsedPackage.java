@@ -17,6 +17,7 @@
 package com.android.internal.pm.parsing.pkg;
 
 import android.content.pm.SigningDetails;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.server.pm.pkg.AndroidPackage;
 
@@ -31,6 +32,7 @@ import com.android.server.pm.pkg.AndroidPackage;
  *
  * @hide
  */
+@RavenwoodKeepWholeClass
 public interface ParsedPackage extends AndroidPackage {
 
     AndroidPackageInternal hideAsFinal();
