@@ -328,7 +328,6 @@ public final class EditableInputConnection extends BaseInputConnection
             // CursorAnchorInfo is temporarily unavailable.
             return false;
         }
-        mIMM.setUpdateCursorAnchorInfoMode(cursorUpdateMode);  // for UnsupportedAppUsage
         if (mTextView != null) {
             mTextView.onRequestCursorUpdatesInternal(cursorUpdateMode & knownModeFlags,
                     cursorUpdateMode & knownFilterFlags);

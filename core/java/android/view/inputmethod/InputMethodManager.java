@@ -21,8 +21,6 @@ import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_DEBUG;
 import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_WITH_LOGCAT;
 import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
-import static android.view.inputmethod.InputConnection.CURSOR_UPDATE_IMMEDIATE;
-import static android.view.inputmethod.InputConnection.CURSOR_UPDATE_MONITOR;
 
 import static com.android.internal.inputmethod.StartInputReason.BOUND_TO_IMMS;
 import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.DISPLAY_ID;
@@ -694,16 +692,6 @@ public final class InputMethodManager {
     @GuardedBy("mH")
     private ImeInputEventSender mCurSender;
 
-    private static final int REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE = 0x0;
-
-    /**
-     * The monitor mode for {@link #updateCursorAnchorInfo(View, CursorAnchorInfo)}.
-     * @deprecated This is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     */
-    @Deprecated
-    @GuardedBy("mH")
-    private int mRequestUpdateCursorAnchorInfoMonitorMode = REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE;
-
     @GuardedBy("mH")
     private final Pool<PendingEvent> mPendingEventPool = new SimplePool<>(20);
     @GuardedBy("mH")
@@ -1160,9 +1148,6 @@ public final class InputMethodManager {
                             }
                             return;
                         }
-
-                        mRequestUpdateCursorAnchorInfoMonitorMode =
-                                REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE;
 
                         updateInputChannelLocked(res.channel);
                         mCurBindState = new BindState(res);
@@ -3967,39 +3952,6 @@ public final class InputMethodManager {
     @Deprecated
     public boolean isWatchingCursor(View view) {
         return false;
-    }
-
-    /**
-     * Return true if the current input method wants to be notified when cursor/anchor location
-     * is changed.
-     *
-     * @deprecated This method is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public boolean isCursorAnchorInfoEnabled() {
-        synchronized (mH) {
-            final boolean isImmediate = (mRequestUpdateCursorAnchorInfoMonitorMode &
-                    CURSOR_UPDATE_IMMEDIATE) != 0;
-            final boolean isMonitoring = (mRequestUpdateCursorAnchorInfoMonitorMode &
-                    CURSOR_UPDATE_MONITOR) != 0;
-            return isImmediate || isMonitoring;
-        }
-    }
-
-    /**
-     * Set the requested mode for {@link #updateCursorAnchorInfo(View, CursorAnchorInfo)}.
-     *
-     * @deprecated This method is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public void setUpdateCursorAnchorInfoMode(int flags) {
-        synchronized (mH) {
-            mRequestUpdateCursorAnchorInfoMonitorMode = flags;
-        }
     }
 
     /**
