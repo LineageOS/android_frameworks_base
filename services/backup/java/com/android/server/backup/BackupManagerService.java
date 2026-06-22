@@ -248,7 +248,6 @@ public class BackupManagerService extends IBackupManager.Stub implements BackupM
         }
     }
 
-    // TODO (b/124359804) move to util method in FileUtils
     private void createFile(File file) throws IOException {
         if (file.exists()) {
             return;
@@ -260,7 +259,6 @@ public class BackupManagerService extends IBackupManager.Stub implements BackupM
         }
     }
 
-    // TODO (b/124359804) move to util method in FileUtils
     private void deleteFile(File file) {
         if (!file.exists()) {
             return;
