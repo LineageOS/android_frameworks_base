@@ -1613,10 +1613,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             synchronized (mLock) {
                 mColorsChangedListenersInternal.put(listener, handler);
                 if (earlyWallpaperColorsCaching()) {
-                    // Get the current user from the ActivityManager because this method may be
-                    // called before `switchUser()` has been called and updated the current user.
-                    int userId = mActivityManager.getCurrentUser();
-                    loadSettingsLocked(userId, FLAG_SYSTEM);
+                    int userId = mCurrentUserId != UserHandle.USER_NULL ? mCurrentUserId
+                            : UserHandle.USER_SYSTEM;
                     WallpaperData wallpaper = mWallpaperMap.get(userId);
                     if (wallpaper != null && wallpaper.primaryColors != null) {
                         final WallpaperColors cachedColors = wallpaper.primaryColors;
