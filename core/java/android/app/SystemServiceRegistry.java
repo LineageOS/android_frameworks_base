@@ -21,7 +21,6 @@ import static android.app.appfunctions.flags.Flags.enableAppFunctionManager;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
 import static android.content.pm.PackageManager.FEATURE_AISEAL;
-import static android.hardware.serial.flags.Flags.enableWiredSerialApi;
 import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 import static android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled;
 import static android.provider.flags.Flags.newStoragePublicApi;
@@ -937,33 +936,20 @@ public final class SystemServiceRegistry {
                         return new AdbManager(ctx, IAdbManager.Stub.asInterface(b));
                     }});
 
-        if (enableWiredSerialApi()) {
-            registerService(Context.SERIAL_SERVICE, android.hardware.serial.SerialManager.class,
-                    new CachedServiceFetcher<android.hardware.serial.SerialManager>() {
-                        @Override
-                        public android.hardware.serial.SerialManager createService(ContextImpl ctx)
-                                throws ServiceNotFoundException {
-                            IBinder b = ServiceManager.getServiceOrThrow(Context.SERIAL_SERVICE);
-                            return new android.hardware.serial.SerialManager(ctx,
-                                    android.hardware.serial.ISerialManager.Stub.asInterface(b));
-                        }
-                    });
-            // The serial service moved to a new package. If someone asks for the old
-            // interface by class then we want to redirect over to the new interface instead
-            // (which extends it).
-            SYSTEM_SERVICE_NAMES.put(android.hardware.SerialManager.class, Context.SERIAL_SERVICE);
-        } else {
-            registerService(Context.SERIAL_SERVICE, android.hardware.SerialManager.class,
-                    new CachedServiceFetcher<android.hardware.SerialManager>() {
-                        @Override
-                        public android.hardware.SerialManager createService(ContextImpl ctx)
-                                throws ServiceNotFoundException {
-                            IBinder b = ServiceManager.getServiceOrThrow(Context.SERIAL_SERVICE);
-                            return new android.hardware.SerialManager(ctx,
-                                    android.hardware.ISerialManager.Stub.asInterface(b));
-                        }
-                    });
-        }
+        registerService(Context.SERIAL_SERVICE, android.hardware.serial.SerialManager.class,
+                new CachedServiceFetcher<android.hardware.serial.SerialManager>() {
+                    @Override
+                    public android.hardware.serial.SerialManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        IBinder b = ServiceManager.getServiceOrThrow(Context.SERIAL_SERVICE);
+                        return new android.hardware.serial.SerialManager(ctx,
+                                android.hardware.serial.ISerialManager.Stub.asInterface(b));
+                    }
+                });
+        // The serial service moved to a new package. If someone asks for the old
+        // interface by class then we want to redirect over to the new interface instead
+        // (which extends it).
+        SYSTEM_SERVICE_NAMES.put(android.hardware.SerialManager.class, Context.SERIAL_SERVICE);
 
         registerService(Context.VIBRATOR_MANAGER_SERVICE, VibratorManager.class,
                 new CachedServiceFetcher<VibratorManager>() {
