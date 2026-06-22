@@ -42,6 +42,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconMod
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -83,6 +84,7 @@ class LocationBasedMobileIconViewModelKairosTest : SysuiTestCase() {
                 repository,
                 context,
                 MobileIconCarrierIdOverridesFake(),
+                connectivityInteractor = connectivityInteractor,
             )
         }
 

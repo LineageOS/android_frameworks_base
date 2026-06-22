@@ -41,6 +41,8 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractorImpl
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.FakeWifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractorImpl
@@ -94,13 +96,12 @@ class WifiTileDataInteractorTest(flags: FlagsParameterization) : SysuiTestCase()
 
         val wifiInteractor =
             WifiInteractorImpl(connectivityRepository, wifiRepository, testScope.backgroundScope)
-
         mobileIconsInteractor =
             MobileIconsInteractorImpl(
                 mobileConnectionsRepository,
                 mock<CarrierConfigTracker>(),
                 tableLogBuffer,
-                connectivityRepository,
+                kosmos.connectivityInteractor,
                 FakeUserSetupRepository(),
                 testScope.backgroundScope,
                 context,

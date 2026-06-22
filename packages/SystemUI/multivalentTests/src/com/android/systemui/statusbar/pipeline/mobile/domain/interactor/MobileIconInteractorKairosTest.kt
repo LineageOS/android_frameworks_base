@@ -48,6 +48,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobi
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobileIconsInteractor.Companion.THREE_G
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.NetworkTypeIconModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -105,6 +106,7 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
             connectionRepository = connectionRepo,
             context = context,
             carrierIdOverrides = overrides,
+            connectivityInteractor = connectivityInteractor,
         )
     }
 

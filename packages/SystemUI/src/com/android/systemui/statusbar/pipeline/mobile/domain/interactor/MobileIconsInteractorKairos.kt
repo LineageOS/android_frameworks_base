@@ -49,7 +49,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepositoryKairos
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
-import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.UserSetupRepository
 import com.android.systemui.util.CarrierConfigTracker
 import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
@@ -142,7 +142,7 @@ constructor(
     private val mobileConnectionsRepo: MobileConnectionsRepositoryKairos,
     private val carrierConfigTracker: CarrierConfigTracker,
     @param:MobileSummaryLog private val tableLogger: TableLogBuffer,
-    connectivityRepository: ConnectivityRepository,
+    private val connectivityInteractor: ConnectivityInteractor,
     userSetupRepo: UserSetupRepository,
     private val context: Context,
 ) : MobileIconsInteractorKairos, BaseKairosActivatableWithBuilder() {
@@ -218,7 +218,7 @@ constructor(
             combine(
                     subscriptionsBasedFilteredSubs,
                     mobileConnectionsRepo.activeMobileDataSubscriptionId,
-                    connectivityRepository.vcnSubId.toState(
+                    connectivityInteractor.vcnSubId.toState(
                         nameTag("MobileIconsInteractorKairosImpl.vcnSubId")
                     ),
                 ) { preFilteredSubs, activeId, vcnSubId ->
@@ -244,9 +244,7 @@ constructor(
         // If the subscription is opportunistic, only show it when selected as the active data
         // subscription regardless whether grouped or standalone.
         if (Flags.hideNonActiveOpportunisticSubscriptions()) {
-            subList = subList.filter {
-                !it.isOpportunistic || it.subscriptionId == activeId
-            }
+            subList = subList.filter { !it.isOpportunistic || it.subscriptionId == activeId }
         }
 
         // Based on the old logic,
@@ -469,7 +467,7 @@ constructor(
 
     override val isForceHidden: State<Boolean> =
         builder.buildState {
-            connectivityRepository.forceHiddenSlots
+            connectivityInteractor.forceHiddenSlots
                 .toState(nameTag("MobileIconsInteractorKairosImpl.isForceHidden"))
                 .map { it.contains(ConnectivitySlot.MOBILE) }
         }
@@ -493,6 +491,7 @@ constructor(
             isForceHidden,
             repo,
             context,
+            connectivityInteractor = connectivityInteractor,
         )
     }
 

@@ -18,11 +18,18 @@ package com.android.systemui.statusbar.pipeline.shared.data.repository
 
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ConnectivityCapabilitiesModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Fake implementation of [ConnectivityRepository] exposing set methods for all the flows. */
 class FakeConnectivityRepository : ConnectivityRepository {
+    override val defaultNetworkCapabilities: MutableStateFlow<ConnectivityCapabilitiesModel?> =
+        MutableStateFlow(null)
+
+    override val constrainedNetworkCapabilities: MutableStateFlow<ConnectivityCapabilitiesModel?> =
+        MutableStateFlow(null)
+
     private val _forceHiddenIcons: MutableStateFlow<Set<ConnectivitySlot>> =
         MutableStateFlow(emptySet())
     override val forceHiddenSlots: StateFlow<Set<ConnectivitySlot>> = _forceHiddenIcons

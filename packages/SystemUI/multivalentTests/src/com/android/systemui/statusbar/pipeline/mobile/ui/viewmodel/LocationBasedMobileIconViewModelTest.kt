@@ -33,8 +33,10 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.FakeUserSetupRepository
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.android.systemui.util.CarrierConfigTracker
 import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
@@ -53,7 +55,7 @@ import org.mockito.MockitoAnnotations
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class LocationBasedMobileIconViewModelTest : SysuiTestCase() {
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmosNew()
 
     private lateinit var commonImpl: MobileIconViewModelCommon
     private lateinit var homeIcon: HomeMobileIconViewModel
@@ -92,13 +94,12 @@ class LocationBasedMobileIconViewModelTest : SysuiTestCase() {
         connectionsRepository.activeMobileDataRepository.value = repository
 
         connectivityRepository.apply { setMobileConnected() }
-
         iconsInteractor =
             MobileIconsInteractorImpl(
                 connectionsRepository,
                 carrierConfigTracker,
                 tableLogBuffer,
-                connectivityRepository,
+                kosmos.connectivityInteractor,
                 FakeUserSetupRepository(),
                 testScope.backgroundScope,
                 context,
@@ -119,6 +120,7 @@ class LocationBasedMobileIconViewModelTest : SysuiTestCase() {
                 repository,
                 context,
                 MobileIconCarrierIdOverridesFake(),
+                connectivityInteractor = kosmos.connectivityInteractor,
             )
 
         commonImpl =

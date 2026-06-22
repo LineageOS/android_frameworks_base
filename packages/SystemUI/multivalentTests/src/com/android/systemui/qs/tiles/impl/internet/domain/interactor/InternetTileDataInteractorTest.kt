@@ -50,6 +50,8 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.model.InternetTileIconModel
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.FakeWifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractorImpl
@@ -115,13 +117,12 @@ class InternetTileDataInteractorTest : SysuiTestCase() {
             activeMobileDataSubscriptionId.value = SUB_1_ID
             setMobileConnectionRepositoryMap(mapOf(SUB_1_ID to mobileConnectionRepository))
         }
-
         mobileIconsInteractor =
             MobileIconsInteractorImpl(
                 mobileConnectionsRepository,
                 carrierConfigTracker,
                 tableLogBuffer,
-                connectivityRepository,
+                kosmos.connectivityInteractor,
                 userSetupRepo,
                 testScope.backgroundScope,
                 context,

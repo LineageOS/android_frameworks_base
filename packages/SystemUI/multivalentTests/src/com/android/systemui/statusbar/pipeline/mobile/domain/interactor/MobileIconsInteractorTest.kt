@@ -45,6 +45,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConn
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.FakeUserSetupRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.CarrierConfigTracker
@@ -64,7 +65,7 @@ class MobileIconsInteractorTest : MobileIconsInteractorTestBase() {
             mobileConnectionsRepository,
             carrierConfigTracker,
             tableLogger = mock(),
-            connectivityRepository,
+            connectivityInteractor,
             FakeUserSetupRepository(),
             testScope.backgroundScope,
             context,
@@ -267,7 +268,8 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
 
             val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            // THEN both are kept (since config is false, and we fallback to legacy active sub showing)
+            // THEN both are kept (since config is false, and we fallback to legacy active sub
+            // showing)
             assertThat(latest).isEqualTo(listOf(sub3))
         }
 
