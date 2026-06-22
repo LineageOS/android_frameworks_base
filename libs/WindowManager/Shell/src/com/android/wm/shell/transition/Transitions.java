@@ -750,7 +750,8 @@ public class Transitions implements RemoteCallable<Transitions>,
                 finishT.show(leash);
             } else if (mode == TRANSIT_CLOSE || mode == TRANSIT_TO_BACK) {
                 finishT.hide(leash);
-            } else if (com.android.window.flags.Flags.crossDisplayTransitionV2()
+            } else if ((com.android.window.flags.Flags.crossDisplayTransitionV2()
+                    || com.android.window.flags.Flags.transitMixpatcherBase())
                     && mode == TRANSIT_CHANGE && change.hasAnyFlag(FLAG_MOVED_TO_TOP)) {
                 // Just in case there is a race with another animation (eg. recents finish()).
                 // Changes are visible->visible so it's a problem if it isn't visible.
@@ -1810,36 +1811,7 @@ public class Transitions implements RemoteCallable<Transitions>,
                 @NonNull TransitionInfo fullInfo, @NonNull IBinder transition,
                 @NonNull TransitionInfo info,
                 @NonNull SurfaceControl.Transaction startTransaction) {
-            boolean isRemote = false;
-            if (mRemoteTransitionHandler != null) {
-                for (int i = 0; i < mRemoteTransitionHandler.mFilters.size(); ++i) {
-                    if (mRemoteTransitionHandler.mFilters.get(i).first.matches(fullInfo)) {
-                        isRemote = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!isRemote) {
-                return;
-            }
-            // Synthesize a change for sleep/keyguard (in order to ensure at-least one
-            // animation record so that control returns).
-            final MixpatchAnimationWrapper next = new MixpatchAnimationWrapper(transition);
-
-            if (isRemote) {
-                ProtoLog.v(WM_SHELL_TRANSITIONS,
-                        "PrePlanner claim for remote filter");
-                for (int c = 0; c < info.getChanges().size(); ++c) {
-                    plan.setAnimation(info.getChanges().get(c).getContainer(), next);
-                }
-            }
-            // Since direct transitions go through mixpather, we may need to hack-in the state now.
-            final ActiveTransition active = MixpatchLegacyPlanner.ensureActive(Transitions.this,
-                    transition);
-            active.mMixpatchWrapper = next;
-            active.mStartT = next.mStartT;
-            active.mStartT.merge(startTransaction);
+            // TODO: Evaluate whether ActivityOptions remote needs pre-planning
         }
 
         @Override
