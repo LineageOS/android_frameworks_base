@@ -36,6 +36,7 @@ import com.android.systemui.mediaprojection.data.model.MediaProjectionState
 import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.mediaprojection.taskswitcher.FakeActivityTaskManager.Companion.createTask
 import com.android.systemui.mediarouter.data.repository.fakeMediaRouterRepository
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
@@ -58,6 +59,7 @@ import com.android.systemui.statusbar.notification.stack.data.repository.headsUp
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
 import com.android.systemui.testKosmosNew
+import com.google.common.truth.Correspondence
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Before
@@ -149,8 +151,14 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
             assertWithMessage(
                     "Failed to show media alert with key=${fakeActiveMediaData.instanceId}"
                 )
-                .that(headsUpNotificationRepository.removedAlerts)
-                .contains(fakeActiveMediaData.instanceId)
+                .that(headsUpNotificationRepository.orderedHeadsUpRows.value)
+                .comparingElementsUsing<HeadsUpRowRepository, String>(
+                    Correspondence.transforming(
+                        { row: HeadsUpRowRepository -> row.key },
+                        "has a key of",
+                    )
+                )
+                .contains(fakeActiveMediaData.instanceId.toString())
         }
 
     @Test
