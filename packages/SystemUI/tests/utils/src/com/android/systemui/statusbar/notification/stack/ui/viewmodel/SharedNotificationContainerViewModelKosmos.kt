@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.content.applicationContext
+import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.communal.domain.interactor.communalInteractor
@@ -93,6 +94,7 @@ val Kosmos.sharedNotificationContainerViewModel by Fixture {
         shadeInteractor = shadeInteractor,
         sceneInteractor = sceneInteractor,
         bouncerInteractor = bouncerInteractor,
+        alternateBouncerInteractor = { alternateBouncerInteractor },
         shadeModeInteractor = shadeModeInteractor,
         notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
         alternateBouncerToGoneTransitionViewModel = alternateBouncerToGoneTransitionViewModel,
