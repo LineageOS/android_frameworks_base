@@ -3840,7 +3840,11 @@ final class ActivityRecord extends WindowToken {
                             null /* resuming */, "finish");
                 }
             } else if (!isState(PAUSING)) {
-                if (wasVisibleRequested) {
+                if (Flags.transitInvisibleExistenceChangeV2()) {
+                    setRemovalRequested(true);
+                }
+
+                if (wasVisibleRequested || Flags.transitInvisibleExistenceChangeV2()) {
                     // Prepare and execute close transition.
                     if (mTransitionController.isShellTransitionsEnabled()) {
                         if (newTransition != null) {
@@ -3848,7 +3852,7 @@ final class ActivityRecord extends WindowToken {
                             // ready now.
                             newTransition.setReady(mDisplayContent, true);
                         }
-                    } else {
+                    } else if (wasVisibleRequested) {
                         prepareActivityHideTransitionAnimation();
                     }
                 }
