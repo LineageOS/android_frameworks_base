@@ -2458,7 +2458,7 @@ public class KeyguardViewMediator implements CoreStartable,
     private void handleSetOccluded(boolean isOccluded) {
         Trace.beginSection("KeyguardViewMediator#handleSetOccluded");
         Log.d(TAG, "handleSetOccluded(" + isOccluded + ")");
-        EventLogTags.writeSysuiKeyguard(isOccluded ? 1 : 0, 0 /* animate */);
+        EventLogTags.writeSysuiKeyguard(isOccluded ? 1 : 0);
 
         mInteractionJankMonitor.cancel(CUJ_KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN);
 
