@@ -93,30 +93,29 @@ constructor(
     /** Whether the device is currently in a low-light environment. */
     private val isLowLightFromSensor =
         if (Flags.lowLightDreamBehavior()) {
-            ambientLightModeMonitorInteractor.currentMonitor.flatMapLatestConflated { monitor ->
-                monitor?.let {
-                    conflatedCallbackFlow {
-                            it.start { lowLightMode: Int -> trySend(lowLightMode) }
-                            awaitClose { it.stop() }
-                        }
-                        .filterNot { it == AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_UNDECIDED }
-                        .map { it == AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_DARK }
-                        .distinctUntilChanged()
-                        .onEach { isLowLight ->
-                            uiEventLogger.log(
-                                if (isLowLight) LowLightDockEvent.AMBIENT_LIGHT_TO_DARK
-                                else LowLightDockEvent.AMBIENT_LIGHT_TO_LIGHT
-                            )
-                        }
-                        // AmbientLightModeMonitor only supports a single callback, so ensure this
-                        // is re-used if there are multiple subscribers.
-                        .stateIn(
-                            scope,
-                            started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
-                            initialValue = false,
-                        )
-                } ?: MutableStateFlow(false)
-            }
+            ambientLightModeMonitorInteractor.currentMonitor
+                .flatMapLatestConflated { monitor ->
+                    monitor?.let {
+                        conflatedCallbackFlow {
+                                it.start { lowLightMode: Int -> trySend(lowLightMode) }
+                                awaitClose { it.stop() }
+                            }
+                            .filterNot { it == AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_UNDECIDED }
+                            .map { it == AmbientLightModeMonitor.AMBIENT_LIGHT_MODE_DARK }
+                            .distinctUntilChanged()
+                            .onEach { isLowLight ->
+                                uiEventLogger.log(
+                                    if (isLowLight) LowLightDockEvent.AMBIENT_LIGHT_TO_DARK
+                                    else LowLightDockEvent.AMBIENT_LIGHT_TO_LIGHT
+                                )
+                            }
+                    } ?: flowOf(false)
+                }
+                .stateIn(
+                    scope,
+                    started = SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+                    initialValue = false,
+                )
         } else {
             MutableStateFlow(false)
         }
