@@ -102,13 +102,6 @@ flag {
 }
 
 flag {
-    name: "always_move_task_to_back_on_back_pressed_feature_flag"
-    namespace: "watch_software_performance"
-    description: "Enable the alwaysMoveTaskToBackOnBackPressed feature"
-    bug: "444439703"
-}
-
-flag {
     namespace: "windowing_sdk"
     name: "fix_multi_window_task_focus_change"
     description: "Avoid changing focus to a lower z-ordering multi-window task"
