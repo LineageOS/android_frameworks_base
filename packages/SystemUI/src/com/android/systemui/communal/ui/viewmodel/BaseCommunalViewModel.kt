@@ -294,4 +294,16 @@ abstract class BaseCommunalViewModel(
 
     /** Logs errors related to the floating edit menu to the structured log buffer. */
     open fun logFloatingEditMenuError(msg: String) {}
+
+    /**
+     * Signals the start of a programmatic scroll. During a programmatic scroll, scroll position
+     * updates will not clear the currently selected item.
+     */
+    open fun enableProgrammaticScroll() {}
+
+    /**
+     * Signals the end of a programmatic scroll. Once all programmatic scrolls are complete, scroll
+     * position updates will resume normal behavior.
+     */
+    open fun disableProgrammaticScroll() {}
 }

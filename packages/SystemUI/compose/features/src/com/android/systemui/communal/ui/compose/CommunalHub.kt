@@ -2196,11 +2196,16 @@ private suspend fun moveItem(
     contentListState: ContentListState,
     gridState: LazyGridState,
 ) {
-    contentListState.swapItems(selectedIndex, newIndex)
-    contentListState.onSaveList()
+    viewModel.enableProgrammaticScroll()
+    try {
+        contentListState.swapItems(selectedIndex, newIndex)
+        contentListState.onSaveList()
 
-    if (gridState.layoutInfo.visibleItemsInfo.none { it.index == newIndex }) {
-        gridState.animateScrollToItem(newIndex)
+        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == newIndex }) {
+            gridState.animateScrollToItem(newIndex)
+        }
+    } finally {
+        viewModel.disableProgrammaticScroll()
     }
 }
 
