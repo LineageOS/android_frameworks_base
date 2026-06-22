@@ -370,7 +370,7 @@ public class RippleDrawable extends LayerDrawable {
             boolean windowFocused) {
         if (mState.mRippleStyle == STYLE_SOLID) {
             if (mBackground == null && (hovered || focused)) {
-                mBackground = new RippleBackground(this, mHotspotBounds, isBounded());
+                mBackground = new RippleBackground(this, mHotspotBounds);
                 mBackground.setup(mState.mMaxRadius, mDensity);
             }
             if (mBackground != null) {

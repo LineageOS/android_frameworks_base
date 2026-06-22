@@ -1534,7 +1534,7 @@ public class GradientDrawable extends Drawable {
 
         inflateChildElements(r, parser, attrs, theme);
 
-        updateLocalState(r);
+        updateLocalState();
     }
 
     @Override
@@ -1577,7 +1577,7 @@ public class GradientDrawable extends Drawable {
 
         applyThemeChildElements(t);
 
-        updateLocalState(t.getResources());
+        updateLocalState();
     }
 
     /**
@@ -2102,7 +2102,7 @@ public class GradientDrawable extends Drawable {
     public Drawable mutate() {
         if (!mMutated && super.mutate() == this) {
             mGradientState = new GradientState(mGradientState, null);
-            updateLocalState(null);
+            updateLocalState();
             mMutated = true;
         }
         return this;
@@ -2502,10 +2502,10 @@ public class GradientDrawable extends Drawable {
     private GradientDrawable(@NonNull GradientState state, @Nullable Resources res) {
         mGradientState = state;
 
-        updateLocalState(res);
+        updateLocalState();
     }
 
-    private void updateLocalState(Resources res) {
+    private void updateLocalState() {
         final GradientState state = mGradientState;
 
         if (state.mSolidColors != null) {

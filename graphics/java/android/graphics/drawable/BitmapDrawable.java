@@ -85,7 +85,6 @@ public class BitmapDrawable extends Drawable {
 
     // Constants for {@link android.R.styleable#BitmapDrawable_tileMode}.
     private static final int TILE_MODE_UNDEFINED = -2;
-    private static final int TILE_MODE_DISABLED = -1;
     private static final int TILE_MODE_CLAMP = 0;
     private static final int TILE_MODE_REPEAT = 1;
     private static final int TILE_MODE_MIRROR = 2;
