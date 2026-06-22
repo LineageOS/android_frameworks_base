@@ -6143,7 +6143,6 @@ public class PowerManagerServiceTest {
                 /* supportsSandman= */ true,
                 /* eventTime= */ mClock.now(), /* featureFlags= */ null,
                 /* isDefaultGroupAdjacent= */ true);
-        int displayInNonDefaultGroup = 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
         long eventTime1 = 10;
@@ -6224,13 +6223,6 @@ public class PowerManagerServiceTest {
     @Test
     public void testLocksWhenAwakeAndUnplug_shouldntLock_group() {
         final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
-        PowerGroup pg2 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
-                /* wakefulnessListener= */ null, mNotifierMock,
-                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true,
-                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
-                /* isDefaultGroupAdjacent= */ false);
-        int displayInNonDefaultGroup = 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
         long eventTime1 = 10;
@@ -6360,13 +6352,7 @@ public class PowerManagerServiceTest {
         final int nonDefaultPowerGroupId = defaultGroupAdjacentPowerGroupId + 1;
         when(mDisplayManagerInternalMock.getDisplayGroupFlags(defaultGroupAdjacentPowerGroupId))
                 .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
-        PowerGroup pg2 = new PowerGroup(/* groupId= */ defaultGroupAdjacentPowerGroupId,
-                /* wakefulnessListener= */ null, mNotifierMock,
-                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true,
-                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
-                /* isDefaultGroupAdjacent= */ true);
-        PowerGroup pg3 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
+        PowerGroup pg2 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
                 /* wakefulnessListener= */ null, mNotifierMock,
                 mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
                 /* supportsSandman= */ true,
@@ -6400,7 +6386,7 @@ public class PowerManagerServiceTest {
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
-        mService.onPowerGroupEventLocked(DISPLAY_GROUP_REMOVED, pg3);
+        mService.onPowerGroupEventLocked(DISPLAY_GROUP_REMOVED, pg2);
         mDisplayListenerArgumentCaptor.getValue()
                 .onDisplayRemoved(displayInAdjacentDefaultGroup);
         mDisplayListenerArgumentCaptor.getValue()
@@ -6420,18 +6406,6 @@ public class PowerManagerServiceTest {
         final int nonDefaultPowerGroupId = defaultGroupAdjacentPowerGroupId + 1;
         when(mDisplayManagerInternalMock.getDisplayGroupFlags(defaultGroupAdjacentPowerGroupId))
                 .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
-        PowerGroup pg2 = new PowerGroup(/* groupId= */ defaultGroupAdjacentPowerGroupId,
-                /* wakefulnessListener= */ null, mNotifierMock,
-                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true,
-                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
-                /* isDefaultGroupAdjacent= */ true);
-        PowerGroup pg3 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
-                /* wakefulnessListener= */ null, mNotifierMock,
-                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
-                /* supportsSandman= */ true,
-                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
-                /* isDefaultGroupAdjacent= */ false);
         int displayInAdjacentDefaultGroup = 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
