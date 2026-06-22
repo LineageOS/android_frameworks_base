@@ -769,16 +769,6 @@ flag {
 }
 
 flag {
-    name: "enable_freeform_fallback_transition_observer"
-    namespace: "lse_desktop_experience"
-    description: "Enables freeform fallback transition observer to recover orphan freeform tasks."
-    bug: "469481730"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_fresh_start_on_reboot"
     namespace: "lse_desktop_experience"
     description: "Enables fresh start on reboot by clearing all windows and desks."
