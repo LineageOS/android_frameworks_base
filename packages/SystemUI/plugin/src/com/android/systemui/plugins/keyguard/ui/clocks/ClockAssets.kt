@@ -23,6 +23,18 @@ data class ClockAssets(
 
     /** Decoded thumbnail image for the clock */
     val thumbnail: Bitmap? = null,
+
+    /** User-specified name of the clock */
+    val name: String? = null,
+
+    /** A description of the clock */
+    val description: String? = null,
+
+    /** Optional Uri to a reference image for the clock */
+    val referenceImageUri: String? = null,
+
+    /** The prompt used to generate this clock, if applicable */
+    val prompt: String? = null,
 )
 
 /** Supported atlas image types */
