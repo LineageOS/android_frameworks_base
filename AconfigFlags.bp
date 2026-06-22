@@ -684,6 +684,7 @@ java_aconfig_library {
         "com.android.mediaprovider",
         "com.android.permission",
         "com.android.neuralnetworks",
+        "com.android.profiling",
     ],
 }
 
