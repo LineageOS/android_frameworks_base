@@ -153,6 +153,7 @@ public class FontFileUtilTest {
     }
 
     @Test
+    @android.platform.test.annotations.DisabledOnRavenwood(bug = 526688640)
     public void testExtension() throws IOException {
         for (Font f : SystemFonts.getAvailableFonts()) {
             String name = f.getFile().getName();
