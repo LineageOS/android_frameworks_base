@@ -21,7 +21,6 @@ import android.hardware.biometrics.BiometricFaceConstants
 import android.hardware.biometrics.BiometricFaceConstants.FACE_ERROR_LOCKOUT
 import android.hardware.biometrics.BiometricFingerprintConstants.FINGERPRINT_ERROR_LOCKOUT
 import android.hardware.fingerprint.FingerprintManager
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
@@ -319,10 +318,7 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
                     times == FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT - 1
                 ) {
                     assertTryAgainMessage(message?.text, lockoutSeconds)
-                    assertLockedOutMessage(
-                        message?.secondaryText,
-                        android.security.Flags.lockscreenTimeoutShortlink(),
-                    )
+                    assertLockedOutMessage(message?.secondaryText)
                     assertThat(message?.isUpdateAnimated).isFalse()
                 } else {
                     assertThat(message?.text).isEqualTo(wrongCredString)
@@ -972,24 +968,6 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS)
-    fun startLockdownCountdown_onActivatedShowsSeconds() =
-        testScope.runTest {
-            val bouncerMessage by collectLastValue(underTest.message)
-            val lockout = 200.seconds
-            kosmos.fakeAuthenticationRepository.overrideLockout(lockout)
-            bouncerInteractor.authenticate(wrongCred)
-            runCurrent()
-
-            assertThat(bouncerMessage?.text).isEqualTo("Try again in 200 seconds.")
-            advanceTimeBy(100.seconds)
-            assertThat(bouncerMessage?.text).isEqualTo("Try again in 100 seconds.")
-            advanceTimeBy(101.seconds)
-            assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
-        }
-
-    @Test
-    @EnableFlags(android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS)
     fun startLockdownCountdown_onActivatedShowsLargerUnits() =
         testScope.runTest {
             val bouncerMessage by collectLastValue(underTest.message)
@@ -1009,7 +987,6 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
         get() = 365.days * this
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS)
     fun startLockdownCountdown_onActivatedShowsAllLargerUnits() =
         testScope.runTest {
             var attemptNumber = 0
@@ -1100,14 +1077,12 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
         assertThat(message).contains("Try again in $time second")
     }
 
-    private fun assertLockedOutMessage(message: String?, includesShortlink: Boolean) {
+    private fun assertLockedOutMessage(message: String?) {
         assertThat(message).startsWith(lockedOutString)
-        if (includesShortlink) {
-            assertThat(message)
-                .contains(
-                    resString(com.android.internal.R.string.config_lockscreenLockoutShortlink)
-                )
-        }
+        assertThat(message)
+            .contains(
+                resString(com.android.internal.R.string.config_lockscreenLockoutShortlink)
+            )
     }
 
     companion object {

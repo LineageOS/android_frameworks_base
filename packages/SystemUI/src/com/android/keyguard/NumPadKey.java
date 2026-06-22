@@ -15,8 +15,6 @@
  */
 package com.android.keyguard;
 
-import static android.security.Flags.lockscreenTimeoutDeactivatePinPad;
-
 import static com.android.systemui.Flags.bouncerUiRevamp2;
 
 import android.content.Context;
@@ -161,7 +159,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
-        if (mAnimator == null || !lockscreenTimeoutDeactivatePinPad()) {
+        if (mAnimator == null) {
             return;
         }
         if (enabled) {
@@ -186,7 +184,7 @@ public class NumPadKey extends ViewGroup implements NumPadAnimationListener, Num
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (lockscreenTimeoutDeactivatePinPad() && !isEnabled()) {
+        if (!isEnabled()) {
             return super.onTouchEvent(event);
         }
         switch(event.getActionMasked()) {

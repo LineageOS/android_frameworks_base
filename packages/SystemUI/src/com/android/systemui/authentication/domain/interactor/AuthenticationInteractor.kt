@@ -17,7 +17,6 @@
 package com.android.systemui.authentication.domain.interactor
 
 import android.os.UserHandle
-import android.security.Flags.lockscreenIndicateDuplicateGuesses
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.util.LatencyTracker
 import com.android.internal.widget.LockPatternUtils
@@ -261,7 +260,7 @@ constructor(
 
         val authMethod = authenticationMethod.value
         if (shouldSkipAuthenticationAttempt(authMethod, tryAutoConfirm, input.size)) {
-            if (lockscreenIndicateDuplicateGuesses() && !tryAutoConfirm) {
+            if (!tryAutoConfirm) {
                 // skips during auto confirm do not appear to be attempts from a user perspective
                 repository.reportAuthenticationAttempt(
                     AuthenticationResult.SKIPPED,

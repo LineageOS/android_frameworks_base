@@ -16,7 +16,6 @@
 
 package com.android.systemui.bouncer.ui.composable
 
-import android.security.Flags.lockscreenTimeoutDeactivatePinPad
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
@@ -431,8 +430,7 @@ private fun PinPadButton(
             when {
                 isAnimationEnabled && isPressed ->
                     colorResource(PinBouncerConstants.Color.bgPressed)
-                lockscreenTimeoutDeactivatePinPad() && !isEnabled ->
-                    backgroundColor.copy(alpha = 0.18f)
+                !isEnabled -> backgroundColor.copy(alpha = 0.18f)
                 else -> backgroundColor
             },
             label = "Pin button container color",
@@ -443,8 +441,7 @@ private fun PinPadButton(
             when {
                 isAnimationEnabled && isPressed ->
                     colorResource(PinBouncerConstants.Color.digitPressed)
-                lockscreenTimeoutDeactivatePinPad() && !isEnabled ->
-                    foregroundColor.copy(alpha = 0.38f)
+                !isEnabled -> foregroundColor.copy(alpha = 0.38f)
                 else -> foregroundColor
             },
             label = "Pin button container color",
@@ -455,7 +452,7 @@ private fun PinPadButton(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .thenIf(!lockscreenTimeoutDeactivatePinPad() || isEnabled) {
+                .thenIf(isEnabled) {
                     if (focusAnythingOnBouncer2()) {
                         Modifier.focusable(interactionSource = interactionSource)
                     } else {
