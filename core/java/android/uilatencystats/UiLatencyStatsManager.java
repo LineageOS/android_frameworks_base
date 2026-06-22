@@ -95,7 +95,7 @@ public class UiLatencyStatsManager {
      * @param timestamp The elapsed time of the event in ms since boot.
      */
     @Hide
-    public void reportEvent(@Event int event, long timestamp) {
+    public final void reportEvent(@Event int event, long timestamp) {
         EventType eventType = getEventType(event);
         if (eventType != null) {
             Trace.instant(Trace.TRACE_TAG_APP, "UiLatencyEvent: " + eventType.getName());
@@ -113,7 +113,7 @@ public class UiLatencyStatsManager {
      * @param event The event to report.
      */
     @Hide
-    public void reportEvent(@Event int event) {
+    public final void reportEvent(@Event int event) {
         reportEvent(event, SystemClock.elapsedRealtime());
     }
 }
