@@ -381,7 +381,7 @@ public final class CompanionDeviceManager {
             MESSAGE_REQUEST_PERMISSION_RESTORE, MESSAGE_REQUEST_METADATA_UPDATE,
             MESSAGE_REQUEST_TRUSTED_DEVICE, MESSAGE_ONEWAY_TO_WEARABLE,
             MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
-            MESSAGE_ONEWAY_TRUST_PAIRING})
+            MESSAGE_REQUEST_TRUST_PAIRING})
     public @interface MessageType {}
 
 
@@ -483,7 +483,7 @@ public final class CompanionDeviceManager {
      */
     @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
-    public static final int MESSAGE_ONEWAY_TRUST_PAIRING = 0x63847282; // ?TRP
+    public static final int MESSAGE_REQUEST_TRUST_PAIRING = 0x63847282; // ?TRP
 
     /**
      * Callback for applications to receive updates about and the outcome of

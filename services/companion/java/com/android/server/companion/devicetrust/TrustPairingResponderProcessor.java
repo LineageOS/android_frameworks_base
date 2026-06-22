@@ -102,7 +102,7 @@ public class TrustPairingResponderProcessor {
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingResponderActivity");
 
-        mTransportManager.addListener(CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+        mTransportManager.addListener(CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
                 mOnMessageReceivedListener);
         mTransportManager.addListener(mOnTransportsChangedListener);
     }
@@ -406,7 +406,7 @@ public class TrustPairingResponderProcessor {
                         if (transport != null) {
                             try {
                                 transport.sendMessage(
-                                        CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                                        CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
                                         new byte[] { TRUST_PAIRING_MSG_ACK });
                             } catch (Exception e) {
                                 Slog.e(TAG, "Failed to send trust pairing ACK message "
@@ -436,7 +436,7 @@ public class TrustPairingResponderProcessor {
                         if (transport != null) {
                             try {
                                 transport.sendMessage(
-                                        CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                                        CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
                                         new byte[] { TRUST_PAIRING_MSG_CANCEL });
                             } catch (Exception e) {
                                 Slog.e(TAG, "Failed to send trust pairing CANCEL message "
