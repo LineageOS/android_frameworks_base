@@ -596,7 +596,7 @@ public class Toast {
      */
     @Hide
     @VisibleForTesting
-    public TN getTn() {
+    public final TN getTn() {
         return mTN;
     }
 
