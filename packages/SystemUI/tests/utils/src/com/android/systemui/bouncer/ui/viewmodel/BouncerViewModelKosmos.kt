@@ -29,6 +29,7 @@ import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryFaceAuthInteractor
 import com.android.systemui.fold.ui.viewmodel.foldPostureViewModelFactory
 import com.android.systemui.haptics.msdl.bouncerHapticPlayer
+import com.android.systemui.inputdevice.domain.interactor.pointerDeviceInteractor
 import com.android.systemui.inputmethod.domain.interactor.inputMethodInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardDismissActionInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardMediaKeyInteractor
@@ -80,6 +81,7 @@ val Kosmos.bouncerOverlayContentViewModel by Fixture {
         secureLockDeviceViewModelFactory = secureLockDeviceBiometricAuthContentViewModelFactory,
         foldPostureViewModelFactory = foldPostureViewModelFactory,
         deviceProvisioningInteractor = deviceProvisioningInteractor,
+        pointerDeviceInteractor = pointerDeviceInteractor,
     )
 }
 
@@ -148,6 +150,18 @@ val Kosmos.passwordBouncerViewModelFactory by Fixture {
                 onIntentionalUserInput = onIntentionalUserInput,
                 bouncerHapticPlayer = bouncerHapticPlayer,
             )
+        }
+    }
+}
+
+val Kosmos.faceAuthRetryButtonViewModel by Fixture {
+    FaceAuthRetryButtonViewModel(faceAuthInteractor = deviceEntryFaceAuthInteractor)
+}
+
+val Kosmos.faceAuthRetryButtonViewModelFactory by Fixture {
+    object : FaceAuthRetryButtonViewModel.Factory {
+        override fun create(): FaceAuthRetryButtonViewModel {
+            return faceAuthRetryButtonViewModel
         }
     }
 }

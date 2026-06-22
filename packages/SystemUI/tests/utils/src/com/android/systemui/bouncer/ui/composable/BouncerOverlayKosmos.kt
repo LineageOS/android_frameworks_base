@@ -18,6 +18,7 @@ package com.android.systemui.bouncer.ui.composable
 
 import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModelFactory
 import com.android.systemui.bouncer.ui.viewmodel.bouncerUserActionsViewModelFactory
+import com.android.systemui.bouncer.ui.viewmodel.faceAuthRetryButtonViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
@@ -27,5 +28,6 @@ val Kosmos.bouncerOverlay by Fixture {
         actionsViewModelFactory = bouncerUserActionsViewModelFactory,
         contentViewModelFactory = bouncerOverlayContentViewModelFactory,
         dialogFactory = systemUIDialogDotFactory,
+        faceAuthRetryButtonViewModelFactory = faceAuthRetryButtonViewModelFactory,
     )
 }
