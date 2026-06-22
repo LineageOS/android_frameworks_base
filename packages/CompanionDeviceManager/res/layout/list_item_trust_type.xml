@@ -16,7 +16,7 @@
   -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:id="@+id/list_item_trust_feature"
+              android:id="@+id/list_item_trust_type"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="horizontal"
@@ -24,16 +24,22 @@
               android:paddingStart="32dp"
               android:paddingEnd="32dp"
               android:paddingTop="6dp"
-              android:clickable="false"
-              android:focusable="false"
+              android:clickable="true"
+              android:focusable="true"
+              android:focusableInTouchMode="false"
+              android:background="?android:attr/selectableItemBackground"
               android:importantForAccessibility="yes">
 
-    <ImageView
-        android:id="@+id/feature_icon"
+    <ImageButton
+        android:id="@+id/trust_type_expand_button"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="12dp"
+        android:src="@drawable/btn_expand_more"
+        android:background="@android:color/transparent"
+        android:clickable="false"
+        android:focusable="false"
         android:importantForAccessibility="no"
         android:contentDescription="@null"/>
 
@@ -48,7 +54,7 @@
         android:layout_weight="1">
 
         <TextView
-            android:id="@+id/feature_name"
+            android:id="@+id/trust_type_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="16sp"
@@ -57,7 +63,7 @@
             android:textColor="?android:attr/textColorPrimary"/>
 
         <TextView
-            android:id="@+id/feature_summary"
+            android:id="@+id/trust_type_summary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="14sp"

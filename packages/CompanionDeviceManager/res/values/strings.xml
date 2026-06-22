@@ -155,6 +155,9 @@
     <!-- Positive button for the device-app association consent dialog [CHAR LIMIT=30] -->
     <string name="consent_yes">Allow</string>
 
+    <!-- Confirm button for consent dialog [CHAR LIMIT=30] -->
+    <string name="consent_confirm">Confirm</string>
+
     <!-- Negative button for the device-app association consent dialog [CHAR LIMIT=30] -->
     <string name="consent_no">Don\u2019t allow</string>
 
@@ -308,16 +311,25 @@
     <!-- Summary of the trust pairing confirmation dialog. -->
     <string name="trust_pairing_summary">Confirm that the PIN code below matches the PIN shown on &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%1$s</xliff:g>&lt;/strong&gt;.</string>
 
+    <!-- Title of the trust pairing initiator confirmation dialog. -->
+    <string name="trust_pairing_initiator_title">Confirm PIN to pair the app &lt;strong&gt;<xliff:g id="app_name" example="Fitbit">%1$s</xliff:g>&lt;/strong&gt; with &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%2$s</xliff:g>&lt;/strong&gt;?</string>
+
+    <!-- Summary of the trust pairing initiator confirmation dialog. -->
+    <string name="trust_pairing_initiator_summary">The app will be able to see and interact with your devices to use features like helping you complete tasks even when the device is locked. You can turn features on or off in your Android settings.</string>
+
+    <!-- Title of the trust pairing responder confirmation dialog. -->
+    <string name="trust_pairing_responder_title">Confirm PIN to pair with your &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%1$s</xliff:g>&lt;/strong&gt;?</string>
+
     <!-- Title for screen automation trust feature [CHAR LIMIT=30] -->
     <string name="trust_type_screen_automation_title">Screen automation</string>
 
     <!-- Summary for screen automation trust feature [CHAR LIMIT=NONE] -->
-    <string name="trust_type_screen_automation_summary">Allow this device to run screen automation based on your activity</string>
+    <string name="trust_type_screen_automation_summary">See and interact with the screen content of apps you\u2019ve allowed to help you complete tasks even if the screen is locked.</string>
 
     <!-- Title for proactive assistance trust feature [CHAR LIMIT=30] -->
     <string name="trust_type_proactive_assistance_title">Proactive assistance</string>
 
     <!-- Summary for proactive assistance trust feature [CHAR LIMIT=NONE] -->
-    <string name="trust_type_proactive_assistance_summary">Allow this device to provide proactive assistance</string>
+    <string name="trust_type_proactive_assistance_summary">Uses an app\u2019s screen content so you can see suggestions.</string>
 
 </resources>

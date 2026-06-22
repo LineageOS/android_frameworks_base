@@ -65,10 +65,9 @@ public class TrustPairingResponderActivity extends Activity {
 
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
 
-        setContentView(R.layout.activity_trust_pairing);
+        setContentView(R.layout.activity_trust_pairing_responder);
 
         TextView titleView = findViewById(R.id.title);
-        TextView summaryView = findViewById(R.id.summary);
         TextView pinCodeView = findViewById(R.id.pin_code);
         Button allowButton = findViewById(R.id.btn_positive);
         Button disallowButton = findViewById(R.id.btn_negative);
@@ -84,9 +83,7 @@ public class TrustPairingResponderActivity extends Activity {
         requireNonNull(mCdmServiceReceiver);
 
         titleView.setText(getHtmlFromResources(this,
-                R.string.trust_pairing_title, mCompanionDeviceName));
-        summaryView.setText(getHtmlFromResources(this, R.string.trust_pairing_summary,
-                mCompanionDeviceName));
+                R.string.trust_pairing_responder_title, mCompanionDeviceName));
         pinCodeView.setText(mPinCode);
 
         allowButton.setOnClickListener(v -> allow());
