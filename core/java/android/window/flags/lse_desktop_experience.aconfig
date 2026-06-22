@@ -1463,17 +1463,6 @@ flag {
 }
 
 flag {
-   name: "home_package_windowing_exemptions_bug_fix"
-    namespace: "lse_desktop_experience"
-    description: "Fixes issue with retrieving the home package during the windowing exemptions \n"
-                 "check."
-    bug: "447111827"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "ignore_vis_when_desk_activation_bugfix"
     namespace: "lse_desktop_experience"
     description: "When the activating a new desk, ignore visibility when \n"
