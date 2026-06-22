@@ -4675,20 +4675,6 @@ public final class InputMethodManager {
     }
 
     /**
-     * Notify that a user took some action with this input method.
-     *
-     * @deprecated Just kept to avoid possible app compat issue.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(trackingBug = 114740982, maxTargetSdk = Build.VERSION_CODES.P)
-    public void notifyUserAction() {
-        Log.w(TAG, "notifyUserAction() is a hidden method, which is now just a stub method"
-                + " that does nothing.  Leave comments in b.android.com/114740982 if your "
-                + " application still depends on the previous behavior of this method.");
-    }
-
-    /**
      * Returns a map of all shortcut input method info and their subtypes.
      */
     public Map<InputMethodInfo, List<InputMethodSubtype>> getShortcutInputMethodsAndSubtypes() {
