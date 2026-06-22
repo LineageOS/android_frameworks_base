@@ -35,7 +35,6 @@ import java.util.concurrent.atomic.AtomicLong;
  * <p>To enable tracing, set:
  * {@code adb shell setprop debug.view_invalidation true}
  * and record a Perfetto trace with the category {@code debug.view_invalidation} enabled.
- * @hide
  */
 @Hide
 public final class ViewInvalidationTracer {
