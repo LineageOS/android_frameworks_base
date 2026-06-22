@@ -41,6 +41,7 @@ import static com.android.server.display.DisplayAdapter.DISPLAY_DEVICE_EVENT_REM
 import static com.android.server.display.DisplayDeviceInfo.DIFF_EVERYTHING;
 import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY;
 import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
+import static com.android.server.display.DisplayDeviceInfo.FLAG_TRUSTED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_ADDED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
 import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
@@ -874,9 +875,9 @@ public class LogicalDisplayMapperTest {
 
         initLogicalDisplayMapper();
 
-        // Create a virtual display that allows content mode switch
+        // Create a virtual display that allows content mode switch and is trusted
         TestDisplayDevice device = createDisplayDevice(TYPE_VIRTUAL, 600, 800,
-                FLAG_ALLOWS_CONTENT_MODE_SWITCH);
+                FLAG_ALLOWS_CONTENT_MODE_SWITCH | FLAG_TRUSTED);
 
         LogicalDisplay display = add(device);
 

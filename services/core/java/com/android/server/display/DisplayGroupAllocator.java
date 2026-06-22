@@ -110,9 +110,18 @@ class DisplayGroupAllocator {
             return mCanDefaultDisplayEnterDesktopMode;
         }
 
-        if (type == Display.TYPE_EXTERNAL || type == Display.TYPE_OVERLAY
-                || (Flags.virtualDisplaysSupportDesktopMode() && type == Display.TYPE_VIRTUAL)) {
+        if (type == Display.TYPE_EXTERNAL || type == Display.TYPE_OVERLAY) {
             return mInjector.canDisplayHostTasksLocked(display);
+        }
+
+        if (Flags.virtualDisplaysSupportDesktopMode() && type == Display.TYPE_VIRTUAL) {
+            DisplayDeviceInfo info = display.getPrimaryDisplayDeviceLocked()
+                    .getDisplayDeviceInfoLocked();
+            if ((info.flags & DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0
+                    && (info.flags & DisplayDeviceInfo.FLAG_PRIVATE) == 0
+                    && (info.flags & DisplayDeviceInfo.FLAG_TRUSTED) != 0) {
+                return mInjector.canDisplayHostTasksLocked(display);
+            }
         }
         return false;
     }
