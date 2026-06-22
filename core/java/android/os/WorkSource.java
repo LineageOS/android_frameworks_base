@@ -184,7 +184,7 @@ public class WorkSource implements Parcelable {
      * instead.
      */
     @Hide
-    public int getAttributionUid() {
+    public final int getAttributionUid() {
         if (isEmpty()) {
             return -1;
         }
@@ -577,7 +577,7 @@ public class WorkSource implements Parcelable {
      * {@code setReturningDiffs} as well.
      */
     @Hide
-    public void transferWorkChains(WorkSource other) {
+    public final void transferWorkChains(WorkSource other) {
         if (mChains != null) {
             mChains.clear();
         }
@@ -1180,7 +1180,7 @@ public class WorkSource implements Parcelable {
     }
 
     @Hide
-    public void dumpDebug(ProtoOutputStream proto, long fieldId) {
+    public final void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long workSourceToken = proto.start(fieldId);
         for (int i = 0; i < mNum; i++) {
             final long contentProto = proto.start(WorkSourceProto.WORK_SOURCE_CONTENTS);
