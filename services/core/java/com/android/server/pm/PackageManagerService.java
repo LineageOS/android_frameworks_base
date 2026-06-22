@@ -5016,18 +5016,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     void notifyComponentUsed(@NonNull Computer snapshot, @NonNull String packageName,
             @UserIdInt int userId, @Nullable String recentCallingPackage,
             @NonNull String debugInfo) {
-        synchronized (mLock) {
-            final PackageSetting pkgSetting = mSettings.getPackageLPr(packageName);
-            // If the package doesn't exist, don't need to proceed to setPackageStoppedState.
-            if (pkgSetting == null) {
-                return;
-            }
-            if (pkgSetting.getUserStateOrDefault(userId).isQuarantined()) {
-                Slog.i(TAG,
-                        "Component is quarantined+suspended but being used: "
-                                + packageName + " by " + recentCallingPackage + ", debugInfo: "
-                                + debugInfo);
-            }
+        final PackageStateInternal packageState = snapshot.getPackageStateInternal(packageName);
+        if (packageState == null) {
+            return;
+        }
+        final PackageUserState packageUserState = packageState.getUserStateOrDefault(userId);
+        if (packageUserState.isQuarantined()) {
+            Slog.i(TAG,
+                    "Component is quarantined+suspended but being used: "
+                            + packageName + " by " + recentCallingPackage + ", debugInfo: "
+                            + debugInfo);
         }
         PackageManagerService.this
                 .setPackageStoppedState(snapshot, packageName, false /* stopped */,
