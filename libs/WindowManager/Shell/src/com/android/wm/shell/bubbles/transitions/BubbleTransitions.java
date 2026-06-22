@@ -372,6 +372,9 @@ public class BubbleTransitions {
 
     /** Starts a transition that converts a dragged bubble icon to a full screen task. */
     public BubbleTransition startDraggedBubbleIconToFullscreen(Bubble bubble, Point dropLocation) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new DraggedBubbleExitPlanner(this, bubble, dropLocation);
+        }
         return new DraggedBubbleIconToFullscreen(bubble, dropLocation);
     }
 
