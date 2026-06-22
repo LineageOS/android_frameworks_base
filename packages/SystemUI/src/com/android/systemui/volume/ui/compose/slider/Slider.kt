@@ -252,7 +252,7 @@ fun Slider(
             VerticalSlider(
                 state = sliderState,
                 enabled = isEnabled,
-                reverseDirection = isReverseDirection,
+                topToBottom = !isReverseDirection,
                 interactionSource = interactionSource,
                 colors = colors,
                 track = track,
