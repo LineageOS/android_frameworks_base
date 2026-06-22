@@ -182,6 +182,7 @@ import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_ST
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.UNKNOWN
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -13376,6 +13377,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.onDisplayLayoutChanging(displayId, newConfig, oldDisplayLayout)
 
         verify(transitions, never()).startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull())
+    }
+
+    @Test
+    fun requestFloat_freeformTask_expandsAndSelectsBubble() {
+        val task = setUpFreeformTask()
+
+        controller.requestFloat(task)
+
+        verify(bubbleController)
+            .expandStackAndSelectBubble(
+                eq(task),
+                /* dragData= */ eq(null),
+                eq(EntryPoint.APP_HANDLE_MENU),
+            )
+    }
+
+    @Test
+    fun requestFloat_fullscreenTask_expandsAndSelectsBubble() {
+        val task = setUpFullscreenTask()
+
+        controller.requestFloat(task)
+
+        verify(bubbleController)
+            .expandStackAndSelectBubble(
+                eq(task),
+                /* dragData= */ eq(null),
+                eq(EntryPoint.APP_HANDLE_MENU),
+            )
     }
 
     private companion object {

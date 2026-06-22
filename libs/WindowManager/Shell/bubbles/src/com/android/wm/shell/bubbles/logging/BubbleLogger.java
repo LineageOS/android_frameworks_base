@@ -238,7 +238,10 @@ public class BubbleLogger {
         BUBBLE_BAR_CREATED_FROM_HOTSEAT_ICON_MENU(2457),
 
         @UiEvent(doc = "Bubble created from fullscreen app handle menu.")
-        BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE(2738),
+        BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_MENU(2931),
+
+        @UiEvent(doc = "Bubble created from fullscreen via dragging the app handle")
+        BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_DRAG(2932),
 
         @UiEvent(doc = "Bubble transitioned to fullscreen by dragging the bubble icon.")
         BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG(2739),

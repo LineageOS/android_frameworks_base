@@ -63,6 +63,7 @@ import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -463,6 +464,7 @@ sealed class DragToDesktopTransitionHandler(
         controller.expandStackAndSelectBubble(
             taskInfo,
             BubbleTransitions.DragData(onLeft, taskScale, cornerRadius, dragPosition),
+            EntryPoint.APP_HANDLE_DRAG,
         )
     }
 

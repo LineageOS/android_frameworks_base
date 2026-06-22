@@ -1864,10 +1864,11 @@ public class BubbleController implements ConfigurationChangeListener,
      *
      * @param taskInfo the task.
      * @param dragData optional information about the task when it is being dragged into a bubble
+     * @param entryPoint optional information about the entry point used to create the bubble
      */
     public void expandStackAndSelectBubble(ActivityManager.RunningTaskInfo taskInfo,
-            @Nullable BubbleTransitions.DragData dragData) {
-
+            @Nullable BubbleTransitions.DragData dragData,
+            @Nullable EntryPoint entryPoint) {
         if (taskInfo == null) {
             BubbleLog.w(
                     "BubbleController.expandStackAndSelectBubble() unexpectedly null taskInfo, so"
@@ -1894,9 +1895,8 @@ public class BubbleController implements ConfigurationChangeListener,
                     mBubbleTaskViewFactory, mBubblePositioner, mStackView, mLayerView,
                     mBubbleIconFactory, mHomeIntentProvider, dragData, mInflateSynchronously);
         }
-        if (dragData == null) {
-            // fullscreen task was converted to a bubble using the app handle
-            mLogger.log(b, BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE);
+        if (entryPoint != null) {
+            mLogger.logEntryPoint(isShowingAsBubbleBar(), entryPoint, b.getPackageName());
         }
     }
 
