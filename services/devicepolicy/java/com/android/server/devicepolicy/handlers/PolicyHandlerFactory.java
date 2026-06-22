@@ -84,6 +84,13 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ DataLeakPrevention.ASSIST_CONTENT_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        DataLeakPrevention.PHYSICAL_MEDIA_ACCESS,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA),
+                        /* trueValue= */ DataLeakPrevention.PHYSICAL_MEDIA_ACCESS_DISALLOWED,
+                        /* falseValue= */ DataLeakPrevention.PHYSICAL_MEDIA_ACCESS_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         DataLeakPrevention.SCREEN_CAPTURE,
                         PolicyDefinition.SCREEN_CAPTURE_DISABLED,
                         /* trueValue= */ DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED,

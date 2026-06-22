@@ -209,6 +209,12 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                DataLeakPrevention.PHYSICAL_MEDIA_ACCESS,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 DataLeakPrevention.SCREEN_CAPTURE,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
