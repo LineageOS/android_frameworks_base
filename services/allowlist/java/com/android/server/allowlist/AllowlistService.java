@@ -275,10 +275,14 @@ public final class AllowlistService extends SystemService {
             }
 
             Bundle newResult = result;
-            if (newResult == null) {
-                newResult = new Bundle();
+            // No response key means provider error. Presence of response key with null value means
+            // something was given by provider.
+            if (mergedResponse != null) {
+                if (newResult == null) {
+                    newResult = new Bundle();
+                }
+                newResult.putParcelable(AllowlistManager.KEY_ALLOWLIST_RESPONSE, mergedResponse);
             }
-            newResult.putParcelable(AllowlistManager.KEY_ALLOWLIST_RESPONSE, mergedResponse);
             callback.sendResult(newResult);
         });
 
