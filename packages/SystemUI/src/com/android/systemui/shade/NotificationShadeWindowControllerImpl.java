@@ -624,12 +624,12 @@ public class NotificationShadeWindowControllerImpl
         if ((communalVisible || keyguardShowing)
                 && state.statusBarState == StatusBarState.KEYGUARD
                 && !state.qsExpanded) {
-            if (state.bouncerShowing) {
-                timeout = KeyguardViewMediator.AWAKE_INTERVAL_BOUNCER_MS;
-            } else if (communalVisible) {
-                timeout = CommunalInteractor.AWAKE_INTERVAL_MS;
-            } else if (keyguardShowing) {
+            // Use communal timeout only if communal is visible and bouncer is not showing;
+            // otherwise, default to the standard lockscreen display timeout.
+            if (state.bouncerShowing || !communalVisible) {
                 timeout = mLockScreenDisplayTimeout;
+            } else { // communalVisible
+                timeout = CommunalInteractor.AWAKE_INTERVAL_MS;
             }
         }
         mLpChanged.userActivityTimeout = timeout;

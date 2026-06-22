@@ -310,11 +310,6 @@ public class KeyguardViewMediator implements CoreStartable,
     private final List<LockNowCallback> mLockNowCallbacks = new ArrayList<>();
 
     /**
-     * The default amount of time we stay awake (used for all key input)
-     */
-    public static final int AWAKE_INTERVAL_BOUNCER_MS = 10000;
-
-    /**
      * How long to wait after the screen turns off due to timeout before
      * turning on the keyguard (i.e, the user has this much time to turn
      * the screen back on without having to face the keyguard).
