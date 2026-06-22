@@ -1722,7 +1722,7 @@ public class RelativeLayout extends ViewGroup {
 
         @Hide
         @Override
-        protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
+        protected final void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
             encoder.addProperty("layout:alignWithParent", alignWithParent);
         }
