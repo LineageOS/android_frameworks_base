@@ -965,7 +965,7 @@ public class SettingsBackupAgent extends BackupAgentHelper {
             Set<String> settingsToPreserve,
             String settingsKey) {
         if (DEBUG) {
-            Log.i(TAG, "restoreSettings: " + contentUri);
+            Log.i(TAG, "restoreSettings: Starting restore pass for " + contentUri);
         }
 
         SettingsBackupAllowlist allowlist = getBackupAllowlist(contentUri);
@@ -1001,8 +1001,10 @@ public class SettingsBackupAgent extends BackupAgentHelper {
             // Let it take part in restore process. See also b/244532342.
             boolean isSettingPreserved = settingsToPreserve.contains(
                     getQualifiedKeyForSetting(key, contentUri));
+            //TODO: b/526574186 -  Fix preserved check for moved settings.
             if (isSettingPreserved && !Settings.Secure.NAVIGATION_MODE.equals(key)) {
-                Log.w(TAG, "Skipping restore for setting " + key + " as it is marked as "
+                String fullKey = contentUri + "/" + key;
+                Log.w(TAG, "Skipping restore for setting " + fullKey + " as it is marked as "
                         + "preserved");
                 mBackupRestoreEventLogger.logItemsRestoreFailed(
                         settingsKey, /* count= */ 1, ERROR_SKIPPED_PRESERVED);
@@ -1226,7 +1228,13 @@ public class SettingsBackupAgent extends BackupAgentHelper {
             settingsHelper.restoreValue(this, cr, contentValues, destination, key, value,
                     mRestoredFromSdkInt);
 
-            Log.d(TAG, "Restored setting: " + destination + " : " + key + "=" + value);
+            StringBuilder sb = new StringBuilder();
+            sb.append("Restored setting: [").append(destination).append("] ").append(key)
+                    .append("=").append(value);
+            if (!contentUri.equals(destination)) {
+                sb.append(" (handled in ").append(contentUri).append(" pass)");
+            }
+            Log.d(TAG, sb.toString());
         }
 
     }
