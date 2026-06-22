@@ -18,7 +18,6 @@ package com.android.server.audio;
 import android.os.Handler;
 import android.os.Message;
 import android.util.IntArray;
-import android.util.Log;
 
 import java.util.Arrays;
 import java.util.function.IntConsumer;

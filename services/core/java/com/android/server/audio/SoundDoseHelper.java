@@ -48,7 +48,7 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.util.Log;
+import android.util.Slog;
 import android.util.MathUtils;
 import android.util.Pair;
 import android.util.SparseIntArray;
@@ -81,7 +81,7 @@ import java.util.stream.Collectors;
  * overlay.
  */
 public class SoundDoseHelper {
-    private static final String TAG = "AS.SoundDoseHelper";
+    private static final String TAG = "AudioSvc.SoundDose";
 
     /*package*/ static final String ACTION_CHECK_MUSIC_ACTIVE =
             "com.android.server.audio.action.CHECK_MUSIC_ACTIVE";
@@ -246,11 +246,11 @@ public class SoundDoseHelper {
     private final ISoundDoseCallback.Stub mSoundDoseCallback = new ISoundDoseCallback.Stub() {
         public void onMomentaryExposure(float currentMel, int deviceId) {
             if (!mEnableCsd.get()) {
-                Log.w(TAG, "onMomentaryExposure: csd not supported, ignoring callback");
+                Slog.w(TAG, "onMomentaryExposure: csd not supported, ignoring callback");
                 return;
             }
 
-            Log.w(TAG, "DeviceId " + deviceId + " triggered momentary exposure with value: "
+            Slog.w(TAG, "DeviceId " + deviceId + " triggered momentary exposure with value: "
                     + currentMel);
             mLogger.enqueue(SoundDoseEvent.getMomentaryExposureEvent(currentMel));
 
@@ -273,11 +273,11 @@ public class SoundDoseHelper {
 
         public void onNewCsdValue(float currentCsd, SoundDoseRecord[] records) {
             if (!mEnableCsd.get()) {
-                Log.w(TAG, "onNewCsdValue: csd not supported, ignoring value");
+                Slog.w(TAG, "onNewCsdValue: csd not supported, ignoring value");
                 return;
             }
 
-            Log.i(TAG, "onNewCsdValue: " + currentCsd);
+            Slog.i(TAG, "onNewCsdValue: " + currentCsd);
             synchronized (mCsdStateLock) {
                 if (mCurrentCsd < currentCsd) {
                     // dose increase: going over next threshold?
@@ -365,14 +365,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return 0.f;
         }
 
         try {
             return soundDose.getOutputRs2UpperBound();
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while getting the RS2 exposure value", e);
+            Slog.e(TAG, "Exception while getting the RS2 exposure value", e);
             return 0.f;
         }
     }
@@ -384,14 +384,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return;
         }
 
         try {
             soundDose.setOutputRs2UpperBound(rs2Value);
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while setting the RS2 exposure value", e);
+            Slog.e(TAG, "Exception while setting the RS2 exposure value", e);
         }
     }
 
@@ -414,14 +414,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return -1.f;
         }
 
         try {
             return soundDose.getCsd();
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while getting the CSD value", e);
+            Slog.e(TAG, "Exception while getting the CSD value", e);
             return -1.f;
         }
     }
@@ -452,14 +452,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return;
         }
 
         try {
             soundDose.resetCsd(csd, doseRecordsArray);
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while setting the CSD value", e);
+            Slog.e(TAG, "Exception while setting the CSD value", e);
         }
     }
 
@@ -486,14 +486,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return;
         }
 
         try {
             soundDose.forceUseFrameworkMel(useFrameworkMel);
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while forcing the internal MEL computation", e);
+            Slog.e(TAG, "Exception while forcing the internal MEL computation", e);
         }
     }
 
@@ -507,14 +507,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return;
         }
 
         try {
             soundDose.forceComputeCsdOnAllDevices(computeCsdOnAllDevices);
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while forcing CSD computation on all devices", e);
+            Slog.e(TAG, "Exception while forcing CSD computation on all devices", e);
         }
     }
 
@@ -525,14 +525,14 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return false;
         }
 
         try {
             return soundDose.isSoundDoseHalSupported();
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while querying the csd enabled status", e);
+            Slog.e(TAG, "Exception while querying the csd enabled status", e);
         }
         return false;
     }
@@ -576,7 +576,7 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "Sound dose interface not initialized");
+            Slog.w(TAG, "Sound dose interface not initialized");
             return;
         }
 
@@ -588,7 +588,7 @@ public class SoundDoseHelper {
             audioDeviceCategory.csdCompatible = isHeadphone;
             soundDose.setAudioDeviceCategory(audioDeviceCategory);
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while setting the audio device category", e);
+            Slog.e(TAG, "Exception while setting the audio device category", e);
         }
     }
 
@@ -735,7 +735,7 @@ public class SoundDoseHelper {
                             mMusicActiveMs += (int) (curTimeMs - mLastMusicActiveTimeMs);
                         }
                         mLastMusicActiveTimeMs = curTimeMs;
-                        Log.i(TAG, "onCheckMusicActive() mMusicActiveMs: " + mMusicActiveMs);
+                        Slog.i(TAG, "onCheckMusicActive() mMusicActiveMs: " + mMusicActiveMs);
                         if (mMusicActiveMs > UNSAFE_VOLUME_MUSIC_ACTIVE_MS_MAX) {
                             setSafeMediaVolumeEnabled(true, caller);
                             mMusicActiveMs = 0;
@@ -835,7 +835,7 @@ public class SoundDoseHelper {
                 onLowerVolumeToRs1();
                 break;
             default:
-                Log.e(TAG, "Unexpected msg to handle: " + msg.what);
+                Slog.e(TAG, "Unexpected msg to handle: " + msg.what);
                 break;
         }
     }
@@ -865,7 +865,7 @@ public class SoundDoseHelper {
     }
 
     /*package*/void reset(boolean resetISoundDose) {
-        Log.d(TAG, "Reset the sound dose helper");
+        Slog.d(TAG, "Reset the sound dose helper");
 
         if (resetISoundDose) {
             mSoundDose.set(AudioSystem.getSoundDoseInterface(mSoundDoseCallback));
@@ -876,7 +876,7 @@ public class SoundDoseHelper {
                 final ISoundDose soundDose = mSoundDose.get();
                 if (soundDose != null && soundDose.asBinder().isBinderAlive()) {
                     if (mCurrentCsd != 0.f) {
-                        Log.d(TAG,
+                        Slog.d(TAG,
                                 "Resetting the saved sound dose value " + mCurrentCsd);
                         SoundDoseRecord[] records = mDoseRecords.toArray(
                                 new SoundDoseRecord[0]);
@@ -897,7 +897,7 @@ public class SoundDoseHelper {
 
         final ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG,  "Can not apply attenuation. ISoundDose itf is null.");
+            Slog.w(TAG,  "Can not apply attenuation. ISoundDose itf is null.");
             return;
         }
 
@@ -926,7 +926,7 @@ public class SoundDoseHelper {
                 soundDose.updateAttenuation(attenuationDb, device);
             }
         } catch (RemoteException e) {
-            Log.e(TAG, "Could not apply the attenuation for MEL calculation with volume index "
+            Slog.e(TAG, "Could not apply the attenuation for MEL calculation with volume index "
                     + newIndex, e);
         }
     }
@@ -934,21 +934,21 @@ public class SoundDoseHelper {
     private void initCsd() {
         ISoundDose soundDose = mSoundDose.get();
         if (soundDose == null) {
-            Log.w(TAG, "ISoundDose instance is null.");
+            Slog.w(TAG, "ISoundDose instance is null.");
             return;
         }
 
         try {
             soundDose.setCsdEnabled(mEnableCsd.get());
         } catch (RemoteException e) {
-            Log.e(TAG, "Cannot disable CSD", e);
+            Slog.e(TAG, "Cannot disable CSD", e);
         }
 
         if (!mEnableCsd.get()) {
             return;
         }
 
-        Log.v(TAG, "Initializing sound dose");
+        Slog.v(TAG, "Initializing sound dose");
 
         try {
             if (!mCachedAudioDeviceCategories.isEmpty()) {
@@ -957,7 +957,7 @@ public class SoundDoseHelper {
                 mCachedAudioDeviceCategories.clear();
             }
         } catch (RemoteException e) {
-            Log.e(TAG, "Exception while initializing the cached audio device categories", e);
+            Slog.e(TAG, "Exception while initializing the cached audio device categories", e);
         }
 
         synchronized (mCsdAsAFeatureLock) {
@@ -1068,7 +1068,7 @@ public class SoundDoseHelper {
             if (!mccEnforcedSafeMedia && csdEnable) {
                 mIsCsdAsAFeatureAvailable = true;
                 newEnabledCsd = mIsCsdAsAFeatureEnabled || mForceCsdProperty.get();
-                Log.v(TAG, caller + ": CSD as a feature is not enforced and enabled: "
+                Slog.v(TAG, caller + ": CSD as a feature is not enforced and enabled: "
                         + newEnabledCsd);
             } else {
                 mIsCsdAsAFeatureAvailable = false;
@@ -1076,7 +1076,7 @@ public class SoundDoseHelper {
         }
 
         if (mEnableCsd.compareAndSet(!newEnabledCsd, newEnabledCsd)) {
-            Log.i(TAG, caller + ": enabled CSD " + newEnabledCsd);
+            Slog.i(TAG, caller + ": enabled CSD " + newEnabledCsd);
             initCsd();
 
             synchronized (mSafeMediaVolumeStateLock) {
@@ -1097,7 +1097,7 @@ public class SoundDoseHelper {
             case AudioManager.CSD_WARNING_ACCUMULATION_START:
                 return CSD_WARNING_TIMEOUT_MS_ACCUMULATION_START;
         }
-        Log.e(TAG, "Invalid CSD warning " + csdWarning, new Exception());
+        Slog.e(TAG, "Invalid CSD warning " + csdWarning, new Exception());
         return -1;
     }
 
@@ -1192,7 +1192,7 @@ public class SoundDoseHelper {
     private void updateSoundDoseRecords_l(SoundDoseRecord[] newRecords, float currentCsd) {
         long totalDuration = 0;
         for (SoundDoseRecord record : newRecords) {
-            Log.i(TAG, "  new record: " + record);
+            Slog.i(TAG, "  new record: " + record);
             totalDuration += record.duration;
 
             if (record.value < 0) {
@@ -1202,7 +1202,7 @@ public class SoundDoseHelper {
                         r -> r.value == -record.value && r.timestamp == record.timestamp
                                 && r.averageMel == record.averageMel
                                 && r.duration == record.duration)) {
-                    Log.w(TAG, "Could not find cached record to remove: " + record);
+                    Slog.w(TAG, "Could not find cached record to remove: " + record);
                 }
             } else if (record.value > 0) {
                 mDoseRecords.add(record);
@@ -1221,7 +1221,7 @@ public class SoundDoseHelper {
     private void sanitizeDoseRecords_l() {
         if (mDoseRecords.size() > MAX_NUMBER_OF_CACHED_RECORDS) {
             int nrToRemove = mDoseRecords.size() - MAX_NUMBER_OF_CACHED_RECORDS;
-            Log.w(TAG,
+            Slog.w(TAG,
                     "Removing " + nrToRemove + " records from the total of " + mDoseRecords.size());
             // Remove older elements to fit into persisted settings max length
             Iterator<SoundDoseRecord> recordIterator = mDoseRecords.iterator();
@@ -1289,7 +1289,7 @@ public class SoundDoseHelper {
         }
         final String[] fields = TextUtils.split(record, PERSIST_CSD_RECORD_FIELD_SEPARATOR);
         if (fields.length != 4) {
-            Log.w(TAG, "Expecting 4 fields for a SoundDoseRecord, parsed " + fields.length);
+            Slog.w(TAG, "Expecting 4 fields for a SoundDoseRecord, parsed " + fields.length);
             return null;
         }
 
@@ -1301,7 +1301,7 @@ public class SoundDoseHelper {
             sdRecord.value = Float.parseFloat(fields[2]);
             sdRecord.averageMel = Float.parseFloat(fields[3]);
         } catch (NumberFormatException e) {
-            Log.e(TAG, "Unable to parse persisted SoundDoseRecord: " + record, e);
+            Slog.e(TAG, "Unable to parse persisted SoundDoseRecord: " + record, e);
             return null;
         }
 
@@ -1312,7 +1312,7 @@ public class SoundDoseHelper {
         String stringValue = mSettings.getGlobalString(mAudioService.getContentResolver(),
                 audioSafeCsdCurrentValue);
         if (stringValue == null || stringValue.isEmpty()) {
-            Log.v(TAG, "No value stored in settings " + audioSafeCsdCurrentValue);
+            Slog.v(TAG, "No value stored in settings " + audioSafeCsdCurrentValue);
             return defaultValue;
         }
 
@@ -1320,7 +1320,7 @@ public class SoundDoseHelper {
         try {
             value = Float.parseFloat(stringValue);
         } catch (NumberFormatException e) {
-            Log.e(TAG, "Error parsing float from settings " + audioSafeCsdCurrentValue, e);
+            Slog.e(TAG, "Error parsing float from settings " + audioSafeCsdCurrentValue, e);
             value = defaultValue;
         }
 
@@ -1334,7 +1334,7 @@ public class SoundDoseHelper {
                 new AudioAttributes.Builder().setUsage(
                         AudioAttributes.USAGE_MEDIA).build(), /*forVolume=*/true);
         if (devices.isEmpty()) {
-            Log.e(TAG, "Cannot lower the volume to RS1, no devices registered for USAGE_MEDIA");
+            Slog.e(TAG, "Cannot lower the volume to RS1, no devices registered for USAGE_MEDIA");
             return;
         }
         final AudioDeviceAttributes ada = devices.get(0);
@@ -1350,7 +1350,7 @@ public class SoundDoseHelper {
                     mContext.getOpPackageName(), /*attributionTag=*/null,
                     /*canChangeMuteAndUpdateController=*/true);
         } else {
-            Log.i(TAG, "The current volume " + curVolume.getVolumeIndex()
+            Slog.i(TAG, "The current volume " + curVolume.getVolumeIndex()
                     + " for device type " + nativeDeviceType
                     + " is already smaller or equal to the safe index volume " + index);
         }

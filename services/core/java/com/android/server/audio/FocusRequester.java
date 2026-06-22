@@ -30,7 +30,7 @@ import android.media.IAudioFocusDispatcher;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.util.Log;
+import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.LocalServices;
@@ -50,7 +50,7 @@ import java.util.List;
 public class FocusRequester {
 
     // on purpose not using this classe's name, as it will only be used from MediaFocusControl
-    private static final String TAG = "FocusRequester";
+    private static final String TAG = "AudioSvc.FocusReq";
     private static final boolean DEBUG = false;
 
     private AudioFocusDeathHandler mDeathHandler; // may be null
@@ -346,7 +346,7 @@ public class FocusRequester {
                         return AudioManager.AUDIOFOCUS_LOSS;
                 }
             default:
-                Log.e(TAG, "focusLossForGainRequest() for invalid focus request "+ gainRequest);
+                Slog.e(TAG, "focusLossForGainRequest() for invalid focus request "+ gainRequest);
                         return AudioManager.AUDIOFOCUS_NONE;
         }
     }
@@ -361,7 +361,7 @@ public class FocusRequester {
     boolean handleFocusLossFromGain(int focusGain, final FocusRequester frWinner, boolean forceDuck)
     {
         if (DEBUG) {
-            Log.i(TAG, "handleFocusLossFromGain for " + mClientId + " gain:" + focusGain);
+            Slog.i(TAG, "handleFocusLossFromGain for " + mClientId + " gain:" + focusGain);
         }
         final int focusLoss = focusLossForGainRequest(focusGain);
         handleFocusLoss(focusLoss, frWinner, forceDuck);
@@ -378,7 +378,7 @@ public class FocusRequester {
             final IAudioFocusDispatcher fd = mFocusDispatcher;
             if (fd != null && mFocusLossWasNotified) {
                 if (DEBUG) {
-                    Log.v(TAG, "dispatching " + focusChangeToString(focusGain) + " to "
+                    Slog.v(TAG, "dispatching " + focusChangeToString(focusGain) + " to "
                         + mClientId);
                 }
                 fd.dispatchAudioFocusChange(focusGain, mClientId);
@@ -406,7 +406,7 @@ public class FocusRequester {
     void handleFocusLoss(int focusLoss, @Nullable final FocusRequester frWinner, boolean forceDuck)
     {
         if (DEBUG) {
-            Log.i(TAG, "handleFocusLoss for " + mClientId + " loss:" + focusLoss);
+            Slog.i(TAG, "handleFocusLoss for " + mClientId + " loss:" + focusLoss);
         }
         if (focusLoss != mFocusLossReceived) {
             mFocusLossReceived = focusLoss;
@@ -422,7 +422,7 @@ public class FocusRequester {
                     && (mGrantFlags
                             & AudioManager.AUDIOFOCUS_FLAG_PAUSES_ON_DUCKABLE_LOSS) == 0) {
                 if (DEBUG) {
-                    Log.v(TAG, "NOT dispatching " + focusChangeToString(mFocusLossReceived)
+                    Slog.v(TAG, "NOT dispatching " + focusChangeToString(mFocusLossReceived)
                             + " to " + mClientId + ", to be handled externally");
                 }
                 mFocusController.notifyExtPolicyFocusLoss_syncAf(
@@ -438,7 +438,7 @@ public class FocusRequester {
 
             if (handled) {
                 if (DEBUG) {
-                    Log.v(TAG, "NOT dispatching " + focusChangeToString(mFocusLossReceived)
+                    Slog.v(TAG, "NOT dispatching " + focusChangeToString(mFocusLossReceived)
                             + " to " + mClientId + ", response handled by framework");
                 }
                 mFocusController.notifyExtPolicyFocusLoss_syncAf(
@@ -449,7 +449,7 @@ public class FocusRequester {
             final IAudioFocusDispatcher fd = mFocusDispatcher;
             if (fd != null) {
                 if (DEBUG) {
-                    Log.v(TAG, "dispatching " + focusChangeToString(mFocusLossReceived) + " to "
+                    Slog.v(TAG, "dispatching " + focusChangeToString(mFocusLossReceived) + " to "
                         + mClientId);
                 }
                 mFocusController.notifyExtPolicyFocusLoss_syncAf(
@@ -498,13 +498,13 @@ public class FocusRequester {
                     & AudioManager.AUDIOFOCUS_FLAG_PAUSES_ON_DUCKABLE_LOSS) != 0)) {
                 // the focus loser declared it would pause instead of duck, let it
                 // handle it (the framework doesn't pause for apps)
-                Log.v(TAG, "not ducking uid " + this.mCallingUid + " - flags");
+                Slog.v(TAG, "not ducking uid " + this.mCallingUid + " - flags");
                 return false;
             }
             if (!forceDuck && (MediaFocusControl.ENFORCE_DUCKING_FOR_NEW
                     && this.getSdkTarget() <= MediaFocusControl.DUCKING_IN_APP_SDK_LEVEL)) {
                 // legacy behavior, apps used to be notified when they should be ducking
-                Log.v(TAG, "not ducking uid " + this.mCallingUid + " - old SDK");
+                Slog.v(TAG, "not ducking uid " + this.mCallingUid + " - old SDK");
                 return false;
             }
 
@@ -536,18 +536,20 @@ public class FocusRequester {
     int dispatchFocusChange(int focusChange, String reason) {
         final IAudioFocusDispatcher fd = mFocusDispatcher;
         if (fd == null) {
-            if (MediaFocusControl.DEBUG) { Log.e(TAG, "dispatchFocusChange: no focus dispatcher"); }
+            if (MediaFocusControl.DEBUG) {
+                Slog.e(TAG, "dispatchFocusChange: no focus dispatcher");
+            }
             return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
         }
         if (focusChange == AudioManager.AUDIOFOCUS_NONE) {
-            if (MediaFocusControl.DEBUG) { Log.v(TAG, "dispatchFocusChange: AUDIOFOCUS_NONE"); }
+            if (MediaFocusControl.DEBUG) { Slog.v(TAG, "dispatchFocusChange: AUDIOFOCUS_NONE"); }
             return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
         } else if ((focusChange == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
                 || focusChange == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
                 || focusChange == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
                 || focusChange == AudioManager.AUDIOFOCUS_GAIN)
                 && (mFocusGainRequest != focusChange)){
-            Log.w(TAG, "focus gain was requested with " + mFocusGainRequest
+            Slog.w(TAG, "focus gain was requested with " + mFocusGainRequest
                     + ", dispatching " + focusChange);
         } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
                 || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
@@ -597,17 +599,17 @@ public class FocusRequester {
         final IAudioFocusDispatcher fd = mFocusDispatcher;
         if (fd == null) {
             if (MediaFocusControl.DEBUG) {
-                Log.e(TAG, "dispatchFocusResultFromExtPolicy: no focus dispatcher");
+                Slog.e(TAG, "dispatchFocusResultFromExtPolicy: no focus dispatcher");
             }
             return;
         }
         if (DEBUG) {
-            Log.v(TAG, "dispatching result" + requestResult + " to " + mClientId);
+            Slog.v(TAG, "dispatching result" + requestResult + " to " + mClientId);
         }
         try {
             fd.dispatchFocusResultFromExtPolicy(requestResult, mClientId);
         } catch (RemoteException e) {
-            Log.e(TAG, "dispatchFocusResultFromExtPolicy: error talking to focus listener"
+            Slog.e(TAG, "dispatchFocusResultFromExtPolicy: error talking to focus listener"
                     + mClientId, e);
         }
     }

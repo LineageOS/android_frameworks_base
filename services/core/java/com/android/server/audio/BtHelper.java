@@ -62,11 +62,12 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.IntArray;
-import android.util.Log;
+import android.util.Slog;
 import android.util.Pair;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -82,7 +83,7 @@ import java.util.function.Consumer;
 @Hide
 public class BtHelper {
 
-    private static final String TAG = "AS.BtHelper";
+    private static final String TAG = "AudioSvc.BtHelper";
 
     private final @NonNull AudioDeviceBroker mDeviceBroker;
 
@@ -363,7 +364,7 @@ public class BtHelper {
                 return mBluetoothHeadset.getAudioState(mBluetoothHeadsetDevice)
                         == BluetoothHeadset.STATE_AUDIO_CONNECTED;
             } catch (Exception e) {
-                Log.e(TAG, "Exception while getting audio state of " + mBluetoothHeadsetDevice, e);
+                Slog.e(TAG, "Exception while getting audio state of " + mBluetoothHeadsetDevice, e);
             }
             return false;
         }
@@ -425,7 +426,7 @@ public class BtHelper {
                             if (getBluetoothHeadset()) {
                                 mScoAudioState = SCO_STATE_ACTIVATE_REQ;
                             } else {
-                                Log.w(TAG, "requestScoState: getBluetoothHeadset failed during"
+                                Slog.w(TAG, "requestScoState: getBluetoothHeadset failed during"
                                         + " connection");
                                 broadcastScoConnectionState(
                                         AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
@@ -434,7 +435,7 @@ public class BtHelper {
                             break;
                         }
                         if (mBluetoothHeadsetDevice == null) {
-                            Log.w(TAG, "requestScoState: no active device while connecting");
+                            Slog.w(TAG, "requestScoState: no active device while connecting");
                             broadcastScoConnectionState(
                                     AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
                             return false;
@@ -442,7 +443,7 @@ public class BtHelper {
                         if (mBluetoothHeadset.startScoUsingVirtualVoiceCall()) {
                             mScoAudioState = SCO_STATE_ACTIVE_INTERNAL;
                         } else {
-                            Log.w(TAG, "requestScoState: connect to "
+                            Slog.w(TAG, "requestScoState: connect to "
                                     + getAnonymizedAddress(mBluetoothHeadsetDevice)
                                     + " failed");
                             broadcastScoConnectionState(
@@ -470,7 +471,8 @@ public class BtHelper {
                         broadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_CONNECTED);
                         break;
                     default:
-                        Log.w(TAG, "requestScoState: failed to connect in state " + mScoAudioState);
+                        Slog.w(TAG, "requestScoState: failed to connect in state "
+                                + mScoAudioState);
                         broadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
                         return false;
                 }
@@ -481,7 +483,7 @@ public class BtHelper {
                             if (getBluetoothHeadset()) {
                                 mScoAudioState = SCO_STATE_DEACTIVATE_REQ;
                             } else {
-                                Log.w(TAG, "requestScoState: getBluetoothHeadset failed during"
+                                Slog.w(TAG, "requestScoState: getBluetoothHeadset failed during"
                                         + " disconnection");
                                 mScoAudioState = SCO_STATE_INACTIVE;
                                 broadcastScoConnectionState(
@@ -509,7 +511,7 @@ public class BtHelper {
                         broadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
                         break;
                     default:
-                        Log.w(TAG, "requestScoState: failed to disconnect in state "
+                        Slog.w(TAG, "requestScoState: failed to disconnect in state "
                                 + mScoAudioState);
                         broadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
                         return false;
@@ -529,7 +531,7 @@ public class BtHelper {
                     mScoAudioState = SCO_STATE_ACTIVE_EXTERNAL;
                 }
             } catch (Exception e) {
-                Log.e(TAG, "Exception while getting audio state of " + mBluetoothHeadsetDevice, e);
+                Slog.e(TAG, "Exception while getting audio state of " + mBluetoothHeadsetDevice, e);
             }
         }
 
@@ -589,7 +591,7 @@ public class BtHelper {
         public synchronized void onScoAudioStateChanged(int state) {
             boolean broadcast = false;
             int scoAudioState = AudioManager.SCO_AUDIO_STATE_ERROR;
-            Log.i(TAG, "onScoAudioStateChanged  state: " + state
+            Slog.i(TAG, "onScoAudioStateChanged  state: " + state
                     + ", mScoAudioState: " + mScoAudioState);
             switch (state) {
                 case BluetoothHeadset.STATE_AUDIO_CONNECTED:
@@ -638,7 +640,7 @@ public class BtHelper {
                     break;
             }
             if (broadcast) {
-                Log.i(TAG, "onScoAudioStateChanged  broadcasting state: " + scoAudioState);
+                Slog.i(TAG, "onScoAudioStateChanged  broadcasting state: " + scoAudioState);
                 broadcastScoConnectionState(scoAudioState);
             }
         }
@@ -784,7 +786,7 @@ public class BtHelper {
     @GuardedBy("mDeviceBroker.mDeviceStateLock")
     /*package*/ void setAvrcpAbsoluteVolumeSupported(boolean supported) {
         mAvrcpAbsVolSupported = supported;
-        Log.i(TAG, "setAvrcpAbsoluteVolumeSupported supported=" + supported);
+        Slog.i(TAG, "setAvrcpAbsoluteVolumeSupported supported=" + supported);
     }
 
     @GuardedBy("mDeviceBroker.mDeviceStateLock")
@@ -792,24 +794,25 @@ public class BtHelper {
         if (mA2dp == null) {
             if (AudioService.DEBUG_VOL) {
                 AudioService.sVolumeLogger.enqueue(new EventLogger.StringEvent(
-                        "setAvrcpAbsoluteVolumeIndex: bailing due to null mA2dp").printLog(TAG));
+                        "setAvrcpAbsoluteVolumeIndex: bailing due to null mA2dp")
+                        .printSlog(ALOGI, TAG));
             }
             return;
         }
         if (!mAvrcpAbsVolSupported) {
             AudioService.sVolumeLogger.enqueue(new EventLogger.StringEvent(
-                    "setAvrcpAbsoluteVolumeIndex: abs vol not supported ").printLog(TAG));
+                    "setAvrcpAbsoluteVolumeIndex: abs vol not supported ").printSlog(ALOGI, TAG));
             return;
         }
         if (AudioService.DEBUG_VOL) {
-            Log.i(TAG, "setAvrcpAbsoluteVolumeIndex index=" + index);
+            Slog.i(TAG, "setAvrcpAbsoluteVolumeIndex index=" + index);
         }
         AudioService.sVolumeLogger.enqueue(new AudioServiceEvents.VolumeEvent(
                 AudioServiceEvents.VolumeEvent.VOL_SET_AVRCP_VOL, index));
         try {
             mA2dp.setAvrcpAbsoluteVolume(index);
         } catch (Exception e) {
-            Log.e(TAG, "Exception while changing abs volume", e);
+            Slog.e(TAG, "Exception while changing abs volume", e);
         }
     }
 
@@ -827,10 +830,10 @@ public class BtHelper {
                 try {
                     btCodecStatus = mA2dp.getCodecStatus(device);
                 } catch (Exception e) {
-                    Log.e(TAG, "Exception while getting status of " + device, e);
+                    Slog.e(TAG, "Exception while getting status of " + device, e);
                 }
                 if (btCodecStatus == null) {
-                    Log.e(TAG, "getCodec, null A2DP codec status for device: " + device);
+                    Slog.e(TAG, "getCodec, null A2DP codec status for device: " + device);
                     mA2dpCodecConfig = null;
                     return new Pair<>(AudioSystem.AUDIO_FORMAT_DEFAULT, changed);
                 }
@@ -861,10 +864,10 @@ public class BtHelper {
                 try {
                     btLeCodecStatus = mLeAudio.getCodecStatus(groupId);
                 } catch (Exception e) {
-                    Log.e(TAG, "Exception while getting status of " + device, e);
+                    Slog.e(TAG, "Exception while getting status of " + device, e);
                 }
                 if (btLeCodecStatus == null) {
-                    Log.e(TAG, "getCodec, null LE codec status for device: " + device);
+                    Slog.e(TAG, "getCodec, null LE codec status for device: " + device);
                     mLeAudioCodecConfig = null;
                     return new Pair<>(AudioSystem.AUDIO_FORMAT_DEFAULT, changed);
                 }
@@ -938,7 +941,7 @@ public class BtHelper {
                 AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                         "onReceiveBtEvent ACTION_ACTIVE_DEVICE_CHANGED "
                                 + "received with null profile proxy for device: "
-                                + btDevice)).printLog(TAG));
+                                + btDevice)).printSlog(ALOGI, TAG));
                 return;
 
             }
@@ -957,7 +960,7 @@ public class BtHelper {
     /*package*/ synchronized void setLeAudioVolume(int index, int maxIndex, int streamType) {
         if (mLeAudio == null) {
             if (AudioService.DEBUG_VOL) {
-                Log.i(TAG, "setLeAudioVolume: null mLeAudio");
+                Slog.i(TAG, "setLeAudioVolume: null mLeAudio");
             }
             return;
         }
@@ -965,7 +968,7 @@ public class BtHelper {
         int volume = (int) Math.round((double) index * BT_LE_AUDIO_MAX_VOL / maxIndex);
 
         if (AudioService.DEBUG_VOL) {
-            Log.i(TAG, "setLeAudioVolume: calling mLeAudio.setVolume idx="
+            Slog.i(TAG, "setLeAudioVolume: calling mLeAudio.setVolume idx="
                     + index + " volume=" + volume);
         }
         AudioService.sVolumeLogger.enqueue(new AudioServiceEvents.VolumeEvent(
@@ -974,7 +977,7 @@ public class BtHelper {
         try {
             mLeAudio.setVolume(volume);
         } catch (Exception e) {
-            Log.e(TAG, "Exception while setting LE volume", e);
+            Slog.e(TAG, "Exception while setting LE volume", e);
         }
     }
 
@@ -982,7 +985,7 @@ public class BtHelper {
             boolean isHeadAidConnected) {
         if (mHearingAid == null) {
             if (AudioService.DEBUG_VOL) {
-                Log.i(TAG, "setHearingAidVolume: null mHearingAid");
+                Slog.i(TAG, "setHearingAidVolume: null mHearingAid");
             }
             return;
         }
@@ -993,7 +996,7 @@ public class BtHelper {
             gainDB = BT_HEARING_AID_GAIN_MIN;
         }
         if (AudioService.DEBUG_VOL) {
-            Log.i(TAG, "setHearingAidVolume: calling mHearingAid.setVolume idx="
+            Slog.i(TAG, "setHearingAidVolume: calling mHearingAid.setVolume idx="
                     + index + " gain=" + gainDB);
         }
         // do not log when hearing aid is not connected to avoid confusion when reading dumpsys
@@ -1004,7 +1007,7 @@ public class BtHelper {
         try {
             mHearingAid.setVolume(gainDB);
         } catch (Exception e) {
-            Log.i(TAG, "Exception while setting hearing aid volume", e);
+            Slog.i(TAG, "Exception while setting hearing aid volume", e);
         }
     }
 
@@ -1012,7 +1015,7 @@ public class BtHelper {
     /*package*/ synchronized void onBtProfileDisconnected(int profile) {
         AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                 "BT profile " + BluetoothProfile.getProfileName(profile)
-                + " disconnected").printLog(TAG));
+                + " disconnected").printSlog(ALOGI, TAG));
         switch (profile) {
             case BluetoothProfile.HEADSET:
                 mBluetoothHeadset = null;
@@ -1032,7 +1035,7 @@ public class BtHelper {
                     try {
                         mLeAudio.unregisterCallback(mLeAudioCallback);
                     } catch (Exception e) {
-                        Log.e(TAG, "Exception while unregistering callback for LE audio", e);
+                        Slog.e(TAG, "Exception while unregistering callback for LE audio", e);
                     }
                 }
                 mLeAudio = null;
@@ -1059,7 +1062,7 @@ public class BtHelper {
                         try {
                             mLeAudioPeripheral.unregisterCallback(mLeAudioPeripheralCallback);
                         } catch (Exception e) {
-                            Log.e(TAG, "Unregistering LE audio peripheral callback failed: ", e);
+                            Slog.e(TAG, "Unregistering LE audio peripheral callback failed: ", e);
                         }
                     }
                     mLeAudioPeripheral = null;
@@ -1068,7 +1071,7 @@ public class BtHelper {
                     break;
                 }
                 // Not a valid profile to disconnect
-                Log.e(TAG, "onBtProfileDisconnected: Not a valid profile to disconnect "
+                Slog.e(TAG, "onBtProfileDisconnected: Not a valid profile to disconnect "
                         + BluetoothProfile.getProfileName(profile));
                 break;
         }
@@ -1119,9 +1122,9 @@ public class BtHelper {
     /*package*/ synchronized void onBtProfileConnected(int profile, BluetoothProfile proxy) {
         AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                 "BT profile " + BluetoothProfile.getProfileName(profile) + " connected to proxy "
-                + proxy).printLog(TAG));
+                + proxy).printSlog(ALOGI, TAG));
         if (proxy == null) {
-            Log.e(TAG, "onBtProfileConnected: null proxy for profile: " + profile);
+            Slog.e(TAG, "onBtProfileConnected: null proxy for profile: " + profile);
             return;
         }
         switch (profile) {
@@ -1148,7 +1151,7 @@ public class BtHelper {
                     try {
                         mLeAudio.unregisterCallback(mLeAudioCallback);
                     } catch (Exception e) {
-                        Log.e(TAG, "Exception while unregistering callback for LE audio", e);
+                        Slog.e(TAG, "Exception while unregistering callback for LE audio", e);
                     }
                 }
                 mLeAudio = (BluetoothLeAudio) proxy;
@@ -1158,7 +1161,7 @@ public class BtHelper {
                             mDeviceBroker.getContext().getMainExecutor(), mLeAudioCallback);
                 } catch (Exception e) {
                     mLeAudioCallback = null;
-                    Log.e(TAG, "Exception while registering callback for LE audio", e);
+                    Slog.e(TAG, "Exception while registering callback for LE audio", e);
                 }
                 break;
             case BluetoothProfile.A2DP_SINK:
@@ -1189,12 +1192,12 @@ public class BtHelper {
                                 mLeAudioPeripheralCallback);
                     } catch (Exception e) {
                         mLeAudioPeripheralCallback = null;
-                        Log.e(TAG, "Exception while registering callback for LE audio", e);
+                        Slog.e(TAG, "Exception while registering callback for LE audio", e);
                     }
                     break;
                 }
                 // Not a valid profile to connect
-                Log.e(TAG, "onBtProfileConnected: Not a valid profile to connect "
+                Slog.e(TAG, "onBtProfileConnected: Not a valid profile to connect "
                         + BluetoothProfile.getProfileName(profile));
                 return;
         }
@@ -1202,7 +1205,7 @@ public class BtHelper {
         // this part is only for A2DP, LE Audio unicast and Hearing aid
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
         if (adapter == null) {
-            Log.e(TAG, "onBtProfileConnected: Null BluetoothAdapter when connecting profile: "
+            Slog.e(TAG, "onBtProfileConnected: Null BluetoothAdapter when connecting profile: "
                     + BluetoothProfile.getProfileName(profile));
             return;
         }
@@ -1228,10 +1231,10 @@ public class BtHelper {
                 try {
                     btLeCodecStatus = mLeAudio.getCodecStatus(groupId);
                 } catch (Exception e) {
-                    Log.e(TAG, "Exception while getting status of " + device, e);
+                    Slog.e(TAG, "Exception while getting status of " + device, e);
                 }
                 if (btLeCodecStatus == null) {
-                    Log.i(TAG, "onBtProfileConnected null LE codec status for groupId: "
+                    Slog.i(TAG, "onBtProfileConnected null LE codec status for groupId: "
                             + groupId + ", device: " + device);
                     break;
                 }
@@ -1273,7 +1276,7 @@ public class BtHelper {
                     break;
                 }
                 // Not a valid profile to connect
-                Log.wtf(TAG, "Invalid profile! onBtProfileConnected");
+                Slog.wtf(TAG, "Invalid profile! onBtProfileConnected");
                 break;
         }
     }
@@ -1346,7 +1349,7 @@ public class BtHelper {
                 onSetBtScoActiveDevice(device, false /*deviceSwitch*/);
             }
         } else {
-            Log.e(TAG, "onHeadsetProfileConnected: Null BluetoothAdapter");
+            Slog.e(TAG, "onHeadsetProfileConnected: Null BluetoothAdapter");
         }
         mScoHelper.onProfileConnected();
     }
@@ -1397,7 +1400,7 @@ public class BtHelper {
             }
         }
         if (AudioService.DEBUG_DEVICES) {
-            Log.i(TAG, "btHeadsetDeviceToAudioDevice btDevice: " + btDevice
+            Slog.i(TAG, "btHeadsetDeviceToAudioDevice btDevice: " + btDevice
                     + " btClass: " + (btClass == null ? "Unknown" : btClass)
                     + " nativeType: " + nativeType + " address: " + address);
         }
@@ -1426,7 +1429,7 @@ public class BtHelper {
             if (result) {
                 mResolvedScoAudioDevices.put(btDevice, audioDevice);
             } else {
-                Log.w(TAG, "handleBtScoActiveDeviceChange(connect) failed, rolling back. out="
+                Slog.w(TAG, "handleBtScoActiveDeviceChange(connect) failed, rolling back. out="
                         + outConnectResult + ", in=" + inConnectResult);
                 if (outConnectResult) {
                     mDeviceBroker.handleDeviceConnection(
@@ -1479,14 +1482,14 @@ public class BtHelper {
 
     @GuardedBy("mDeviceBroker.mDeviceStateLock")
     /*package */ void onSetBtScoActiveDevice(BluetoothDevice btDevice, boolean deviceSwitch) {
-        Log.i(TAG, "onSetBtScoActiveDevice: " + getAnonymizedAddress(mBluetoothHeadsetDevice)
+        Slog.i(TAG, "onSetBtScoActiveDevice: " + getAnonymizedAddress(mBluetoothHeadsetDevice)
                 + " -> " + getAnonymizedAddress(btDevice) + ", deviceSwitch: " + deviceSwitch);
         final BluetoothDevice previousActiveDevice = mBluetoothHeadsetDevice;
         if (Objects.equals(btDevice, previousActiveDevice)) {
             return;
         }
         if (!handleBtScoActiveDeviceChange(previousActiveDevice, false, deviceSwitch)) {
-            Log.w(TAG, "onSetBtScoActiveDevice() failed to remove previous device "
+            Slog.w(TAG, "onSetBtScoActiveDevice() failed to remove previous device "
                     + getAnonymizedAddress(previousActiveDevice));
         }
         // mBluetoothHeadsetDevice must correspond to previous device until now and new device from
@@ -1494,7 +1497,7 @@ public class BtHelper {
         // AudioDeviceBroker.onUpdateCommunicationRouteClient() to succeed.
         mBluetoothHeadsetDevice = btDevice;
         if (!handleBtScoActiveDeviceChange(btDevice, true, false /*deviceSwitch*/)) {
-            Log.e(TAG, "onSetBtScoActiveDevice() failed to add new device "
+            Slog.e(TAG, "onSetBtScoActiveDevice() failed to add new device "
                     + getAnonymizedAddress(btDevice));
             // set mBluetoothHeadsetDevice to null when failing to add new device
             mBluetoothHeadsetDevice = null;
@@ -1522,7 +1525,7 @@ public class BtHelper {
                             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                                     "BT profile service: connecting "
                                     + BluetoothProfile.getProfileName(profile)
-                                    + " profile").printLog(TAG));
+                                    + " profile").printSlog(ALOGI, TAG));
                             mDeviceBroker.postBtProfileConnected(profile, proxy);
                             break;
 
@@ -1545,7 +1548,7 @@ public class BtHelper {
                             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                                     "BT profile service: disconnecting "
                                         + BluetoothProfile.getProfileName(profile)
-                                        + " profile").printLog(TAG));
+                                        + " profile").printSlog(ALOGI, TAG));
                             mDeviceBroker.postBtProfileDisconnected(profile);
                             break;
 

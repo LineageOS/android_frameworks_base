@@ -41,7 +41,7 @@ import android.os.RemoteException;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.IntArray;
-import android.util.Log;
+import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.media.permission.INativePermissionController;
@@ -60,7 +60,7 @@ import java.util.function.Supplier;
 /** Responsible for synchronizing system server permission state to the native audioserver. */
 public class AudioServerPermissionProvider {
 
-    static final String TAG = "AudioServerPermissionProvider";
+    static final String TAG = "AudioSvc.Perms";
 
     static final String[] MONITORED_PERMS = new String[PermissionEnum.ENUM_SIZE];
 
@@ -263,7 +263,7 @@ public class AudioServerPermissionProvider {
             if (packages != null) { var packageState = packages.values().iterator().next();
                 onModifyPackageState(uid, packageState, /* isRemove= */ false);
             } else {
-                Log.wtf(TAG, "setIsolatedService owning uid not found");
+                Slog.wtf(TAG, "setIsolatedService owning uid not found");
             }
             // permissions
             mHdsUid = uid;
@@ -293,7 +293,7 @@ public class AudioServerPermissionProvider {
         synchronized (mLock) {
             var packages = mPackageMap.get(UserHandle.getAppId(uid));
             if (mHdsUid != uid) {
-                Log.wtf(TAG,
+                Slog.wtf(TAG,
                         "Unexpected isolated service uid cleared: " + uid + packages
                                 + ", expected " + mHdsUid);
                 return;
@@ -302,7 +302,7 @@ public class AudioServerPermissionProvider {
                 var packageState = packages.values().iterator().next();
                 onModifyPackageState(uid, packageState, /* isRemove= */ true);
             } else {
-                Log.wtf(TAG, "clearIsolatedService uid not found");
+                Slog.wtf(TAG, "clearIsolatedService uid not found");
             }
             // permissions
             if (mDest == null) {

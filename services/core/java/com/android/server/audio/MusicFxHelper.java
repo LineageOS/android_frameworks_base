@@ -39,7 +39,7 @@ import android.os.IBinder;
 import android.os.Message;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.util.Log;
+import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -52,7 +52,7 @@ import java.util.List;
  * MusicFx management.
  */
 public class MusicFxHelper {
-    private static final String TAG = "AS.MusicFxHelper";
+    private static final String TAG = "AudioSvc.MusicFx";
 
     @NonNull private final Context mContext;
 
@@ -106,7 +106,7 @@ public class MusicFxHelper {
                     procState = ActivityManager.getService().getPackageProcessState(
                             mMusicFxPackageName, mPackageName);
                 } catch (RemoteException e) {
-                    Log.e(TAG, "RemoteException with getPackageProcessState: " + e);
+                    Slog.e(TAG, "RemoteException with getPackageProcessState: " + e);
                 }
                 if (procState > ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND) {
                     Intent bindIntent = new Intent().setClassName(mMusicFxPackageName,
@@ -115,10 +115,10 @@ public class MusicFxHelper {
                     mContext.bindServiceAsUser(
                             bindIntent, mMusicFxBindConnection, Context.BIND_AUTO_CREATE,
                             UserHandle.of(getCurrentUserId()));
-                    Log.i(TAG, "bindService to " + mMusicFxPackageName);
+                    Slog.i(TAG, "bindService to " + mMusicFxPackageName);
                 }
 
-                Log.i(TAG, mMusicFxPackageName + " procState " + procState);
+                Slog.i(TAG, mMusicFxPackageName + " procState " + procState);
             }
             try {
                 if (mUidObserverToken == null) {
@@ -126,14 +126,14 @@ public class MusicFxHelper {
                             mEffectUidObserver, ActivityManager.UID_OBSERVER_GONE,
                             ActivityManager.PROCESS_STATE_UNKNOWN, mPackageName,
                             new int[]{uid});
-                    Log.i(TAG, "registered to observer with UID " + uid);
+                    Slog.i(TAG, "registered to observer with UID " + uid);
                 } else if (get(uid) == null) { // addUidToObserver if this is a new UID
                     ActivityManager.getService().addUidToObserver(mUidObserverToken, mPackageName,
                             uid);
-                    Log.i(TAG, " UID " + uid + " add to observer");
+                    Slog.i(TAG, " UID " + uid + " add to observer");
                 }
             } catch (RemoteException e) {
-                Log.e(TAG, "RemoteException with UID observer add/register: " + e);
+                Slog.e(TAG, "RemoteException with UID observer add/register: " + e);
             }
 
             super.put(uid, pkgSessions);
@@ -146,7 +146,7 @@ public class MusicFxHelper {
                     ActivityManager.getService().removeUidFromObserver(mUidObserverToken,
                             mPackageName, uid);
                 } catch (RemoteException e) {
-                    Log.e(TAG, "RemoteException with removeUidFromObserver: " + e);
+                    Slog.e(TAG, "RemoteException with removeUidFromObserver: " + e);
                 }
             }
 
@@ -157,13 +157,13 @@ public class MusicFxHelper {
                 try {
                     ActivityManager.getService().unregisterUidObserver(mEffectUidObserver);
                 } catch (RemoteException e) {
-                    Log.e(TAG, "RemoteException with unregisterUidObserver: " + e);
+                    Slog.e(TAG, "RemoteException with unregisterUidObserver: " + e);
                 }
                 mUidObserverToken = null;
                 if (mIsBound) {
                     mContext.unbindService(mMusicFxBindConnection);
                     mIsBound = false;
-                    Log.i(TAG, "last session closed, unregister UID observer, and unbind "
+                    Slog.i(TAG, "last session closed, unregister UID observer, and unbind "
                             + mMusicFxPackageName);
                 }
             }
@@ -177,7 +177,7 @@ public class MusicFxHelper {
     // UID observer for effect MusicFx clients
     private final IUidObserver mEffectUidObserver = new UidObserver() {
         @Override public void onUidGone(int uid, boolean disabled) {
-            Log.w(TAG, " send MSG_EFFECT_CLIENT_GONE");
+            Slog.w(TAG, " send MSG_EFFECT_CLIENT_GONE");
             mAudioHandler.sendMessageAtTime(
                     mAudioHandler.obtainMessage(MSG_EFFECT_CLIENT_GONE,
                             uid /* arg1 */, 0 /* arg2 */,
@@ -189,12 +189,12 @@ public class MusicFxHelper {
     private ServiceConnection mMusicFxBindConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
-            Log.d(TAG, " service connected to " + name);
+            Slog.d(TAG, " service connected to " + name);
         }
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
-            Log.d(TAG, " service disconnected from " + name);
+            Slog.d(TAG, " service disconnected from " + name);
         }
     };
 
@@ -225,7 +225,7 @@ public class MusicFxHelper {
     public void handleAudioEffectBroadcast(Context context, Intent intent) {
         String target = intent.getPackage();
         if (target != null) {
-            Log.w(TAG, "effect broadcast already targeted to " + target);
+            Slog.w(TAG, "effect broadcast already targeted to " + target);
             return;
         }
         final PackageManager pm = context.getPackageManager();
@@ -236,7 +236,7 @@ public class MusicFxHelper {
             ResolveInfo ri = ril.get(0);
             final String senderPackageName = intent.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME);
             if (senderPackageName == null) {
-                Log.w(TAG, "Intent package name must not be null");
+                Slog.w(TAG, "Intent package name must not be null");
                 return;
             }
 
@@ -262,11 +262,11 @@ public class MusicFxHelper {
                     return;
                 }
             } catch (PackageManager.NameNotFoundException e) {
-                Log.e(TAG, "Not able to find UID from package: " + senderPackageName + " error: "
+                Slog.e(TAG, "Not able to find UID from package: " + senderPackageName + " error: "
                         + e);
             }
         }
-        Log.w(TAG, "couldn't find receiver package for effect intent");
+        Slog.w(TAG, "couldn't find receiver package for effect intent");
     }
 
     @RequiresPermission(anyOf = {
@@ -277,17 +277,17 @@ public class MusicFxHelper {
     @GuardedBy("mClientUidMapLock")
     private boolean handleAudioEffectSessionOpen(
             int senderUid, String senderPackageName, int sessionId) {
-        Log.d(TAG, senderPackageName + " UID " + senderUid + " open MusicFx session " + sessionId);
+        Slog.d(TAG, senderPackageName + " UID " + senderUid + " open MusicFx session " + sessionId);
 
         PackageSessions pkgSessions = mClientUidSessionMap.get(Integer.valueOf(senderUid));
         if (pkgSessions != null && pkgSessions.mSessions != null) {
             if (pkgSessions.mSessions.contains(sessionId)) {
-                Log.e(TAG, "Audio session " + sessionId + " already open for UID: "
+                Slog.e(TAG, "Audio session " + sessionId + " already open for UID: "
                         + senderUid + ", package: " + senderPackageName + ", abort");
                 return false;
             }
             if (!pkgSessions.mPackageName.equals(senderPackageName)) {
-                Log.w(TAG, "Inconsistency package names for UID open: " + senderUid + " prev: "
+                Slog.w(TAG, "Inconsistency package names for UID open: " + senderUid + " prev: "
                         + pkgSessions.mPackageName + ", now: " + senderPackageName);
                 return false;
             }
@@ -311,22 +311,23 @@ public class MusicFxHelper {
     @GuardedBy("mClientUidMapLock")
     private boolean handleAudioEffectSessionClose(
             int senderUid, String senderPackageName, int sessionId) {
-        Log.d(TAG, senderPackageName + " UID " + senderUid + " close MusicFx session " + sessionId);
+        Slog.d(TAG, senderPackageName + " UID " + senderUid
+                + " close MusicFx session " + sessionId);
 
         PackageSessions pkgSessions = mClientUidSessionMap.get(Integer.valueOf(senderUid));
         if (pkgSessions == null) {
-            Log.e(TAG, senderPackageName + " UID " + senderUid + " does not exist in map, abort");
+            Slog.e(TAG, senderPackageName + " UID " + senderUid + " does not exist in map, abort");
             return false;
         }
         if (!pkgSessions.mPackageName.equals(senderPackageName)) {
-            Log.w(TAG, "Inconsistency package names for UID " + senderUid + " close, prev: "
+            Slog.w(TAG, "Inconsistency package names for UID " + senderUid + " close, prev: "
                     + pkgSessions.mPackageName + ", now: " + senderPackageName);
             return false;
         }
 
         if (pkgSessions.mSessions != null && pkgSessions.mSessions.size() != 0) {
             if (!pkgSessions.mSessions.contains(sessionId)) {
-                Log.e(TAG, senderPackageName + " UID " + senderUid + " session " + sessionId
+                Slog.e(TAG, senderPackageName + " UID " + senderUid + " session " + sessionId
                         + " does not exist in map, abort");
                 return false;
             }
@@ -358,7 +359,7 @@ public class MusicFxHelper {
         final int session = intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION,
                 AudioManager.AUDIO_SESSION_ID_GENERATE);
         if (AudioManager.AUDIO_SESSION_ID_GENERATE == session) {
-            Log.e(TAG, packageName + " intent have no invalid audio session");
+            Slog.e(TAG, packageName + " intent have no invalid audio session");
             return false;
         }
 
@@ -393,12 +394,12 @@ public class MusicFxHelper {
     @RequiresPermission(allOf = {android.Manifest.permission.INTERACT_ACROSS_USERS})
     private void handleEffectClientUidGone(int uid) {
         synchronized (mClientUidMapLock) {
-            Log.d(TAG, "handle MSG_EFFECT_CLIENT_GONE uid: " + uid + " mapSize: "
+            Slog.d(TAG, "handle MSG_EFFECT_CLIENT_GONE uid: " + uid + " mapSize: "
                     + mClientUidSessionMap.size());
             // Once the uid is no longer running, close all remain audio session(s) for this UID
             final PackageSessions pkgSessions = mClientUidSessionMap.get(Integer.valueOf(uid));
             if (pkgSessions != null) {
-                Log.i(TAG, "UID " + uid + " gone, closing all sessions");
+                Slog.i(TAG, "UID " + uid + " gone, closing all sessions");
 
                 // send close intent for each open session of the gone UID
                 for (Integer sessionId : pkgSessions.mSessions) {
@@ -420,11 +421,11 @@ public class MusicFxHelper {
     /*package*/ void handleMessage(Message msg) {
         switch (msg.what) {
             case MSG_EFFECT_CLIENT_GONE:
-                Log.w(TAG, " handle MSG_EFFECT_CLIENT_GONE");
+                Slog.w(TAG, " handle MSG_EFFECT_CLIENT_GONE");
                 handleEffectClientUidGone(msg.arg1 /* uid */);
                 break;
             default:
-                Log.e(TAG, "Unexpected msg to handle in MusicFxHelper: " + msg.what);
+                Slog.e(TAG, "Unexpected msg to handle in MusicFxHelper: " + msg.what);
                 break;
         }
     }

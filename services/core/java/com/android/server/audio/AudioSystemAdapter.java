@@ -36,7 +36,7 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.ArrayMap;
-import android.util.Log;
+import android.util.Slog;
 import android.util.Pair;
 
 import com.android.internal.annotations.GuardedBy;
@@ -61,7 +61,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
         AudioSystem.VolumeRangeInitRequestCallback {
 
-    private static final String TAG = "AudioSystemAdapter";
+    private static final String TAG = "AudioSvc.SysAdapter";
 
     // initialized in factory getDefaultAdapter()
     private static AudioSystemAdapter sSingletonDefaultAdapter;
@@ -122,7 +122,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
     @Override
     public void onRoutingUpdated() {
         if (DEBUG_CACHE) {
-            Log.d(TAG, "---- onRoutingUpdated (from native) ----------");
+            Slog.d(TAG, "---- onRoutingUpdated (from native) ----------");
         }
         invalidateRoutingCache();
         final OnRoutingUpdatedListener listener;
@@ -177,7 +177,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      */
     public void clearRoutingCache() {
         if (DEBUG_CACHE) {
-            Log.d(TAG, "---- routing cache clear (from java) ----------");
+            Slog.d(TAG, "---- routing cache clear (from java) ----------");
         }
         invalidateRoutingCache();
     }
@@ -215,7 +215,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
             @NonNull IDevicesForAttributesCallback listener) {
         synchronized (mRegisteredAttributesMap) {
             if (!mRegisteredAttributesMap.containsKey(listener.asBinder())) {
-                Log.w(TAG, "listener to be removed is not found.");
+                Slog.w(TAG, "listener to be removed is not found.");
                 return;
             }
             mRegisteredAttributesMap.remove(listener.asBinder());
@@ -293,7 +293,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
 
     private void invalidateRoutingCache() {
         if (DEBUG_CACHE) {
-            Log.d(TAG, "---- clearing cache ----------");
+            Slog.d(TAG, "---- clearing cache ----------");
         }
         synchronized (sDeviceCacheLock) {
             if (mDevicesForAttrCache != null) {
@@ -344,7 +344,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
                     res = AudioSystem.getDevicesForAttributes(attributes, forVolume);
                     mDevicesForAttrCache.put(key, res);
                     if (DEBUG_CACHE) {
-                        Log.d(TAG, mMethodNames[METHOD_GETDEVICESFORATTRIBUTES]
+                        Slog.d(TAG, mMethodNames[METHOD_GETDEVICESFORATTRIBUTES]
                                 + attrDeviceToDebugString(attributes, res));
                     }
                     return res;
@@ -355,10 +355,10 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
                     final ArrayList<AudioDeviceAttributes> real =
                             AudioSystem.getDevicesForAttributes(attributes, forVolume);
                     if (res.equals(real)) {
-                        Log.d(TAG, mMethodNames[METHOD_GETDEVICESFORATTRIBUTES]
+                        Slog.d(TAG, mMethodNames[METHOD_GETDEVICESFORATTRIBUTES]
                                 + attrDeviceToDebugString(attributes, res) + " CACHE");
                     } else {
-                        Log.e(TAG, mMethodNames[METHOD_GETDEVICESFORATTRIBUTES]
+                        Slog.e(TAG, mMethodNames[METHOD_GETDEVICESFORATTRIBUTES]
                                 + attrDeviceToDebugString(attributes, res)
                                 + " CACHE ERROR real:" + attrDeviceToDebugString(attributes, real));
                     }
@@ -789,7 +789,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
         ArrayList<AudioProductStrategy> strategies = new ArrayList<>();
         int status = AudioProductStrategy.native_list_audio_product_strategies(strategies);
         if (status != AudioSystem.SUCCESS) {
-            Log.e(TAG, "Error while getting audio product strategies "
+            Slog.e(TAG, "Error while getting audio product strategies "
                     + AudioSystem.audioSystemErrorToString(status));
             return false;
         }
@@ -801,7 +801,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
         // Safety Check: If we have no public strategies, the configuration is broken.
         // Do NOT cache it so we can retry later.
         if (publicStrategies.isEmpty()) {
-            Log.w(TAG, "loadProductStrategies: returned empty or internal-only strategies list!");
+            Slog.w(TAG, "loadProductStrategies: returned empty or internal-only strategies list!");
             return false;
         }
 
@@ -960,7 +960,7 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
                     } catch (IllegalArgumentException e) {
                         // dump could fail if attributes do not map to a stream.
                         pw.println("\t dump failed for attributes: " + attributes);
-                        Log.e(TAG, "dump failed", e);
+                        Slog.e(TAG, "dump failed", e);
                     }
                 }
             }

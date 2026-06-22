@@ -37,7 +37,7 @@ import java.util.Objects;
  * Class to encapsulate configurations used for fading players
  */
 public final class FadeConfigurations {
-    public static final String TAG = "AS.FadeConfigurations";
+    public static final String TAG = "AudioSvc.FadeConfig";
 
     private static final boolean DEBUG = PlaybackActivityMonitor.DEBUG;
 

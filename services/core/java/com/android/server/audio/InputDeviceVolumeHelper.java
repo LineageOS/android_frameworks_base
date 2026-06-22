@@ -26,7 +26,7 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioSystem;
 import android.os.UserHandle;
 import android.util.IntArray;
-import android.util.Log;
+import android.util.Slog;
 import android.util.SparseIntArray;
 
 import java.util.HashSet;
@@ -34,7 +34,7 @@ import java.util.Set;
 
 /** Maintains the current state of input gains. */
 /*package*/ class InputDeviceVolumeHelper {
-    private static final String TAG = "InputDeviceVolumeHelper";
+    private static final String TAG = "AudioSvc.InputDevVol";
 
     // TODO(b/364923030): retrieve these constants from AudioPolicyManager.
     private final int INDEX_MIN = 0;
@@ -61,7 +61,7 @@ import java.util.Set;
         IntArray internalDeviceTypes = new IntArray();
         int status = AudioSystem.getSupportedDeviceTypes(GET_DEVICES_INPUTS, internalDeviceTypes);
         if (status != AudioSystem.SUCCESS) {
-            Log.e(TAG, "AudioSystem.getSupportedDeviceTypes(GET_DEVICES_INPUTS) failed. status:"
+            Slog.e(TAG, "AudioSystem.getSupportedDeviceTypes(GET_DEVICES_INPUTS) failed. status:"
                     + status);
         }
 

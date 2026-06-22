@@ -84,7 +84,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class HardeningEnforcer {
 
-    private static final String TAG = "AS.HardeningEnforcer";
+    private static final String TAG = "AudioSvc.Hardening";
     private static final boolean DEBUG = false;
     private static final int LOG_NB_EVENTS = 20;
 
