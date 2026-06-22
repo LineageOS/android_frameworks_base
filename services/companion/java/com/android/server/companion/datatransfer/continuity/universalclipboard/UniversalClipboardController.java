@@ -16,7 +16,6 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
-import android.companion.AssociationInfo;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
@@ -33,6 +32,7 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
@@ -155,6 +155,23 @@ public class UniversalClipboardController extends FeatureController {
                 return;
             }
         }
+
+        UniversalClipboardClipChangedMessage clipChangedMessage =
+                new UniversalClipboardClipChangedMessage.Builder()
+                        .setCreationTimestampMs(clipData.getDescription().getTimestamp())
+                        .build();
+
+        TaskContinuityMessenger.SendMessageResult sendChangedMessageResult =
+                mTaskContinuityMessenger.sendMessage(
+                        new TaskContinuityMessage.Builder()
+                                .setUniversalClipboardClipChangedMessage(clipChangedMessage)
+                                .build());
+
+        if (sendChangedMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
+            Slog.e(getTag(), "Failed to send clip changed message");
+            return;
+        }
+
         mToastPresenter.showToast(
                 mContext.getText(R.string.universal_clipboard_transferred_to_nearby_devices));
     }
