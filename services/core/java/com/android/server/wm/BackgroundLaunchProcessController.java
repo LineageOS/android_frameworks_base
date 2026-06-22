@@ -280,16 +280,20 @@ class BackgroundLaunchProcessController {
     }
 
     void addBoundClientUid(int clientUid, String clientPackageName, long bindFlags) {
-        if (!CompatChanges.isChangeEnabled(
+        boolean isAllowed = (bindFlags & Context.BIND_ALLOW_ACTIVITY_STARTS) != 0
+                || !CompatChanges.isChangeEnabled(
                 DEFAULT_RESCIND_BAL_FG_PRIVILEGES_BOUND_SERVICE,
                 clientPackageName,
-                UserHandle.getUserHandleForUid(clientUid))
-                || (bindFlags & Context.BIND_ALLOW_ACTIVITY_STARTS) != 0) {
-            if (mBalOptInBoundClientUids == null) {
-                mBalOptInBoundClientUids = new IntArray();
-            }
-            if (mBalOptInBoundClientUids.indexOf(clientUid) == -1) {
-                mBalOptInBoundClientUids.add(clientUid);
+                UserHandle.getUserHandleForUid(clientUid));
+
+        if (isAllowed) {
+            synchronized (this) {
+                if (mBalOptInBoundClientUids == null) {
+                    mBalOptInBoundClientUids = new IntArray();
+                }
+                if (mBalOptInBoundClientUids.indexOf(clientUid) == -1) {
+                    mBalOptInBoundClientUids.add(clientUid);
+                }
             }
         }
     }
