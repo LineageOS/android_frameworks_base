@@ -503,7 +503,13 @@ public class KeyChainSystemService extends SystemService {
         }
     }
 
-    /** Removes a key pair from the device-wide keychain. */
+    /** Removes a key pair from the device-wide keychain.
+     * Note: This implementation returns true when removing a non-existing device-wide key to keep
+     * consistent with the per-user KeyChain implementation. While directly removing a non-existing
+     * key on keystore2 throws a KeyStoreException with ResponseCode.KEY_NOT_FOUND, the
+     * AndroidKeyStoreSpi implementation will silently catch this specific error, making the
+     * operation complete successfully.
+     */
     private boolean removeDeviceKeyPair(@NonNull String alias) {
         if (!Flags.enableDeviceCertificates()) {
             Slog.w(
@@ -520,10 +526,6 @@ public class KeyChainSystemService extends SystemService {
         try {
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
-            if (!keyStore.containsAlias(alias)) {
-                Slog.w(TAG, "Device key alias not found to delete: " + alias);
-                return false;
-            }
             keyStore.deleteEntry(alias);
             return true;
         } catch (KeyStoreException
