@@ -19,6 +19,7 @@ package android.service.ondeviceintelligence;
 import static android.app.ondeviceintelligence.OnDeviceIntelligenceManager.AUGMENT_REQUEST_CONTENT_BUNDLE_KEY;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2;
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
@@ -33,29 +34,32 @@ import android.annotation.SdkConstant;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.Service;
+import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.Feature;
-import android.app.ondeviceintelligence.InferenceInfo;
+import android.app.ondeviceintelligence.ILifecycleListener;
 import android.app.ondeviceintelligence.IProcessingSignal;
 import android.app.ondeviceintelligence.IResponseCallback;
 import android.app.ondeviceintelligence.IStreamingResponseCallback;
 import android.app.ondeviceintelligence.ITokenInfoCallback;
-import android.app.ondeviceintelligence.ILifecycleListener;
+import android.app.ondeviceintelligence.InferenceInfo;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager.InferenceParams;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager.StateParams;
 import android.app.ondeviceintelligence.ProcessingCallback;
-import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.ProcessingSignal;
 import android.app.ondeviceintelligence.StreamingProcessingCallback;
 import android.app.ondeviceintelligence.TokenInfo;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
+import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
+import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionCallback;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionResponse;
-import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallback;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -82,7 +86,6 @@ import java.io.FileNotFoundException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
@@ -440,6 +443,43 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
                                     CancellationSignal.fromTransport(transport),
                                     wrapTokenInfoCallback(tokenInfoCallback)));
                 }
+
+                @Override
+                public void scanContent(
+                        int callerUid,
+                        Feature feature,
+                        ProtectionRequest request,
+                        AndroidFuture cancellationSignalFuture,
+                        IContentProtectionCallback callback) {
+                    Objects.requireNonNull(feature);
+                    Objects.requireNonNull(request);
+                    Objects.requireNonNull(callback);
+                    ICancellationSignal transport = null;
+                    if (cancellationSignalFuture != null) {
+                        transport =
+                                new ICancellationSignal.Stub() {
+                                    @Override
+                                    public void cancel() {
+                                        // Handled by CancellationSignal.fromTransport
+                                    }
+                                };
+                        final ICancellationSignal finalTransportForFuture = transport;
+                        mHandler.post(() ->
+                                cancellationSignalFuture.complete(finalTransportForFuture));
+                    }
+                    final ICancellationSignal finalTransport = transport;
+                    mHandler.executeOrSendMessage(
+                            obtainMessage(
+                                    OnDeviceSandboxedInferenceService::onScanContent,
+                                    OnDeviceSandboxedInferenceService.this,
+                                    callerUid,
+                                    feature,
+                                    request,
+                                    cancellationSignalFuture != null
+                                            ? CancellationSignal.fromTransport(finalTransport)
+                                            : null,
+                                    wrapContentProtectionCallback(callback)));
+                }
             };
         }
         Slog.w(TAG, "Incorrect service interface, returning null.");
@@ -628,6 +668,28 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
                 "onGenerateImageDescription is not implemented."));
     }
 
+    /**
+     * Invoked when a caller provides a request to scan content for sensitivity.
+     *
+     * @param callerUid          UID of the caller that initiated this call chain.
+     * @param feature            The feature associated with the request.
+     * @param request            The scan request.
+     * @param cancellationSignal Cancellation Signal to receive cancellation events from the client.
+     * @param callback           The callback to populate with the {@link ProtectionResponse}
+     *                           or an {@link OnDeviceIntelligenceException} on failure.
+     */
+    @FlaggedApi(FLAG_ENABLE_INTENT_CLASSIFICATION)
+    public void onScanContent(
+            int callerUid,
+            @NonNull Feature feature,
+            @NonNull ProtectionRequest request,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException> callback) {
+        callback.onError(new OnDeviceIntelligenceException(
+                OnDeviceIntelligenceException.PROCESSING_ERROR_SERVICE_UNAVAILABLE,
+                "onScanContent is not implemented."));
+    }
+
     private ImageDescriptionCallback wrapImageDescriptionCallback(
             IImageDescriptionCallback callback) {
         return new ImageDescriptionCallback() {
@@ -689,6 +751,31 @@ public abstract class OnDeviceSandboxedInferenceService extends Service {
         };
     }
 
+    private OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException>
+            wrapContentProtectionCallback(IContentProtectionCallback callback) {
+        return new OutcomeReceiver<>() {
+            @Override
+            public void onResult(ProtectionResponse result) {
+                try {
+                    callback.onSuccess(result);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error sending result: " + e);
+                }
+            }
+
+            @Override
+            public void onError(OnDeviceIntelligenceException exception) {
+                try {
+                    callback.onFailure(
+                            exception.getErrorCode(),
+                            exception.getMessage(),
+                            exception.getErrorParams());
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error sending failure: " + e);
+                }
+            }
+        };
+    }
 
     /**
      * Overrides {@link Context#openFileInput} to read files with the given file names under the

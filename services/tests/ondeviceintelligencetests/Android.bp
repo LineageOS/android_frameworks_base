@@ -62,4 +62,8 @@ android_test {
         ],
         default: [],
     }),
+    libs: select(soong_config_variable("ANDROID", "release_ondevice_intelligence_module"), {
+        "true": [],
+        default: ["framework-ondeviceintelligence-platform.impl"],
+    }),
 }

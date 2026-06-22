@@ -18,6 +18,7 @@ package android.app.ondeviceintelligence;
 
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2;
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
@@ -30,6 +31,11 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionModel;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
+import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
+import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingModel;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
@@ -1018,6 +1024,117 @@ public final class OnDeviceIntelligenceManager {
                     request,
                     configureRemoteCancellationFuture(cancellationSignal, callbackExecutor),
                     internalCallback);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Fetches the {@link ContentProtectionModel} if configured.
+     *
+     * <p>This is an asynchronous operation. Upon successful retrieval of the model,
+     * {@link OutcomeReceiver#onResult} will be invoked with the model instance. If the model
+     * is not configured on the device, fails to load, or cannot be retrieved for any other reason,
+     * {@link OutcomeReceiver#onError} will be invoked with an {@link OnDeviceIntelligenceException}
+     * describing the failure.
+     *
+     * @param callbackExecutor The executor to run the callback on.
+     * @param callback The callback to receive the model.
+     */
+    @SystemApi
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    @FlaggedApi(FLAG_ENABLE_INTENT_CLASSIFICATION)
+    public void fetchContentProtectionModel(
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<ContentProtectionModel,
+                    OnDeviceIntelligenceException> callback) {
+        try {
+            mService.fetchContentProtectionModel(new IContentProtectionModelCallback.Stub() {
+                @Override
+                public void onSuccess(ContentProtectionModel result) {
+                    result.setOnDeviceIntelligenceManager(OnDeviceIntelligenceManager.this);
+                    BinderUtils.withCleanCallingIdentity(() ->
+                            callbackExecutor.execute(() -> callback.onResult(result)));
+                }
+
+                @Override
+                public void onFailure(int errorCode, String errorMessage,
+                        PersistableBundle errorParams) {
+                    BinderUtils.withCleanCallingIdentity(() ->
+                            callbackExecutor.execute(() -> callback.onError(
+                                    new OnDeviceIntelligenceException(errorCode, errorMessage,
+                                            errorParams))));
+                }
+            });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Scans the provided content to identify if the content contains sensitive user data
+     * matching the categories configured for the model.
+     *
+     * <p>This API is intended to be used before sharing or storing content that might contain
+     * sensitive information.
+     *
+     * <p>Example usage:
+     * <pre>{@code
+     * onDeviceIntelligenceManager.scanContent(
+     *     feature,
+     *     new ProtectionRequest(content),
+     *     cancellationSignal,
+     *     executor,
+     *     new OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException>() {
+     *         @Override
+     *         public void onResult(ProtectionResponse response) {
+     *             if (response.getSensitivityStatus() == ProtectionResponse.STATUS_SENSITIVE) {
+     *                 // Handle sensitive content (e.g. block or warn user)
+     *                 List<String> groups = response.getSensitiveGroups();
+     *                 ...
+     *             }
+     *         }
+     *         @Override
+     *         public void onError(OnDeviceIntelligenceException error) {
+     *             // Handle error
+     *         }
+     *     });
+     * }</pre>
+     *
+     * @param feature The feature associated with the model.
+     * @param request The scan request.
+     * @param cancellationSignal A signal to cancel the operation.
+     * @param callbackExecutor The executor to run the callback on.
+     * @param callback The callback to receive the response.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    @FlaggedApi(FLAG_ENABLE_INTENT_CLASSIFICATION)
+    public void scanContent(
+            @NonNull Feature feature,
+            @NonNull ProtectionRequest request,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<ProtectionResponse, OnDeviceIntelligenceException> callback) {
+        try {
+            mService.scanContent(feature, request,
+                    configureRemoteCancellationFuture(cancellationSignal, callbackExecutor),
+                    new IContentProtectionCallback.Stub() {
+                        @Override
+                        public void onSuccess(ProtectionResponse result) {
+                            BinderUtils.withCleanCallingIdentity(() ->
+                                    callbackExecutor.execute(() -> callback.onResult(result)));
+                        }
+
+                        @Override
+                        public void onFailure(int errorCode, String errorMessage,
+                                PersistableBundle errorParams) {
+                            BinderUtils.withCleanCallingIdentity(() ->
+                                    callbackExecutor.execute(() -> callback.onError(
+                                            new OnDeviceIntelligenceException(errorCode,
+                                                    errorMessage, errorParams))));
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

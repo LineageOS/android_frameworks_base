@@ -16,6 +16,10 @@
 
 package com.android.server.ondeviceintelligence;
 
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionModel;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
+import android.app.ondeviceintelligence.contentprotection.ProtectionResponse;
 import android.app.ondeviceintelligence.embedding.EmbeddingModel;
 import android.app.ondeviceintelligence.embedding.EmbeddingResponse;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
@@ -169,6 +173,48 @@ public class CallbackUtil {
             @Override
             public void onNewText(String text) throws RemoteException {
                 callback.onNewText(text);
+            }
+        };
+    }
+
+    /**
+     * Wraps an {@link IContentProtectionModelCallback} to complete the provided future upon success
+     * or failure.
+     */
+    public static IContentProtectionModelCallback wrapWithCompletion(
+            IContentProtectionModelCallback callback, AndroidFuture<Void> future) {
+        return new IContentProtectionModelCallback.Stub() {
+            @Override
+            public void onSuccess(ContentProtectionModel result) throws RemoteException {
+                completeFuture(future, () -> callback.onSuccess(result));
+            }
+
+            @Override
+            public void onFailure(int errorCode, String errorMessage, PersistableBundle errorParams)
+                    throws RemoteException {
+                completeFuture(
+                        future, () -> callback.onFailure(errorCode, errorMessage, errorParams));
+            }
+        };
+    }
+
+    /**
+     * Wraps an {@link IContentProtectionCallback} to complete the provided future upon success or
+     * failure.
+     */
+    public static IContentProtectionCallback wrapWithCompletion(
+            IContentProtectionCallback callback, AndroidFuture<Void> future) {
+        return new IContentProtectionCallback.Stub() {
+            @Override
+            public void onSuccess(ProtectionResponse result) throws RemoteException {
+                completeFuture(future, () -> callback.onSuccess(result));
+            }
+
+            @Override
+            public void onFailure(int errorCode, String errorMessage, PersistableBundle errorParams)
+                    throws RemoteException {
+                completeFuture(
+                        future, () -> callback.onFailure(errorCode, errorMessage, errorParams));
             }
         };
     }
