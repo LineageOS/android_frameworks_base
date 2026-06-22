@@ -216,6 +216,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -2522,10 +2523,11 @@ data class WidgetSizeInfo(val minHeightPx: Int, val maxHeightPx: Int) {
 
     fun minConfigSpan(cellHeightPx: Float, spacingPx: Float): Int {
         return if (cellHeightPx > 0f && minHeightPx > 0) {
-            kotlin.math
-                .ceil((minHeightPx + spacingPx) / (cellHeightPx + spacingPx))
-                .toInt()
-                .coerceAtLeast(DEFAULT_MIN_SPAN)
+            val cellHeightInt = cellHeightPx.roundToInt()
+            val spacingInt = spacingPx.roundToInt()
+            val totalCellHeight = (cellHeightInt + spacingInt).coerceAtLeast(1)
+            val exactSpan = (minHeightPx + spacingInt).toFloat() / totalCellHeight.toFloat()
+            ceil(exactSpan).toInt().coerceAtLeast(DEFAULT_MIN_SPAN)
         } else {
             DEFAULT_MIN_SPAN
         }
