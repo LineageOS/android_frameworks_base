@@ -208,4 +208,14 @@ flag {
     }
 }
 
+flag {
+    name: "tile_utils_validates_with_boot_aware_flags"
+    namespace: "accessibility"
+    description: "Specifies flags such that a tile component will resolve even while the user is locked."
+    bug: "516976083"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
 # go/keep-sorted end
