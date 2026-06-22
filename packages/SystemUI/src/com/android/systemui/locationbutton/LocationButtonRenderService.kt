@@ -20,6 +20,7 @@ import android.app.permissionui.ILocationButtonClient
 import android.app.permissionui.ILocationButtonService
 import android.app.permissionui.LocationButtonRequest
 import android.app.permissionui.LocationButtonSessionResponse
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Binder
@@ -31,12 +32,13 @@ import android.os.UserHandle
 import android.permission.flags.Flags
 import android.util.Log
 import android.util.Slog
+import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.util.LatencyTracker
-import com.android.server.ServiceThread
 import com.android.systemui.locationbutton.domain.interactor.LocationButtonInteractor
 import com.android.systemui.locationbutton.ui.session.LocationButtonSession
 import com.android.systemui.locationbutton.ui.session.LocationButtonSession.OnLocationButtonSessionCloseListener
 import com.android.systemui.locationbutton.ui.viewmodel.LocationButtonViewModel
+import com.android.systemui.util.concurrency.LocationButton
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -65,11 +67,10 @@ constructor(
     private val interactor: LocationButtonInteractor,
     private val viewModelFactory: LocationButtonViewModel.Factory,
     private val latencyTracker: LatencyTracker,
+    @LocationButton internal val executor: Executor,
 ) : Service() {
-    private val activeLocationButtonSessions = mutableListOf<LocationButtonSession>()
-
-    /** Handles all operations for a location button. */
-    private val executor: Executor = LocationButtonThread.getExecutor()
+    @VisibleForTesting
+    internal val activeLocationButtonSessions = mutableListOf<LocationButtonSession>()
     private var nextSessionId = 0
 
     private val onLocationButtonSessionCloseListener =
@@ -186,6 +187,11 @@ constructor(
             }
         }
 
+    @VisibleForTesting
+    public override fun attachBaseContext(base: Context?) {
+        super.attachBaseContext(base)
+    }
+
     override fun onBind(intent: Intent): IBinder? =
         if (Flags.locationButtonEnabled()) service.asBinder() else null
 
@@ -218,17 +224,6 @@ constructor(
             activeLocationButtonSessions.clear()
             interactor.clearRepositoryState()
         }
-    }
-
-    /** Location button rendering and all other work for the button is done on this thread only. */
-    private object LocationButtonThread :
-        ServiceThread("location.button", android.os.Process.THREAD_PRIORITY_FOREGROUND, false) {
-
-        init {
-            start()
-        }
-
-        fun getExecutor(): Executor = threadExecutor
     }
 
     companion object {

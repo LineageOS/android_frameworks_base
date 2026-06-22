@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LocationButtonViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos()
-    private val underTest = kosmos.locationButtonViewModel
+    private val underTest = kosmos.locationButtonViewModelFactory.create(1)
     private val interactor = kosmos.locationButtonInteractor
 
     @Before
