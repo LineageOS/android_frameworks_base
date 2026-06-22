@@ -118,14 +118,6 @@ public abstract class SysuiTestCase {
     @Rule(order = 10)
     public final SceneContainerRule mSceneContainerRule = new SceneContainerRule();
 
-    @ClassRule
-    public static final InstrumentationPreservationRule sInstrumentationPreservationRule =
-            new InstrumentationPreservationRule();
-
-    @Rule
-    public final InstrumentationPreservationRule mInstrumentationPreservationRule =
-            sInstrumentationPreservationRule;
-
     @Rule
     public SysuiTestableContext mContext = createTestableContext();
 
