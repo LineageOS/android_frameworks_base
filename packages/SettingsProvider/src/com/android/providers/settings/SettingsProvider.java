@@ -2618,14 +2618,14 @@ public class SettingsProvider extends ContentProvider {
         // an Instant App that situation is not realistic or supported.
         ApplicationInfo ai = null;
         final String callingPackage = getCallingPackage();
+        final int callingUserId = UserHandle.getCallingUserId();
         try {
-            ai = mPackageManager.getApplicationInfo(callingPackage, 0
-                    , UserHandle.getCallingUserId());
+            ai = mPackageManager.getApplicationInfo(callingPackage, 0, callingUserId);
         } catch (RemoteException ignored) {
         }
         if (ai == null) {
             throw new IllegalStateException("Failed to lookup info for package "
-                    + callingPackage);
+                    + callingPackage + " for user " + callingUserId);
         }
         return ai;
     }
