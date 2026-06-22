@@ -409,7 +409,13 @@ class DesktopDisplayEventHandler(
             logV("handlePotentialReconnect: Reconnect not supported; aborting.")
             return false
         }
-        if (!desksController.canCreateDeskInDisplay(displayId, userRepository.userId)) {
+        if (
+            !desksController.canCreateDeskInDisplay(
+                displayId,
+                userRepository.userId,
+                enforceDeskLimit = false,
+            )
+        ) {
             logV("handlePotentialReconnect: Cannot create desk in display; aborting.")
             return false
         }
