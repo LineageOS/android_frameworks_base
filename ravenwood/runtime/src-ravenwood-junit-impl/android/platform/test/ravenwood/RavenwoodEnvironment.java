@@ -26,21 +26,26 @@ import android.app.ActivityThread;
 import android.app.LoadedApk;
 import android.app.RavenwoodAppDriver;
 import android.os.Build;
+import android.text.TextUtils;
+import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.ravenwood.RavenwoodVmState;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.RavenwoodInternalUtils.BoolCache;
 import com.android.ravenwood.common.RavenwoodInternalUtils.IntCache;
+import com.android.ravenwood.common.RavenwoodInternalUtils.RefCache;
 
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -559,5 +564,66 @@ public final class RavenwoodEnvironment {
      */
     public int getMaxTestAllowedWarnings() {
         return mMaxTestAllowedWarnings.get();
+    }
+
+    /**
+     * @return a "stem" part of stats files. Normally, it's the test module name, but if
+     * $RAVENWOOD_STATFILE_MARKER is set, we include it with an extra unique string so that
+     * we can find all the stats files from the same sharded run.
+     */
+    @NonNull
+    public String getStatFileStem() {
+        return mStatFileStem.get();
+    }
+
+    private final RefCache<String> mStatFileMarker = RefCache.with(
+            () -> getEnvVar("RAVENWOOD_STAT_FILE_MARKER", null));
+
+    private final RefCache<String> mStatFileStem = RefCache.with(() -> {
+        var marker = mStatFileMarker.get();
+        if (TextUtils.isEmpty(marker)) {
+            return getTestModuleName();
+        }
+        var sb = new StringBuilder();
+        sb.append(getTestModuleName());
+        sb.append("-");
+        sb.append(marker);
+        sb.append("-");
+        sb.append("@");
+        sb.append(getCurrentPid());
+        sb.append("-");
+        sb.append(ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE));
+
+        return sb.toString();
+    });
+
+    /**
+     * @return true if $RAVENWOOD_STATFILE_MARKER is set, in which case we assume it's a sharded
+     * run.
+     */
+    public boolean isShardedRun() {
+        return !TextUtils.isEmpty(mStatFileMarker.get());
+    }
+
+    /**
+     * Gets the current PID from ProcessHandle but using reflections, because
+     * ProcessHandle isn't visible to use at the build time.
+     * (And Os.pid() isn't accessible until we load the native code.)
+     *
+     * @return the PID, or 123456 if it cannot be determined.
+     */
+    private static long getCurrentPid() {
+        try {
+            Class<?> processHandleClass = Class.forName("java.lang.ProcessHandle");
+            Method currentMethod = processHandleClass.getMethod("current");
+            Object processHandleInstance = currentMethod.invoke(null);
+            Method pidMethod = processHandleClass.getMethod("pid");
+            return (Long) pidMethod.invoke(processHandleInstance);
+
+        } catch (Exception e) {
+            Log.w(TAG, "java.lang.ProcessHandle.pid() not accessible: ", e);
+            // ProcessHandle doesn't exist
+            return 123456;
+        }
     }
 }

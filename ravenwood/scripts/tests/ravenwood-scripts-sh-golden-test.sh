@@ -81,6 +81,12 @@ touch_bugreport() {
 }
 export -f touch_bugreport
 
+# Mock date command to make output stable.
+date() {
+    echo "20260622-111414"
+}
+export -f date
+
 # Print the whole command line, and execute it.
 run() {
     echo "Running: $*"
@@ -214,6 +220,7 @@ run_all_commands() {
     ATEST="false" run_test "Atest returned 1 (long option)" run-ravenwood-tests-wrapper-no-dry --test-module TestX
 
     run_test "Flags after test modules" run-ravenwood-tests-wrapper TestX TestY TestZ -t --wait-for-debugger
+    run_test "Sharding" run-ravenwood-tests-wrapper --sharding 4
 
     run_test "Bash completion" bash -c ". <($target_script --bash-completion) && declare -f _run_ravenwood_tests > /dev/null && echo 'Function _run_ravenwood_tests is defined'"
 

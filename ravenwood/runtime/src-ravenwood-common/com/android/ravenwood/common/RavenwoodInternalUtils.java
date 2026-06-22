@@ -450,6 +450,16 @@ public class RavenwoodInternalUtils {
     }
 
     /**
+     * Used by {@link RefCache}
+     * @param <T> cache type
+     */
+    public interface RefSupplier<T> {
+        /** Return a value to be cached. */
+        @Nullable
+        T get();
+    }
+
+    /**
      * Simple cache with a lambda to generate a value. The lambda must be idempotent.
      */
     public static class BoolCache {
@@ -490,6 +500,35 @@ public class RavenwoodInternalUtils {
         public int get() {
             if (mValue == null) {
                 mValue = mSupplier.get();
+            }
+            return mValue;
+        }
+    }
+
+    /**
+     * Simple cache with a lambda to generate a value. The lambda must be idempotent.
+     * @param <T> cache type
+     */
+    public static class RefCache<T> {
+        private RefCache(@NonNull RefSupplier<T> supplier) {
+            mSupplier = supplier;
+        }
+
+        private final RefSupplier<T> mSupplier;
+        private boolean mInitialized;
+        private T mValue = null;
+
+        /** Create a new cache */
+        public static <T> RefCache<T> with(@NonNull RefSupplier<T> supplier) {
+            return new RefCache<T>(supplier);
+        }
+
+        /** Get the value. */
+        @Nullable
+        public T get() {
+            if (!mInitialized) {
+                mValue = mSupplier.get();
+                mInitialized = true;
             }
             return mValue;
         }
