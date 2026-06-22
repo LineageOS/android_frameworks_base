@@ -189,11 +189,9 @@ public class TrustTokenRefreshService extends JobService {
                             .setPeriodic(
                                     Duration.ofDays(1).toMillis(), Duration.ofHours(4).toMillis())
                             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                            .setRequiresDeviceIdle(true)
                             .setRequiresCharging(true)
-                            .setPersisted(true)
-                            .setBackoffCriteria(
-                                    Duration.ofMinutes(15).toMillis(),
-                                    JobInfo.BACKOFF_POLICY_EXPONENTIAL);
+                            .setPersisted(true);
             if (mJobScheduler.schedule(jobInfo.build()) == JobScheduler.RESULT_SUCCESS) {
                 Slog.i(TAG, "Regular trust token refresh scheduled.");
             } else {
