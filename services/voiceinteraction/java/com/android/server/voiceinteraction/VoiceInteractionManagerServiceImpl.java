@@ -21,7 +21,6 @@ import static android.app.ActivityManager.START_ASSISTANT_NOT_ACTIVE_SESSION;
 import static android.app.ActivityManager.START_VOICE_HIDDEN_SESSION;
 import static android.app.ActivityManager.START_VOICE_NOT_ACTIVE_SESSION;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
-import static android.app.privatecompute.flags.Flags.adoptPccFrameworkForHotwordDetection;
 import static android.service.voice.VoiceInteractionSession.KEY_SHOW_SESSION_ID;
 import static android.view.Display.DEFAULT_DISPLAY;
 
@@ -1170,7 +1169,7 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     private int getServiceTypeLocked(@NonNull ServiceInfo serviceInfo) {
         Slog.v(TAG, "getServiceTypeLocked");
 
-        if (adoptPccFrameworkForHotwordDetection() && isPccServiceLocked(serviceInfo)) {
+        if (isPccServiceLocked(serviceInfo)) {
             return SERVICE_TYPE_PCC;
         }
         if (isIsolatedProcessLocked(serviceInfo)) {
