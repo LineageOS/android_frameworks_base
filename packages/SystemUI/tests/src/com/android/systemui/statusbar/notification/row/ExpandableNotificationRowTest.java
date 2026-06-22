@@ -1356,7 +1356,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.onAppearAnimationStarted(isAppear, clipSide);
 
         verify(mAnimatedNotificationBackground.getWrappedMock())
-                .onAppearAnimationStart(eq(targetWidth), eq(targetHeight), eq(clipSide));
+                .onAppearAnimationStarted(eq(targetWidth), eq(targetHeight), eq(clipSide));
     }
 
     @Test
@@ -1374,7 +1374,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
         row.onAppearAnimationStarted(isAppear, clipSide);
 
         verify(mAnimatedNotificationBackground.getWrappedMock(), never())
-                .onAppearAnimationStart(anyInt(), anyInt(), any());
+                .onAppearAnimationStarted(anyInt(), anyInt(), any());
     }
 
     @Test
@@ -1604,7 +1604,7 @@ public class ExpandableNotificationRowTest extends SysuiTestCase {
                 ClipSide.BOTTOM, fullWidth, fullHeight, 50f /* animatingHeight */);
 
         verify(mAnimatedNotificationBackground.getWrappedMock())
-                .onAppearAnimationUpdate(eq(1f), eq(0), eq(0), eq(fullWidth), eq(fullHeight));
+                .onAppearAnimationUpdated(eq(1f), eq(0), eq(0), eq(fullWidth), eq(fullHeight));
     }
 
     @Test
