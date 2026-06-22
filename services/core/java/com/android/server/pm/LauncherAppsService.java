@@ -54,7 +54,7 @@ import android.app.AppOpsManager;
 import android.app.IApplicationThread;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyCache;
-import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.app.role.RoleManager;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ActivityNotFoundException;
@@ -236,7 +236,7 @@ public class LauncherAppsService extends SystemService {
         private final AppOpsManager mAppOpsManager;
         private final PackageCallbackList<IOnAppsChangedListener> mListeners
                 = new PackageCallbackList<IOnAppsChangedListener>();
-        private final DevicePolicyManager mDpm;
+        private final DevicePolicyManagerInternal mDpmi;
 
         private final PackageRemovedListener mPackageRemovedListener =
                 new PackageRemovedListener();
@@ -282,7 +282,8 @@ public class LauncherAppsService extends SystemService {
             mShortcutChangeHandler = new ShortcutChangeHandler(mUserManagerInternal);
             mShortcutServiceInternal.addShortcutChangeCallback(mShortcutChangeHandler);
             mCallbackHandler = BackgroundThread.getHandler();
-            mDpm = (DevicePolicyManager) mContext.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            mDpmi = Objects.requireNonNull(
+                    LocalServices.getService(DevicePolicyManagerInternal.class));
             mInternal = new LocalService();
             registerSettingsObserver();
         }
@@ -699,8 +700,8 @@ public class LauncherAppsService extends SystemService {
                     // Managed profile should not show hidden apps
                     return launcherActivities;
                 }
-                if (mDpm.getDeviceOwnerComponentOnAnyUser() != null) {
-                    // Device owner devices should not show hidden apps
+                if (mDpmi.isDeviceOrganizationManaged()) {
+                    // Managed devices should not show hidden apps.
                     return launcherActivities;
                 }
 
@@ -814,7 +815,7 @@ public class LauncherAppsService extends SystemService {
                 if (!userInfo.isManagedProfile()) {
                     continue;
                 }
-                ComponentName componentName = mDpm.getProfileOwnerAsUser(userInfo.getUserHandle());
+                ComponentName componentName = mDpmi.getProfileOwnerAsUser(userInfo.id);
                 if (componentName == null) {
                     continue;
                 }

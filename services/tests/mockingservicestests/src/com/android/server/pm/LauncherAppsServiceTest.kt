@@ -17,6 +17,7 @@
 package com.android.server.pm
 
 import android.app.ActivityManagerInternal
+import android.app.admin.DevicePolicyManagerInternal
 import android.app.usage.UsageStatsManagerInternal
 import android.content.ComponentName
 import android.content.Context
@@ -86,6 +87,7 @@ class LauncherAppsServiceTest : PackageHelperTestBase() {
     private val mockAtmInternal: ActivityTaskManagerInternal = mock()
     private val mockSsInternal: ShortcutServiceInternal = mock()
     private val mockPmInternal: PackageManagerInternal = mock()
+    private val mockDpmInternal: DevicePolicyManagerInternal = mock()
     private val mockUserInfo: UserInfo = mock()
 
     private lateinit var launcherAppsService: TestLauncherAppsImpl
@@ -114,6 +116,8 @@ class LauncherAppsServiceTest : PackageHelperTestBase() {
             .thenReturn(mockSsInternal)
         wheneverStatic { LocalServices.getService(PackageManagerInternal::class.java) }
             .thenReturn(mockPmInternal)
+        wheneverStatic { LocalServices.getService(DevicePolicyManagerInternal::class.java) }
+            .thenReturn(mockDpmInternal)
 
         launcherAppsService = TestLauncherAppsImpl(context)
     }
