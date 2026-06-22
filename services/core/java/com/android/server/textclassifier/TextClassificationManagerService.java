@@ -278,8 +278,9 @@ public final class TextClassificationManagerService extends ITextClassifierServi
         Objects.requireNonNull(request.getSystemTextClassifierMetadata());
 
         final ITextClassifierCallback wrappedCallback =
-                (sessionId != null && PersonalContextBridge.isPersonalContextEnabled())
+                (sessionId != null && PersonalContextBridge.isPersonalContextEnabled(mContext))
                         ? mPersonalContextBridge.wrap(
+                                mContext,
                                 sessionId.getValue(),
                                 request,
                                 wrap(callback, Binder.getCallingUid()))
@@ -292,11 +293,15 @@ public final class TextClassificationManagerService extends ITextClassifierServi
                 service -> service.onClassifyText(sessionId, request, wrappedCallback),
                 "onClassifyText",
                 callback);
-        if (sessionId != null && PersonalContextBridge.isPersonalContextEnabled()) {
-            mPersonalContextBridge.trigger(
-                    request.getSystemTextClassifierMetadata().getUserId(),
-                    sessionId.getValue(),
-                    request);
+        if (sessionId != null && PersonalContextBridge.isPersonalContextEnabled(mContext)) {
+            // Since classifyText is called from the calling package, clear the calling identity
+            // so that the context is system.
+            Binder.withCleanCallingIdentity(() ->
+                    mPersonalContextBridge.trigger(
+                            request.getSystemTextClassifierMetadata().getUserId(),
+                            sessionId.getValue(),
+                            request)
+            );
         }
     }
 
