@@ -300,10 +300,10 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
             }
         }
 
-        // Cap to lowest allowed brightness on device.
-        if (mPowerThrottlingConfigData != null) {
-            targetBrightnessCap = Math.max(targetBrightnessCap,
-                                mPowerThrottlingConfigData.brightnessLowestCapAllowed);
+        // Cap to lowest allowed brightness (floor) if one is configured.
+        float brightnessFloor = getBrightnessFloorForThermalStatus(mCurrentThermalLevel);
+        if (BrightnessUtils.isValidBrightnessValue(brightnessFloor)) {
+            targetBrightnessCap = Math.max(targetBrightnessCap, brightnessFloor);
         }
 
         if (mBrightnessCap != targetBrightnessCap) {
@@ -336,6 +336,29 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
             }
         }
         return powerQuota;
+    }
+
+    private float getBrightnessFloorForThermalStatus(
+            @Temperature.ThrottlingStatus int thermalStatus) {
+        float floor = PowerManager.BRIGHTNESS_INVALID;
+        if (mPowerThrottlingDataActive != null) {
+            // Throttling levels are sorted by increasing severity
+            for (ThrottlingLevel level : mPowerThrottlingDataActive.throttlingLevels) {
+                if (level.thermalStatus <= thermalStatus) {
+                    floor = level.brightnessFloor;
+                } else {
+                    // Throttling levels that are greater than the current status are irrelevant
+                    break;
+                }
+            }
+        }
+
+        // Fallback to global floor if per-level floor is not specified/invalid
+        if (!BrightnessUtils.isValidBrightnessValue(floor) && mPowerThrottlingConfigData != null) {
+            floor = mPowerThrottlingConfigData.brightnessLowestCapAllowed;
+        }
+
+        return floor;
     }
 
     private void recalculatePowerQuotaChange(float avgPowerConsumed, int thermalStatus) {
