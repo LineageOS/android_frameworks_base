@@ -16,8 +16,12 @@
 package com.android.eglunloadraceconditiontest;
 
 import android.opengl.EGL14;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -26,10 +30,14 @@ import java.util.concurrent.CountDownLatch;
 
 @RunWith(JUnit4.class)
 public class EglUnloadRaceConditionTest {
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final String TAG = EglUnloadRaceConditionTest.class.getSimpleName();
 
     @Test
+    @RequiresFlagsEnabled(android.os.Flags.FLAG_EARLY_INIT_EGL_DRIVER)
     public void raceConditionTest() {
         final CountDownLatch threadStartedLatch = new CountDownLatch(1);
         // Thread 1: Looping eglGetCurrentDisplay
