@@ -292,12 +292,6 @@ flag {
     }
 }
 
-flag {
-    name: "quick_access_shortcut_type"
-    namespace: "accessibility"
-    description: "Add a new QUICK_ACCESS accessibility shortcut type used by the Quick Access dialog"
-    bug: "455679688"
-}
 
 flag {
     name: "reduce_window_content_changed_event_throttle"

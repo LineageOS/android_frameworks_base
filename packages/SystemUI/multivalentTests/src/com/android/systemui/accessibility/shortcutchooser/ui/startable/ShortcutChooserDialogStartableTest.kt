@@ -23,7 +23,6 @@ import android.provider.Settings
 import android.provider.Settings.Secure.USER_SETUP_COMPLETE
 import android.util.Log
 import android.view.Display.DEFAULT_DISPLAY
-import android.view.accessibility.Flags as AccessibilityFlags
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -71,7 +70,6 @@ import org.mockito.kotlin.times
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(AccessibilityFlags.FLAG_QUICK_ACCESS_SHORTCUT_TYPE)
 class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private companion object {
         const val TAG = "ShortcutChooserDialogStartableTest"
