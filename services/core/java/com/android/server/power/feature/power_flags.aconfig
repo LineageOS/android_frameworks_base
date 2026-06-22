@@ -51,16 +51,6 @@ flag {
 }
 
 flag {
-    name: "wait_for_user_boot_complete"
-    namespace: "power"
-    description: "When enabled, holds the BootSuspendBlocker until after the ACTION_BOOT_COMPLETED broadcast is sent. This prevents the CPU from suspending prematurely during a quiescent reboot."
-    bug: "440425374"
-    metadata {
-          purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "remove_cached_uids_from_wakelock"
     namespace: "power"
     description: "When enabled, removes the attribution of the cached uids from wakelock"

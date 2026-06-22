@@ -40,8 +40,6 @@ public class PowerManagerFlags {
             Flags::partialSleepWakelocks
     );
 
-    private final FlagState mWaitForUserBootComplete =
-            new FlagState(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE, Flags::waitForUserBootComplete);
     /**
      * @return Whether new wakelock to keep device asleep - for the user, but ensures the CPU
      * remains awake - is enabled.
@@ -51,20 +49,12 @@ public class PowerManagerFlags {
     }
 
     /**
-     * @return Whether the BootSuspendBlocker is held until ACTION_BOOT_COMPLETED is broadcast.
-     */
-    public boolean isWaitForUserBootCompleteEnabled() {
-        return mWaitForUserBootComplete.isEnabled();
-    }
-
-    /**
      * dumps all flagstates
      * @param pw printWriter
      */
     public void dump(PrintWriter pw) {
         pw.println("PowerManagerFlags:");
         pw.println(" " + mPartialSleepWakelocks);
-        pw.println(" " + mWaitForUserBootComplete);
     }
 
     private static class FlagState {
