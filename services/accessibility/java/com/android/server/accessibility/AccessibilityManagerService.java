@@ -3829,9 +3829,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         updateAccessibilityShortcutTargetsLocked(userState, QUICK_SETTINGS);
         updateAccessibilityShortcutTargetsLocked(userState, KEY_GESTURE);
         updateAccessibilityShortcutTargetsLocked(userState, TOP_ROW_KEY);
-        if (android.view.accessibility.Flags.quickAccessShortcutType()) {
-            updateAccessibilityShortcutTargetsLocked(userState, QUICK_ACCESS);
-        }
+        updateAccessibilityShortcutTargetsLocked(userState, QUICK_ACCESS);
         // Update the capabilities before the mode because we will check the current mode is
         // invalid or not..
         updateMagnificationCapabilitiesSettingsChangeLocked(userState);
@@ -4105,10 +4103,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      */
     private boolean readAccessibilityShortcutTargetsLocked(AccessibilityUserState userState,
             @UserShortcutType int shortcutType) {
-        if (!android.view.accessibility.Flags.quickAccessShortcutType()
-                && shortcutType == QUICK_ACCESS) {
-            return false;
-        }
         assertNoTapShortcut(shortcutType);
         final String settingValue = getRawShortcutSetting(userState.mUserId, shortcutType);
         final Set<String> targetsFromSetting = new ArraySet<>();
