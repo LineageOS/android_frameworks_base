@@ -62,6 +62,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityTaskManager;
 import android.app.AppOpsManager;
+import android.app.DreamManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -455,7 +456,7 @@ public class PhoneWindowManagerTests {
 
         // Dream is stopped.
         verify(mDreamManagerInternal).stopDream(eq(false),
-                eq(DreamManagerInternal.DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS));
+                eq(DreamManager.DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS));
     }
 
     @Test

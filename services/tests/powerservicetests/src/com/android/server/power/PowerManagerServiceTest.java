@@ -36,9 +36,9 @@ import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
 import static android.os.PowerManagerInternal.WakeUpDelegate;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN;
+import static android.app.DreamManager.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
+import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.app.DreamManager.DREAM_STOP_REASON_UNKNOWN;
 import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 

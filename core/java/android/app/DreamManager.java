@@ -19,8 +19,8 @@ package android.app;
 import static android.Manifest.permission.WRITE_SECURE_SETTINGS;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -39,14 +39,146 @@ import android.service.dreams.DreamService;
 import android.service.dreams.Flags;
 import android.service.dreams.IDreamManager;
 import android.service.dreams.IDreamManagerListener;
+
 import com.android.internal.util.ClientListenerMultiplexer;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
 @SystemService(Context.DREAM_SERVICE)
 @TestApi
 public class DreamManager {
+    @Hide public static final int DREAM_START_REASON_UNKNOWN = 0;
+    @Hide public static final int DREAM_START_REASON_POWER_MANAGER_REQUESTED = 1;
+    @Hide public static final int DREAM_START_REASON_PLAYLIST_CHANGED = 2;
+    @Hide public static final int DREAM_START_REASON_SYSTEM_COMPONENT_SET = 3;
+    @Hide public static final int DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED = 4;
+    @Hide public static final int DREAM_START_REASON_TEST_REQUESTED = 5;
+    @Hide public static final int DREAM_START_REASON_POWER_BUTTON = 6;
+
+    @Hide
+    @IntDef(
+            prefix = "DREAM_START_REASON_",
+            value = {
+                DREAM_START_REASON_UNKNOWN,
+                DREAM_START_REASON_POWER_MANAGER_REQUESTED,
+                DREAM_START_REASON_PLAYLIST_CHANGED,
+                DREAM_START_REASON_SYSTEM_COMPONENT_SET,
+                DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED,
+                DREAM_START_REASON_TEST_REQUESTED,
+                DREAM_START_REASON_POWER_BUTTON,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface DreamStartReason {}
+
+    @Hide public static final int DREAM_STOP_REASON_UNKNOWN = 0;
+    @Hide public static final int DREAM_STOP_REASON_DREAM_FINISHED = 1;
+    @Hide public static final int DREAM_STOP_REASON_DREAM_RESTARTED = 2;
+    @Hide public static final int DREAM_STOP_REASON_WAKE_UP_REQUESTED = 3;
+    @Hide public static final int DREAM_STOP_REASON_POWER_MANAGER_REQUESTED = 4;
+    @Hide public static final int DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP = 5;
+    @Hide public static final int DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS = 6;
+    @Hide public static final int DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS = 7;
+    @Hide public static final int DREAM_STOP_REASON_SLOW_TO_CONNECT = 8;
+    @Hide public static final int DREAM_STOP_REASON_SLOW_TO_FINISH = 9;
+    @Hide public static final int DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED = 10;
+    @Hide public static final int DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED = 11;
+    @Hide public static final int DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN = 12;
+    @Hide public static final int DREAM_STOP_REASON_START_ACTIVITY_FAILED = 13;
+    @Hide public static final int DREAM_STOP_REASON_BINDER_DIED = 14;
+    @Hide public static final int DREAM_STOP_REASON_SERVICE_DISCONNECTED = 15;
+    @Hide public static final int DREAM_STOP_REASON_SHELL_REQUESTED = 16;
+    @Hide public static final int DREAM_STOP_REASON_USER_SWITCHED = 17;
+    @Hide public static final int DREAM_STOP_REASON_PREVIOUS_DREAM_CLEANED_UP = 18;
+    @Hide public static final int DREAM_STOP_REASON_ACTIVITY_STARTED = 19;
+
+    @Hide
+    @IntDef(
+            prefix = "DREAM_STOP_REASON_",
+            value = {
+                DREAM_STOP_REASON_UNKNOWN,
+                DREAM_STOP_REASON_DREAM_FINISHED,
+                DREAM_STOP_REASON_DREAM_RESTARTED,
+                DREAM_STOP_REASON_WAKE_UP_REQUESTED,
+                DREAM_STOP_REASON_POWER_MANAGER_REQUESTED,
+                DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP,
+                DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS,
+                DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS,
+                DREAM_STOP_REASON_SLOW_TO_CONNECT,
+                DREAM_STOP_REASON_SLOW_TO_FINISH,
+                DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED,
+                DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED,
+                DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN,
+                DREAM_STOP_REASON_START_ACTIVITY_FAILED,
+                DREAM_STOP_REASON_BINDER_DIED,
+                DREAM_STOP_REASON_SERVICE_DISCONNECTED,
+                DREAM_STOP_REASON_SHELL_REQUESTED,
+                DREAM_STOP_REASON_USER_SWITCHED,
+                DREAM_STOP_REASON_PREVIOUS_DREAM_CLEANED_UP,
+                DREAM_STOP_REASON_ACTIVITY_STARTED,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface DreamStopReason {}
+
+    /** Returns a string representation of the dream start reason. */
+    @Hide
+    public static String dreamStartReasonToString(@DreamStartReason int reason) {
+        return switch (reason) {
+            case DREAM_START_REASON_UNKNOWN -> "unknown";
+            case DREAM_START_REASON_POWER_MANAGER_REQUESTED -> "power_manager_requested";
+            case DREAM_START_REASON_PLAYLIST_CHANGED -> "playlist_changed";
+            case DREAM_START_REASON_SYSTEM_COMPONENT_SET -> "system_component_set";
+            case DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED -> "system_component_cleared";
+            case DREAM_START_REASON_TEST_REQUESTED -> "test_requested";
+            case DREAM_START_REASON_POWER_BUTTON -> "power_button";
+            default -> Integer.toString(reason);
+        };
+    }
+
+    /** Returns a string representation of the dream stop reason. */
+    @Hide
+    public static String dreamStopReasonToString(@DreamStopReason int reason) {
+        return switch (reason) {
+            case DREAM_STOP_REASON_UNKNOWN -> "unknown";
+            case DREAM_STOP_REASON_DREAM_FINISHED -> "dream_finished";
+            case DREAM_STOP_REASON_DREAM_RESTARTED -> "dream_restarted";
+            case DREAM_STOP_REASON_WAKE_UP_REQUESTED -> "wake_up_requested";
+            case DREAM_STOP_REASON_POWER_MANAGER_REQUESTED -> "power_manager_requested";
+            case DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP -> "power_manager_cleaned_up";
+            case DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS -> "power_button_short_press";
+            case DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS -> "home_button_short_press";
+            case DREAM_STOP_REASON_SLOW_TO_CONNECT -> "slow_to_connect";
+            case DREAM_STOP_REASON_SLOW_TO_FINISH -> "slow_to_finish";
+            case DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED -> "attach_to_service_failed";
+            case DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED -> "bind_to_service_failed";
+            case DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN -> "bind_to_service_forbidden";
+            case DREAM_STOP_REASON_START_ACTIVITY_FAILED -> "start_activity_failed";
+            case DREAM_STOP_REASON_BINDER_DIED -> "binder_died";
+            case DREAM_STOP_REASON_SERVICE_DISCONNECTED -> "service_disconnected";
+            case DREAM_STOP_REASON_SHELL_REQUESTED -> "shell_requested";
+            case DREAM_STOP_REASON_USER_SWITCHED -> "user_switched";
+            case DREAM_STOP_REASON_PREVIOUS_DREAM_CLEANED_UP -> "previous_dream_cleaned_up";
+            case DREAM_STOP_REASON_ACTIVITY_STARTED -> "activity_started";
+            default -> Integer.toString(reason);
+        };
+    }
+
+    /** Returns true if the given dream stop reason indicates a failure to start a dream. */
+    @Hide
+    public static boolean isDreamStartFailure(@DreamStopReason int reason) {
+        return switch (reason) {
+            case DREAM_STOP_REASON_SLOW_TO_CONNECT,
+                    DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED,
+                    DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED,
+                    DREAM_STOP_REASON_BIND_TO_SERVICE_FORBIDDEN,
+                    DREAM_STOP_REASON_START_ACTIVITY_FAILED ->
+                    true;
+            default -> false;
+        };
+    }
+
     private final IDreamManager mService;
     private final Context mContext;
     private final ClientListenerMultiplexer<DreamListener, IDreamManager, IDreamManagerListener>
@@ -225,7 +357,6 @@ public class DreamManager {
      * Sets whether the dream is obscured by something.
      */
     @Hide
-
     @RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)
     public void setDreamIsObscured(boolean isObscured) {
         try {
