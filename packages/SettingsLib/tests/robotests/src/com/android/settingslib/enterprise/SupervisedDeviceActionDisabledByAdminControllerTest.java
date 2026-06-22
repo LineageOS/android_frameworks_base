@@ -39,10 +39,13 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -52,6 +55,9 @@ import org.robolectric.shadows.ShadowResolveInfo;
 
 @RunWith(RobolectricTestRunner.class)
 public class SupervisedDeviceActionDisabledByAdminControllerTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Context mContext;
 
@@ -116,7 +122,8 @@ public class SupervisedDeviceActionDisabledByAdminControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_SUPERVISION_MANAGER_APIS)
-    public void buttonClicked_enforcingAdmin_supervisionSystem() {
+    @DisableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void buttonClicked_enforcingAdmin_supervisionSystem_sessionUpdatesDisabled() {
         String restriction = "no_add_user";
         Intent intent =
                 new Intent(Settings.ACTION_BYPASS_SUPERVISION_RESTRICTION)
@@ -135,6 +142,17 @@ public class SupervisedDeviceActionDisabledByAdminControllerTest {
         assertEquals(Settings.ACTION_BYPASS_SUPERVISION_RESTRICTION, nextIntent.getAction());
         assertEquals(
                 restriction, nextIntent.getStringExtra(Settings.EXTRA_SUPERVISION_RESTRICTION));
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_SUPERVISION_MANAGER_APIS,
+            Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES
+    })
+    public void buttonClicked_enforcingAdmin_supervisionSystem_sessionUpdatesEnabled() {
+        DialogInterface.OnClickListener listener =
+                mController.getPositiveButtonListener(mContext, SUPERVISION_SYSTEM);
+        assertNull("Supervision controller generates null listener", listener);
     }
 
     @Test
