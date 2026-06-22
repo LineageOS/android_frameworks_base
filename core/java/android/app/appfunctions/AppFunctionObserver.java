@@ -49,12 +49,12 @@ public interface AppFunctionObserver {
      * AppFunctionSearchSpec.Builder#setPackageNames} to retrieve the updated {@link
      * AppFunctionMetadata} for affected functions.
      *
-     * <p>Clients should call {@link AppFunctionManager#getAppFunctionStates} to retrieve the
-     * latest {@link AppFunctionState} for packages affected by these changes.
+     * <p>Clients should call {@link AppFunctionManager#getAppFunctionStates} to retrieve the latest
+     * {@link AppFunctionState} for packages affected by these changes.
      *
-     * <p><strong>Note:</strong> If packages are reported to have changed but are
-     * not returned from {@link AppFunctionManager#searchAppFunctions}, it means that the packages
-     * have been uninstalled or no longer have functions.
+     * <p><strong>Note:</strong> If packages are reported to have changed but are not returned from
+     * {@link AppFunctionManager#searchAppFunctions}, it means that the packages have been
+     * uninstalled or no longer have functions.
      *
      * @param changedPackageNames The names of the updated packages.
      */
@@ -67,8 +67,8 @@ public interface AppFunctionObserver {
      * AppFunctionManager#getAppFunctionStates} to retrieve the updated {@link AppFunctionState} for
      * the affected functions.
      *
-     * @param changedFunctionNames The list of {@link AppFunctionName}s for the functions whose
-     *     state has changed.
+     * @param changedFunctionNames The set of {@link AppFunctionName}s for the functions whose state
+     *     has changed.
      */
     void onAppFunctionStatesChanged(@NonNull Set<AppFunctionName> changedFunctionNames);
 }

@@ -19,28 +19,20 @@ package com.android.server.am;
 import static com.android.server.am.TestUtils.shellCommand;
 import static com.android.server.am.TestUtils.waitUntil;
 
-import static com.google.common.truth.Truth.assertThat;
-
-import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
+import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.util.Log;
 
 import androidx.test.core.app.ApplicationProvider;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-
 /**
  * A class that wraps the helper application, used by the various MemoryLimiter tests.
  */
-public class TestApp {
+public class TestApp extends LimiterTarget {
 
     private static final String TAG = "TestApp";
 
@@ -56,50 +48,24 @@ public class TestApp {
     // /services/tests/MemoryLimiterTests/test-app/MemoryLimiterTestApp/AndroidManifest.xml:testapp
     // )
 
-    // The memory assigned to a process in PROCESS_STATE_MAX.  Any negative value turns into
-    // maximum memory in the native handlers, but the test uses -1 for consistency.
-    private static final long sProcessMemoryMax = MemoryLimiter.LIMIT_IS_DISABLED;
+    // The group to which this application belongs.
+    final TestGroup mGroup;
 
-    // Prepare the helper group by allowing world access to the cgroup tree for the helper UID.
-    // The UID is specific to the helper package, so there is no impact to any other functions on
-    // the system.  This must be done every time the helper app is started because the cgroup path
-    // disappears if there are no processes with the UID.
-    static void resetCgroup(int uid) throws Exception {
-        String path = String.format("/sys/fs/cgroup/apps/uid_%d", uid);
-        String r = shellCommand("chmod -R a+rw " + path);
-        if (r != null && !r.trim().equals("")) {
-            Log.i(TAG, "unprotecting " + path + ": \"" + r + "\"");
-            fail("failed to prepare cgroup");
-        }
-    }
-
-    // Fetch the uid of the helper application.
-    static int getHelperUid(Context context) throws PackageManager.NameNotFoundException {
-        PackageManager pm = context.getPackageManager();
-        return pm.getApplicationInfo(HELPER, 0).uid;
-    }
-
-    int getHelperUid() throws PackageManager.NameNotFoundException {
-        return getHelperUid(mContext);
-    }
-
-    // True if this instance is managing limits against UIDs.
-    boolean mForUid = Flags.memoryLimiterUid();
-
-    // The helper pid.  The uid is inherited from the parent.
-    final int mPid;
-
-    // The UID of the test application.  This can change every time the package is installed but
-    // should not change for the duration of the test.
-    final int mUid = getHelperUid();
+    // The current process state of the process.  This is not the real life-cycle state of the
+    // real process, but it is the process state that is known to the MemoryLimiter feature.
+    @ProcessState int mState = ActivityManager.PROCESS_STATE_NONEXISTENT;
 
     // The Limiter assigned to this process.
     MemoryLimiter.Limiter mLimiter;
 
-    // The TestInjector for the Controller/Limiter.
-    MemoryLimiter.Injector mInjector;
+    private TestApp(int uid, int pid) {
+        super(uid, pid);
+        mGroup = TestGroup.getTestGroup(mUid);
+        mGroup.add(this);
+    }
 
-    TestApp() throws Exception {
+    // Create a new test app process.
+    static TestApp create() throws Exception {
         final String args = "-S -W --dismiss-keyguard";
         final String cmd = String.format("am start-activity %s -n %s/.%s",
                 args, HELPER, ACTIVITY);
@@ -113,26 +79,14 @@ public class TestApp {
             assumeTrue(ans.contains("LaunchState: COLD"));
         }
 
-        mPid = findPid();
-        if (mPid < 0) {
+        int uid = TestUtils.findUid(HELPER);
+        int pid = TestUtils.findPid(HELPER);
+        if (pid < 0) {
             throw new IllegalStateException("helper process not found");
         }
-        Log.i(TAG, String.format("helper at pid=%d uid=%d", mPid, mUid));
-        resetCgroup(mUid);
-    }
-
-    // Fetch the pid of the helper application.
-    int findPid() {
-        String pid = shellCommand("pidof " + HELPER).trim();
-        if (pid == null || pid.equals("")) {
-            return -1;
-        }
-        try {
-            return Integer.parseInt(pid);
-        } catch (NumberFormatException e) {
-            Log.i(TAG, "helper pid not a number: " + pid);
-            return -1;
-        }
+        Log.i(TAG, String.format("helper at pid=%d uid=%d", pid, uid));
+        TestUtils.resetCgroup(uid);
+        return new TestApp(uid, pid);
     }
 
     int getPid() {
@@ -143,10 +97,12 @@ public class TestApp {
         return mUid;
     }
 
+    static int getHelperUid() throws Exception {
+        return TestUtils.findUid(HELPER);
+    }
+
     // Attach to the MemoryLimiter.
     MemoryLimiter.Limiter attach(MemoryLimiter.ControllerEnabled controller) {
-        mInjector = controller.mInjector;
-        mForUid = mInjector.limitUids();
         mLimiter = controller.newLimiter();
         mLimiter.setUid(mUid, HELPER);
         mLimiter.setPid(mPid);
@@ -157,110 +113,21 @@ public class TestApp {
     // process in the group, state changes are reported to the process and to the uid
     // observer.
     void stateUpdated(@ProcessState int newState) {
-        mLimiter.onProcStateUpdated(newState);
-        mInjector.reportStateChange(mUid, newState);
+        mState = newState;
+        mLimiter.onProcStateUpdated(mState);
+        // Order is important.  The group reads mState back, so mState must have the new value
+        // before this call executes.
+        mGroup.onProcStateChange();
+    }
+
+    @ProcessState int getProcState() {
+        return mState;
     }
 
     // Return true if the process exists.  The process must have existed for the constructor
     // to succeed, but it might no longer exist.
     boolean exists() {
-        return findPid() > 0;
-    }
-
-    // Return the path to the memcg file.  A null file returns the directory.
-    String cgroupFile(String file, boolean forUid) {
-        String root = String.format("/sys/fs/cgroup/apps/uid_%d", mUid);
-        if (!forUid) {
-            root = root + String.format("/pid_%d", mPid);
-        }
-        if (file == null) {
-            return root;
-        }
-        return root + "/" + file;
-    }
-
-    // Return the contents of a cgroup file, as a string.
-    String cgroupData(String which, boolean forUid) throws Exception {
-        // The system resets the protections of the memory.events file every time it
-        // changes.  Rerun the prepare operation to ensure the data can be read.
-        resetCgroup(mUid);
-        String path = cgroupFile(which, forUid);
-        Path filePath = Paths.get(path);
-
-        // Always specify the Charset, e.g., UTF_8.  This may throw: allow the test to fail.
-        return Files.readString(filePath, StandardCharsets.UTF_8).trim();
-    }
-
-    // Return the value from a cgroup file.  As a special case, this converts the string "max"
-    // to sProcessMemoryMax (aka, -1).
-    private long cgroupValue(String which, boolean forUid) {
-        try {
-            String value = cgroupData(which, forUid);
-
-            // The value can be the string "max"; if so, return -1.  Otherwise, the string
-            // must be a valid integer.
-            if (value.equals("max")) {
-                return sProcessMemoryMax;
-            } else {
-                return Long.parseLong(value);
-            }
-        } catch (Exception e) {
-            fail(e.toString());
-        }
-        // Satisfy Java that the function actually returns a value.
-        return -1;
-    }
-
-    // Return the current memory of the helper app, as reported by memcg.  This always reports
-    // the pid-level memory.
-    long currentMemory() throws Exception {
-        return cgroupValue("memory.current", true);
-    }
-
-    // Return the current memory.high limit of the helper app, as reported by memcg.
-    long currentMemHigh(boolean forUid) {
-        return cgroupValue("memory.high", forUid);
-    }
-
-    long currentMemHigh() {
-        Log.i(TAG, "currentMemHigh uid=" + mForUid);
-        return currentMemHigh(mForUid);
-    }
-
-    // Wait for memory.high to meet some limit.  Return true if it meets the limit.
-    boolean waitMemHigh(long want, boolean forUid) {
-        return waitUntil(() -> currentMemHigh(forUid) == want, 10000);
-    }
-
-    // Expect that memory.high will meet the limit.  This fails if the limit is not met.  The
-    // failure generates a useful failure message.
-    void expectMemHigh(long want, boolean forUid) {
-        if (!waitMemHigh(want, forUid)) {
-            Log.i(TAG, "expectMemHigh fails for " + cgroupFile("memory.high", forUid));
-            assertThat(currentMemHigh(forUid)).isEqualTo(want);
-        }
-    }
-
-    // Return the current memory.swap.max limit of the helper app, as reported by memcg.
-    long currentSwapMax(boolean forUid) {
-        return cgroupValue("memory.swap.max", forUid);
-    }
-
-    long currentSwapMax() {
-        return currentSwapMax(mForUid);
-    }
-
-    // Wait for memory.swap.max to meet some limit.  Return true if it meets the limit.
-    boolean waitSwapMax(long want, boolean forUid) {
-        return waitUntil(() -> currentSwapMax(forUid) == want, 5000);
-    }
-
-    // Expect that memory.swap.max meets the requested limit.
-    void expectSwapMax(long want, boolean forUid) {
-        if (!waitSwapMax(want, forUid)) {
-            Log.i(TAG, "expectSwapMap fails for " + cgroupFile("memory.swap.max", forUid));
-            assertThat(currentSwapMax(forUid)).isEqualTo(want);
-        }
+        return TestUtils.findPid(HELPER) > 0;
     }
 
     // Wait for the helper to be not-alive.

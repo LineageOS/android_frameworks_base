@@ -172,7 +172,7 @@ public class PatternMatcher implements Parcelable {
     }
 
     @Hide
-    public void dumpDebug(ProtoOutputStream proto, long fieldId) {
+    public final void dumpDebug(ProtoOutputStream proto, long fieldId) {
         long token = proto.start(fieldId);
         proto.write(PatternMatcherProto.PATTERN, mPattern);
         proto.write(PatternMatcherProto.TYPE, mType);

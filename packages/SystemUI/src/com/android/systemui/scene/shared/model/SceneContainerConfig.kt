@@ -25,7 +25,7 @@ data class SceneContainerConfig(
 
     /**
      * The keys to all scenes in the container, sorted by z-order such that the last one renders on
-     * top of all previous ones. Scene keys within the same container must not repeat but it's okay
+     * top of all previous ones. Scene keys within the same container must not repeat, but it's okay
      * to have the same scene keys in different containers.
      *
      * Note that this doesn't control how back navigation works; for that, we have
@@ -41,7 +41,7 @@ data class SceneContainerConfig(
 
     /**
      * The keys to all overlays in the container, sorted by z-order such that the last one renders
-     * on top of all previous ones. Overlay keys within the same container must not repeat but it's
+     * on top of all previous ones. Overlay keys within the same container must not repeat, but it's
      * okay to have the same overlay keys in different containers.
      */
     val overlayKeys: List<OverlayKey> = emptyList(),

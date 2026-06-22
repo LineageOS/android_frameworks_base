@@ -16,6 +16,7 @@
 
 package com.android.server.am;
 
+import static com.android.server.am.TestUtils.dataFile;
 import static com.android.server.am.TestUtils.waitUntil;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -89,12 +90,9 @@ public class MemoryLimiterTest {
     // Our context, used for sending broadcasts.
     private Context mContext = ApplicationProvider.getApplicationContext();
 
-    // The location of data files on the device.
-    private static final String DATA_DIR = "/data/local/tmp/cts/memorylimiter/";
-
-    // Return the path to a data file.
-    private static String dataFile(String file) {
-        return DATA_DIR + file;
+    // True if the limit-uids
+    private boolean limitUids() {
+        return Flags.memoryLimiterUid();
     }
 
     // The UID of the test application.  This can change every time the package is installed but
@@ -126,9 +124,6 @@ public class MemoryLimiterTest {
 
     // The memory assigned to a process in PROCESS_STATE_FG.
     private static final long sProcessSwapFG = LIMIT_SWAP * MB;
-
-    // The memory assigned to a process in PROCESS_STATE_FG.
-    private static final long sProcessSwapBG = LIMIT_SWAP * MB;
 
     // The memory assigned to a process in PROCESS_STATE_MAX.  A value of -1 is converted to "max"
     // in the native handler.
@@ -184,39 +179,19 @@ public class MemoryLimiterTest {
             return TestApp.HELPER;
         }
 
-        // The observer.
-        private UidObserver mObserver = null;
-
-        // The sequence number for uid events.
-        private int mSeqNum = 0;
-
         @Override
         void registerUidObserver(UidObserver o) {
-            if (limitUids()) {
-                mObserver = o;
-            }
+            TestGroup.registerUidObserver(o);
         }
 
         @Override
         void unregisterUidObserver(UidObserver o) {
-            mObserver = null;
-        }
-
-        // Report a UID state change event here.  If an observer is registered, the call is
-        // forwarded to the observer.
-        @Override
-        void reportStateChange(int uid, @ProcessState int newState) {
-            // Always increment the sequence number.  This mimics system behavior in which an
-            // observer registers after some number of events have already been reported.
-            mSeqNum++;
-            if (mObserver != null) {
-                mObserver.onUidStateChanged(uid, newState, mSeqNum, 0xbeef);
-            }
+            TestGroup.unRegisterUidObserver(o);
         }
     }
 
-    // Capture over-limit events.
-    private class EventCounter extends MemoryLimiter.ControllerEnabled {
+    // An instrumented ControllerEnabled that can capture over-limit events.
+    private class TestController extends MemoryLimiter.ControllerEnabled {
         // A lock that ensures the countdown latch and the event count are consistent.
         private final Object mLock = new Object();
 
@@ -228,11 +203,11 @@ public class MemoryLimiterTest {
         // percentage of available memory represented by the limit.
         record Event(int pid, int uid, int limit, long memHigh, long swapHigh) {}
 
-        // The events received by this counter.
+        // The events received by this controller.
         final ArrayList<Event> mEvents = new ArrayList<>();
 
         // The instance is created with the expected number of events.
-        EventCounter(int expected) {
+        TestController(int expected) {
             super(new TestInjector("config-testapp.xml"));
             mLatch = new CountDownLatch(expected);
         }
@@ -244,7 +219,7 @@ public class MemoryLimiterTest {
             }
         }
 
-        // Wait for the counter to go to zero within timeout seconds.  This cannot take the lock!
+        // Wait for the controller to go to zero within timeout seconds.  This cannot take the lock!
         boolean await(long timeout) {
             try {
                 return mLatch.await(timeout, TimeUnit.SECONDS);
@@ -264,12 +239,15 @@ public class MemoryLimiterTest {
         // Match the n'th event.  Fail the test if there is no match.
         void expect(int index, TestApp helper, int limit, Limits expected) {
             final Event event = mEvents.get(index);
-            int eventPid = mInjector.limitUids() ? 0 : helper.getPid();
-            assertThat(event.pid).isEqualTo(eventPid);
+            assertThat(event.pid).isAnyOf(0, helper.getPid());
             assertThat(event.uid).isEqualTo(helper.getUid());
             assertThat(event.limit).isEqualTo(limit);
             assertThat(event.memHigh).isEqualTo(expected.memHigh());
-            assertThat(event.swapHigh).isEqualTo(expected.swapHigh());
+            if (event.pid != 0) {
+                assertThat(event.swapHigh).isEqualTo(expected.swapHigh());
+            } else {
+                assertThat(event.swapHigh).isEqualTo(MemoryLimiter.LIMIT_IS_DISABLED);
+            }
         }
 
         // Capture an actual event.
@@ -340,23 +318,26 @@ public class MemoryLimiterTest {
 
     @Before
     public void setUp() throws Exception {
-        mUid = TestApp.getHelperUid(mContext);
+        TestGroup.reset();
+        mUid = TestApp.getHelperUid();
         TestApp.ignore(mUid, true);
-        TestApp.resetCgroup(mUid);
+        TestUtils.resetCgroupFull(mUid);
     }
 
     @After
     public void tearDown() throws Exception {
         TestApp.forceStop();
         TestApp.ignore(mUid, false);
+        TestGroup.reset();
     }
 
-    // This test will fail if MemoryLimiter fails to cover all possible process states.
+    /**
+     * This test ensures that MemoryLimiter covers all possible process states.
+     */
     @Test
-    public void testLimiterStructure() throws Exception {
-        try (EventCounter counter = new EventCounter(1)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+    public void testStructure() throws Exception {
+        try (TestController controller = new TestController(1)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 for (int state = ActivityManager.MIN_PROCESS_STATE;
                         state <= ActivityManager.MAX_PROCESS_STATE;
                         state++) {
@@ -369,76 +350,60 @@ public class MemoryLimiterTest {
     }
 
     /**
-     * This is the basic limiter test.  It creates a process and waits for the limiter to
-     * recognize and apply limits to the process. Then it grows the process over the limit and
-     * waits for memory.high over-limit event.  It checks that the over-limit event is correct and
-     * that the process limit is set to the high limit plus the well-known grace factor (100MB).
+     * This is the basic limiter test.
+     *
+     * 1. It creates a process and waits for the limiter to recognize and apply the initial limits
+     *    to the process.
+     *
+     * 2. It grows the process over the memory.high limit and waits for the cgroup limits to be
+     *    updated.  The cgroup memory limit is set to the high limit plus the well-known grace
+     *    factor (100MB).
+     *
+     * 3. It grows the process over the anon+swap limit and waits for the over-limit event. It
+     *    verifies that the process limits are disabled (set to "max") after the anon+swap limit
+     *    is hit.
      */
     @Test
     public void testLimiter() throws Exception {
-        try (EventCounter counter = new EventCounter(1)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                TestApp helper = new TestApp();
-                helper.attach(counter);
-
-                // Set the limit, grow the app, and wait for the over-limit event.
-                helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectMemHigh(sProcessMemoryFG, helper.mForUid);
-
-                helper.resize(sProcessSizeOverHigh);
-                assertTrue(counter.await(10));
-
-                // There should be exactly one event in the counter.
-                assertThat(counter.eventCount()).isEqualTo(1);
-                counter.expect(0, helper, MemoryLimiter.LIMIT_TYPE_MEMORY, limitsFG);
-
-                assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryFG + MEM_MARGIN);
-            }
-        }
-    }
-
-    /**
-     * This is like the {@link testLimiter} test except that it forces the test application over
-     * the anon+swap limit.  It verifies that the process limits are disabled (set to "max") after
-     * the anon+swap limit is hit.
-     */
-    @Test
-    public void testLimiterAnonSwap() throws Exception {
-        try (EventCounter counter = new EventCounter(1)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
-
-                TestApp helper = new TestApp();
-                helper.attach(counter);
+                TestApp helper = TestApp.create();
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
 
                 // Set the limit, grow the app, and wait for the over-limit event.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.resize(sProcessSizeOverHigh);
-                assertTrue(counter.await(10));
-
-                // There should be exactly one event in the counter.
-                assertThat(counter.eventCount()).isEqualTo(1);
-                counter.expect(0, helper, MemoryLimiter.LIMIT_TYPE_MEMORY, limitsFG);
-
-                assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryFG + MEM_MARGIN);
-                assertThat(helper.currentSwapMax()).isEqualTo(sProcessSwapFG);
+                helper.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessSwapFG);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessMemoryMax);
+                } else {
+                    group.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+                }
 
                 // Grow the helper another 10M.  This should fill swap and then should exceed
                 // anon+rss.
-                counter.reset(1);
+                controller.reset(1);
                 helper.resize(sProcessSizeOverAnon);
-                assertTrue(counter.await(300));
+                assertTrue(controller.await(300));
 
-                // There should be one event in the counter: AnonRss
-                assertThat(counter.eventCount()).isEqualTo(1);
+                // There should be one event in the controller: AnonSwap
+                assertThat(controller.eventCount()).isEqualTo(1);
                 // The anon+swap limit.
-                counter.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP, limitsFG);
+                controller.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP, limitsFG);
 
                 // The memory.high and memory.swap.high limits have been released.
-                assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
-                assertThat(helper.currentSwapMax()).isEqualTo(sProcessMemoryMax);
+                helper.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+
+                // The group did not hit its limits (because the process got there first, so the
+                // group limits are unchanged.
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessMemoryMax);
+                } else {
+                    group.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+                }
             }
         }
     }
@@ -449,22 +414,46 @@ public class MemoryLimiterTest {
      * before the first process state change will still be limited properly.
      */
     @Test
-    public void testLimiterAfter() throws Exception {
-        try (EventCounter counter = new EventCounter(1)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+    public void testAfterLaunch() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                TestApp helper = new TestApp();
-                helper.attach(counter);
+                TestApp helper = TestApp.create();
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
 
-                // Grow the app by 10M, set the limit, and wait for the over-limit event.
+                // Set the limit, grow the app, and wait for the over-limit event.
                 helper.resize(sProcessSizeOverHigh);
                 helper.stateUpdated(PROCESS_STATE_FG);
-                assertTrue(counter.await(10));
+                helper.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessSwapFG);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessMemoryMax);
+                } else {
+                    group.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+                }
 
-                // There should be exactly one event in the counter.
-                assertThat(counter.eventCount()).isEqualTo(1);
-                counter.expect(0, helper, MemoryLimiter.LIMIT_TYPE_MEMORY, limitsFG);
+                // Grow the helper another 10M.  This should fill swap and then should exceed
+                // anon+rss.
+                controller.reset(1);
+                helper.resize(sProcessSizeOverAnon);
+                assertTrue(controller.await(300));
+
+                // There should be one event in the controller: AnonSwap
+                assertThat(controller.eventCount()).isEqualTo(1);
+                // The anon+swap limit.
+                controller.expect(0, helper, MemoryLimiter.LIMIT_TYPE_ANON_SWAP, limitsFG);
+
+                // The memory.high and memory.swap.high limits have been released.
+                helper.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+
+                // The group did not hit its limits (because the process got there first, so the
+                // group limits are unchanged.
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessMemoryMax);
+                } else {
+                    group.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+                }
             }
         }
     }
@@ -474,25 +463,25 @@ public class MemoryLimiterTest {
      * the limiter.
      */
     @Test
-    public void testLimiterNoLimits() throws Exception {
-        try (EventCounter counter = new EventCounter(0)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+    public void testNoLimits() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                TestApp helper = new TestApp();
-                helper.attach(counter);
+                TestApp helper = TestApp.create();
+                helper.attach(controller);
                 // Update the process state and verify that memory.high is correct.
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectMemHigh(sProcessMemoryFG, helper.mForUid);
+                helper.expectMemHigh(sProcessMemoryFG);
 
                 helper.stateUpdated(PROCESS_STATE_BG);
-                helper.expectMemHigh(sProcessMemoryBG, helper.mForUid);
+                helper.expectMemHigh(sProcessMemoryBG);
 
                 // Disable limits and verify that memory.high is set to max.
-                setRuntimeFlags(counter, true, null);
-                assertThat(counter.mDisableLimits).isEqualTo(true);
+                setRuntimeFlags(controller, true, null);
+                assertThat(controller.mDisableLimits).isEqualTo(true);
                 helper.stateUpdated(PROCESS_STATE_FG);
-                helper.expectMemHigh(sProcessMemoryMax, helper.mForUid);
+                helper.expectMemHigh(sProcessMemoryMax);
             }
         }
     }
@@ -503,22 +492,20 @@ public class MemoryLimiterTest {
      * limits cannot be exceeded by using the "manual" command.
      */
     @Test
-    public void testLimiterManualUserApp() throws Exception {
-        try (EventCounter counter = new EventCounter(0)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+    public void testManualUserApp() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                TestApp helper = new TestApp();
-                helper.attach(counter);
+                TestApp helper = TestApp.create();
+                helper.attach(controller);
 
                 final long newLimit = 45;
                 helper.mLimiter.setManualLimit(newLimit /* in MB */);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
-
-                helper.expectMemHigh(newLimit * MB, helper.mForUid);
-                helper.expectSwapMax(newLimit * MB, helper.mForUid);
+                helper.expectLimits(newLimit * MB, newLimit * MB);
 
                 try {
                     helper.mLimiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
@@ -536,21 +523,20 @@ public class MemoryLimiterTest {
      */
     @Test
     public void testExemptList() throws Exception {
-        try (EventCounter counter = new EventCounter(0)) {
-            counter.setHelperExempt();
+        try (TestController controller = new TestController(0)) {
+            controller.setHelperExempt();
 
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                TestApp helper = new TestApp();
-                helper.attach(counter);
+                TestApp helper = TestApp.create();
+                helper.attach(controller);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
 
                 // An exempt PID/UID has max memory and max swap.
-                helper.expectMemHigh(sProcessMemoryMax, helper.mForUid);
-                helper.expectSwapMax(sProcessMemoryMax, helper.mForUid);
+                helper.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
 
                 helper.exit();
             }
@@ -558,24 +544,23 @@ public class MemoryLimiterTest {
 
         // Repeat, but override the exempt process's limits.  The process should be managed with
         // the dynamic limits.
-        try (EventCounter counter = new EventCounter(0)) {
-            counter.setHelperExempt();
+        try (TestController controller = new TestController(0)) {
+            controller.setHelperExempt();
 
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                TestApp helper = new TestApp();
+                TestApp helper = TestApp.create();
                 // Attach the helper and apply dynamic limits.
-                helper.attach(counter);
+                helper.attach(controller);
                 final long newLimit = 75;
                 helper.mLimiter.setManualLimit(newLimit /* in MB */);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
 
-                // An exempt PID/UID has max memory and max swap.
-                helper.expectMemHigh(newLimit * MB, helper.mForUid);
-                helper.expectSwapMax(newLimit * MB, helper.mForUid);
+                // Expect dynamic limits.
+                helper.expectLimits(newLimit * MB, newLimit * MB);
 
                 helper.exit();
             }
@@ -597,43 +582,44 @@ public class MemoryLimiterTest {
      */
     @Test
     public void testProcessExit() throws Exception {
-        try (EventCounter counter = new EventCounter(1)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                controller.onSystemReady();
+        final int expectedLimiters = limitUids() ? 2 : 1;
+        try (TestController controller = new TestController(expectedLimiters)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
 
-                assertThat(counter.stat("started")).isEqualTo(0);
-                assertThat(counter.stat("limiters")).isEqualTo(0);
+                assertThat(controller.stat("started")).isEqualTo(0);
+                assertThat(controller.stat("limiters")).isEqualTo(0);
 
-                TestApp helper = new TestApp();
-                helper.attach(counter);
+                TestApp helper = TestApp.create();
+                helper.attach(controller);
 
                 // This call causes the native layer to start monitoring the process.  The process
                 // is not monitored until the first time a limit is configured.
                 helper.stateUpdated(PROCESS_STATE_MAX);
 
-                BooleanSupplier ready = () -> counter.stat("limiters") == 1;
+                BooleanSupplier ready = () -> controller.stat("limiters") == expectedLimiters;
+                TestUtils.expectThat(() -> controller.stat("limiters"), expectedLimiters, 5000);
                 assertThat(waitUntil(ready, 4000)).isTrue();
-                assertThat(counter.stat("started")).isEqualTo(1);
-                assertThat(counter.stat("limiters-hwm")).isEqualTo(1);
-                assertThat(counter.stat("watched")).isEqualTo(1);
+                assertThat(controller.stat("started")).isEqualTo(expectedLimiters);
+                assertThat(controller.stat("limiters-hwm")).isEqualTo(expectedLimiters);
+                assertThat(controller.stat("watched")).isEqualTo(expectedLimiters);
 
                 helper.exit();
-                BooleanSupplier exit = () -> !helper.exists();
-                waitUntil(exit, 4000);
+                waitUntil(() -> !helper.exists(), 4000);
 
                 // If limitUids() is true then the "process" in the native side is monitoring the
                 // UID and the process will not exit just because the helper exited.  If
                 // limitUids() is false then the native "process" will disappear.
-                int remaining = counter.mInjector.limitUids() ? 1 : 0;
+                int remaining = controller.mInjector.limitUids() ? 1 : 0;
 
-                BooleanSupplier pidGone = () -> counter.stat("limiters") == remaining;
+                BooleanSupplier pidGone = () -> controller.stat("limiters") == remaining;
                 assertThat(waitUntil(pidGone, 4000)).isTrue();
 
-                var stats = counter.stats();
-                Log.i(TAG, counter.stats().toString());
-                assertThat(stats.get("started")).isEqualTo(1);
-                assertThat(stats.get("limiters-hwm")).isEqualTo(1);
-                assertThat(stats.get("watched")).isEqualTo(1);
+                var stats = controller.stats();
+                Log.i(TAG, controller.stats().toString());
+                assertThat(stats.get("started")).isEqualTo(expectedLimiters);
+                assertThat(stats.get("limiters-hwm")).isEqualTo(expectedLimiters);
+                assertThat(stats.get("watched")).isEqualTo(expectedLimiters);
                 assertThat(stats.get("limiters")).isEqualTo(remaining);
             }
         }
@@ -669,37 +655,37 @@ public class MemoryLimiterTest {
      */
     @Test
     public void testStatsdAtomRateLimiter() throws Exception {
-        try (EventCounter counter = new EventCounter(1)) {
+        try (TestController controller = new TestController(1)) {
             long clock = 0;
 
             // Start by verifying that the system allows MAX_TOKEN events at the beginning of
             // time.
             int total;
-            for (total = 0; total < 100 && counter.shouldLogAtom(clock); total++) {
+            for (total = 0; total < 100 && controller.shouldLogAtom(clock); total++) {
                 // Nothing to do - this is just counting the number of permitted tokens.
             }
-            assertThat(total).isEqualTo(EventCounter.MAX_TOKENS);
+            assertThat(total).isEqualTo(TestController.MAX_TOKENS);
 
             // Advance the clock to 1.5 periods.  Verify that a single event is permitted.
-            clock = (long) (EventCounter.TOKEN_PERIOD_MS * 1.5);
-            assertThat(counter.shouldLogAtom(clock)).isTrue();
-            assertThat(counter.shouldLogAtom(clock)).isFalse();
+            clock = (long) (TestController.TOKEN_PERIOD_MS * 1.5);
+            assertThat(controller.shouldLogAtom(clock)).isTrue();
+            assertThat(controller.shouldLogAtom(clock)).isFalse();
 
             // Advance the clock to 1.75 periods.  Verify that no event is permitted.
-            clock = (long) (EventCounter.TOKEN_PERIOD_MS * 1.75);
-            assertThat(counter.shouldLogAtom(clock)).isFalse();
+            clock = (long) (TestController.TOKEN_PERIOD_MS * 1.75);
+            assertThat(controller.shouldLogAtom(clock)).isFalse();
 
             // Advance the clock to 2.5 periods.  Verify that a single event is permitted.
-            clock = (long) (EventCounter.TOKEN_PERIOD_MS * 2.5);
-            assertThat(counter.shouldLogAtom(clock)).isTrue();
-            assertThat(counter.shouldLogAtom(clock)).isFalse();
+            clock = (long) (TestController.TOKEN_PERIOD_MS * 2.5);
+            assertThat(controller.shouldLogAtom(clock)).isTrue();
+            assertThat(controller.shouldLogAtom(clock)).isFalse();
 
             // Advance the clock to 50 periods.  Verify that MAX_TOKEN events are permitted.
-            clock = EventCounter.TOKEN_PERIOD_MS * 100;
-            for (total = 0; total < 100 && counter.shouldLogAtom(clock); total++) {
+            clock = TestController.TOKEN_PERIOD_MS * 100;
+            for (total = 0; total < 100 && controller.shouldLogAtom(clock); total++) {
                 // Nothing to do - this is just counting the number of permitted tokens.
             }
-            assertThat(total).isEqualTo(EventCounter.MAX_TOKENS);
+            assertThat(total).isEqualTo(TestController.MAX_TOKENS);
         }
     }
 
@@ -707,7 +693,7 @@ public class MemoryLimiterTest {
      * A small helper function to cgroup data parsing for a helper.
      */
     private long[] testParsing(TestApp helper, String which) throws Exception {
-        String data = helper.cgroupData(which, helper.mForUid);
+        String data = helper.cgroupData(which);
         long[] expected = MemoryLimiter.testParseCgroup(which, data);
         return expected;
     }
@@ -783,7 +769,7 @@ public class MemoryLimiterTest {
 
         // Real-time tests: verify that the cgroup files returned from a running helper can be
         // successfully parsed.
-        TestApp helper = new TestApp();
+        TestApp helper = TestApp.create();
         assertThat(testParsing(helper, "memory.events")).isNotNull();
         assertThat(testParsing(helper, "memory.stat")).isNotNull();
     }
@@ -824,29 +810,29 @@ public class MemoryLimiterTest {
 
     @Test
     public void testRuntimeFlags() {
-        try (EventCounter counter = new EventCounter(0)) {
-            assertThat(counter.mDisableKill).isEqualTo(false);
-            assertThat(counter.mDisableLimits).isEqualTo(false);
+        try (TestController controller = new TestController(0)) {
+            assertThat(controller.mDisableKill).isEqualTo(false);
+            assertThat(controller.mDisableLimits).isEqualTo(false);
 
-            counter.onSystemReady();
-            assertThat(counter.mInitialized).isTrue();
+            controller.onSystemReady();
+            assertThat(controller.mInitialized).isTrue();
 
             // Verify that the values loaded reflect the current operational state of the system,
             // whatever that might be.
-            validateRuntimeFlags(counter);
+            validateRuntimeFlags(controller);
 
             // Toggle the flags and verify that they change as expected.
-            setRuntimeFlags(counter, true, false);
-            assertThat(counter.mDisableKill).isEqualTo(false);
-            assertThat(counter.mDisableLimits).isEqualTo(true);
-            setRuntimeFlags(counter, false, true);
-            assertThat(counter.mDisableKill).isEqualTo(true);
-            assertThat(counter.mDisableLimits).isEqualTo(false);
+            setRuntimeFlags(controller, true, false);
+            assertThat(controller.mDisableKill).isEqualTo(false);
+            assertThat(controller.mDisableLimits).isEqualTo(true);
+            setRuntimeFlags(controller, false, true);
+            assertThat(controller.mDisableKill).isEqualTo(true);
+            assertThat(controller.mDisableLimits).isEqualTo(false);
         }
     }
 
     @Test
-    public void testLimitBounds() {
+    public void testBoundsChecking() {
         final long disabled = MemoryLimiter.LIMIT_IS_DISABLED;
         assertThat(Limits.contains(disabled, disabled)).isTrue();
         assertThat(Limits.contains(disabled, 0L)).isTrue();

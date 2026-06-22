@@ -184,6 +184,21 @@ public class TelecomManager {
             "android.telecom.action.PHONE_ACCOUNT_REGISTERED";
 
     /**
+     * {@link android.content.Intent} action used to indicate that an existing phone account was
+     * updated.
+     * <p>
+     * The Intent {@link Intent#getExtras() extras} will contain {@link #EXTRA_PHONE_ACCOUNT_HANDLE}
+     * to indicate which {@link PhoneAccount} was updated.
+     * <p>
+     * Will only be sent to the default dialer app (see {@link #getDefaultDialerPackage()}).
+     */
+    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_PHONE_ACCOUNT_CHANGED_BROADCAST)
+    public static final String ACTION_PHONE_ACCOUNT_CHANGED =
+            "android.telecom.action.PHONE_ACCOUNT_CHANGED";
+
+
+    /**
      * {@link android.content.Intent} action used indicate that a phone account was just
      * unregistered.
      * <p>

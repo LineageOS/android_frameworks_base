@@ -477,7 +477,9 @@ public class PermissionChecker implements IPermissionChecker {
 
     /** All the additional permissions granted to a Profile Owner on an unaffiliated full user. */
     private static final List<String> ADDITIONAL_UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS =
-            List.of(MANAGE_DEVICE_POLICY_LOCK_TASK, MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING,
+            List.of(MANAGE_DEVICE_POLICY_LOCK_TASK,
+                    MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA,
+                    MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING,
                     MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER);
 
     /** All the additional permissions granted to a Profile Owner on an affiliated full user. */

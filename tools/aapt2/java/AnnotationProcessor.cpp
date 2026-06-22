@@ -52,6 +52,7 @@ struct AnnotationRule {
     kFlaggedApi = 0x08,
     kHide = 0x10,
     kDocOnly = 0x20,
+    kRemoved = 0x40,
   };
 
   StringPiece doc_str;
@@ -60,11 +61,12 @@ struct AnnotationRule {
   bool preserve_params;
 };
 
-static std::array<AnnotationRule, 5> sAnnotationRules = {{
+static std::array<AnnotationRule, 6> sAnnotationRules = {{
     {"@SystemApi", AnnotationRule::kSystemApi, "@android.annotation.SystemApi", true},
     {"@TestApi", AnnotationRule::kTestApi, "@android.annotation.TestApi", false},
     {"@FlaggedApi", AnnotationRule::kFlaggedApi, "@android.annotation.FlaggedApi", true},
     {"@hide", AnnotationRule::kHide, "@android.annotation.Hide", false},
+    {"@removed", AnnotationRule::kRemoved, "@android.annotation.RemovedFromApi", false},
     {"@doconly", AnnotationRule::kDocOnly, "@android.annotation.DocOnly", false},
 }};
 

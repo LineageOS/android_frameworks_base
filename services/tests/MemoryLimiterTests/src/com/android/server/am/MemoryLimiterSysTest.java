@@ -63,31 +63,29 @@ public class MemoryLimiterSysTest {
 
     /**
      * This test starts the test application but instead of taking control from ActivityManager,
-     * it verifies that the application's limits are set as expected. The test assumes that the
-     * test app is not moved out of a foreground (visible) procstate before the memory limit is
-     * checked.
+     * it verifies that system_server correctly handles manual limits and correctly kills the
+     * application when it exceeds its limits.
      */
     @Test
     public void testOperation() throws Exception {
         assumeTrue(TestUtils.isMemoryLimiterRunning());
 
-        TestApp helper = new TestApp();
+        TestApp helper = TestApp.create();
 
         // Wait for the system server to set its limits.  Any limit that is not "max" is okay; it
         // means the system server knows about the test app and is ready to handle "manual"
         // commands.  The test only runs if app limits are configured not "max".
-        assertTrue(waitUntil(() ->
-                        helper.currentMemHigh() != sProcessMemoryMax
-                        && helper.currentSwapMax() != sProcessMemoryMax, 5000));
+        assertTrue(waitUntil(() -> helper.currentMemHigh() != sProcessMemoryMax, 5000));
 
         // Now test the manual shell command.  This goes through system_server so it cannot be done
-        // locally.  Set the limit to 975MB, which is unlikely to be confused with a valid from the
+        // locally.  Set the limit to 975MB, which is unlikely to be confused with a value from the
         // currently running configuration file.
         int limitInMB = 975;
         helper.setSystemManualLimit(limitInMB);
-        long expected = limitInMB * MB;
-        helper.expectMemHigh(expected, helper.mForUid);
-        helper.expectSwapMax(expected, helper.mForUid);
+        long expectedMem = limitInMB * MB;
+        long expectedSwap = expectedMem;
+        helper.expectMemHigh(expectedMem);
+        helper.expectSwapMax(expectedSwap);
 
         // Now try to exceed the limits.  Set a lower limit (40MB), otherwise the test will time
         // out as the app tries to grow.  Then grow the app and wait for the app to exit.  The

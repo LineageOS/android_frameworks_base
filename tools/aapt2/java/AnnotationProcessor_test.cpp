@@ -151,6 +151,21 @@ TEST(AnnotationProcessorTest, EmitsDocOnlyAnnotationAndRemovesFromComment) {
   EXPECT_THAT(annotations, HasSubstr("This is a doconly API"));
 }
 
+TEST(AnnotationProcessorTest, EmitsRemovedAnnotationAndRemovesFromComment) {
+  AnnotationProcessor processor;
+  processor.AppendComment("@removed This is a removed API");
+
+  std::string annotations;
+  StringOutputStream out(&annotations);
+  Printer printer(&out);
+  processor.Print(&printer);
+  out.Flush();
+
+  EXPECT_THAT(annotations, HasSubstr("@android.annotation.RemovedFromApi"));
+  EXPECT_THAT(annotations, Not(HasSubstr("@removed")));
+  EXPECT_THAT(annotations, HasSubstr("This is a removed API"));
+}
+
 TEST(AnnotationProcessorTest, EmitsSystemApiRemovesFromComment) {
   AnnotationProcessor processor;
   processor.AppendComment("@SystemApi @hide This is a system API");

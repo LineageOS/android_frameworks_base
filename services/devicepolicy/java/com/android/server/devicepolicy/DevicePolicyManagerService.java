@@ -379,6 +379,7 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
+import android.app.admin.policy.Branding;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
 import android.app.backup.IBackupManager;
@@ -9997,11 +9998,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         synchronized (getLockObject()) {
             final EnforcingAdmin admin = getEnforcingAdmin(caller);
-            final CompletableFuture<Integer> unused = mDevicePolicyEngine.setOrRemoveGlobalPolicy(
-                    getPolicyDefinitionForIdentifier(PolicyIdentifier.LOCKSCREEN_MESSAGE),
-                    admin,
-                    StringPolicyValue.createIfNotNullOrEmpty(info)
-            );
+            final CompletableFuture<Integer> unused =
+                    mDevicePolicyEngine.setOrRemoveGlobalPolicy(
+                            getPolicyDefinitionForIdentifier(Branding.LOCK_SCREEN_MESSAGE),
+                            admin,
+                            StringPolicyValue.createIfNotNullOrEmpty(info));
         }
     }
 
@@ -10022,7 +10023,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity();
         mPermissions.enforce(MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE, caller, UserHandle.USER_ALL);
         return mDevicePolicyEngine.getResolvedPolicy(
-                getPolicyDefinitionForIdentifier(PolicyIdentifier.LOCKSCREEN_MESSAGE),
+                getPolicyDefinitionForIdentifier(Branding.LOCK_SCREEN_MESSAGE),
                 UserHandle.USER_ALL);
     }
 
@@ -16577,6 +16578,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             String packageName, String permission, int grantState, RemoteCallback callback)
             throws RemoteException {
         Objects.requireNonNull(callback);
+
+        if (Flags.setPermissionGrantStateCoexistence()) {
+            Preconditions.checkArgument(grantState == PERMISSION_GRANT_STATE_GRANTED
+                    || grantState == DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED
+                    || grantState == PERMISSION_GRANT_STATE_DEFAULT);
+        }
 
         final CallerIdentity caller = getCallerIdentity(admin, callerPackage);
         checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_SET_PERMISSION_GRANT_STATE);

@@ -74,7 +74,10 @@ class OffsetOverscrollEffectTest {
     ) {
         fun expectedOffset(currentOffset: Dp): Dp {
             return with(density) {
-                OffsetOverscrollEffect.computeOffset(this, currentOffset.toPx()).toDp()
+                with(TanhOverscrollDistanceConverter()) {
+                    val rawDistance = RawDistance(currentOffset.toPx())
+                    rawDistance.toVisual.value.toDp()
+                }
             }
         }
     }
@@ -348,7 +351,7 @@ class OffsetOverscrollEffectTest {
             swipeWithVelocity(
                 Offset.Zero,
                 Offset(0f, info.touchSlop + info.layoutSize.toPx() / 2),
-                endVelocity = 100f,
+                endVelocity = 200f,
             )
         }
 

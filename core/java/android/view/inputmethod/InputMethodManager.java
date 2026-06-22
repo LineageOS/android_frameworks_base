@@ -116,7 +116,6 @@ import com.android.internal.inputmethod.IBooleanListener;
 import com.android.internal.inputmethod.IConnectionlessHandwritingCallback;
 import com.android.internal.inputmethod.IImeSwitcherMenu;
 import com.android.internal.inputmethod.IInputMethodClient;
-import com.android.internal.inputmethod.IInputMethodSession;
 import com.android.internal.inputmethod.IRemoteAccessibilityInputConnection;
 import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.ImeTracing;
@@ -678,32 +677,6 @@ public final class InputMethodManager {
     // -----------------------------------------------------------
 
     /**
-     * ID of the method we are bound to.
-     *
-     * @deprecated New code should use {@code mCurBindState.mImeId}.
-     */
-    @Deprecated
-    @GuardedBy("mH")
-    @UnsupportedAppUsage(trackingBug = 236937383,
-            maxTargetSdk = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
-            publicAlternatives = "Apps should not change behavior based on the currently connected"
-                    + " IME. If absolutely needed, use {@link InputMethodInfo#getId()} instead.")
-    String mCurId;
-
-    /**
-     * Kept for {@link UnsupportedAppUsage}.  Not officially maintained.
-     *
-     * @deprecated New code should use {@code mCurBindState.mImeSession}.
-     */
-    @Deprecated
-    @GuardedBy("mH")
-    @Nullable
-    @UnsupportedAppUsage(trackingBug = 236937383,
-            maxTargetSdk = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
-            publicAlternatives = "Use methods on {@link InputMethodManager} instead.")
-    IInputMethodSession mCurMethod;
-
-    /**
      * Encapsulates per-binding state from {@link InputBindResult}.
      */
     @GuardedBy("mH")
@@ -1212,9 +1185,7 @@ public final class InputMethodManager {
                                 REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE;
 
                         updateInputChannelLocked(res.channel);
-                        mCurMethod = res.method; // for @UnsupportedAppUsage
                         mCurBindState = new BindState(res);
-                        mCurId = res.id; // for @UnsupportedAppUsage
                     }
                     startInputInner(StartInputReason.BOUND_TO_IMMS, null, 0, 0, 0);
                     return;
@@ -1242,7 +1213,6 @@ public final class InputMethodManager {
                         }
                         if (res.id != null) {
                             updateInputChannelLocked(res.channel);
-                            mCurMethod = res.method; // for @UnsupportedAppUsage
                             mCurBindState = new BindState(res);
                             mAccessibilityInputMethodSession.clear();
                             if (res.accessibilitySessions != null) {
@@ -1256,7 +1226,6 @@ public final class InputMethodManager {
                                     }
                                 }
                             }
-                            mCurId = res.id; // for @UnsupportedAppUsage
                         } else if (res.channel != null) {
                             res.channel.dispose();
                         }
@@ -2237,8 +2206,6 @@ public final class InputMethodManager {
         }
         clearConnectionLocked();
         updateInputChannelLocked(null);
-        mCurId = null; // for @UnsupportedAppUsage
-        mCurMethod = null; // for @UnsupportedAppUsage
         // We only reset sequence number for input method, but not accessibility.
         mCurBindState = null;
         mFocusRequestedAfterImeSessionReset = false;
@@ -2601,42 +2568,6 @@ public final class InputMethodManager {
             ImeTracker.forLogging().onCancelled(statsToken,
                     ImeTracker.PHASE_CLIENT_NO_ONGOING_USER_ANIMATION);
             return false;
-        }
-    }
-
-    /**
-     * This method is still kept for a while until androidx.appcompat.widget.SearchView ver. 26.0
-     * is publicly released because previous implementations of that class had relied on this method
-     * via reflection.
-     *
-     * @deprecated This is a hidden API. You should never use this.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768499)
-    public void showSoftInputUnchecked(@ShowFlags int flags, ResultReceiver resultReceiver) {
-        synchronized (mH) {
-            final int reason = SoftInputShowHideReason.SHOW_SOFT_INPUT;
-            final var statsToken = ImeTracker.forLogging().onStart(ImeTracker.TYPE_SHOW,
-                    ImeTracker.ORIGIN_CLIENT, reason, false /* fromUser */,
-                    UserHandle.myUserId(), mDisplayId);
-
-            Log.w(TAG, "showSoftInputUnchecked() is a hidden method, which will be"
-                    + " removed soon. If you are using androidx.appcompat.widget.SearchView,"
-                    + " please update to version 26.0 or newer version.");
-            final View rootView = mCurRootView != null ? mCurRootView.getView() : null;
-            if (rootView == null) {
-                ImeTracker.forLogging().onFailed(statsToken, ImeTracker.PHASE_CLIENT_VIEW_SERVED);
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "No current root view, ignoring showSoftInputUnchecked()");
-                } else {
-                    Log.w(TAG, "No current root view, ignoring showSoftInputUnchecked()");
-                }
-                return;
-            }
-
-            showSoftInput(rootView, statsToken, flags, resultReceiver, reason);
         }
     }
 
@@ -5181,13 +5112,13 @@ public final class InputMethodManager {
         p.println("  mFallbackInputConnection=" + mFallbackInputConnection);
         p.println("  mActive=" + mActive
                 + " mRestartOnNextWindowFocus=" + mRestartOnNextWindowFocus
-                + " mBindSequence=" + getBindSequenceLocked()
-                + " mCurImeId=" + getImeIdLocked());
+                + " mCurBindState.mBindSequence=" + getBindSequenceLocked()
+                + " mCurBindState.mImeId=" + getImeIdLocked());
         p.println("  mFullscreenMode=" + mFullscreenMode);
         if (isImeSessionAvailableLocked()) {
-            p.println("  mCurMethod=" + mCurBindState.mImeSession);
+            p.println("  mCurBindState.mImeSession=" + mCurBindState.mImeSession);
         } else {
-            p.println("  mCurMethod= null");
+            p.println("  mCurBindState.mImeSession= null");
         }
         for (int i = 0; i < mAccessibilityInputMethodSession.size(); i++) {
             p.println("  mAccessibilityInputMethodSession("

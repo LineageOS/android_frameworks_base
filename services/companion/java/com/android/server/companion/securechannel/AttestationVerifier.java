@@ -30,17 +30,24 @@ import android.os.Bundle;
 import android.security.attestationverification.AttestationProfile;
 import android.security.attestationverification.AttestationVerificationManager;
 import android.security.attestationverification.VerificationToken;
+import android.security.trusttoken.TrustToken;
+import android.security.trusttoken.TrustTokenManager;
+import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenWithChallenge;
+import android.util.Slog;
 
+import java.security.GeneralSecurityException;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 
-/**
- * Helper class to perform attestation verification synchronously.
- */
+/** Helper class to perform attestation verification synchronously. */
 @Hide
 public class AttestationVerifier {
+
+    private static final String TAG = "CDM_AttestationVerifier";
     private static final long ATTESTATION_VERIFICATION_TIMEOUT_SECONDS = 10; // 10 seconds
     private static final String PARAM_OWNED_BY_SYSTEM = "android.key_owned_by_system";
 
@@ -57,17 +64,30 @@ public class AttestationVerifier {
     /**
      * Synchronously verify remote attestation as a suitable peer device on current thread.
      *
-     * The peer device must be owned by the Android system and be protected with appropriate
-     * public key that this device can verify as attestation challenge.
-     *
-     * @param remoteAttestation the full certificate chain containing attestation extension.
+     * @param remoteAttestation the attestation data (AVF or TrustToken).
      * @param attestationChallenge attestation challenge for authentication.
-     * @return 1 if attestation is successfully verified; 0 otherwise.
+     * @return 0 if attestation is successfully verified; non-zero otherwise.
      */
-    public int verifyAttestation(
-            @NonNull byte[] remoteAttestation,
-            @NonNull byte[] attestationChallenge
-    ) throws SecureChannelException {
+    public boolean verifyAttestation(
+            @NonNull Attestation remoteAttestation, @NonNull byte[] attestationChallenge)
+            throws SecureChannelException {
+        return switch (remoteAttestation.getType()) {
+            case Attestation.TYPE_AVF ->
+                    verifyAvf(remoteAttestation.getAvfCertificateChain(), attestationChallenge);
+            case Attestation.TYPE_TRUST_TOKEN ->
+                    verifyTrustToken(
+                            remoteAttestation.getTrustToken(),
+                            remoteAttestation.getChallengeResponse(),
+                            attestationChallenge);
+            default ->
+                    throw new SecureChannelException(
+                            "Unknown attestation type: " + remoteAttestation.getType());
+        };
+    }
+
+    private boolean verifyAvf(
+            @NonNull byte[] remoteAttestation, @NonNull byte[] attestationChallenge)
+            throws SecureChannelException {
         final Bundle requirements = new Bundle();
         requirements.putByteArray(PARAM_CHALLENGE, attestationChallenge);
         requirements.putBoolean(PARAM_OWNED_BY_SYSTEM, true); // Custom parameter for CDM
@@ -78,26 +98,26 @@ public class AttestationVerifier {
         // Synchronously execute attestation verification.
         AtomicInteger verificationResult = new AtomicInteger(0);
         CountDownLatch verificationFinished = new CountDownLatch(1);
-        BiConsumer<Integer, VerificationToken> onVerificationResult = (result, token) -> {
-            verificationResult.set(result);
-            verificationFinished.countDown();
-        };
+        BiConsumer<Integer, VerificationToken> onVerificationResult =
+                (result, token) -> {
+                    verificationResult.set(result);
+                    verificationFinished.countDown();
+                };
 
-        mContext.getSystemService(AttestationVerificationManager.class).verifyAttestation(
-                new AttestationProfile(PROFILE_PEER_DEVICE),
-                /* localBindingType */ TYPE_CHALLENGE,
-                requirements,
-                remoteAttestation,
-                Runnable::run,
-                onVerificationResult
-        );
+        mContext.getSystemService(AttestationVerificationManager.class)
+                .verifyAttestation(
+                        new AttestationProfile(PROFILE_PEER_DEVICE),
+                        /* localBindingType */ TYPE_CHALLENGE,
+                        requirements,
+                        remoteAttestation,
+                        Runnable::run,
+                        onVerificationResult);
 
         boolean finished;
         try {
-            finished = verificationFinished.await(
-                    ATTESTATION_VERIFICATION_TIMEOUT_SECONDS,
-                    TimeUnit.SECONDS
-            );
+            finished =
+                    verificationFinished.await(
+                            ATTESTATION_VERIFICATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             throw new SecureChannelException("Attestation verification was interrupted", e);
         }
@@ -106,7 +126,96 @@ public class AttestationVerifier {
             throw new SecureChannelException("Attestation verification timed out.");
         }
 
-        return verificationResult.get();
+        int result = verificationResult.get();
+        if (result != 0) {
+            Slog.e(TAG, "AVF verification failed with error code: " + result);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean verifyTrustToken(
+            @NonNull byte[] tokenBytes,
+            @NonNull byte[] responseBytes,
+            @NonNull byte[] expectedChallenge)
+            throws SecureChannelException {
+        TrustTokenManager trustTokenManager = mContext.getSystemService(TrustTokenManager.class);
+        if (trustTokenManager == null) {
+            throw new SecureChannelException("TrustTokenManager is not available.");
+        }
+
+        TrustToken token = new TrustToken(tokenBytes);
+        try {
+            int result =
+                    trustTokenManager.verifyTrustToken(token, responseBytes, expectedChallenge);
+            if (result != 0) {
+                Slog.e(TAG, "TrustToken verification failed with error code: " + result);
+                return false;
+            }
+            return true;
+        } catch (Exception e) {
+            throw new SecureChannelException("TrustToken verification failed", e);
+        }
+    }
+
+    /**
+     * Generate attestation (AVF or TrustToken) with a challenge.
+     *
+     * <p>If {@code preferredType} is {@link Attestation#TYPE_TRUST_TOKEN} and it fails to generate
+     * due to unavailability, it will fallback to {@link Attestation#TYPE_AVF}.
+     *
+     * @param preferredType the preferred type of attestation to generate.
+     * @param challenge challenge for authentication.
+     * @return the generated attestation.
+     */
+    @NonNull
+    public Attestation generateAttestation(int preferredType, @NonNull byte[] challenge)
+            throws SecureChannelException {
+        switch (preferredType) {
+            case Attestation.TYPE_AVF:
+                return generateAvfAttestation(challenge);
+            case Attestation.TYPE_TRUST_TOKEN:
+                try {
+                    return generateTrustTokenAttestation(challenge);
+                } catch (TrustTokenUnavailableException e) {
+                    Slog.w(TAG, "TrustToken unavailable, falling back to AVF", e);
+                    return generateAvfAttestation(challenge);
+                }
+            default:
+                throw new SecureChannelException("Unknown attestation type: " + preferredType);
+        }
+    }
+
+    @NonNull
+    private Attestation generateAvfAttestation(@NonNull byte[] challenge)
+            throws SecureChannelException {
+        String alias;
+        do {
+            alias = "secure-channel-" + UUID.randomUUID();
+        } while (KeyStoreUtils.aliasExists(alias));
+
+        try {
+            KeyStoreUtils.generateAttestationKeyPair(alias, challenge);
+            byte[] certChain = KeyStoreUtils.getEncodedCertificateChain(alias);
+            return Attestation.forAvf(certChain);
+        } catch (GeneralSecurityException e) {
+            throw new SecureChannelException("Failed to generate AVF attestation", e);
+        } finally {
+            KeyStoreUtils.cleanUp(alias);
+        }
+    }
+
+    @NonNull
+    private Attestation generateTrustTokenAttestation(@NonNull byte[] challenge)
+            throws TrustTokenUnavailableException, SecureChannelException {
+        TrustTokenManager trustTokenManager = mContext.getSystemService(TrustTokenManager.class);
+        if (trustTokenManager == null) {
+            throw new SecureChannelException("TrustTokenManager is not available.");
+        }
+        TrustTokenWithChallenge tokenWithChallenge =
+                trustTokenManager.acquireVerifiedDeviceToken(challenge);
+        return Attestation.forTrustToken(
+                tokenWithChallenge.getToken().encoded(), tokenWithChallenge.getChallengeResponse());
     }
 
     private void updateRequirements(Bundle requirements) {
@@ -115,8 +224,8 @@ public class AttestationVerifier {
         }
 
         if ((mFlags & FLAG_EXTEND_PATCH_DIFF) > 0) {
-            requirements.putInt(PARAM_MAX_PATCH_LEVEL_DIFF_MONTHS,
-                    EXTENDED_PATCH_LEVEL_DIFF_MONTHS);
+            requirements.putInt(
+                    PARAM_MAX_PATCH_LEVEL_DIFF_MONTHS, EXTENDED_PATCH_LEVEL_DIFF_MONTHS);
         }
     }
 }

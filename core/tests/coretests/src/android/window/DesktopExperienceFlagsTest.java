@@ -115,7 +115,6 @@ public class DesktopExperienceFlagsTest {
 
     @After
     public void tearDown() throws Exception {
-        resetCache();
         resetSysProps();
     }
 
@@ -184,13 +183,6 @@ public class DesktopExperienceFlagsTest {
             setSysPropUnchecked(entry.getKey(), entry.getValue());
         }
         mInitialSyspropValues.clear();
-    }
-
-    private void resetCache() throws Exception {
-        Field cachedToggleOverride =
-                DesktopExperienceFlags.class.getDeclaredField("sCachedToggleOverride");
-        cachedToggleOverride.setAccessible(true);
-        cachedToggleOverride.set(null, null);
     }
 
     private void setDesktopModeSupported(boolean isSupported) {

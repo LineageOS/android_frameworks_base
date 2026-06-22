@@ -74,7 +74,6 @@ import java.io.PrintWriter;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -289,11 +288,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @Override
     @RequiresNoPermission
     public void batchWriteToAuditLog(
-            @NonNull List<PersistableBundle> data, @NonNull String packageName) {
+            @NonNull List<PersistableBundle> bundles, @NonNull String packageName) {
         try {
             PrivateComputeStatsLogUtil.logPccWriteToAuditLog(
                     PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__BATCHED);
-            writeToAuditLogInternal(data, packageName);
+            writeToAuditLogInternal(bundles, packageName);
         } catch (SecurityException e) {
             Log.e(TAG, "Failed to batch write to audit log: " + e);
             // No feedback is given to the app.
@@ -307,9 +306,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     boolean writeToAuditLogInternal(@NonNull PersistableBundle bundle, @NonNull String packageName)
             throws SecurityException {
-        List<PersistableBundle> data = new ArrayList<>(1);
-        data.add(bundle);
-        return writeToAuditLogInternal(data, packageName);
+        final int callingUid = mInjector.getCallingUid();
+        return writeToAuditLogInternal(
+                bundle, packageName, UserHandle.getUserId(callingUid), callingUid);
     }
 
     /**
@@ -321,15 +320,51 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             @NonNull List<PersistableBundle> data, @NonNull String packageName)
             throws SecurityException {
         final int callingUid = mInjector.getCallingUid();
-        final int userId = UserHandle.getUserId(callingUid);
-        if (!mPackageManagerInternal.isSameApp(packageName, callingUid, userId)) {
-            // We don't report the security exception to apps, but we log it.
-            throw new SecurityException(
-                    "Package name " + packageName + " does not match calling UID " + callingUid);
+        return writeToAuditLogInternal(
+                data, packageName, UserHandle.getUserId(callingUid), callingUid);
+    }
+
+    boolean writeToAuditLogInternal(
+            @NonNull PersistableBundle bundle,
+            @NonNull String packageName,
+            int userId,
+            int callingUid)
+            throws SecurityException {
+        return writeToAuditLogInternal(List.of(bundle), packageName, userId, callingUid);
+    }
+
+    boolean writeToAuditLogInternal(
+            @NonNull List<PersistableBundle> data,
+            @NonNull String packageName,
+            int userId,
+            int callingUid)
+            throws SecurityException {
+        // If the call originates from system_server (via PccSandboxManagerInternal), we
+        // bypass the isSameApp validation as system_server is trusted to act on behalf of users.
+        if (callingUid != Process.SYSTEM_UID) {
+            if (!mPackageManagerInternal.isSameApp(packageName, callingUid, userId)) {
+                // We don't report the security exception to apps, but we log it.
+                throw new SecurityException(
+                        "Package name "
+                                + packageName
+                                + " does not match calling UID "
+                                + callingUid);
+            }
         }
 
-        if (!Process.isPrivateComputeCoreUid(callingUid)
-                && !isPccTrustedSystemComponent(callingUid, packageName)) {
+        int logUid = callingUid;
+        // For system_server calls, we resolve the target app's UID for the target userId.
+        // The audit log entries must be associated with the app's UID, not SYSTEM_UID.
+        if (callingUid == Process.SYSTEM_UID) {
+            logUid = mPackageManagerInternal.getPackageUid(packageName, 0, userId);
+            if (logUid == Process.INVALID_UID) {
+                Log.w(TAG, "Package " + packageName + " not found for user " + userId);
+                return false;
+            }
+        }
+
+        if (!Process.isPrivateComputeCoreUid(logUid)
+                && !isPccTrustedSystemComponent(logUid, packageName)) {
             return false;
         }
 
@@ -361,7 +396,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 mAuditModeContexts.put(userId, context);
             }
             for (PersistableBundle bundle : data) {
-                context.writeToAuditLog(bundle, packageName, callingUid);
+                context.writeToAuditLog(bundle, packageName, logUid);
             }
         }
         return true;
@@ -371,7 +406,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         @Override
         @RequiresNoPermission
         public void writeToAuditLog(@NonNull PersistableBundle bundle) {
-            String packageName = mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
+            final int callingUid = mInjector.getCallingUid();
+            String packageName = mContext.getPackageManager().getNameForUid(callingUid);
             PrivateComputeStatsLogUtil.logPccWriteToAuditLog(
                     PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE);
             writeToAuditLogInternal(bundle, packageName);

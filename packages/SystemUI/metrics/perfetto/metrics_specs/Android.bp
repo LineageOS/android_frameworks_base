@@ -27,6 +27,7 @@ filegroup {
         "android_sf_critical_work_region_sampling.textproto",
         "android_gralloc_buffers_per_process_metric.textproto",
         "android_consecutive_missed_frames_per_cuj_metric.textproto",
+        "android_first_frame_duration_per_cuj_metric.textproto",
         "wattson_rail_power_per_cuj.textproto",
         "wattson_sysui_power_cuj.textproto",
     ],
@@ -60,6 +61,11 @@ prebuilt_etc {
 prebuilt_etc {
     name: "android_consecutive_missed_frames_per_cuj_metric.textproto",
     src: "android_consecutive_missed_frames_per_cuj_metric.textproto",
+}
+
+prebuilt_etc {
+    name: "android_first_frame_duration_per_cuj_metric.textproto",
+    src: "android_first_frame_duration_per_cuj_metric.textproto",
 }
 
 prebuilt_etc {

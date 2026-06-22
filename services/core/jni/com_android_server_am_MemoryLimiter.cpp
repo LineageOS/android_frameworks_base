@@ -50,6 +50,9 @@ namespace android {
 
 namespace {
 
+// Enable the short form of StringPrintf.
+using ::android::base::StringPrintf;
+
 // Enable debug messages.  Do not commit a true value.
 const bool DEBUG = false;
 
@@ -192,9 +195,6 @@ struct TargetHash {
 
 // The map from watch descriptor to Target.
 using wdmap_t = std::unordered_map<int, Target>;
-
-// Enable the short form of StringPrintf.
-using ::android::base::StringPrintf;
 
 /**
  * A wrapper that throws a message constructed from a printf string.
@@ -555,10 +555,10 @@ public:
     }
 
     // Set the target limits.
-    void setLimits(int64_t memHigh, int64_t swapMax, TargetBucket bucket) {
+    void setLimits(int64_t memHigh, int64_t swapMax, int64_t anonSwap, TargetBucket bucket) {
         setLimit(MonitoredLimit::kMemoryHigh, memHigh);
         setLimit(MonitoredLimit::kSwapMax, swapMax);
-        setLimit(MonitoredLimit::kAnonSwap, memHigh + swapMax);
+        setLimit(MonitoredLimit::kAnonSwap, anonSwap);
         mBucket = bucket;
     }
 
@@ -566,7 +566,7 @@ public:
     // swap event has fired.  This is only called when either the memory.high or swap.max events
     // have just fired.
     void resetLimits() {
-        setLimits(mMemoryHighLimit, mSwapMaxLimit, mBucket);
+        setLimits(mMemoryHighLimit, mSwapMaxLimit, mAnonSwapLimit, mBucket);
     }
 
     // Set the "event" flag based on the limit.
@@ -612,6 +612,17 @@ public:
         } else {
             return AnonSwapState::kOkay;
         }
+    }
+
+    // Give a list of Limiters and a uid, return true if any limiter in the list is for a
+    // process with that uid.
+    static bool hasChildPid(std::vector<Limiter*> const& limiters, uid_t uid) {
+        for (const auto& p : limiters) {
+            if (p->getUid() == uid && p->getPid() != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
 private:
@@ -896,8 +907,8 @@ public:
 
     // Set limits on a target.  This does nothing if the target cgroup files are not ready.
     // If watch is true, start monitoring events.
-    void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax, TargetBucket bucket,
-                   bool watch) {
+    void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax, int64_t anonSwap,
+                   TargetBucket bucket, bool watch) {
         std::lock_guard _l(mLock);
         if (auto p = findLocked(pid, uid); p.has_value()) {
             // Watching and unwatching do nothing if the Limiter is already in the desired state.
@@ -906,7 +917,7 @@ public:
             } else {
                 (*p)->unwatch(mInotifyFd, mWdMap);
             }
-            (*p)->setLimits(memHigh, swapMax, bucket);
+            (*p)->setLimits(memHigh, swapMax, anonSwap, bucket);
         }
     }
 
@@ -1053,12 +1064,15 @@ private:
         return nullptr;
     }
 
-    // Handle a poll timeout.  This scrubs non-existent limiters from the target list.
+    // Handle a poll timeout.  This scrubs non-existent limiters from the target list and then
+    // evaluates all red Limiters for AnonSwap over-limit.
     void handle_timeout(PollStatus& status) {
         std::vector<Limiter> red;
         int count = 0;
         status.anyRed = false;
         {
+            // This is the list of Limiters that are candidates for AnonSwap events.
+            std::vector<Limiter*> hot;
             const std::lock_guard _l(mLock);
             for (auto i = mTargets.begin(); i != mTargets.end();) {
                 Limiter& p = i->second;
@@ -1072,8 +1086,7 @@ private:
                     status.anyRed = true;
                     switch (p.testAnonSwap()) {
                         case AnonSwapState::kHot:
-                            red.push_back(p);
-                            p.setExceeded(MonitoredLimit::kAnonSwap);
+                            hot.push_back(&p);
                             break;
                         case AnonSwapState::kOkay:
                             break;
@@ -1087,7 +1100,26 @@ private:
                 }
                 ++i;
             }
+            // Still under lock, filter the hot list.  If a process is overlimit and its group
+            // is overlimit, remove the group from the hot list.  The process will be reported
+            // over-limit and will be killed.  For every limiter still in the hot list, mark it
+            // as exceeded and report it.
+            //
+            // The hot list is expected to be quite small, so a nested loop has satisfactory
+            // performance.
+            for (auto i = hot.begin(); i != hot.end();) {
+                Limiter* p = *i;
+                if (p->getPid() == 0 && Limiter::hasChildPid(hot, p->getUid())) {
+                    ALOGI("filtering red limiter %s", p->toString().c_str());
+                    i = hot.erase(i);
+                } else {
+                    p->setExceeded(MonitoredLimit::kAnonSwap);
+                    red.push_back(*p);
+                    i++;
+                }
+            }
         }
+        ALOGI_IF(red.size() > 0, "found %zu anon-swap", red.size());
         for (size_t i = 0; i < red.size(); i++) {
             mCallback.onLimitExceeded(red[i], MonitoredLimit::kAnonSwap);
         }
@@ -1280,9 +1312,9 @@ void startLimiter(JNIEnv* env, jclass, jlong service, jint pid, jint uid) {
 // Configure a limiter with memory and swap limits.  See writeLimit() for special handling of
 // non-positive limits.
 void configureLimiter(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap,
-                      jint bucket, jboolean watch) {
+                      jlong anonSwap, jint bucket, jboolean watch) {
     Monitor* m = getMonitor(service);
-    m->setLimits(pid, uid, mem, swap, static_cast<TargetBucket>(bucket), watch);
+    m->setLimits(pid, uid, mem, swap, anonSwap, static_cast<TargetBucket>(bucket), watch);
 }
 
 // Return the statistics for the memory limiter.  If the limiter is invalid, null is returned.
@@ -1367,7 +1399,7 @@ const JNINativeMethod sMethods[] = {
         {"initService", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initService},
         {"closeService", "(J)V", (void*)closeService},
         {"startLimiter", "(JII)V", (void*)startLimiter},
-        {"configureLimiter", "(JIIJJIZ)V", (void*)configureLimiter},
+        {"configureLimiter", "(JIIJJJIZ)V", (void*)configureLimiter},
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},

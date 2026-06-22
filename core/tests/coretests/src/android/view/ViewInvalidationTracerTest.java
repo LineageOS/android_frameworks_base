@@ -25,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -45,10 +46,19 @@ import perfetto.protos.TrackEventOuterClass.TrackEvent;
 @DisabledOnRavenwood(blockedBy = PerfettoTrace.class)
 public class ViewInvalidationTracerTest {
 
+    private boolean mOriginalEnabled;
+
     @Before
     public void setUp() {
         PerfettoTrace.register(true);
         PerfettoCategories.registerCategories();
+        mOriginalEnabled = ViewInvalidationTracer.sEnabled;
+        ViewInvalidationTracer.sEnabled = true;
+    }
+
+    @After
+    public void tearDown() {
+        ViewInvalidationTracer.sEnabled = mOriginalEnabled;
     }
 
     @Test

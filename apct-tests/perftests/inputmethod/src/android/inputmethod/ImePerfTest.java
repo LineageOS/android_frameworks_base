@@ -104,9 +104,7 @@ public class ImePerfTest extends ImePerfTestBase
 
     /** IMF show methods to log in trace. */
     private String[] mShowMethods = {
-            "IC.showRequestFromIme",
             "IC.showRequestFromApi",
-            "IC.showRequestFromApiToImeReady",
             "IC.pendingAnim",
             "IMMS.applyImeVisibility",
             "IMMS.showMySoftInput",
@@ -134,7 +132,6 @@ public class ImePerfTest extends ImePerfTestBase
 
     /** IMF hide lifecycle methods to log in trace. */
     private String[] mHideMethods = {
-            "IC.hideRequestFromIme",
             "IC.hideRequestFromApi",
             "IMMS.hideMySoftInput",
             "IMMS.hideSoftInput",

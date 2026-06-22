@@ -87,7 +87,12 @@ final class PolicyState<V> {
             @NonNull EnforcingAdmin admin,
             @Nullable PolicyValue<V> policy,
             LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
-        mPoliciesSetByAdmins.put(Objects.requireNonNull(admin), policy);
+        Objects.requireNonNull(admin);
+
+        // LinkedHashMap doesn't update the insertion order of existing keys, removing the existing
+        // key will cause it to update.
+        mPoliciesSetByAdmins.remove(admin);
+        mPoliciesSetByAdmins.put(admin, policy);
 
         return resolvePolicy(globalPoliciesSetByAdmins);
     }

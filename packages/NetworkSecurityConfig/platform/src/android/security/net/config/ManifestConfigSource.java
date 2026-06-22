@@ -16,8 +16,6 @@
 
 package android.security.net.config;
 
-import static android.security.Flags.deprecateUsesCleartextTraffic2;
-
 import static com.android.org.conscrypt.net.flags.Flags.networkSecurityConfigLocalhost;
 
 import android.app.compat.CompatChanges;
@@ -115,7 +113,7 @@ public class ManifestConfigSource implements ConfigSource {
                                 > Build.VERSION_CODES.CINNAMON_BUN;
                     }
                 }
-                if (isDeprecationEnabled && deprecateUsesCleartextTraffic2()) {
+                if (isDeprecationEnabled) {
                     usesCleartextTraffic = false;
                 }
                 source = new DefaultConfigSource(usesCleartextTraffic, mApplicationInfo);

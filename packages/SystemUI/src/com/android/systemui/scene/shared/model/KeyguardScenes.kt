@@ -40,10 +40,11 @@ private val keyguardScenes: Set<SceneKey> =
     setOf(Scenes.Lockscreen, Scenes.Communal, Scenes.Dream, Scenes.Occluded)
 
 /**
- * Scenes that are not considered part of keyguard.
+ * Scenes that are not considered part of keyguard. The UserSelection scene is not considered part
+ * of keyguard because it's only shown on user 0, which technically cannot be locked.
  *
  * This set is explicitly defined to enforce the "keyguardness" consideration when a new scene is
  * introduced.
  */
 private val nonKeyguardScenes: Set<SceneKey> =
-    setOf(Scenes.Gone, Scenes.QuickSettings, Scenes.Shade)
+    setOf(Scenes.Gone, Scenes.QuickSettings, Scenes.Shade, Scenes.UserSelection)

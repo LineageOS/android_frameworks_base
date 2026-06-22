@@ -20,7 +20,6 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -2634,7 +2633,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
      */
     @Deprecated
     @Override
-    @FlaggedApi(android.security.Flags.FLAG_DEPRECATE_USES_CLEARTEXT_TRAFFIC2)
     public PackageImpl setCleartextTrafficAllowed(boolean value) {
         return setBoolean(Booleans.USES_CLEARTEXT_TRAFFIC, value);
     }

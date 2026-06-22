@@ -18,6 +18,7 @@ package com.android.systemui.motion
 import android.os.Build
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ fun createSysUiComposeMotionTestRule(
     kosmos: Kosmos,
     deviceEmulationSpec: DeviceEmulationSpec = DeviceEmulationSpec(Displays.Phone),
     pathConfig: PathConfig = PathConfig(),
+    dynamicColorsVersion: DynamicColorsVersion = DynamicColorsVersion.LEGACY,
 ): MotionTestRule<ComposeToolkit> {
     val goldenPathManager =
         createGoldenPathManager("frameworks/base/packages/SystemUI/tests/goldens", pathConfig)
@@ -60,6 +62,7 @@ fun createSysUiComposeMotionTestRule(
             deviceEmulationSpec,
             goldenPathManager,
             effectContext = testScope.coroutineContext + Dispatchers.Main,
+            dynamicColorsVersion = dynamicColorsVersion,
         )
     val fixedConfiguration =
         FixedConfiguration(

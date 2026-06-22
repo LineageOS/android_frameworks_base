@@ -37,9 +37,14 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * The user selection scene shows a list of OS level users available for logging into, as well as
- * buttons that can be used for creating a new user or starting a guest session. This scene is
- * displayed by SystemUI when the device is running as the headless system user (HSU).
+ * buttons that can be used for creating a new user or starting a guest session.
  *
+ * This scene is displayed by SystemUI when the device is running as the headless system user (HSU).
+ * Considering that the HSU can never be in a locked state, this scene is not considered part of
+ * keyguard.
+ *
+ * TODO(b/491405729): Revisit the decision of marking this as a keyguard scene, and update
+ *   `KeyguardScenes.kt` accordingly, if needed.
  * TODO(b/491405729): Complement this class with the basic UI content and scene transition logic.
  */
 @SysUISingleton

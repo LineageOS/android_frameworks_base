@@ -61,7 +61,6 @@ public class UniversalClipboardControllerCache
                 new TaskContinuityMessenger(
                         userId,
                         CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
-                        mContext.getSystemService(CompanionDeviceManager.class),
                         BackgroundThread.getExecutor()),
                 (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
                 mClipDataTransferManager,

@@ -24,10 +24,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.Scale
+import com.android.systemui.Flags.FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
+import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.common.shared.model.NotificationContainerBounds
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.communal.data.repository.communalSceneRepository
@@ -656,6 +658,47 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                 stateTransition = TransitionStep(from = LOCKSCREEN, to = PRIMARY_BOUNCER),
             )
             assertThat(isOnLockscreen).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE)
+    fun isOnLockscreen_alternateBouncerVisible_flagEnabled_true() =
+        kosmos.runTest {
+            val isOnLockscreen by collectLastValue(underTest.isOnLockscreen)
+
+            setTransition(
+                sceneTransition = Idle(Scenes.Gone),
+                stateTransition = TransitionStep(from = LOCKSCREEN, to = GONE),
+                unlockDevice = true,
+            )
+            assertThat(isOnLockscreen).isFalse()
+
+            keyguardBouncerRepository.setAlternateVisible(true)
+
+            assertThat(isOnLockscreen).isTrue()
+        }
+
+    @Test
+    @EnableSceneContainer
+    @DisableFlags(FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE)
+    fun isOnLockscreen_alternateBouncerVisible_flagDisabled() =
+        kosmos.runTest {
+            val isOnLockscreen by collectLastValue(underTest.isOnLockscreen)
+            val alternateBouncerVisible by
+                collectLastValue(kosmos.alternateBouncerInteractor.isVisible)
+
+            setTransition(
+                sceneTransition = Idle(Scenes.Gone),
+                stateTransition = TransitionStep(from = LOCKSCREEN, to = GONE),
+                unlockDevice = true,
+            )
+            assertThat(isOnLockscreen).isFalse()
+
+            keyguardBouncerRepository.setAlternateVisible(true)
+
+            assertThat(alternateBouncerVisible).isTrue()
+            assertThat(isOnLockscreen).isFalse()
         }
 
     @Test

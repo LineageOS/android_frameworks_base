@@ -115,16 +115,6 @@ class DisplayUnblocker {
         if (defaultPhysicalDisplayUpdated) {
             mPhysicalDisplayChangeTransition = transition;
 
-            final DisplayContent defaultDisplay = mRootWindowContainer.getDefaultDisplay();
-            final WindowState notificationShade =
-                    defaultDisplay.getDisplayPolicy().getNotificationShade();
-            if (notificationShade != null && notificationShade.isVisible()
-                    && defaultDisplay.mAtmService.mKeyguardController.isKeyguardOrAodShowing(
-                    defaultDisplay.mDisplayId)) {
-                Slog.i(TAG, notificationShade + " uses blast for display switch");
-                notificationShade.useBlastForNextSync();
-            }
-
             transition.addTransactionPresentedListener(() -> continueScreenUnblocking(transition));
         }
     }

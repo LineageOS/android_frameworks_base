@@ -31,16 +31,18 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import platform.test.screenshot.DeviceEmulationRule
 import platform.test.screenshot.DeviceEmulationSpec
-import platform.test.screenshot.MaterialYouColorsRule
+import com.android.systemui.dynamiccolors.DynamicColorsTestRule
+import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import platform.test.screenshot.ScreenshotTestRule
 import platform.test.screenshot.getEmulatedDevicePathConfig
 
 /** A rule for Input screenshot diff tests. */
 class InputScreenshotTestRule(
         emulationSpec: DeviceEmulationSpec,
-        assetsPathRelativeToBuildRoot: String
+        assetsPathRelativeToBuildRoot: String,
+        private val dynamicColorsVersion: DynamicColorsVersion = DynamicColorsVersion.LEGACY
 ) : TestRule {
-    private val colorsRule = MaterialYouColorsRule()
+    private val colorsRule = DynamicColorsTestRule(dynamicColorsVersion)
     private val deviceEmulationRule = DeviceEmulationRule(emulationSpec)
     private val screenshotRule =
         ScreenshotTestRule(

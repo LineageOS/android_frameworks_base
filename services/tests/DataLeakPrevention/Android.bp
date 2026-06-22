@@ -1,0 +1,31 @@
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_desktop_security",
+}
+
+android_test {
+    name: "FrameworksDataLeakPreventionTests",
+
+    srcs: [
+        "src/**/*.java",
+    ],
+
+    static_libs: [
+        "androidx.test.core",
+        "androidx.test.runner",
+        "androidx.test.ext.junit",
+        "androidx.test.ext.truth",
+        "frameworks-base-testutils",
+        "truth",
+        "services.core",
+    ],
+
+    libs: [
+        "android.test.mock.stubs.system",
+        "android.test.base.stubs.system",
+        "android.test.runner.stubs.system",
+    ],
+
+    platform_apis: true,
+    test_suites: ["device-tests"],
+}

@@ -20,7 +20,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
@@ -51,14 +50,13 @@ import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.Branding;
 import android.app.admin.policy.DataLeakPrevention;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
-import android.processor.devicepolicy.StringPolicyDefinition;
-import android.processor.devicepolicy.StringResolutionMechanism;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -176,44 +174,6 @@ public final class PolicyIdentifier<T> {
                             }))
     public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER =
             new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
-
-    /**
-     * Policy that sets a custom message to be shown on the lock screen. This message is displayed
-     * on the device screen when locked, and is useful for a lost or stolen device.
-     *
-     * <p>The message set using this method overrides any owner information manually set by the user
-     * and prevents the user from further changing it.
-     *
-     * <p>If the message is {@code null} then the device owner info is cleared and the user owner
-     * info is shown on the lock screen if it is set.
-     *
-     * <p>If the message contains only whitespaces then the message on the lock screen will be blank
-     * and the user will not be allowed to change it.
-     *
-     * <p>If the message needs to be localized, it is the responsibility of the {@link
-     * DeviceAdminReceiver} to listen to the {@link Intent#ACTION_LOCALE_CHANGED} broadcast and set
-     * a new version of this string accordingly.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE)
-    @NonNull
-    @StringPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
-            resolutionMechanism = @StringResolutionMechanism(custom = true),
-            emptyStringAllowed = false)
-    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
-            new PolicyIdentifier<>("LOCKSCREEN_MESSAGE");
 
     /** The device can connect to any Wi-Fi network. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
@@ -653,4 +613,9 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
     @NonNull
     public static final PolicyIdentifier<Integer> SAFE_BOOT = AdvancedSecurityOverrides.SAFE_BOOT;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE)
+    @NonNull
+    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE = Branding.LOCK_SCREEN_MESSAGE;
 }

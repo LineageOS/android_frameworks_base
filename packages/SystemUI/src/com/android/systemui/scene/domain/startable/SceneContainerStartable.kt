@@ -355,6 +355,7 @@ constructor(
         handleDeviceEntry()
         handlePowerState()
         handleDisableFlags()
+        handleUserSwitching()
     }
 
     private fun handleBouncerImeVisibility() {
@@ -570,6 +571,23 @@ constructor(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    private fun handleUserSwitching() {
+        applicationScope.launch {
+            sceneInteractor.currentScene.collect { currentScene ->
+                // TODO(b/491405729): Adjust the condition below to only switch to the UserSelection
+                // scene when the device is in HSU mode and is currently running as user 0. When we
+                // do this, add unit tests to verify that this transition happens when it should.
+                if (Flags.enableHsumLoginScreenInSysui() && currentScene != Scenes.UserSelection) {
+                    switchToScene(
+                        targetSceneKey = Scenes.UserSelection,
+                        loggingReason = "User is headless system user",
+                        instantlySnapScenes = true,
+                    )
                 }
             }
         }

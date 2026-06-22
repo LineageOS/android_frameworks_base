@@ -13836,6 +13836,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
+     * Compute the insets that should be consumed by this view and the ones
      * that should propagate to those under it.
      *
      * Note: This is used by appcompat's ActionBarOverlayLayout through reflection.

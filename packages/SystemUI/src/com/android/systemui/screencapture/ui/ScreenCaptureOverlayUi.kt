@@ -94,7 +94,7 @@ class ScreenCaptureOverlayUi
 constructor(
     @param:Application private val context: Context,
     private val dialogFactory: SystemUIDialogFactory,
-    private val dialogViewModelFactory: ScreenCaptureOverlayUiDialogViewModel.Factory,
+    private val dialogViewModel: ScreenCaptureOverlayUiDialogViewModel,
     private val cameraViewModelFactory: ScreenCaptureCameraViewModel.Factory,
     private val cameraTransformationViewModel: ScreenCaptureCameraTransformationViewModel.Factory,
 ) {
@@ -252,7 +252,6 @@ constructor(
      * Shows the UI and suspends until it's dismissed. Cancelling the suspension dismisses the UI
      */
     suspend fun show(): Unit = suspendCancellableCoroutine { invocation ->
-        val dialogViewModel = dialogViewModelFactory.create()
         val dialog =
             dialogFactory
                 .create(

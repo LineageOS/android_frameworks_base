@@ -81,15 +81,15 @@ public class NotificationAdjustmentExtractor implements NotificationSignalExtrac
                             signals.getParcelable(KEY_DYNAMIC_BUNDLE,
                                     NotificationRule.DynamicBundle.class);
                     if (dynamicBundle != null) {
-                        final NotificationChannel newChannel =
-                                getBundleChannelLocked(record, dynamicBundle);
-                        if (newChannel.getId().equals(record.getChannel().getId())) {
-                            signals.remove(KEY_DYNAMIC_BUNDLE);
-                        } else if (record.getNotification().hasFlag(FLAG_PROMOTED_ONGOING)) {
+                        if (record.getNotification().hasFlag(FLAG_PROMOTED_ONGOING)) {
                             // Don't bundle any promoted ongoing notifications
                             signals.remove(KEY_DYNAMIC_BUNDLE);
                         } else {
-                            // swap app provided type with the real thing
+                            // swap app provided type with the real thing; we must always do this
+                            // even if the notification was previously in the same bundle, as the
+                            // channel will have been cleared by resetRuleBehaviors() above.
+                            final NotificationChannel newChannel =
+                                    getBundleChannelLocked(record, dynamicBundle);
                             signals.putParcelable(KEY_DYNAMIC_BUNDLE, newChannel);
                         }
                     }
@@ -101,8 +101,15 @@ public class NotificationAdjustmentExtractor implements NotificationSignalExtrac
                 }
             }
             final boolean hasAdjustedClassification = record.hasAdjustment(KEY_DYNAMIC_BUNDLE);
+            final boolean audiblyAlertedRecently = record.getLastAudiblyAlertedMs() > 0
+                    && (getCurrentTime() - record.getLastAudiblyAlertedMs() < HANG_TIME_MS);
 
-            if (hasAdjustedClassification && record.getLastAudiblyAlertedMs() > 0) {
+            // Delay the bundle classification if the notification has audibly alerted recently
+            // enough. A bundled notification will always have the KEY_DYNAMIC_BUNDLE signal,
+            // even if it was previously bundled in the same place, because of how rule adjustments
+            // are handled. Just looking at hasAdjustedClassification is insufficient to determine
+            // whether this is a *new* classification adjustment that should be delayed.
+            if (hasAdjustedClassification && audiblyAlertedRecently) {
                 record.applyAdjustments(new ArraySet<>(new String[]{KEY_DYNAMIC_BUNDLE}));
                 return getClassificationReconsideration(record);
             }

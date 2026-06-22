@@ -28,8 +28,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.window.DesktopExperienceFlags;
-import android.window.DesktopModeFlags;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -69,13 +67,11 @@ public class DesktopModeHelperTest {
         doReturn(false).when(mMockResources).getBoolean(
                 eq(R.bool.config_isDesktopModeDevOptionSupported));
         doReturn(mContext.getContentResolver()).when(mMockContext).getContentResolver();
-        resetDesktopModeFlagsCache();
         resetEnforceDeviceRestriction();
     }
 
     @After
     public void tearDown() throws Exception {
-        resetDesktopModeFlagsCache();
         resetEnforceDeviceRestriction();
     }
 
@@ -113,23 +109,10 @@ public class DesktopModeHelperTest {
     @DisableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
             Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION})
     @Test
-    public void canEnterDesktopMode_DWFlagDisabled_configDevOptionOn_flagOverrideOn_returnsTrue()
+    public void canEnterDesktopMode_DWFlagDisabled_configDevOptionOn_returnFalse()
             throws Exception {
         doReturn(true).when(mMockResources).getBoolean(
                 eq(R.bool.config_isDesktopModeDevOptionSupported));
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_ON);
-
-        assertThat(DesktopModeHelper.canEnterDesktopMode(mMockContext)).isTrue();
-    }
-
-    @DisableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION})
-    @Test
-    public void canEnterDesktopMode_DWFlagDisabled_configDevOptionOn_flagOverrideOff_returnsFalse()
-            throws Exception {
-        doReturn(true).when(mMockResources).getBoolean(
-                eq(R.bool.config_isDesktopModeDevOptionSupported));
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_OFF);
 
         assertThat(DesktopModeHelper.canEnterDesktopMode(mMockContext)).isFalse();
     }
@@ -174,25 +157,11 @@ public class DesktopModeHelperTest {
     @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION)
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     @Test
-    public void canEnterDesktopMode_DWFlagEnabled_configDevOptionOn_flagOverrideOn_returnsTrue()
+    public void canEnterDesktopMode_DWFlagEnabled_configDevOptionOn_returnsFalse()
             throws Exception {
         doReturn(true).when(mMockResources).getBoolean(
                 eq(R.bool.config_isDesktopModeDevOptionSupported)
         );
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_ON);
-
-        assertThat(DesktopModeHelper.canEnterDesktopMode(mMockContext)).isTrue();
-    }
-
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION)
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    @Test
-    public void canEnterDesktopMode_DWFlagEnabled_configDevOptionOn_flagOverrideOff_returnsFalse()
-            throws Exception {
-        doReturn(true).when(mMockResources).getBoolean(
-                eq(R.bool.config_isDesktopModeDevOptionSupported)
-        );
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_OFF);
 
         assertThat(DesktopModeHelper.canEnterDesktopMode(mMockContext)).isFalse();
     }
@@ -259,41 +228,5 @@ public class DesktopModeHelperTest {
                 "ENFORCE_DEVICE_RESTRICTIONS");
         deviceRestriction.setAccessible(true);
         deviceRestriction.setBoolean(/* obj= */ null, /* z= */ value);
-    }
-
-    private void resetDesktopModeFlagsCache() throws Exception {
-        Field cachedRawToggleOverride = DesktopModeFlags.class.getDeclaredField(
-                "sCachedRawToggleOverride");
-        cachedRawToggleOverride.setAccessible(true);
-        cachedRawToggleOverride.set(/* obj= */ null,
-                /* value= */ DesktopModeFlags.ToggleOverride.OVERRIDE_UNSET);
-
-        Field cachedToggleOverride = DesktopModeFlags.class.getDeclaredField(
-                "sCachedToggleOverride");
-        cachedToggleOverride.setAccessible(true);
-        cachedToggleOverride.set(/* obj= */ null, /* value= */ null);
-
-        Field cachedDWToggleOverride = DesktopExperienceFlags.class.getDeclaredField(
-                "sCachedToggleOverride");
-        cachedDWToggleOverride.setAccessible(true);
-        cachedDWToggleOverride.set(/* obj= */ null, /* value= */ false);
-    }
-
-    private void setFlagOverride(DesktopModeFlags.ToggleOverride override) throws Exception {
-        Field cachedRawToggleOverride = DesktopModeFlags.class.getDeclaredField(
-                "sCachedRawToggleOverride");
-        cachedRawToggleOverride.setAccessible(true);
-        cachedRawToggleOverride.set(/* obj= */ null, /* value= */ override);
-
-        Field cachedToggleOverride = DesktopModeFlags.class.getDeclaredField(
-                "sCachedToggleOverride");
-        cachedToggleOverride.setAccessible(true);
-        cachedToggleOverride.set(/* obj= */ null, /* value= */ null);
-
-        Field cachedDEToggleOverride = DesktopExperienceFlags.class.getDeclaredField(
-                "sCachedToggleOverride");
-        cachedDEToggleOverride.setAccessible(true);
-        cachedDEToggleOverride.set(/* obj= */ null,
-                /* value= */ override == DesktopModeFlags.ToggleOverride.OVERRIDE_ON);
     }
 }

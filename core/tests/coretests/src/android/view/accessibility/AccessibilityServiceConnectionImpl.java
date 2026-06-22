@@ -263,4 +263,12 @@ public class AccessibilityServiceConnectionImpl extends IAccessibilityServiceCon
     public void setTestBrailleDisplayData(List<Bundle> brailleDisplays) {
         setTestBrailleDisplayData_enforcePermission();
     }
+
+    @RequiresNoPermission
+    @Override
+    public void reportServiceReady() {}
+
+    @RequiresNoPermission
+    @Override
+    public void reportUiDrawn() {}
 }
