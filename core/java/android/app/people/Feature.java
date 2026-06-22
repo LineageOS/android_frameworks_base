@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -46,9 +46,7 @@ import java.util.stream.Collectors;
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class Feature implements Parcelable {
 
-    /**
-     * Supported feature data types.
-     */
+    /** Supported feature data types. */
     @Hide
     @IntDef({
         KIND_BOOLEAN,
@@ -65,6 +63,15 @@ public final class Feature implements Parcelable {
     public static final int KIND_DOUBLE = 3;
     public static final int KIND_STRING = 4;
     public static final int KIND_BYTES = 5;
+
+    /** A commonly-used constant with a single boolean value of false. */
+    @NonNull public static final Feature FALSE = booleanFeature(false);
+
+    /** A commonly-used constant with a single boolean value of true. */
+    @NonNull public static final Feature TRUE = booleanFeature(true);
+
+    /** A commonly-used constant with a single long value of 0. */
+    @NonNull public static final Feature ZERO = longFeature(0L);
 
     @Kind private final int mKind;
     @NonNull private final Object mValues;

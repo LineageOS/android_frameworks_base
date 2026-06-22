@@ -2730,6 +2730,7 @@ package android.app.people {
     field public static final int FOREGROUND_APPS = 40; // 0x28
     field public static final int FOREGROUND_APP_LAST_TIME_MILLIS = 41; // 0x29
     field public static final int INAPP_MESSAGE_SENT_TIME_MILLIS = 35; // 0x23
+    field public static final int KEY_E = -1; // 0xffffffff
     field public static final int NOTIFICATION_CLICK_TIME_MILLIS = 34; // 0x22
     field public static final int SHARESHEET_EVENT_MIMETYPES = 38; // 0x26
     field public static final int SHARESHEET_EVENT_ORIGIN_APPS = 39; // 0x27
@@ -2822,11 +2823,14 @@ package android.app.people {
     method @NonNull public static android.app.people.Feature stringFeature(@NonNull java.util.List<String>);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Feature> CREATOR;
+    field @NonNull public static final android.app.people.Feature FALSE;
     field public static final int KIND_BOOLEAN = 1; // 0x1
     field public static final int KIND_BYTES = 5; // 0x5
     field public static final int KIND_DOUBLE = 3; // 0x3
     field public static final int KIND_LONG = 2; // 0x2
     field public static final int KIND_STRING = 4; // 0x4
+    field @NonNull public static final android.app.people.Feature TRUE;
+    field @NonNull public static final android.app.people.Feature ZERO;
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class FeatureSpec implements android.os.Parcelable {

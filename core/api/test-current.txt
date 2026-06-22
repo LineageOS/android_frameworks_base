@@ -905,6 +905,10 @@ package android.app.modes {
 
 package android.app.people {
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Constants {
+    field public static final int MAX_BASE_FEATURE_ID = 10000; // 0x2710
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class Entity.Builder {
     method @NonNull public android.app.people.Entity.Builder setLabels(@NonNull java.util.List<String>);
     method @NonNull public android.app.people.Entity.Builder setScore(@FloatRange(from=java.lang.Double.MIN_VALUE, to=java.lang.Double.MAX_VALUE) double);
