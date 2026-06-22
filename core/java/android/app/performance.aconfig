@@ -82,3 +82,10 @@ flag {
     description: "Memory Budgets and associated APIs and system behaviors are enabled."
     bug: "504140421"
 }
+
+flag {
+    name: "app_start_info_26q4"
+    namespace: "system_performance"
+    description: "Enables new non-api functionality for 26q4."
+    bug: "522365029"
+}
