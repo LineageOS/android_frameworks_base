@@ -167,7 +167,23 @@ public class RestrictedPreferenceHelper {
             if (data == null) {
                 return;
             }
-            if (!hasBaseUserRestriction(data.toString())) {
+            if (Flags.policyTransparencyRefactorEnabled()) {
+                PolicyEnforcementInfo policyEnforcementInfo =
+                        getPolicyEnforcementInfo(
+                                mContext,
+                                DevicePolicyIdentifiers.getIdentifierForUserRestriction(
+                                        data.toString()),
+                                UserHandle.myUserId());
+                if (policyEnforcementInfo != null
+                        && policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
+                    // Set mRestriction if and only if the restriction is enforced and
+                    // admin details should be shown. Leave it to null if there is no
+                    // need to show admin details, for example when this preference is
+                    // only disabled by a base restriction.
+                    mRestriction = Restriction.ofUserRestriction(data.toString());
+                }
+            } else if (!RestrictedLockUtilsInternal.hasBaseUserRestriction(
+                    mContext, data.toString(), UserHandle.myUserId())) {
                 mRestriction = Restriction.ofUserRestriction(data.toString());
             }
 
@@ -645,29 +661,6 @@ public class RestrictedPreferenceHelper {
                 UnknownAuthority.UNKNOWN_AUTHORITY,
                 admin.user == null ? UserHandle.of(UserHandle.myUserId()) : admin.user,
                 admin.component);
-    }
-
-    private boolean hasBaseUserRestriction(String userRestriction) {
-        if (Flags.policyTransparencyRefactorEnabled()) {
-            PolicyEnforcementInfo policyEnforcementInfo =
-                    getPolicyEnforcementInfo(
-                            mContext,
-                            DevicePolicyIdentifiers.getIdentifierForUserRestriction(
-                                    userRestriction),
-                            UserHandle.myUserId());
-            if (android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates()) {
-                // If a restriction is enforced exclusively by supervision, we do not want to
-                // treat it as a base user restriction. Treating it as a base restriction clears
-                // the mRestriction field, which breaks the supervision bypass flow since the
-                // bypass intent requires the restriction key to be present.
-                return policyEnforcementInfo != null
-                        && policyEnforcementInfo.isOnlyEnforcedBySystem()
-                        && !policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();
-            }
-            return policyEnforcementInfo != null && policyEnforcementInfo.isOnlyEnforcedBySystem();
-        }
-        return RestrictedLockUtilsInternal.hasBaseUserRestriction(mContext, userRestriction,
-                UserHandle.myUserId());
     }
 
     @Nullable
