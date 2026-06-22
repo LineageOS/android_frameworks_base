@@ -274,8 +274,7 @@ public class DesktopModeCompatPolicy {
                 && (hasSystemAlertWindowPermission(packageName, info.getUserId(),
                 info.getTopActivityInfo())
                 || hasPlatformSignature(info.getTopActivityInfo())
-                || (Flags.enablePrivilegedAppTransparentWindowingExemptions()
-                && isPrivilegedApp(info.getTopActivityInfo())))
+                || isPrivilegedApp(info.getTopActivityInfo()))
                 && !mConfigTransparentExemptionIgnoreList.contains(packageName);
     }
 
