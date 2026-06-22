@@ -223,17 +223,10 @@ constructor(
         intent: Intent,
     ): DialogRequestModel? {
         return DialogRequestModel(
-                shortcutType = shortcutType,
-                displayId =
-                    intent.getIntExtra(ShortcutChooserDialogConstants.DISPLAY_ID, INVALID_DISPLAY),
-            )
-            .takeIf {
-                when (it.shortcutType) {
-                    UserShortcutType.QUICK_ACCESS ->
-                        SystemUIFlags.launchAccessibilityQuickAccessDialogPermission()
-                    else -> true
-                }
-            }
+            shortcutType = shortcutType,
+            displayId =
+                intent.getIntExtra(ShortcutChooserDialogConstants.DISPLAY_ID, INVALID_DISPLAY),
+        )
     }
 
     private fun isValidDialogRequest(dialogRequest: DialogRequestModel) =

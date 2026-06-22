@@ -95,13 +95,6 @@ flag {
 }
 
 flag {
-    name: "launch_accessibility_quick_access_dialog_permission"
-    namespace: "accessibility"
-    description: "Adds a permission to allow applications to launch the accessibility quick access dialog."
-    bug: "446014706"
-}
-
-flag {
     name: "magnification_fullscreen_border_fix_corners"
     namespace: "accessibility"
     description: "Fixes the thin corners observed in Magnification's fullscreen orange border"
