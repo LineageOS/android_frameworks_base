@@ -280,7 +280,6 @@ class PreCaptureViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
     fun captureRegion_selectedRegionOverriddenByDefaultRegion() =
         kosmos.runTest {
             setupViewModel(
@@ -297,7 +296,6 @@ class PreCaptureViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
     fun initialize_withAppWindowRegion_loadsTasks() =
         kosmos.runTest {
             val task = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))

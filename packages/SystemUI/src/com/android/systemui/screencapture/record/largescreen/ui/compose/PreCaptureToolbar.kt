@@ -139,17 +139,15 @@ fun PreCaptureToolbar(
         )
 
     val captureRegionButtonItems = buildList {
-        if (viewModel.appWindowRegionSupported) {
-            add(
-                RadioButtonGroupItem(
-                    icon = appWindowIcon,
-                    isSelected = (selectedCaptureRegion == ScreenCaptureRegion.APP_WINDOW),
-                    onClick = { onCaptureRegionSelected(ScreenCaptureRegion.APP_WINDOW) },
-                    contentDescription = appWindowButtonContentDescription,
-                    hasTooltip = true,
-                )
+        add(
+            RadioButtonGroupItem(
+                icon = appWindowIcon,
+                isSelected = (selectedCaptureRegion == ScreenCaptureRegion.APP_WINDOW),
+                onClick = { onCaptureRegionSelected(ScreenCaptureRegion.APP_WINDOW) },
+                contentDescription = appWindowButtonContentDescription,
+                hasTooltip = true,
             )
-        }
+        )
 
         if (
             selectedCaptureType == ScreenCaptureType.SCREENSHOT ||

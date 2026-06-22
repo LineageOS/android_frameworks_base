@@ -64,9 +64,6 @@ constructor(
     }
 
     fun attemptAppWindowScreenshot() {
-        if (!featuresInteractor.appWindowRegionSupported) {
-            return
-        }
         backgroundScope.launch {
             launchPreCaptureUi(
                 captureType = LargeScreenCaptureType.SCREENSHOT,

@@ -61,16 +61,6 @@ class PreCaptureToolbarViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun appWindowRegionSupported_whenFeatureEnabled_isTrue() =
-        kosmos.runTest { assertThat(viewModel.appWindowRegionSupported).isTrue() }
-
-    @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun appWindowRegionSupported_whenFeatureDisabled_isFalse() =
-        kosmos.runTest { assertThat(viewModel.appWindowRegionSupported).isFalse() }
-
-    @Test
     @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun screenRecordingSupported_whenFeatureEnabled_isTrue() =
         kosmos.runTest { assertThat(viewModel.screenRecordingSupported).isTrue() }

@@ -117,13 +117,6 @@ constructor(
         captureRegion: ScreenCaptureRegion,
     ): Boolean {
         if (
-            captureType == ScreenCaptureType.SCREENSHOT &&
-                captureRegion == ScreenCaptureRegion.APP_WINDOW
-        ) {
-            return toolbarViewModel.appWindowRegionSupported
-        }
-
-        if (
             captureType == ScreenCaptureType.RECORDING &&
                 captureRegion == ScreenCaptureRegion.PARTIAL
         ) {
