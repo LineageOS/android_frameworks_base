@@ -59,14 +59,11 @@ import android.os.Vibrator;
 import android.os.test.TestLooper;
 import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
-import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwlePoint;
-import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -223,7 +220,7 @@ public class VibrationThreadTest {
                         .addVibrator(2, VibrationEffect.createOneShot(10, 200))
                         .combine();
 
-        HalVibration vibration = startThreadAndDispatcher(effect);
+        startThreadAndDispatcher(effect);
         waitForCompletion();
 
         verify(mManagerHooks).setVibrationMetadata(any());
@@ -360,7 +357,7 @@ public class VibrationThreadTest {
         mVibrationScaler.updateAdaptiveHapticsScale(USAGE_RINGTONE, 0.5f);
         CompletableFuture<Void> mRequestVibrationParamsFuture = CompletableFuture.completedFuture(
                 null);
-        HalVibration vibration = startThreadAndDispatcher(effect, mRequestVibrationParamsFuture,
+        startThreadAndDispatcher(effect, mRequestVibrationParamsFuture,
                 USAGE_RINGTONE);
         waitForCompletion();
 
@@ -384,7 +381,7 @@ public class VibrationThreadTest {
                 new long[]{5, 5, 5}, new int[]{1, 1, 1}, -1);
 
         CompletableFuture<Void> neverCompletingFuture = new CompletableFuture<>();
-        HalVibration vibration = startThreadAndDispatcher(effect, neverCompletingFuture,
+        startThreadAndDispatcher(effect, neverCompletingFuture,
                 USAGE_RINGTONE);
         waitForCompletion();
 
@@ -995,7 +992,7 @@ public class VibrationThreadTest {
                                         VibrationEffect.Preset.PRESET_CLICK, 1f))
                         .build();
 
-        HalVibration vibration = startThreadAndDispatcher(effect);
+        startThreadAndDispatcher(effect);
         assertThat(waitUntil(() -> vibratorHelper.getEffectSegments().size() >= 1, 1000)).isTrue();
 
         mManualClock.advanceTime(150);
@@ -3225,7 +3222,7 @@ public class VibrationThreadTest {
         long duration4 = mClock.uptimeMillis() - start4;
 
         // Effect5 is to show that things keep going after the immediate cancel.
-        HalVibration vibration5 = startThreadAndDispatcher(effect5);
+        startThreadAndDispatcher(effect5);
         waitForCompletion();
 
         HalVibratorHelper vibratorHelper = mVibratorHelpers.get(VIBRATOR_ID);
