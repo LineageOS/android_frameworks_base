@@ -514,8 +514,7 @@ public final class UserTypeFactory {
         final UserTypeDetails.Builder builder = new UserTypeDetails.Builder()
                 .setName(USER_TYPE_SYSTEM_HEADLESS)
                 .setBaseType(FLAG_SYSTEM)
-                .setDefaultUserInfoPropertyFlags(FLAG_PRIMARY
-                        | (android.multiuser.Flags.hsuNotAdmin() ? 0 : FLAG_ADMIN))
+                .setDefaultUserInfoPropertyFlags(FLAG_PRIMARY)
                 .setMaxAllowed(1)
                 .setDefaultRestrictions(restrictions)
                 .setDefaultSecureSettings(secureSettings);

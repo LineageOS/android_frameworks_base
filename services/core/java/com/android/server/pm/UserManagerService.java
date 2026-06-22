@@ -5138,11 +5138,11 @@ public class UserManagerService extends IUserManager.Stub {
                 if (newHeadlessSystemUserMode) {
                     newUserType = USER_TYPE_SYSTEM_HEADLESS;
                     newSysFlags = oldSysFlags & ~UserInfo.FLAG_FULL & ~UserInfo.FLAG_MAIN
-                            & (android.multiuser.Flags.hsuNotAdmin() ? ~UserInfo.FLAG_ADMIN : ~0);
+                            & ~UserInfo.FLAG_ADMIN;
                 } else {
                     newUserType = USER_TYPE_FULL_SYSTEM;
                     newSysFlags = oldSysFlags | UserInfo.FLAG_FULL | UserInfo.FLAG_MAIN
-                            | (android.multiuser.Flags.hsuNotAdmin() ? UserInfo.FLAG_ADMIN : 0);
+                            | UserInfo.FLAG_ADMIN;
                 }
 
                 if (systemUserData.info.userType.equals(newUserType)) {
@@ -5708,27 +5708,14 @@ public class UserManagerService extends IUserManager.Stub {
                 }
             }
         }
-        if (android.multiuser.Flags.hsuNotAdmin()) {
-            // The HSU should never have been an Admin.
-            synchronized (mUsersLock) {
-                final UserData sysData = mUsers.get(UserHandle.USER_SYSTEM);
-                if ((sysData.info.flags & UserInfo.FLAG_FULL) == 0
-                        && (sysData.info.flags & UserInfo.FLAG_ADMIN) != 0) {
-                    sysData.info.flags &= ~UserInfo.FLAG_ADMIN;
-                    userIdsToWrite.add(sysData.info.id);
-                    forceWrite = true;
-                }
-            }
-        } else {
-            // Flag turned off. Undo HSU Admin change.
-            synchronized (mUsersLock) {
-                final UserData sysData = mUsers.get(UserHandle.USER_SYSTEM);
-                if ((sysData.info.flags & UserInfo.FLAG_FULL) == 0
-                        && (sysData.info.flags & UserInfo.FLAG_ADMIN) == 0) {
-                    sysData.info.flags ^= UserInfo.FLAG_ADMIN;
-                    userIdsToWrite.add(sysData.info.id);
-                    forceWrite = true;
-                }
+        // The HSU should never have been an Admin.
+        synchronized (mUsersLock) {
+            final UserData sysData = mUsers.get(UserHandle.USER_SYSTEM);
+            if ((sysData.info.flags & UserInfo.FLAG_FULL) == 0
+                    && (sysData.info.flags & UserInfo.FLAG_ADMIN) != 0) {
+                sysData.info.flags &= ~UserInfo.FLAG_ADMIN;
+                userIdsToWrite.add(sysData.info.id);
+                forceWrite = true;
             }
         }
         //     userVersion = 12;  // Also set USER_VERSION = 12!

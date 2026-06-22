@@ -202,8 +202,7 @@ public class BugreportManagerServiceImplTest {
         int callingUid = Binder.getCallingUid();
         int callingUserId = UserHandle.getUserId(callingUid);
         when(mMockUserManager.isUserAdmin(callingUserId)).thenReturn(false);
-        if (android.multiuser.Flags.hsuNotAdmin()
-                && !android.multiuser.Flags.hsuNotAdminNoExemptions()) {
+        if (!android.multiuser.Flags.hsuNotAdminNoExemptions()) {
             mInjector.setTreatCallerAsAdmin(false);
         }
         when(mMockUserManager.getProfileParent(callingUserId)).thenReturn(ADMIN_USER_INFO);
@@ -223,8 +222,7 @@ public class BugreportManagerServiceImplTest {
     @Test
     public void testStartBugreport_throwsForNonAdminUser() throws Exception {
         when(mMockUserManager.isUserAdmin(anyInt())).thenReturn(false);
-        if (android.multiuser.Flags.hsuNotAdmin()
-                && !android.multiuser.Flags.hsuNotAdminNoExemptions()) {
+        if (!android.multiuser.Flags.hsuNotAdminNoExemptions()) {
             mInjector.setTreatCallerAsAdmin(false);
         }
 
@@ -242,8 +240,7 @@ public class BugreportManagerServiceImplTest {
     @Test
     public void testStartBugreport_throwsForNotAffiliatedUser() throws Exception {
         when(mMockUserManager.isUserAdmin(anyInt())).thenReturn(false);
-        if (android.multiuser.Flags.hsuNotAdmin()
-                && !android.multiuser.Flags.hsuNotAdminNoExemptions()) {
+        if (!android.multiuser.Flags.hsuNotAdminNoExemptions()) {
             mInjector.setTreatCallerAsAdmin(false);
         }
         when(mMockDevicePolicyManager.getDeviceOwnerUserId()).thenReturn(-1);
@@ -283,8 +280,7 @@ public class BugreportManagerServiceImplTest {
         when(mMockUserManager.isUserAdmin(anyInt())).thenReturn(false);
         mInjector.grantPermission(android.Manifest.permission.INITIATE_BUGREPORT_AS_NON_ADMIN);
         mInjector.setInitiateBugreportAsNonAdminEnabled(false);
-        if (android.multiuser.Flags.hsuNotAdmin()
-                && !android.multiuser.Flags.hsuNotAdminNoExemptions()) {
+        if (!android.multiuser.Flags.hsuNotAdminNoExemptions()) {
             mInjector.setTreatCallerAsAdmin(false);
         }
 
@@ -302,8 +298,7 @@ public class BugreportManagerServiceImplTest {
     @Test
     public void testStartBugreport_nonAdminWithoutPermission_flagEnabled() throws Exception {
         when(mMockUserManager.isUserAdmin(anyInt())).thenReturn(false);
-        if (android.multiuser.Flags.hsuNotAdmin()
-                && !android.multiuser.Flags.hsuNotAdminNoExemptions()) {
+        if (!android.multiuser.Flags.hsuNotAdminNoExemptions()) {
             mInjector.setTreatCallerAsAdmin(false);
         }
 

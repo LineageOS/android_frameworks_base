@@ -2027,8 +2027,7 @@ class StorageManagerService extends IStorageManager.Stub
         boolean isAdminOrSystemUser;
         final long token = Binder.clearCallingIdentity();
         try {
-            isAdminOrSystemUser = (android.multiuser.Flags.hsuNotAdmin()
-                                       && callingUserId == UserHandle.USER_SYSTEM)
+            isAdminOrSystemUser = callingUserId == UserHandle.USER_SYSTEM
                                      || um.getUserInfo(callingUserId).isAdmin();
         } finally {
             Binder.restoreCallingIdentity(token);

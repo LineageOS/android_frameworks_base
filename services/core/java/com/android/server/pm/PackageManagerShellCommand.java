@@ -2315,19 +2315,15 @@ class PackageManagerShellCommand extends ShellCommand {
 
     /** Returns an Admin user id, or USER_SYSTEM if no Admin can be found. */
     private @UserIdInt int getAdminUserId() {
-        if (!android.multiuser.Flags.hsuNotAdmin()) {
-            // Pre-flag behaviour used hardcoded USER_SYSTEM value.
-            return UserHandle.USER_SYSTEM;
-        }
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
         final List<UserInfo> allUsers = umi.getUsers(true);
         for (UserInfo user : allUsers) {
             if (user.isAdmin()) {
                 return user.id;
             }
-            // We failed to find an Admin. Return the historical assumption of SYSTEM, but note
-            // that the SYSTEM user may not actually be an Admin (as in the case of HSUM).
         }
+        // We failed to find an Admin. Return the historical assumption of SYSTEM, but note
+        // that the SYSTEM user may not actually be an Admin (as in the case of HSUM).
         return UserHandle.USER_SYSTEM;
     }
 
