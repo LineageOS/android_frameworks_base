@@ -647,6 +647,7 @@ public class StatusBarStateControllerImpl implements
         final boolean onLockscreen = currentScene.equals(Scenes.Lockscreen);
         final boolean onQuickSettings = currentScene.equals(Scenes.QuickSettings);
         final boolean onShade = currentScene.equals(Scenes.Shade);
+        final boolean onUserSelection = currentScene.equals(Scenes.UserSelection);
 
         final boolean overlaidBouncer = currentOverlays.contains(Overlays.Bouncer);
         final boolean overCommunal = SceneStackKt.contains(backStack, Scenes.Communal);
@@ -706,7 +707,7 @@ public class StatusBarStateControllerImpl implements
             } else {
                 newState = StatusBarState.KEYGUARD;
             }
-        } else if (isUnlocked || onGone) {
+        } else if (isUnlocked || onGone || onUserSelection) {
             newState = StatusBarState.SHADE;
         } else if (onShade || onQuickSettings) {
             // We get here if deviceUnlockStatus.isUnlocked is false but we are no longer on or over
