@@ -19,7 +19,7 @@ package com.android.wm.shell.transition
 import android.app.ActivityManager
 import android.app.WindowConfiguration
 import android.os.IBinder
-import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
@@ -83,7 +83,7 @@ class DefaultMixedTransitionTest : ShellTestCase() {
         whenever(mPlayer.remoteTransitionHandler).thenReturn(mRemoteTransitionHandler)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_PIP2)
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PIP2)
     @Test
     fun remoteAndPipOrDesktop_remoteAndEnterPip_sendPipChangeToPipHandler() {
         // Mock dependencies to prevent side-effects and isolate logic for PiP and remote only.
@@ -126,7 +126,7 @@ class DefaultMixedTransitionTest : ShellTestCase() {
         assertThat(capturedInfo.type).isEqualTo(info.type)
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_PIP2)
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PIP2)
     @Test
     fun remoteAndPipOrDesktop_remoteAndNonEnterPipChange_sendPipChangeToPipHandler() {
         // Mock dependencies to prevent side-effects and isolate logic for PiP and remote only.

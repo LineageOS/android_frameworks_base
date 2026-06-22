@@ -22,6 +22,7 @@ import android.graphics.drawable.Icon
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.InsetsState
@@ -60,7 +61,7 @@ import org.mockito.kotlin.whenever
  */
 @SmallTest
 @TestableLooper.RunWithLooper
-@EnableFlags(Flags.FLAG_ENABLE_PIP2)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_PIP2)
 @RunWith(AndroidTestingRunner::class)
 class PhonePipMenuControllerTest : ShellTestCase() {
 
