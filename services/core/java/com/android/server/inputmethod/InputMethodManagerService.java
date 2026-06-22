@@ -3900,9 +3900,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @Nullable
     @GuardedBy("ImfLock.class")
     private List<InputMethodInfo> getAllowedImesByPolicyLocked(@Nullable EditorInfo editorInfo) {
-        if (!Flags.enforceDevicePolicyIme()) {
-            return null;
-        }
         if (editorInfo == null || editorInfo.targetDevicePolicyUser == null) {
             return null;
         }
@@ -4117,10 +4114,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private void enforceDevicePolicyLocked(
             @UserIdInt int userId, @NonNull InputMethodBindingController bindingController,
             @Nullable EditorInfo editorInfo) {
-        if (!Flags.enforceDevicePolicyIme()) {
-            return;
-        }
-
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final String prevSelectedImeId = settings.getSelectedInputMethod();
         ProtoLog.d(IMMS_DEBUG, "enforceDevicePolicy prevSelectedImeId %s",

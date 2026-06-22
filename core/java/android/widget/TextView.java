@@ -13782,7 +13782,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      *        {@link TextView}. {@code null} to reset {@link #mEnforceImePolicyUser}.
      */
     @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
-    @FlaggedApi(android.view.inputmethod.Flags.FLAG_ENFORCE_DEVICE_POLICY_IME)
     @TestApi
     public final void setEnforceImePolicyUser(@Nullable UserHandle user) {
         mEnforceImePolicyUser = user;
