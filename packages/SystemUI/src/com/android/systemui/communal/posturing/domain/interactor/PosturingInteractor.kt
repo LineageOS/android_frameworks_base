@@ -104,7 +104,7 @@ constructor(
                 repository.positionState.map { it.stationary },
             )
             .aggregateSlidingWindow(getConfidence = { it })
-            .map { window -> window.toConfidenceState() }
+            .map { window -> toConfidenceState(window) }
 
     /**
      * Detects whether or not the device is in an upright orientation, applying a sliding window
@@ -116,7 +116,7 @@ constructor(
             .aggregateSlidingWindow(getConfidence = { it.confidence })
             .map { window ->
                 OrientationObservation(
-                    confidenceState = window.map { it.confidence }.toConfidenceState(),
+                    confidenceState = toConfidenceStateFromSignals(window),
                     // Grab the angle from the most recent emission
                     angle = bucketAngle(window.lastOrNull()?.angle ?: DeviceAngle.UNKNOWN),
                 )
@@ -238,6 +238,41 @@ constructor(
             ENTER_CONFIDENCE_THRESHOLD
         }
 
+    private fun toConfidenceState(window: List<ConfidenceLevel>): AggregatedConfidenceState {
+        val latest =
+            window.lastOrNull()?.let { if (it is ConfidenceLevel.Negative) 0f else it.confidence }
+                ?: 0f
+        val avg = window.calculateAverageConfidence { it }
+        return AggregatedConfidenceState(avg, latest)
+    }
+
+    private fun toConfidenceStateFromSignals(
+        window: List<OrientationSignal>
+    ): AggregatedConfidenceState {
+        val latest =
+            window.lastOrNull()?.confidence?.let {
+                if (it is ConfidenceLevel.Negative) 0f else it.confidence
+            } ?: 0f
+        val avg = window.calculateAverageConfidence { it.confidence }
+        return AggregatedConfidenceState(avg, latest)
+    }
+
+    private inline fun <T> List<T>.calculateAverageConfidence(
+        getConfidence: (T) -> ConfidenceLevel
+    ): Double {
+        if (isEmpty()) return 0.0
+
+        var positiveConfidenceSum = 0.0
+        for (item in this) {
+            when (val confidenceLevel = getConfidence(item)) {
+                is ConfidenceLevel.Negative -> return 0.0
+                else -> positiveConfidenceSum += confidenceLevel.confidence
+            }
+        }
+
+        return (positiveConfidenceSum / size).coerceIn(0.0, 1.0)
+    }
+
     companion object {
         const val TAG = "PosturingInteractor"
         const val ANGLE_BUCKET_SIZE = 5
@@ -274,8 +309,4 @@ fun PosturedState.asBoolean(): Boolean? {
         PosturedState.Unknown -> null
         else -> isStationary && inOrientation
     }
-}
-
-private fun List<ConfidenceLevel>.toConfidenceState(): AggregatedConfidenceState {
-    return AggregatedConfidenceState(rawWindow = this.toList())
 }
