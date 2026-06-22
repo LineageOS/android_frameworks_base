@@ -83,7 +83,8 @@ import com.android.compose.animation.scene.transformation.InterpolatedSharedProp
 import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
 import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
-import com.android.compose.gesture.effect.OffsetOverscrollEffect
+import com.android.compose.gesture.effect.RawDistance
+import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.test.assertSizeIsEqualTo
 import com.android.compose.test.setContentAndCreateMainScope
@@ -665,7 +666,10 @@ class ElementTest {
 
     private fun expectedOffset(currentOffset: Dp, density: Density): Dp {
         return with(density) {
-            OffsetOverscrollEffect.computeOffset(density, currentOffset.toPx()).toDp()
+            with(TanhOverscrollDistanceConverter()) {
+                val rawDistance = RawDistance(currentOffset.toPx())
+                rawDistance.toVisual.value.toDp()
+            }
         }
     }
 
