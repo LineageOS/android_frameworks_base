@@ -13701,7 +13701,7 @@ public final class Settings {
         @Hide
         @Readable
         public static final String INELIGIBLE_TO_USE_CONTEXTUAL_CURSOR =
-                "ineligible_to_use_contexual_cursor";
+                "ineligible_to_use_contextual_cursor";
 
         /**
          * Toggle for whether to redact OTP notification while connected to wifi. Defaults to
