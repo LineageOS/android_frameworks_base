@@ -748,7 +748,6 @@ void CanvasContext::draw(bool solelyTextureViewUpdates) {
     waitOnFences();
 
     if (mRenderPipeline->hasRenderTarget()) {
-        // TODO(b/165985262): measure performance impact
         const auto vsyncId = mCurrentFrameInfo->get(FrameInfoIndex::FrameTimelineVsyncId);
         if (vsyncId != UiFrameInfoBuilder::INVALID_VSYNC_ID) {
             const auto inputEventId =
