@@ -42,7 +42,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Arrays;
-import java.util.UUID;
 
 /**
  * Data stream channel that establishes secure connection between two peer devices.
@@ -69,7 +68,6 @@ public class SecureChannel {
     private D2DHandshakeContext mHandshakeContext;
     private D2DConnectionContextV1 mConnectionContext;
 
-    private String mAlias;
     private boolean mVerificationResult = false;
     private boolean mPskVerified;
 
@@ -221,7 +219,6 @@ public class SecureChannel {
         }
         IoUtils.closeQuietly(mInput);
         IoUtils.closeQuietly(mOutput);
-        KeyStoreUtils.cleanUp(mAlias);
     }
 
     /**
@@ -556,13 +553,10 @@ public class SecureChannel {
         if (DEBUG) {
             Slog.d(TAG, "Exchanging device attestation.");
         }
-        if (mAlias == null) {
-            mAlias = generateAlias();
-        }
         byte[] localChallenge = constructToken(mRole, mConnectionContext.getSessionUnique());
-        KeyStoreUtils.generateAttestationKeyPair(mAlias, localChallenge);
-        byte[] localAttestation = KeyStoreUtils.getEncodedCertificateChain(mAlias);
-        sendMessage(MessageType.ATTESTATION, localAttestation);
+        Attestation localAttestation = mVerifier.generateAttestation(
+                Attestation.TYPE_AVF, localChallenge);
+        sendMessage(MessageType.ATTESTATION, localAttestation.getAvfCertificateChain());
         byte[] remoteAttestation = readMessage(MessageType.ATTESTATION);
 
         // Verifying remote attestation with public key local binding param
@@ -641,14 +635,6 @@ public class SecureChannel {
             }
         }
         return 0;
-    }
-
-    private String generateAlias() {
-        String alias;
-        do {
-            alias = "secure-channel-" + UUID.randomUUID();
-        } while (KeyStoreUtils.aliasExists(alias));
-        return alias;
     }
 
     private enum MessageType {

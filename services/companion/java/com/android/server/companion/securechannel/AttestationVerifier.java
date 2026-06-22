@@ -34,6 +34,8 @@ import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
 import android.util.Slog;
 
+import java.security.GeneralSecurityException;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -152,6 +154,50 @@ public class AttestationVerifier {
         } catch (Exception e) {
             throw new SecureChannelException("TrustToken verification failed", e);
         }
+    }
+
+    /**
+     * Generate attestation (AVF or TrustToken) with a challenge.
+     *
+     * @param attestationType the type of attestation to generate.
+     * @param challenge challenge for authentication.
+     * @return the generated attestation.
+     */
+    @NonNull
+    public Attestation generateAttestation(int attestationType, @NonNull byte[] challenge)
+            throws SecureChannelException {
+        return switch (attestationType) {
+            case Attestation.TYPE_AVF -> generateAvfAttestation(challenge);
+            case Attestation.TYPE_TRUST_TOKEN -> generateTrustTokenAttestation(challenge);
+            default ->
+                    throw new SecureChannelException(
+                            "Unknown attestation type: " + attestationType);
+        };
+    }
+
+    @NonNull
+    private Attestation generateAvfAttestation(@NonNull byte[] challenge)
+            throws SecureChannelException {
+        String alias;
+        do {
+            alias = "secure-channel-" + UUID.randomUUID();
+        } while (KeyStoreUtils.aliasExists(alias));
+
+        try {
+            KeyStoreUtils.generateAttestationKeyPair(alias, challenge);
+            byte[] certChain = KeyStoreUtils.getEncodedCertificateChain(alias);
+            return Attestation.forAvf(certChain);
+        } catch (GeneralSecurityException e) {
+            throw new SecureChannelException("Failed to generate AVF attestation", e);
+        } finally {
+            KeyStoreUtils.cleanUp(alias);
+        }
+    }
+
+    @NonNull
+    private Attestation generateTrustTokenAttestation(@NonNull byte[] challenge)
+            throws SecureChannelException {
+        throw new UnsupportedOperationException("Trust Token generation is not implemented");
     }
 
     private void updateRequirements(Bundle requirements) {

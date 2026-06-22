@@ -158,6 +158,28 @@ public class AttestationVerifierTest {
                 });
     }
 
+    @Test
+    public void testGenerateAttestation_avfSuccess() throws Exception {
+        Attestation attestation = mVerifier.generateAttestation(Attestation.TYPE_AVF, CHALLENGE);
+
+        assertThat(attestation.getType()).isEqualTo(Attestation.TYPE_AVF);
+        assertThat(attestation.getAvfCertificateChain()).isNotNull();
+    }
+
+    @Test
+    public void testGenerateAttestation_trustTokenUnimplemented() {
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mVerifier.generateAttestation(Attestation.TYPE_TRUST_TOKEN, CHALLENGE));
+    }
+
+    @Test
+    public void testGenerateAttestation_unknownType() {
+        assertThrows(
+                SecureChannelException.class,
+                () -> mVerifier.generateAttestation(999, CHALLENGE));
+    }
+
     private void setupAvfMock(int resultCode) {
         doAnswer(
                         invocation -> {
