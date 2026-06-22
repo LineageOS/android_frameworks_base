@@ -5498,7 +5498,7 @@ public class UserManager {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS
     })
-    public int getCurrentAllowedNumberOfUsers(@NonNull String userType) {
+    public final int getCurrentAllowedNumberOfUsers(@NonNull String userType) {
         try {
             return mService.getCurrentAllowedNumberOfUsers(userType);
         } catch (RemoteException re) {
@@ -6552,7 +6552,7 @@ public class UserManager {
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS})
-    public boolean setUserEphemeral(@UserIdInt int userId, boolean enableEphemeral) {
+    public final boolean setUserEphemeral(@UserIdInt int userId, boolean enableEphemeral) {
         try {
             return mService.setUserEphemeral(userId, enableEphemeral);
         } catch (RemoteException re) {
