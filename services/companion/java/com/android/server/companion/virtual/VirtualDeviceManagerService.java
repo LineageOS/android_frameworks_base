@@ -1537,7 +1537,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         PendingTrampoline put(
                 @NonNull String packageName, @NonNull PendingTrampoline pendingTrampoline) {
             PendingTrampoline existing = mMap.put(packageName, pendingTrampoline);
-            mHandler.removeCallbacksAndMessages(existing);
+            if (existing != null) {
+                mHandler.removeCallbacksAndMessages(existing);
+            }
             mHandler.postDelayed(
                     () -> {
                         final String creatorPackage =
@@ -1553,7 +1555,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         PendingTrampoline remove(@NonNull String packageName) {
             PendingTrampoline pendingTrampoline = mMap.remove(packageName);
-            mHandler.removeCallbacksAndMessages(pendingTrampoline);
+            if (pendingTrampoline != null) {
+                mHandler.removeCallbacksAndMessages(pendingTrampoline);
+            }
             return pendingTrampoline;
         }
     }
