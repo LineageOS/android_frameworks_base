@@ -387,15 +387,9 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                             }
                                             resultMap.put(packageName, result);
 
-                                            int type = result.getType();
-                                            if (type == TYPE_BLOCKED) {
-                                                mostRestrictiveResult = TYPE_BLOCKED;
-                                            } else if (type == TYPE_WARNING
-                                                    && mostRestrictiveResult != TYPE_BLOCKED) {
-                                                mostRestrictiveResult = TYPE_WARNING;
-                                            } else if (type == TYPE_UNCLASSIFIED
-                                                    && mostRestrictiveResult == TYPE_ALLOWED) {
-                                                mostRestrictiveResult = TYPE_UNCLASSIFIED;
+                                            if (result.isMoreRestrictiveThan(
+                                                    mostRestrictiveResult)) {
+                                                mostRestrictiveResult = result.getType();
                                             }
                                         }
                                     }

@@ -9947,9 +9947,9 @@ package android.app.contentsafety {
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.contentsafety.ContentClassificationResult> CREATOR;
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_BLOCKED = 2; // 0x2
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_BLOCKED = 3; // 0x3
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_UNCLASSIFIED = 0; // 0x0
-    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_WARNING = 3; // 0x3
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_WARNING = 2; // 0x2
   }
 
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
