@@ -111,6 +111,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.compatibility.common.util.PollingCheck;
 import com.android.compatibility.common.util.ShellIdentityUtils;
 import com.android.compatibility.common.util.TestUtils;
 import com.android.cts.input.BlockingQueueEventVerifier;
@@ -439,8 +440,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isFalse();
 
         sInstrumentation.setInTouchMode(true);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(true);
 
         assertThat(mView.hasFocus()).isFalse();
     }
@@ -453,8 +453,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isTrue();
 
         sInstrumentation.setInTouchMode(true);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(true);
 
         assertThat(mView.hasFocus()).isTrue();
     }
@@ -468,8 +467,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isFalse();
 
         sInstrumentation.setInTouchMode(true);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(true);
 
         assertThat(mView.hasFocus()).isFalse();
     }
@@ -483,8 +481,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isTrue();
 
         sInstrumentation.setInTouchMode(true);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(true);
 
         assertThat(mView.hasFocus()).isTrue();
     }
@@ -493,13 +490,12 @@ public class ViewRootImplTest {
     public void leavingTouchMode_whenWindowIsFocused_nothingFocused_assignsDefaultFocus()
             throws Throwable {
         sInstrumentation.setInTouchMode(true);
-        setUpViewAndApplyFocusStates(/* windowFocused= */ true, /* viewFocused= */ false);
+        setUpViewAndApplyFocusStates(/* windowFocused = */ true, /* viewFocused= */ false);
 
         assertThat(mView.hasFocus()).isFalse();
 
         sInstrumentation.setInTouchMode(false);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(false);
 
         assertThat(mView.hasFocus()).isTrue();
     }
@@ -512,8 +508,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isTrue();
 
         sInstrumentation.setInTouchMode(false);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(false);
 
         assertThat(mView.hasFocus()).isTrue();
     }
@@ -527,8 +522,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isTrue();
 
         sInstrumentation.setInTouchMode(false);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(false);
 
         assertThat(mView.hasFocus()).isTrue();
     }
@@ -537,13 +531,12 @@ public class ViewRootImplTest {
     @EnableFlags(Flags.FLAG_DEFER_RESUME_FOCUS_IN_NON_FOCUSED_WINDOW)
     public void leavingTouchMode_whenWindowIsNotFocused_nothingFocused_noChange() throws Throwable {
         sInstrumentation.setInTouchMode(true);
-        setUpViewAndApplyFocusStates(/* windowFocused= */ false, /* viewFocused= */ false);
+        setUpViewAndApplyFocusStates(/* windowFocused = */ false, /* viewFocused= */ false);
 
         assertThat(mView.hasFocus()).isFalse();
 
         sInstrumentation.setInTouchMode(false);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(false);
 
         assertThat(mView.hasFocus()).isFalse();
     }
@@ -558,8 +551,7 @@ public class ViewRootImplTest {
         assertThat(mView.hasFocus()).isFalse();
 
         sInstrumentation.setInTouchMode(false);
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
+        waitForTouchMode(false);
 
         assertThat(mView.hasFocus()).isTrue();
     }
@@ -2407,14 +2399,13 @@ public class ViewRootImplTest {
         });
         waitForAfterDraw();
         mViewRootImpl = mView.getViewRootImpl();
-        waitForFrameRateCategoryToSettle(mView);
+
+        waitForWindowFocus(true);
 
         sInstrumentation.runOnMainSync(() -> {
             mViewRootImpl.windowFocusChanged(windowFocused);
         });
-        sInstrumentation.waitForIdleSync();
-        waitForFrameRateCategoryToSettle(mView);
-        assertThat(mView.hasWindowFocus()).isEqualTo(windowFocused);
+        waitForWindowFocus(windowFocused);
 
         sInstrumentation.runOnMainSync(() -> {
             if (viewFocused) {
@@ -2423,8 +2414,7 @@ public class ViewRootImplTest {
                 mView.clearFocusInternal(null, true, false);
             }
         });
-        waitForAfterDraw();
-        waitForFrameRateCategoryToSettle(mView);
+        sInstrumentation.runOnMainSync(() -> {});
     }
 
     static class InputView extends View {
@@ -2515,6 +2505,26 @@ public class ViewRootImplTest {
             throw mAfterDrawThrowable;
         }
     }
+    private void waitForTouchMode(boolean expected) throws Throwable {
+        final AtomicReference<Boolean> result = new AtomicReference<>();
+        PollingCheck.waitFor(2000, () -> {
+            sInstrumentation.runOnMainSync(() -> {
+                result.set(mView.isInTouchMode() == expected);
+            });
+            return result.get();
+        });
+    }
+    private void waitForWindowFocus(boolean expected) throws Throwable {
+        final AtomicReference<Boolean> result = new AtomicReference<>();
+        PollingCheck.waitFor(2000, () -> {
+            sInstrumentation.runOnMainSync(() -> {
+                result.set(mView.hasWindowFocus() == expected);
+            });
+            return result.get();
+        });
+    }
+
+
 
     private void waitForFrameRateCategoryToSettle(View view) throws Throwable {
         for (int i = 0; i < 5 || mViewRootImpl.getIsFrameRateBoosting(); i++) {
