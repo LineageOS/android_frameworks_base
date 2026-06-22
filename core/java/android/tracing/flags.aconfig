@@ -17,14 +17,6 @@ flag {
 }
 
 flag {
-    name: "native_proto_logging"
-    namespace: "windowing_tools"
-    description: "Add support for native protologging"
-    is_fixed_read_only: true
-    bug: "419809577"
-}
-
-flag {
     name: "protolog_auto_clear_incremental_state"
     namespace: "windowing_tools"
     description: "Clear incremental state when protolog is enabled"
