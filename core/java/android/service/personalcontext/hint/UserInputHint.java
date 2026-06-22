@@ -23,7 +23,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
-import android.os.Parcel;
+import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -41,6 +41,9 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class UserInputHint extends ContextHint {
+    private static final String KEY_USER_INPUT_TEXT = "key_user_input_text";
+    private static final String KEY_SOURCE_APP_ACTIVITY_COMPONENT_NAME =
+            "key_source_app_activity_component_name";
     private final UserInputText mUserInputText;
     private final ComponentName mSourceAppActivityComponentName;
 
@@ -54,18 +57,19 @@ public final class UserInputHint extends ContextHint {
         mSourceAppActivityComponentName = sourceAppActivityComponentName;
     }
 
-    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
-    UserInputHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
-        this(
-                baseParams,
-                requireNonNull(src.readParcelable(null, UserInputText.class)),
-                requireNonNull(src.readParcelable(null, ComponentName.class)));
-    }
-
-    @Override
-    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeParcelable(mUserInputText, flags);
-        dest.writeParcelable(mSourceAppActivityComponentName, flags);
+    /**
+     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
+     */
+    @Hide
+    UserInputHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
+        super(baseParams);
+        mUserInputText = bundle.getParcelable(KEY_USER_INPUT_TEXT, UserInputText.class);
+        requireNonNull(mUserInputText, "Bundle must contain user input text");
+        mSourceAppActivityComponentName =
+                bundle.getParcelable(KEY_SOURCE_APP_ACTIVITY_COMPONENT_NAME, ComponentName.class);
+        requireNonNull(
+                mSourceAppActivityComponentName,
+                "Bundle must contain source app activity component name");
     }
 
     @Override
@@ -94,6 +98,16 @@ public final class UserInputHint extends ContextHint {
     @Override
     public String getSourcePackageName() {
         return mSourceAppActivityComponentName.getPackageName();
+    }
+
+    @NonNull
+    @Override
+    Bundle toBundleImpl() {
+        final Bundle bundle = new Bundle();
+        bundle.putParcelable(KEY_USER_INPUT_TEXT, mUserInputText);
+        bundle.putParcelable(
+                KEY_SOURCE_APP_ACTIVITY_COMPONENT_NAME, mSourceAppActivityComponentName);
+        return bundle;
     }
 
     @Override
@@ -127,7 +141,7 @@ public final class UserInputHint extends ContextHint {
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
-        private final UserInputText mUserInputText;
+        private UserInputText mUserInputText;
         private ComponentName mSourceAppActivityComponentName;
 
         /**
