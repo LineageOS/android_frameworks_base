@@ -8281,7 +8281,6 @@ final class ActivityRecord extends WindowToken {
             // orientation with insets applied.
             return;
         }
-        // TODO(b/232898850): always respect fixed-orientation request.
         // Ignore orientation request for activity in ActivityEmbedding split.
         final TaskFragment organizedTf = getOrganizedTaskFragment();
         if (organizedTf != null && !organizedTf.fillsParent()) {
