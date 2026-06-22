@@ -1214,8 +1214,9 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * will be -1 in case the application does not have any PCC components
      * inside of it.
      */
-    @Hide
     @PccUidInt
+    @TestApi
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_PCC_CALLER_CHECKS_CHANGES)
     public int pccUid;
 
     /**
