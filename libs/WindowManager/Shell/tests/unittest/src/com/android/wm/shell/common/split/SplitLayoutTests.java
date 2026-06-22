@@ -185,16 +185,20 @@ public class SplitLayoutTests extends ShellTestCase {
         final SurfaceControl dimLayer1 = mock(SurfaceControl.class);
         final SurfaceControl dimLayer2 = mock(SurfaceControl.class);
 
-        // recents are animating: alpha should not be set.
-        mSplitLayout.setRecentsAnimating(true);
+        // recents are animating: alpha should not be set and state should be reset.
+        assertThat(mSplitLayout.setRecentsAnimating(true)).isTrue();
         boolean result = processor.adjustSurfaceLayoutForIme(t,
                 mock(SurfaceControl.class), mock(SurfaceControl.class),
                 mock(SurfaceControl.class), dimLayer1, dimLayer2);
         assertThat(result).isFalse();
         verify(t, never()).setAlpha(any(), anyFloat());
 
-        // recents not animating: alpha should be set.
+        // recents not animating: we must set up the IME state again because it was reset
         mSplitLayout.setRecentsAnimating(false);
+        processor.onImeStartPositioning(mContext.getDisplayId(), 0 /* hiddenTop */,
+                100 /* shownTop */, true /* showing */, true /* isFloating */, t);
+        processor.onImePositionChanged(mContext.getDisplayId(), 100 /* imeTop */, t);
+
         result = processor.adjustSurfaceLayoutForIme(t,
                 mock(SurfaceControl.class), mock(SurfaceControl.class),
                 mock(SurfaceControl.class), dimLayer1, dimLayer2);

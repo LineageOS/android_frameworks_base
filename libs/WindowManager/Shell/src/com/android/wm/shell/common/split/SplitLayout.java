@@ -1357,10 +1357,23 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
      * Sets whether a Recents transition animation is currently active in {@code StageCoordinator}.
      * When active, local layout adjustments (like IME dimming) are suppressed to avoid conflicting
      * with the transition's own surface manipulations.
+     *
+     * <p>If the layout is currently adjusted for IME when starting the recents animation, this call
+     * will reset the IME adjustment state (offsets and dims) immediately to prevent visual
+     * artifacts during the transition.
+     *
+     * @param animating {@code true} if Recents animation is starting, {@code false} if it's ending.
+     * @return {@code true} if the IME adjustment state was reset as a result of this call,
+     *         {@code false} otherwise.
      */
-    @VisibleForTesting
-    public void setRecentsAnimating(boolean animating) {
+    public boolean setRecentsAnimating(boolean animating) {
+        if (mRecentsAnimating == animating) return false;
         mRecentsAnimating = animating;
+        if (mRecentsAnimating && isImeAdjusted()) {
+            mImePositionProcessor.reset();
+            return true;
+        }
+        return false;
     }
 
     /** Apply recorded surface layout to the {@link SurfaceControl.Transaction}. */
@@ -1554,6 +1567,14 @@ public final class SplitLayout implements DisplayInsetsController.OnInsetsChange
         @SplitPosition
         int getSplitItemPosition(WindowContainerToken token);
     }
+
+    /** Returns whether the split layout is currently adjusted for IME. */
+    private boolean isImeAdjusted() {
+        return mImePositionProcessor.mYOffsetForIme != 0
+                || mImePositionProcessor.mDimValue1 > 0
+                || mImePositionProcessor.mDimValue2 > 0;
+    }
+
 
     @VisibleForTesting
     DisplayImeController.ImePositionProcessor getImePositionProcessor() {
