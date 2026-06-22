@@ -81,13 +81,6 @@ flag {
     bug: "394098431"
 }
 
-flag {
-    name: "enable_media_route_2_info_provider_package_name"
-    namespace: "media_better_together"
-    description: "Enables a new API to obtain the provider package name from MediaRoute2Info."
-    bug: "378788958"
-    is_exported: true
-}
 
 flag {
     name: "enable_media_router_metric_logger_encapsulation"
@@ -285,4 +278,12 @@ flag {
     namespace: "media_solutions"
     description: "Enable new MediaRouter2 API to enable watch companion apps to scan while the phone screen is off."
     bug: "281072508"
+}
+
+flag {
+    name: "enable_media_route_2_info_provider_package_name"
+    is_exported: true
+    namespace: "media_better_together"
+    description: "Enables a new API to obtain the provider package name from MediaRoute2Info."
+    bug: "378788958"
 }
