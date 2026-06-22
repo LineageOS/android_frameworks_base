@@ -450,10 +450,10 @@ public abstract class MediaRoute2ProviderService extends Service {
         String sessionId = sessionInfo.getId();
         synchronized (mSessionLock) {
             if (mSessionInfos.containsKey(sessionId)) {
-                Log.w(TAG, "notifySessionCreated: Ignoring duplicate session id.");
+                Log.w(TAG, "notifySessionCreated: Ignoring duplicate session id: " + sessionId);
                 return;
             }
-            mSessionInfos.put(sessionInfo.getId(), sessionInfo);
+            mSessionInfos.put(sessionId, sessionInfo);
 
             if (mRemoteCallback == null) {
                 return;
@@ -461,7 +461,14 @@ public abstract class MediaRoute2ProviderService extends Service {
             try {
                 mRemoteCallback.notifySessionCreated(requestId, sessionInfo);
             } catch (RemoteException ex) {
-                Log.w(TAG, "Failed to notify session created.");
+                Log.w(
+                        TAG,
+                        "Failed to notify session creation (session id: "
+                                + sessionId
+                                + ", client package: "
+                                + sessionInfo.getClientPackageName()
+                                + ").",
+                        ex);
             }
         }
     }
@@ -542,7 +549,7 @@ public abstract class MediaRoute2ProviderService extends Service {
         try {
             mRemoteCallback.notifyRequestFailed(requestId, reason);
         } catch (RemoteException ex) {
-            Log.w(TAG, "Failed to notify that the request has failed.");
+            Log.w(TAG, "Failed to notify that the request has failed.", ex);
         }
     }
 
@@ -790,7 +797,7 @@ public abstract class MediaRoute2ProviderService extends Service {
         try {
             mRemoteCallback.notifySessionsUpdated(sessions);
         } catch (RemoteException ex) {
-            Log.w(TAG, "Failed to notify session info changed.");
+            Log.w(TAG, "Failed to notify session info changed.", ex);
         }
 
     }
