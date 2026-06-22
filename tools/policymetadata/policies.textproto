@@ -307,8 +307,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "BLUETOOTH_SHARING"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -318,13 +318,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 2
-      int_def_name: "android.app.admin.PolicyIdentifier.BluetoothSharingValue"
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.BluetoothSharingValue"
       documentation: "Possible values {@link BLUETOOTH_SHARING} "
       values {
         field_name {
           field_name: "BLUETOOTH_SHARING_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Bluetooth sharing is disallowed."
@@ -332,8 +332,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "BLUETOOTH_SHARING_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Bluetooth sharing is allowed."
@@ -723,6 +723,58 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "NETWORK_RESET"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is permitted to reset network settings from Settings.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_NETWORK_RESET}. Using both simultaneously will cause\nundefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.NetworkResetValue"
+      documentation: "Possible values {@link NETWORK_RESET} "
+      values {
+        field_name {
+          field_name: "NETWORK_RESET_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Network reset is allowed."
+      }
+      values {
+        field_name {
+          field_name: "NETWORK_RESET_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Network reset is disallowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_network_reset"
+}
+policy_metadata {
+  identifier {
     field_name: "PHYSICAL_MEDIA_ACCESS"
     class_name: "DataLeakPrevention"
     package_name: "android.app.admin.policy"
@@ -1052,7 +1104,7 @@ policy_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbDataSignalingValue"
-      documentation: "Possible values of {@link USB_DATA_SIGNALING}"
+      documentation: "Possible values of {@link USB_DATA_SIGNALING} "
       values {
         field_name {
           field_name: "USB_DATA_SIGNALING_ALLOWED"
@@ -1102,12 +1154,12 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether USB file transfer is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is\nblocked.\n\n<p>Note: This restriction shares internal state with the policy\n{@link android.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously\nwill cause undefined behavior."
+  documentation: "Policy that controls whether USB file transfer is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is\nblocked.\n\n<p>Note: This restriction shares internal state with the policy {@link\nandroid.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously will cause\nundefined behavior."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbFileTransferValue"
-      documentation: "Possible values of {@link USB_FILE_TRANSFER}"
+      documentation: "Possible values of {@link USB_FILE_TRANSFER} "
       values {
         field_name {
           field_name: "USB_FILE_TRANSFER_ALLOWED"
@@ -1435,58 +1487,7 @@ policy_groups {
     class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"
   }
-  documentation: "Policies related to device connectivity management."
-}
-policy_metadata {
-  identifier {
-    field_name: "NETWORK_RESET"
-    class_name: "DeviceConnectivityManagement"
-    package_name: "android.app.admin.policy"
-  }
-  type {
-    class_name: "Integer"
-    package_name: "java.lang"
-  }
-  documentation: "Policy that controls whether the user is permitted to perform a network reset."
-  type_specific_metadata {
-    enum_metadata {
-      default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.NetworkResetValue"
-      documentation: "Possible values {@link NETWORK_RESET}\n\n@hide"
-      values {
-        field_name {
-          field_name: "NETWORK_RESET_ALLOWED"
-          class_name: "DeviceConnectivityManagement"
-          package_name: "android.app.admin.policy"
-        }
-        int_value: 1
-        documentation: "Network reset is allowed."
-      }
-      values {
-        field_name {
-          field_name: "NETWORK_RESET_DISALLOWED"
-          class_name: "DeviceConnectivityManagement"
-          package_name: "android.app.admin.policy"
-        }
-        int_value: 2
-        documentation: "Network reset is disallowed."
-      }
-      resolution_mechanism {
-        most_restrictive {
-          most_to_least_restrictive: 2
-          most_to_least_restrictive: 1
-        }
-      }
-    }
-  }
-  allowed_scopes: POLICY_SCOPE_DEVICE
-  affected_resource: RESOURCE_DEVICE_WIDE
-  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK"
-  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
-  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
-  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
-  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
-  feature_flag: "android.app.admin.flags.policy_streamlining_network_reset"
+  documentation: "Covers controls for device connectivity such as Wi-Fi, USB data access, keyboard/mouse\nconnections, and more."
 }
 policy_groups {
   class_name {

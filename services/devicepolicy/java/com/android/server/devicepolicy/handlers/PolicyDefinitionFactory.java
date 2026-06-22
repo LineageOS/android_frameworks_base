@@ -227,6 +227,12 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                DeviceConnectivityManagement.BLUETOOTH_SHARING,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 DeviceConnectivityManagement.CELLULAR_DATA_USAGE,
                 builder -> {
                     return builder.get()
@@ -255,12 +261,6 @@ public class PolicyDefinitionFactory {
                 });
         addFactory(
                 DeviceConnectivityManagement.USB_FILE_TRANSFER,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.BLUETOOTH_SHARING,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
