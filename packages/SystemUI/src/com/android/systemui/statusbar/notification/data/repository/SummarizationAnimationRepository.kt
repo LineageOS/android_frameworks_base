@@ -16,8 +16,13 @@
 
 package com.android.systemui.statusbar.notification.data.repository
 
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
+import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import java.io.PrintWriter
 import javax.inject.Inject
 
 /**
@@ -25,9 +30,46 @@ import javax.inject.Inject
  * drawables correspond to which entries.
  */
 @SysUISingleton
-class SummarizationAnimationRepository @Inject constructor() {
+class SummarizationAnimationRepository @Inject constructor(private val dumpManager: DumpManager) :
+    Dumpable {
     val animationHistory: MutableMap<String, AnimationState> = mutableMapOf()
     val drawables: MutableMap<String, Drawable> = mutableMapOf()
+
+    init {
+        dumpManager.registerNormalDumpable("SummarizationAnimationRepository", this)
+    }
+
+    override fun dump(pw: PrintWriter, args: Array<out String>) {
+        with(pw.asIndenting()) {
+            println("SummarizationAnimationRepository:")
+            increaseIndent()
+
+            val allKeys = (animationHistory.keys + drawables.keys).sorted()
+            if (allKeys.isEmpty()) {
+                println("No notifications tracked.")
+            } else {
+                allKeys.forEach { key ->
+                    println(key)
+                    increaseIndent()
+
+                    val state = animationHistory[key]
+                    println("AnimationState: ${state ?: "NONE"}")
+
+                    val drawable = drawables[key]
+                    println("Drawable: $drawable")
+
+                    if (drawable is Animatable) {
+                        increaseIndent()
+                        println("isRunning: ${drawable.isRunning}")
+                        decreaseIndent()
+                    }
+
+                    decreaseIndent()
+                }
+            }
+            decreaseIndent()
+        }
+    }
 }
 
 enum class AnimationState {

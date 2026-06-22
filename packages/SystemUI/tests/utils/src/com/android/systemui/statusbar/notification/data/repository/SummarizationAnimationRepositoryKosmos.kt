@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.notification.data.repository
 
+import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.summarizationAnimationRepository by Kosmos.Fixture { SummarizationAnimationRepository() }
+val Kosmos.summarizationAnimationRepository by
+    Kosmos.Fixture { SummarizationAnimationRepository(dumpManager) }
