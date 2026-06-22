@@ -110,6 +110,7 @@ public final class SignInLatencyEventListener implements UiLatencyEventListener 
                                 "LockscreenUnlockingToLauncherShown"));
                     }
                 }
+                mPerfettoTrigger.trigger(UiLatencyEventListener.getPerfettoTriggerName("SignIn"));
             }
         }
     }
