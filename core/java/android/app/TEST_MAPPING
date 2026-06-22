@@ -170,7 +170,10 @@
     },
     {
       "name": "BroadcastUnitTests",
-      "file_patterns": ["(/|^)BroadcastStickyCache.java"]
+      "file_patterns": [
+        "(/|^)BroadcastStickyCache.java",
+        "(/|^)SelfBroadcast[^/]*"
+      ]
     },
     {
       "file_patterns": [

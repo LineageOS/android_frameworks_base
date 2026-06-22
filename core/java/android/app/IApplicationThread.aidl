@@ -23,6 +23,7 @@ import android.app.IInstrumentationWatcher;
 import android.app.IUiAutomationConnection;
 import android.app.ProfilerInfo;
 import android.app.ReceiverInfo;
+import android.app.SelfBroadcastData;
 import android.app.ResultInfo;
 import android.app.servertransaction.ClientTransaction;
 import android.content.AutofillOptions;
@@ -77,6 +78,8 @@ oneway interface IApplicationThread {
             in String sentFromPackage);
 
     void scheduleReceiverList(in List<ReceiverInfo> info);
+
+    void scheduleSelfBroadcast(in SelfBroadcastData data);
 
     @UnsupportedAppUsage
     void scheduleCreateService(IBinder token, in ServiceInfo info,

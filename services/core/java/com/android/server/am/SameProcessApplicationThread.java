@@ -19,6 +19,7 @@ package com.android.server.am;
 import android.annotation.NonNull;
 import android.app.IApplicationThread;
 import android.app.ReceiverInfo;
+import android.app.SelfBroadcastData;
 import android.content.IIntentReceiver;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -81,6 +82,17 @@ public class SameProcessApplicationThread extends IApplicationThread.Default {
         mHandler.post(() -> {
             try {
                 mWrapped.scheduleReceiverList(info);
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    @Override
+    public void scheduleSelfBroadcast(SelfBroadcastData data) {
+        mHandler.post(() -> {
+            try {
+                mWrapped.scheduleSelfBroadcast(data);
             } catch (RemoteException e) {
                 throw new RuntimeException(e);
             }
