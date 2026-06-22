@@ -23,6 +23,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.flags.QsSplitInternetTile
 import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.dialog.InternetDetailsViewModel
@@ -82,8 +83,15 @@ constructor(
                     TransitionKeys.Instant,
                 )
             }
-            detailsViewModel.onTileClicked(TileSpec.create(ConnectivityModule.INTERNET_TILE_SPEC))
-            return
+            val spec =
+                if (QsSplitInternetTile.isEnabled) {
+                    ConnectivityModule.WIFI_TILE_SPEC
+                } else {
+                    ConnectivityModule.INTERNET_TILE_SPEC
+                }
+            if (detailsViewModel.onTileClicked(TileSpec.create(spec))) {
+                return
+            }
         }
 
         internetDialogManager.create(
