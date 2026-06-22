@@ -23748,14 +23748,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      *
      * @param callerPackageName The package name of the calling application.
      * @param subscriptionId The ID of the subscription to check.
-     * @return {@code true} if the outgoing transfer is allowed for the subscription,
+     * @return {@code true} if the outgoing eSIM transfer is allowed for the subscription,
      *         {@code false} otherwise.
      * @throws SecurityException if the caller does not hold either
      *         {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS} or
      *         {@link android.Manifest.permission#WRITE_EMBEDDED_SUBSCRIPTIONS}.
      */
     @Override
-    public boolean isOutgoingTransferAllowedForSubscription(
+    public boolean isOutgoingEsimTransferAllowed(
             String callerPackageName, int subscriptionId) {
         if (!android.app.admin.flags.Flags.managedEsimOutgoingTransferPolicy()) {
             return true;
