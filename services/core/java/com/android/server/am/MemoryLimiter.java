@@ -376,6 +376,21 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
 
+        // Return the sum of two limits.  This is complicated by the special values.  If either
+        // limit is "max", then the result is max.  If either limit is ignored then the result is
+        // the other limit.  Otherwise, return the numeric sum of the values.
+        static long sum(long a, long b) {
+            if (a == LIMIT_IS_IGNORED) {
+                return b;
+            } else if (b == LIMIT_IS_IGNORED) {
+                return a;
+            } else if (a == LIMIT_IS_DISABLED || b == LIMIT_IS_DISABLED) {
+                return a; // LIMIT_IS_DISABLED
+            } else {
+                return a + b;
+            }
+        }
+
         @Override
         public String toString() {
             return formatSimple("memHigh=%s swapHigh=%s", limStr(memHigh), limStr(swapHigh));
@@ -657,7 +672,6 @@ class MemoryLimiter implements AutoCloseable {
 
         // Register a UID observer.  The default implementation delegates to ActivityManager.
         void registerUidObserver(UidObserver observer) {
-            if (!limitUids()) return;
             // Register for UID process state change and exit events.
             final int flags = ActivityManager.UID_OBSERVER_PROCSTATE
                               | ActivityManager.UID_OBSERVER_GONE;
@@ -672,7 +686,6 @@ class MemoryLimiter implements AutoCloseable {
 
         // Unregister a UID observer.  The default implementation delegates to ActivityManager.
         void unregisterUidObserver(UidObserver observer) {
-            if (!limitUids()) return;
             try {
                 ActivityManager.getService().unregisterUidObserver(observer);
             } catch (RemoteException e) {
@@ -870,8 +883,14 @@ class MemoryLimiter implements AutoCloseable {
                             case MESSAGE_CONFIG -> {
                                 if (msg.obj != null && !shouldIgnore(uid)) {
                                     Limits limit = (Limits) msg.obj;
-                                    configureLimiter(service, pid, uid, limit.memHigh,
-                                            limit.swapHigh, limit.bucket, true);
+                                    long mem = limit.memHigh;
+                                    long swap = limit.swapHigh;
+                                    long anonSwap = Limits.sum(mem, swap);
+                                    if (pid == 0) {
+                                        swap = LIMIT_IS_IGNORED;
+                                    }
+                                    configureLimiter(service, pid, uid, mem, swap, anonSwap,
+                                            limit.bucket, true);
                                 }
                             }
 
@@ -909,7 +928,9 @@ class MemoryLimiter implements AutoCloseable {
                                 initializeExemptList();
                                 updateRuntimeFlags(DeviceConfig.getProperties(DC_NAMESPACE,
                                                 DISABLE_LIMITS_KEY, DISABLE_KILL_KEY));
-                                mInjector.registerUidObserver(mUidObserver);
+                                if (mInjector.limitUids()) {
+                                    mInjector.registerUidObserver(mUidObserver);
+                                }
                                 mInitialized = true;
                                 Slog.i(TAG, "initialization complete");
                             }
@@ -926,7 +947,9 @@ class MemoryLimiter implements AutoCloseable {
                             mNative.set(0);
                             closeService(service);
                         }
-                        mInjector.unregisterUidObserver(mUidObserver);
+                        if (mInjector.limitUids()) {
+                            mInjector.unregisterUidObserver(mUidObserver);
+                        }
                         unregisterForFlagUpdates();
                         mOpen = false;
                         Slog.i(TAG, "shutdown");
@@ -1126,13 +1149,18 @@ class MemoryLimiter implements AutoCloseable {
                         uid, limitTypeToAtom(type), percent, limit);
             }
 
-            if (type == LIMIT_TYPE_ANON_SWAP) {
-                // Release all limits.  This call is safe because the native layer is not
-                // holding  any locks.
-                configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
-                        BUCKET_UNLIMITED, false);
+            // Early events are reported only for atom logging.  If this is not an AnonSwap event
+            // then return now.
+            if (type != LIMIT_TYPE_ANON_SWAP) {
+                return;
             }
 
+            // Release all limits.  This call is safe because the native layer is not
+            // holding  any locks.
+            configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
+                    LIMIT_IS_DISABLED, BUCKET_UNLIMITED, false);
+
+            // Forward to the next handler, which may be a test override.
             onLimitExceeded(pid, uid, type, memHigh, swapHigh, pkg);
         }
 
@@ -1298,23 +1326,7 @@ class MemoryLimiter implements AutoCloseable {
              * budgets change.  Return the final state of the flag.
              */
             private boolean updateIsReady() {
-                if (mPid == INVALID_PID || mUid == INVALID_UID) {
-                    // The Limiter has not been fully configured.
-                    mIsReady = false;
-                } else if (!mInjector.limitUids()) {
-                    // The UID limit feature is disabled.  This is legacy behavior.
-                    mIsReady = true;
-                } else if (mIsUidLimiter) {
-                    // The Limiter is for a UID.  These are always ready.
-                    mIsReady = true;
-                } else if (mDynamic != null) {
-                    // The Limiter is for a PID.  Under UID limits, the mBaseline limits are do
-                    // not apply to PIDs.  Only manifest or dynamic budgets matter; if either is
-                    // non-null then the Limiter is ready.
-                    mIsReady = true;
-                } else {
-                    mIsReady = false;
-                }
+                mIsReady = (mPid != INVALID_PID && mUid != INVALID_UID);
                 return mIsReady;
             }
 
@@ -1332,9 +1344,6 @@ class MemoryLimiter implements AutoCloseable {
                     // This is a UID limiter but we are not limiting UIDs.  This condition can
                     // only in test code, since if the flag is disabled, the feature does not even
                     // create UID limiters.
-                    mBaseline = mSystemAppLimits;
-                } else if (!mIsUidLimiter && mInjector.limitUids()) {
-                    // This is a PID limiter and we are limiting UIDs.
                     mBaseline = mSystemAppLimits;
                 } else {
                     // This is the right flavor of limiter (UID or PID).
@@ -1448,32 +1457,21 @@ class MemoryLimiter implements AutoCloseable {
 
             /**
              * Override the existing limits with the new value. Use LIMIT_IS_DISABLED to set the
-             * process limits to "unlimited".  Use LIMIT_IS_IGNORED to clear the override.  If
-             * this is not a UID limiter, forward the call to the UID limiter.
+             * process limits to "unlimited".  Use LIMIT_IS_IGNORED to clear the override.
              */
             @Override
             public void setManualLimit(long limitMb) {
-                if (mInjector.limitUids() && !mIsUidLimiter) {
-                    if (mUid != INVALID_UID) {
-                        // This is a PID limiter - forward the override to the UID limiter.
-                        mUidObserver.setManualLimit(mUid, limitMb);
+                synchronized (this) {
+                    if (limitMb == LIMIT_IS_IGNORED) {
+                        // Clear the manual override.
+                        setOverrideLimits(null);
+                    } else if (limitMb == LIMIT_IS_DISABLED) {
+                        setOverrideLimits(ProcessLimits.sDisabled);
                     } else {
-                        Slog.i(TAG, formatSimple("uid override failed: flag=%s uid=%s valid=%s",
-                                    mInjector.limitUids(), !mIsUidLimiter, mUid != INVALID_UID));
+                        Limits manual = new Limits(limitMb * MB, limitMb * MB);
+                        setOverrideLimits(new ProcessLimits(manual, manual, manual));
                     }
-                } else {
-                    synchronized (this) {
-                        if (limitMb == LIMIT_IS_IGNORED) {
-                            // Clear the manual override.
-                            setOverrideLimits(null);
-                        } else if (limitMb == LIMIT_IS_DISABLED) {
-                            setOverrideLimits(ProcessLimits.sDisabled);
-                        } else {
-                            Limits manual = new Limits(limitMb * MB, limitMb * MB);
-                            setOverrideLimits(new ProcessLimits(manual, manual, manual));
-                        }
-                        refreshLimitsLocked();
-                    }
+                    refreshLimitsLocked();
                 }
             }
 
@@ -1726,7 +1724,7 @@ class MemoryLimiter implements AutoCloseable {
      * Note that the pid can be zero, in which case the object being configured is the UID cgroup.
      */
     private static native void configureLimiter(long service, int pid, int uid, long memHigh,
-            long swapHigh, @TargetBucket int bucket, boolean watch);
+            long swapHigh, long anonSwap, @TargetBucket int bucket, boolean watch);
 
     /**
      * Fetch the native statistics.  This returns an null pointer if the service pointer is
