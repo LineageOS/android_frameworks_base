@@ -20,12 +20,14 @@ import android.app.admin.BooleanPolicyValue
 import android.app.admin.DevicePolicyManager.NOT_A_DPC
 import android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE
 import android.app.admin.DevicePolicyManager.RESOURCE_PER_USER
+import android.app.admin.IntegerPolicyValue
 import android.app.admin.NoArgsPolicyKey
 import android.app.admin.PolicyValueTransport
 import android.app.admin.metadata.EnumPolicyMetadata
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.server.devicepolicy.BooleanPolicySerializer
 import com.android.server.devicepolicy.IPermissionChecker
+import com.android.server.devicepolicy.IntegerPolicySerializer
 import com.android.server.devicepolicy.MostRecent
 import com.android.server.devicepolicy.PolicyDefinition
 import com.android.server.devicepolicy.PolicyEnforcerCallbacks
@@ -34,16 +36,16 @@ import kotlin.test.assertFailsWith
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
-open class EnumStoredAsBooleanPolicyHandlerTest {
+class EnumStoredAsBooleanPolicyHandlerTest {
 
     val mockDelegate: PolicyHandler.Delegate =
         mock<PolicyHandler.Delegate> {
@@ -57,10 +59,18 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
     val enumMetadata = EnumPolicy.metadata.copy(allowedValues = setOf(VALUE_TRUE, VALUE_FALSE))
     val booleanDefinition =
         PolicyDefinition<Boolean>(
-            NoArgsPolicyKey(EnumPolicy.name),
+            NoArgsPolicyKey(EnumPolicy.name + "-boolean"),
             MostRecent<Boolean>(),
             PolicyEnforcerCallbacks::noOp,
             BooleanPolicySerializer(),
+        )
+
+    val enumDefinition =
+        PolicyDefinition<Int>(
+            NoArgsPolicyKey(EnumPolicy.name),
+            MostRecent<Int>(),
+            PolicyEnforcerCallbacks::noOp,
+            IntegerPolicySerializer(),
         )
 
     fun createHandler(
@@ -73,7 +83,7 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
                 /*trueValue=*/ VALUE_TRUE,
                 /*falseValue=*/ VALUE_FALSE,
             )
-        handler.initialize(mockDelegate, null, metadata)
+        handler.initialize(mockDelegate, enumDefinition, metadata)
         return handler
     }
 
@@ -84,6 +94,7 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
         handler.setPolicyUnchecked(anyCaller, anyScope, null)
 
         verify(mockDelegate).clearPolicy(anyCaller, booleanDefinition, anyScope)
+        verify(mockDelegate).clearPolicy(anyCaller, enumDefinition, anyScope)
     }
 
     @Test
@@ -112,10 +123,10 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
             PolicyValueTransport.integerField(VALUE_TRUE),
         )
 
-        verify(mockDelegate, times(1))
-            .storePolicy(any(), any(), any(), eq(BooleanPolicyValue(true)))
-
-        verify(mockDelegate, never()).clearPolicy<Boolean>(any(), any(), any())
+        verify(mockDelegate)
+            .storePolicy(anyCaller, booleanDefinition, anyScope, BooleanPolicyValue(true))
+        verify(mockDelegate)
+            .storePolicy(anyCaller, enumDefinition, anyScope, IntegerPolicyValue(VALUE_TRUE))
     }
 
     @Test
@@ -128,10 +139,9 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
             PolicyValueTransport.integerField(VALUE_FALSE),
         )
 
-        verify(mockDelegate, times(1))
-            .storePolicy(any(), any(), any(), eq(BooleanPolicyValue(false)))
-
-        verify(mockDelegate, never()).clearPolicy<Boolean>(any(), any(), any())
+        verify(mockDelegate).clearPolicy(anyCaller, booleanDefinition, anyScope)
+        verify(mockDelegate)
+            .storePolicy(anyCaller, enumDefinition, anyScope, IntegerPolicyValue(VALUE_FALSE))
     }
 
     @Test
@@ -155,7 +165,7 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
     fun getPolicyUnchecked_getValueTrue() {
         val handler = createHandler()
 
-        mockDelegate.stub { on { getPolicySetByAdmin<Boolean>(any(), any(), any()) } doReturn true }
+        stubPolicySetByAdmin(VALUE_TRUE)
 
         val returnedValue = handler.getPolicyUnchecked(anyCaller, anyScope)
 
@@ -168,9 +178,7 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
     fun getPolicyUnchecked_getValueFalse() {
         val handler = createHandler()
 
-        mockDelegate.stub {
-            on { getPolicySetByAdmin<Boolean>(any(), any(), any()) } doReturn false
-        }
+        stubPolicySetByAdmin(VALUE_FALSE)
 
         val returnedValue = handler.getPolicyUnchecked(anyCaller, anyScope)
 
@@ -183,7 +191,7 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
     fun getPolicyUnchecked_getUnsetValue() {
         val handler = createHandler()
 
-        mockDelegate.stub { on { getPolicySetByAdmin<Boolean>(any(), any(), any()) } doReturn null }
+        stubPolicySetByAdmin(null)
 
         val returnedValue = handler.getPolicyUnchecked(anyCaller, anyScope)
 
@@ -196,7 +204,7 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
         val handler = createHandler(metadata = metadata)
         val anyUserId = 123
 
-        mockDelegate.stub { on { getResolvedPerUserPolicy<Boolean>(any(), any()) } doReturn true }
+        stubResolvedPerUserPolicy(VALUE_TRUE)
 
         val returnedValue = handler.getResolvedPerUserPolicyUnchecked(anyUserId)
 
@@ -210,12 +218,36 @@ open class EnumStoredAsBooleanPolicyHandlerTest {
         val metadata = enumMetadata.copy(affectedResource = RESOURCE_DEVICE_WIDE)
         val handler = createHandler(metadata = metadata)
 
-        mockDelegate.stub { on { getResolvedDeviceWidePolicy<Boolean>(any()) } doReturn false }
+        stubResolvedDeviceWidePolicy(VALUE_FALSE)
 
         val returnedValue = handler.getResolvedDeviceWidePolicyUnchecked()
 
         assertThat(returnedValue).isNotNull()
         assertThat(returnedValue?.tag).isEqualTo(PolicyValueTransport.integerField)
         assertThat(returnedValue?.getIntegerField()).isEqualTo(VALUE_FALSE)
+    }
+
+    fun stubPolicySetByAdmin(value: Int?) = mockDelegate.stub {
+        on { getPolicySetByAdmin<Int>(any(), eq(enumDefinition), any()) } doReturn value
+        on { getPolicySetByAdmin<Boolean>(any(), eq(booleanDefinition), any()) } doAnswer
+            {
+                throw AssertionError("Should not read the boolean value")
+            }
+    }
+
+    fun stubResolvedPerUserPolicy(value: Int?) = mockDelegate.stub {
+        on { getResolvedPerUserPolicy<Int>(any(), eq(enumDefinition)) } doReturn value
+        on { getResolvedPerUserPolicy<Boolean>(any(), eq(booleanDefinition)) } doAnswer
+            {
+                throw AssertionError("Should not read the boolean value")
+            }
+    }
+
+    fun stubResolvedDeviceWidePolicy(value: Int?) = mockDelegate.stub {
+        on { getResolvedDeviceWidePolicy<Int>(enumDefinition) } doReturn value
+        on { getResolvedDeviceWidePolicy<Boolean>(booleanDefinition) } doAnswer
+            {
+                throw AssertionError("Should not read the boolean value")
+            }
     }
 }
