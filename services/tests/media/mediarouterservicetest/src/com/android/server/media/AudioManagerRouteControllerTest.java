@@ -57,13 +57,10 @@ import android.media.audiopolicy.AudioProductStrategy;
 import android.os.HandlerThread;
 import android.os.TestLooperManager;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.R;
-import com.android.media.flags.Flags;
 
 import com.google.common.collect.ImmutableList;
 
@@ -108,7 +105,6 @@ public class AudioManagerRouteControllerTest {
     public AudioManagerRouteControllerTest(FormFactor formFactor) {
         mFormFactor = formFactor;
     }
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule public Timeout globalTimeout = Timeout.seconds(5);
 
     private static final String FAKE_ROUTE_NAME = "fake name";
@@ -337,7 +333,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_REMOVE_PREFERRED_DEVICE_FIXES)
     public void onAudioDevicesAdded_withNonSinkDevice_doesNotRemovePreferredDevice() {
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
@@ -365,7 +360,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_REMOVE_PREFERRED_DEVICE_FIXES)
     public void onAudioDevicesAdded_whenNoPreferredDeviceSet_doesNotRemovePreferredDevice() {
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
