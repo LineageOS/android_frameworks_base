@@ -254,7 +254,11 @@ fun CommunalHub(
     val addingWidgetDragAction by viewModel.addingWidgetDragAction.collectAsStateWithLifecycle()
     val selectedKey = viewModel.selectedKey.collectAsStateWithLifecycle()
     val removeButtonEnabled by remember {
-        derivedStateOf { selectedKey.value != null || reorderingWidgets }
+        if (communalFloatingEditMenu()) {
+            mutableStateOf(false)
+        } else {
+            derivedStateOf { selectedKey.value != null || reorderingWidgets }
+        }
     }
     val isEmptyState by viewModel.isEmptyState.collectAsStateWithLifecycle(initialValue = false)
     val isCommunalContentVisible by
@@ -503,7 +507,10 @@ fun CommunalHub(
                     setToolbarSize = { toolbarSize = it },
                     setRemoveButtonCoordinates = { removeButtonCoordinates = it },
                     onEditDone = onEditDone,
-                    onOpenWidgetPicker = onOpenWidgetPicker,
+                    onOpenWidgetPicker = {
+                        viewModel.setSelectedKey(null)
+                        onOpenWidgetPicker()
+                    },
                     onRemoveClicked = {
                         val index =
                             selectedKey.value?.let { key ->
@@ -1388,7 +1395,7 @@ private fun Toolbar(
 
         if (!cancelAddEnabled) {
             ToolbarButton(
-                isPrimary = !removeEnabled,
+                isPrimary = !communalFloatingEditMenu() && !removeEnabled,
                 modifier = Modifier.align(Alignment.CenterEnd),
                 onClick = onEditDone,
             ) {
@@ -1799,7 +1806,8 @@ private fun WidgetContent(
             )
         }
         if (
-            viewModel is CommunalEditModeViewModel &&
+            !communalFloatingEditMenu() &&
+                viewModel is CommunalEditModeViewModel &&
                 model.reconfigurable &&
                 widgetConfigurator != null
         ) {
