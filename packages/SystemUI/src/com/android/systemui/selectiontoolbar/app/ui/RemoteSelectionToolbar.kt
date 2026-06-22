@@ -391,7 +391,7 @@ class RemoteSelectionToolbar(
         cancelOverflowAnimations()
         clearPanels()
 
-        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth)
+        val toolbarWidth = getAdjustedToolbarWidth(suggestedWidth, menuItems)
         val mainMenuItems = layoutStackedPanelItems(menuItems, toolbarWidth)
 
         layoutMainPanelItems(mainMenuItems, toolbarWidth).let {
@@ -973,7 +973,10 @@ class RemoteSelectionToolbar(
         maybeComputeTransitionDurationScale()
     }
 
-    private fun getAdjustedToolbarWidth(suggestedWidth: Int): Int {
+    private fun getAdjustedToolbarWidth(
+        suggestedWidth: Int,
+        menuItems: List<ToolbarMenuItem>?,
+    ): Int {
         var width = suggestedWidth
         val maximumWidth =
             viewPortOnScreen.width() -
@@ -981,9 +984,13 @@ class RemoteSelectionToolbar(
                     context.resources.getDimensionPixelSize(
                         R.dimen.floating_toolbar_horizontal_margin
                     )
-        if (width <= 0) {
-            width =
+
+        val hasAssist = menuItems?.any { it.itemId == android.R.id.textAssist } ?: false
+
+        if (width <= 0 || hasAssist) {
+            val preferredWidth =
                 context.resources.getDimensionPixelSize(R.dimen.floating_toolbar_preferred_width)
+            width = max(width, preferredWidth)
         }
         return min(width, maximumWidth)
     }
@@ -1731,6 +1738,35 @@ class RemoteSelectionToolbar(
         menuItems: List<ToolbarMenuItem>,
         toolbarWidth: Int,
     ): List<ToolbarMenuItem> {
+        stackedPanel.removeAllViews()
+        stackedPanel.setPaddingRelative(0, 0, 0, 0)
+
+        for (menuItem in menuItems) {
+            if (menuItem.itemId == android.R.id.textAssist) {
+                val showIcon = true
+                val menuItemButton: View =
+                    createMenuItemButton(context, menuItem, iconTextSpacing, showIcon)
+                menuItemButton.setPaddingRelative(
+                    (1.5 * menuItemButton.paddingStart).toInt(),
+                    menuItemButton.paddingTop,
+                    (1.5 * menuItemButton.paddingEnd).toInt(),
+                    menuItemButton.paddingBottom,
+                )
+                menuItemButton.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+                val menuItemButtonWidth = min(menuItemButton.measuredWidth, toolbarWidth)
+                menuItemButton.tag = menuItem
+                menuItemButton.setOnClickListener(menuItemButtonOnClickListener)
+                menuItemButton.tooltipText = menuItem.tooltipText
+                stackedPanel.addView(menuItemButton)
+                val params = menuItemButton.layoutParams
+                params.width = menuItemButtonWidth
+                menuItemButton.layoutParams = params
+                stackedPanelSize = measure(stackedPanel)
+                return menuItems - menuItem
+            }
+        }
+
+        stackedPanelSize = measure(stackedPanel)
         return menuItems
     }
 }
