@@ -23,11 +23,12 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
-import javax.inject.Inject
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.map
 
 class ScreenCaptureOverlayUiDialogViewModel
-@Inject
+@AssistedInject
 constructor(
     private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
     recordingServiceInteractor: ScreenRecordingServiceInteractor,
@@ -46,5 +47,11 @@ constructor(
         if (!shouldHideScreenCaptureUi) return false
         screenCaptureUiInteractor.hide(ScreenCaptureType.RECORD)
         return true
+    }
+
+    @AssistedFactory
+    interface Factory {
+
+        fun create(): ScreenCaptureOverlayUiDialogViewModel
     }
 }
