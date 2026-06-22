@@ -467,7 +467,14 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
             if (Flags.enableLeAudioSharing()) {
                 removeBroadcastSource(ImmutableSet.of(mDevice));
             }
-            mDevice.disconnect();
+            if (Flags.enableBtForceDisconnect()
+                    && com.android.bluetooth.flags.Flags.addForceDisconnectApi()) {
+                Log.d(TAG, "disconnect: calling mDevice.disconnectAcl()");
+                mDevice.disconnectAcl(BluetoothDevice.TRANSPORT_AUTO);
+            } else {
+                Log.d(TAG, "disconnect: calling mDevice.disconnect()");
+                mDevice.disconnect();
+            }
         }
         // Disconnect  PBAP server in case its connected
         // This is to ensure all the profiles are disconnected as some CK/Hs do not
