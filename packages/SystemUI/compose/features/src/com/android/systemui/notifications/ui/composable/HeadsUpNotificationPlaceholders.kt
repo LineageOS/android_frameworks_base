@@ -57,8 +57,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.modifiers.width
 import com.android.systemui.Flags
 import com.android.systemui.media.remedia.ui.compose.Media
-import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
-import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
+import com.android.systemui.media.remedia.ui.compose.MediaCard
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
@@ -109,18 +108,9 @@ fun ContentScope.HeadsUpPlaceholder(
                     }
         ) {
             if (mediaAlertVm != null) {
-                contentScope.Media(
+                contentScope.MediaCard(
                     viewModelFactory = mediaAlertVm.mediaViewModelFactory,
-                    presentationStyle = MediaPresentationStyle.Default,
-                    behavior =
-                        MediaUiBehavior(
-                            isCarouselDismissible = false,
-                            isCarouselScrollingEnabled = false,
-                        ),
-                    onDismissed = { /* TODO(449675584): Support dismissal */ },
                     location = Media.Location.STATUS_BAR_POPUP,
-                    expansion = { 1f },
-                    // TODO(b/515404864) Use generalized padding once available.
                     modifier =
                         Modifier.padding(
                                 horizontal =
