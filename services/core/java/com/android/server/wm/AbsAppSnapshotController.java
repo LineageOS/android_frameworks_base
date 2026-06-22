@@ -38,6 +38,7 @@ import android.graphics.RenderNode;
 import android.hardware.HardwareBuffer;
 import android.os.SystemClock;
 import android.os.Trace;
+import android.util.ArraySet;
 import android.util.Pair;
 import android.util.Slog;
 import android.view.InsetsState;
@@ -54,7 +55,6 @@ import com.android.internal.graphics.ColorUtils;
 import com.android.server.wm.utils.InsetUtils;
 
 import java.io.PrintWriter;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -294,40 +294,10 @@ abstract class AbsAppSnapshotController<TYPE extends WindowContainer<?>,
             }
             return null;
         }
-        final WindowState imeWindow = source.getDisplayContent().getImeWindow();
-        // Exclude IME window snapshot when IME isn't proper to attach to app.
-        final boolean excludeIme = imeWindow != null && imeWindow.getSurfaceControl() != null
-                && !source.getDisplayContent().shouldImeAttachedToApp();
-        final WindowState navWindow =
-                source.getDisplayContent().getDisplayPolicy().getNavigationBar();
-        final ArrayList<SurfaceControl> excludeSurfaces = new ArrayList<>();
-        if (excludeIme) {
-            excludeSurfaces.add(imeWindow.getSurfaceControl());
-        }
-        // If config_attachNavBarToAppDuringTransition is true, the nav bar will be reparent to the
-        // the swiped app when entering recent app, therefore the task will contain the navigation
-        // bar and we should exclude it from snapshot.
-        if (navWindow != null) {
-            excludeSurfaces.add(navWindow.getSurfaceControl());
-        }
-        if (!includeDecors) {
-            source.forAllWindows(w -> {
-                if (w.mAnimatingExit && !w.mRemoved && w.mAttrs.type != TYPE_BASE_APPLICATION) {
-                    excludeSurfaces.add(w.getSurfaceControl());
-                }
-            }, true /* traverseTopToBottom */);
-
-            if (source instanceof Task) {
-                final SurfaceControl[] excludeLayers =
-                        ((Task) source).mExcludeLayersFromTaskSnapshot;
-                if (excludeLayers != null) {
-                    Collections.addAll(excludeSurfaces, excludeLayers);
-                }
-            }
-        }
+        final ArraySet<SurfaceControl> excludeSurfaces =
+                getExcludeSurfacesForSnapshot(source, builder, includeDecors);
         final SurfaceControl[] excludeLayers =
                 excludeSurfaces.toArray(new SurfaceControl[excludeSurfaces.size()]);
-        builder.setHasImeSurface(!excludeIme && imeWindow != null && imeWindow.isVisible());
         final ScreenCaptureInternal.ScreenshotHardwareBuffer screenshotBuffer =
                 ScreenCaptureInternal.captureLayersExcluding(
                         source.getSurfaceControl(),
@@ -341,6 +311,41 @@ abstract class AbsAppSnapshotController<TYPE extends WindowContainer<?>,
             return null;
         }
         return screenshotBuffer;
+    }
+
+    @VisibleForTesting
+    ArraySet<SurfaceControl> getExcludeSurfacesForSnapshot(@NonNull TYPE source,
+            TaskSnapshot.Builder builder, boolean includeDecors) {
+        final WindowState imeWindow = source.getDisplayContent().getImeWindow();
+        // Exclude IME window snapshot when IME isn't proper to attach to app.
+        final boolean excludeIme = imeWindow != null && imeWindow.getSurfaceControl() != null
+                && !source.getDisplayContent().shouldImeAttachedToApp();
+        builder.setHasImeSurface(!excludeIme && imeWindow != null && imeWindow.isVisible());
+
+        final WindowState navWindow =
+                source.getDisplayContent().getDisplayPolicy().getNavigationBar();
+        final ArraySet<SurfaceControl> excludeSurfaces = new ArraySet<>();
+        if (excludeIme) {
+            excludeSurfaces.add(imeWindow.getSurfaceControl());
+        }
+        // If config_attachNavBarToAppDuringTransition is true, the nav bar will be reparent to the
+        // the swiped app when entering recent app, therefore the task will contain the navigation
+        // bar and we should exclude it from snapshot.
+        if (navWindow != null) {
+            excludeSurfaces.add(navWindow.getSurfaceControl());
+        }
+        source.forAllWindows(w -> {
+            if (w.mAnimatingExit && !w.mRemoved && w.mAttrs.type != TYPE_BASE_APPLICATION) {
+                excludeSurfaces.add(w.getSurfaceControl());
+            }
+        }, true /* traverseTopToBottom */);
+        if (!includeDecors && source instanceof Task task) {
+            final SurfaceControl[] excludeLayers = task.mExcludeLayersFromTaskSnapshot;
+            if (excludeLayers != null) {
+                Collections.addAll(excludeSurfaces, excludeLayers);
+            }
+        }
+        return excludeSurfaces;
     }
 
     static boolean isInvalidHardwareBuffer(HardwareBuffer buffer) {
