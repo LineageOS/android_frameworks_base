@@ -20,10 +20,13 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 
-val Kosmos.screenCaptureOverlayUiDialogViewModel by
+val Kosmos.screenCaptureOverlayUiDialogViewModelFactory by
     Kosmos.Fixture {
-        ScreenCaptureOverlayUiDialogViewModel(
-            screenCaptureUiInteractor = screenCaptureUiInteractor,
-            recordingServiceInteractor = screenRecordingServiceInteractor,
-        )
+        object : ScreenCaptureOverlayUiDialogViewModel.Factory {
+            override fun create(): ScreenCaptureOverlayUiDialogViewModel =
+                ScreenCaptureOverlayUiDialogViewModel(
+                    screenCaptureUiInteractor = screenCaptureUiInteractor,
+                    recordingServiceInteractor = screenRecordingServiceInteractor,
+                )
+        }
     }
