@@ -54,7 +54,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.internal.R;
 import com.android.window.flags.Flags;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -130,13 +129,7 @@ public class DesktopModeFlagsTest {
     public void isTrue_overrideOff_featureFlagOn() throws Exception {
         setOverride(OVERRIDE_OFF_SETTING);
 
-        if (showDesktopWindowingDevOpts()) {
-            // DW Dev Opts turns off flags when ON
-            assertThat(ENABLE_DESKTOP_WINDOWING_MODE.isTrue()).isFalse();
-        } else {
-            // DE Dev Opts doesn't turn flags OFF
-            assertThat(ENABLE_DESKTOP_WINDOWING_MODE.isTrue()).isTrue();
-        }
+        assertThat(ENABLE_DESKTOP_WINDOWING_MODE.isTrue()).isTrue();
         assertThat(DesktopModeFlags.isDesktopModeForcedEnabled()).isFalse();
     }
 
