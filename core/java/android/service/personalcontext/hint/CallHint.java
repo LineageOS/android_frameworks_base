@@ -24,7 +24,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Person;
-import android.os.Parcel;
+import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -32,7 +32,8 @@ import com.android.internal.util.Preconditions;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -42,6 +43,11 @@ import java.util.Set;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class CallHint extends ContextHint {
+    private static final String TAG = "CallHint";
+
+    private static final String KEY_PARTICIPANTS = "participants";
+    private static final String KEY_MODALITY = "modality";
+
     /**
      * Enumeration of call modalities.
      */
@@ -69,7 +75,7 @@ public final class CallHint extends ContextHint {
     @Modality
     private final int mModality;
     @NonNull
-    private final Set<Person> mParticipants;
+    private final HashSet<Person> mParticipants;
 
     /** Constructs a new {@link CallHint}. */
     private CallHint(
@@ -78,21 +84,25 @@ public final class CallHint extends ContextHint {
             @NonNull Set<Person> participants) {
         super(baseParams);
         mModality = modality;
-        mParticipants = Collections.unmodifiableSet(participants);
+        mParticipants =
+                new HashSet<>(requireNonNull(participants, "participants must not be null"));
     }
 
-    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
-    CallHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
-        this(
-                baseParams,
-                src.readInt(),
-                Set.of(requireNonNull(src.readParcelableArray(null, Person.class))));
-    }
+    /**
+     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
+     */
+    CallHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
+        super(baseParams);
 
-    @Override
-    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeInt(mModality);
-        dest.writeParcelableArray(mParticipants.toArray(new Person[0]), flags);
+        mModality = bundle.getInt(KEY_MODALITY);
+
+        final Person[] participants =
+                requireNonNull(
+                        bundle.getParcelableArray(KEY_PARTICIPANTS, Person.class),
+                        "participants must not be null");
+        Preconditions.checkArgument(
+                participants.length > 0, "participants must include at least one member");
+        mParticipants = new HashSet<>(List.of(participants));
     }
 
     /** Return the modality of the call. */
@@ -111,6 +121,15 @@ public final class CallHint extends ContextHint {
     @HintType
     int getHintType() {
         return HINT_TYPE_CALL;
+    }
+
+    @NonNull
+    @Override
+    Bundle toBundleImpl() {
+        final Bundle bundle = new Bundle();
+        bundle.putInt(KEY_MODALITY, mModality);
+        bundle.putParcelableArray(KEY_PARTICIPANTS, mParticipants.toArray(new Person[0]));
+        return bundle;
     }
 
     @Override

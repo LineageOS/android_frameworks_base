@@ -22,6 +22,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
+import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
@@ -41,6 +42,7 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class ContentCaptureConversationHint extends ContextHint {
+    private static final String KEY_CONVERSATION_EVENT = "key_conversation_event";
     private final ContentCaptureConversationEvent mConversationEvent;
 
     private ContentCaptureConversationHint(
@@ -50,16 +52,17 @@ public final class ContentCaptureConversationHint extends ContextHint {
         mConversationEvent = requireNonNull(conversationEvent);
     }
 
-    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
-    ContentCaptureConversationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+    /**
+     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
+     */
+    @Hide
+    ContentCaptureConversationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(
                 baseParams,
-                ContentCaptureConversationEvent.readFromParcel(src));
-    }
-
-    @Override
-    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
-        mConversationEvent.writeToParcel(dest, flags);
+                requireNonNull(
+                        ContentCaptureConversationEvent.fromBundle(
+                                requireNonNull(bundle.getBundle(KEY_CONVERSATION_EVENT))),
+                        "Bundle must contain conversation event"));
     }
 
     @Override
@@ -88,6 +91,14 @@ public final class ContentCaptureConversationHint extends ContextHint {
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {
         mConversationEvent.writeToSignatureParcel(dest);
+    }
+
+    @NonNull
+    @Override
+    Bundle toBundleImpl() {
+        final Bundle bundle = new Bundle();
+        bundle.putBundle(KEY_CONVERSATION_EVENT, mConversationEvent.toBundle());
+        return bundle;
     }
 
     @Override
