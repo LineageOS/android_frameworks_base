@@ -17,17 +17,16 @@
 #include "HintSessionWrapper.h"
 
 #include <dlfcn.h>
+#include <gui/TraceUtils.h>
 #include <private/performance_hint_private.h>
 #include <utils/Log.h>
 #include <utils/Trace.h>
 
 #include <algorithm>
-#include <chrono>
 #include <vector>
 
 #include "../Properties.h"
 #include "RenderThread.h"
-#include "cutils/trace.h"
 #include "thread/CommonPool.h"
 
 using namespace std::chrono_literals;
@@ -179,15 +178,23 @@ void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
 }
 
 void HintSessionWrapper::sendCpuLoadResetHint() {
-    ATRACE_CALL();
     static constexpr int kMaxResetsSinceLastReport = 2;
-    if (!init()) return;
+    if (!init()) {
+        ATRACE_FORMAT_INSTANT("sendCpuLoadResetHint - not sent (session=%s, init=0)",
+                              mName.c_str());
+        return;
+    }
     nsecs_t now = systemTime();
-    if (now - mLastUpdate > kResetHintTimeout &&
-        mResetsSinceLastReport <= kMaxResetsSinceLastReport) {
+    bool isHintCooldownExpired = now - mLastUpdate > kResetHintTimeout;
+    bool isUnderMaxResetLimit = mResetsSinceLastReport <= kMaxResetsSinceLastReport;
+    if (isHintCooldownExpired && isUnderMaxResetLimit) {
         ++mResetsSinceLastReport;
         mBinding->sendHint(mHintSession, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET));
-        ATRACE_INSTANT("CPU_LOAD_RESET hint sent");
+        ATRACE_FORMAT_INSTANT("sendCpuLoadResetHint - sent (session=%s)", mName.c_str());
+    } else {
+        ATRACE_FORMAT_INSTANT(
+                "sendCpuLoadResetHint - not sent (session=%s, cooldownExpired=%d, underLimit=%d)",
+                mName.c_str(), isHintCooldownExpired, isUnderMaxResetLimit);
     }
     mLastUpdate = now;
 }
