@@ -84,16 +84,6 @@ flag {
 }
 
 flag {
-    name: "update_min_location_request_interval"
-    namespace: "location"
-    description: "Flag for updating the default logic for the minimal interval for location request"
-    bug: "397444378"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "gnss_location_provider_overlay_2025_devices"
     namespace: "location"
     description: "Flag for GNSS location provider overlay for 2025 devices"
