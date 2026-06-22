@@ -127,7 +127,7 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
     /**
      * Instantiates {@link TvPipController}, returns {@code null} if the feature not supported.
      */
-    public static TvPipImpl create(
+    public static TvPipController create(
             Context context,
             ShellInit shellInit,
             ShellController shellController,
@@ -171,7 +171,7 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
                 displayController,
                 wmShell,
                 mainHandler,
-                mainExecutor).mImpl;
+                mainExecutor);
     }
 
     private TvPipController(
@@ -234,6 +234,10 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
         if (PipFlags.isPip2ExperimentEnabled()) {
             shellInit.addInitCallback(this::onInit, this);
         }
+    }
+
+    public TvPipImpl getPipImpl() {
+        return mImpl;
     }
 
     private void onInit() {
