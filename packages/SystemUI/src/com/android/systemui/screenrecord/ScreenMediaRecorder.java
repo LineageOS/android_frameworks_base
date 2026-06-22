@@ -31,6 +31,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
+import android.media.AudioManager;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
 import android.media.MediaFormat;
@@ -96,6 +97,7 @@ public class ScreenMediaRecorder {
     private ScreenInternalAudioRecorder mAudio;
     private ScreenRecordingAudioSource mAudioSource;
     private Long mStartTimeMillis = 0L;
+    private final ScreenRecordAudioHelper mAudioHelper;
     private final MediaProjectionCaptureTarget mCaptureRegion;
     private final Handler mHandler;
     private final int mDisplayId;
@@ -122,6 +124,8 @@ public class ScreenMediaRecorder {
         mDisplayId = displayId;
         mMediaProjectionCallback = new MediaProjectionCallback(
                 mListener, mHandler, mContext.getUserId());
+        AudioManager audioManager = context.getSystemService(AudioManager.class);
+        mAudioHelper = new ScreenRecordAudioHelper(audioManager);
     }
 
     private void prepare() throws IOException, RemoteException, RuntimeException {
@@ -211,7 +215,8 @@ public class ScreenMediaRecorder {
             mTempAudioFile = File.createTempFile("temp", ".aac",
                     mContext.getCacheDir());
             mAudio = new ScreenInternalAudioRecorder(mTempAudioFile.getAbsolutePath(),
-                    mMediaProjection, mAudioSource == MIC_AND_INTERNAL);
+                    mMediaProjection, mAudioSource == MIC_AND_INTERNAL,
+                    mAudioHelper);
         }
 
     }
@@ -303,6 +308,9 @@ public class ScreenMediaRecorder {
     public void start() throws IOException, RemoteException, RuntimeException {
         Log.d(TAG, "start recording");
         prepare();
+        if (mAudioSource == MIC) {
+            mAudioHelper.setupBtScoIfNeeded();
+        }
         mMediaRecorder.start();
         mStartTimeMillis = System.currentTimeMillis();
         mListener.onStarted();
@@ -338,6 +346,7 @@ public class ScreenMediaRecorder {
                 }
             });
             closer.register(this::stopInternalAudioRecording);
+            closer.register(mAudioHelper::clearBtScoIfNeeded);
 
             closer.close();
 
