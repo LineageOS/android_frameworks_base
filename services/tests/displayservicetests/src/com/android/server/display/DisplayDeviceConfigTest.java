@@ -301,11 +301,11 @@ public final class DisplayDeviceConfigTest {
         defaultThrottlingLevels.add(
                 new DisplayDeviceConfig.PowerThrottlingData.ThrottlingLevel(
                         DisplayDeviceConfigUtils.convertValidThermalStatus(ThermalStatus.light),
-                        800f));
+                        800f, 0.2f));
         defaultThrottlingLevels.add(
                 new DisplayDeviceConfig.PowerThrottlingData.ThrottlingLevel(
                         DisplayDeviceConfigUtils.convertValidThermalStatus(ThermalStatus.moderate),
-                        600f));
+                        600f, 0.15f));
         defaultThrottlingLevels.add(
                 new DisplayDeviceConfig.PowerThrottlingData.ThrottlingLevel(
                         DisplayDeviceConfigUtils.convertValidThermalStatus(ThermalStatus.severe),
@@ -1553,10 +1553,12 @@ public final class DisplayDeviceConfigTest {
                 +           "<powerThrottlingPoint>\n"
                 +               "<thermalStatus>light</thermalStatus>\n"
                 +               "<powerQuotaMilliWatts>800</powerQuotaMilliWatts>\n"
+                +               "<brightnessFloor>0.2</brightnessFloor>\n"
                 +        "</powerThrottlingPoint>\n"
                 +           "<powerThrottlingPoint>\n"
                 +               "<thermalStatus>moderate</thermalStatus>\n"
                 +               "<powerQuotaMilliWatts>600</powerQuotaMilliWatts>\n"
+                +               "<brightnessFloor>0.15</brightnessFloor>\n"
                 +           "</powerThrottlingPoint>\n"
                 +           "<powerThrottlingPoint>\n"
                 +               "<thermalStatus>severe</thermalStatus>\n"
