@@ -181,7 +181,7 @@ public class HandlerThread extends Thread {
      */
     @Hide
     @NonNull
-    public final Handler getThreadHandler() {
+    public Handler getThreadHandler() {
         if (mHandler == null) {
             mHandler = new Handler(getLooper());
         }
