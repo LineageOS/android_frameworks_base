@@ -375,20 +375,20 @@ public class ViewConfiguration {
     /**
      * The deceleration factor in a {@link KinematicScrollerSystem} following laminar drag forces
      */
-    private static final float FLING_DECELERATION_FACTOR = 1.8f;
+    private static final float FLING_DECELERATION_FACTOR = 1.6f;
 
     /**
      * The final approach deceleration of a {@link KinematicScrollerSystem} following laminar drag
      * forces. Given in Dp/s^2
      */
-    private static final float FLING_FINAL_APPROACH_DECELERATION_DP = 50f;
+    private static final float FLING_FINAL_APPROACH_DECELERATION_DP = 33.25f;
 
     /**
      * The velocity threshold of a {@link KinematicScrollerSystem} following laminar drag forces.
      * The current velocity of the scroller is compared to this threshold to choose on computations.
      * Given in Dp/s.
      */
-    private static final float FLING_DECELERATION_VELOCITY_THRESHOLD_DP = 600f;
+    private static final float FLING_DECELERATION_VELOCITY_THRESHOLD_DP = 2865f;
 
     /**
      * An additional velocity added to the {@link #MINIMUM_FLING_VELOCITY} required for a fling to
