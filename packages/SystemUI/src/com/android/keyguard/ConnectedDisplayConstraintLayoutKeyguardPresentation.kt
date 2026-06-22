@@ -21,17 +21,21 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Display
+import android.view.GestureDetector
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import com.android.systemui.keyevent.domain.interactor.SysUIKeyEventHandler
+import com.android.systemui.keyguard.domain.interactor.KeyguardTouchHandlingInteractor
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockFaceLayout
 import com.android.systemui.res.R
 import com.android.systemui.shared.clocks.ClockRegistry
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -51,6 +55,7 @@ constructor(
     private val clockRegistry: ClockRegistry,
     private val clockEventController: ClockEventController,
     private val sysuiKeyEventHandler: SysUIKeyEventHandler,
+    private val touchHandlingInteractorLazy: Lazy<KeyguardTouchHandlingInteractor>,
 ) :
     Presentation(
         context,
@@ -94,11 +99,38 @@ constructor(
                     )
                 clipChildren = false
             }
+        setupTouchHandling(constraintLayoutRootView)
         setCancelable(false)
         setContentView(constraintLayoutRootView)
         setFullscreen()
         setClock(constraintLayoutRootView, clockRegistry.createCurrentClock(context))
         window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+    }
+
+    private fun setupTouchHandling(rootView: View) {
+        val gestureDetector =
+            GestureDetector(
+                context,
+                object : GestureDetector.SimpleOnGestureListener() {
+                    override fun onSingleTapUp(e: MotionEvent): Boolean {
+                        touchHandlingInteractorLazy.get().onClick(e.x, e.y)
+                        return true
+                    }
+
+                    override fun onDoubleTap(e: MotionEvent): Boolean {
+                        touchHandlingInteractorLazy.get().onDoubleClick()
+                        return true
+                    }
+
+                    override fun onLongPress(e: MotionEvent) {
+                        touchHandlingInteractorLazy.get().onLongPress()
+                    }
+                },
+            )
+        rootView.setOnTouchListener { _, event ->
+            gestureDetector.onTouchEvent(event)
+            true
+        }
     }
 
     private fun setShowWallpaperFlagOnWindow() {
