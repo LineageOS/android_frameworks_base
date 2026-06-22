@@ -164,7 +164,7 @@ class ResizeVeilTest : ShellTestCase() {
         verify(mockTransaction).show(mockResizeVeilSurface)
         verify(mockTransaction).show(mockBackgroundSurface)
         verify(mockTransaction).show(mockIconSurface)
-        verify(mockTransaction).apply()
+        verify(mockTransaction, never()).apply()
         verify(mockTransaction, never()).setFrameTimeline(anyLong())
     }
 
@@ -177,7 +177,6 @@ class ResizeVeilTest : ShellTestCase() {
         verify(mockTransaction, never()).show(mockResizeVeilSurface)
         verify(mockTransaction, never()).show(mockBackgroundSurface)
         verify(mockTransaction, never()).show(mockIconSurface)
-        verify(mockTransaction).apply()
     }
 
     @Test
@@ -190,7 +189,6 @@ class ResizeVeilTest : ShellTestCase() {
         verify(mockTransaction, times(1)).show(mockResizeVeilSurface)
         verify(mockTransaction, times(1)).show(mockBackgroundSurface)
         verify(mockTransaction, times(1)).show(mockIconSurface)
-        verify(mockTransaction, times(2)).apply()
     }
 
     @Test

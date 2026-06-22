@@ -463,17 +463,17 @@ class DesktopTasksController(
                         taskId: Int,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
-                    ): Boolean {
-                        return listener.onAnimationStart(taskId, t, bounds)
+                    ) {
+                        listener.onAnimationStart(taskId, t, bounds)
                     }
 
                     override fun onBoundsChange(
                         taskId: Int,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
-                    ): Boolean {
+                    ) {
                         desktopScrimController.onTaskAnimationBoundsChanged(taskId, bounds)
-                        return listener.onBoundsChange(taskId, t, bounds)
+                        listener.onBoundsChange(taskId, t, bounds)
                     }
 
                     override fun onAnimationEnd(taskId: Int) {

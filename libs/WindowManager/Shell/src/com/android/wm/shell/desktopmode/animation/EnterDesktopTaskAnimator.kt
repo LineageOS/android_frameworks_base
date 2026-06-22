@@ -61,15 +61,12 @@ class EnterDesktopTaskAnimator(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
 
-        val startTransactionApplied =
-            onTaskResizeAnimationListener?.onAnimationStart(
-                taskId = taskId,
-                t = startTransaction,
-                bounds = startBounds,
-            ) ?: false
-        if (!startTransactionApplied) {
-            startTransaction.apply()
-        }
+        onTaskResizeAnimationListener?.onAnimationStart(
+            taskId = taskId,
+            t = startTransaction,
+            bounds = startBounds,
+        )
+        startTransaction.apply()
 
         val updateTransaction = transactionSupplier()
         val boundsHolder =
@@ -113,15 +110,12 @@ class EnterDesktopTaskAnimator(
                     val value = animation.getAnimatedValue(propertyName)
                     it.propertyUpdater.invoke(updateTransaction, propertyName, value)
                 }
-                val updateTransactionApplied =
-                    onTaskResizeAnimationListener?.onBoundsChange(
-                        taskId = taskId,
-                        t = updateTransaction,
-                        bounds = rect,
-                    ) ?: false
-                if (!updateTransactionApplied) {
-                    updateTransaction.apply()
-                }
+                onTaskResizeAnimationListener?.onBoundsChange(
+                    taskId = taskId,
+                    t = updateTransaction,
+                    bounds = rect,
+                )
+                updateTransaction.apply()
             }
             start()
         }

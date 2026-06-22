@@ -45,11 +45,10 @@ class PinnedLayerUiState {
      * @param taskId a task id that represents a window that being moved/resized.
      * @param t a start transaction to be applied on the animation start.
      * @param bounds a [Rect] that represent window bound on the animation start.
-     * @return `true` if the transaction was applied, `false` otherwise.
      * @see OnTaskResizeAnimationListener.onAnimationStart
      */
-    fun onResizeMoveStarted(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect): Boolean {
-        return resizeAnimationListener?.onAnimationStart(taskId, t, bounds) ?: false
+    fun onResizeMoveStarted(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect) {
+        resizeAnimationListener?.onAnimationStart(taskId, t, bounds)
     }
 
     /**
@@ -61,8 +60,8 @@ class PinnedLayerUiState {
      * @return `true` if the transaction was applied, `false` otherwise.
      * @see OnTaskResizeAnimationListener.onBoundsChange
      */
-    fun onResizeMoveUpdated(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect): Boolean {
-        return resizeAnimationListener?.onBoundsChange(taskId, t, bounds) ?: false
+    fun onResizeMoveUpdated(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect) {
+        resizeAnimationListener?.onBoundsChange(taskId, t, bounds)
     }
 
     /**
