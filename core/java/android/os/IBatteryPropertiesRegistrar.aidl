@@ -17,6 +17,7 @@
 package android.os;
 
 import android.os.BatteryProperty;
+import android.os.IBatteryStateListener;
 
 /**
  * @hide
@@ -25,4 +26,9 @@ import android.os.BatteryProperty;
 interface IBatteryPropertiesRegistrar {
     int getProperty(in int id, out BatteryProperty prop);
     oneway void scheduleUpdate();
+    boolean registerBatteryStateChangedListener(
+        in int propertiesFilter,
+        IBatteryStateListener listener);
+    boolean unregisterBatteryStateChangedListener(
+        IBatteryStateListener listener);
 }

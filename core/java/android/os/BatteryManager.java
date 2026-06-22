@@ -22,9 +22,11 @@ import static android.os.Flags.FLAG_BATTERY_CHARGING_INFO_API;
 import static android.os.Flags.FLAG_BATTERY_MANUFACTURER_DIAGNOSTICS_API;
 
 import android.Manifest.permission;
+import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
@@ -41,6 +43,8 @@ import com.android.internal.app.IBatteryStats;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
+import java.util.concurrent.Executor;
 
 /**
  * The BatteryManager class contains strings and constants used for values
@@ -287,7 +291,8 @@ public class BatteryManager {
     public static final int BATTERY_HEALTH_OVERHEAT = Constants.BATTERY_HEALTH_OVERHEAT;
     public static final int BATTERY_HEALTH_DEAD = Constants.BATTERY_HEALTH_DEAD;
     public static final int BATTERY_HEALTH_OVER_VOLTAGE = Constants.BATTERY_HEALTH_OVER_VOLTAGE;
-    public static final int BATTERY_HEALTH_UNSPECIFIED_FAILURE = Constants.BATTERY_HEALTH_UNSPECIFIED_FAILURE;
+    public static final int BATTERY_HEALTH_UNSPECIFIED_FAILURE =
+            Constants.BATTERY_HEALTH_UNSPECIFIED_FAILURE;
     public static final int BATTERY_HEALTH_COLD = Constants.BATTERY_HEALTH_COLD;
 
     // values of the "plugged" field in the ACTION_BATTERY_CHANGED intent.
@@ -634,10 +639,11 @@ public class BatteryManager {
 
         try {
             BatteryProperty prop = new BatteryProperty();
-            if (mBatteryPropertiesRegistrar.getProperty(id, prop) == 0)
+            if (mBatteryPropertiesRegistrar.getProperty(id, prop) == 0) {
                 ret = prop.getLong();
-            else
+            } else {
                 ret = Long.MIN_VALUE;
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -673,6 +679,7 @@ public class BatteryManager {
      *    return (a) 0 if {@code targetSdkVersion < VERSION_CODES.P} or (b) Integer.MIN_VALUE
      *    if {@code targetSdkVersion >= VERSION_CODES.P}.
      */
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     public int getIntProperty(int id) {
         long value = queryProperty(id);
         if (value == Long.MIN_VALUE && mContext != null
@@ -693,6 +700,7 @@ public class BatteryManager {
      *
      * @return the property value, or Long.MIN_VALUE if not supported.
      */
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     public long getLongProperty(int id) {
         return queryProperty(id);
     }
@@ -707,6 +715,7 @@ public class BatteryManager {
      * @return the property value, or null if not supported.
      */
     @Nullable
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     @FlaggedApi(FLAG_BATTERY_PART_STATUS_API)
     public String getStringProperty(int id) {
         return queryStringProperty(id);
@@ -759,5 +768,48 @@ public class BatteryManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Allows listeners to register for battery property changes.
+     * Multiple registrations from the same client {@link Executor} will be tracked.
+     * Upon registration, the callback will be immediately invoked with the current
+     * values of the battery properties that are being registered.
+     * @param batteryStateFilter The {@link BatteryStateFilter} acting as a filter for the
+     *                           properties the receivers are interested in.
+     * @param executor Allows the client to specify the thread upon which the callbacks
+     *                 will be invoked.
+     * @param batteryStateChangedCallback The implementation of the
+     *                                    {@link BatteryStateChangedCallback} to receive
+     *                                    the updated properties.
+     * @throws UnsupportedOperationException if this operation is not supported.
+     * @throws NullPointerException if an argument is null.
+     */
+    @Hide
+    public void registerBatteryStateChangedCallback(
+            @NonNull BatteryStateFilter batteryStateFilter,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull BatteryStateChangedCallback batteryStateChangedCallback) {
+        Objects.requireNonNull(batteryStateFilter, "batteryStateFilter cannot be null");
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(batteryStateChangedCallback,
+                "batteryStateChangedCallback cannot be null");
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
+     * Allows the listeners of battery property changes to un-register.
+     * @param batteryStateChangedCallback The {@link BatteryStateChangedCallback} object which
+     *                                    needs to be unregistered with the manager.
+     * @throws UnsupportedOperationException if this operation is not supported.
+     * @throws IllegalArgumentException if de-registration fails.
+     * @throws NullPointerException if an argument is null.
+     */
+    @Hide
+    public void unregisterBatteryStateChangedCallback(
+            @NonNull BatteryStateChangedCallback batteryStateChangedCallback) {
+        Objects.requireNonNull(batteryStateChangedCallback,
+                "batteryStateChangedCallback cannot be null");
+        throw new UnsupportedOperationException("Not implemented");
     }
 }

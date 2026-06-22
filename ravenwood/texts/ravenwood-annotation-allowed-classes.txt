@@ -354,6 +354,9 @@ android.os.BadParcelableException
 android.os.BadTypeParcelableException
 android.os.BaseBundle
 android.os.BatteryConsumer
+android.os.BatteryState
+android.os.BatteryStateFilter
+android.os.BatteryStateFlags
 android.os.BatteryStats
 android.os.BatteryUsageStats
 android.os.BatteryUsageStatsQuery
