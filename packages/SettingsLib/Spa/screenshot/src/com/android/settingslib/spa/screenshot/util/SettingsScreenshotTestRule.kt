@@ -25,28 +25,30 @@ import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.android.settingslib.spa.framework.theme.SettingsTheme
+import com.android.systemui.dynamiccolors.DynamicColorsTestRule
+import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import platform.test.screenshot.DeviceEmulationRule
 import platform.test.screenshot.DeviceEmulationSpec
-import platform.test.screenshot.MaterialYouColorsRule
 import platform.test.screenshot.ScreenshotTestRule
 import platform.test.screenshot.getEmulatedDevicePathConfig
 
 /** A rule for Settings screenshot diff tests. */
 class SettingsScreenshotTestRule(
     emulationSpec: DeviceEmulationSpec,
-    assetsPathRelativeToBuildRoot: String
+    assetsPathRelativeToBuildRoot: String,
+    private val dynamicColorsVersion: DynamicColorsVersion = DynamicColorsVersion.LEGACY,
 ) : TestRule {
-    private val colorsRule = MaterialYouColorsRule()
+    private val colorsRule = DynamicColorsTestRule(dynamicColorsVersion)
     private val deviceEmulationRule = DeviceEmulationRule(emulationSpec)
     private val screenshotRule =
         ScreenshotTestRule(
             SettingsGoldenPathManager(
                 getEmulatedDevicePathConfig(emulationSpec),
-                assetsPathRelativeToBuildRoot
+                assetsPathRelativeToBuildRoot,
             )
         )
     private val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -65,10 +67,7 @@ class SettingsScreenshotTestRule(
      * Compare [content] with the golden image identified by [goldenIdentifier] in the context of
      * [testSpec].
      */
-    fun screenshotTest(
-        goldenIdentifier: String,
-        content: @Composable () -> Unit,
-    ) {
+    fun screenshotTest(goldenIdentifier: String, content: @Composable () -> Unit) {
         // Make sure that the activity draws full screen and fits the whole display.
         val activity = composeRule.activity
         activity.mainExecutor.execute { activity.window.setDecorFitsSystemWindows(false) }
@@ -77,9 +76,7 @@ class SettingsScreenshotTestRule(
         // correctly.
         composeRule.setContent {
             SettingsTheme {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                    content()
-                }
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer) { content() }
             }
         }
         composeRule.waitForIdle()
@@ -92,14 +89,17 @@ class SettingsScreenshotTestRule(
 /** Create a [SettingsScreenshotTestRule] for settings screenshot tests. */
 fun settingsScreenshotTestRule(
     emulationSpec: DeviceEmulationSpec,
+    dynamicColorsVersion: DynamicColorsVersion = DynamicColorsVersion.LEGACY,
 ): SettingsScreenshotTestRule {
-    val assetPath = if (Build.FINGERPRINT.contains("robolectric")) {
-        "frameworks/base/packages/SettingsLib/Spa/screenshot/robotests/assets"
-    } else {
-        "frameworks/base/packages/SettingsLib/Spa/screenshot/assets"
-    }
+    val assetPath =
+        if (Build.FINGERPRINT.contains("robolectric")) {
+            "frameworks/base/packages/SettingsLib/Spa/screenshot/robotests/assets"
+        } else {
+            "frameworks/base/packages/SettingsLib/Spa/screenshot/assets"
+        }
     return SettingsScreenshotTestRule(
         emulationSpec,
-        assetPath
+        assetPath,
+        dynamicColorsVersion = dynamicColorsVersion,
     )
 }

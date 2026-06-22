@@ -16,6 +16,8 @@
 
 package com.android.tests.font.screenshot
 
+import com.android.systemui.dynamiccolors.DynamicColorsTestRule
+import com.android.systemui.dynamiccolors.DynamicColorsVersion
 import org.junit.rules.RuleChain
 import org.junit.rules.TestName
 import org.junit.rules.TestRule
@@ -26,7 +28,6 @@ import platform.test.screenshot.DeviceEmulationRule
 import platform.test.screenshot.DeviceEmulationSpec
 import platform.test.screenshot.Displays
 import platform.test.screenshot.GoldenPathManager
-import platform.test.screenshot.MaterialYouColorsRule
 import platform.test.screenshot.ScreenshotAsserterFactory
 import platform.test.screenshot.ScreenshotTestRule
 
@@ -36,16 +37,21 @@ import platform.test.screenshot.ScreenshotTestRule
 class FontScreenshotTestRule(
     pathManager: GoldenPathManager = FontGoldenPathManager(),
     private val screenshotRule: ScreenshotTestRule = ScreenshotTestRule(pathManager),
+    private val dynamicColorsVersion: DynamicColorsVersion = DynamicColorsVersion.LEGACY,
 ) : TestRule, BitmapDiffer by screenshotRule, ScreenshotAsserterFactory by screenshotRule {
 
-    private val deviceEmulationRule = DeviceEmulationRule(DeviceEmulationSpec(
-        Displays.Phone,
-        isDarkTheme = false,
-        isLandscape = false
-    ))
+    private val colorsRule = DynamicColorsTestRule(dynamicColorsVersion)
+
+    private val deviceEmulationRule =
+        DeviceEmulationRule(
+            DeviceEmulationSpec(Displays.Phone, isDarkTheme = false, isLandscape = false)
+        )
 
     override fun apply(base: Statement, description: Description): Statement? {
-        return RuleChain.outerRule(MaterialYouColorsRule()).around(deviceEmulationRule)
-            .around(screenshotRule).around(TestName()).apply(base, description)
+        return RuleChain.outerRule(colorsRule)
+            .around(deviceEmulationRule)
+            .around(screenshotRule)
+            .around(TestName())
+            .apply(base, description)
     }
 }
