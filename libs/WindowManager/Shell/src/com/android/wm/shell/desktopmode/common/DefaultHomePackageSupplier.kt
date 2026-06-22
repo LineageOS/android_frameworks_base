@@ -16,16 +16,13 @@
 
 package com.android.wm.shell.desktopmode.common
 
-import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Handler
-import android.os.UserHandle
 import android.util.SparseArray
-import com.android.window.flags.Flags
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -61,28 +58,16 @@ class DefaultHomePackageSupplier(
     private fun updateDefaultHomePackage(): String? {
         val currentUserId = shellController.currentUserId
 
-        var defaultHomePackage: String?
-        if (Flags.homePackageWindowingExemptionsBugFix()) {
-            val defaultHomeInfo =
-                context.packageManager.resolveActivityAsUser(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
-                    0,
-                    currentUserId,
-                )
-            defaultHomePackage =
-                defaultHomeInfo?.takeIf { it.priority >= 0 }?.activityInfo?.packageName
-        } else {
-            defaultHomePackage =
-                context
-                    .getSystemService(RoleManager::class.java)
-                    .getRoleHoldersAsUser(RoleManager.ROLE_HOME, UserHandle.of(currentUserId))
-                    .firstOrNull()
-        }
+        val defaultHomeInfo =
+            context.packageManager.resolveActivityAsUser(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                0,
+                currentUserId,
+            )
+        var defaultHomePackage =
+            defaultHomeInfo?.takeIf { it.priority >= 0 }?.activityInfo?.packageName
 
-        var flags = PackageManager.MATCH_SYSTEM_ONLY
-        if (Flags.homePackageWindowingExemptionsBugFix()) {
-            flags = flags or PackageManager.MATCH_DISABLED_COMPONENTS
-        }
+        val flags = PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DISABLED_COMPONENTS
         val isSetupWizard =
             defaultHomePackage != null &&
                 context.packageManager.resolveActivityAsUser(
