@@ -3493,7 +3493,6 @@ public class SyncManager {
                 if (mLogger.enabled()) {
                     mLogger.log("updateRunningAccountsH: ", Arrays.toString(mRunningAccounts));
                 }
-                removeStaleAccounts();
 
                 AccountAndUser[] accounts = mRunningAccounts;
                 for (int i = 0, size = mActiveSyncContexts.size(); i < size; i++) {
@@ -3523,6 +3522,8 @@ public class SyncManager {
                     }
                 }
             }
+
+            removeStaleAccounts();
 
             // Cancel all jobs from non-existent accounts.
             AccountAndUser[] allAccounts =
