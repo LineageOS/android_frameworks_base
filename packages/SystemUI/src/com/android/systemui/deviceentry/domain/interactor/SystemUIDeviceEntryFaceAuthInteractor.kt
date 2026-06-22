@@ -328,6 +328,13 @@ constructor(
         runFaceAuth(FaceAuthUiEvent.FACE_AUTH_TRIGGERED_SWIPE_UP_ON_BOUNCER, false)
     }
 
+    override fun onRetryButtonClicked() {
+        runFaceAuth(
+            FaceAuthUiEvent.FACE_AUTH_TRIGGERED_RETRY_BUTTON_CLICKED,
+            fallbackToDetect = false,
+        )
+    }
+
     override fun onSecureLockDeviceBiometricAuthRequested() {
         runFaceAuth(FaceAuthUiEvent.FACE_AUTH_UPDATED_BIOMETRIC_ENABLED_ON_KEYGUARD, false)
     }
@@ -386,13 +393,17 @@ constructor(
         listeners.remove(listener)
     }
 
-    override fun isAuthRunning(): Boolean = repository.isAuthRunning.value
+    override val isAuthRunningFlow: StateFlow<Boolean> = repository.isAuthRunning
+
+    override fun isAuthRunning(): Boolean = isAuthRunningFlow.value
 
     override fun isDetectRunning(): Boolean = repository.isDetectRunning.value
 
     fun isAuthOrDetectRunning(): Boolean = isAuthRunning() || isDetectRunning()
 
-    override fun canFaceAuthRun(): Boolean = repository.canRunFaceAuth.value
+    override val canFaceAuthRunFlow: StateFlow<Boolean> = repository.canRunFaceAuth
+
+    override fun canFaceAuthRun(): Boolean = canFaceAuthRunFlow.value
 
     override fun isFaceAuthStrong(): Boolean =
         facePropertyRepository.sensorInfo.value?.strength == SensorStrength.STRONG
@@ -479,8 +490,10 @@ constructor(
         }
     }
 
-    override fun isFaceAuthEnabledAndEnrolled(): Boolean =
-        biometricSettingsRepository.isFaceAuthEnrolledAndEnabled.value
+    override val isFaceAuthEnabledAndEnrolledFlow: StateFlow<Boolean> =
+        biometricSettingsRepository.isFaceAuthEnrolledAndEnabled
+
+    override fun isFaceAuthEnabledAndEnrolled(): Boolean = isFaceAuthEnabledAndEnrolledFlow.value
 
     private fun observeFaceAuthStateUpdates() {
         authenticationStatus

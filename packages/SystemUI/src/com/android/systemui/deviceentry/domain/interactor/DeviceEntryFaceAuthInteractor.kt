@@ -48,16 +48,28 @@ interface DeviceEntryFaceAuthInteractor : CoreStartable {
      */
     val isCameraPrivacyInterfering: StateFlow<Boolean>
 
+    /** Can face auth be run right now as a Flow */
+    val canFaceAuthRunFlow: StateFlow<Boolean>
+
     /** Can face auth be run right now */
+    // TODO(b/527402094): replace with StateFlow value in call sites
     fun canFaceAuthRun(): Boolean
 
+    /** Whether face auth is currently running or not as a Flow. */
+    val isAuthRunningFlow: StateFlow<Boolean>
+
     /** Whether face auth is currently running or not. */
+    // TODO(b/527402094): replace with StateFlow value in call sites
     fun isAuthRunning(): Boolean
 
     /** Whether face detect is currently running or not. */
     fun isDetectRunning(): Boolean
 
+    /** Whether face auth is enrolled and enabled for the current user as a Flow */
+    val isFaceAuthEnabledAndEnrolledFlow: StateFlow<Boolean>
+
     /** Whether face auth is enrolled and enabled for the current user */
+    // TODO(b/527402094): replace with StateFlow value in call sites
     fun isFaceAuthEnabledAndEnrolled(): Boolean
 
     /**
@@ -80,6 +92,8 @@ interface DeviceEntryFaceAuthInteractor : CoreStartable {
     fun onNotificationPanelClicked()
 
     fun onSwipeUpOnBouncer()
+
+    fun onRetryButtonClicked()
 
     fun onPrimaryBouncerUserInput()
 
