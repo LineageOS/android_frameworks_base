@@ -50,7 +50,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 /**
- * An activity that reviews app permissions for photos and files access during the App Lock setup.
+ * An activity that reviews app permissions for photos, files, and messages access during the App
+ * Lock setup.
  *
  * <p>This activity is launched by {@link AppLockActivity} using
  * {@link android.app.Activity#startActivityForResult(android.content.Intent, int)} with the
@@ -77,10 +78,12 @@ public class AppLockPermissionReviewActivity extends Activity {
     public static final int REVIEW_TYPE_INVALID = -1;
     public static final int REVIEW_TYPE_PHOTOS = 0;
     public static final int REVIEW_TYPE_FILES = 1;
+    public static final int REVIEW_TYPE_MESSAGES = 2;
 
     @IntDef(prefix = {"REVIEW_TYPE_"}, value = {
             REVIEW_TYPE_PHOTOS,
-            REVIEW_TYPE_FILES
+            REVIEW_TYPE_FILES,
+            REVIEW_TYPE_MESSAGES
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ReviewType {}
@@ -102,6 +105,18 @@ public class AppLockPermissionReviewActivity extends Activity {
                 new String[]{Manifest.permission.MANAGE_EXTERNAL_STORAGE},
                 R.string.app_lock_permission_review_dialog_title_files,
                 R.string.app_lock_permission_review_dialog_subtitle_files
+        ));
+
+        REVIEW_CONFIGS.put(REVIEW_TYPE_MESSAGES, new ReviewTypeConfig(
+                new String[]{
+                        Manifest.permission.READ_SMS,
+                        Manifest.permission.RECEIVE_SMS,
+                        Manifest.permission.SEND_SMS,
+                        Manifest.permission.RECEIVE_MMS,
+                        Manifest.permission.RECEIVE_WAP_PUSH
+                },
+                R.string.app_lock_permission_review_dialog_title_messages,
+                R.string.app_lock_permission_review_dialog_subtitle_messages
         ));
     }
 
@@ -296,6 +311,9 @@ public class AppLockPermissionReviewActivity extends Activity {
     /** Updates the RecyclerView with the list of apps and configures the UI. */
     protected void updateUiWithAppList(List<AppWithPermissionInfo> appsWithPermissions,
             AppLockPermissionReviewAdapter appLockPermissionReviewAdapter) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
 
         // If there are no apps with the permission being reviewed, we can just finish and return
         // RESULT_OK to continue the app lock setup.

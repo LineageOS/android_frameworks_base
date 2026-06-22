@@ -96,6 +96,9 @@ public class AppLockPermissionReviewActivityTest {
     private static final String TEST_APP_LABEL = "Test App";
     private static final String PACKAGE_TO_LOCK = "com.android.target_package";
     private static final String SYSTEM_PACKAGE_NAME = "android";
+    private static final String APP_PHOTOS = "App_Photos";
+    private static final String APP_FILES = "App_Files";
+    private static final String APP_MESSAGES = "App_Messages";
 
     private static final String[] PHOTO_PERMISSIONS = new String[] {
         android.Manifest.permission.READ_MEDIA_IMAGES,
@@ -105,6 +108,13 @@ public class AppLockPermissionReviewActivityTest {
     };
     private static final String[] FILE_PERMISSIONS = new String[] {
             android.Manifest.permission.MANAGE_EXTERNAL_STORAGE,
+    };
+    private static final String[] MESSAGES_PERMISSIONS = new String[] {
+            android.Manifest.permission.READ_SMS,
+            android.Manifest.permission.RECEIVE_SMS,
+            android.Manifest.permission.SEND_SMS,
+            android.Manifest.permission.RECEIVE_MMS,
+            android.Manifest.permission.RECEIVE_WAP_PUSH,
     };
 
     private final Context mContext = ApplicationProvider.getApplicationContext();
@@ -249,6 +259,21 @@ public class AppLockPermissionReviewActivityTest {
     }
 
     @Test
+    public void launchActivity_withMessagesReviewType_showsMessagesSpecificStrings() {
+        setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
+        final Intent messagesPermissionReviewIntent = createTestAppLockPermissionReviewIntent(
+                PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES);
+
+        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
+                ActivityScenario.launch(messagesPermissionReviewIntent)) {
+            onView(withText(R.string.app_lock_permission_review_dialog_title_messages))
+                    .check(matches(isDisplayed()));
+            onView(withText(R.string.app_lock_permission_review_dialog_subtitle_messages))
+                    .check(matches(isDisplayed()));
+        }
+    }
+
+    @Test
     public void launchActivity_withAppsWithPermission_showsPermissionReviewSheet() {
         setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
 
@@ -311,32 +336,47 @@ public class AppLockPermissionReviewActivityTest {
     }
 
     @Test
-    public void launchPhotosReview_filtersOutAppsWithOnlyFilesPermissions() {
-        setupMockPackagesForPermissions(PHOTO_PERMISSIONS, Collections.singletonList("App_Photos"));
-        setupMockPackagesForPermissions(FILE_PERMISSIONS, Collections.singletonList("App_Files"));
+    public void launchPhotosReview_filtersOutAppsWithOnlyFilesOrMessagesPermissions() {
+        setupMockPackagesForPhotosFilesAndMessages();
 
         final Intent photosPermissionReviewIntent = createTestAppLockPermissionReviewIntent(
                 PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
 
         try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
                 ActivityScenario.launch(photosPermissionReviewIntent)) {
-            onView(withText("App_Photos")).check(matches(isDisplayed()));
-            onView(withText("App_Files")).check(doesNotExist());
+            onView(withText(APP_PHOTOS)).check(matches(isDisplayed()));
+            onView(withText(APP_FILES)).check(doesNotExist());
+            onView(withText(APP_MESSAGES)).check(doesNotExist());
         }
     }
 
     @Test
-    public void launchFilesReview_filtersOutAppsWithOnlyPhotosPermissions() {
-        setupMockPackagesForPermissions(PHOTO_PERMISSIONS, Collections.singletonList("App_Photos"));
-        setupMockPackagesForPermissions(FILE_PERMISSIONS, Collections.singletonList("App_Files"));
+    public void launchFilesReview_filtersOutAppsWithOnlyPhotosOrMessagesPermissions() {
+        setupMockPackagesForPhotosFilesAndMessages();
 
         final Intent filesPermissionReviewIntent = createTestAppLockPermissionReviewIntent(
                 PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_FILES);
 
         try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
                 ActivityScenario.launch(filesPermissionReviewIntent)) {
-            onView(withText("App_Files")).check(matches(isDisplayed()));
-            onView(withText("App_Photos")).check(doesNotExist());
+            onView(withText(APP_FILES)).check(matches(isDisplayed()));
+            onView(withText(APP_PHOTOS)).check(doesNotExist());
+            onView(withText(APP_MESSAGES)).check(doesNotExist());
+        }
+    }
+
+    @Test
+    public void launchMessagesReview_filtersOutAppsWithOnlyPhotosOrFilesPermissions() {
+        setupMockPackagesForPhotosFilesAndMessages();
+
+        final Intent messagesPermissionReviewIntent = createTestAppLockPermissionReviewIntent(
+                PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES);
+
+        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
+                ActivityScenario.launch(messagesPermissionReviewIntent)) {
+            onView(withText(APP_MESSAGES)).check(matches(isDisplayed()));
+            onView(withText(APP_PHOTOS)).check(doesNotExist());
+            onView(withText(APP_FILES)).check(doesNotExist());
         }
     }
 
@@ -368,6 +408,13 @@ public class AppLockPermissionReviewActivityTest {
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
         when(mPackageManager.queryIntentActivities(any(Intent.class), anyInt()))
                 .thenReturn(Collections.singletonList(new ResolveInfo()));
+    }
+
+    private void setupMockPackagesForPhotosFilesAndMessages() {
+        setupMockPackagesForPermissions(PHOTO_PERMISSIONS, Collections.singletonList(APP_PHOTOS));
+        setupMockPackagesForPermissions(FILE_PERMISSIONS, Collections.singletonList(APP_FILES));
+        setupMockPackagesForPermissions(MESSAGES_PERMISSIONS, Collections.singletonList(
+                APP_MESSAGES));
     }
 
     private void setupMockPackagesForPermissions(String[] permissions, List<String> packageNames) {
