@@ -66,7 +66,6 @@ import android.view.MotionEvent;
 
 import com.android.internal.inputmethod.IAccessibilityInputMethodSession;
 import com.android.internal.inputmethod.IAccessibilityInputMethodSessionCallback;
-import com.android.internal.util.LatencyTracker;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
@@ -194,11 +193,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             if (mClientBinder == null) {
                 userState.getBindingServicesLocked().add(mComponentName);
                 userState.addServiceConnectionLocked(this);
-                if (android.view.accessibility.Flags.newShortcutLifecycle()) {
-                    mMainHandler.post(() -> LatencyTracker.getInstance(mContext).onActionStart(
-                            LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK,
-                            mComponentName.flattenToString()));
-                }
                 if (!mContext.bindServiceAsUser(
                         mIntent, this, flags, new UserHandle(userState.mUserId))) {
                     userState.getBindingServicesLocked().remove(mComponentName);
@@ -302,7 +296,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
         }
 
         boolean abortAndCleanupTokens = false;
-        boolean shouldLogLatency = false;
         synchronized (mLock) {
             if (Flags.fixA11yServiceConnectionRace()) {
                 if (userState == null || !userState.getServiceConnections().contains(this)) {
@@ -324,9 +317,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                     mClient = IAccessibilityServiceClient.Stub.asInterface(service);
                     userState.addServiceLocked(this);
                     mSystemSupport.onClientChangeLocked(false);
-                    if (android.view.accessibility.Flags.newShortcutLifecycle()) {
-                        shouldLogLatency = true;
-                    }
                     // Initialize the service on the main handler after we're done setting up for
                     // the new configuration (for example, initializing the input filter).
                     mMainHandler.sendMessage(obtainMessage(
@@ -353,9 +343,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                 if (userState == null) return;
                 userState.addServiceLocked(this);
                 mSystemSupport.onClientChangeLocked(false);
-                if (android.view.accessibility.Flags.newShortcutLifecycle()) {
-                    shouldLogLatency = true;
-                }
                 // Initialize the service on the main handler after we're done setting up for
                 // the new configuration (for example, initializing the input filter).
                 mMainHandler.sendMessage(obtainMessage(
@@ -364,17 +351,6 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                     mSystemSupport.requestImeLocked(this);
                 }
             }
-        }
-
-        if (shouldLogLatency) {
-            LatencyTracker.getInstance(mContext).onActionEnd(
-                    LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK);
-            LatencyTracker.getInstance(mContext).onActionStart(
-                    LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT,
-                    mComponentName.flattenToString());
-            LatencyTracker.getInstance(mContext).onActionStart(
-                    LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI,
-                    mComponentName.flattenToString());
         }
 
         if (abortAndCleanupTokens) {

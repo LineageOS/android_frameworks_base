@@ -57,9 +57,6 @@ import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPOR
 import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPORTED__ACTION__ACTION_USER_SWITCH;
 import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPORTED__ACTION__UNKNOWN_ACTION;
 import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPORTED__ACTION__ACTION_LOCATION_BUTTON_OPEN_SESSION;
-import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK;
-import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT;
-import static com.android.internal.util.FrameworkStatsLog.UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI;
 import static com.android.internal.util.LatencyTracker.ActionProperties.ENABLE_SUFFIX;
 import static com.android.internal.util.LatencyTracker.ActionProperties.LEGACY_TRACE_THRESHOLD_SUFFIX;
 import static com.android.internal.util.LatencyTracker.ActionProperties.SAMPLE_INTERVAL_SUFFIX;
@@ -107,7 +104,7 @@ public class LatencyTracker {
     private static final String TAG = "LatencyTracker";
     public static final String SETTINGS_ENABLED_KEY = "enabled";
     private static final String SETTINGS_SAMPLING_INTERVAL_KEY = "sampling_interval";
-    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
+    private static final boolean DEBUG = false;
     /** Default to being enabled on debug builds. */
     private static final boolean DEFAULT_ENABLED = Build.IS_DEBUGGABLE;
     /** Default to collecting data for 1/5 of all actions (randomly sampled). */
@@ -352,33 +349,6 @@ public class LatencyTracker {
      */
     public static final int ACTION_LOCATION_BUTTON_OPEN_SESSION = 36;
 
-    /**
-     * Time it takes for an Accessibility Service to be bound by the framework.
-     * <p>
-     * To trigger this, enable any accessibility service (e.g., Accessibility Menu or TalkBack)
-     * via Settings -> Accessibility, or by using its assigned hardware/software shortcut.
-     */
-    public static final int ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK = 37;
-
-    /**
-     * Time it takes for an Accessibility Service to complete its internal initialization
-     * after the binder connection is established.
-     * <p>
-     * To trigger this, enable any accessibility service. This measures the latency from
-     * when the system binds to the service until the service process completes its
-     * internal setup and reports readiness back to the framework.
-     */
-    public static final int ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT = 38;
-
-    /**
-     * Time it takes for an Accessibility Service to draw its overlay UI after connection.
-     * <p>
-     * To trigger this, enable an accessibility service that immediately displays an interactive
-     * screen overlay (such as the Accessibility Menu). This measures the latency from connection
-     * until the overlay window is fully laid out and drawn on the screen.
-     */
-    public static final int ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI = 39;
-
     private static final int[] ACTIONS_ALL = {
         ACTION_EXPAND_PANEL,
         ACTION_TOGGLE_RECENTS,
@@ -417,9 +387,6 @@ public class LatencyTracker {
         ACTION_SWITCH_DISPLAY_FOLD,
         ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP,
         ACTION_LOCATION_BUTTON_OPEN_SESSION,
-        ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK,
-        ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT,
-        ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI,
     };
 
     /** @hide */
@@ -461,9 +428,6 @@ public class LatencyTracker {
         ACTION_SWITCH_DISPLAY_FOLD,
         ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP,
         ACTION_LOCATION_BUTTON_OPEN_SESSION,
-        ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK,
-        ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT,
-        ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Action {}
@@ -507,9 +471,6 @@ public class LatencyTracker {
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_SWITCH_DISPLAY_FOLD,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP,
             UIACTION_LATENCY_REPORTED__ACTION__ACTION_LOCATION_BUTTON_OPEN_SESSION,
-            UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK,
-            UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT,
-            UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI,
 
     };
 
@@ -741,12 +702,6 @@ public class LatencyTracker {
                 return "ACTION_UDFPS_OVERLAY_ATTACHED_AFTER_GOING_TO_SLEEP";
             case UIACTION_LATENCY_REPORTED__ACTION__ACTION_LOCATION_BUTTON_OPEN_SESSION:
                 return "ACTION_LOCATION_BUTTON_OPEN_SESSION";
-            case UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK:
-                return "ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK";
-            case UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT:
-                return "ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT";
-            case UIACTION_LATENCY_REPORTED__ACTION__ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI:
-                return "ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI";
             default:
                 throw new IllegalArgumentException("Invalid action");
         }
