@@ -367,6 +367,13 @@ flag {
 }
 
 flag {
+    name: "user_switching_dialog_guest_user_message"
+    namespace: "multiuser"
+    description: "Use a customized user switching message when switching to a guest user."
+    bug: "524533316"
+}
+
+flag {
     name: "kiosk_user"
     namespace: "multiuser"
     description: "Enables Kiosk User type"
