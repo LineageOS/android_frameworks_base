@@ -77,7 +77,11 @@ public class SignInLatencyEventListenerTest {
                         eq(SIGN_IN_DURATION__TYPE__LOCKSCREEN_UNLOCKING_TO_LAUNCHER_SHOWN),
                         eq(1500L)); // 3500 - 2000 = 1500
         // 1500ms is less than the threshold of 3000ms, so no perfetto trace.
-        verify(mPerfettoTriggerCallback, never()).trigger(anyString());
+        verify(mPerfettoTriggerCallback, never())
+                .trigger("com.android.server.uilatencystats-LockscreenUnlockingToLauncherShown");
+        // SignIn always triggers.
+        verify(mPerfettoTriggerCallback).trigger("com.android.server.uilatencystats-SignIn");
+
     }
 
     @Test
@@ -107,6 +111,10 @@ public class SignInLatencyEventListenerTest {
         // 4000ms is greater than the threshold of 3000ms, so perfetto trace is triggered.
         verify(mPerfettoTriggerCallback)
                 .trigger("com.android.server.uilatencystats-LockscreenUnlockingToLauncherShown");
+        // SignIn always triggers.
+        verify(mPerfettoTriggerCallback)
+                .trigger("com.android.server.uilatencystats-SignIn");
+
     }
 
     @Test
@@ -126,7 +134,7 @@ public class SignInLatencyEventListenerTest {
     }
 
     @Test
-    public void testOnEvent_noLockScreenStart_ignored() {
+    public void testOnEvent_noLockScreenStart_triggersSignIn() {
         // User Switch
         mListener.onEvent(
                 new Event(new EventType.UserSwitch(10), /* userId= */ 0, /* timestamp= */ 1000L));
@@ -135,7 +143,9 @@ public class SignInLatencyEventListenerTest {
                 new Event(new EventType.LauncherShown(), /* userId= */ 10, /* timestamp= */ 3500L));
 
         verify(mStatsLogWriter, never()).write(anyInt(), anyInt(), anyLong());
-        verify(mPerfettoTriggerCallback, never()).trigger(anyString());
+        verify(mPerfettoTriggerCallback).trigger("com.android.server.uilatencystats-SignIn");
+        verify(mPerfettoTriggerCallback, never())
+                .trigger("com.android.server.uilatencystats-LockscreenUnlockingToLauncherShown");
     }
 
     @Test
@@ -170,6 +180,10 @@ public class SignInLatencyEventListenerTest {
                         eq(SIGN_IN_DURATION__TYPE__LOCKSCREEN_UNLOCKING_TO_LAUNCHER_SHOWN),
                         eq(1000L)); // 6000 - 5000 = 1000
         // 1000ms is less than the threshold of 3000ms, so no perfetto trace.
-        verify(mPerfettoTriggerCallback, never()).trigger(anyString());
+        verify(mPerfettoTriggerCallback, never())
+                .trigger("com.android.server.uilatencystats-LockscreenUnlockingToLauncherShown");
+        // SignIn always triggers.
+        verify(mPerfettoTriggerCallback).trigger("com.android.server.uilatencystats-SignIn");
+
     }
 }
