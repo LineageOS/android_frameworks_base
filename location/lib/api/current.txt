@@ -39,7 +39,7 @@ package com.android.location.provider {
   @Deprecated public final class LocationRequestUnbundled {
     method @Deprecated public long getFastestInterval();
     method @Deprecated public long getInterval();
-    method @Deprecated @android.location.LocationRequest.Quality public int getQuality();
+    method @Deprecated public int getQuality();
     method @Deprecated public float getSmallestDisplacement();
     method @Deprecated public boolean isLocationSettingsIgnored();
     field @Deprecated public static final int ACCURACY_BLOCK = 102; // 0x66
@@ -58,7 +58,7 @@ package com.android.location.provider {
     method public long getInterval();
     method @Deprecated @NonNull public java.util.List<com.android.location.provider.LocationRequestUnbundled> getLocationRequests();
     method @RequiresApi(android.os.Build.VERSION_CODES.S) public long getMaxUpdateDelayMillis();
-    method @android.location.LocationRequest.Quality @RequiresApi(android.os.Build.VERSION_CODES.S) public int getQuality();
+    method @RequiresApi(android.os.Build.VERSION_CODES.S) public int getQuality();
     method public boolean getReportLocation();
     method @NonNull @RequiresApi(android.os.Build.VERSION_CODES.S) public android.os.WorkSource getWorkSource();
     method @RequiresApi(android.os.Build.VERSION_CODES.Q) public boolean isLocationSettingsIgnored();
