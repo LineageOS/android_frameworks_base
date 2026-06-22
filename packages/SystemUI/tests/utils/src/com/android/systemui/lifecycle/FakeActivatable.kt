@@ -17,9 +17,10 @@
 package com.android.systemui.lifecycle
 
 class FakeActivatable(
+    private val debugName: String? = null,
     private val onActivation: () -> Unit = {},
     private val onDeactivation: () -> Unit = {},
-) : ExclusiveActivatable() {
+) : ExclusiveActivatable(debugName = debugName) {
     var activationCount = 0
     var cancellationCount = 0
 

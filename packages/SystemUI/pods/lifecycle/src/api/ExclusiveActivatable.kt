@@ -24,7 +24,7 @@ import kotlinx.coroutines.awaitCancellation
  * call to [activate] must be canceled before a new call to [activate] can be made. Trying to call
  * [activate] while already active will result in a runtime error.
  */
-abstract class ExclusiveActivatable : Activatable {
+abstract class ExclusiveActivatable(private val debugName: String? = null) : Activatable {
 
     private val _isActive = AtomicBoolean(false)
 
@@ -68,4 +68,8 @@ abstract class ExclusiveActivatable : Activatable {
 
     /** Notifies that the [Activatable] has been deactivated. */
     protected open suspend fun onDeactivated() {}
+
+    override fun toString(): String {
+        return debugName ?: this::class.simpleName ?: super.toString()
+    }
 }
