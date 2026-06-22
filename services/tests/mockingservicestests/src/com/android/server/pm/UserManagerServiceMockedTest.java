@@ -2850,16 +2850,12 @@ public final class UserManagerServiceMockedTest {
     }
 
     private void setSystemUserHeadless(boolean headless) {
-        // Whether system user has FLAG_ADMIN is determined before test is run, based on
-        // FLAG_HSU_NOT_ADMIN. If individual test sets this feature flag on/off, we must explicitly
-        // set the FLAG_ADMIN for system user accordingly.
-        int extraFlags = FLAG_ADMIN;
         UserData systemUser = mUsers.get(USER_SYSTEM);
         if (headless) {
-            systemUser.info.flags &= ~(UserInfo.FLAG_FULL | extraFlags);
+            systemUser.info.flags &= ~(UserInfo.FLAG_FULL | FLAG_ADMIN);
             systemUser.info.userType = UserManager.USER_TYPE_SYSTEM_HEADLESS;
         } else {
-            systemUser.info.flags |= UserInfo.FLAG_FULL | extraFlags;
+            systemUser.info.flags |= UserInfo.FLAG_FULL | FLAG_ADMIN;
             systemUser.info.userType = UserManager.USER_TYPE_FULL_SYSTEM;
         }
         doReturn(headless).when(() -> UserManager.isHeadlessSystemUserMode());
