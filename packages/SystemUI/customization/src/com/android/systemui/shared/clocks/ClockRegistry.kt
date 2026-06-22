@@ -58,6 +58,7 @@ import org.json.JSONObject
 private const val KEY_TIMESTAMP = "appliedTimestamp"
 private val KNOWN_PLUGINS: Map<String, List<ClockMetadata>> =
     mapOf(
+        "com.android.systemui.clocks.atlas" to listOf(ClockMetadata("DIGITAL_CLOCK_ATLAS")),
         "com.android.systemui.clocks.bignum" to listOf(ClockMetadata("ANALOG_CLOCK_BIGNUM")),
         "com.android.systemui.clocks.calligraphy" to
             listOf(ClockMetadata("DIGITAL_CLOCK_CALLIGRAPHY")),

@@ -21,7 +21,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.Resources
 import android.icu.util.TimeZone as IcuTimeZone
 import android.os.Trace
 import android.provider.Settings.Global.ZEN_MODE_IMPORTANT_INTERRUPTIONS
@@ -79,6 +78,7 @@ import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
 import com.android.systemui.util.annotations.DeprecatedSysuiVisibleForTesting
 import com.android.systemui.util.concurrency.DelayableExecutor
 import dagger.Lazy
+import java.lang.ref.WeakReference
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executor
@@ -683,9 +683,10 @@ constructor(
     }
 
     class TimeListener(val clockFace: ClockFaceController, val executor: DelayableExecutor) {
+        val weakClockFace = WeakReference(clockFace)
         val predrawListener =
             ViewTreeObserver.OnPreDrawListener {
-                clockFace.events.onTimeTick()
+                weakClockFace.get()?.events?.onTimeTick()
                 true
             }
 
