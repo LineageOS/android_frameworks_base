@@ -35,6 +35,7 @@ import android.app.admin.PackageSetPolicyValue;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.StringPolicyValue;
 import android.app.admin.flags.Flags;
+import android.app.admin.policy.Branding;
 import android.content.ComponentName;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -635,7 +636,7 @@ public class PolicyMigrator {
             final CompletableFuture<Integer> unused =
                     mDevicePolicyEngine.setGlobalPolicy(
                             mDelegate.getPolicyDefinitionForIdentifier(
-                                    PolicyIdentifier.LOCKSCREEN_MESSAGE),
+                                    Branding.LOCK_SCREEN_MESSAGE),
                             enforcingAdmin,
                             new StringPolicyValue(lockScreenInfo));
         } else {

@@ -44,6 +44,7 @@ import android.app.admin.metadata.ResolutionMechanismMetadata;
 import android.app.admin.metadata.StringPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.Branding;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Reporting;
@@ -193,6 +194,15 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                Branding.LOCK_SCREEN_MESSAGE,
+                builder -> {
+                    return builder.get()
+                            // TODO(b/457343029): Replace with DPC priority.
+                            .setResolutionMechanism(new MostRecent<>())
+                            .setEnforcerCallback(PolicyEnforcerCallbacks::setLockScreenInfoPolicy)
+                            .build();
+                });
+        addFactory(
                 DataLeakPrevention.ASSIST_CONTENT,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
@@ -245,15 +255,6 @@ public class PolicyDefinitionFactory {
                 PolicyIdentifier.FACTORY_RESET,
                 builder -> {
                     return null;
-                });
-        addFactory(
-                PolicyIdentifier.LOCKSCREEN_MESSAGE,
-                builder -> {
-                    return builder.get()
-                            // TODO(b/457343029): Replace with DPC priority.
-                            .setResolutionMechanism(new MostRecent<>())
-                            .setEnforcerCallback(PolicyEnforcerCallbacks::setLockScreenInfoPolicy)
-                            .build();
                 });
         addFactory(
                 PolicyIdentifier.USER_CONFIGURED_VPN,

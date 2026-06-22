@@ -487,9 +487,9 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
-    field_name: "LOCKSCREEN_MESSAGE"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    field_name: "LOCK_SCREEN_MESSAGE"
+    class_name: "Branding"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "String"
@@ -731,7 +731,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether the screen capture is allowed or disallowed. Disallowing screen\ncapture also prevents the content from being shown on display devices that do not have a\nsecure video output. See {@link android.view.Display#FLAG_SECURE} for more details about\nsecure surfaces and secure displays. Throws SecurityException if the caller is not permitted\nto control screen capture policy. If the scope is set to {@link\nDevicePolicyManager#POLICY_SCOPE_DEVICE} and the caller is not a profile owner of an\norganization-owned managed profile or a device owner, a security exception will be thrown."
+  documentation: "Policy that controls whether the screen capture is allowed or disallowed. Disallowing screen\ncapture also prevents the content from being shown on display devices that do not have a\nsecure video output. See {@link android.view.Display#FLAG_SECURE} for more details about\nsecure surfaces and secure displays."
   type_specific_metadata {
     enum_metadata {
       default_value: 2
@@ -1252,6 +1252,13 @@ policy_groups {
     package_name: "android.app.admin.policy"
   }
   documentation: "Application related policies that affect all applications on the device."
+}
+policy_groups {
+  class_name {
+    class_name: "Branding"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Branding related policies."
 }
 policy_groups {
   class_name {
