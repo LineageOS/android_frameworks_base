@@ -18156,11 +18156,13 @@ package android.graphics {
     method public float getRadius();
     method public boolean getRect(@NonNull android.graphics.Rect);
     method public boolean isEmpty();
+    method @FlaggedApi("com.android.graphics.hwui.flags.set_backdrop_render_effect_api") public boolean isOuterShadowOnly();
     method public void offset(int, int);
     method public void set(@NonNull android.graphics.Outline);
     method public void setAlpha(@FloatRange(from=0.0, to=1.0) float);
     method @Deprecated public void setConvexPath(@NonNull android.graphics.Path);
     method public void setEmpty();
+    method @FlaggedApi("com.android.graphics.hwui.flags.set_backdrop_render_effect_api") public void setOuterShadowOnly(boolean);
     method public void setOval(@NonNull android.graphics.Rect);
     method public void setOval(int, int, int, int);
     method public void setPath(@NonNull android.graphics.Path);

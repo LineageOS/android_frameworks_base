@@ -36,6 +36,7 @@ import android.widget.TextView;
 public class BackdropBlurShadowActivity extends Activity {
     private View mBlurView;
     private float mElevation = 50f;
+    private boolean mOuterShadowOnly = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +67,7 @@ public class BackdropBlurShadowActivity extends Activity {
             public void getOutline(View view, Outline outline) {
                 outline.setOval(0, 0, view.getWidth(), view.getHeight());
                 outline.setAlpha(0.9f);
+                outline.setOuterShadowOnly(mOuterShadowOnly);
             }
         });
         mBlurView.setClipToOutline(true);
@@ -140,6 +142,20 @@ public class BackdropBlurShadowActivity extends Activity {
             }
         });
         controls.addView(hwLayerCheck);
+
+        CheckBox outerShadowCheck = new CheckBox(this);
+        outerShadowCheck.setText("Outer Shadow Only");
+        outerShadowCheck.setTextColor(Color.BLACK);
+        outerShadowCheck.setChecked(mOuterShadowOnly);
+        outerShadowCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                mOuterShadowOnly = isChecked;
+                mBlurView.invalidateOutline();
+            }
+        });
+        controls.addView(outerShadowCheck);
+
         rootLayout.addView(controls, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(rootLayout);

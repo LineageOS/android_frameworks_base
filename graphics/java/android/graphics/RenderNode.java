@@ -799,10 +799,11 @@ public final class RenderNode {
                 return nSetOutlineRoundRect(mNativeRenderNode,
                         outline.mRect.left, outline.mRect.top,
                         outline.mRect.right, outline.mRect.bottom,
-                        outline.mRadius, outline.mAlpha);
+                        outline.mRadius, outline.mAlpha,
+                        outline.mOuterShadowOnly);
             case Outline.MODE_PATH:
                 return nSetOutlinePath(mNativeRenderNode, outline.mPath.mNativePath,
-                        outline.mAlpha);
+                        outline.mAlpha, outline.mOuterShadowOnly);
         }
 
         throw new IllegalArgumentException("Unrecognized outline?");
@@ -1809,11 +1810,11 @@ public final class RenderNode {
 
     @CriticalNative
     private static native boolean nSetOutlineRoundRect(long renderNode, int left, int top,
-            int right, int bottom, float radius, float alpha);
+            int right, int bottom, float radius, float alpha, boolean outerShadowOnly);
 
     @CriticalNative
     private static native boolean nSetOutlinePath(long renderNode, long nativePath,
-            float alpha);
+            float alpha, boolean outerShadowOnly);
 
     @CriticalNative
     private static native boolean nSetOutlineEmpty(long renderNode);
