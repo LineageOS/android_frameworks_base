@@ -28,6 +28,10 @@ import android.platform.test.annotations.Presubmit;
 import android.util.SparseArray;
 
 import org.junit.Test;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.List;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
@@ -274,5 +278,81 @@ public final class ExpressionEvaluatorTest {
 
         Feature result = ExpressionEvaluator.evaluate(expr, features);
         assertNull("Deeply nested expression should fail evaluation and return null", result);
+    }
+
+    @Test
+    public void testEvaluate_missingKey_returnsNull() {
+        Expression expr = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.IDENTITY).build())
+                .build();
+        SparseArray<Feature> features = new SparseArray<>(); // Empty, KEY_X1 is missing
+        Feature result = ExpressionEvaluator.evaluate(expr, features);
+        assertNull(result);
+    }
+
+    @Test
+    public void testEvaluate_missingKey_presentAbsentCount() {
+        // PRESENT(KEY_X1) -> false
+        Expression exprPresent = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.PRESENT).build())
+                .build();
+        // ABSENT(KEY_X1) -> true
+        Expression exprAbsent = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.ABSENT).build())
+                .build();
+        // COUNT(KEY_X1) -> 0L
+        Expression exprCount = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.COUNT).build())
+                .build();
+
+        SparseArray<Feature> features = new SparseArray<>(); // Empty
+
+        Feature resPresent = ExpressionEvaluator.evaluate(exprPresent, features);
+        assertNotNull(resPresent);
+        assertEquals(List.of(false), resPresent.getBooleanValues());
+
+        Feature resAbsent = ExpressionEvaluator.evaluate(exprAbsent, features);
+        assertNotNull(resAbsent);
+        assertEquals(List.of(true), resAbsent.getBooleanValues());
+
+        Feature resCount = ExpressionEvaluator.evaluate(exprCount, features);
+        assertNotNull(resCount);
+        assertEquals(List.of(0L), resCount.getLongValues());
+    }
+
+    @Test
+    public void testEvaluate_missingKey_propagatesNull() {
+        // ABS(KEY_X1) -> null (since X1 is missing)
+        Expression expr = new Expression.Builder(Operand.key(KEY_X1))
+                .addUnaryOperation(new Operator.Builder(Operator.ABS).build())
+                .build();
+        SparseArray<Feature> features = new SparseArray<>();
+        Feature result = ExpressionEvaluator.evaluate(expr, features);
+        assertNull(result);
+    }
+
+    @Test
+    public void testAllOperatorsHaveCategory() throws Exception {
+        for (Field field : Operator.class.getDeclaredFields()) {
+            int modifiers = field.getModifiers();
+            if (Modifier.isPublic(modifiers)
+                    && Modifier.isStatic(modifiers)
+                    && Modifier.isFinal(modifiers)
+                    && field.getType() == int.class) {
+                String name = field.getName();
+                int opType = field.getInt(null);
+                Operator op = new Operator.Builder(opType).build();
+                try {
+                    ExpressionEvaluator.getCategory(op);
+                } catch (IllegalArgumentException e) {
+                    throw new AssertionError(
+                            "Operator " + name + " (id=" + opType
+                                    + ") is not mapped to a category. "
+                                    + "Did you forget to update "
+                                    + "ExpressionEvaluator.getCategory()?",
+                            e);
+                }
+            }
+        }
     }
 }
