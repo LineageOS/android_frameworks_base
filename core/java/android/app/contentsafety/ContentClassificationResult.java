@@ -39,8 +39,8 @@ public final class ContentClassificationResult implements Parcelable {
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNCLASSIFIED,
             TYPE_ALLOWED,
-            TYPE_BLOCKED,
-            TYPE_WARNING
+            TYPE_WARNING,
+            TYPE_BLOCKED
     })
     public @interface ClassificationType {}
 
@@ -57,16 +57,16 @@ public final class ContentClassificationResult implements Parcelable {
     public static final int TYPE_ALLOWED = 1;
 
     /**
-     * Indicates that the content should be blocked.
-     */
-    @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
-    public static final int TYPE_BLOCKED = 2;
-
-    /**
      * Indicates that a warning should be issued for the content.
      */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
-    public static final int TYPE_WARNING = 3;
+    public static final int TYPE_WARNING = 2;
+
+    /**
+     * Indicates that the content should be blocked.
+     */
+    @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
+    public static final int TYPE_BLOCKED = 3;
 
     /**
      * The LocusId of the content that was filtered.
@@ -116,6 +116,28 @@ public final class ContentClassificationResult implements Parcelable {
      */
     public @ClassificationType int getType() {
         return mType;
+    }
+
+    /**
+     * Returns whether this classification result is more restrictive than the given
+     * classification type.
+     *
+     * @param currentMostRestrictiveType the current most restrictive classification type
+     * @return {@code true} if this result is more restrictive, {@code false} otherwise
+     */
+    @Hide
+    public boolean isMoreRestrictiveThan(@ClassificationType int currentMostRestrictiveType) {
+        return getPriority(mType) > getPriority(currentMostRestrictiveType);
+    }
+
+    private static int getPriority(@ClassificationType int type) {
+        return switch (type) {
+            case TYPE_ALLOWED -> 1;
+            case TYPE_UNCLASSIFIED -> 2;
+            case TYPE_WARNING -> 3;
+            case TYPE_BLOCKED -> 4;
+            default -> 0;
+        };
     }
 
 
