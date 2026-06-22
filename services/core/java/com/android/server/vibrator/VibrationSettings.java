@@ -91,6 +91,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /** Controls all the system settings related to vibration. */
+@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 final class VibrationSettings {
     private static final String TAG = "VibrationSettings";
 
