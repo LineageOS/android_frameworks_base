@@ -94,6 +94,7 @@ public class LocalBluetoothProfileManager {
     private final Context mContext;
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final BluetoothEventManager mEventManager;
+    private BroadcastSinkController mBroadcastSinkController;
 
     private A2dpProfile mA2dpProfile;
     private A2dpSinkProfile mA2dpSinkProfile;
@@ -113,6 +114,7 @@ public class LocalBluetoothProfileManager {
     private LeAudioProfile mLeAudioProfile;
     private LocalBluetoothLeBroadcast mLeAudioBroadcast;
     private LocalBluetoothLeBroadcastAssistant mLeAudioBroadcastAssistant;
+    private LocalBluetoothLeBroadcastSink mLeAudioBroadcastSink;
     private SapProfile mSapProfile;
     private VolumeControlProfile mVolumeControlProfile;
 
@@ -273,6 +275,15 @@ public class LocalBluetoothProfileManager {
                     mDeviceManager, this);
             addProfile(mLeAudioBroadcastAssistant, LocalBluetoothLeBroadcast.NAME,
                     BluetoothLeBroadcastAssistant.ACTION_CONNECTION_STATE_CHANGED);
+        }
+        if (mLeAudioBroadcastSink == null
+                && supportedList.contains(BluetoothProfile.LE_AUDIO_BROADCAST_SINK)) {
+            Log.d(TAG, "Adding local LE_AUDIO_BROADCAST_SINK profile");
+            mLeAudioBroadcastSink = new LocalBluetoothLeBroadcastSink(mContext, this);
+            mProfileNameMap.put(LocalBluetoothLeBroadcastSink.NAME, mLeAudioBroadcastSink);
+            if (mLeAudioBroadcastAssistant != null) {
+                getBroadcastSinkController();
+            }
         }
         if (mCsipSetCoordinatorProfile == null
                 && supportedList.contains(BluetoothProfile.CSIP_SET_COORDINATOR)) {
@@ -505,6 +516,18 @@ public class LocalBluetoothProfileManager {
         mServiceListeners.remove(l);
     }
 
+    /**
+     * Gets the {@link BroadcastSinkController} instance, creating it if it doesn't exist yet.
+     *
+     * @return the {@link BroadcastSinkController} instance
+     */
+    public synchronized BroadcastSinkController getBroadcastSinkController() {
+        if (mBroadcastSinkController == null) {
+            mBroadcastSinkController = new BroadcastSinkController(mContext, this);
+        }
+        return mBroadcastSinkController;
+    }
+
     // not synchronized: use only from UI thread! (TODO: verify)
     void callServiceConnectedListeners() {
         final Collection<ServiceListener> listeners = new ArrayList<>(mServiceListeners);
@@ -599,6 +622,9 @@ public class LocalBluetoothProfileManager {
     }
     public LocalBluetoothLeBroadcastAssistant getLeAudioBroadcastAssistantProfile() {
         return mLeAudioBroadcastAssistant;
+    }
+    public LocalBluetoothLeBroadcastSink getLeAudioBroadcastSinkProfile() {
+        return mLeAudioBroadcastSink;
     }
 
     SapProfile getSapProfile() {
