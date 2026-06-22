@@ -231,6 +231,10 @@ class UserSwitchingDialog extends Dialog {
             return res.getString(R.string.user_logging_out_message);
         }
 
+        if (Flags.userSwitchingDialogNewUserMessage() && !mNewUser.isInitialized()) {
+            return res.getString(R.string.user_switching_message_new_user);
+        }
+
         return res.getString(R.string.user_switching_message, mNewUser.name);
     }
 
