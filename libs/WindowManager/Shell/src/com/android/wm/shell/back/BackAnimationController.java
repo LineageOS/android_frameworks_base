@@ -1297,9 +1297,11 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
                                 Log.w(TAG, "Back gesture is running, ignore request");
                                 return;
                             }
-                            onMotionEvent(0, 0, KeyEvent.ACTION_DOWN, EDGE_NONE, INVALID_DISPLAY);
+                            onMotionEvent(0, 0, KeyEvent.ACTION_DOWN, EDGE_NONE,
+                                    event.getDisplayId());
                             setTriggerBack(true);
-                            onMotionEvent(0, 0, KeyEvent.ACTION_UP, EDGE_NONE, INVALID_DISPLAY);
+                            onMotionEvent(0, 0, KeyEvent.ACTION_UP, EDGE_NONE,
+                                    event.getDisplayId());
                         });
                     } else {
                         Log.w(TAG, "Unsupported gesture " + event + " received!");
