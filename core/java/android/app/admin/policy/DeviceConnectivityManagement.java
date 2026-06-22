@@ -17,6 +17,7 @@
 package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
@@ -412,4 +413,47 @@ public class DeviceConnectivityManagement {
                             }))
     public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
             new PolicyIdentifier<>("CELLULAR_DATA_USAGE");
+
+    /** Bluetooth sharing is disallowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
+    public static final int BLUETOOTH_SHARING_DISALLOWED = 1;
+
+    /** Bluetooth sharing is allowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
+    public static final int BLUETOOTH_SHARING_ALLOWED = 2;
+
+    /** Possible values {@link BLUETOOTH_SHARING} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"BLUETOOTH_SHARING_"},
+            value = {
+                BLUETOOTH_SHARING_DISALLOWED,
+                BLUETOOTH_SHARING_ALLOWED,
+            })
+    public @interface BluetoothSharingValue {}
+
+    /** Policy that controls whether Bluetooth sharing is allowed or disallowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_BLUETOOTH,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
+            intDef = BluetoothSharingValue.class,
+            defaultValue = BLUETOOTH_SHARING_ALLOWED,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
+            new PolicyIdentifier<>("BLUETOOTH_SHARING");
 }
