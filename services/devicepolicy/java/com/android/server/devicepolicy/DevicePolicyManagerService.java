@@ -6054,6 +6054,45 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
+    public boolean setKeyGrantToWifiAuthWithScope(
+            String callerPackage, String alias, boolean hasGrant, int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        if (scope != KeyChainManager.KEYPAIR_SCOPE_USER
+                && scope != KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid scope: " + scope);
+        }
+        Preconditions.checkStringNotEmpty(alias, "Alias to grant cannot be empty");
+
+        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        Preconditions.checkCallAuthorization(canChooseCertificates(caller));
+
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new IllegalStateException("Only affiliated users can manage device keys.");
+            }
+        }
+
+        try {
+            KeyPairAlias keyPairAlias =
+                    new KeyPairAlias(alias, caller.getUserId(), scope);
+            return mInjector.binderWithCleanCallingIdentity(() -> {
+                final KeyChainManagerInternal keyChainLocalService =
+                        mInjector.getKeyChainManagerInternal();
+                return keyChainLocalService.setGrant(Process.WIFI_UID, keyPairAlias, hasGrant);
+            });
+        } catch (IllegalArgumentException e) {
+            Slogf.e(LOG_TAG, "Failed to set key grant to wifi auth", e);
+            if (mInjector.isChangeEnabled(THROW_EXCEPTION_WHEN_KEY_MISSING, callerPackage,
+                    caller.getUserId())) {
+                throw e;
+            }
+            return false;
+        }
+    }
+
+    @Override
     public boolean isKeyPairGrantedToWifiAuth(String callerPackage, String alias) {
         Preconditions.checkStringNotEmpty(alias, "Alias to check cannot be empty");
 
@@ -6089,6 +6128,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Preconditions.checkCallAuthorization(canChooseCertificates(caller));
 
         final int granteeUid;
+        final long token = mInjector.binderClearCallingIdentity();
         try {
             ApplicationInfo ai = mInjector.getIPackageManager().getApplicationInfo(
                     packageName, 0, caller.getUserId());
@@ -6097,10 +6137,65 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             granteeUid = ai.uid;
         } catch (RemoteException e) {
             throw new IllegalStateException("Failure getting grantee uid", e);
+        } finally {
+            mInjector.binderRestoreCallingIdentity(token);
         }
         try {
             return setKeyChainGrantInternal(alias, hasGrant, granteeUid, caller.getUserHandle());
         } catch (IllegalArgumentException e) {
+            if (mInjector.isChangeEnabled(THROW_EXCEPTION_WHEN_KEY_MISSING, callerPackage,
+                    caller.getUserId())) {
+                throw e;
+            }
+            return false;
+        }
+    }
+
+    @Override
+    public boolean setKeyGrantForAppWithScope(ComponentName who, String callerPackage, String alias,
+            String packageName, boolean hasGrant, int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        if (scope != KeyChainManager.KEYPAIR_SCOPE_USER
+                && scope != KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid scope: " + scope);
+        }
+        Preconditions.checkStringNotEmpty(alias, "Alias to grant cannot be empty");
+        Preconditions.checkStringNotEmpty(packageName, "Package to grant to cannot be empty");
+
+        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        Preconditions.checkCallAuthorization(canChooseCertificates(caller));
+
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new IllegalStateException("Only affiliated users can manage device keys.");
+            }
+        }
+
+        final int granteeUid;
+        final long token = mInjector.binderClearCallingIdentity();
+        try {
+            ApplicationInfo ai = mInjector.getIPackageManager().getApplicationInfo(
+                    packageName, 0, caller.getUserId());
+            Preconditions.checkArgument(ai != null,
+                    "Provided package %s is not installed", packageName);
+            granteeUid = ai.uid;
+        } catch (RemoteException e) {
+            throw new IllegalStateException("Failure getting grantee uid", e);
+        } finally {
+            mInjector.binderRestoreCallingIdentity(token);
+        }
+        try {
+            KeyPairAlias keyPairAlias =
+                    new KeyPairAlias(alias, caller.getUserId(), scope);
+            return mInjector.binderWithCleanCallingIdentity(() -> {
+                final KeyChainManagerInternal keyChainLocalService =
+                        mInjector.getKeyChainManagerInternal();
+                return keyChainLocalService.setGrant(granteeUid, keyPairAlias, hasGrant);
+            });
+        } catch (IllegalArgumentException e) {
+            Slogf.e(LOG_TAG, "Failed to set key grant for app", e);
             if (mInjector.isChangeEnabled(THROW_EXCEPTION_WHEN_KEY_MISSING, callerPackage,
                     caller.getUserId())) {
                 throw e;

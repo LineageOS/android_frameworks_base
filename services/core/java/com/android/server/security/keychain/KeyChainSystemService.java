@@ -983,6 +983,12 @@ public class KeyChainSystemService extends SystemService {
         KeyPairAlias deviceAlias = KeyPairAlias.device(alias);
 
         try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            if (!keyStore.containsAlias(alias)) {
+                throw new IllegalArgumentException("Alias not associated with a key.");
+            }
+
             KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
 
             KeyStore2 keyStore2 = mInjector.getKeyStore2();
