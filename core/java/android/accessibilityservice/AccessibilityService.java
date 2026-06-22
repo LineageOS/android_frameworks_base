@@ -907,11 +907,6 @@ public abstract class AccessibilityService extends Service {
             mSoftKeyboardController.onServiceConnected();
         }
 
-        if (Flags.newShortcutLifecycle()) {
-            AccessibilityInteractionClient.getInstance(this).reportServiceReady(
-                    getConnectionId());
-        }
-
         // The client gets to handle service connection last, after we've set
         // up any state upon which their code may rely.
         onServiceConnected();
