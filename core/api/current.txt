@@ -54396,7 +54396,7 @@ package android.view {
     method public void advanceTo(long);
     method public void copyFrom(@NonNull android.view.KinematicScrollerSystem);
     method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(@NonNull android.content.Context);
-    method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(float, float, float, float, float, long);
+    method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(float, float, float, float, float, float, long);
     method public float estimateStablePosition();
     method public long estimateStableTimeMillis();
     method public float getCurrentPosition();
@@ -56405,6 +56405,7 @@ package android.view {
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingDecelerationThreshold();
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingFinalApproachDeceleration();
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingMaximumAccumulatedVelocity();
+    method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingSlowVelocityThreshold();
     method public int getScaledHandwritingGestureLineMargin();
     method public int getScaledHandwritingSlop();
     method public float getScaledHorizontalScrollFactor();

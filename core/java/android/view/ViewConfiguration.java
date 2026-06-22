@@ -391,6 +391,13 @@ public class ViewConfiguration {
     private static final float FLING_DECELERATION_VELOCITY_THRESHOLD_DP = 600f;
 
     /**
+     * An additional velocity added to the {@link #MINIMUM_FLING_VELOCITY} required for a fling to
+     * be considered a full fling gesture. Flings with velocities below this resulting value are
+     * considered slow and subject to a motion with a higher drag force. Given in Dp/s.
+     */
+    private static final float FLING_ADDITIONAL_VELOCITY_FOR_FULL_FLING_DP = 400f;
+
+    /**
      * The minimum velocity of a fling such that a {@link KinematicScrollerSystem} accumulates the
      * fling velocity. Given in Dp/s.
      */
@@ -460,6 +467,7 @@ public class ViewConfiguration {
     private final float mFlingLaminarDeceleration;
     private final float mScaledFlingFinalApproachDeceleration;
     private final float mScaledFlingDecelerationThreshold;
+    private final float mScaledFlingSlowVelocityThreshold;
     private final float mScaledFlingAccumulationThreshold;
     private final float mScaledFlingMaximumAccumulatedVelocity;
     private final long mFlingAccumulationTimeMillis;
@@ -529,6 +537,8 @@ public class ViewConfiguration {
         mFlingLaminarDeceleration = FLING_DECELERATION_FACTOR;
         mScaledFlingFinalApproachDeceleration = FLING_FINAL_APPROACH_DECELERATION_DP;
         mScaledFlingDecelerationThreshold = FLING_DECELERATION_VELOCITY_THRESHOLD_DP;
+        mScaledFlingSlowVelocityThreshold =
+                mMinimumFlingVelocity + FLING_ADDITIONAL_VELOCITY_FOR_FULL_FLING_DP;
         mScaledFlingAccumulationThreshold = FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP;
         mScaledFlingMaximumAccumulatedVelocity = FLING_MAX_VELOCITY_ACCUMULATED_DP;
         mFlingAccumulationTimeMillis = FLING_ACCUMULATION_TIME_MS;
@@ -684,6 +694,9 @@ public class ViewConfiguration {
                 sizeAndDensity * FLING_FINAL_APPROACH_DECELERATION_DP;
         mScaledFlingDecelerationThreshold =
                 sizeAndDensity * FLING_DECELERATION_VELOCITY_THRESHOLD_DP;
+        mScaledFlingSlowVelocityThreshold =
+                sizeAndDensity * FLING_ADDITIONAL_VELOCITY_FOR_FULL_FLING_DP
+                        + mMinimumFlingVelocity;
         mScaledFlingAccumulationThreshold =
                 sizeAndDensity * FLING_VELOCITY_ACCUMULATION_THRESHOLD_DP;
         mScaledFlingMaximumAccumulatedVelocity = sizeAndDensity * FLING_MAX_VELOCITY_ACCUMULATED_DP;
@@ -1155,6 +1168,16 @@ public class ViewConfiguration {
     @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
     public float getScaledFlingDecelerationThreshold() {
         return mScaledFlingDecelerationThreshold;
+    }
+
+    /**
+     * @return the velocity threshold of a {@link KinematicScrollerSystem} following laminar drag
+     *     forces that decides if a fling is considered slow. Slow flings are subject to a higher
+     *     drag force. Measured in pixels per second.
+     */
+    @FlaggedApi(Flags.FLAG_PHYSICAL_SCROLLING)
+    public float getScaledFlingSlowVelocityThreshold() {
+        return mScaledFlingSlowVelocityThreshold;
     }
 
     /**
