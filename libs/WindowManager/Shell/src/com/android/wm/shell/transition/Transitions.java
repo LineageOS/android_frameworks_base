@@ -443,11 +443,11 @@ public class Transitions implements RemoteCallable<Transitions>,
             mDefaultPlanner = new DefaultPlanner(context, pool,
                     displayController, displayInsetsController, mainExecutor,
                     animExecutor);
-            addPlanner(mMixpatchLegacyPlanner);
             addPlanner(mDefaultPlanner);
             addPlanner(mActivityPlanner);
             addPlanner(mTaskPlanner);
             addPlanner(mRotationPlanner);
+            addPlanner(mMixpatchLegacyPlanner);
         } else {
             mMixpatcher = null;
             mActivityPlanner = null;
