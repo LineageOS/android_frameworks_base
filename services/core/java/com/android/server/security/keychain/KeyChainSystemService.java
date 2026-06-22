@@ -18,6 +18,7 @@ package com.android.server.security.keychain;
 
 import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
 
+import android.annotation.EnforcePermission;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -239,6 +240,7 @@ public class KeyChainSystemService extends SystemService {
                     return KeyChainSystemService.this.getDevicePrivateKey(
                             alias, Binder.getCallingUid());
                 }
+
                 @Override
                 @RequiresNoPermission
                 public byte[] getCertificate(String alias, int scope) {
@@ -249,6 +251,22 @@ public class KeyChainSystemService extends SystemService {
                 @RequiresNoPermission
                 public byte[] getCaCertificates(String alias, int scope) {
                     return KeyChainSystemService.this.getCaCertificates(alias, scope);
+                }
+
+                @Override
+                @EnforcePermission(android.Manifest.permission.MANAGE_WIFI_INTERFACES)
+                public String getWifiKeyGrant(String alias, int scope, int userId) {
+                    getWifiKeyGrant_enforcePermission();
+                    return KeyChainSystemService.this.getWifiKeyGrant(
+                            new KeyPairAlias(alias, userId, scope));
+                }
+
+                @Override
+                @EnforcePermission(android.Manifest.permission.MANAGE_WIFI_INTERFACES)
+                public boolean hasWifiKeyGrant(String alias, int scope, int userId) {
+                    hasWifiKeyGrant_enforcePermission();
+                    return KeyChainSystemService.this.hasWifiKeyGrant(
+                            new KeyPairAlias(alias, userId, scope));
                 }
             };
 
@@ -378,8 +396,6 @@ public class KeyChainSystemService extends SystemService {
                 LocalServices.getService(DevicePolicyManagerInternal.class);
         return dpm != null && dpm.isUserAffiliatedWithDevice(userId);
     }
-
-
 
     public KeyChainSystemService(final Context context) {
         this(context, new Injector(context));
@@ -993,6 +1009,10 @@ public class KeyChainSystemService extends SystemService {
 
             KeyStore2 keyStore2 = mInjector.getKeyStore2();
             if (granted) {
+                long existingKeyId = mStorage.getGrantKeyId(deviceAlias, uid);
+                if (existingKeyId != 0) {
+                    return true;
+                }
                 int accessVector = KeyPermission.USE | KeyPermission.GET_INFO;
                 KeyDescriptor grantDescriptor = keyStore2.grant(keyDescriptor, uid, accessVector);
                 if (grantDescriptor != null) {
@@ -1000,10 +1020,16 @@ public class KeyChainSystemService extends SystemService {
                             TAG,
                             "Successfully granted UID "
                                     + uid
-                                     + " access to device key '"
+                                    + " access to device key '"
                                     + alias
                                     + "'. Grant ID: "
                                     + grantDescriptor.nspace);
+                    if (!mStorage.setGrant(deviceAlias, uid, true)) {
+                        Slog.e(TAG, "Failed to write device grant to storage for alias: " + alias
+                                + ", userId: " + deviceAlias.userId + ", uid: " + uid);
+                        return false;
+                    }
+                    mStorage.setGrantKeyId(deviceAlias, uid, grantDescriptor.nspace);
                 } else {
                     Slog.e(
                             TAG,
@@ -1017,12 +1043,11 @@ public class KeyChainSystemService extends SystemService {
             } else {
                 keyStore2.ungrant(keyDescriptor, uid);
                 Slog.i(TAG, "Revoked access for UID " + uid + " to device key '" + alias + "'.");
-            }
-
-            if (!mStorage.setGrant(deviceAlias, uid, granted)) {
-                Slog.e(TAG, "Failed to write device grant to storage for alias: " + alias
-                        + ", userId: " + deviceAlias.userId + ", uid: " + uid);
-                return false;
+                if (!mStorage.setGrant(deviceAlias, uid, false)) {
+                    Slog.e(TAG, "Failed to write device grant to storage for alias: " + alias
+                            + ", userId: " + deviceAlias.userId + ", uid: " + uid);
+                    return false;
+                }
             }
 
             return true;
@@ -1040,6 +1065,8 @@ public class KeyChainSystemService extends SystemService {
                             + ")",
                     e);
             return false;
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
             Slog.e(
                     TAG,
@@ -1136,6 +1163,8 @@ public class KeyChainSystemService extends SystemService {
         }
     }
 
+    // TODO(b/502226099): This implementation only checks if the key exists in the device scope.
+    // It doesn't verify if the WiFi UID actually has a grant to access it.
     private boolean hasDeviceKeyPair(@NonNull String alias) {
         if (!Flags.enableDeviceCertificates()) {
             Slog.w(TAG, "Device-scoped certificate checks require "
@@ -1203,6 +1232,77 @@ public class KeyChainSystemService extends SystemService {
             } else {
                 Slog.e(TAG, "Error setting user keypair selectable for alias: " + alias, e);
             }
+            return false;
+        }
+    }
+
+    /** Returns the WiFi key grant string for the specified key alias, scope, and user. */
+    public String getWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return getDeviceWifiKeyGrant(keyPairAlias.alias);
+        } else {
+            return getUserWifiKeyGrant(keyPairAlias.alias, keyPairAlias.userId);
+        }
+    }
+
+    private String getDeviceWifiKeyGrant(@NonNull String alias) {
+        if (!Flags.enableDeviceCertificates()) {
+            return null;
+        }
+        KeyPairAlias keyPairAlias = KeyPairAlias.device(alias);
+        if (!mStorage.hasGrant(keyPairAlias, Process.WIFI_UID)) {
+            Slog.w(TAG,
+                    "Attempt to retrieve unauthorized device wifi key grant for alias: "
+                            + alias);
+            return null;
+        }
+        long existingKeyId = mStorage.getGrantKeyId(keyPairAlias, Process.WIFI_UID);
+        if (existingKeyId != 0) {
+            return KeyStore2.makeKeystoreEngineGrantString(existingKeyId);
+        }
+        try {
+            KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
+            KeyStore2 keyStore2 = KeyStore2.getInstance();
+            KeyDescriptor grant = keyStore2.grant(keyDescriptor, Process.WIFI_UID,
+                    KeyPermission.USE | KeyPermission.GET_INFO);
+            mStorage.setGrantKeyId(keyPairAlias, Process.WIFI_UID, grant.nspace);
+            return KeyStore2.makeKeystoreEngineGrantString(grant.nspace);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to get device-scoped grant for wifi", e);
+            return null;
+        }
+    }
+
+    private String getUserWifiKeyGrant(@NonNull String alias, int userId) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        return keyChainService.getWifiKeyGrantAsUser(alias);
+                    });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error getting user wifi grant for alias: " + alias, e);
+            return null;
+        }
+    }
+
+    /** Returns whether the WiFi key grant exists for the specified key alias, scope, and user. */
+    public boolean hasWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
+        return (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE)
+                ? hasDeviceKeyPair(keyPairAlias.alias)
+                        && mStorage.hasGrant(keyPairAlias, Process.WIFI_UID)
+                : hasUserWifiKeyGrant(keyPairAlias.alias, keyPairAlias.userId);
+    }
+
+    private boolean hasUserWifiKeyGrant(@NonNull String alias, int userId) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        return keyChainService.hasGrant(Process.WIFI_UID, alias);
+                    });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error querying user wifi grant for alias: " + alias, e);
             return false;
         }
     }

@@ -8530,11 +8530,42 @@ public class DevicePolicyManager {
         try {
             if (android.security.Flags.enableDeviceCertificates()) {
                 return mService.setKeyGrantForAppWithScope(
-                        mContext.getPackageName(), alias, packageName, false,
+                        admin, mContext.getPackageName(), alias, packageName, false,
                         KeyChainManager.KEYPAIR_SCOPE_USER);
             }
             return mService.setKeyGrantForApp(
                     admin, mContext.getPackageName(), alias, packageName, false);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Called by a device or profile owner, delegated certificate chooser (an app that has been
+     * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), or permission caller, to revoke
+     * an application's grant to a KeyChain key pair for the specified scope.
+     *
+     * @param alias The alias of the key to revoke access from.
+     * @param packageName The name of the (already installed) package to revoke access from.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or {@link
+     *     KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return {@code true} if the grant was revoked successfully, {@code false} otherwise.
+     *
+     * @throws SecurityException if the caller is not a device owner, a profile owner,
+     *         delegated certificate chooser, or permission caller.
+     * @throws IllegalStateException if {@code KEYPAIR_SCOPE_DEVICE} is requested by a
+     *         non-affiliated user, or if {@code packageName} is not a name of an installed package.
+     * @throws IllegalArgumentException if {@code packageName} or {@code alias} are empty.
+     * @see #grantKeyPairToApp(String, String, int)
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean revokeKeyPairFromApp(@NonNull String alias, @NonNull String packageName,
+            @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("revokeKeyPairFromApp");
+        try {
+            return mService.setKeyGrantForAppWithScope(
+                    null, mContext.getPackageName(), alias, packageName, false, scope);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -8575,7 +8606,7 @@ public class DevicePolicyManager {
     /**
      * Called by a device or profile owner, delegated certificate chooser (an app that has been
      * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), or permission caller, to allow
-     * using a KeyChain key pair for authentication to Wifi networks in the specified scope. The key
+     * using a KeyChain key pair of the specified scope for authentication to Wifi networks. The key
      * can then be used in configurations passed to {@link
      * android.net.wifi.WifiManager#addNetwork}.
      *
@@ -8636,6 +8667,36 @@ public class DevicePolicyManager {
     }
 
     /**
+     * Called by a device or profile owner, delegated certificate chooser (an app that has been
+     * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), or permission caller, to deny
+     * using a KeyChain key pair of the specified scope for authentication to Wifi networks.
+     * Configured networks using this key won't be able to authenticate.
+     *
+     * @param alias The alias of the key pair.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or {@link
+     *     KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return {@code true} if the operation was set successfully, {@code false} otherwise.
+     *
+     * @throws SecurityException if the caller is not a device owner, a profile owner,
+     *         delegated certificate chooser, or permission caller.
+     * @throws IllegalStateException if {@code KEYPAIR_SCOPE_DEVICE} is requested by a
+     *         non-affiliated user.
+     * @see #grantKeyPairToWifiAuth(String, int)
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean revokeKeyPairFromWifiAuth(@NonNull String alias,
+            @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("revokeKeyPairFromWifiAuth");
+        try {
+            return mService.setKeyGrantToWifiAuthWithScope(
+                    mContext.getPackageName(), alias, false, scope);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Called by a device or profile owner, or delegated certificate chooser (an app that has been
      * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), to query whether a KeyChain key
      * pair can be used for authentication to Wifi networks.
@@ -8648,10 +8709,42 @@ public class DevicePolicyManager {
      * @throws IllegalArgumentException if {@code alias} does not correspond to an existing key
      * @see #grantKeyPairToWifiAuth
      */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
     public boolean isKeyPairGrantedToWifiAuth(@NonNull String alias) {
         throwIfParentInstance("isKeyPairGrantedToWifiAuth");
         try {
             return mService.isKeyPairGrantedToWifiAuth(mContext.getPackageName(), alias);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Called by a device or profile owner, delegated certificate chooser (an app that has been
+     * delegated the {@link #DELEGATION_CERT_SELECTION} privilege), or permission caller, to query
+     * whether a KeyChain key pair of the specified scope can be used for authentication to Wifi
+     * networks.
+     *
+     * @param alias The alias of the key pair.
+     * @param scope The scope of the key pair: {@link KeyChainManager#KEYPAIR_SCOPE_USER} or {@link
+     *     KeyChainManager#KEYPAIR_SCOPE_DEVICE}.
+     * @return {@code true} if the key pair can be used, {@code false} otherwise.
+     *
+     * @throws SecurityException if the caller is not a device owner, a profile owner,
+     *         delegated certificate chooser, or permission caller.
+     * @throws IllegalStateException if {@code KEYPAIR_SCOPE_DEVICE} is requested by a
+     *         non-affiliated user.
+     * @see #grantKeyPairToWifiAuth(String, int)
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_CERTIFICATES, conditional = true)
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean isKeyPairGrantedToWifiAuth(@NonNull String alias,
+            @KeyChainManager.KeyPairScope int scope) {
+        throwIfParentInstance("isKeyPairGrantedToWifiAuth");
+        try {
+            return mService.isKeyPairGrantedToWifiAuthWithScope(
+                    mContext.getPackageName(), alias, scope);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

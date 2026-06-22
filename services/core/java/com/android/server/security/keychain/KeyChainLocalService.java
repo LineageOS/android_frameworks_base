@@ -92,4 +92,14 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
             @NonNull KeyPairAlias keyPairAlias, boolean isUserSelectable) {
         return mService.setKeyPairUserSelectable(keyPairAlias, isUserSelectable);
     }
+
+    @Override
+    public String getWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.getWifiKeyGrant(keyPairAlias);
+    }
+
+    @Override
+    public boolean hasWifiKeyGrant(@NonNull KeyPairAlias keyPairAlias) {
+        return mService.hasWifiKeyGrant(keyPairAlias);
+    }
 }

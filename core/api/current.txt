@@ -8782,7 +8782,8 @@ package android.app.admin {
     method public boolean isDeviceIdAttestationSupported();
     method public boolean isDeviceOwnerApp(String);
     method public boolean isEphemeralUser(@NonNull android.content.ComponentName);
-    method public boolean isKeyPairGrantedToWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean isKeyPairGrantedToWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean isKeyPairGrantedToWifiAuth(@NonNull String, int);
     method public boolean isLockTaskPermitted(String);
     method public boolean isLogoutEnabled();
     method public boolean isManagedProfile(@NonNull android.content.ComponentName);
@@ -8823,7 +8824,9 @@ package android.app.admin {
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrievePreRebootSecurityLogs(@Nullable android.content.ComponentName);
     method @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING", "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"}, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrieveSecurityLogs(@Nullable android.content.ComponentName);
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromApp(@NonNull String, @NonNull String, int);
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromWifiAuth(@NonNull String);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean revokeKeyPairFromWifiAuth(@NonNull String, int);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT, conditional=true) public void setAccountManagementDisabled(@Nullable android.content.ComponentName, String, boolean);
     method public void setAffiliationIds(@NonNull android.content.ComponentName, @NonNull java.util.Set<String>);
     method public void setAlwaysOnVpnPackage(@NonNull android.content.ComponentName, @Nullable String, boolean) throws android.content.pm.PackageManager.NameNotFoundException;

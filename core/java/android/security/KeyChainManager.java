@@ -21,7 +21,10 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
+import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.annotation.UserHandleAware;
 import android.annotation.WorkerThread;
 import android.content.Context;
 import android.os.RemoteException;
@@ -194,5 +197,43 @@ public final class KeyChainManager {
             Log.w(TAG, "Failed to parse certificate chain for alias: " + alias, e);
             return Collections.emptyList();
         }
+    }
+
+    /**
+     * Returns a persistable grant string that allows WiFi stack to access the key in the specified
+     * scope.
+     *
+     * @return grant string or null if key is not granted or doesn't exist.
+     */
+    @SystemApi
+    @Nullable
+    @RequiresPermission(android.Manifest.permission.MANAGE_WIFI_INTERFACES)
+    @UserHandleAware
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public String getWifiKeyGrant(
+            @NonNull String alias, @KeyPairScope int scope) {
+        try {
+            return mService.getWifiKeyGrant(alias, scope, mContext.getUserId());
+        } catch (RemoteException e) {
+            Log.w(TAG, "Failed to get wifi key grant: connection error", e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns whether the key is granted to WiFi stack in the specified scope.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.MANAGE_WIFI_INTERFACES)
+    @UserHandleAware
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public boolean hasWifiKeyGrant(
+            @NonNull String alias, @KeyPairScope int scope) {
+        try {
+            return mService.hasWifiKeyGrant(alias, scope, mContext.getUserId());
+        } catch (RemoteException e) {
+            Log.w(TAG, "Failed to query wifi key grant: connection error", e);
+        }
+        return false;
     }
 }

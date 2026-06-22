@@ -14360,6 +14360,11 @@ package android.security {
     method @WorkerThread public static boolean hasWifiKeyGrantAsUser(@NonNull android.content.Context, @NonNull android.os.UserHandle, @NonNull String);
   }
 
+  @FlaggedApi("android.security.enable_device_certificates") public final class KeyChainManager {
+    method @FlaggedApi("android.security.enable_device_certificates") @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_WIFI_INTERFACES) public String getWifiKeyGrant(@NonNull String, int);
+    method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(android.Manifest.permission.MANAGE_WIFI_INTERFACES) public boolean hasWifiKeyGrant(@NonNull String, int);
+  }
+
 }
 
 package android.security.advancedprotection {

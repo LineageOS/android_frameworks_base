@@ -566,6 +566,9 @@ interface IDevicePolicyManager {
     boolean setKeyGrantToWifiAuth(String callerPackage, String alias, boolean hasGrant);
     boolean setKeyGrantToWifiAuthWithScope(String callerPackage, String alias, boolean hasGrant, int scope);
     boolean isKeyPairGrantedToWifiAuth(String callerPackage, String alias);
+    boolean isKeyPairGrantedToWifiAuthWithScope(String callerPackage, String alias, int scope);
+
+
 
     void setUserControlDisabledPackages(in ComponentName admin, String callerPackageName, in List<String> packages);
 

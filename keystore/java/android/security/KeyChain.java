@@ -1174,6 +1174,23 @@ public final class KeyChain {
     @WorkerThread
     public static String getWifiKeyGrantAsUser(
             @NonNull Context context, @NonNull UserHandle user, @NonNull String alias) {
+        if (android.security.Flags.enableDeviceCertificates()) {
+            try {
+                Context userContext = context.createContextAsUser(user, 0);
+                KeyChainManager kcm = userContext.getSystemService(KeyChainManager.class);
+                if (kcm != null) {
+                    String grant = kcm.getWifiKeyGrant(alias, KeyChainManager.KEYPAIR_SCOPE_USER);
+                    if (grant != null) {
+                        return grant;
+                    }
+                    return kcm.getWifiKeyGrant(alias, KeyChainManager.KEYPAIR_SCOPE_DEVICE);
+                }
+                return null;
+            } catch (Exception e) {
+                Log.e(LOG, "Failed to get grant from KeyChainManager", e);
+                return null;
+            }
+        }
         try (KeyChainConnection keyChainConnection =
                      bindAsUser(context.getApplicationContext(), user)) {
             return keyChainConnection.getService().getWifiKeyGrantAsUser(alias);
@@ -1194,6 +1211,20 @@ public final class KeyChain {
     @WorkerThread
     public static boolean hasWifiKeyGrantAsUser(
             @NonNull Context context, @NonNull UserHandle user, @NonNull String alias) {
+        if (android.security.Flags.enableDeviceCertificates()) {
+            try {
+                Context userContext = context.createContextAsUser(user, 0);
+                KeyChainManager kcm = userContext.getSystemService(KeyChainManager.class);
+                if (kcm != null) {
+                    return kcm.hasWifiKeyGrant(alias, KeyChainManager.KEYPAIR_SCOPE_USER)
+                            || kcm.hasWifiKeyGrant(alias, KeyChainManager.KEYPAIR_SCOPE_DEVICE);
+                }
+                return false;
+            } catch (Exception e) {
+                Log.e(LOG, "Failed to query grant from KeyChainManager", e);
+                return false;
+            }
+        }
         try (KeyChainConnection keyChainConnection =
                      bindAsUser(context.getApplicationContext(), user)) {
             return keyChainConnection.getService().hasGrant(Process.WIFI_UID, alias);

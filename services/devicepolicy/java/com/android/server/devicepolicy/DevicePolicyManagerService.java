@@ -6119,6 +6119,36 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
+    public boolean isKeyPairGrantedToWifiAuthWithScope(
+            String callerPackage, String alias, int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        if (scope != KeyChainManager.KEYPAIR_SCOPE_USER
+                && scope != KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            throw new IllegalArgumentException("Invalid scope: " + scope);
+        }
+        Preconditions.checkStringNotEmpty(alias, "Alias to check cannot be empty");
+
+        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        Preconditions.checkCallAuthorization(canChooseCertificates(caller));
+
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new IllegalStateException("Only affiliated users can query device keys.");
+            }
+        }
+
+        return mInjector.binderWithCleanCallingIdentity(
+                () -> {
+                    final KeyChainManagerInternal keyChainLocalService =
+                            mInjector.getKeyChainManagerInternal();
+                    return keyChainLocalService.hasWifiKeyGrant(
+                            new KeyPairAlias(alias, caller.getUserId(), scope));
+                });
+    }
+
+    @Override
     public boolean setKeyGrantForApp(ComponentName who, String callerPackage, String alias,
             String packageName, boolean hasGrant) {
         Preconditions.checkStringNotEmpty(alias, "Alias to grant cannot be empty");
@@ -6231,27 +6261,28 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Preconditions.checkCallAuthorization(canChooseCertificates(caller));
 
         final ArrayMap<Integer, Set<String>> result = new ArrayMap<>();
-        mInjector.binderWithCleanCallingIdentity(() -> {
-            try (KeyChainConnection keyChainConnection =
-                         KeyChain.bindAsUser(mContext, caller.getUserHandle())) {
-                final int[] granteeUids = keyChainConnection.getService().getGrants(alias);
-                final PackageManager pm = mInjector.getPackageManager(caller.getUserId());
+        mInjector.binderWithCleanCallingIdentity(
+                () -> {
+                    try (KeyChainConnection keyChainConnection =
+                            KeyChain.bindAsUser(mContext, caller.getUserHandle())) {
+                        final int[] granteeUids = keyChainConnection.getService().getGrants(alias);
+                        final PackageManager pm = mInjector.getPackageManager(caller.getUserId());
 
-                for (final int uid : granteeUids) {
-                    final String[] packages = pm.getPackagesForUid(uid);
-                    if (packages == null) {
-                        Slogf.wtf(LOG_TAG, "No packages found for uid " + uid);
-                        continue;
+                        for (final int uid : granteeUids) {
+                            final String[] packages = pm.getPackagesForUid(uid);
+                            if (packages == null) {
+                                Slogf.wtf(LOG_TAG, "No packages found for uid " + uid);
+                                continue;
+                            }
+                            result.put(uid, new ArraySet<String>(packages));
+                        }
+                    } catch (RemoteException | AssertionError e) {
+                        Slogf.e(LOG_TAG, "Querying keypair grants", e);
+                    } catch (InterruptedException e) {
+                        Slogf.w(LOG_TAG, "Interrupted while querying keypair grants", e);
+                        Thread.currentThread().interrupt();
                     }
-                    result.put(uid, new ArraySet<String>(packages));
-                }
-            } catch (RemoteException | AssertionError e) {
-                Slogf.e(LOG_TAG, "Querying keypair grants", e);
-            } catch (InterruptedException e) {
-                Slogf.w(LOG_TAG, "Interrupted while querying keypair grants", e);
-                Thread.currentThread().interrupt();
-            }
-        });
+                });
         return new ParcelableGranteeMap(result);
     }
 
