@@ -1256,16 +1256,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 }
             }
         }
-
-        @Override
-        public ParcelFileDescriptor setWallpaper(String name) {
-            synchronized (mLock) {
-                if (mWallpaper.connection == this) {
-                    return updateWallpaperBitmapLocked(name, mWallpaper, null);
-                }
-                return null;
-            }
-        }
     }
 
     /**
