@@ -64,6 +64,10 @@ filter() {
 # If module-info.json or this script itself is newer than the cache file,
 # then re-generate it.
 if [[ "$in" -nt "$cache" ]] || [[ "$0" -nt "$cache" ]] ; then
+    # If we're called from run-ravenwood-tests.sh's completion, print this message.
+    if (( $_LRT_VERBOSE )) ; then
+        echo "[Generating ravenwood test list...]" 1>&2
+    fi
     rm -f "$cache_temp" "$cache"
 
     # First, create to a temp file, and once it's completed, rename it
