@@ -41,8 +41,6 @@ import com.android.compose.animation.scene.isElement
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModelFactory
-import com.android.systemui.bouncer.ui.viewmodel.bouncerUserActionsViewModelFactory
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
@@ -59,7 +57,6 @@ import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.SceneContainer
 import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
 import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
-import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.testKosmos
 import kotlin.test.Ignore
 import kotlin.time.Duration.Companion.seconds
@@ -71,9 +68,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.MockitoAnnotations
-import org.mockito.kotlin.whenever
 import platform.test.motion.compose.ComposeFeatureCaptures.positionInRoot
 import platform.test.motion.compose.ComposeRecordingSpec
 import platform.test.motion.compose.MotionControl
@@ -98,22 +92,10 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
     private val androidComposeTestRule =
         motionTestRule.toolkit.composeContentTestRule as AndroidComposeTestRule<*, *>
 
-    @Mock private lateinit var bouncerDialogFactory: SystemUIDialog.Factory
-
-    private val bouncerOverlay by lazy {
-        BouncerOverlay(
-            kosmos.bouncerUserActionsViewModelFactory,
-            kosmos.bouncerOverlayContentViewModelFactory,
-            bouncerDialogFactory,
-        )
-    }
+    private val bouncerOverlay = kosmos.bouncerOverlay
 
     @Before
     fun setUp() {
-        MockitoAnnotations.initMocks(this)
-
-        whenever(bouncerDialogFactory.create()).thenThrow(AssertionError())
-
         kosmos.sceneContainerStartable.start()
     }
 

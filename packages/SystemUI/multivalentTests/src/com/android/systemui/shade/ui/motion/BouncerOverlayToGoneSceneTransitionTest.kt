@@ -39,12 +39,8 @@ import com.android.systemui.authentication.domain.interactor.authenticationInter
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.biometrics.authController
 import com.android.systemui.bouncer.ui.composable.Bouncer
-import com.android.systemui.bouncer.ui.composable.BouncerOverlay
 import com.android.systemui.bouncer.ui.composable.BouncerSceneContainer
-import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
-import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
-import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModel
-import com.android.systemui.bouncer.ui.viewmodel.bouncerUserActionsViewModel
+import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
@@ -78,7 +74,6 @@ import com.android.systemui.statusbar.notification.stack.ui.view.notificationScr
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
-import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -144,22 +139,7 @@ class BouncerOverlayToGoneSceneTransitionTest : SysuiTestCase() {
             lockscreenContent = { kosmos.lockscreenContent },
         )
 
-    private val bouncerUserActionsViewModelFactory =
-        object : BouncerUserActionsViewModel.Factory {
-            override fun create() = kosmos.bouncerUserActionsViewModel
-        }
-
-    private val bouncerOverlayContentViewModelFactory =
-        object : BouncerOverlayContentViewModel.Factory {
-            override fun create() = kosmos.bouncerOverlayContentViewModel
-        }
-
-    private val bouncerOverlay =
-        BouncerOverlay(
-            actionsViewModelFactory = bouncerUserActionsViewModelFactory,
-            contentViewModelFactory = bouncerOverlayContentViewModelFactory,
-            dialogFactory = kosmos.systemUIDialogDotFactory,
-        )
+    private val bouncerOverlay = kosmos.bouncerOverlay
 
     private val goneScene =
         GoneScene(
