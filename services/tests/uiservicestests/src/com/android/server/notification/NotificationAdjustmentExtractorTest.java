@@ -562,6 +562,39 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testClassificationAdjustments_noisyLongAgo_bundledImmediately() {
+        // This tests a scenario that is only expected to occur when nm_contextual_display_launch
+        // is true: due to re-applying all rule-based adjustments on each signal extraction pass,
+        // confirm that we do not delay bundling if the notification's audible alert was longer ago
+        // than the hang time.
+        NotificationRecord r = generateRecord();
+        r.setAudiblyAlerted(true);
+        r.setBundleType(TYPE_NEWS);
+
+        Bundle classificationAdj = new Bundle();
+        mRuleManager.setClassificationAdjustmentState(mUserId, true);
+        mRuleManager.setAssistantClassificationTypeState(mUserId, TYPE_NEWS, true);
+        mRuleManager.setClassificationSupportedForPackage(
+                mUserId, r.getSbn().getPackageName(), true);
+        ArrayList<Integer> rules = new ArrayList<>();
+        rules.add(RESERVED_ID_STATIC_BUNDLES);
+        classificationAdj.putIntegerArrayList(KEY_NOTIFICATION_RULES, rules);
+
+        Adjustment adjustment = new Adjustment("pkg", r.getKey(), classificationAdj, "", 0);
+        r.addAdjustment(adjustment);
+
+        // advance time first before processing to make sure the alert was long ago
+        underTest.mInjectedTimeMs = new NotificationAdjustmentExtractor.InjectedTime(
+                System.currentTimeMillis() + NotificationAdjustmentExtractor.HANG_TIME_MS);
+
+        // on process, we expect the notification to be bundled immediately
+        RankingReconsideration regroupingTask = underTest.process(r);
+        assertThat(regroupingTask).isNull();
+        assertThat(r.getChannel().isBundleChannel()).isTrue();
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
     public void testClassificationAdjustments_triggerRegrouping_whenSilent() {
         NotificationChannel social = new NotificationChannel(
