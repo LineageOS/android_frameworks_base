@@ -95,6 +95,14 @@ public final class FeatureMathTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureMath.applyUnary(OP_ABS, fString));
     }
 
+    @Test
+    public void testApplyUnary_abs_emptyFeature_pass() {
+        // Verifies that element-wise mapping on an empty feature returns the feature itself.
+        Feature fEmpty = Feature.longFeature(List.of());
+        Feature res = FeatureMath.applyUnary(OP_ABS, fEmpty);
+        assertEquals(fEmpty, res);
+    }
+
     // =============================================================================================
     // SGN (Signum)
     // =============================================================================================
@@ -218,6 +226,14 @@ public final class FeatureMathTest {
         assertThrows(IllegalArgumentException.class, () -> FeatureMath.applyUnary(OP_NOT, fLong));
     }
 
+    @Test
+    public void testApplyUnary_not_emptyFeature_pass() {
+        // Verifies that NOT on an empty boolean feature returns the feature itself.
+        Feature fEmpty = Feature.booleanFeature(List.of());
+        Feature res = FeatureMath.applyUnary(OP_NOT, fEmpty);
+        assertEquals(fEmpty, res);
+    }
+
     // =============================================================================================
     // COUNT
     // =============================================================================================
@@ -261,6 +277,24 @@ public final class FeatureMathTest {
         Feature fString = Feature.stringFeature(List.of("b", "a"));
         assertThrows(
                 IllegalArgumentException.class, () -> FeatureMath.applyUnary(OP_SORT, fString));
+    }
+
+    @Test
+    public void testApplyUnary_sort_boolean_pass() {
+        // Verifies that SORT correctly orders boolean values (false before true).
+        Feature fBool = Feature.booleanFeature(true, false, true, false);
+        Feature resBool = FeatureMath.applyUnary(OP_SORT, fBool);
+        assertEquals(List.of(false, false, true, true), resBool.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyUnary_sort_emptyOrSingleFeature_pass() {
+        // Verifies that SORT on empty or single-element features returns the feature itself.
+        Feature fEmpty = Feature.longFeature(List.of());
+        assertEquals(fEmpty, FeatureMath.applyUnary(OP_SORT, fEmpty));
+
+        Feature fSingle = Feature.longFeature(10L);
+        assertEquals(fSingle, FeatureMath.applyUnary(OP_SORT, fSingle));
     }
 
     // =============================================================================================
@@ -362,6 +396,16 @@ public final class FeatureMathTest {
                 () -> FeatureMath.applyBinary(OP_SUB, fLong, fString));
     }
 
+    @Test
+    public void testApplyBinary_sub_double_pass() {
+        // Verifies SUB operation with double features, including broadcasting.
+        Feature fDouble1 = Feature.doubleFeature(3.5);
+        Feature fDouble2 = Feature.doubleFeature(1.0, 2.0);
+
+        Feature res = FeatureMath.applyBinary(OP_SUB, fDouble2, fDouble1);
+        assertEquals(List.of(-2.5, -1.5), res.getDoubleValues());
+    }
+
     // =============================================================================================
     // SUM (List Operator)
     // =============================================================================================
@@ -421,5 +465,39 @@ public final class FeatureMathTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> FeatureMath.applyList(OP_SUM_REDUCE, List.of(fLong, fString)));
+    }
+
+    @Test
+    public void testApplyList_sum_double_pass() {
+        // Verifies SUM operation with double features.
+        Feature fDouble1 = Feature.doubleFeature(1.5);
+        Feature fDouble2 = Feature.doubleFeature(2.0, 3.0);
+
+        Feature res1 = FeatureMath.applyList(OP_SUM, List.of(fDouble1, fDouble2));
+        assertEquals(List.of(3.5, 4.5), res1.getDoubleValues());
+
+        Feature res2 = FeatureMath.applyList(OP_SUM_REDUCE, List.of(fDouble1, fDouble2));
+        assertEquals(List.of(6.5), res2.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyList_sum_boolean_pass() {
+        // Verifies SUM operation with boolean features (promoted to long).
+        Feature fBool1 = Feature.booleanFeature(true);
+        Feature fBool2 = Feature.booleanFeature(false, true);
+
+        Feature res1 = FeatureMath.applyList(OP_SUM, List.of(fBool1, fBool2));
+        assertEquals(List.of(1L, 2L), res1.getLongValues());
+
+        Feature res2 = FeatureMath.applyList(OP_SUM_REDUCE, List.of(fBool1, fBool2));
+        assertEquals(List.of(2L), res2.getLongValues());
+    }
+
+    @Test
+    public void testApplyList_sum_singleElementReduce_pass() {
+        // Verifies that a single multivalent feature is correctly reduced when reduce=true.
+        Feature fLong = Feature.longFeature(10L, 20L);
+        Feature res = FeatureMath.applyList(OP_SUM_REDUCE, List.of(fLong));
+        assertEquals(List.of(30L), res.getLongValues());
     }
 }
