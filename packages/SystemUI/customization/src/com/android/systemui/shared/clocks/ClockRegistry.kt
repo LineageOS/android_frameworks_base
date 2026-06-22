@@ -39,6 +39,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockMessageBuffers
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProvider
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderEventListener
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderPlugin
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import com.android.systemui.util.ThreadAssert
@@ -194,7 +195,15 @@ open class ClockRegistry(
                 pluginContext: Context,
                 manager: PluginLifecycleManager<ClockProviderPlugin>,
             ) {
-                plugin.initialize(clockBuffers, bgDispatcher.asExecutor())
+                plugin.initialize(
+                    bgDispatcher.asExecutor(),
+                    clockBuffers,
+                    object : ClockProviderEventListener {
+                        override fun onClockAvailabilityChanged() {
+                            triggerOnAvailableClocksChanged()
+                        }
+                    },
+                )
 
                 var isClockListChanged = false
                 for (clock in plugin.getClocks()) {
@@ -445,7 +454,15 @@ open class ClockRegistry(
 
     init {
         // Initialize & register default clock designs
-        defaultClockProvider.initialize(clockBuffers, bgDispatcher.asExecutor())
+        defaultClockProvider.initialize(
+            bgDispatcher.asExecutor(),
+            clockBuffers,
+            object : ClockProviderEventListener {
+                override fun onClockAvailabilityChanged() {
+                    triggerOnAvailableClocksChanged()
+                }
+            },
+        )
         for (clock in defaultClockProvider.getClocks()) {
             availableClocks[clock.clockId] = ClockInfo(clock, defaultClockProvider, null)
             clock.replacementTarget?.let { replacementMap[clock.clockId] = it }

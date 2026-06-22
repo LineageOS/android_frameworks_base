@@ -33,6 +33,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockId
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMessageBuffers
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderEventListener
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderPlugin
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import com.android.systemui.util.ThreadAssert
@@ -135,6 +136,7 @@ class ClockRegistryTest : SysuiTestCase() {
         private val metadata = mutableListOf<ClockMetadata>()
         private val createCallbacks = mutableMapOf<ClockId, (ClockId) -> ClockController>()
         private val pickerConfigs = mutableMapOf<ClockId, (ClockSettings) -> ClockPickerConfig>()
+        var eventListener: ClockProviderEventListener? = null
 
         override fun getClocks() = metadata
 
@@ -153,7 +155,13 @@ class ClockRegistryTest : SysuiTestCase() {
                 ?: throw NotImplementedError("No picker config for '${settings.clockId}'")
         }
 
-        override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {}
+        override fun initialize(
+            bgExecutor: Executor,
+            buffers: ClockMessageBuffers?,
+            eventListener: ClockProviderEventListener,
+        ) {
+            this.eventListener = eventListener
+        }
 
         fun addClock(
             id: ClockId,
@@ -578,5 +586,28 @@ class ClockRegistryTest : SysuiTestCase() {
         val actual = ClockSettings.toJson(settings)
         val expected = JSONObject("""{"metadata":{},"axes":[{"key":"KEY","value":10}]}""")
         assertEquals(expected.toString(), actual.toString())
+    }
+
+    @Test
+    fun pluginCallback_triggersOnAvailableClocksChanged() {
+        val plugin = FakeClockPlugin().addClock("clock_1")
+        val lifecycle = FakeLifecycle("1", plugin)
+
+        var listChangeCallCount = 0
+        registry.registerClockChangeListener(
+            object : ClockRegistry.ClockChangeListener {
+                override fun onAvailableClocksChanged() {
+                    listChangeCallCount++
+                }
+            }
+        )
+
+        pluginListener.onPluginLoaded(plugin, mockContext, lifecycle)
+        scheduler.runCurrent()
+        assertEquals(1, listChangeCallCount)
+
+        plugin.eventListener?.onClockAvailabilityChanged()
+        scheduler.runCurrent()
+        assertEquals(2, listChangeCallCount)
     }
 }

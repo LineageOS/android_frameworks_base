@@ -24,6 +24,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMessageBuffers
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderEventListener
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderPlugin
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import java.util.concurrent.Executor
@@ -40,7 +41,11 @@ class SampleClockProvider : ClockProviderPlugin {
         this.pluginCtx = pluginCtx
     }
 
-    override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {
+    override fun initialize(
+        bgExecutor: Executor,
+        buffers: ClockMessageBuffers?,
+        eventListener: ClockProviderEventListener,
+    ) {
         this.messageBuffers =
             buffers ?: ClockMessageBuffers(LogcatOnlyMessageBuffer(LogLevel.DEBUG))
     }

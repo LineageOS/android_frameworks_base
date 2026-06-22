@@ -37,6 +37,9 @@ constructor(
 
     /** Presets for this clock. Null indicates the preset list should be disabled. */
     val presetConfig: AxisPresetConfig? = null,
+
+    /** True if the clock is available to be selected in the picker */
+    val isAvailable: Boolean = true,
 )
 
 data class AxisPresetConfig(
