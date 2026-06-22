@@ -74,7 +74,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1302"
+            line="1299"
             column="30"/>
     </issue>
 
@@ -85,7 +85,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1346"
+            line="1343"
             column="30"/>
     </issue>
 
@@ -96,7 +96,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1405"
+            line="1402"
             column="30"/>
     </issue>
 
@@ -107,7 +107,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1449"
+            line="1446"
             column="30"/>
     </issue>
 
@@ -118,7 +118,7 @@
         errorLine2="                                                                ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1843"
+            line="1840"
             column="65"/>
     </issue>
 
@@ -129,7 +129,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="3634"
+            line="3624"
             column="26"/>
     </issue>
 
@@ -1790,7 +1790,7 @@
         errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/bouncer/ui/composable/PasswordBouncer.kt"
-            line="73"
+            line="80"
             column="1"/>
     </issue>
 
@@ -2011,6 +2011,17 @@
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsContainerViewModel.kt"
             line="21"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="CleanArchitectureDependencyViolation"
+        message="The ui layer may not depend on the data layer."
+        errorLine1="import com.android.systemui.accessibility.data.repository.AccessibilityRepository"
+        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsShadeOverlayContentViewModel.kt"
+            line="27"
             column="1"/>
     </issue>
 
@@ -2659,7 +2670,7 @@
         errorLine2="             ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ViewState.java"
-            line="59"
+            line="58"
             column="14"/>
     </issue>
 
@@ -3187,7 +3198,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="1169"
+            line="1220"
             column="33"/>
     </issue>
 
@@ -3198,7 +3209,7 @@
         errorLine2="                                                         ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="1647"
+            line="1722"
             column="58"/>
     </issue>
 
@@ -3297,7 +3308,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="2506"
+            line="2502"
             column="54"/>
     </issue>
 
@@ -3308,7 +3319,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1775"
+            line="1772"
             column="49"/>
     </issue>
 
@@ -3319,7 +3330,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1994"
+            line="1991"
             column="26"/>
     </issue>
 
@@ -3330,7 +3341,7 @@
         errorLine2="                                                              ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="3100"
+            line="3090"
             column="63"/>
     </issue>
 
@@ -3341,7 +3352,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="3154"
+            line="3144"
             column="57"/>
     </issue>
 
@@ -3352,7 +3363,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="3984"
+            line="3974"
             column="30"/>
     </issue>
 
@@ -4375,7 +4386,7 @@
         errorLine2="                            ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRowController.java"
-            line="90"
+            line="98"
             column="29"/>
     </issue>
 
@@ -4408,7 +4419,7 @@
         errorLine2="                                        ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="2476"
+            line="2472"
             column="41"/>
     </issue>
 
@@ -4419,7 +4430,7 @@
         errorLine2="                                ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="2638"
+            line="2634"
             column="33"/>
     </issue>
 
@@ -4430,7 +4441,7 @@
         errorLine2="                               ~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="3390"
+            line="3386"
             column="32"/>
     </issue>
 
@@ -4441,7 +4452,7 @@
         errorLine2="                                ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="3408"
+            line="3404"
             column="33"/>
     </issue>
 
@@ -4452,7 +4463,7 @@
         errorLine2="                                           ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1813"
+            line="1810"
             column="44"/>
     </issue>
 
@@ -4463,7 +4474,7 @@
         errorLine2="                                    ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1820"
+            line="1817"
             column="37"/>
     </issue>
 
@@ -4474,7 +4485,7 @@
         errorLine2="                                    ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1827"
+            line="1824"
             column="37"/>
     </issue>
 
@@ -4837,7 +4848,7 @@
         errorLine2="                               ~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotController.kt"
-            line="596"
+            line="601"
             column="32"/>
     </issue>
 
@@ -4883,17 +4894,6 @@
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java"
             line="281"
             column="25"/>
-    </issue>
-
-    <issue
-        id="StaticSettingsProvider"
-        message="`@Inject` a SecureSettings instead"
-        errorLine1="            Settings.Secure.getString("
-        errorLine2="                            ~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/recordissue/TraceurConnection.kt"
-            line="145"
-            column="29"/>
     </issue>
 
     <issue
@@ -4958,7 +4958,7 @@
         errorLine2="                                ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt"
-            line="144"
+            line="143"
             column="33"/>
     </issue>
 
@@ -4969,7 +4969,7 @@
         errorLine2="                            ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt"
-            line="255"
+            line="254"
             column="29"/>
     </issue>
 
@@ -5262,7 +5262,7 @@
         errorLine2="                             ~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/chips/call/ui/viewmodel/CallChipViewModel.kt"
-            line="72"
+            line="73"
             column="30"/>
     </issue>
 
@@ -5405,7 +5405,7 @@
         errorLine2="                  ~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="322"
+            line="343"
             column="19"/>
     </issue>
 
@@ -5669,7 +5669,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/ui/viewmodel/QuickSettingsShadeOverlayContentViewModel.kt"
-            line="90"
+            line="91"
             column="27"/>
     </issue>
 
@@ -5966,7 +5966,7 @@
         errorLine2="                ~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/SystemUIDialog.java"
-            line="440"
+            line="447"
             column="17"/>
     </issue>
 
@@ -6306,17 +6306,6 @@
     </issue>
 
     <issue
-        id="ExactAlarm"
-        message="`USE_EXACT_ALARM` can only be used when targeting API level 33 or higher"
-        errorLine1="    &lt;uses-permission android:name=&quot;android.permission.USE_EXACT_ALARM&quot;/>"
-        errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="./out/soong/.intermediates/frameworks/base/packages/SystemUI/SystemUI-core/android_common/manifest_fixer/AndroidManifest.xml"
-            line="181"
-            column="36"/>
-    </issue>
-
-    <issue
         id="ImplicitSamInstance"
         message="Implicit new `OnPropertiesChangedListener` instance being passed to method which ends up checking instance equality; this can lead to subtle bugs"
         errorLine1="                awaitClose { dataSource.removeOnPropertiesChangedListener(listener) }"
@@ -6568,11 +6557,11 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt"
-            line="322"
+            line="323"
             column="22"/>
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt"
-            line="321"
+            line="322"
             column="42"
             message="Previous text here"/>
     </issue>
@@ -6584,13 +6573,57 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt"
-            line="323"
+            line="324"
             column="22"/>
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/WindowManagerLockscreenVisibilityManager.kt"
-            line="322"
+            line="323"
             column="22"
             message="Previous text here"/>
+    </issue>
+
+    <issue
+        id="ThreadConstraint"
+        message="`@WorkerThread` restricts `@AnyThread` (from super method `RotationListener.onRotationChanged(…)`)"
+        errorLine1="        @WorkerThread"
+        errorLine2="        ^">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/unfold/FullscreenLightRevealAnimation.kt"
+            line="242"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ThreadConstraint"
+        message="Statement must run from `@WorkerThread`, incompatible with earlier code that must run from `@{Main,Ui}Thread`"
+        errorLine1="        updateMobileUI(internetContent)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentManager.kt"
+            line="558"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ThreadConstraint"
+        message="Expression results in an unsatisfiable thread requirement (`@WorkerThread`, after inferred `@{Main,Ui}Thread`)"
+        errorLine1="            isWifiScanEnabled = internetDetailsContentController.isWifiScanEnabled(),"
+        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentManager.kt"
+            line="1244"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="ThreadConstraint"
+        message="Statement must run from `@WorkerThread`, incompatible with earlier code that must run from `@{Main,Ui}Thread`"
+        errorLine1="        internetContent.mIsWifiScanEnabled = mInternetDetailsContentController.isWifiScanEnabled();"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDialogDelegateLegacy.java"
+            line="476"
+            column="9"/>
     </issue>
 
     <issue
@@ -6858,17 +6891,6 @@
     </issue>
 
     <issue
-        id="WrongThread"
-        message="Method notifyContentChanged must be called from the UI thread, currently inferred thread is any thread"
-        errorLine1="        notifyContentChanged();"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/screenshot/scroll/ImageTileSet.java"
-            line="91"
-            column="9"/>
-    </issue>
-
-    <issue
         id="InvalidManifestAttribute"
         message="Attribute `process` on `&lt;activity-alias>` `.DemoMode` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
         errorLine1="        &lt;activity-alias android:name=&quot;.DemoMode&quot; android:targetActivity=&quot;.tuner.TunerActivity&quot; android:icon=&quot;@drawable/tuner&quot; android:theme=&quot;@style/TunerSettings&quot; android:label=&quot;@string/demo_mode&quot; android:process=&quot;:tuner&quot; android:exported=&quot;true&quot;>"
@@ -6974,7 +6996,7 @@
         errorLine2="                               ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/AospPolicyModule.java"
-            line="51"
+            line="53"
             column="32"/>
     </issue>
 
@@ -7167,12 +7189,56 @@
 
     <issue
         id="VisibleForTests"
+        message="This method should only be accessed from tests or within package private scope"
+        errorLine1="                device.isActiveDevice(BluetoothProfile.HEADSET) ||"
+        errorLine2="                       ~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/bluetooth/data/repository/BluetoothRepository.kt"
+            line="339"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within package private scope"
+        errorLine1="                    device.isActiveDevice(BluetoothProfile.A2DP) ||"
+        errorLine2="                           ~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/bluetooth/data/repository/BluetoothRepository.kt"
+            line="340"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within package private scope"
+        errorLine1="                    device.isActiveDevice(BluetoothProfile.HEARING_AID) ||"
+        errorLine2="                           ~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/bluetooth/data/repository/BluetoothRepository.kt"
+            line="341"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
+        message="This method should only be accessed from tests or within package private scope"
+        errorLine1="                    device.isActiveDevice(BluetoothProfile.LE_AUDIO)"
+        errorLine2="                           ~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/bluetooth/data/repository/BluetoothRepository.kt"
+            line="342"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="VisibleForTests"
         message="This method should only be accessed from tests or within private scope"
         errorLine1="            PatternBouncer("
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/bouncer/ui/composable/BouncerContent.kt"
-            line="810"
+            line="816"
             column="13"/>
     </issue>
 
@@ -7304,7 +7370,7 @@
         errorLine2="                                          ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java"
-            line="1688"
+            line="1693"
             column="43"/>
     </issue>
 
@@ -7315,7 +7381,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java"
-            line="2590"
+            line="2597"
             column="29"/>
     </issue>
 
@@ -7326,7 +7392,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java"
-            line="2636"
+            line="2643"
             column="25"/>
     </issue>
 
@@ -7656,7 +7722,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="4597"
+            line="4587"
             column="27"/>
     </issue>
 
@@ -7667,7 +7733,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="4606"
+            line="4596"
             column="25"/>
     </issue>
 
@@ -7678,7 +7744,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="4617"
+            line="4607"
             column="22"/>
     </issue>
 
@@ -7689,7 +7755,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="4618"
+            line="4608"
             column="21"/>
     </issue>
 
@@ -7799,7 +7865,7 @@
         errorLine2="                                         ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="825"
+            line="828"
             column="42"/>
     </issue>
 
@@ -7810,7 +7876,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1172"
+            line="1175"
             column="9"/>
     </issue>
 
@@ -7821,7 +7887,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1174"
+            line="1177"
             column="27"/>
     </issue>
 
@@ -7832,7 +7898,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1177"
+            line="1180"
             column="28"/>
     </issue>
 
@@ -7843,7 +7909,7 @@
         errorLine2="                    ~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1180"
+            line="1183"
             column="21"/>
     </issue>
 
@@ -7854,7 +7920,7 @@
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1190"
+            line="1193"
             column="22"/>
     </issue>
 
@@ -7865,7 +7931,7 @@
         errorLine2="                            ~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1192"
+            line="1195"
             column="29"/>
     </issue>
 
@@ -7876,7 +7942,7 @@
         errorLine2="                            ~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1193"
+            line="1196"
             column="29"/>
     </issue>
 
@@ -7887,7 +7953,7 @@
         errorLine2="                            ~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1194"
+            line="1197"
             column="29"/>
     </issue>
 
@@ -7898,7 +7964,7 @@
         errorLine2="                            ~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1195"
+            line="1198"
             column="29"/>
     </issue>
 
@@ -7909,7 +7975,7 @@
         errorLine2="                        ~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1199"
+            line="1202"
             column="25"/>
     </issue>
 
@@ -7920,7 +7986,7 @@
         errorLine2="                                       ~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java"
-            line="1338"
+            line="1341"
             column="40"/>
     </issue>
 
@@ -9075,7 +9141,7 @@
         errorLine2="                    ~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/NotificationListener.java"
-            line="276"
+            line="282"
             column="21"/>
     </issue>
 
@@ -9185,7 +9251,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayoutController.java"
-            line="357"
+            line="370"
             column="27"/>
     </issue>
 
@@ -9504,7 +9570,7 @@
         errorLine2="                ~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/screenshot/ScreenshotController.kt"
-            line="314"
+            line="319"
             column="17"/>
     </issue>
 
@@ -9614,7 +9680,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java"
-            line="1080"
+            line="1053"
             column="30"/>
     </issue>
 
@@ -9625,7 +9691,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/StatusBarKeyguardViewManager.java"
-            line="1311"
+            line="1284"
             column="34"/>
     </issue>
 
@@ -9763,17 +9829,6 @@
 
     <issue
         id="UnclosedTrace"
-        message="The `traceBegin()` call is not always closed with a matching `traceEnd()` because the code in between may return early"
-        errorLine1="                    Trace.traceBegin(Trace.TRACE_TAG_APP, info)"
-        errorLine2="                          ~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/compose/CompositionSlicesTracing.kt"
-            line="31"
-            column="27"/>
-    </issue>
-
-    <issue
-        id="UnclosedTrace"
         message="The `beginSection()` call is not always closed with a matching `endSection()` because the code in between may throw an exception"
         errorLine1="        Trace.beginSection(&quot;DumpManager#dump()&quot;)"
         errorLine2="              ~~~~~~~~~~~~">
@@ -9812,7 +9867,7 @@
         errorLine2="              ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java"
-            line="1760"
+            line="1765"
             column="15"/>
     </issue>
 
@@ -9823,7 +9878,7 @@
         errorLine2="                  ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java"
-            line="3413"
+            line="3474"
             column="19"/>
     </issue>
 
@@ -9856,7 +9911,7 @@
         errorLine2="              ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="1055"
+            line="1054"
             column="15"/>
     </issue>
 
@@ -9867,7 +9922,7 @@
         errorLine2="              ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="1316"
+            line="1315"
             column="15"/>
     </issue>
 
@@ -9933,7 +9988,7 @@
         errorLine2="                  ~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java"
-            line="457"
+            line="463"
             column="19"/>
     </issue>
 
@@ -9944,7 +9999,7 @@
         errorLine2="                  ~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java"
-            line="483"
+            line="489"
             column="19"/>
     </issue>
 
@@ -9955,7 +10010,7 @@
         errorLine2="                  ~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java"
-            line="506"
+            line="512"
             column="19"/>
     </issue>
 
@@ -9966,7 +10021,7 @@
         errorLine2="                  ~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java"
-            line="517"
+            line="523"
             column="19"/>
     </issue>
 
@@ -9977,7 +10032,7 @@
         errorLine2="                      ~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/application/impl/SystemUIApplicationImpl.java"
-            line="531"
+            line="537"
             column="23"/>
     </issue>
 
@@ -11630,7 +11685,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="2637"
+            line="2633"
             column="39"/>
     </issue>
 
@@ -11641,7 +11696,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="3407"
+            line="3403"
             column="39"/>
     </issue>
 
@@ -11652,7 +11707,7 @@
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="3508"
+            line="3504"
             column="43"/>
     </issue>
 
@@ -11663,7 +11718,7 @@
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="4289"
+            line="4285"
             column="43"/>
     </issue>
 
@@ -11674,7 +11729,7 @@
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="4293"
+            line="4289"
             column="43"/>
     </issue>
 
@@ -12059,7 +12114,7 @@
         errorLine2="                      ~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/NotificationIconContainer.java"
-            line="155"
+            line="153"
             column="23"/>
     </issue>
 
@@ -12125,7 +12180,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/BiometricUnlockController.java"
-            line="429"
+            line="440"
             column="13"/>
     </issue>
 
@@ -12147,7 +12202,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="2747"
+            line="2741"
             column="9"/>
     </issue>
 
@@ -12257,7 +12312,7 @@
         errorLine2="                            ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/screencapture/common/data/repository/ScreenCaptureAppContentRepository.kt"
-            line="153"
+            line="132"
             column="29"/>
     </issue>
 
@@ -12268,7 +12323,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/screencapture/common/data/repository/ScreenCaptureAppContentRepository.kt"
-            line="167"
+            line="146"
             column="38"/>
     </issue>
 
@@ -12510,7 +12565,7 @@
         errorLine2="                                                    ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRowController.java"
-            line="356"
+            line="370"
             column="53"/>
     </issue>
 
@@ -12565,30 +12620,30 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="288"
+            line="289"
             column="37"/>
     </issue>
 
     <issue
         id="BinderCallOnMainThread"
         message="Binder call on main thread"
-        errorLine1="        mSubscriptionManager.addOnSubscriptionsChangedListener(mExecutor,"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="            mSubscriptionManager.addOnSubscriptionsChangedListener(mExecutor,"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="363"
-            column="30"/>
+            line="370"
+            column="34"/>
     </issue>
 
     <issue
         id="BinderCallOnMainThread"
         message="Binder call on main thread"
-        errorLine1="        mSubscriptionManager.removeOnSubscriptionsChangedListener(mOnSubscriptionsChangedListener);"
-        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                mSubscriptionManager.removeOnSubscriptionsChangedListener("
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="413"
-            column="30"/>
+            line="439"
+            column="38"/>
     </issue>
 
     <issue
@@ -12598,7 +12653,7 @@
         errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="454"
+            line="485"
             column="37"/>
     </issue>
 
@@ -12609,7 +12664,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="772"
+            line="803"
             column="51"/>
     </issue>
 
@@ -12620,7 +12675,7 @@
         errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="778"
+            line="809"
             column="57"/>
     </issue>
 
@@ -12631,7 +12686,7 @@
         errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="798"
+            line="829"
             column="51"/>
     </issue>
 
@@ -12642,7 +12697,7 @@
         errorLine2="                                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="802"
+            line="833"
             column="68"/>
     </issue>
 
@@ -12653,30 +12708,19 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="869"
+            line="900"
             column="49"/>
     </issue>
 
     <issue
         id="BinderCallOnMainThread"
         message="Binder call on main thread"
-        errorLine1="        SubscriptionInfo ddsSubInfo = mSubscriptionManager.getActiveSubscriptionInfo(dds);"
-        errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                    SubscriptionManager.isUsableSubscriptionId(defaultDataSubId)"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="1119"
-            column="60"/>
-    </issue>
-
-    <issue
-        id="BinderCallOnMainThread"
-        message="Binder call on main thread"
-        errorLine1="        if (SubscriptionManager.isUsableSubscriptionId(defaultDataSubId)) {"
-        errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="1550"
-            column="33"/>
+            line="1603"
+            column="41"/>
     </issue>
 
     <issue
@@ -12774,7 +12818,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="2560"
+            line="2556"
             column="30"/>
     </issue>
 
@@ -12785,7 +12829,7 @@
         errorLine2="                                                ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="2718"
+            line="2714"
             column="49"/>
     </issue>
 
@@ -12796,7 +12840,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="3650"
+            line="3646"
             column="34"/>
     </issue>
 
@@ -12807,7 +12851,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="3692"
+            line="3688"
             column="34"/>
     </issue>
 
@@ -12818,7 +12862,7 @@
         errorLine2="                                             ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="4090"
+            line="4086"
             column="46"/>
     </issue>
 
@@ -12829,7 +12873,7 @@
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="4283"
+            line="4279"
             column="30"/>
     </issue>
 
@@ -12840,7 +12884,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java"
-            line="4434"
+            line="4430"
             column="34"/>
     </issue>
 
@@ -12851,7 +12895,7 @@
         errorLine2="                                             ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="2136"
+            line="2133"
             column="46"/>
     </issue>
 
@@ -12862,7 +12906,7 @@
         errorLine2="                                                             ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="2161"
+            line="2158"
             column="62"/>
     </issue>
 
@@ -12873,7 +12917,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="2633"
+            line="2627"
             column="52"/>
     </issue>
 
@@ -12884,7 +12928,7 @@
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="2635"
+            line="2629"
             column="54"/>
     </issue>
 
@@ -12939,7 +12983,7 @@
         errorLine2="                                             ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaOutputMetricLogger.kt"
-            line="511"
+            line="518"
             column="46"/>
     </issue>
 
@@ -12972,7 +13016,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/remedia/data/repository/MediaRepository.kt"
-            line="584"
+            line="603"
             column="20"/>
     </issue>
 
@@ -12983,7 +13027,7 @@
         errorLine2="                                                                ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/remedia/data/repository/MediaRepository.kt"
-            line="669"
+            line="688"
             column="65"/>
     </issue>
 
@@ -13005,7 +13049,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaSwitchingController.kt"
-            line="221"
+            line="225"
             column="21"/>
     </issue>
 
@@ -13016,7 +13060,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaSwitchingController.kt"
-            line="223"
+            line="227"
             column="21"/>
     </issue>
 
@@ -13027,7 +13071,7 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaSwitchingController.kt"
-            line="259"
+            line="263"
             column="27"/>
     </issue>
 
@@ -13038,7 +13082,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaSwitchingController.kt"
-            line="281"
+            line="285"
             column="20"/>
     </issue>
 
@@ -13049,7 +13093,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaSwitchingController.kt"
-            line="290"
+            line="294"
             column="47"/>
     </issue>
 
@@ -13060,7 +13104,7 @@
         errorLine2="                   ~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaSwitchingController.kt"
-            line="394"
+            line="398"
             column="20"/>
     </issue>
 
@@ -13610,7 +13654,7 @@
         errorLine2="                            ~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/BatteryControllerImpl.java"
-            line="331"
+            line="345"
             column="29"/>
     </issue>
 
@@ -13698,7 +13742,7 @@
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/deviceentry/DeviceEntryUserPresentStartable.kt"
-            line="129"
+            line="86"
             column="21"/>
     </issue>
 
@@ -13720,7 +13764,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="3104"
+            line="3094"
             column="34"/>
     </issue>
 
@@ -15172,7 +15216,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/chips/call/ui/viewmodel/CallChipViewModel.kt"
-            line="192"
+            line="194"
             column="5"/>
     </issue>
 
@@ -16433,11 +16477,22 @@
     <issue
         id="FlowExposedFromViewModel"
         message="Public property or method should not be a Flow."
+        errorLine1="    fun notificationsAlpha(viewState: ViewStateAccessor): Flow&lt;Float> {"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DozingToGoneTransitionViewModel.kt"
+            line="50"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="FlowExposedFromViewModel"
+        message="Public property or method should not be a Flow."
         errorLine1="    val nonAuthUIAlpha: Flow&lt;Float> ="
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DozingToGoneTransitionViewModel.kt"
-            line="50"
+            line="59"
             column="5"/>
     </issue>
 
@@ -16448,7 +16503,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/ui/viewmodel/DozingToGoneTransitionViewModel.kt"
-            line="58"
+            line="67"
             column="5"/>
     </issue>
 
@@ -17856,7 +17911,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HeadlineItemsAdapterImpl.kt"
-            line="65"
+            line="67"
             column="5"/>
     </issue>
 
@@ -17900,7 +17955,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="145"
+            line="154"
             column="9"/>
     </issue>
 
@@ -17911,7 +17966,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="148"
+            line="157"
             column="9"/>
     </issue>
 
@@ -17922,7 +17977,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="154"
+            line="163"
             column="9"/>
     </issue>
 
@@ -17933,7 +17988,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="207"
+            line="222"
             column="9"/>
     </issue>
 
@@ -17944,7 +17999,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="210"
+            line="225"
             column="9"/>
     </issue>
 
@@ -17955,7 +18010,7 @@
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="215"
+            line="230"
             column="9"/>
     </issue>
 
@@ -17966,7 +18021,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="216"
+            line="237"
             column="9"/>
     </issue>
 
@@ -17977,7 +18032,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="223"
+            line="244"
             column="9"/>
     </issue>
 
@@ -17988,7 +18043,7 @@
         errorLine2="        ~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="226"
+            line="247"
             column="9"/>
     </issue>
 
@@ -17999,7 +18054,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="246"
+            line="267"
             column="9"/>
     </issue>
 
@@ -18010,7 +18065,7 @@
         errorLine2="        ~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="252"
+            line="273"
             column="9"/>
     </issue>
 
@@ -18021,7 +18076,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="342"
+            line="366"
             column="5"/>
     </issue>
 
@@ -18032,7 +18087,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="357"
+            line="381"
             column="5"/>
     </issue>
 
@@ -18043,7 +18098,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="364"
+            line="388"
             column="5"/>
     </issue>
 
@@ -18054,7 +18109,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="370"
+            line="394"
             column="5"/>
     </issue>
 
@@ -18065,7 +18120,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="385"
+            line="409"
             column="5"/>
     </issue>
 
@@ -18076,7 +18131,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="438"
+            line="462"
             column="5"/>
     </issue>
 
@@ -18087,7 +18142,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="443"
+            line="467"
             column="5"/>
     </issue>
 
@@ -18098,7 +18153,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="599"
+            line="631"
             column="5"/>
     </issue>
 
@@ -18109,7 +18164,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="616"
+            line="661"
             column="5"/>
     </issue>
 
@@ -18120,7 +18175,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="652"
+            line="699"
             column="5"/>
     </issue>
 
@@ -18131,7 +18186,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt"
-            line="669"
+            line="716"
             column="5"/>
     </issue>
 
@@ -20056,7 +20111,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/chips/notification/ui/viewmodel/NotifChipsViewModel.kt"
-            line="368"
+            line="278"
             column="5"/>
     </issue>
 
@@ -20320,7 +20375,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationsPlaceholderViewModel.kt"
-            line="245"
+            line="248"
             column="5"/>
     </issue>
 
@@ -20331,7 +20386,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationsPlaceholderViewModel.kt"
-            line="249"
+            line="252"
             column="5"/>
     </issue>
 
@@ -20342,7 +20397,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationsPlaceholderViewModel.kt"
-            line="253"
+            line="256"
             column="5"/>
     </issue>
 
@@ -20353,7 +20408,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationsPlaceholderViewModel.kt"
-            line="269"
+            line="272"
             column="5"/>
     </issue>
 
@@ -20364,7 +20419,7 @@
         errorLine2="    ^">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationsPlaceholderViewModel.kt"
-            line="272"
+            line="275"
             column="5"/>
     </issue>
 
@@ -20375,7 +20430,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/ui/viewmodel/NotificationsPlaceholderViewModel.kt"
-            line="275"
+            line="278"
             column="5"/>
     </issue>
 
@@ -20386,7 +20441,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/notifications/ui/composable/NotificationsShadeOverlay.kt"
-            line="100"
+            line="101"
             column="5"/>
     </issue>
 
@@ -20694,7 +20749,7 @@
         errorLine2="        ~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/viewmodel/OngoingActivityChipViewModel.kt"
-            line="46"
+            line="50"
             column="9"/>
     </issue>
 
@@ -22014,7 +22069,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/compose/features/src/com/android/systemui/qs/ui/composable/QuickSettingsShadeOverlay.kt"
-            line="157"
+            line="160"
             column="5"/>
     </issue>
 
@@ -24148,7 +24203,7 @@
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/UnlockedScreenOffAnimationController.kt"
-            line="143"
+            line="142"
             column="28"/>
     </issue>
 
@@ -24291,7 +24346,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/policy/BatteryControllerImpl.java"
-            line="156"
+            line="170"
             column="38"/>
     </issue>
 
@@ -24412,7 +24467,7 @@
         errorLine2="                 ~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java"
-            line="1771"
+            line="1768"
             column="18"/>
     </issue>
 
@@ -25259,7 +25314,7 @@
         errorLine2="                                                                 ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardRepository.kt"
-            line="351"
+            line="346"
             column="66"/>
     </issue>
 
@@ -25270,7 +25325,7 @@
         errorLine2="                                                                           ~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardRepository.kt"
-            line="358"
+            line="353"
             column="76"/>
     </issue>
 
@@ -25765,7 +25820,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/authentication/domain/interactor/AuthenticationInteractor.kt"
-            line="71"
+            line="72"
             column="5"/>
     </issue>
 
@@ -26480,7 +26535,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/data/repository/KeyguardRepository.kt"
-            line="336"
+            line="331"
             column="5"/>
     </issue>
 
@@ -26711,7 +26766,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/remedia/domain/interactor/MediaInteractor.kt"
-            line="137"
+            line="139"
             column="5"/>
     </issue>
 
@@ -26766,7 +26821,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/remedia/data/repository/MediaRepository.kt"
-            line="126"
+            line="128"
             column="5"/>
     </issue>
 
@@ -26850,6 +26905,17 @@
     <issue
         id="WrongCoroutineScope"
         message="Do not use @Application-qualified CoroutineScopes in domain and data layers. Use @Background instead."
+        errorLine1="    @Application private val scope: CoroutineScope,"
+        errorLine2="    ~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/data/repository/NotificationListenerSettingsRepository.kt"
+            line="45"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="WrongCoroutineScope"
+        message="Do not use @Application-qualified CoroutineScopes in domain and data layers. Use @Background instead."
         errorLine1="    @Application scope: CoroutineScope,"
         errorLine2="    ~~~~~~~~~~~~">
         <location
@@ -26876,7 +26942,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/phone/ongoingcall/domain/interactor/OngoingCallInteractor.kt"
-            line="58"
+            line="57"
             column="5"/>
     </issue>
 
@@ -27349,7 +27415,7 @@
         errorLine2="    ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/scene/domain/interactor/WindowRootViewVisibilityInteractor.kt"
-            line="52"
+            line="54"
             column="5"/>
     </issue>
 
@@ -27646,7 +27712,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/deviceentry/domain/interactor/DeviceUnlockedInteractor.kt"
-            line="493"
+            line="500"
             column="9"/>
     </issue>
 
@@ -28388,17 +28454,6 @@
     </issue>
 
     <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 34"
-        errorLine1="    @RequiresApi(34)"
-        errorLine2="    ~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/packages/SystemUI/src/com/android/systemui/media/dialog/MediaOutputAdapterBase.kt"
-            line="289"
-            column="5"/>
-    </issue>
-
-    <issue
         id="StaticFieldLeak"
         message="This field leaks a context object"
         errorLine1="    @Application private final Context mContext;"
@@ -28460,7 +28515,7 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationRowContentBinderImpl.kt"
-            line="369"
+            line="368"
             column="9"/>
     </issue>
 
@@ -29934,7 +29989,7 @@
         errorLine2="                   ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/ExpandableNotificationRow.java"
-            line="1361"
+            line="1366"
             column="20"/>
     </issue>
 
@@ -30209,7 +30264,7 @@
         errorLine2="                   ~~~~~~~~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/statusbar/notification/stack/NotificationStackScrollLayout.java"
-            line="4033"
+            line="4079"
             column="20"/>
     </issue>
 
@@ -30627,7 +30682,7 @@
         errorLine2="                                                                                      ~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="670"
+            line="701"
             column="87"/>
     </issue>
 
@@ -30638,7 +30693,7 @@
         errorLine2="                                                                                        ~~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/qs/tiles/dialog/InternetDetailsContentController.java"
-            line="672"
+            line="703"
             column="89"/>
     </issue>
 
@@ -30748,7 +30803,7 @@
         errorLine2="                                                ~~~~">
         <location
             file="frameworks/base/packages/SystemUI/src/com/android/systemui/volume/panel/component/mediaoutput/domain/interactor/MediaOutputActionsInteractor.kt"
-            line="145"
+            line="149"
             column="49"/>
     </issue>
 
