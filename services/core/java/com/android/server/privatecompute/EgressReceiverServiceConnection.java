@@ -74,12 +74,17 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             new ConcurrentHashMap<>();
 
     static EgressReceiverServiceConnection getOrCreateConnection(
-            Context context, String targetPackage, int userId, PccSandboxManagerServiceImpl impl) {
+            Context context,
+            String targetPackage,
+            int userId,
+            PccSandboxManagerServiceImpl impl,
+            AssistantQueryEgressRateLimiter rateLimiter) {
         final ConnectionKey key = new ConnectionKey(userId, targetPackage);
         synchronized (sActiveConnectionsLock) {
             return sActiveConnections.computeIfAbsent(
                     key,
-                    k -> new EgressReceiverServiceConnection(context, targetPackage, userId, impl));
+                    k -> new EgressReceiverServiceConnection(
+                            context, targetPackage, userId, impl, rateLimiter));
         }
     }
 
@@ -87,6 +92,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
     private final String mTargetPackage;
     private final int mUserId;
     private final PccSandboxManagerServiceImpl mImpl;
+    private final AssistantQueryEgressRateLimiter mRateLimiter;
 
     private final Object mConnectionLock = new Object();
 
@@ -126,11 +132,16 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
     }
 
     EgressReceiverServiceConnection(
-            Context context, String targetPackage, int userId, PccSandboxManagerServiceImpl impl) {
+            Context context,
+            String targetPackage,
+            int userId,
+            PccSandboxManagerServiceImpl impl,
+            AssistantQueryEgressRateLimiter rateLimiter) {
         mContext = context;
         mTargetPackage = targetPackage;
         mUserId = userId;
         mImpl = impl;
+        mRateLimiter = rateLimiter;
         mHandler = new Handler(BackgroundThread.getHandler().getLooper());
         mBindTimeoutRunnable =
                 () -> {
@@ -251,6 +262,8 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
                             PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
                             e.getMessage()),
                     Binder.getCallingUid());
+        } finally {
+            mRateLimiter.logSuccess(mUserId, mTargetPackage);
         }
     }
 
