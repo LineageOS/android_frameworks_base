@@ -317,9 +317,7 @@ class RootTaskDesksOrganizer(
         if (!skipReorder) wct.reorder(root.token, /* onTop= */ true)
         updateLaunchRoot(wct, deskId, enabled = true)
         updateTaskMoveAllowed(wct, root.taskInfo.displayId, deskActivated = true)
-        if (Flags.reparentDeskLeafTasksIfRelaunched()) {
-            wct.setReparentLeafTaskIfRelaunch(root.token, /* reparentLeafTaskIfRelaunch */ false)
-        }
+        wct.setReparentLeafTaskIfRelaunch(root.token, /* reparentLeafTaskIfRelaunch */ false)
     }
 
     override fun deactivateDesk(
@@ -346,9 +344,7 @@ class RootTaskDesksOrganizer(
         if (!skipReorder) wct.reorder(root.taskInfo.token, /* onTop= */ false)
         updateLaunchRoot(wct, deskId, enabled = false)
         updateTaskMoveAllowed(wct, root.taskInfo.displayId, deskActivated = false)
-        if (Flags.reparentDeskLeafTasksIfRelaunched()) {
-            wct.setReparentLeafTaskIfRelaunch(root.token, /* reparentLeafTaskIfRelaunch */ true)
-        }
+        wct.setReparentLeafTaskIfRelaunch(root.token, /* reparentLeafTaskIfRelaunch */ true)
     }
 
     override fun addLaunchDeskToActivityOptions(activityOptions: ActivityOptions, deskId: Int) {
