@@ -137,6 +137,34 @@ public class AutofillInlineRequestHint extends ContextHint {
         mFillEventHistory = bundle.getParcelable(KEY_FILL_EVENT_HISTORY, FillEventHistory.class);
     }
 
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    AutofillInlineRequestHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                src.readInt(),
+                src.readInt(),
+                Instant.ofEpochMilli(src.readLong()),
+                requireNonNull(src.readParcelable(null, ComponentName.class)),
+                requireNonNull(src.readParcelable(null, AutofillId.class)),
+                src.readParcelable(null, AutofillValue.class),
+                requireNonNull(src.readParcelable(null, InlineSuggestionsRequest.class)),
+                new AugmentedAutofillProxyImpl(src.readStrongBinder()),
+                src.readParcelable(null, FillEventHistory.class));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(mSessionId);
+        dest.writeInt(mTaskId);
+        dest.writeLong(mRequestTimestamp.toEpochMilli());
+        dest.writeParcelable(mActivityComponent, flags);
+        dest.writeParcelable(mFocusedId, flags);
+        dest.writeParcelable(mAutofillValue, flags);
+        dest.writeParcelable(mInlineSuggestionsRequest, flags);
+        dest.writeStrongBinder(mAugmentedAutofillProxy.asBinder());
+        dest.writeParcelable(mFillEventHistory, flags);
+    }
+
     @Override
     @HintType
     int getHintType() {

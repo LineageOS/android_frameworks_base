@@ -24,6 +24,7 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -70,6 +71,20 @@ public final class UserInputHint extends ContextHint {
         requireNonNull(
                 mSourceAppActivityComponentName,
                 "Bundle must contain source app activity component name");
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    UserInputHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readParcelable(null, UserInputText.class)),
+                requireNonNull(src.readParcelable(null, ComponentName.class)));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeParcelable(mUserInputText, flags);
+        dest.writeParcelable(mSourceAppActivityComponentName, flags);
     }
 
     @Override

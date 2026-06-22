@@ -25,6 +25,7 @@ import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -75,6 +76,22 @@ public final class RecentViewHint extends ContextHint {
         requireNonNull(
                 mSourceAppActivityComponentName,
                 "Bundle must contain source app activity component name");
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    RecentViewHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                List.of(requireNonNull(src.readParcelableArray(null, CapturedText.class))),
+                requireNonNull(src.readParcelable(null, ComponentName.class)),
+                src.readString8());
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeParcelableArray(mCapturedTexts.toArray(new CapturedText[0]), flags);
+        dest.writeParcelable(mSourceAppActivityComponentName, flags);
+        dest.writeString8(mLocusId);
     }
 
     @Override

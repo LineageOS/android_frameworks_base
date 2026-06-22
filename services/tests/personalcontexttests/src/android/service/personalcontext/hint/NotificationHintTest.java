@@ -24,19 +24,25 @@ import static com.google.common.truth.Truth.assertThat;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.os.UserHandle;
+import android.platform.test.flag.junit.FlagsParameterization;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent;
 import android.service.personalcontext.hint.NotificationEvent.NotificationRemovedEvent;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+
+import java.util.List;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(Parameterized.class)
 public class NotificationHintTest {
     private static final StatusBarNotification STATUS_BAR_NOTIFICATION = new StatusBarNotification(
             "pkg", "opPkg", 0, "tag", 0, 0, new Notification(), UserHandle.CURRENT, null, 0);
@@ -45,6 +51,17 @@ public class NotificationHintTest {
                     "TEST_CHANNEL_ID", "NotificationHintTest channel", IMPORTANCE_DEFAULT);
     private static final NotificationListenerService.RankingMap RANKING_MAP =
             new NotificationListenerService.RankingMap(new NotificationListenerService.Ranking[0]);
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<FlagsParameterization> getFlags() {
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_HINT_SERIALIZATION_BY_PARCEL);
+    }
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    public NotificationHintTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
 
     @Test
     public void testNotificationHint_enqueuedEvent_parcelUnparcel() {
