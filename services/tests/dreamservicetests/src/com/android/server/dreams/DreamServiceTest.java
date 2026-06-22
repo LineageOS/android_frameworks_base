@@ -38,11 +38,8 @@ import android.content.res.TypedArray;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Looper;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.dreams.DreamService;
-import android.service.dreams.Flags;
 import android.service.dreams.IDreamOverlayCallback;
 import android.testing.TestableLooper;
 import android.view.KeyEvent;
@@ -96,7 +93,6 @@ public class DreamServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_USER_SELECTABLE_METADATA)
     public void testMetadataParsing_userSelectableDisabled()
             throws PackageManager.NameNotFoundException {
         final String testDreamClassName =
@@ -104,17 +100,6 @@ public class DreamServiceTest {
         final DreamService.DreamMetadata metadata = getDreamMetadata(testDreamClassName);
 
         assertThat(metadata.userSelectable).isFalse();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_USER_SELECTABLE_METADATA)
-    public void testMetadataParsing_userSelectable_withFlagDisabled()
-            throws PackageManager.NameNotFoundException {
-        final String testDreamClassName =
-                "com.android.server.dreams.TestDreamServiceUserSelectableDisabled";
-        final DreamService.DreamMetadata metadata = getDreamMetadata(testDreamClassName);
-
-        assertThat(metadata.userSelectable).isTrue();
     }
 
     @Test
