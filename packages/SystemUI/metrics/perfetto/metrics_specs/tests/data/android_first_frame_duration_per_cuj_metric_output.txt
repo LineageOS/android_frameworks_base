@@ -1,0 +1,22 @@
+metric_bundles {
+  bundle_id: "cuj_first_frame"
+  row {
+    values {
+      double_value: 7.5
+    }
+    dimension {
+      string_value: "NOTIFICATION_ADD"
+    }
+  }
+  specs {
+    id: "cuj_first_frame_duration_ms"
+    dimensions: "cuj_name"
+    value: "duration_ms"
+    query {
+      sql {
+        sql: "\n        INCLUDE PERFETTO MODULE android.cujs.sysui_cujs;\n\n        SELECT\n          cuj.cuj_name,\n          (\n            SELECT fts.dur / 1000000.0\n            FROM actual_frame_timeline_slice AS fts\n            WHERE fts.upid = cuj.upid\n              AND fts.ts >= cuj.ts          -- Frame must start after CUJ starts\n              AND fts.ts < cuj.ts + cuj.dur -- Frame must start before CUJ ends\n            ORDER BY fts.ts ASC\n            LIMIT 1\n          ) AS duration_ms\n        FROM android_sysui_jank_cujs AS cuj\n        WHERE duration_ms IS NOT NULL;\n      "
+      }
+    }
+    bundle_id: "cuj_first_frame"
+  }
+}
