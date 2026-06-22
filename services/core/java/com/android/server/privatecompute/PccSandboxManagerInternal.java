@@ -57,6 +57,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcelable;
 import android.os.ParcelableException;
+import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.Trace;
@@ -539,6 +540,18 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
             return (userAllowedPackages != null && userAllowedPackages.contains(packageName))
                     || mPccAllowedPackagesForTesting.contains(packageName);
         }
+    }
+
+    /**
+     * Write to audit log on behalf of a package and user.
+     * Only callable by system_server components.
+     */
+    public boolean writeToAuditLog(
+            @NonNull PersistableBundle bundle,
+            @NonNull String packageName,
+            int userId) {
+        return mPccSandboxManagerService.writeToAuditLogInternal(
+                bundle, packageName, userId, Process.SYSTEM_UID);
     }
 
     @VisibleForTesting
