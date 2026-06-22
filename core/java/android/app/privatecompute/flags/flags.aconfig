@@ -53,3 +53,10 @@ flag {
     description: "Defer unbinding private compute services on crash to allow auto-restart and backoff."
     bug: "500972822"
 }
+
+flag {
+    name: "enable_pcc_auditability_updates"
+    namespace: "private_compute"
+    description: "Enable Audit mode changes to support Assistant Egress work, support a user-facing dashboard, and other fixes."
+    bug: "507469257"
+}
