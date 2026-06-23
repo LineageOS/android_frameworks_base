@@ -557,18 +557,29 @@ public class UserControllerTest {
     }
 
     @Test
-    public void testFailedStartUserInForeground() {
+    public void shouldResetPowerModeAndSwitchingUserWhenForegroundStartFails() {
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ false,
                 /* maxRunningUsers= */ 3, /* delayUserDataLocking= */ false,
                 /* backgroundUserConsideredDispensableTimeSecs= */
                 -1, /* skipKeyguardWhenSwitchingToUnlockedUsers= */ false,
                 /* hideUserSwitchingUiDuringSetup= */ false);
 
+        mInjector.mHandler.mRunCallbacksImmediately = false;
         mUserController.startUserInForeground(NONEXIST_USER_ID);
+
+        verify(mInjector.getPowerManagerInternal()).setPowerMode(
+                eq(PowerManagerInternal.MODE_FIXED_PERFORMANCE), eq(true));
         verify(mInjector.getWindowManager(), times(1)).setSwitchingUser(anyBoolean());
         verify(mInjector.getWindowManager()).setSwitchingUser(false);
 
         verifyUserNeverAssignedToDisplay();
+
+        // endUserSwitch should be posted to the handler
+        verify(mInjector.getPowerManagerInternal(), never()).setPowerMode(
+                eq(PowerManagerInternal.MODE_FIXED_PERFORMANCE), eq(false));
+        mInjector.mHandler.runPendingCallbacks();
+        verify(mInjector.getPowerManagerInternal()).setPowerMode(
+                eq(PowerManagerInternal.MODE_FIXED_PERFORMANCE), eq(false));
     }
 
     @Test
