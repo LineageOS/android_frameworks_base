@@ -20,7 +20,6 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -47,7 +46,6 @@ import java.util.concurrent.Executor;
  * This class allows you to communicate with Serial ports.
  */
 @SystemService(Context.SERIAL_SERVICE)
-@FlaggedApi(android.hardware.serial.flags.Flags.FLAG_ENABLE_WIRED_SERIAL_API)
 public final class SerialManager extends android.hardware.SerialManager {
 
     /**

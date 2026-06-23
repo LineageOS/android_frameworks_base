@@ -2084,7 +2084,7 @@ package android.hardware.location {
 
 package android.hardware.serial {
 
-  @FlaggedApi("android.hardware.serial.flags.enable_wired_serial_api") public final class SerialManager {
+  public final class SerialManager {
     method @RequiresPermission("android.permission.MANAGE_SERIAL_PORTS") public void grantSerialPortAccess(@NonNull String, int, boolean, @Nullable android.os.IBinder);
     method @RequiresPermission("android.permission.MANAGE_SERIAL_PORTS") public void revokeSerialPortAccess(@NonNull String, int, boolean, @Nullable android.os.IBinder);
   }

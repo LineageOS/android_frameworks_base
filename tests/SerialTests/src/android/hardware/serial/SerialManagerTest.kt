@@ -19,7 +19,6 @@ package android.hardware.serial
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.IOException
@@ -49,7 +48,6 @@ import org.mockito.kotlin.whenever
  * atest SerialTests:SerialManagerTest
  */
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(android.hardware.serial.flags.Flags.FLAG_ENABLE_WIRED_SERIAL_API)
 class SerialManagerTest {
     @get:Rule
     val mockitoRule = MockitoJUnit.rule()
