@@ -1378,7 +1378,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
     @Test
     public void testGetOrCreateRootTask_withPreferredRootTask_returnsPreferredRootTask() {
-        // Arrange: Create a preferred root task and set it in the launch parameters.
+        // Create a preferred root task and set it in the launch parameters.
         final Task preferredRootTask = new TaskBuilder(mSupervisor).build();
         final ActivityRecord activity = new ActivityBuilder(mAtm).build();
 
@@ -1386,7 +1386,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 new LaunchParamsController.LaunchParams();
         launchParams.mPreferredRootTask = preferredRootTask;
 
-        // Act: Call the method under test.
         final Task resultTask = mRootWindowContainer.getOrCreateRootTask(
                 activity,
                 null /* options */,
@@ -1397,8 +1396,62 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 0 /* launchFlags */,
                 0 /* originalCallerUid */);
 
-        // Assert: Verify that the returned task is the preferred one.
+        // Verify that the returned task is the preferred one.
         assertEquals(preferredRootTask, resultTask);
+    }
+
+    @Test
+    public void testGetOrCreateRootTask_unattachedPreferredRootTask_ignoresPreferredRootTask() {
+        // Create a preferred root task and detach it.
+        final Task preferredRootTask = new TaskBuilder(mSupervisor).build();
+        preferredRootTask.removeImmediately();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+
+        final LaunchParamsController.LaunchParams launchParams =
+                new LaunchParamsController.LaunchParams();
+        launchParams.mPreferredRootTask = preferredRootTask;
+
+        final Task resultTask = mRootWindowContainer.getOrCreateRootTask(
+                activity,
+                null /* options */,
+                null /* candidateTask */,
+                null /* sourceTask */,
+                true /* onTop */,
+                launchParams,
+                0 /* launchFlags */,
+                0 /* originalCallerUid */);
+
+        // Verify that the returned task is not the detached preferred one.
+        assertNotEquals(preferredRootTask, resultTask);
+    }
+
+    @Test
+    public void testGetOrCreateRootTask_displayAreaKeepsNoTask_ignoresPreferredRootTask() {
+        // Create a preferred root task and set its display area to keep no task.
+        final Task preferredRootTask = new TaskBuilder(mSupervisor).build();
+        final TaskDisplayArea taskDisplayArea = preferredRootTask.getDisplayArea();
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).shouldKeepNoTask();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+
+        final LaunchParamsController.LaunchParams launchParams =
+                new LaunchParamsController.LaunchParams();
+        launchParams.mPreferredRootTask = preferredRootTask;
+
+        final Task resultTask = mRootWindowContainer.getOrCreateRootTask(
+                activity,
+                null /* options */,
+                null /* candidateTask */,
+                null /* sourceTask */,
+                true /* onTop */,
+                launchParams,
+                0 /* launchFlags */,
+                0 /* originalCallerUid */);
+
+        // Verify that the returned task is not the preferred one.
+        assertNotEquals(preferredRootTask, resultTask);
     }
 
     @Test
