@@ -16,13 +16,9 @@
 
 package com.android.server.dreams;
 
-import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
-import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
-import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
-import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.app.DreamManager.DREAM_START_REASON_PLAYLIST_CHANGED;
-import static android.app.DreamManager.DREAM_START_REASON_SYSTEM_COMPONENT_SET;
 import static android.app.DreamManager.DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED;
+import static android.app.DreamManager.DREAM_START_REASON_SYSTEM_COMPONENT_SET;
 import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_ACTIVITY_STARTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
@@ -30,6 +26,11 @@ import static android.app.DreamManager.DREAM_STOP_REASON_SHELL_REQUESTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_START_ACTIVITY_FAILED;
 import static android.app.DreamManager.DREAM_STOP_REASON_USER_SWITCHED;
 import static android.app.DreamManager.DREAM_STOP_REASON_WAKE_UP_REQUESTED;
+import static android.app.DreamManager.dreamStopReasonToString;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
+import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.allowDreamWithChargeLimit;
 import static android.service.dreams.Flags.dreamPolicyEnabled;
 import static android.service.dreams.Flags.dreamsSwitcher;
@@ -1232,12 +1233,13 @@ public final class DreamManagerService extends SystemService {
     private void stopDreamLocked(final boolean immediate, @DreamStopReason int reason) {
         if (mCurrentDream != null) {
             if (immediate) {
-                Slog.i(TAG, "Leaving dreamland.");
+                Slog.i(TAG, "Leaving dreamland, reason: " + dreamStopReasonToString(reason));
                 cleanupDreamLocked();
             } else if (mCurrentDream.isWaking) {
                 return; // already waking
             } else {
-                Slog.i(TAG, "Gently waking up from dream.");
+                Slog.i(TAG, "Gently waking up from dream, reason: "
+                        + dreamStopReasonToString(reason));
                 mCurrentDream.isWaking = true;
             }
 

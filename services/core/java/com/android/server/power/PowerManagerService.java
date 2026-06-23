@@ -717,6 +717,10 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onDreamingStopped(@DreamManager.DreamStopReason int stopReason) {
+            if (DEBUG) {
+                Slog.d(TAG, "onDreamingStopped, reason: "
+                        + DreamManager.dreamStopReasonToString(stopReason));
+            }
             handleDreamStateChanged(stopReason);
         }
 
@@ -3976,6 +3980,17 @@ public final class PowerManagerService extends SystemService
                 || !(powerGroup.isBrightOrDimLocked())
                 || (powerGroup.getUserActivitySummaryLocked() & (USER_ACTIVITY_SCREEN_BRIGHT
                 | USER_ACTIVITY_SCREEN_DIM | USER_ACTIVITY_SCREEN_DREAM)) == 0) {
+            if (DEBUG) {
+                if (mBootCompleted && powerGroup.getWakefulnessLocked() == WAKEFULNESS_DREAMING) {
+                    Slog.d(TAG, "Power group has wakefulness DREAMING but cannot dream."
+                            + " groupId=" + powerGroup.getGroupId()
+                            + " globalWakefulness="
+                            + wakefulnessToString(getGlobalWakefulnessLocked())
+                            + " isBrightOrDimLocked=" + powerGroup.isBrightOrDimLocked()
+                            + " userActivitySummary="
+                            + Integer.toHexString(powerGroup.getUserActivitySummaryLocked()));
+                }
+            }
             return false;
         }
         if (!dreamPolicyEnabled()) {
