@@ -58,8 +58,6 @@ public class RavenwoodInternalUtils {
             "1".equals(System.getenv("RAVENWOOD_VERBOSE"))
                     || "1".equals(System.getProperty("ravenwood.verbose"));
 
-    private static boolean sEnableExtraRuntimeCheck =
-            "1".equals(System.getenv("RAVENWOOD_ENABLE_EXTRA_RUNTIME_CHECK"));
 
     public static final String RAVENWOOD_SYSPROP = "ro.is_on_ravenwood";
 
@@ -70,12 +68,6 @@ public class RavenwoodInternalUtils {
         return RavenwoodHelper.isRunningOnRavenwood();
     }
 
-    /**
-     * @return if the various extra runtime check should be enabled.
-     */
-    public static boolean shouldEnableExtraRuntimeCheck() {
-        return sEnableExtraRuntimeCheck;
-    }
 
     private static final AtomicInteger sNextIdRangeStartPrefix = new AtomicInteger(9100);
 

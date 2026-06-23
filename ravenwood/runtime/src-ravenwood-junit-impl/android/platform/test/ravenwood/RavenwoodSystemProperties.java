@@ -38,6 +38,9 @@ import java.util.Set;
 
 /**
  * A class to manage the core default system properties of the Ravenwood environment.
+ * <p>
+ * For details about how system properties are initialized and overridden, see:
+ * {@code $ANDROID_BUILD_TOP/frameworks/base/ravenwood/doc/Ravenwood-sysprops.md}
  */
 public class RavenwoodSystemProperties {
     private static final String TAG = RavenwoodInternalUtils.TAG;

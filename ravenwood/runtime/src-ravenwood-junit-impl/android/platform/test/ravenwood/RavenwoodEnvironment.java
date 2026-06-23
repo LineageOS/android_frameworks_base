@@ -47,6 +47,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * A singleton class that manages various "static" states about the test
  * (test package name, UID, etc) and things that can be inferred from them.
  * (e.g. app data directory path, resources, etc)
+ * <p>
+ * For details about the environment variables that configure this environment, see:
+ * {@code $ANDROID_BUILD_TOP/frameworks/base/ravenwood/doc/Ravenwood-Env-Vars.md}
  *
  * It's also responsible for initializing {@link RavenwoodVmState}.
  *
