@@ -91,7 +91,7 @@ import com.android.systemui.communal.ui.viewmodel.ResizeHandle
 import com.android.systemui.communal.ui.viewmodel.ResizeInfo
 import com.android.systemui.communal.ui.viewmodel.ResizeableItemFrameViewModel
 import com.android.systemui.res.R
-import kotlinx.coroutines.flow.collectLatest
+import com.android.systemui.util.kotlin.collectDirect
 import kotlinx.coroutines.flow.combine
 
 private const val IconAnimationDelayThreshold = 0.5f
@@ -185,7 +185,7 @@ private fun UpdateGridLayoutInfo(
                 },
                 ::Triple,
             )
-            .collectLatest { (maxItemSpan, viewportHeightPx, itemInfo) ->
+            .collectDirect { (maxItemSpan, viewportHeightPx, itemInfo) ->
                 viewModel.setGridLayoutInfo(
                     verticalItemSpacingPx = verticalItemSpacingPx,
                     currentRow = itemInfo?.row,

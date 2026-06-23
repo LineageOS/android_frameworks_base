@@ -34,9 +34,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -505,15 +504,26 @@ public fun <T> Flow<T>.slidingWindow(windowDuration: Duration, clock: SystemCloc
         }
     }
 
-/**
- * Aids the transition from `mapLatest` to `map` when the lambda is a non-suspend method.
- */
+/** Aids the transition from `mapLatest` to `map` when the lambda is a non-suspend method. */
 public inline fun <T, R> Flow<T>.mapDirect(noinline transform: (value: T) -> R): Flow<R> {
     return this.conflate().map(transform)
 }
 
+/**
+ * Aids the transition from `collectLatest` to `collect` when the lambda is a non-suspend method.
+ */
+public suspend inline fun <T> Flow<T>.collectDirect(crossinline action: (value: T) -> Unit): Unit {
+    return this.conflate().collect { action(it) }
+}
 
-
-
+/**
+ * Aids the transition from `transformLatest` to `transform` when the lambda is a non-suspend
+ * method.
+ */
+public inline fun <T, R> Flow<T>.transformDirect(
+    crossinline block: kotlinx.coroutines.flow.FlowCollector<R>.(value: T) -> Unit
+): Flow<R> {
+    return this.conflate().transform { value: T -> this.block(value) }
+}
 
 private data object NoValue

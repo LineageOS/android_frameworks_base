@@ -28,10 +28,10 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.data.repository.DisplayWindowPropertiesRepository
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository
+import com.android.systemui.util.kotlin.collectDirect
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 
 /** Provides the correct context to show dialogs on the shade window, whenever it moves. */
@@ -57,7 +57,7 @@ constructor(
                 .displayId
                 // No need for default display pre-warming.
                 .filter { it != Display.DEFAULT_DISPLAY }
-                .collectLatest { displayId ->
+                .collectDirect { displayId ->
                     // Prewarms the context in the background every time the display changes.
                     // In this way, there will be no main thread delays when a dialog is shown.
                     getContextOrDefault(displayId)

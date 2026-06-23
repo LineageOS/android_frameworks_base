@@ -17,6 +17,7 @@
 package com.android.systemui.bouncer.log
 
 import android.os.Build
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBiometricSettingsInteractor
@@ -24,10 +25,9 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBiometricsA
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFingerprintAuthInteractor
 import com.android.systemui.log.BouncerLogger
+import com.android.systemui.util.kotlin.collectDirect
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
-import com.android.app.tracing.coroutines.launchTraced as launch
 
 /** Startable that logs the flows that bouncer depends on. */
 class BouncerLoggerStartable
@@ -45,35 +45,35 @@ constructor(
             return
         }
         applicationScope.launch {
-            biometricSettingsInteractor.isFaceAuthEnrolledAndEnabled.collectLatest { newValue ->
+            biometricSettingsInteractor.isFaceAuthEnrolledAndEnabled.collectDirect { newValue ->
                 bouncerLogger.interestedStateChanged("isFaceAuthEnrolledAndEnabled", newValue)
             }
         }
         applicationScope.launch {
-            biometricSettingsInteractor.isFingerprintAuthEnrolledAndEnabled.collectLatest { newValue
+            biometricSettingsInteractor.isFingerprintAuthEnrolledAndEnabled.collectDirect { newValue
                 ->
                 bouncerLogger.interestedStateChanged(
                     "isFingerprintAuthEnrolledAndEnabled",
-                    newValue
+                    newValue,
                 )
             }
         }
         applicationScope.launch {
-            faceAuthInteractor.isLockedOut.collectLatest { newValue ->
+            faceAuthInteractor.isLockedOut.collectDirect { newValue ->
                 bouncerLogger.interestedStateChanged("faceAuthLockedOut", newValue)
             }
         }
         applicationScope.launch {
-            fingerprintAuthInteractor.isLockedOut.collectLatest { newValue ->
+            fingerprintAuthInteractor.isLockedOut.collectDirect { newValue ->
                 bouncerLogger.interestedStateChanged("fingerprintLockedOut", newValue)
             }
         }
         applicationScope.launch {
             deviceEntryBiometricsAllowedInteractor.isFingerprintCurrentlyAllowedOnBouncer
-                .collectLatest { newValue ->
+                .collectDirect { newValue ->
                     bouncerLogger.interestedStateChanged(
                         "fingerprintCurrentlyAllowedOnBouncer",
-                        newValue
+                        newValue,
                     )
                 }
         }

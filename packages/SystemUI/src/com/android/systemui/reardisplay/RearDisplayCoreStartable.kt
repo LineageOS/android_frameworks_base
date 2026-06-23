@@ -34,13 +34,13 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.RearDisplayLog
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.util.kotlin.collectDirect
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -104,7 +104,7 @@ internal constructor(
                             keyguardVisible ->
                             Pair(rearDisplayState, keyguardVisible)
                         }
-                        .collectLatest { (rearDisplayState, keyguardVisible) ->
+                        .collectDirect { (rearDisplayState, keyguardVisible) ->
                             when (rearDisplayState) {
                                 is RearDisplayStateInteractor.State.Enabled -> {
                                     if (!keyguardVisible) {

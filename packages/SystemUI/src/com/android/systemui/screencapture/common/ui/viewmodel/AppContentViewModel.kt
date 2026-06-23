@@ -30,11 +30,11 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
 import com.android.systemui.screencapture.common.domain.model.TargetModel
+import com.android.systemui.util.kotlin.collectDirect
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collectLatest
 
 /** Data for a UI to display app content. */
 class AppContentViewModel
@@ -69,7 +69,7 @@ constructor(
 
     override suspend fun onActivated() {
         snapshotFlow { model }
-            .collectLatest { currentModel ->
+            .collectDirect { currentModel ->
                 traceCoroutine("AppContentViewModel#icon") {
                     val drawable =
                         try {
