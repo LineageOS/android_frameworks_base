@@ -394,7 +394,9 @@ public class AuthContainerView extends LinearLayout
         mPanelView = mLayout.findViewById(R.id.panel);
         mSurfaceView = mLayout.findViewById(R.id.surface_view);
         mSurfaceView.setVisibility(View.GONE);
+
         mPanelController = new AuthPanelController(mContext, mPanelView);
+
         mInteractionJankMonitor = jankMonitor;
         mCredentialViewModelFactory = credentialViewModelFactory;
 
@@ -582,6 +584,8 @@ public class AuthContainerView extends LinearLayout
         super.onAttachedToWindow();
 
         boolean isEmbedded = mConfig.mPromptInfo.isEmbeddedPrompt();
+        mPanelController.setIsEmbedded(isEmbedded);
+
         if (embeddedBpApi() && isEmbedded) {
             // Reserve layout bounds for the SurfaceView, but keep invisible until the
             // SurfacePackage arrives
