@@ -16,8 +16,18 @@
   -->
 
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:color="@color/settingslib_preference_ripple_color">
-    <item>
+    <item android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
+        <com.google.android.material.focus.FocusRingDrawable
+            app:focusRingsEnabled="true">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/settingslib_expressive_color_main_switch_bar_bg"/>
+                <corners android:radius="@dimen/settingslib_expressive_radius_extralarge3"/>
+            </shape>
+        </com.google.android.material.focus.FocusRingDrawable>
+    </item>
+    <item android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only">
         <shape android:shape="rectangle">
             <solid android:color="@color/settingslib_expressive_color_main_switch_bar_bg"/>
             <corners android:radius="@dimen/settingslib_expressive_radius_extralarge3"/>
