@@ -87,6 +87,7 @@ import java.util.Set;
 class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnection {
     private static final String LOG_TAG = AccessibilityServiceConnection.class.getSimpleName();
     private static final int UID_UNKNOWN = -1;
+    static final String LATENCY_TRACKING_TAG = "LatencyTrackerFrameWorkStart";
 
     /*
      Holding a weak reference so there isn't a loop of references. AccessibilityUserState keeps
@@ -195,9 +196,12 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
                 userState.getBindingServicesLocked().add(mComponentName);
                 userState.addServiceConnectionLocked(this);
                 if (android.view.accessibility.Flags.newShortcutLifecycle()) {
-                    mMainHandler.post(() -> LatencyTracker.getInstance(mContext).onActionStart(
-                            LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK,
-                            mComponentName.flattenToString()));
+                    mMainHandler.postAtTime(
+                            () -> LatencyTracker.getInstance(mContext).onActionStart(
+                                    LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_FRAMEWORK,
+                                    mComponentName.flattenToString()),
+                            LATENCY_TRACKING_TAG,
+                            android.os.SystemClock.uptimeMillis());
                 }
                 if (!mContext.bindServiceAsUser(
                         mIntent, this, flags, new UserHandle(userState.mUserId))) {
