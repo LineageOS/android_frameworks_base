@@ -680,6 +680,34 @@ class MediaRepositoryTest : SysuiTestCase() {
         }
     }
 
+    @Test
+    fun accessibilityManagerDisabled_seekbarDescriptionsEmpty() =
+        testScope.runTest {
+            whenever(kosmos.accessibilityManager.isEnabled).thenReturn(false)
+            val instanceId = InstanceId.fakeInstanceId(123)
+            val mediaData = createMediaData("app1", true, LOCAL, false, instanceId)
+
+            addCurrentUserMediaEntry(mediaData)
+
+            val model = underTest.currentMedia.find { it.instanceId == instanceId }
+            assertThat(model?.seekbarContentDescription).isEmpty()
+            assertThat(model?.cachedDurationDescription).isEmpty()
+        }
+
+    @Test
+    fun accessibilityManagerEnabled_seekbarDescriptionsPopulated() =
+        testScope.runTest {
+            whenever(kosmos.accessibilityManager.isEnabled).thenReturn(true)
+            val instanceId = InstanceId.fakeInstanceId(123)
+            val mediaData = createMediaData("app1", true, LOCAL, false, instanceId)
+
+            addCurrentUserMediaEntry(mediaData)
+
+            val model = underTest.currentMedia.find { it.instanceId == instanceId }
+            assertThat(model?.seekbarContentDescription).isNotEmpty()
+            assertThat(model?.cachedDurationDescription).isNotEmpty()
+        }
+
     private fun TestScope.addCurrentUserMediaEntry(data: MediaData) {
         underTest.addCurrentUserMediaEntry(data)
         runCurrent()
@@ -724,6 +752,7 @@ class MediaRepositoryTest : SysuiTestCase() {
             durationMs = mediaModel.durationMs,
             positionMs = mediaModel.positionMs,
             seekbarContentDescription = mediaModel.seekbarContentDescription,
+            cachedDurationDescription = mediaModel.cachedDurationDescription,
             canShowSeekbar = mediaModel.canShowSeekbar,
             canBeScrubbed = mediaModel.canBeScrubbed,
             canBeDismissed = isClearable,
