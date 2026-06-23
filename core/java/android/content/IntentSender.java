@@ -19,7 +19,7 @@ package android.content;
 import static android.os.Build.VERSION_CODES.BAKLAVA;
 import static android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM;
 
-import static com.android.window.flags.Flags.balCoverIntentSender;
+
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -231,9 +231,6 @@ public class IntentSender implements Parcelable {
     }
 
     private Bundle getSendIntentDefaultOptions() {
-        if (!balCoverIntentSender()) {
-            return SEND_INTENT_DEFAULT_OPTIONS;
-        }
         if (!CompatChanges.isChangeEnabled(COVER_INTENT_SENDER)) {
             return SEND_INTENT_DEFAULT_OPTIONS;
         }

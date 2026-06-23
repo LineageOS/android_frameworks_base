@@ -21,13 +21,6 @@ flag {
 }
 
 flag {
-    name: "bal_cover_intent_sender"
-    namespace: "responsible_apis"
-    description: "Cover IntentSender API in addition to PendingIntent."
-    bug: "405995292"
-}
-
-flag {
     name: "bal_dont_add_bal_token_in_set_allow_bg_activity_starts"
     namespace: "responsible_apis"
     description: "Do not add the BAL token in setAllowBgActivityStarts."
