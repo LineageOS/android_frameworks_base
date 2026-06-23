@@ -176,6 +176,8 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Regjistro me mikrofonin"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Cilësimet e audios nuk mund të ndryshohen gjatë regjistrimit"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Shfaq kamerën për selfi"</string>
+    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
+    <skip />
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Shfaq prekjet"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Zgjidh një aplikacion për të regjistruar"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Shfaq tjetrin"</string>
@@ -196,14 +198,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Aktivizo audion"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> nga <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Kap me dy gishta, zvarrit dhe trokit te selfi për ta rregulluar"</string>
-    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
-    <skip />
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Zvarrit dhe kap me dy gishta për ta rregulluar"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Zvarrite për ta ripozicionuar dhe kap me dy gishta për të ndryshuar madhësinë e selfit."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Trokit për të ndryshuar formën"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Trokit te selfi për t\'i ndryshuar formën e sfondit."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Regjistrimi i ekranit është bllokuar nga administratori yt i teknologjisë së informacionit"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Nxirr një pamje ekrani të të gjithë ekranit"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Regjistro të gjithë ekranin"</string>
@@ -491,6 +489,16 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Rrotullim automatik"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Ekranet e jashtme"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Zgjidh një ekran për të zgjeruar ekranin tënd"</string>
+    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
+    <skip />
+    <!-- no translation found for wireless_display_other (8856981060628327822) -->
+    <skip />
+    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
+    <skip />
+    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
+    <skip />
+    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
+    <skip />
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Rrotullimi automatik i ekranit"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Vendndodhja"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Qasja te kamera"</string>
@@ -982,6 +990,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Vetëm telefonata urgjence ose SOS"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Rrjetet satelitore"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"nuk ka sinjal"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"një vijë"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"dy vija"</string>
@@ -1132,8 +1142,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Lëviz përpara përmes aplikacioneve të fundit"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Lëviz prapa përmes aplikacioneve të fundit"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Ndërro fokusin mes dritareve të sistemit"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Ndërro fokusin mes dritareve të sistemit në rend të kundërt"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Hap listën e aplikacioneve"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Hap cilësimet"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Hap asistentin dixhital"</string>

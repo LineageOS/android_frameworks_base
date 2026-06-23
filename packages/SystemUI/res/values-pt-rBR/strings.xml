@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Captura copiada"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editar"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editar captura de tela"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Visualização de captura de tela"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Compartilhar"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Compartilhar captura de tela"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Capturar mais"</string>
@@ -177,6 +176,8 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Gravar microfone"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Não é possível mudar as configurações de áudio durante a gravação"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Mostrar câmera de selfie"</string>
+    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
+    <skip />
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Mostrar toques"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Selecione o app que vai gravar"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Mostrar próximo"</string>
@@ -197,14 +198,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Ativar som"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> de <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Faça um gesto de pinça, arraste e toque na selfie para ajustar"</string>
-    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
-    <skip />
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Arraste e faça o gesto de pinça para ajustar"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Arraste para reposicionar e faça o gesto de pinça para mudar o tamanho da selfie."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Toque para mudar o formato"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Toque na selfie para mudar o formato do segundo plano."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"A captura de tela foi bloqueada pelo admin de TI"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Fazer captura da tela inteira"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Gravar tela toda"</string>
@@ -490,9 +487,17 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Aparelhos auditivos"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Ativando…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Giro automático"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_label (6483211943039412666) -->
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Monitores externos"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Escolha um monitor para estender sua tela"</string>
+    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
     <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_description (4641197746815627967) -->
+    <!-- no translation found for wireless_display_other (8856981060628327822) -->
+    <skip />
+    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
+    <skip />
+    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
+    <skip />
+    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
     <skip />
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Giro automático da tela"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Localização"</string>
@@ -985,6 +990,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Apenas chamadas de emergência ou SOS"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Redes de satélite"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"sem sinal"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"uma barra"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"duas barras"</string>
@@ -1249,10 +1256,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Mostrar ícones de notificações de baixa prioridade"</string>
     <string name="other" msgid="429768510980739978">"Outros"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"aumentar o tamanho do bloco <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"diminuir o tamanho do bloco <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Remover bloco"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Posicionar bloco"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"ativar o modo de posicionamento"</string>
@@ -1261,10 +1266,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"desmarcar"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Adicionar <xliff:g id="NAME">%1$s</xliff:g> à última posição"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"O bloco já foi adicionado"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"pequeno"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"grande"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Bloco adicionado"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Bloco removido"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Editor de configurações rápidas."</string>

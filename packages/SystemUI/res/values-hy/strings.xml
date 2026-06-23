@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Սքրինշոթը պատճենվեց"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Փոփոխել"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Փոփոխել սքրինշոթը"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Սքրինշոթի նախադիտում"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Կիսվել"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Ուղարկել սքրինշոթ"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Մեծացնել սքրինշոթի տարածքը"</string>
@@ -177,6 +176,8 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Ձայնագրել խոսափողից"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Ձայնագրելիս հնարավոր չէ կարգավորել"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Ցույց տալ սելֆի տեսախցիկը"</string>
+    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
+    <skip />
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Ցույց տալ հպումները"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Ընտրեք հավելված՝ տեսագրելու համար"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Ցույց տալ հաջորդը"</string>
@@ -197,14 +198,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Միացնել ձայնը"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Մատներն իրար միացրեք, քաշեք և հպեք սելֆիին՝ ճշգրտելու համար"</string>
-    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
-    <skip />
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Քաշեք և մատներն իրար միացրեք՝ ճշգրտելու համար"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Քաշեք՝ սելֆիի դիրքը փոխելու համար, և մատներն իրար միացրեք՝ սելֆիի չափը փոխելու համար։"</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Հպեք՝ ձևը փոխելու համար"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Հպեք ձեր սելֆիին՝ դրա ֆոնի ձևը փոխելու համար։"</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Էկրանի տեսագրումն արգելափակվել է ձեր ՏՏ ադմինիստրատորի կողմից"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Ամբողջ էկրանի սքրինշոթ անել"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Տեսագրել ամբողջ էկրանը"</string>
@@ -490,9 +487,17 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Լսողական սարք"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Միացում…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Ինքնապտտում"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_label (6483211943039412666) -->
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Արտաքին էկրաններ"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Ընտրեք էկրան՝ ձեր էկրանը ընդլայնելու համար"</string>
+    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
     <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_description (4641197746815627967) -->
+    <!-- no translation found for wireless_display_other (8856981060628327822) -->
+    <skip />
+    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
+    <skip />
+    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
+    <skip />
+    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
     <skip />
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Ավտոմատ պտտել էկրանը"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Տեղորոշում"</string>
@@ -985,6 +990,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Միայն շտապ կանչեր կամ SOS"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Արբանյակային ցանցեր"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>։"</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"ազդանշան չկա"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"մեկ գիծ"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"երկու գիծ"</string>
@@ -1249,10 +1256,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Ցուցադրել ցածր առաջնահերթության ծանուցումների պատկերակները"</string>
     <string name="other" msgid="429768510980739978">"Այլ"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"մեծացնել «<xliff:g id="TILE_NAME">%1$s</xliff:g>» սալիկի չափը"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"փոքրացնել «<xliff:g id="TILE_NAME">%1$s</xliff:g>» սալիկի չափը"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Հեռացնել սալիկը"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Տեղակայման սալիկ"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"տեղադրման ռեժիմը միացնելու համար"</string>
@@ -1261,10 +1266,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ընտրությունը չեղարկելու համար"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Ավելացնել «<xliff:g id="NAME">%1$s</xliff:g>» պարամետրը վերջում"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Սալիկն արդեն ավելացվել է"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"փոքր"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"մեծ"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Սալիկն ավելացվեց"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Սալիկը հեռացվեց"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Արագ կարգավորումների խմբագրիչ:"</string>

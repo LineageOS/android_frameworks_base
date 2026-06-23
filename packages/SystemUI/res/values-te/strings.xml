@@ -176,6 +176,8 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"మైక్రోఫోన్‌తో రికార్డ్ చేయండి"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"రికార్డింగ్ సమయంలో ఆడియో సెట్టింగ్‌లను మార్చడం సాధ్యపడదు"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"సెల్ఫీ కెమెరాను చూపండి"</string>
+    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
+    <skip />
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"టచ్‌లను చూడండి"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"రికార్డ్ చేయడానికి యాప్‌ను ఎంచుకోండి"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"తర్వాతి యాప్‌ను చూడండి"</string>
@@ -196,14 +198,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"అన్‌మ్యూట్ చేయండి"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="DURATION">%2$s</xliff:g>లో <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"సర్దుబాటు చేయడానికి సెల్ఫీని వేళ్లతో స్క్రీన్‌ను కంట్రోల్ చేసి, లాగి, ట్యాప్ చేయండి"</string>
-    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
-    <skip />
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"సర్దుబాటు చేయడానికి లాగి, వేళ్లతో స్క్రీన్‌ను కంట్రోల్ చేయండి"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"మీ సెల్ఫీని మళ్లీ పొజిషన్ చేయడానికి లాగండి, సైజ్‌ను మార్చడానికి వేళ్లతో స్క్రీన్‌ను నియంత్రించండి."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"షేప్‌ను మార్చడానికి ట్యాప్ చేయండి"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"మీ సెల్ఫీ బ్యాక్‌గ్రౌండ్ షేప్‌ను మార్చడానికి దాన్ని ట్యాప్ చేయండి."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"మీ IT అడ్మిన్ ద్వారా స్క్రీన్ క్యాప్చర్ బ్లాక్ చేయబడింది"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"ఫుల్-స్క్రీన్ తాలూకు స్క్రీన్‌షాట్ తీయండి"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"ఫుల్ స్క్రీన్‌ను రికార్డ్ చేయండి"</string>
@@ -491,6 +489,16 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ఆటో-రొటేట్‌"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"ఎక్స్‌టర్నల్ డిస్‌ప్లేలు"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"మీ స్క్రీన్‌ను విస్తరించడానికి ఒక డిస్‌ప్లేను ఎంచుకోండి"</string>
+    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
+    <skip />
+    <!-- no translation found for wireless_display_other (8856981060628327822) -->
+    <skip />
+    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
+    <skip />
+    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
+    <skip />
+    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
+    <skip />
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"స్క్రీన్ ఆటో-రొటేట్‌"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"లొకేషన్"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"కెమెరా యాక్సెస్"</string>
@@ -982,6 +990,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"ఎమర్జెన్సీ కాల్స్ లేదా SOS మాత్రమే"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"శాటిలైట్ నెట్‌వర్క్‌లు"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"సిగ్నల్ లేదు"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"సిగ్నల్ ఒక బార్ ఉంది"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"సిగ్నల్ రెండు బార్‌లు ఉన్నాయి"</string>
