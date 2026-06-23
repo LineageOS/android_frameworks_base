@@ -54992,7 +54992,6 @@ package android.view {
     method public int describeContents();
     method public boolean isValid();
     method public void readFromParcel(android.os.Parcel);
-    method @FlaggedApi("com.android.window.flags.extended_jank_api") @NonNull public android.view.SurfaceControl.OnJankDataListenerRegistration registerOnJankDataListener(@NonNull java.util.concurrent.Executor, @NonNull android.view.SurfaceControl.OnJankDataListener);
     method public void release();
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int BUFFER_TRANSFORM_IDENTITY = 0; // 0x0
@@ -55019,16 +55018,13 @@ package android.view {
 
   @FlaggedApi("com.android.window.flags.jank_api") public static class SurfaceControl.JankData {
     method public long getActualAppFrameTimeNanos();
-    method @FlaggedApi("com.android.window.flags.extended_jank_api") public long getDesiredPresentTimeNanos();
     method public int getJankType();
-    method @FlaggedApi("com.android.window.flags.extended_jank_api") public long getPresentTimeNanos();
     method public long getScheduledAppFrameTimeNanos();
     method public long getVsyncId();
     field public static final int JANK_APPLICATION = 2; // 0x2
     field public static final int JANK_COMPOSER = 1; // 0x1
     field public static final int JANK_NONE = 0; // 0x0
     field public static final int JANK_OTHER = 4; // 0x4
-    field @FlaggedApi("com.android.window.flags.extended_jank_api") public static final long PRESENTATION_TIME_UNKNOWN = -1L; // 0xffffffffffffffffL
   }
 
   @FlaggedApi("com.android.window.flags.jank_api") public static interface SurfaceControl.OnJankDataListener {
@@ -55182,7 +55178,6 @@ package android.view {
     method public android.view.SurfaceHolder getHolder();
     method @Deprecated @Nullable public android.os.IBinder getHostToken();
     method public android.view.SurfaceControl getSurfaceControl();
-    method @FlaggedApi("com.android.window.flags.extended_jank_api") @NonNull public android.view.SurfaceControl.OnJankDataListenerRegistration registerOnJankDataListener(@NonNull java.util.concurrent.Executor, @NonNull android.view.SurfaceControl.OnJankDataListener);
     method @FlaggedApi("android.view.flags.surface_view_set_blur_regions") public void setBlurRegions(@Nullable java.util.Collection<android.view.BlurRegion>);
     method public void setChildSurfacePackage(@NonNull android.view.SurfaceControlViewHost.SurfacePackage);
     method @FlaggedApi("android.view.flags.surface_view_set_composition_order") public void setCompositionOrder(int);

@@ -390,13 +390,6 @@ cc_aconfig_library {
     },
 }
 
-cc_aconfig_library {
-    name: "com.android.window.flags.window-aconfig_flags_c_lib_test",
-    aconfig_declarations: "com.android.window.flags.window-aconfig",
-    host_supported: true,
-    mode: "test",
-}
-
 // DeviceStateManager
 aconfig_declarations {
     name: "android.hardware.devicestate.feature.flags-aconfig",
