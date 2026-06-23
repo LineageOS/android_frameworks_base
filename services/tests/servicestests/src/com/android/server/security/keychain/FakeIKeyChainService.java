@@ -35,6 +35,7 @@ public class FakeIKeyChainService extends IKeyChainService.Stub {
     private final Map<String, byte[]> mCertificates = new HashMap<>();
     private final Map<String, byte[]> mCaCertificates = new HashMap<>();
     private final Map<String, Boolean> mGrantsDb = new HashMap<>();
+    private final Map<String, Boolean> mSelectableMap = new HashMap<>();
     private final KeyStore2 mKeyStore2;
     private int mCallerUid = 1000; // Default dummy caller UID
     private final int mUserId;
@@ -125,11 +126,11 @@ public class FakeIKeyChainService extends IKeyChainService.Stub {
 
     @Override
     public boolean isUserSelectable(String alias) {
-        throw new UnsupportedOperationException();
+        return mSelectableMap.getOrDefault(alias, false);
     }
     @Override
     public void setUserSelectable(String alias, boolean isUserSelectable) {
-        throw new UnsupportedOperationException();
+        mSelectableMap.put(alias, isUserSelectable);
     }
     @Override
     public boolean setKeyPairCertificate(String alias, byte[] userCert, byte[] certChain) {

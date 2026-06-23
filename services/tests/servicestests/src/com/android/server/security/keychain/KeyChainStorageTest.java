@@ -201,12 +201,110 @@ public class KeyChainStorageTest {
     }
 
     @Test
+    public void testSaveAndGetKeyPair_userScope() {
+        KeyPairAlias alias = KeyPairAlias.user("test_alias", 10);
+
+        // Initially null/default
+        assertThat(mStorage.getInstallerPackage(alias)).isNull();
+        assertThat(mStorage.getInstallerUserId(alias)).isNull();
+        assertThat(mStorage.isUserSelectable(alias)).isFalse(); // Default to false
+
+        // Save
+        boolean result = mStorage.saveKeyPair(alias, "com.android.test", 10);
+        assertThat(result).isTrue();
+
+        // Verify
+        assertThat(mStorage.getInstallerPackage(alias)).isEqualTo("com.android.test");
+        assertThat(mStorage.getInstallerUserId(alias)).isEqualTo(10);
+        assertThat(mStorage.isUserSelectable(alias)).isFalse(); // Default is false
+    }
+
+    @Test
+    public void testSaveAndGetKeyPair_deviceScope() {
+        KeyPairAlias alias = KeyPairAlias.device("test_device_alias");
+
+        boolean result = mStorage.saveKeyPair(alias, "com.android.test", 0);
+        assertThat(result).isTrue();
+
+        // Verify
+        assertThat(mStorage.getInstallerPackage(alias)).isEqualTo("com.android.test");
+        assertThat(mStorage.getInstallerUserId(alias)).isEqualTo(0);
+        assertThat(mStorage.isUserSelectable(alias)).isFalse(); // Default is false
+    }
+
+    @Test
+    public void testSaveKeyPair_nullInstaller_savesNull() {
+        KeyPairAlias alias = KeyPairAlias.user("test_alias", 10);
+
+        boolean result = mStorage.saveKeyPair(alias, null, null);
+        assertThat(result).isTrue();
+
+        assertThat(mStorage.getInstallerPackage(alias)).isNull();
+        assertThat(mStorage.getInstallerUserId(alias)).isNull();
+    }
+
+    @Test
+    public void testSaveKeyPair_overwritesExisting() {
+        KeyPairAlias alias = KeyPairAlias.user("test_alias", 10);
+
+        mStorage.saveKeyPair(alias, "package1", 10);
+        mStorage.saveKeyPair(alias, "package2", 20);
+
+        assertThat(mStorage.getInstallerPackage(alias)).isEqualTo("package2");
+        assertThat(mStorage.getInstallerUserId(alias)).isEqualTo(20);
+    }
+
+    @Test
+    public void testSetUserSelectability() {
+        KeyPairAlias alias = KeyPairAlias.user("test_alias", 10);
+        mStorage.saveKeyPair(alias, "com.android.test", 10);
+        assertThat(mStorage.isUserSelectable(alias)).isFalse();
+
+        boolean result = mStorage.setUserSelectability(alias, true);
+        assertThat(result).isTrue();
+        assertThat(mStorage.isUserSelectable(alias)).isTrue();
+    }
+
+    @Test
+    public void testRemoveMetadata() {
+        KeyPairAlias alias = KeyPairAlias.user("test_alias", 10);
+
+        mStorage.saveKeyPair(alias, "package", 10);
+        assertThat(mStorage.getInstallerPackage(alias)).isNotNull();
+
+        boolean result = mStorage.removeMetadata(alias);
+        assertThat(result).isTrue();
+
+        assertThat(mStorage.getInstallerPackage(alias)).isNull();
+        assertThat(mStorage.isUserSelectable(alias)).isFalse(); // Reverts to default false
+    }
+
+    @Test
+    public void testCleanMetadataForUser() {
+        KeyPairAlias alias1 = KeyPairAlias.user("alias1", 10);
+        KeyPairAlias alias2 = KeyPairAlias.user("alias2", 20);
+
+        mStorage.saveKeyPair(alias1, "package", 10);
+        mStorage.saveKeyPair(alias2, "package", 20);
+
+        assertThat(mStorage.getInstallerPackage(alias1)).isNotNull();
+        assertThat(mStorage.getInstallerPackage(alias2)).isNotNull();
+
+        boolean result = mStorage.cleanMetadataForUser(10);
+        assertThat(result).isTrue();
+
+        assertThat(mStorage.getInstallerPackage(alias1)).isNull();
+        assertThat(mStorage.getInstallerPackage(alias2)).isNotNull();
+    }
+
+    @Test
     public void testDump() {
         KeyPairAlias alias1 = KeyPairAlias.user("alias1", 10);
         KeyPairAlias alias2 = KeyPairAlias.device("alias2");
         mStorage.setGrant(alias1, 10001, true);
         mStorage.setGrant(alias2, 10002, true);
         mStorage.setGrantKeyId(alias2, 10002, 0x1234L);
+        mStorage.saveKeyPair(alias1, "package1", 10);
 
         StringWriter sw = new StringWriter();
         PrintWriter pw = new PrintWriter(sw);
@@ -219,5 +317,8 @@ public class KeyChainStorageTest {
         assertThat(dumpOutput).contains("alias2");
         assertThat(dumpOutput).contains("key_id=null");
         assertThat(dumpOutput).contains("key_id=0x");
+        assertThat(dumpOutput).contains("KeyChainStorage metadata:");
+        assertThat(dumpOutput).contains("selectable=false");
+        assertThat(dumpOutput).contains("installerPkg=package1");
     }
 }

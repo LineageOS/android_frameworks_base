@@ -17,6 +17,7 @@
 package com.android.server.security.keychain;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -42,6 +43,11 @@ public class KeyChainStorage {
     private static final String COL_ALIAS_SCOPE = "alias_scope";
     private static final String COL_USER_ID = "userId";
     private static final String COL_GRANTEE_UID = "grantee_uid";
+
+    private static final String TABLE_METADATA = "metadata";
+    private static final String COL_USER_SELECTABLE = "user_selectable";
+    private static final String COL_INSTALLER_PACKAGE = "installer_package";
+    private static final String COL_INSTALLER_USER_ID = "installer_user_id";
 
     private final DbHelper mDbHelper;
 
@@ -72,6 +78,16 @@ public class KeyChainStorage {
                     + COL_KEY_ID + " INTEGER, "
                     + "UNIQUE (" + COL_ALIAS + ", " + COL_ALIAS_SCOPE + ", "
                     + COL_USER_ID + ", " + COL_GRANTEE_UID + ")"
+                    + ")");
+            db.execSQL("CREATE TABLE " + TABLE_METADATA + " ("
+                    + COL_ALIAS + " TEXT NOT NULL, "
+                    + COL_ALIAS_SCOPE + " INTEGER NOT NULL, "
+                    + COL_USER_ID + " INTEGER NOT NULL, "
+                    + COL_USER_SELECTABLE + " INTEGER NOT NULL, "
+                    + COL_INSTALLER_PACKAGE + " TEXT, "
+                    + COL_INSTALLER_USER_ID + " INTEGER, "
+                    + "PRIMARY KEY (" + COL_ALIAS + ", " + COL_ALIAS_SCOPE + ", "
+                    + COL_USER_ID + ")"
                     + ")");
         }
 
@@ -230,6 +246,136 @@ public class KeyChainStorage {
     }
 
     /**
+     * Saves keypair metadata (installer info) to the database.
+     *
+     * @param keyPairAlias The key pair alias.
+     * @param installerPackage The package name of the installer.
+     * @param installerUserId The user ID of the installer.
+     * @return {@code true} on success.
+     */
+    public boolean saveKeyPair(
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            @Nullable Integer installerUserId) {
+        SQLiteDatabase db = mDbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_ALIAS, keyPairAlias.alias);
+        values.put(COL_ALIAS_SCOPE, keyPairAlias.scope);
+        values.put(COL_USER_ID, keyPairAlias.userId);
+        values.put(COL_USER_SELECTABLE, 0); // Default to false
+        if (installerPackage != null) {
+            values.put(COL_INSTALLER_PACKAGE, installerPackage);
+            values.put(COL_INSTALLER_USER_ID, installerUserId);
+        } else {
+            values.putNull(COL_INSTALLER_PACKAGE);
+            values.putNull(COL_INSTALLER_USER_ID);
+        }
+        long rowId = db.insertWithOnConflict(
+                TABLE_METADATA, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+        return rowId != -1;
+    }
+
+    /**
+     * Updates the user selectability of a keypair.
+     *
+     * @param keyPairAlias The key pair alias.
+     * @param userSelectable Whether the key pair is user-selectable.
+     * @return {@code true} on success.
+     */
+    public boolean setUserSelectability(
+            @NonNull KeyPairAlias keyPairAlias, boolean userSelectable) {
+        SQLiteDatabase db = mDbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COL_USER_SELECTABLE, userSelectable ? 1 : 0);
+        int rows = db.update(TABLE_METADATA, values,
+                COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?",
+                new String[]{keyPairAlias.alias, String.valueOf(keyPairAlias.scope),
+                        String.valueOf(keyPairAlias.userId)});
+        return rows > 0;
+    }
+
+    /**
+     * Retrieves the installer package name for a keypair.
+     */
+    @Nullable
+    public String getInstallerPackage(@NonNull KeyPairAlias keyPairAlias) {
+        SQLiteDatabase db = mDbHelper.getReadableDatabase();
+        try (Cursor cursor = db.query(TABLE_METADATA, new String[]{COL_INSTALLER_PACKAGE},
+                COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?",
+                new String[]{keyPairAlias.alias, String.valueOf(keyPairAlias.scope),
+                        String.valueOf(keyPairAlias.userId)},
+                null, null, null)) {
+            if (cursor.moveToFirst()) {
+                return cursor.getString(0);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Retrieves the installer user ID for a keypair.
+     */
+    @Nullable
+    public Integer getInstallerUserId(@NonNull KeyPairAlias keyPairAlias) {
+        SQLiteDatabase db = mDbHelper.getReadableDatabase();
+        try (Cursor cursor = db.query(TABLE_METADATA, new String[]{COL_INSTALLER_USER_ID},
+                COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?",
+                new String[]{keyPairAlias.alias, String.valueOf(keyPairAlias.scope),
+                        String.valueOf(keyPairAlias.userId)},
+                null, null, null)) {
+            if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                return cursor.getInt(0);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Checks if a keypair is user-selectable. Defaults to false if not found.
+     */
+    public boolean isUserSelectable(@NonNull KeyPairAlias keyPairAlias) {
+        SQLiteDatabase db = mDbHelper.getReadableDatabase();
+        try (Cursor cursor = db.query(TABLE_METADATA, new String[]{COL_USER_SELECTABLE},
+                COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?",
+                new String[]{keyPairAlias.alias, String.valueOf(keyPairAlias.scope),
+                        String.valueOf(keyPairAlias.userId)},
+                null, null, null)) {
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0) == 1;
+            }
+        }
+        return false; // Default to false if not found
+    }
+
+    /**
+     * Removes metadata for a specific key.
+     *
+     * @param keyPairAlias The key pair alias.
+     * @return {@code true} if any metadata was removed.
+     */
+    public boolean removeMetadata(@NonNull KeyPairAlias keyPairAlias) {
+        SQLiteDatabase db = mDbHelper.getWritableDatabase();
+        int rows = db.delete(TABLE_METADATA,
+                COL_ALIAS + "=? AND " + COL_ALIAS_SCOPE + "=? AND " + COL_USER_ID + "=?",
+                new String[]{keyPairAlias.alias, String.valueOf(keyPairAlias.scope),
+                        String.valueOf(keyPairAlias.userId)});
+        return rows > 0;
+    }
+
+    /**
+     * Clean up metadata for a specific user.
+     *
+     * @param userId The ID of the user to clean up.
+     * @return {@code true} if any metadata was removed.
+     */
+    public boolean cleanMetadataForUser(int userId) {
+        SQLiteDatabase db = mDbHelper.getWritableDatabase();
+        int rows = db.delete(TABLE_METADATA, COL_USER_ID + "=?",
+                new String[]{String.valueOf(userId)});
+        return rows > 0;
+    }
+
+    /**
      * Dumps the state of the storage.
      */
     public void dump(PrintWriter pw) {
@@ -249,6 +395,28 @@ public class KeyChainStorage {
             }
         } catch (Exception e) {
             pw.println("  Error dumping grants: " + e.getMessage());
+        }
+        pw.println("KeyChainStorage metadata:");
+        try (Cursor cursor = db.query(TABLE_METADATA, null, null, null, null, null, null)) {
+            while (cursor.moveToNext()) {
+                String alias = cursor.getString(cursor.getColumnIndexOrThrow(COL_ALIAS));
+                int scope = cursor.getInt(cursor.getColumnIndexOrThrow(COL_ALIAS_SCOPE));
+                int userId = cursor.getInt(cursor.getColumnIndexOrThrow(COL_USER_ID));
+                boolean selectable = cursor.getInt(
+                        cursor.getColumnIndexOrThrow(COL_USER_SELECTABLE)) == 1;
+                String pkg = cursor.getString(cursor.getColumnIndexOrThrow(COL_INSTALLER_PACKAGE));
+                Integer installerUser = null;
+                if (!cursor.isNull(cursor.getColumnIndexOrThrow(COL_INSTALLER_USER_ID))) {
+                    installerUser = cursor.getInt(
+                            cursor.getColumnIndexOrThrow(COL_INSTALLER_USER_ID));
+                }
+                pw.printf(
+                        "  alias=%s scope=%d userId=%d selectable=%b installerPkg=%s "
+                                + "installerUser=%s\n",
+                        alias, scope, userId, selectable, pkg, installerUser);
+            }
+        } catch (Exception e) {
+            pw.println("  Error dumping metadata: " + e.getMessage());
         }
     }
 }

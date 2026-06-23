@@ -43,18 +43,24 @@ public final class KeyChainLocalService extends KeyChainManagerInternal {
             @NonNull byte[] pkcs8PrivateKey,
             @NonNull byte[] certificate,
             @Nullable byte[][] certificateChain,
-            @NonNull KeyPairAlias keyPairAlias) {
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            int installerUserId) {
         return mService.installKeyPair(
-                pkcs8PrivateKey, certificate, certificateChain, keyPairAlias);
+                pkcs8PrivateKey, certificate, certificateChain, keyPairAlias,
+                installerPackage, installerUserId);
     }
 
     @Override
     public KeymasterCertificateChain generateKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            @NonNull KeyPairAlias keyPairAlias)
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            int installerUserId)
             throws ServiceSpecificException {
-        return mService.generateKeyPair(algorithm, keySpec, keyPairAlias);
+        return mService.generateKeyPair(
+                algorithm, keySpec, keyPairAlias, installerPackage, installerUserId);
     }
 
     @Override

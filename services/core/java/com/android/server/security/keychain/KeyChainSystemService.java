@@ -125,6 +125,7 @@ public class KeyChainSystemService extends SystemService {
         @Override
         public void onUserRemoved(UserInfo user) {
             mStorage.cleanGrantsForUser(user.id);
+            mStorage.cleanMetadataForUser(user.id);
         }
     };
 
@@ -308,18 +309,25 @@ public class KeyChainSystemService extends SystemService {
             @NonNull byte[] pkcs8PrivateKey,
             @NonNull byte[] certificate,
             @Nullable byte[][] certificateChain,
-            @NonNull KeyPairAlias keyPairAlias) {
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            int installerUserId) {
+        boolean success;
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
-            return installDeviceKeyPair(
+            success = installDeviceKeyPair(
                     pkcs8PrivateKey, certificate, certificateChain, keyPairAlias.alias);
         } else {
-            return installUserKeyPair(
+            success = installUserKeyPair(
                     pkcs8PrivateKey,
                     certificate,
                     certificateChain,
                     keyPairAlias.alias,
                     keyPairAlias.userId);
         }
+        if (success) {
+            mStorage.saveKeyPair(keyPairAlias, installerPackage, installerUserId);
+        }
+        return success;
     }
 
     /** Delegates key pair installation to the per-user KeyChain app. */
@@ -361,13 +369,20 @@ public class KeyChainSystemService extends SystemService {
     public KeymasterCertificateChain generateKeyPair(
             @NonNull String algorithm,
             @NonNull KeyGenParameterSpec keySpec,
-            @NonNull KeyPairAlias keyPairAlias)
+            @NonNull KeyPairAlias keyPairAlias,
+            @Nullable String installerPackage,
+            int installerUserId)
             throws ServiceSpecificException {
+        KeymasterCertificateChain chain;
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
-            return generateDeviceKeyPair(algorithm, keySpec);
+            chain = generateDeviceKeyPair(algorithm, keySpec);
         } else {
-            return generateUserKeyPair(algorithm, keySpec, keyPairAlias.userId);
+            chain = generateUserKeyPair(algorithm, keySpec, keyPairAlias.userId);
         }
+        if (chain != null) {
+            mStorage.saveKeyPair(keyPairAlias, installerPackage, installerUserId);
+        }
+        return chain;
     }
 
     /**
@@ -595,11 +610,17 @@ public class KeyChainSystemService extends SystemService {
      */
     public boolean removeKeyPair(
             @NonNull KeyPairAlias keyPairAlias) {
+        boolean success;
         if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
-            return removeDeviceKeyPair(keyPairAlias.alias);
+            success = removeDeviceKeyPair(keyPairAlias.alias);
         } else {
-            return removeUserKeyPair(keyPairAlias.alias, keyPairAlias.userId);
+            success = removeUserKeyPair(keyPairAlias.alias, keyPairAlias.userId);
         }
+        if (success) {
+            mStorage.removeMetadata(keyPairAlias);
+            mStorage.removeGrantsForKey(keyPairAlias);
+        }
+        return success;
     }
 
     /** Delegates key pair removal to the per-user KeyChain app. */
@@ -624,9 +645,6 @@ public class KeyChainSystemService extends SystemService {
                 Slog.e(TAG, "Error removing user key pair for alias: " + alias, e);
             }
             return false;
-        }
-        if (success) {
-            mStorage.removeGrantsForKey(KeyPairAlias.user(alias, userId));
         }
         return success;
     }
@@ -655,8 +673,6 @@ public class KeyChainSystemService extends SystemService {
             KeyStore keyStore = mInjector.getKeyStore();
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
             keyStore.deleteEntry(alias);
-            // Clean up grants
-            mStorage.removeGrantsForKey(KeyPairAlias.device(alias));
             return true;
         } catch (KeyStoreException
                 | NoSuchAlgorithmException
@@ -879,6 +895,61 @@ public class KeyChainSystemService extends SystemService {
             return keyStore.containsAlias(alias);
         } catch (Exception e) {
             Slog.e(TAG, "Error checking device key pair existence for alias: " + alias, e);
+            return false;
+        }
+    }
+
+    /**
+     * Sets whether a key pair is user-selectable for the specified scope.
+     *
+     * @return {@code true} on success.
+     */
+    public boolean setKeyPairUserSelectable(
+            @NonNull KeyPairAlias keyPairAlias,
+            boolean isUserSelectable) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return setDeviceKeyPairUserSelectable(keyPairAlias.alias, isUserSelectable);
+        } else {
+            return setUserKeyPairUserSelectable(
+                    keyPairAlias.alias, keyPairAlias.userId, isUserSelectable);
+        }
+    }
+
+    private boolean setDeviceKeyPairUserSelectable(
+            @NonNull String alias, boolean isUserSelectable) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(TAG, "Device-scoped certificate user selectable requires "
+                    + "enable_device_certificates flag");
+            return false;
+        }
+        return mStorage.setUserSelectability(KeyPairAlias.device(alias), isUserSelectable);
+    }
+
+    private boolean setUserKeyPairUserSelectable(
+            @NonNull String alias, int userId, boolean isUserSelectable) {
+        try {
+            boolean success = withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        try {
+                            keyChainService.setUserSelectable(alias, isUserSelectable);
+                            return true;
+                        } catch (RemoteException | AssertionError e) {
+                            Slog.e(TAG, "Error setting user keypair selectable " + alias, e);
+                            return false;
+                        }
+                    });
+            if (success) {
+                mStorage.setUserSelectability(KeyPairAlias.user(alias, userId), isUserSelectable);
+            }
+            return success;
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Slog.w(TAG, "Interrupted while setting user keypair selectable " + alias, e);
+                Thread.currentThread().interrupt();
+            } else {
+                Slog.e(TAG, "Error setting user keypair selectable for alias: " + alias, e);
+            }
             return false;
         }
     }

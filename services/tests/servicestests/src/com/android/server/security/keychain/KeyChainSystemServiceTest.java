@@ -458,6 +458,99 @@ public class KeyChainSystemServiceTest {
                 .isTrue();
     }
 
+    @Test
+    public void testGenerateUserKeyPair_persistsMetadata() throws Exception {
+        int userId = 10;
+        String alias = "test_user_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.user(alias, userId);
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                alias, KeyProperties.PURPOSE_SIGN).build();
+
+        KeymasterCertificateChain result = mService.generateKeyPair(
+                "RSA", spec, keyPairAlias, "com.android.test", 10);
+
+        assertThat(result).isNotNull();
+        // Verify metadata in storage
+        assertThat(mKeyChainStorage.getInstallerPackage(keyPairAlias))
+                .isEqualTo("com.android.test");
+        assertThat(mKeyChainStorage.getInstallerUserId(keyPairAlias)).isEqualTo(10);
+        assertThat(mKeyChainStorage.isUserSelectable(keyPairAlias)).isFalse(); // Default is false
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public void testGenerateDeviceKeyPair_persistsMetadata() throws Exception {
+        String alias = "test_device_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.device(alias);
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                alias, KeyProperties.PURPOSE_SIGN).build();
+
+        X509Certificate mockCert = mock(X509Certificate.class);
+        when(mockCert.getEncoded()).thenReturn(new byte[0]);
+        when(mKeyStoreSpi.engineGetCertificateChain(alias))
+                .thenReturn(new Certificate[]{mockCert});
+
+        KeymasterCertificateChain result = mService.generateKeyPair(
+                "RSA", spec, keyPairAlias, "com.android.test", 10);
+
+        assertThat(result).isNotNull();
+        // Verify metadata in storage
+        assertThat(mKeyChainStorage.getInstallerPackage(keyPairAlias))
+                .isEqualTo("com.android.test");
+        assertThat(mKeyChainStorage.getInstallerUserId(keyPairAlias)).isEqualTo(10);
+        assertThat(mKeyChainStorage.isUserSelectable(keyPairAlias)).isFalse(); // Default is false
+    }
+
+    @Test
+    public void testRemoveKeyPair_clearsMetadata() throws Exception {
+        int userId = 10;
+        String alias = "test_user_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.user(alias, userId);
+
+        // Pre-populate metadata
+        mKeyChainStorage.saveKeyPair(keyPairAlias, "com.android.test", 10);
+        assertThat(mKeyChainStorage.getInstallerPackage(keyPairAlias)).isNotNull();
+
+        boolean result = mService.removeKeyPair(keyPairAlias);
+
+        assertThat(result).isTrue();
+        // Verify metadata is cleared
+        assertThat(mKeyChainStorage.getInstallerPackage(keyPairAlias)).isNull();
+    }
+
+    @Test
+    public void testUserRemoved_clearsMetadata() {
+        int userId = 10;
+        int otherUserId = 20;
+        String alias = "test_key";
+        KeyPairAlias targetAlias = KeyPairAlias.user(alias, userId);
+        KeyPairAlias otherAlias = KeyPairAlias.user(alias, otherUserId);
+
+        // Pre-populate metadata
+        mKeyChainStorage.saveKeyPair(targetAlias, "com.android.test", 10);
+        mKeyChainStorage.saveKeyPair(otherAlias, "com.android.test", 20);
+
+        assertThat(mKeyChainStorage.getInstallerPackage(targetAlias)).isNotNull();
+        assertThat(mKeyChainStorage.getInstallerPackage(otherAlias)).isNotNull();
+
+        UserInfo userInfo = new UserInfo(userId, "TestUser", 0);
+        mUserLifecycleListener.onUserRemoved(userInfo);
+
+        // Verify target user's metadata is cleared, but other user's remains
+        assertThat(mKeyChainStorage.getInstallerPackage(targetAlias)).isNull();
+        assertThat(mKeyChainStorage.getInstallerPackage(otherAlias)).isNotNull();
+    }
+
+    @Test
+    public void testSetKeyPairUserSelectable_persistsToStorage() throws Exception {
+        KeyPairAlias keyPairAlias = KeyPairAlias.user("test_alias", 10);
+        mKeyChainStorage.saveKeyPair(keyPairAlias, "pkg", 10);
+
+        boolean result = mService.setKeyPairUserSelectable(keyPairAlias, true);
+        assertThat(result).isTrue();
+        assertThat(mKeyChainStorage.isUserSelectable(keyPairAlias)).isTrue();
+    }
+
     private static class TestKeyStore extends KeyStore {
         protected TestKeyStore(KeyStoreSpi keyStoreSpi, Provider provider, String type) {
             super(keyStoreSpi, provider, type);
