@@ -39,7 +39,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.Size;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -566,15 +565,6 @@ public final class SurfaceControl implements Parcelable {
          */
         public static final int JANK_OTHER = 1 << 2;
 
-        /**
-         * The presentation time is unknown.
-         *
-         * @see #getPresentTimeNanos()
-         */
-        // This value needs to be kept in sync with android.gui.JankData.PRESENTATION_TIME_UNKNOWN
-        @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
-        public static final long PRESENTATION_TIME_UNKNOWN = -1;
-
         private final long mFrameVsyncId;
         private final @JankType int mJankTypeLegacy;
         private final @JankType int mJankTypeExperimental;
@@ -584,25 +574,12 @@ public final class SurfaceControl implements Parcelable {
         private final @DurationNanosLong long mPresentDelayNs;
         private final @DurationNanosLong long mActualPresentDeltaNs;
         private final double mJankScore;
-        private final @DurationNanosLong long mDesiredPresentTimeNs;
-        private final @DurationNanosLong long mPresentTimeNs;
 
         @Hide
         public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
                 @JankType int jankTypeExperimental, long frameIntervalNs,
                 long scheduledAppFrameTimeNs, long actualAppFrameTimeNs,
                 long presentDelayNs, long actualPresentDeltaNs, double jankScore) {
-            this(frameVsyncId, jankTypeLegacy, jankTypeExperimental, frameIntervalNs,
-                    scheduledAppFrameTimeNs, actualAppFrameTimeNs, presentDelayNs,
-                    actualPresentDeltaNs, jankScore, 0L, 0L);
-        }
-
-        @Hide
-        public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
-                @JankType int jankTypeExperimental, long frameIntervalNs,
-                long scheduledAppFrameTimeNs, long actualAppFrameTimeNs,
-                long presentDelayNs, long actualPresentDeltaNs, double jankScore,
-                long desiredPresentTimeNs, long presentTimeNs) {
             mFrameVsyncId = frameVsyncId;
             mJankTypeLegacy = jankTypeLegacy;
             mJankTypeExperimental = jankTypeExperimental;
@@ -612,8 +589,6 @@ public final class SurfaceControl implements Parcelable {
             mPresentDelayNs = presentDelayNs;
             mActualPresentDeltaNs = actualPresentDeltaNs;
             mJankScore = jankScore;
-            mDesiredPresentTimeNs = desiredPresentTimeNs;
-            mPresentTimeNs = presentTimeNs;
         }
 
         /**
@@ -728,30 +703,6 @@ public final class SurfaceControl implements Parcelable {
             return mJankScore;
         }
 
-        /**
-         * Returns the time in nanoseconds the frame was intended to be presented, such as the one
-         * set by {@link Transaction#setDesiredPresentTime}. Will be 0 if a desired present time
-         * was not set for this frame.
-         *
-         * @return the desired present time in ns
-         */
-        @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
-        public @DurationNanosLong long getDesiredPresentTimeNanos() {
-            return mDesiredPresentTimeNs;
-        }
-
-        /**
-         * Returns the time in nanoseconds the frame was actually presented. If the frame was not
-         * presented, this value will be 0. If the presentation status of the frame is unknown, this
-         * value will be {@link #PRESENTATION_TIME_UNKNOWN}.
-         *
-         * @return the present time in ns
-         */
-        @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
-        public @DurationNanosLong long getPresentTimeNanos() {
-            return mPresentTimeNs;
-        }
-
         @Override
         public String toString() {
             return "JankData{vsync=" + mFrameVsyncId
@@ -759,9 +710,7 @@ public final class SurfaceControl implements Parcelable {
                     + ", jankTypeExperimental=0x" + Integer.toHexString(mJankTypeExperimental)
                     + ", frameInterval=" + mFrameIntervalNs + "ns"
                     + ", scheduledAppTime=" + mScheduledAppFrameTimeNs + "ns"
-                    + ", actualAppTime=" + mActualAppFrameTimeNs + "ns"
-                    + ", desiredPresentTime=" + mDesiredPresentTimeNs + "ns"
-                    + ", presentTime=" + mPresentTimeNs + "ns}";
+                    + ", actualAppTime=" + mActualAppFrameTimeNs + "ns}";
         }
     }
 
@@ -3344,29 +3293,6 @@ public final class SurfaceControl implements Parcelable {
     public OnJankDataListenerRegistration addOnJankDataListener(
             @NonNull OnJankDataListener listener) {
         return new OnJankDataListenerRegistration(this, listener);
-    }
-
-    /**
-     * Registers a {@link SurfaceControl.OnJankDataListener} to receive jank classification data
-     * about rendered frames.
-     * <p>
-     * Use {@link SurfaceControl.OnJankDataListenerRegistration#removeAfter} to unregister the
-     * listener.
-     *
-     * @param executor The executor on which the listener will be invoked.
-     * @param listener The listener to add.
-     * @return The {@link SurfaceControl.OnJankDataListenerRegistration} for the listener.
-     */
-    @NonNull
-    @FlaggedApi(Flags.FLAG_EXTENDED_JANK_API)
-    // Suppressed to match the corresponding AttachedSurfaceControl API
-    @SuppressLint("PairedRegistration")
-    public OnJankDataListenerRegistration registerOnJankDataListener(
-            @NonNull @CallbackExecutor Executor executor,
-            @NonNull SurfaceControl.OnJankDataListener listener) {
-        SurfaceControl.OnJankDataListener wrapped = (data) ->
-                executor.execute(() -> listener.onJankDataAvailable(data));
-        return addOnJankDataListener(wrapped);
     }
 
     /**

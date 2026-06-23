@@ -25,7 +25,6 @@ import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_OVERLA
 import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_SUBLAYER;
 import static android.view.WindowManagerPolicyConstants.APPLICATION_PANEL_SUBLAYER;
 
-import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
@@ -77,7 +76,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executor;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
@@ -2445,35 +2443,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         boolean isTemporary() {
             return mIsTemporary;
         }
-    }
-
-    /**
-     * Registers a {@link SurfaceControl.OnJankDataListener} to receive jank classification data
-     * about rendered frames.
-     * <p>
-     * Use {@link SurfaceControl.OnJankDataListenerRegistration#removeAfter} to unregister the
-     * listener.
-     * <p>
-     * Note that this is <i>not</i> equivalent to calling
-     * {@link SurfaceControl#registerOnJankListener} on the SurfaceControl returned by
-     * {@link #getSurfaceControl()}, because that SurfaceControl is only intended for reparenting
-     * child SurfaceControls.
-     *
-     * @param executor The executor on which the listener will be invoked.
-     * @param listener The listener to add.
-     * @return The {@link SurfaceControl.OnJankDataListenerRegistration} for the listener.
-     */
-    @NonNull
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
-    // Suppressed to match the corresponding AttachedSurfaceControl API
-    @SuppressLint("PairedRegistration")
-    public SurfaceControl.OnJankDataListenerRegistration registerOnJankDataListener(
-            @NonNull @CallbackExecutor Executor executor,
-            @NonNull SurfaceControl.OnJankDataListener listener) {
-        if (mBlastSurfaceControl == null) {
-            return SurfaceControl.OnJankDataListenerRegistration.NONE;
-        }
-        return mBlastSurfaceControl.registerOnJankDataListener(executor, listener);
     }
 
     /**
