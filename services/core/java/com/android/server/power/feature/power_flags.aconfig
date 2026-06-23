@@ -12,16 +12,6 @@ flag {
 }
 
 flag {
-    name: "lock_on_unplug"
-    namespace: "lse_desktop_experience"
-    description: "Fixes device locking when all remaining external displays are unplugged"
-    bug: "414558760"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "disable_frozen_process_wakelocks"
     namespace: "power"
     description: "Feature flag to disable/enable wakelocks of a process when it is frozen/unfrozen"
