@@ -19,9 +19,7 @@ package android.text.method;
 import static org.junit.Assert.assertEquals;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.Editable;
 import android.text.InputType;
@@ -36,8 +34,6 @@ import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
-
-import com.android.text.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
@@ -69,7 +65,6 @@ public class BaseKeyListenerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnKeyOther_physicalKey_addsSpan() {
         InstrumentationRegistry.getInstrumentation()
@@ -91,7 +86,6 @@ public class BaseKeyListenerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnKeyOther_virtualKey_doesNotAddSpan() {
         InstrumentationRegistry.getInstrumentation()
@@ -112,10 +106,10 @@ public class BaseKeyListenerTest {
                         });
     }
 
+
     @Test
-    @DisableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @DisableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    public void testOnKeyOther_physicalKey_flagDisabled_doesNotAddSpan() {
+    public void testOnKeyOther_physicalKey_changeDisabled_doesNotAddSpan() {
         InstrumentationRegistry.getInstrumentation()
                 .runOnMainSync(
                         () -> {
@@ -134,49 +128,6 @@ public class BaseKeyListenerTest {
                         });
     }
 
-    @Test
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @DisableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    public void testOnKeyOther_physicalKey_flagEnabled_changeDisabled_doesNotAddSpan() {
-        InstrumentationRegistry.getInstrumentation()
-                .runOnMainSync(
-                        () -> {
-                            RecordingSpanWatcher watcher = new RecordingSpanWatcher();
-                            mEditable.setSpan(watcher, 0, 0, Spannable.SPAN_INCLUSIVE_INCLUSIVE);
-                            long now = System.currentTimeMillis();
-                            KeyEvent event = new KeyEvent(now, "text", 1, 0);
-
-                            mListener.onKeyOther(null, mEditable, event);
-
-                            assertEquals("text", mEditable.toString());
-                            assertEquals(0, watcher.mAddedCount);
-                            PhysicalInputSpan[] spans =
-                                    mEditable.getSpans(0, 4, PhysicalInputSpan.class);
-                            assertEquals(0, spans.length);
-                        });
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    public void testOnKeyOther_physicalKey_flagDisabled_changeEnabled_doesNotAddSpan() {
-        InstrumentationRegistry.getInstrumentation()
-                .runOnMainSync(
-                        () -> {
-                            RecordingSpanWatcher watcher = new RecordingSpanWatcher();
-                            mEditable.setSpan(watcher, 0, 0, Spannable.SPAN_INCLUSIVE_INCLUSIVE);
-                            long now = System.currentTimeMillis();
-                            KeyEvent event = new KeyEvent(now, "text", 1, 0);
-
-                            mListener.onKeyOther(null, mEditable, event);
-
-                            assertEquals("text", mEditable.toString());
-                            assertEquals(0, watcher.mAddedCount);
-                            PhysicalInputSpan[] spans =
-                                    mEditable.getSpans(0, 4, PhysicalInputSpan.class);
-                            assertEquals(0, spans.length);
-                        });
-    }
 
     private static class TestBaseKeyListener extends BaseKeyListener {
         @Override

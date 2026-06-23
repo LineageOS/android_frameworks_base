@@ -1170,8 +1170,7 @@ public class SettingsBackupAgent extends BackupAgentHelper {
                 Log.d(TAG, "Restored text cursor blink from: " + toRestore + " to " + value);
             }
 
-            if (com.android.text.flags.Flags.splitShowPasswordsToTouchAndPhysical()
-                    && CompatChanges.isChangeEnabled(
+            if (CompatChanges.isChangeEnabled(
                             ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)) {
                 // Synchronize the legacy TEXT_SHOW_PASSWORD setting and the new
                 // TEXT_SHOW_PASSWORD_TOUCH setting.

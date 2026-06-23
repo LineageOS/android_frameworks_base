@@ -19,9 +19,7 @@ package android.text.method;
 import static org.junit.Assert.assertEquals;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.Editable;
 import android.text.Selection;
@@ -35,8 +33,6 @@ import android.view.KeyEvent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
-
-import com.android.text.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
@@ -73,7 +69,6 @@ public class NumberKeyListenerTest {
 
     @Test
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testPhysicalKey_addsSpan() {
         InstrumentationRegistry.getInstrumentation()
                 .runOnMainSync(
@@ -102,7 +97,6 @@ public class NumberKeyListenerTest {
 
     @Test
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testVirtualKey_doesNotAddSpan() {
         InstrumentationRegistry.getInstrumentation()
                 .runOnMainSync(
@@ -131,7 +125,6 @@ public class NumberKeyListenerTest {
 
     @Test
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testZeroToPlusReplacement_addsSpan() {
         InstrumentationRegistry.getInstrumentation()
                 .runOnMainSync(
@@ -182,39 +175,10 @@ public class NumberKeyListenerTest {
                         });
     }
 
-    @Test
-    @DisableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @DisableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    public void testPhysicalKey_flagDisabled_doesNotAddSpan() {
-        InstrumentationRegistry.getInstrumentation()
-                .runOnMainSync(
-                        () -> {
-                            RecordingSpanWatcher watcher = new RecordingSpanWatcher();
-                            mEditable.setSpan(watcher, 0, 0, Spannable.SPAN_INCLUSIVE_INCLUSIVE);
-                            KeyEvent event =
-                                    new KeyEvent(
-                                            0,
-                                            0,
-                                            KeyEvent.ACTION_DOWN,
-                                            KeyEvent.KEYCODE_1,
-                                            0,
-                                            0,
-                                            1,
-                                            0);
-                            mListener.onKeyDown(null, mEditable, KeyEvent.KEYCODE_1, event);
-
-                            assertEquals("1", mEditable.toString());
-                            assertEquals(0, watcher.mAddedSpans.size());
-                            PhysicalInputSpan[] spans =
-                                    mEditable.getSpans(0, 1, PhysicalInputSpan.class);
-                            assertEquals(0, spans.length);
-                        });
-    }
 
     @Test
     @DisableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    public void testPhysicalKey_flagEnabled_changeDisabled_doesNotAddSpan() {
+    public void testPhysicalKey_changeDisabled_doesNotAddSpan() {
         InstrumentationRegistry.getInstrumentation()
                 .runOnMainSync(
                         () -> {
@@ -240,34 +204,6 @@ public class NumberKeyListenerTest {
                         });
     }
 
-    @Test
-    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @DisableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    public void testPhysicalKey_flagDisabled_changeEnabled_doesNotAddSpan() {
-        InstrumentationRegistry.getInstrumentation()
-                .runOnMainSync(
-                        () -> {
-                            RecordingSpanWatcher watcher = new RecordingSpanWatcher();
-                            mEditable.setSpan(watcher, 0, 0, Spannable.SPAN_INCLUSIVE_INCLUSIVE);
-                            KeyEvent event =
-                                    new KeyEvent(
-                                            0,
-                                            0,
-                                            KeyEvent.ACTION_DOWN,
-                                            KeyEvent.KEYCODE_1,
-                                            0,
-                                            0,
-                                            1,
-                                            0);
-                            mListener.onKeyDown(null, mEditable, KeyEvent.KEYCODE_1, event);
-
-                            assertEquals("1", mEditable.toString());
-                            assertEquals(0, watcher.mAddedSpans.size());
-                            PhysicalInputSpan[] spans =
-                                    mEditable.getSpans(0, 1, PhysicalInputSpan.class);
-                            assertEquals(0, spans.length);
-                        });
-    }
 
     private static class RecordingSpanWatcher implements SpanWatcher {
         final List<Object> mAddedSpans = new ArrayList<>();

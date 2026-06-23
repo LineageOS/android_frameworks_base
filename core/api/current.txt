@@ -50668,7 +50668,7 @@ package android.text {
     field public static final Object SELECTION_START;
   }
 
-  @FlaggedApi("com.android.text.flags.split_show_passwords_to_touch_and_physical") public final class ShowSecretsSetting {
+  public final class ShowSecretsSetting {
     method @NonNull public static Runnable registerCallback(@NonNull android.content.Context, @NonNull Runnable);
     method @NonNull public static Runnable registerCallback(@NonNull android.content.Context, @NonNull java.util.concurrent.Executor, @NonNull Runnable);
     method public static boolean shouldShowPhysicalInput(@NonNull android.content.Context);
