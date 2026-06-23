@@ -1186,7 +1186,7 @@ public abstract class AndroidKeyStoreKeyPairGeneratorSpi extends KeyPairGenerato
                     // Digests don't need to be explicitly specified for ML-DSA. If digests are
                     // specified, check that there is exactly one and it's DIGEST_NONE.
                     if (mSpec.getDigests().length != 1
-                            || mSpec.getDigests()[0] != KeyProperties.DIGEST_NONE) {
+                            || !KeyProperties.DIGEST_NONE.equals(mSpec.getDigests()[0])) {
                         throw new InvalidAlgorithmParameterException(
                                 "Unsupported digest(s): "
                                         + Arrays.asList(mSpec.getDigests())
