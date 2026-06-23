@@ -55,7 +55,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
@@ -65,9 +64,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.android.settingslib.spa.R
-import com.android.settingslib.spa.framework.compose.contentDescription
-import com.android.settingslib.spa.framework.compose.thenIf
 import com.android.settingslib.spa.framework.theme.SettingsDimension
 import com.android.settingslib.spa.framework.theme.SettingsDimension.buttonPaddingVertical
 import com.android.settingslib.spa.framework.theme.SettingsDimension.itemPaddingEnd
@@ -232,8 +228,20 @@ private fun RowScope.ActionButton(actionButton: ActionButton) {
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun IconButton(actionButton: ActionButton) {
+    val targetContainerColor = if (actionButton.enabled) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val targetContentColor = if (actionButton.enabled) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    }
+
     FilledIconButton(
-        onClick = actionButton.onClick,
+        onClick = {},
+        enabled = false, // Always disabled to avoid focus/click
         shapes = IconButtonDefaults.shapes(),
         modifier =
             Modifier
@@ -243,14 +251,9 @@ private fun IconButton(actionButton: ActionButton) {
                     )
                 )
                 .clearAndSetSemantics {}, // semantics set in IconButton
-        enabled = actionButton.enabled,
-        // Because buttons could appear, disappear or change positions, reset the interaction source
-        // to prevent highlight the wrong button.
-        interactionSource = remember(actionButton) { MutableInteractionSource() },
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = targetContainerColor,
+            disabledContentColor = targetContentColor,
         ),
     ) {
         Icon(
