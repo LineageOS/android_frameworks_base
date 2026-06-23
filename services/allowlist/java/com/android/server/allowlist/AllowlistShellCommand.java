@@ -106,7 +106,7 @@ public final class AllowlistShellCommand extends ShellCommand {
 
     private int runAddPackages(PrintWriter pw) {
         int allowlistId = Integer.parseInt(getNextArgRequired());
-        checkRootRequirementForAllowlist(allowlistId);
+        checkShellRequirementForAllowlist(allowlistId);
 
         String packageArg = getNextArgRequired();
         ArrayList<SignedPackage> signedPackages = new ArrayList<>();
@@ -128,7 +128,7 @@ public final class AllowlistShellCommand extends ShellCommand {
 
     private int runAddPackageMultiMap(PrintWriter pw) {
         int allowlistId = Integer.parseInt(getNextArgRequired());
-        checkRootRequirementForAllowlist(allowlistId);
+        checkShellRequirementForAllowlist(allowlistId);
 
         String packageArg = getNextArgRequired();
         SignedPackage signedPackage;
@@ -191,7 +191,7 @@ public final class AllowlistShellCommand extends ShellCommand {
 
     private int runRemovePackage(PrintWriter pw) {
         int allowlistId = Integer.parseInt(getNextArgRequired());
-        checkRootRequirementForAllowlist(allowlistId);
+        checkShellRequirementForAllowlist(allowlistId);
 
         String packageWithCert = getNextArgRequired();
         SignedPackage signedPackage = getSignedPackageFromShell(packageWithCert);
@@ -203,7 +203,7 @@ public final class AllowlistShellCommand extends ShellCommand {
 
     private int runClearShellAllowlist(PrintWriter pw) {
         int allowlistId = Integer.parseInt(getNextArgRequired());
-        checkRootRequirementForAllowlist(allowlistId);
+        checkShellRequirementForAllowlist(allowlistId);
 
         mService.clearShellAllowlist(allowlistId);
         pw.println("Cleared Shell allowlist " + allowlistId);
@@ -212,19 +212,37 @@ public final class AllowlistShellCommand extends ShellCommand {
 
     private int runListShellAllowlist(PrintWriter pw) {
         int allowlistId = Integer.parseInt(getNextArgRequired());
-        checkRootRequirementForAllowlist(allowlistId);
+        checkShellRequirementForAllowlist(allowlistId);
 
         mService.dumpShellAllowlist(pw, allowlistId);
         return 0;
     }
 
-    private void checkRootRequirementForAllowlist(int allowlistId) {
-        if (allowlistId == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL) {
+    private void checkShellRequirementForAllowlist(int allowlistId) {
+        if (!allowlistV2ChangesEnabled()) {
+            if (allowlistId == AllowlistManager.ALLOWLIST_ID_COMPUTER_CONTROL) {
+                if (Binder.getCallingUid() != Process.ROOT_UID) {
+                    throw new SecurityException(
+                            "Root privileges are required to use this command for allowlist "
+                                    + allowlistId + ".");
+                }
+            }
+            return;
+        }
+        if (AllowlistManager.SHELL_DEBUGGABLE_ALLOWLISTS.get(allowlistId)) {
+            return;
+        }
+        if (AllowlistManager.ROOT_DEBUGGABLE_ALLOWLISTS.get(allowlistId)) {
             if (Binder.getCallingUid() != Process.ROOT_UID) {
                 throw new SecurityException(
                         "Root privileges are required to use this command for allowlist "
                                 + allowlistId + ".");
             }
+            return;
         }
+        // no access by default
+        throw new SecurityException(
+                "Shell access is not allowed for allowlist " + allowlistId + ".");
+
     }
 }
