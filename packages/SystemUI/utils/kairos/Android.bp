@@ -31,12 +31,17 @@ java_library {
     ],
 }
 
-java_test {
+android_app {
+    name: "kairos-test-app",
+    strict_deps: "error",
+    manifest: "test-manifest.xml",
+    platform_apis: true,
+}
+
+android_robolectric_test {
     name: "kairos-test",
     strict_deps: "error",
-    optimize: {
-        enabled: false,
-    },
+    jarjar_rules: "jarjar-rules.txt",
     srcs: [
         "test/**/*.kt",
     ],
@@ -47,5 +52,12 @@ java_test {
         "kotlin-test",
         "kotlinx_coroutines",
         "kotlinx_coroutines_test",
+        "androidx.test.core-nodeps",
+        "androidx.test.ext.junit",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.monitor-nodeps",
+        "androidx.test.runner-nodeps",
     ],
+    platform_apis: true,
+    instrumentation_for: "kairos-test-app",
 }
