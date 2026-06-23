@@ -71,6 +71,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -80,6 +81,7 @@ import java.util.stream.Collectors;
 public class TrustTokenManagerService extends SystemService {
     private static final String TAG = "TrustTokenManagerService";
     private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
+    private static final int LOW_INVENTORY_THRESHOLD = 50;
     private static final int MASTER_KEY_INCARNATION_BYTES = 8;
 
     @VisibleForTesting
@@ -200,6 +202,11 @@ public class TrustTokenManagerService extends SystemService {
         private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
         private boolean mAuthorityFallback = false;
         private int mNumRootKey = 0;
+        private boolean mRefillOnLowInventory =
+                android.security.Flags.talismanRefillOnLowInventory();
+        // The estimated number of available tokens. This is only used to facilitate the scheduling
+        // of the refills. It's lightweight but inaccurate. Do not use it for other purposes.
+        private final AtomicInteger mEstimatedTokenInventory = new AtomicInteger(0);
 
         Impl(Context context) {
             this(
@@ -312,6 +319,11 @@ public class TrustTokenManagerService extends SystemService {
                     mMasterKeyReadLock.unlock();
                 }
                 logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
+                if (mRefillOnLowInventory) {
+                    if (mEstimatedTokenInventory.decrementAndGet() < LOW_INVENTORY_THRESHOLD) {
+                        mRefreshScheduler.scheduleLowInventoryRefresh();
+                    }
+                }
                 return new TrustTokenWithChallenge(
                         setWithKey.getTokenSet().asVerifiedDeviceToken(), challengeResponse);
             } finally {
@@ -462,6 +474,9 @@ public class TrustTokenManagerService extends SystemService {
                                         updateTrustAnchor(configuration);
                                         mDatabase.updateTrustConfiguration(configuration);
                                         addTrustTokens(keys, result.second);
+                                        if (mRefillOnLowInventory) {
+                                            mEstimatedTokenInventory.getAndUpdate((v) -> v + num);
+                                        }
                                         wrappedCallback.onResult(null);
                                     } catch (Exception e) {
                                         wrappedCallback.onError(e);
@@ -495,6 +510,10 @@ public class TrustTokenManagerService extends SystemService {
                         });
             } finally {
                 mTrustAnchorReadLock.unlock();
+            }
+            if (mRefillOnLowInventory) {
+                mEstimatedTokenInventory.set(
+                        mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
             }
         }
 
