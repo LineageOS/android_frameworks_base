@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.android.servicestests.apps.packageparserapp">
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    <application>
+        <processes>
+            <deny-permission android:name="android.permission.INTERACT_ACROSS_USERS_SINGLETON" />
+        </processes>
+    </application>
+</manifest>

@@ -32,6 +32,7 @@ import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 
 import static com.android.internal.pm.pkg.parsing.ParsingUtils.parseKnownActivityEmbeddingCerts;
 
+import android.Manifest;
 import android.annotation.AnyRes;
 import android.annotation.CheckResult;
 import android.annotation.IntDef;
@@ -1024,13 +1025,34 @@ public class ParsingPackageUtils {
 
     private ParseResult<ParsingPackage> validateSingleUserProcess(ParseInput input,
             ParsingPackage pkg) {
+
         if (!android.multiuser.Flags.singletonProcessPermissionFeature()) {
             return input.success(pkg);
         }
-        for (ParsedProcess process : pkg.getProcesses().values()) {
+
+        final Map<String, ParsedProcess> processes = pkg.getProcesses();
+        final boolean usesSingletonPermission = pkg.getUsesPermissionMapping().keySet()
+                .contains(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+        boolean hasSingleUserProcess = false;
+
+        if (processes == null || processes.isEmpty()) {
+            if( usesSingletonPermission ) {
+                return input.error(
+                        INSTALL_PARSE_FAILED_MANIFEST_MALFORMED,
+                        "Application declares "
+                                + Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON
+                                + " permission but has no processes defined.");
+            } else {
+                return input.success(pkg);
+            }
+        }
+
+        for (ParsedProcess process : processes.values()) {
             if (!process.isSingleUser()) {
                 continue;
             }
+
+            hasSingleUserProcess = true;
             final String processName = process.getName();
             // Each component type needs to be checked against flags declared by implementation of
             // ParsedMainComponent. Activities and receivers are implemented by the same class,
@@ -1084,6 +1106,15 @@ public class ParsingPackageUtils {
                 }
             }
         }
+
+        if (!hasSingleUserProcess && usesSingletonPermission) {
+            return input.error(
+                    INSTALL_PARSE_FAILED_MANIFEST_MALFORMED,
+                    "Application declares "
+                            + Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON
+                            + " permission but single user process is not defined.");
+        }
+
         return input.success(pkg);
     }
 
@@ -1629,7 +1660,8 @@ public class ParsingPackageUtils {
 
             if (!found) {
                 pkg.addUsesPermission(
-                        new ParsedUsesPermissionImpl(name, usesPermissionFlags, purposeStringResource, purposes, generalPurposes));
+                        new ParsedUsesPermissionImpl(name, usesPermissionFlags,
+                                purposeStringResource, purposes, generalPurposes));
             }
             return success;
         } finally {
@@ -3147,11 +3179,23 @@ public class ParsingPackageUtils {
         }
 
         String taskAffinity = result.getResult();
+        // If default process is singleton then :app details should start on a different process
+        // so the app details page can be shown for each user.
+        String processName = isDefaultProcessSingleUser(pkg) ? ":app_details"
+                : pkg.getProcessName();
 
         // Build custom App Details activity info instead of parsing it from xml
         return input.success(ParsedActivityImpl.makeAppDetailsActivity(packageName,
-                pkg.getProcessName(), pkg.getUiOptions(), taskAffinity,
+                processName, pkg.getUiOptions(), taskAffinity,
                 pkg.isHardwareAccelerated()));
+    }
+
+    private static boolean isDefaultProcessSingleUser(ParsingPackage pkg) {
+        if(pkg.getProcesses() == null
+                || !pkg.getProcesses().keySet().contains(pkg.getProcessName()))
+            return false;
+
+        return pkg.getProcesses().get(pkg.getProcessName()).isSingleUser();
     }
 
     /**

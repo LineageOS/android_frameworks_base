@@ -701,3 +701,199 @@ android_test_helper_app {
     },
     manifest: "AndroidManifestSingleUserProcessValidReceiverAndMultiUserProcess.xml",
 }
+
+android_test_helper_app {
+    name: "IAUSingletonProcessAllowErrorApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonProcessAllowErrorApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonProcessDenyErrorApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonProcessDenyErrorApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonTopAllowErrorApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonTopAllowErrorApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonTopDenyErrorApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonTopDenyErrorApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonSUTrueApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonSUTrueApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonSUFalseApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonSUFalseApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonSUUnsetApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonSUUnsetApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUFullSUTrueApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUFullSUTrueApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUFullSUFalseApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUFullSUFalseApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSUTrueApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSUTrueApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSUFalseApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSUFalseApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonMissingProcessesTagApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonMissingProcessesTagApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonUnnamedSUTrueApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonUnnamedSUTrueApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
+
+android_test_helper_app {
+    name: "IAUSingletonNamedSUTrueApp",
+    sdk_version: "current",
+    manifest: "AndroidManifestIAUSingletonNamedSUTrueApp.xml",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+}
