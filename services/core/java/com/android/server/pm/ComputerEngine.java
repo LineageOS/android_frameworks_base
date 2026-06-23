@@ -65,6 +65,7 @@ import static com.android.server.pm.resolution.ComponentResolver.RESOLVE_PRIORIT
 
 import android.Manifest;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
@@ -2770,6 +2771,11 @@ public class ComputerEngine implements Computer {
         return mPermissionManager.checkUidPermission(uid, permName, Context.DEVICE_ID_DEFAULT);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @NonPccUidInt
     public int getPackageUidInternal(String packageName,
             @PackageManager.PackageInfoFlagsBits long flags, int userId, int callingUid) {
         return getPackageUidInternal(packageName, flags, userId, callingUid, /*forPcc*/ false);
@@ -5546,6 +5552,7 @@ public class ComputerEngine implements Computer {
     }
 
     @Override
+    @NonPccUidInt
     public int getPackageUid(@NonNull String packageName,
             @PackageManager.PackageInfoFlagsBits long flags, @UserIdInt int userId) {
         return getPackageUid(packageName, flags, userId, /*forPcc*/ false);

@@ -18,6 +18,7 @@ package com.android.server.pm;
 
 
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
@@ -293,6 +294,11 @@ public interface Computer extends PackageDataSnapshot {
     boolean shouldFilterApplicationIncludingUninstalled(@NonNull SharedUserSetting sus,
             int callingUid, int userId);
     int checkUidPermission(String permName, int uid);
+
+    /**
+     * Returns the UID associated with the given package name.
+     */
+    @NonPccUidInt
     int getPackageUidInternal(String packageName, long flags, int userId, int callingUid);
 
     /**
@@ -627,6 +633,10 @@ public interface Computer extends PackageDataSnapshot {
      */
     boolean canQueryPackage(int callingUid, @Nullable String targetPackageName);
 
+    /**
+     * Returns the UID associated with the given package name.
+     */
+    @NonPccUidInt
     int getPackageUid(@NonNull String packageName, @PackageManager.PackageInfoFlagsBits long flags,
             @UserIdInt int userId);
 

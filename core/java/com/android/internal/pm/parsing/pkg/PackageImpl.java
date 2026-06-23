@@ -23,6 +23,7 @@ import static java.util.Collections.emptySet;
 import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -3769,6 +3770,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
      * This is an appId, the uid if the userId is == USER_SYSTEM
      */
     @Override
+    @NonPccIdInt
     public int getUid() {
         return uid;
     }

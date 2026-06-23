@@ -21,6 +21,7 @@ import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
@@ -1308,6 +1309,7 @@ public interface AndroidPackage {
      */
     @Hide
     @Deprecated
+    @NonPccIdInt
     int getUid();
 
     /**

@@ -23,7 +23,9 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
+import android.annotation.PccUidInt;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -1084,8 +1086,9 @@ public class Process {
      * @throws IllegalArgumentException if input is not a Private Compute Core UID
      */
     @Hide
+    @NonPccUidInt
     @RavenwoodKeep
-    public static final int getAppUidForPrivateComputeCoreUid(int uid) {
+    public static final int getAppUidForPrivateComputeCoreUid(@PccUidInt int uid) {
         if (!isPrivateComputeCoreUid(uid)) {
             throw new IllegalArgumentException("Input UID is not a Private Compute Core UID");
         }
@@ -1100,8 +1103,9 @@ public class Process {
      * @throws IllegalArgumentException if input is not an app UID
      */
     @Hide
+    @PccUidInt
     @RavenwoodKeep
-    public static final int getPrivateComputeCoreUidForAppUid(int uid) {
+    public static final int getPrivateComputeCoreUidForAppUid(@NonPccUidInt int uid) {
         if (!isApplicationUid(uid)) {
             throw new IllegalArgumentException("Input UID is not an app UID");
         }
