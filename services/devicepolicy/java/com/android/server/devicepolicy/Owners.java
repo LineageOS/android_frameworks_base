@@ -657,6 +657,10 @@ class Owners {
         }
     }
 
+    public boolean isDeviceControllerUid(int uid) {
+        return (uid != Process.INVALID_UID) && (uid == getDeviceControllerPackageUid());
+    }
+
     /**
      * Saves the given {@link SystemUpdateInfo} if it is different from the existing one, or if none
      * exists.

@@ -868,6 +868,12 @@ class DeviceAdmins {
                 == MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
     }
 
+    public boolean isDeviceController(CallerIdentity caller) {
+        synchronized (mLock.getLockObject()) {
+            return mOwners.isDeviceControllerUid(caller.getUid());
+        }
+    }
+
     public Pair<Integer, ComponentName> getDeviceOwnerUserIdAndComponent() {
         return mOwners.getDeviceOwnerUserIdAndComponent();
     }

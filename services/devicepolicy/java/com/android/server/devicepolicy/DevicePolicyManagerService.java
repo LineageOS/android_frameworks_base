@@ -15269,6 +15269,22 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     new CallerIdentity(Process.INVALID_PID, uid, null, null));
         }
 
+        private boolean isDeviceController(int uid) {
+            return mDeviceAdmins.isDeviceController(
+                    new CallerIdentity(Process.INVALID_PID, uid, null, null));
+        }
+
+        private boolean isProfileOwnerOfOrganizationOwnedDevice(int uid) {
+            return mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(
+                    new CallerIdentity(Process.INVALID_PID, uid, null, null));
+        }
+
+        @Override
+        public boolean isActiveDeviceManagementApp(int uid) {
+            return isActiveDeviceOwner(uid) || isProfileOwnerOfOrganizationOwnedDevice(uid)
+                    || isDeviceController(uid);
+        }
+
         @Override
         public boolean isActiveProfileOwner(int uid) {
             return mDeviceAdmins.isProfileOwner(
