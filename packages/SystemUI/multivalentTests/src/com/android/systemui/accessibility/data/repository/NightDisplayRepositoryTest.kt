@@ -24,6 +24,7 @@ import android.testing.LeakCheck
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.model.NightDisplayState
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dagger.NightDisplayListenerModule
 import com.android.systemui.kosmos.testDispatcher
@@ -172,7 +173,7 @@ class NightDisplayRepositoryTest : SysuiTestCase() {
             // only auto mode_available is set, and the raw auto_mode has nothing set
             globalSettings.putString(
                 Settings.Global.NIGHT_DISPLAY_FORCED_AUTO_MODE_AVAILABLE,
-                NIGHT_DISPLAY_FORCED_AUTO_MODE_AVAILABLE
+                NIGHT_DISPLAY_FORCED_AUTO_MODE_AVAILABLE,
             )
 
             val lastState by collectLastValue(underTest.nightDisplayState(testUser))
@@ -194,16 +195,44 @@ class NightDisplayRepositoryTest : SysuiTestCase() {
             assertThat(lastState!!.shouldForceAutoMode).isEqualTo(true)
         }
 
+    @Test
+    fun nightDisplayState_whenUserIsNull_returnsDefaultState() =
+        scope.runTest {
+            val nullUser = UserHandle.of(UserHandle.USER_NULL)
+            val lastState by collectLastValue(underTest.nightDisplayState(nullUser))
+            runCurrent()
+
+            assertThat(lastState).isEqualTo(NightDisplayState())
+        }
+
+    @Test
+    fun setNightDisplayActivated_whenUserIsNull_noOps() =
+        scope.runTest {
+            val nullUser = UserHandle.of(UserHandle.USER_NULL)
+            // This should safely return and not crash/call the service (which would throw NPE on
+            // mock)
+            underTest.setNightDisplayActivated(true, nullUser)
+        }
+
+    @Test
+    fun setNightDisplayAutoMode_whenUserIsNull_noOps() =
+        scope.runTest {
+            val nullUser = UserHandle.of(UserHandle.USER_NULL)
+            // This should safely return and not crash/call the service (which would throw NPE on
+            // mock)
+            underTest.setNightDisplayAutoMode(ColorDisplayManager.AUTO_MODE_CUSTOM_TIME, nullUser)
+        }
+
     private fun enrollInForcedNightDisplayAutoMode(enroll: Boolean, userHandle: UserHandle) {
         globalSettings.putString(
             Settings.Global.NIGHT_DISPLAY_FORCED_AUTO_MODE_AVAILABLE,
             if (enroll) NIGHT_DISPLAY_FORCED_AUTO_MODE_AVAILABLE
-            else NIGHT_DISPLAY_FORCED_AUTO_MODE_UNAVAILABLE
+            else NIGHT_DISPLAY_FORCED_AUTO_MODE_UNAVAILABLE,
         )
         secureSettings.putIntForUser(
             Settings.Secure.NIGHT_DISPLAY_AUTO_MODE,
             if (enroll) NIGHT_DISPLAY_AUTO_MODE_RAW_NOT_SET else NIGHT_DISPLAY_AUTO_MODE_RAW_SET,
-            userHandle.identifier
+            userHandle.identifier,
         )
     }
 

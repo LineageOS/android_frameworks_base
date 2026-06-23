@@ -58,6 +58,9 @@ constructor(
 
     /** This checks resources and there fore does not make a binder call. */
     override fun availability(user: UserHandle): Flow<Boolean> {
+        if (user.identifier == UserHandle.USER_NULL) {
+            return flowOf(false)
+        }
         val isAvailable = ColorDisplayManager.isNightDisplayAvailable(context)
         val shouldHideTile =
             context.resources.getBoolean(R.bool.config_qsShowNightLightButtonNextToBrightnessSlider)
