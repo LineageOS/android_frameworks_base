@@ -6780,4 +6780,8 @@
 
   <!-- From SubscriptionManager -->
   <java-symbol type="xml" name="carrier_pins" />
+
+  <!-- NPU Manager -->
+  <java-symbol type="string" name="config_defaultNpuModelLoadingPolicy" />
 </resources>
+
