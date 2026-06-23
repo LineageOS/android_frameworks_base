@@ -334,8 +334,9 @@ public class ViewState implements Dumpable {
         }
 
         int oldVisibility = view.getVisibility();
-        boolean becomesInvisible = this.mAlpha == 0.0f || (this.hidden && (!isAnimating(view)
-                || oldVisibility != View.VISIBLE));
+        boolean becomesInvisible =
+                this.mAlpha == 0.0f || shouldHideForAnimation(view)
+                        || (this.hidden && (!isAnimating(view) || oldVisibility != View.VISIBLE));
         boolean animatingAlpha = isAnimating(view, TAG_ANIMATOR_ALPHA);
         if (animatingAlpha) {
             updateAlphaAnimation(view);
@@ -432,7 +433,8 @@ public class ViewState implements Dumpable {
     public void animateTo(View child, AnimationProperties animationProperties) {
         boolean wasVisible = child.getVisibility() == View.VISIBLE;
         final float alpha = this.mAlpha;
-        if (!wasVisible && (alpha != 0 || child.getAlpha() != 0) && !this.gone && !this.hidden) {
+        if (!wasVisible && (alpha != 0 || child.getAlpha() != 0)
+                && !this.gone && !this.hidden && !shouldHideForAnimation(child)) {
             child.setVisibility(View.VISIBLE);
         }
         float childAlpha = child.getAlpha();
@@ -482,6 +484,11 @@ public class ViewState implements Dumpable {
         } else {
             abortAnimation(child, TAG_ANIMATOR_ALPHA);
         }
+    }
+
+    /** Checks whether the view should be hidden due a running animation. */
+    protected boolean shouldHideForAnimation(View view) {
+        return false;
     }
 
     private void updateAlphaAnimation(View view) {
