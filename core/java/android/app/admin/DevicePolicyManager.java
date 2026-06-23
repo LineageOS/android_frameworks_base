@@ -63,6 +63,7 @@ import static android.app.admin.flags.Flags.FLAG_ENABLE_NULLABLE_ADMIN_COMPONENT
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS;
 import static android.app.admin.flags.Flags.FLAG_REMOVE_MANAGED_PROFILE_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_SECONDARY_LOCKSCREEN_API_ENABLED;
@@ -18945,6 +18946,17 @@ public class DevicePolicyManager {
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     public static final int POLICY_SCOPE_PARENT_USER = 0x0003;
 
+    // TODO(b/524802466): Add documentation to link to the API checks whether the device
+    // has a login screen and complete the documentation that setPolicy will throw an error
+    // with device without login screen.
+    /**
+     * Flag used by {@link #setPolicy} to apply the policy to the login screen.
+     *
+     * Policy with this scope is only valid when the device has a login screen.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+    public static final int POLICY_SCOPE_LOGIN_SCREEN = 0x0004;
+
     /**
      * Possible policy scopes
      */
@@ -18953,6 +18965,7 @@ public class DevicePolicyManager {
             POLICY_SCOPE_USER,
             POLICY_SCOPE_DEVICE,
             POLICY_SCOPE_PARENT_USER,
+            POLICY_SCOPE_LOGIN_SCREEN,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface PolicyScope {}

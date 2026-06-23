@@ -159,6 +159,7 @@ import static android.app.admin.DevicePolicyManager.PERSONAL_APPS_NOT_SUSPENDED;
 import static android.app.admin.DevicePolicyManager.PERSONAL_APPS_SUSPENDED_EXPLICITLY;
 import static android.app.admin.DevicePolicyManager.PERSONAL_APPS_SUSPENDED_PROFILE_TIMEOUT;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_LOGIN_SCREEN;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.PRIVATE_DNS_MODE_OFF;
@@ -24273,6 +24274,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     mDevicePolicyEngine.setLocalPolicy(
                             key, admin, value, getProfileParentId(caller.getUserId()));
                     break;
+                case POLICY_SCOPE_LOGIN_SCREEN:
+                    // TODO: b/519026026 - Store login screen policies.
                 default:
                     throw new IllegalArgumentException("Invalid scope " + scope);
             }

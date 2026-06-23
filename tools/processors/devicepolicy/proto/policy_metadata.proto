@@ -53,6 +53,7 @@ message PolicyMetadata {
     POLICY_SCOPE_USER = 1;
     POLICY_SCOPE_DEVICE = 2;
     POLICY_SCOPE_PARENT_USER = 3;
+    POLICY_SCOPE_LOGIN_SCREEN = 4;
   }
 
   // LINT.ThenChange(/core/java/android/app/admin/DevicePolicyManager.java:policy_scope)

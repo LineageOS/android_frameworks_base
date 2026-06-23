@@ -419,6 +419,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_login_screen"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Enable Login scope in the policy streamlining."
+  bug: "521793346"
+}
+
+flag {
   name: "remove_hack_in_policy_engine"
   namespace: "enterprise"
   description: "[Coexistence] Remove hack for handling user control disabled policy result code in the policy engine."
