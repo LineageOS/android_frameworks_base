@@ -247,8 +247,13 @@ public class RavenwoodTestStats {
     }
 
     private final String mTestModuleName;
+
+    /** "latest" symlink, we only create it when it's not a sharded run */
+    @Nullable
     private final File mOutputSymlinkFile;
+    private final File mOutputRealFile;
     private final PrintWriter mOutputWriter;
+
     // Map: class -> method -> outcome
     private final Map<String, Map<String, Outcome>> mStats = new LinkedHashMap<>();
     private final Map<String, ExceptionInInitializerError> mClassInitErrors =
@@ -261,7 +266,9 @@ public class RavenwoodTestStats {
     public RavenwoodTestStats() {
         mTestModuleName = RavenwoodEnvironment.getInstance().getTestModuleName();
 
-        var basename = "Ravenwood-stats_" + mTestModuleName + "_";
+        var fileStem = RavenwoodEnvironment.getInstance().getStatFileStem();
+
+        var basename = "Ravenwood-stats_" + fileStem + "_";
 
         // Get the current time
         LocalDateTime now = LocalDateTime.now();
@@ -275,19 +282,24 @@ public class RavenwoodTestStats {
         } catch (IOException e) {
             throw new RuntimeException("Failed to create logfile. File=" + outputFile, e);
         }
+        mOutputRealFile = outputFile;
 
-        // Create the "latest" symlink.
-        Path symlink = Paths.get(tmpdir, basename + "latest.csv");
-        try {
-            Files.deleteIfExists(symlink);
-            Files.createSymbolicLink(symlink, Paths.get(outputFile.getName()));
+        if (RavenwoodEnvironment.getInstance().isShardedRun()) {
+            mOutputSymlinkFile = null;
+        } else {
+            // Create the "latest" symlink.
+            Path symlink = Paths.get(tmpdir, basename + "latest.csv");
+            try {
+                Files.deleteIfExists(symlink);
+                Files.createSymbolicLink(symlink, Paths.get(outputFile.getName()));
 
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to create logfile. File=" + outputFile, e);
+            } catch (IOException e) {
+                throw new RuntimeException("Failed to create logfile. File=" + outputFile, e);
+            }
+            mOutputSymlinkFile = symlink.toFile();
         }
-        mOutputSymlinkFile = symlink.toFile();
 
-        Log.i(TAG, "Test result stats file: " + outputFile + " (" + mOutputSymlinkFile + ")");
+        Log.i(TAG, "Test result stats file: " + mOutputRealFile);
 
         // Print the header.
         mOutputWriter.println(HEADER);
@@ -564,7 +576,10 @@ public class RavenwoodTestStats {
         });
         mOutputWriter.flush();
         mStats.clear();
-        Log.i(TAG, "Added result to stats file: file://" + mOutputSymlinkFile);
+        Log.i(TAG, "Added result to stats file: file://" + mOutputRealFile);
+        if (mOutputSymlinkFile != null) {
+            Log.i(TAG, "Latest stats symlink: file://" + mOutputSymlinkFile);
+        }
 
         copyToArtifactsDir();
     }
@@ -673,11 +688,12 @@ public class RavenwoodTestStats {
     }
 
     private void copyToArtifactsDir() {
+        File fileToCopy = mOutputSymlinkFile != null ? mOutputSymlinkFile : mOutputRealFile;
         var artifact = RavenwoodEnvironment.getInstance().getArtifactsDir().toPath()
-                .resolve(mOutputSymlinkFile.getName());
+                .resolve(fileToCopy.getName());
         try {
             Files.deleteIfExists(artifact);
-            Files.copy(mOutputSymlinkFile.toPath(), artifact);
+            Files.copy(fileToCopy.toPath(), artifact);
             Log.i(TAG, "Copied to artifacts dir: file://" + artifact);
         } catch (IOException e) {
             Log.w(TAG, "Failed to copy to artifacts dir: file://" + artifact);

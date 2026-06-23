@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 public class RavenwoodExperimentalApiChecker {
+    private static final String TAG = RavenwoodDriver.TAG;
     private RavenwoodExperimentalApiChecker() {
     }
 
@@ -193,14 +194,15 @@ public class RavenwoodExperimentalApiChecker {
      * Print all experimental method call stats.
      */
     public static void dumpExperimentalApiUsage() {
-        final String module = RavenwoodEnvironment.getInstance().getTestModuleName();
-        final String file = "/tmp/ravenwood-experimental-api-" + module + "-stats.txt";
+        final String stem = RavenwoodEnvironment.getInstance().getStatFileStem();
+        final String file = "/tmp/ravenwood-experimental-api-" + stem + "-stats.txt";
         try (PrintWriter stats = new PrintWriter(file)) {
             synchronized (sLock) {
                 sStats.entrySet().stream()
                         .sorted((a, b) -> b.getValue().i - a.getValue().i)
                         .forEach(e -> stats.printf("%s %d\n", e.getKey(), e.getValue().i));
             }
+            Log.i(TAG, "Experimental API access stats: file://" + file);
         } catch (IOException e) {
             throw new RuntimeException("Failed to create file=" + file, e);
         }

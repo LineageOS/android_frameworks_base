@@ -135,6 +135,8 @@ $my_command: Run all or specified ravenwood tests
         Set logcat level to DEBUG (set RAVENWOOD_ANDROID_LOG_TAGS='*:D')
      --logcat-verbose
         Set logcat level to VERBOSE (set RAVENWOOD_ANDROID_LOG_TAGS='*:V')
+     --sharding NUMBER
+        Enable sharded run
      -h, --help
         Show help
      --bash-completion
@@ -160,7 +162,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose -h --help --bash-completion"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -192,7 +194,7 @@ EOF
 
 # Parse options
 TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW: \
-  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,help,bash-completion \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -209,6 +211,7 @@ atest_opts=""
 list_options=""
 with_tools_tests=1
 no_experimental_api=0
+sharding=0
 target_args=()
 
 while true; do
@@ -340,6 +343,10 @@ while true; do
         --logcat-verbose)
             run export RAVENWOOD_ANDROID_LOG_TAGS='*:V'
             shift
+            ;;
+        --sharding)
+            sharding="$2"
+            shift 2
             ;;
         -h|--help)
             show_help
@@ -508,6 +515,18 @@ if (( $exclude_large_tests )) ; then
 fi
 
 
+extra_args=()
+
+export RAVENWOOD_STAT_FILE_MARKER=""
+if (( sharding > 0 )); then
+    # If we're doing a sharded run, disable live logcat
+    unset RAVENWOOD_LOG_OUT
+    extra_args+=("--sharding" $sharding)
+
+    # Stats marker to collect stat files.
+    RAVENWOOD_STAT_FILE_MARKER="x$(date '+%Y%m%d-%H%M%S')x"
+fi
+
 echo "RAVENWOOD_RUN_DISABLED_TESTS=$RAVENWOOD_RUN_DISABLED_TESTS"
 echo "RAVENWOOD_FILTER_REGEX=$RAVENWOOD_FILTER_REGEX"
 echo "RAVENWOOD_HIDE_DISABLED_TESTS=$RAVENWOOD_HIDE_DISABLED_TESTS"
@@ -518,10 +537,10 @@ echo "RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=$RAVENWOOD_SKIP_EXPECTED_FAILURE_STA
 echo "RAVENWOOD_MAX_ALLOWED_WARNINGS=$RAVENWOOD_MAX_ALLOWED_WARNINGS"
 echo "RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=$RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS"
 echo "RAVENWOOD_ANDROID_LOG_TAGS=$RAVENWOOD_ANDROID_LOG_TAGS"
+echo "RAVENWOOD_STAT_FILE_MARKER=$RAVENWOOD_STAT_FILE_MARKER"
 
 # =========================================================
 
-extra_args=()
 
 
 # Exclusion filter annotations
@@ -562,6 +581,11 @@ if [[ "$(ls -A $RAVENWOOD_BUGREPORT_DIR >&1 )" != "" ]] ; then
     # Show all of them in full paths.
     echo "Generated bugreports:"
     find $RAVENWOOD_BUGREPORT_DIR -type f | sort
+fi
+
+# Lastly, collect the stat files.
+if [[ -n "$RAVENWOOD_STAT_FILE_MARKER" ]]; then
+    run $dry_run ./collect-stat-files "$RAVENWOOD_STAT_FILE_MARKER" "${targets[@]}"
 fi
 
 exit $rc
