@@ -2667,28 +2667,29 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     && CompatChanges.isChangeEnabled(ENABLE_FLUID_RESIZING, packageName, user);
             final boolean veiledResizing =
                     desktopConfig.isVeiledResizeEnabled() && !isFluidResizeEnabledPerApp;
-            final TaskPositioner taskPositioner = veiledResizing
-                    ? new MultiDisplayVeiledResizeTaskPositioner(
-                            taskOrganizer,
-                            windowDecoration,
-                            displayController,
-                            transitions,
-                            interactionJankMonitor,
-                            handler,
-                            multiDisplayDragMoveIndicatorController,
-                            desktopState,
-                            desktopTasksController,
-                            desktopUserRepositories)
-                    : new ResizeTaskPositioner(
-                        windowDecoration,
-                        displayController,
-                        multiDisplayTaskMover,
-                        fluidTaskResizer,
-                        transitions,
-                        handler,
-                        desktopTasksController,
-                        desktopUserRepositories,
-                        interactionJankMonitor);
+            final TaskPositioner taskPositioner =
+                    (veiledResizing && !Flags.enableTaskPositionerRefactor())
+                            ? new MultiDisplayVeiledResizeTaskPositioner(
+                                    taskOrganizer,
+                                    windowDecoration,
+                                    displayController,
+                                    transitions,
+                                    interactionJankMonitor,
+                                    handler,
+                                    multiDisplayDragMoveIndicatorController,
+                                    desktopState,
+                                    desktopTasksController,
+                                    desktopUserRepositories)
+                            : new ResizeTaskPositioner(
+                                    windowDecoration,
+                                    displayController,
+                                    multiDisplayTaskMover,
+                                    veiledResizing ? veiledTaskResizer : fluidTaskResizer,
+                                    transitions,
+                                    handler,
+                                    desktopTasksController,
+                                    desktopUserRepositories,
+                                    interactionJankMonitor);
 
             return new FixedAspectRatioTaskPositionerDecorator(windowDecoration,
                         taskPositioner);
