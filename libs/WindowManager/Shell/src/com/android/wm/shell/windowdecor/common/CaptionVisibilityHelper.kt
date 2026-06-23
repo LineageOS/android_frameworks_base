@@ -126,15 +126,6 @@ class CaptionVisibilityHelper(
             // small screens
             return false
         }
-        if (
-            BubbleFlagHelper.enableBubbleToFullscreen() &&
-                !desktopState.isDesktopModeSupportedOnDisplay(display)
-        ) {
-            // TODO(b/388853233): enable handles for split tasks once drag to bubble is enabled
-            if (taskInfo.windowingMode != WindowConfiguration.WINDOWING_MODE_FULLSCREEN) {
-                return false
-            }
-        }
 
         // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
         // the other bubble tasks (e.g. chat bubbles) reset alwaysOnTop when reordering its task
