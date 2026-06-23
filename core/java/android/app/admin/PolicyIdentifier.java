@@ -42,8 +42,6 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.flags.Flags;
-import android.app.admin.policy.Branding;
-import android.app.admin.policy.DataLeakPrevention;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -449,10 +447,11 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
     @NonNull
     public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
-            DataLeakPrevention.SCREEN_CAPTURE;
+            new PolicyIdentifier<>("SCREEN_CAPTURE");
 
     /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE)
     @NonNull
-    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE = Branding.LOCK_SCREEN_MESSAGE;
+    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
+            new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
 }
