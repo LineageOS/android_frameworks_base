@@ -22,6 +22,7 @@ import com.android.systemui.kairos.StateScope
 import com.android.systemui.kairos.TransactionScope
 import com.android.systemui.kairos.util.NameData
 import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.CompletableJob
 
 internal interface InitScope {
     val networkId: Any
@@ -56,4 +57,6 @@ internal interface NetworkScope : InitScope {
     fun scheduleDeactivation(node: PushNode<*>)
 
     fun scheduleDeactivation(output: Output<*>)
+
+    fun scheduleJobCompletion(job: CompletableJob)
 }

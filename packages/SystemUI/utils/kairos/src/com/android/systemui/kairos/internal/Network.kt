@@ -27,6 +27,7 @@ import com.android.systemui.kairos.util.whenPresent
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -79,9 +80,14 @@ internal class Network(
     private val deactivations = ArrayDeque<PushNode<*>>()
     private val outputDeactivations = ArrayDeque<Output<*>>()
     private val inputScheduleChan = Channel<ScheduledAction<*>>(Channel.UNLIMITED)
+    private val completedJobs = ArrayDeque<CompletableJob>()
 
     override fun scheduleOutput(output: Output<*>) {
         fastOutputs.add(output)
+    }
+
+    override fun scheduleJobCompletion(job: CompletableJob) {
+        completedJobs.add(job)
     }
 
     override fun scheduleDispatchedOutput(
@@ -138,7 +144,7 @@ internal class Network(
                         runThenDrainDeferrals { actions.fastForEach { it.started(evalScope) } }
                     }
                     // Step through the network
-                    coroutineScope { doTransaction(evalScope, coroutineScope = this) }
+                    doTransaction(evalScope)
                 } catch (e: Exception) {
                     // Signal failure
                     while (actions.isNotEmpty()) {
@@ -174,7 +180,7 @@ internal class Network(
         block().also { deferScopeImpl.drainDeferrals() }
 
     /** Performs a transactional update of the Kairos network. */
-    private fun LogIndent.doTransaction(evalScope: EvalScope, coroutineScope: CoroutineScope) {
+    private suspend fun LogIndent.doTransaction(evalScope: EvalScope) {
         // Traverse network, then run outputs
         logDuration({ "traverse network" }, trace = true) {
             do {
@@ -189,23 +195,33 @@ internal class Network(
                 }
             )
         }
-        logDuration({ "drain launched outputs" }) { evalLaunchedOutputs(coroutineScope) }
-        // Invalidate caches
-        // Note: this needs to occur before deferred switches
-        logDuration({ "clear store" }) { transactionStore.clear() }
-        epoch++
-        // Perform deferred switches
-        logDuration({ "deferred moves" }, trace = true) {
-            runThenDrainDeferrals { evalMuxMovers(evalScope) }
-        }
-        // Compact depths
-        logDuration({ "compact depths" }, trace = true) {
-            scheduler.drainCompact(currentLogIndent)
-            compactor.drainCompact(currentLogIndent)
-        }
+        coroutineScope {
+            logDuration({ "drain launched outputs" }) { evalLaunchedOutputs(this@coroutineScope) }
 
-        // Deactivate nodes with no downstream
-        logDuration({ "deactivations" }, trace = true) { evalDeactivations(evalScope) }
+            // Invalidate caches
+            // Note: this needs to occur before deferred switches
+            logDuration({ "clear store" }) { transactionStore.clear() }
+            epoch++
+            // Perform deferred switches
+            logDuration({ "deferred moves" }, trace = true) {
+                runThenDrainDeferrals { evalMuxMovers(evalScope) }
+            }
+            // Compact depths
+            logDuration({ "compact depths" }, trace = true) {
+                scheduler.drainCompact(currentLogIndent, evalScope)
+                compactor.drainCompact(currentLogIndent, evalScope)
+            }
+            // Deactivate nodes with no downstream
+            logDuration({ "deactivations" }, trace = true) { evalDeactivations(evalScope) }
+        }
+        // Complete any defunct Jobs
+        logDuration({ "complete jobs" }, trace = true) { completeJobs() }
+    }
+
+    private fun completeJobs() {
+        while (true) {
+            completedJobs.removeFirstOrNull()?.complete() ?: break
+        }
     }
 
     private fun evalFastOutputs(evalScope: EvalScope): Boolean {

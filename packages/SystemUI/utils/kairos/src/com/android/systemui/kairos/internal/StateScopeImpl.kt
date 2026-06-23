@@ -164,8 +164,9 @@ internal class StateScopeImpl(
         )
 
     override fun <A> truncateToScope(events: Events<A>, nameData: NameData): Events<A> {
-        // TODO(b/525047710): This adds a hard dependency on deathSignal, which means it will be
-        //  kept alive for the duration of the scope.
+        if (deathSignal === emptyEvents) {
+            return events
+        }
         val switchOff = deathSignal.mapCheap(nameData + "switchOff") { neverImpl }
         return EventsInit(
             constInit(
@@ -174,6 +175,7 @@ internal class StateScopeImpl(
                     nameData,
                     getStorage = { events.init.connect(this) },
                     getPatches = { switchOff.init.connect(this) },
+                    patchesConnectionCanRevive = false,
                 ),
             )
         )
