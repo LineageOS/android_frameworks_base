@@ -664,7 +664,6 @@ flag {
     }
 }
 
-
 flag {
     name: "example_flag"
     namespace: "systemui"
@@ -1508,6 +1507,16 @@ flag {
     namespace: "systemui"
     description: "Various fixes for the hover states of the quick settings edit mode"
     bug: "435626373"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "qs_edit_mode_tooltip_hover_dismiss"
+    namespace: "systemui"
+    description: "Enables the hover exit dismissal for the QS edit mode button tooltip."
+    bug: "525149410"
     metadata {
       purpose: PURPOSE_BUGFIX
     }

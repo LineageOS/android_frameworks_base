@@ -1134,6 +1134,9 @@
     -->
     <bool name="config_isDesktopForFalsingPurposes">false</bool>
 
+    <!-- Whether to dismiss the edit mode tooltip immediately on hover exit. -->
+    <bool name="config_editModeTooltipDismissOnHoverExit">false</bool>
+
     <!--
     Whether to enable heads up notifications expansion by default.
     -->
