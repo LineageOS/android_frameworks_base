@@ -3226,6 +3226,45 @@ public class ActivityManagerServiceTest {
 
     @SuppressWarnings("GuardedBy")
     @Test
+    public void testOnProcessAdded() {
+        mAms.mProcessList.addProcessNameLocked(mProcessRecord);
+
+        verify(mActivityTaskManagerInternal, never()).onProcessRemoved(anyString(), anyInt());
+        verify(mActivityTaskManagerInternal).onProcessAdded(
+                eq(mProcessRecord.getWindowProcessController()));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testOnProcessAdded_replacement() {
+        final String processName = mProcessRecord.processName;
+        final int uid = mProcessRecord.uid;
+        mAms.mProcessList.addProcessNameLocked(mProcessRecord);
+        final ProcessRecord replacementRecord =
+                new ProcessRecord(mAms, mContext.getApplicationInfo(), processName, uid);
+        mAms.mProcessList.addProcessNameLocked(replacementRecord);
+
+        verify(mActivityTaskManagerInternal).onProcessRemoved(eq(processName), eq(uid));
+        verify(mActivityTaskManagerInternal).onProcessAdded(
+                eq(mProcessRecord.getWindowProcessController()));
+        verify(mActivityTaskManagerInternal).onProcessAdded(
+                eq(replacementRecord.getWindowProcessController()));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testOnProcessRemoved() {
+        final String processName = mProcessRecord.processName;
+        final int uid = mProcessRecord.uid;
+        mAms.mProcessList.addProcessNameLocked(mProcessRecord);
+        clearInvocations(mActivityTaskManagerInternal);
+        mAms.mProcessList.removeProcessNameLocked(processName, uid);
+
+        verify(mActivityTaskManagerInternal).onProcessRemoved(eq(processName), eq(uid));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
     public void testKillBackgroundProcesses_notesCorrectAppExitReason() throws Exception {
         spyOn(mAms.mProcessList);
 
