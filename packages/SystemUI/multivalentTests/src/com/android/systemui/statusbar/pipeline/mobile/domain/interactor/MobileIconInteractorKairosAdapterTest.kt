@@ -21,7 +21,10 @@ import androidx.test.filters.SmallTest
 import com.android.settingslib.mobile.MobileIconCarrierIdOverrides
 import com.android.systemui.activated
 import com.android.systemui.kairos.launchKairosNetwork
+import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractorKairosAdapterTest.Companion.wrapRepo
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,6 +66,7 @@ class MobileIconInteractorKairosAdapterTest : MobileIconInteractorTestBase() {
                                         connectionRepository = wrapRepo(connectionRepository),
                                         context = context,
                                         carrierIdOverrides = overrides,
+                                        connectivityInteractor = kosmos.connectivityInteractor,
                                     )
                                 }
                         )

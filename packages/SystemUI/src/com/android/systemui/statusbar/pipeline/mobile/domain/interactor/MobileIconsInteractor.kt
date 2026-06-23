@@ -35,7 +35,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepository
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
-import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.UserSetupRepository
 import com.android.systemui.util.CarrierConfigTracker
 import com.android.systemui.util.kotlin.mapDirect
@@ -153,7 +153,7 @@ constructor(
     private val mobileConnectionsRepo: MobileConnectionsRepository,
     private val carrierConfigTracker: CarrierConfigTracker,
     @MobileSummaryLog private val tableLogger: TableLogBuffer,
-    connectivityRepository: ConnectivityRepository,
+    private val connectivityInteractor: ConnectivityInteractor,
     userSetupRepo: UserSetupRepository,
     @Background private val scope: CoroutineScope,
     private val context: Context,
@@ -253,7 +253,7 @@ constructor(
         combine(
                 subscriptionsBasedFilteredSubs,
                 mobileConnectionsRepo.activeMobileDataSubscriptionId,
-                connectivityRepository.vcnSubId,
+                connectivityInteractor.vcnSubId,
             ) { preFilteredSubs, activeId, vcnSubId ->
                 filterSubsBasedOnOpportunistic(preFilteredSubs, activeId, vcnSubId)
             }
@@ -275,9 +275,7 @@ constructor(
         // If the subscription is opportunistic, only show it when selected as the active data
         // subscription regardless whether grouped or standalone.
         if (Flags.hideNonActiveOpportunisticSubscriptions()) {
-            subList = subList.filter {
-                !it.isOpportunistic || it.subscriptionId == activeId
-            }
+            subList = subList.filter { !it.isOpportunistic || it.subscriptionId == activeId }
         }
 
         // Based on the old logic,
@@ -454,7 +452,7 @@ constructor(
     override val isUserSetUp: StateFlow<Boolean> = userSetupRepo.isUserSetUp
 
     override val isForceHidden: Flow<Boolean> =
-        connectivityRepository.forceHiddenSlots
+        connectivityInteractor.forceHiddenSlots
             .map { it.contains(ConnectivitySlot.MOBILE) }
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
@@ -479,6 +477,7 @@ constructor(
                 isForceHidden,
                 mobileConnectionsRepo.getRepoForSubId(subId),
                 context,
+                connectivityInteractor = connectivityInteractor,
             )
             .also { reuseCache[subId] = WeakReference(it) }
 

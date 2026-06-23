@@ -53,12 +53,14 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnecti
 import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel.Mobile
 import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel.Wifi
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepositoryImpl.Companion.getMainOrUnderlyingWifiInfo
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ConnectivityCapabilitiesModel
 import com.android.systemui.tuner.TunerService
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -97,6 +99,12 @@ interface ConnectivityRepository {
      * eventually catch up and reflect what is represented here in the VcnTransportInfo.
      */
     val vcnSubId: StateFlow<Int?>
+
+    /** Observable for the capabilities of the default network. */
+    val defaultNetworkCapabilities: Flow<ConnectivityCapabilitiesModel?>
+
+    /** Observable for the capabilities of the constrained network. */
+    val constrainedNetworkCapabilities: Flow<ConnectivityCapabilitiesModel?>
 }
 
 @SuppressLint("MissingPermission")
@@ -150,7 +158,7 @@ constructor(
                 initialValue = defaultHiddenIcons,
             )
 
-    private val defaultNetworkCapabilities: SharedFlow<NetworkCapabilities?> =
+    private val defaultNetworkCapabilitiesInternal: SharedFlow<NetworkCapabilities?> =
         conflatedCallbackFlow {
                 val callback =
                     object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
@@ -179,7 +187,7 @@ constructor(
     // that are restricted or bandwidth constrained. Since Satellite is often both, we need
     // this specific request to ensure we can show the icon when the user is in Satellite mode
     // but has no other default network.
-    private val constrainedNetworkCapabilities: SharedFlow<NetworkCapabilities?> =
+    private val constrainedNetworkCapabilitiesInternal: SharedFlow<NetworkCapabilities?> =
         conflatedCallbackFlow {
                 val request =
                     NetworkRequest.Builder()
@@ -215,7 +223,7 @@ constructor(
             .stateIn(scope, started = SharingStarted.WhileSubscribed(), initialValue = null)
 
     override val vcnSubId: StateFlow<Int?> =
-        defaultNetworkCapabilities
+        defaultNetworkCapabilitiesInternal
             .map { networkCapabilities ->
                 networkCapabilities?.run {
                     val subId =
@@ -237,9 +245,15 @@ constructor(
             .onEach { logger.logVcnSubscriptionId(it ?: -2) }
             .stateIn(scope, SharingStarted.Eagerly, null)
 
+    override val defaultNetworkCapabilities: Flow<ConnectivityCapabilitiesModel?> =
+        defaultNetworkCapabilitiesInternal.map { it?.toModel() }
+
+    override val constrainedNetworkCapabilities: Flow<ConnectivityCapabilitiesModel?> =
+        constrainedNetworkCapabilitiesInternal.map { it?.toModel() }
+
     @SuppressLint("MissingPermission")
     override val defaultConnections: StateFlow<DefaultConnectionModel> =
-        defaultNetworkCapabilities
+        defaultNetworkCapabilitiesInternal
             .map { networkCapabilities ->
                 getConnectionModel(defaultNetworkCapabilities = networkCapabilities)
             }
@@ -249,7 +263,7 @@ constructor(
 
     @SuppressLint("MissingPermission")
     override val resolvedConnections: StateFlow<DefaultConnectionModel> =
-        combine(defaultNetworkCapabilities, constrainedNetworkCapabilities) {
+        combine(defaultNetworkCapabilitiesInternal, constrainedNetworkCapabilitiesInternal) {
                 defaultCapabilities,
                 constrainedCapabilities ->
                 getConnectionModel(
@@ -414,3 +428,10 @@ constructor(
         }
     }
 }
+
+private fun NetworkCapabilities.toModel() =
+    ConnectivityCapabilitiesModel(
+        hasSatelliteTransport = hasTransport(TRANSPORT_SATELLITE),
+        isRestricted = !hasCapability(NET_CAPABILITY_NOT_RESTRICTED),
+        isConstrained = !hasCapability(NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED),
+    )

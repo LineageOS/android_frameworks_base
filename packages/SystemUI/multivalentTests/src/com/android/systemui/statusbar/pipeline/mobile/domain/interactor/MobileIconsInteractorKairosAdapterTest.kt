@@ -47,7 +47,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepositoryKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
-import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.FakeUserSetupRepository
 import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import org.junit.runner.RunWith
@@ -68,7 +68,7 @@ class MobileIconsInteractorKairosAdapterTest : MobileIconsInteractorTestBase() {
                     mobileConnectionsRepo = repoK,
                     carrierConfigTracker = carrierConfigTracker,
                     tableLogger = mock(),
-                    connectivityRepository = connectivityRepository,
+                    connectivityInteractor = connectivityInteractor,
                     userSetupRepo = userSetupRepo,
                     context = context,
                 )

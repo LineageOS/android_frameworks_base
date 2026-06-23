@@ -59,10 +59,12 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityMod
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.FakeUserSetupRepository
 import com.android.systemui.statusbar.systemstatusicons.flags.DisableSystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.android.systemui.util.CarrierConfigTracker
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
@@ -84,7 +86,7 @@ import org.mockito.MockitoAnnotations
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MobileIconViewModelTest : SysuiTestCase() {
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmosNew()
 
     private var connectivityRepository = FakeConnectivityRepository()
 
@@ -125,13 +127,12 @@ class MobileIconViewModelTest : SysuiTestCase() {
         airplaneModeInteractor = kosmos.airplaneModeInteractor
         airplaneModeRepository = kosmos.airplaneModeRepository
         connectivityRepository = kosmos.connectivityRepository.fake
-
         iconsInteractor =
             MobileIconsInteractorImpl(
                 connectionsRepository,
                 carrierConfigTracker,
                 tableLogBuffer,
-                connectivityRepository,
+                kosmos.connectivityInteractor,
                 FakeUserSetupRepository(),
                 testScope.backgroundScope,
                 context,
@@ -152,6 +153,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
                 repository,
                 context,
                 MobileIconCarrierIdOverridesFake(),
+                connectivityInteractor = kosmos.connectivityInteractor,
             )
         createAndSetViewModel()
     }
