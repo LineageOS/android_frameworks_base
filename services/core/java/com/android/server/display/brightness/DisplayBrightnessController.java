@@ -368,6 +368,17 @@ public final class DisplayBrightnessController {
     }
 
     /**
+     * @return The user's manual brightness setting scaled for doze.
+     */
+    public float getManualDozeBrightnessSetting() {
+        float brightnessSetting = getScreenBrightnessSettingConstrained();
+        synchronized (mLock) {
+            return mDisplayBrightnessStrategySelector.getDozeBrightnessStrategy()
+                    .getManualDozeBrightness(brightnessSetting);
+        }
+    }
+
+    /**
      * Notifies the brightnessSetting to persist the supplied brightness value.
      */
     private void setBrightnessInternal(float brightnessValue, float maxBrightness) {
