@@ -45,7 +45,8 @@ class ImeSwitcherMenuDialogDelegate
 @AssistedInject
 constructor(
     @Assisted private val context: Context,
-    @Assisted @param:IMPickerEntryPoint private val entryPoint: Int,
+    @Assisted("entryPoint") @param:IMPickerEntryPoint private val entryPoint: Int,
+    @Assisted("buttonGravity") private val buttonGravity: Int,
     @Assisted private val viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
     private val sysuiDialogFactory: SystemUIDialogFactory,
 ) : SystemUIDialog.Delegate, ImeSwitcherMenuUi {
@@ -83,11 +84,9 @@ constructor(
                     // token with other IME windows based on type vs. grouping based on whichever
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
-                    gravity =
-                        Gravity.getAbsoluteGravity(
-                            Gravity.BOTTOM or Gravity.END,
-                            dialog.context.resources.configuration.layoutDirection,
-                        )
+                    // TODO(b/447071845): Consider converting buttonGravity into state flow to
+                    // handle changes while dialog is open.
+                    gravity = resolveGravity(entryPoint, buttonGravity)
                     x = defaultOffset
                     y = defaultOffset
                     privateFlags =
@@ -150,6 +149,16 @@ constructor(
     val isShowing: Boolean
         get() = currentDialog?.isShowing == true
 
+    /** Resolves the gravity for the IME Switcher Menu. */
+    private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int, buttonGravity: Int): Int {
+        val layoutDir = context.resources.configuration.layoutDirection
+        return if (Flags.imeSwitcherMenuPosition()) {
+            Gravity.getAbsoluteGravity(buttonGravity, layoutDir)
+        } else {
+            Gravity.getAbsoluteGravity(Gravity.BOTTOM or Gravity.END, layoutDir)
+        }
+    }
+
     override fun dump(pw: IndentingPrintWriter, description: String) {
         pw.run { printSection("$TAG $description") { println("isShowing: $isShowing") } }
     }
@@ -159,7 +168,8 @@ constructor(
 
         override fun create(
             context: Context,
-            @IMPickerEntryPoint entryPoint: Int,
+            @Assisted("entryPoint") @IMPickerEntryPoint entryPoint: Int,
+            @Assisted("buttonGravity") buttonGravity: Int,
             viewModelFactory: (Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuDialogDelegate
     }

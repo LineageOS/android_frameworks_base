@@ -388,6 +388,12 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
                     onRecentsButtonPositionChanged(position));
         }
 
+        @Override
+        public void notifyImeSwitcherButtonPositionChanged(int buttonGravity) {
+            verifyCallerAndClearCallingIdentityPostMain("notifyImeSwitcherButtonPositionChanged",
+                    () -> onImeSwitcherButtonPositionChanged(buttonGravity));
+        }
+
         private boolean sendEvent(int action, int code, int displayId) {
             long when = SystemClock.uptimeMillis();
             final KeyEvent ev = new KeyEvent(when, when, action, code, 0 /* repeat */,
@@ -1174,6 +1180,12 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         }
     }
 
+    public void onImeSwitcherButtonPositionChanged(int buttonGravity) {
+        for (int i = mConnectionCallbacks.size() - 1; i >= 0; --i) {
+            mConnectionCallbacks.get(i).onImeSwitcherButtonPositionChanged(buttonGravity);
+        }
+    }
+
     private void notifyConnectionChanged() {
         for (int i = mConnectionCallbacks.size() - 1; i >= 0; --i) {
             mConnectionCallbacks.get(i).onConnectionChanged(mLauncherProxy != null);
@@ -1378,6 +1390,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         default void onAssistantProgress(@FloatRange(from = 0.0, to = 1.0) float progress) {}
         default void onAssistantGestureCompletion(float velocity) {}
         default void onRecentsButtonPositionChanged(Rect position) {}
+        default void onImeSwitcherButtonPositionChanged(int buttonGravity) {}
         default void startAssistant(Bundle bundle) {}
         default void setAssistantOverridesRequested(int[] invocationTypes) {}
         default void animateNavBarLongPress(boolean isTouchDown, boolean shrink, long durationMs) {}

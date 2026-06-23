@@ -84,6 +84,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
                 dialogFactory.create(
                     context,
                     InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+                    buttonGravity = 0,
                     viewModelFactory,
                 )
 
@@ -104,6 +105,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
                 dialogFactory.create(
                     context,
                     InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+                    buttonGravity = 0,
                     viewModelFactory,
                 )
 
@@ -173,7 +175,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
                 whenever(kosmos.navigationModeController.navigationMode).thenReturn(navigationMode)
             }
             composeTestRule.runOnUiThread {
-                val dialog = createDelegate(entryPoint).createDialog()
+                val dialog = createDelegate(entryPoint, expectedBaseGravity).createDialog()
                 toDismiss = dialog
 
                 val expectedGravity =
@@ -186,10 +188,14 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
         }
     }
 
-    private fun createDelegate(entryPoint: Int = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT) =
+    private fun createDelegate(
+        entryPoint: Int = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+        buttonGravity: Int = 0,
+    ) =
         LargeScreenImeSwitcherMenuDialogDelegate(
             context = kosmos.applicationContext,
             entryPoint = entryPoint,
+            buttonGravity = buttonGravity,
             viewModelFactory = { kosmos.imeSwitcherMenuViewModel },
             sysuiDialogFactory = kosmos.systemUIDialogFactory,
             navigationModeController = kosmos.navigationModeController,

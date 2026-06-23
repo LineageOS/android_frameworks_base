@@ -19,6 +19,7 @@ package com.android.systemui.inputmethod.ui.binder
 import android.annotation.UserIdInt
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.view.Gravity
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.systemui.CoreStartable
@@ -64,6 +65,14 @@ constructor(
 
     /** Mapping between userId and the current UI instance for that user. */
     private var userUiInstances: MutableMap<Int, DisplayUiInstance> = mutableMapOf()
+
+    /**
+     * The latest button gravity provided by IPC, used for layout. This is kept up to date and
+     * needed on dialog creation to immediately position it in a relevant position. Otherwise the
+     * dialog may be positioned at the center of the display and jump to the correct position on its
+     * own.
+     */
+    private var buttonGravity: Int = Gravity.CENTER
 
     /**
      * The cached display-specific window context for the IME Switcher Menu dialog to receive
@@ -116,7 +125,8 @@ constructor(
             userUiInstances
                 .getOrPut(userId) {
                     val ui =
-                        uiFactory.create(getContext(displayId), entryPoint) { context ->
+                        uiFactory.create(getContext(displayId), entryPoint, buttonGravity) { context
+                            ->
                             viewModelFactory.create(context, userId)
                         }
                     DisplayUiInstance(ui, displayId, entryPoint)
@@ -153,6 +163,15 @@ constructor(
             )
         latestWindowContext = windowContext
         return windowContext
+    }
+
+    /**
+     * Updates the cached button gravity.
+     *
+     * @param buttonGravity the new button gravity to set.
+     */
+    fun updateButtonGravity(buttonGravity: Int) {
+        this.buttonGravity = buttonGravity
     }
 
     /**

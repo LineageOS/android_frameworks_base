@@ -46,11 +46,13 @@ interface ImeSwitcherMenuUi {
          *
          * @param context the context of the UI.
          * @param entryPoint the entry point where the menu was requested from.
+         * @param buttonGravity the gravity for positioning the menu.
          * @param viewModelFactory the factory to create view model.
          */
         fun create(
             context: Context,
             @IMPickerEntryPoint entryPoint: Int,
+            buttonGravity: Int,
             viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
         ): ImeSwitcherMenuUi
     }
