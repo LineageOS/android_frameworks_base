@@ -6255,6 +6255,40 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
     public static final Key<Integer> EXTENSION_NIGHT_MODE_INDICATOR =
             new Key<Integer>("android.extension.nightModeIndicator", int.class);
 
+    /**
+     * <p>The raw float array representing the selfie segmentation path.</p>
+     * <p>This tag contains the serialized path data populated by the camera HAL
+     * or the extension implementation. It is used to reconstruct the synthetic
+     * {@link android.hardware.camera2.CaptureResult#EXTENSION_SELFIE_SEGMENTATION_PATH } key.</p>
+     * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_EXTENSION_GREEN_SCREEN)
+    public static final Key<float[]> EXTENSION_SELFIE_SEGMENTATION_PATH_DATA =
+            new Key<float[]>("android.extension.selfieSegmentationPathData", float[].class);
+
+    /**
+     * <p>Indicates the path of the persons in the image when the
+     * extension is
+     * {@link android.hardware.camera2.CameraExtensionCharacteristics#EXTENSION_SELFIE_SEGMENTATION }.</p>
+     * <p>The path segmentation is produced by the camera device, and
+     * indicates the spatial boundaries of the persons/subjects in the frame.</p>
+     * <p>This key is designed for green screen features during screen recording, where the user's
+     * front-facing camera feed is overlaid onto the other contents on the screen. This
+     * path can be used to perform hit-testing to determine if the user is interacting with
+     * the virtual objects on the screen or with the segmented selfie.</p>
+     * <p>This key must be available if the capture session is an
+     * {@link android.hardware.camera2.CameraExtensionCharacteristics#EXTENSION_SELFIE_SEGMENTATION }
+     * extension session.</p>
+     * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
+     */
+    @SystemApi
+    @NonNull
+    @SyntheticKey
+    @FlaggedApi(Flags.FLAG_EXTENSION_GREEN_SCREEN)
+    public static final Key<android.graphics.Path> EXTENSION_SELFIE_SEGMENTATION_PATH =
+            new Key<android.graphics.Path>("android.extension.selfieSegmentationPath", android.graphics.Path.class);
+
     /*~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~
      * End generated code
      *~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~@~O@*/

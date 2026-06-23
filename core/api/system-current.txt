@@ -6195,6 +6195,10 @@ package android.hardware.camera2 {
     method public abstract void stopStreaming() throws android.hardware.camera2.CameraAccessException;
   }
 
+  public class CaptureResult extends android.hardware.camera2.CameraMetadata<android.hardware.camera2.CaptureResult.Key<?>> {
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.graphics.Path> EXTENSION_SELFIE_SEGMENTATION_PATH;
+  }
+
   public static final class CaptureResult.Builder {
     ctor public CaptureResult.Builder();
     ctor public CaptureResult.Builder(@NonNull android.hardware.camera2.CaptureResult);
