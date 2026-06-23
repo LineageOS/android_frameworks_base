@@ -16,7 +16,8 @@
 
 package com.android.server.privatecompute;
 
-import static com.android.server.privatecompute.AuditModeTestUtils.TEST_PACKAGE_NAME;
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES;
+
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_CURRENT_TIME_MILLIS;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_PACKAGE_NAME;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_REALTIME_NANOS;
@@ -26,25 +27,27 @@ import static com.android.server.privatecompute.AuditModeTestUtils.getTestBundle
 import static com.android.server.privatecompute.AuditModeTestUtils.getTestEntry;
 import static com.android.server.privatecompute.AuditModeTestUtils.readAuditLogFileFromFile;
 import static com.android.server.privatecompute.AuditModeTestUtils.readAuditLogFileFromStream;
+
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.when;
 
 import android.os.PersistableBundle;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
+
 import androidx.test.runner.AndroidJUnit4;
+
 import com.android.server.privatecompute.AuditModeContext.Injector;
+
 import com.google.common.collect.ImmutableList;
-import java.io.DataInputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.TimeUnit;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -53,6 +56,15 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
+
+import java.io.DataInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /** Unit tests for {@link AuditModeContext}. */
 @RunWith(AndroidJUnit4.class)
@@ -69,6 +81,12 @@ public class AuditModeContextTest {
 
     @Rule(order = 1)
     public TemporaryFolder mTemporaryFolder = new TemporaryFolder();
+
+    @Rule(order = 2)
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule(order = 3)
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private Injector mInjector;
 
@@ -312,7 +330,8 @@ public class AuditModeContextTest {
                         mInjector);
         CountDownLatch slowTaskStarted = new CountDownLatch(1);
         CountDownLatch allowSlowTaskToFinish = new CountDownLatch(1);
-        serializerExecutor.execute( // Add a slow task to the serializerExecutor
+        // Add a slow task to the serializerExecutor
+        serializerExecutor.execute(
                 () -> {
                     slowTaskStarted.countDown(); // Signal that we have occupied the thread
                     try {
@@ -361,6 +380,13 @@ public class AuditModeContextTest {
         File file = mAuditModeContext.getCurrentAuditLogFile();
         List<AuditLogEntry> entries = readAuditLogFileFromFile(file);
         assertEquals(entries.size(), 0);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testStopAuditing_idempotent() {
+        mAuditModeContext.stopAuditing();
+        mAuditModeContext.stopAuditing();
     }
 
     @Test

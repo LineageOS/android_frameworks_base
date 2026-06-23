@@ -170,9 +170,14 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         final long token = Binder.clearCallingIdentity();
         try {
             mInjector.deleteAuditLogFilesAllUsers();
-            if (mInjector.auditModeEnabled()
-                    || !Flags.enablePccAuditLogPccToPcsLogging()) {
-                rescheduleAuditLogCleanup();
+            if (Flags.enablePccAuditabilityUpdates()) {
+                if (mInjector.auditModeEnabled()) {
+                    rescheduleAuditLogCleanup();
+                }
+            } else {
+                if (mInjector.auditModeEnabled() || !Flags.enablePccAuditLogPccToPcsLogging()) {
+                    rescheduleAuditLogCleanup();
+                }
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -393,16 +398,19 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
         synchronized (mAuditModeLock) {
             if (!mInjector.auditModeEnabled()) {
-                // If audit mode was toggled off, clean up, including writing pending data to disk.
-                if (mAuditModeContexts.size() > 0) {
-                    for (int i = 0; i < mAuditModeContexts.size(); i++) {
-                        mAuditModeContexts.valueAt(i).stopAuditing();
-                    }
-                    mAuditModeContexts.clear();
-                    if (Flags.enablePccAuditLogPccToPcsLogging()) {
-                        rescheduleAuditLogCleanup();
-                    } else {
-                        runAuditLogCleanupTask();
+                if (!Flags.enablePccAuditabilityUpdates()) {
+                    // If audit mode was toggled off, clean up, including writing pending data to
+                    // disk.
+                    if (mAuditModeContexts.size() > 0) {
+                        for (int i = 0; i < mAuditModeContexts.size(); i++) {
+                            mAuditModeContexts.valueAt(i).stopAuditing();
+                        }
+                        mAuditModeContexts.clear();
+                        if (Flags.enablePccAuditLogPccToPcsLogging()) {
+                            rescheduleAuditLogCleanup();
+                        } else {
+                            runAuditLogCleanupTask();
+                        }
                     }
                 }
                 return false;
@@ -536,6 +544,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             mAuditModeContexts.valueAt(i).stopAuditing();
                         }
                         mAuditModeContexts.clear();
+                        // When auditability updates are enabled, reschedule the cleanup task
+                        // from the stop command to ensure logs are kept for the retention window.
+                        if (Flags.enablePccAuditabilityUpdates()) {
+                            final long token = Binder.clearCallingIdentity();
+                            try {
+                                rescheduleAuditLogCleanup();
+                            } finally {
+                                Binder.restoreCallingIdentity(token);
+                            }
+                        }
                     }
                     return 0;
                 }

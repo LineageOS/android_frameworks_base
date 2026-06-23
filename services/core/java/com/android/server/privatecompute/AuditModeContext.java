@@ -17,15 +17,16 @@
 package com.android.server.privatecompute;
 
 import android.annotation.NonNull;
-import android.os.Binder;
-import android.os.Environment;
+import android.app.privatecompute.flags.Flags;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.sysprop.PccProperties;
 import android.util.Log;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -36,7 +37,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
-
 
 /**
  * Manages the state of audit mode; when on, collects logs and periodically writes them to disk.
@@ -228,6 +228,13 @@ class AuditModeContext {
     public void stopAuditing() {
         AuditLogInMemoryBuffer buffer;
         synchronized (mLock) {
+            // When auditability updates are enabled, make stopAuditing idempotent to avoid
+            // duplicate executor shutdowns if called multiple times during stop.
+            if (Flags.enablePccAuditabilityUpdates()) {
+                if (mIsStopping) {
+                    return;
+                }
+            }
             mIsStopping = true;
             buffer = mAuditLogInMemoryBuffer;
         }
