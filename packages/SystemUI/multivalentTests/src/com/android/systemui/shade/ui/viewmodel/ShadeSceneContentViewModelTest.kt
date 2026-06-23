@@ -25,8 +25,6 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
-import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pin
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.ui.transitions.blurConfig
@@ -43,8 +41,6 @@ import com.android.systemui.media.remedia.data.repository.mediaPipelineRepositor
 import com.android.systemui.qs.panels.domain.interactor.tileSquishinessInteractor
 import com.android.systemui.res.R
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
-import com.android.systemui.scene.data.repository.Transition
-import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -83,50 +79,6 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
             testScope.backgroundScope.launch { underTest.detectShadeModeChanges() }
         }
     }
-
-    @Test
-    fun isEmptySpaceClickable_deviceUnlocked_false() =
-        kosmos.runTest {
-            enableSingleShade()
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            setDeviceEntered(true)
-
-            assertThat(underTest.isEmptySpaceClickable(sceneInteractor.transitionState)).isFalse()
-        }
-
-    @Test
-    fun isEmptySpaceClickable_deviceLockedSecurely_true() =
-        kosmos.runTest {
-            enableSingleShade()
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-
-            assertThat(underTest.isEmptySpaceClickable(sceneInteractor.transitionState)).isTrue()
-        }
-
-    @Test
-    fun onEmptySpaceClicked_deviceLockedSecurely_switchesToLockscreen() =
-        kosmos.runTest {
-            enableSingleShade()
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-
-            underTest.onEmptySpaceClicked(sceneInteractor.transitionState)
-
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-        }
-
-    @Test
-    fun isEmptySpaceClickable_deviceLocked_transitioningToQs_false() =
-        kosmos.runTest {
-            enableSingleShade()
-            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
-            setDeviceEntered(false)
-            runCurrent()
-            assertThat(underTest.isEmptySpaceClickable(sceneInteractor.transitionState)).isTrue()
-
-            setSceneTransition(Transition(Scenes.Shade, Scenes.QuickSettings))
-            assertThat(underTest.isEmptySpaceClickable(sceneInteractor.transitionState)).isFalse()
-        }
 
     @Test
     fun addAndRemoveMedia_mediaVisibilityIsUpdated() =

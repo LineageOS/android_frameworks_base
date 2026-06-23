@@ -349,8 +349,6 @@ private fun ContentScope.QuickSettingsScene(
                                 .notificationStackHeight(view = notificationStackScrollView),
                     )
                 },
-                isEmptySpaceClickable = false,
-                onEmptySpaceClick = {},
             )
         }
     }

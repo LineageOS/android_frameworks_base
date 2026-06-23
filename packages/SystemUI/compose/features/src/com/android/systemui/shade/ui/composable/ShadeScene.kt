@@ -255,9 +255,6 @@ private fun ContentScope.ShadeScene(
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
 ) {
-    val isEmptySpaceClickable: Boolean =
-        viewModel.isEmptySpaceClickable(layoutState.transitionState)
-
     if (viewModel.shadeMode is ShadeMode.Split) {
         SplitShade(
             tag = "ShadeScene",
@@ -269,7 +266,6 @@ private fun ContentScope.ShadeScene(
             modifier = modifier,
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
-            isEmptySpaceClickable = isEmptySpaceClickable,
         )
     } else {
         // Compose SingleShade even if we're in Dual shade mode; the view-model will take care of
@@ -284,7 +280,6 @@ private fun ContentScope.ShadeScene(
             modifier = modifier,
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
-            isEmptySpaceClickable = isEmptySpaceClickable,
         )
     }
 }
@@ -300,7 +295,6 @@ private fun ContentScope.SingleShade(
     jankMonitor: InteractionJankMonitor,
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
-    isEmptySpaceClickable: Boolean,
 ) {
     val contentScope = this
 
@@ -397,14 +391,6 @@ private fun ContentScope.SingleShade(
 
         ShadePanelScrim(viewModel.isTransparencyEnabled)
         SingleShadeNestedScrollLayout(
-            modifier =
-                Modifier.clickable(
-                    enabled = isEmptySpaceClickable,
-                    interactionSource = null,
-                    indication = null,
-                ) {
-                    viewModel.onEmptySpaceClicked(layoutState.transitionState)
-                },
             shadeSession = shadeSession,
             viewModel = notificationsPlaceholderViewModel,
             contentScrollState = scrollState,
@@ -556,7 +542,8 @@ private fun ContentScope.SingleShade(
                                                 } else {
                                                     MediaPresentationStyle.Default
                                                 },
-                                            behavior = ShadeSceneContentViewModel.qqsMediaUiBehavior,
+                                            behavior =
+                                                ShadeSceneContentViewModel.qqsMediaUiBehavior,
                                             onDismissed = viewModel::onMediaSwipeToDismiss,
                                             location = Media.Location.SHADE,
                                             expansion = expansion,
@@ -589,8 +576,6 @@ private fun ContentScope.SingleShade(
                     contentScrollState = scrollState,
                     scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
-                    isEmptySpaceClickable = isEmptySpaceClickable,
-                    onEmptySpaceClick = viewModel::onEmptySpaceClicked,
                     modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
                     allowSwipeToExpandChildren = isScrimAtRest,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
@@ -713,7 +698,6 @@ private fun ContentScope.SplitShade(
     modifier: Modifier = Modifier,
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
-    isEmptySpaceClickable: Boolean,
 ) {
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -896,8 +880,6 @@ private fun ContentScope.SplitShade(
                     stackBottomPadding = { notificationStackPadding },
                     shouldFillMaxHeight = true,
                     useVerticalOverscrollEffect = false,
-                    isEmptySpaceClickable = isEmptySpaceClickable,
-                    onEmptySpaceClick = viewModel::onEmptySpaceClicked,
                     modifier =
                         Modifier.weight(weight = 1f)
                             .fillMaxHeight()

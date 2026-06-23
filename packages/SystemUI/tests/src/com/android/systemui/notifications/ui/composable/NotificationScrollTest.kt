@@ -98,8 +98,6 @@ class NotificationScrollTest : SysuiTestCase() {
                             stackTopPadding = 0.dp,
                             stackBottomPadding = { 0.dp },
                             contentScrollState = scrollState,
-                            isEmptySpaceClickable = false,
-                            onEmptySpaceClick = {},
                             scrollableContent = {
                                 Spacer(Modifier.size(width = 100.dp, height = 2000.dp))
                             },

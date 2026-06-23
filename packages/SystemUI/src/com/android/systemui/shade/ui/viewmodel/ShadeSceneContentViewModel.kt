@@ -64,7 +64,7 @@ import kotlinx.coroutines.withContext
 class ShadeSceneContentViewModel
 @AssistedInject
 constructor(
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @param:Main private val mainDispatcher: CoroutineDispatcher,
     val qsContainerViewModelFactory: QuickSettingsContainerViewModel.Factory,
     val quickQuickSettingsViewModel: QuickQuickSettingsViewModel.Factory,
     val shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory,
@@ -102,12 +102,6 @@ constructor(
         get() = shadeModeInteractor.shadeMode
 
     val isDeviceEntered: Boolean by deviceEntryInteractor.isDeviceEntered.hydratedStateOf()
-
-    fun isEmptySpaceClickable(transitionState: TransitionState): Boolean {
-        val isTransitioningToQs =
-            transitionState.isTransitioningBetween(Scenes.Shade, Scenes.QuickSettings)
-        return !isDeviceEntered && !isTransitioningToQs
-    }
 
     val showMediaInRow: Boolean
         get() = qqsMediaInRowViewModel.shouldMediaShowInRow
@@ -190,15 +184,6 @@ constructor(
             footerActionsController.init()
         }
         return footerActionsViewModelFactory.create(lifecycleOwner)
-    }
-
-    /** Notifies that the empty space in the shade has been clicked. */
-    fun onEmptySpaceClicked(transitionState: TransitionState) {
-        if (!isEmptySpaceClickable(transitionState)) {
-            return
-        }
-
-        sceneInteractor.changeScene(SceneFamilies.Home, "Shade empty space clicked.")
     }
 
     /**
