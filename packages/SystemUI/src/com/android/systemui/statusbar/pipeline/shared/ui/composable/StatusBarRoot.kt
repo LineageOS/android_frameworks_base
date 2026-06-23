@@ -312,17 +312,7 @@ fun StatusBarRoot(
         return
     }
 
-    Box(
-        Modifier.forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
-            position,
-            size,
-            isConsumed ->
-            // This call is needed to make sure the shade is preemptively moved
-            // to
-            // the display that the user is currently interacting with.
-            statusBarViewModel.onShadeExpansionIntent(position.x, size.width, isConsumed)
-        }
-    ) {
+    Box {
         val displayCutoutState = LocalDisplayCutout.current
         val largeHeadline by remember {
             // TODO(b/487716357): Update this logic
@@ -432,17 +422,32 @@ fun StatusBarRoot(
                 modifier
                     .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                         Modifier.pointerInput(Unit) {
-                            if (Flags.scrollToTopFeature()) {
-                                detectTapGesturesStrict(
-                                    onTap = { statusBarViewModel.onStatusBarTap(it.x) },
-                                    onLongPress = { statusBarViewModel.onStatusBarLongPressed() },
-                                )
-                            } else {
-                                detectLongPressGesture {
-                                    statusBarViewModel.onStatusBarLongPressed()
+                                if (Flags.scrollToTopFeature()) {
+                                    detectTapGesturesStrict(
+                                        onTap = { statusBarViewModel.onStatusBarTap(it.x) },
+                                        onLongPress = {
+                                            statusBarViewModel.onStatusBarLongPressed()
+                                        },
+                                    )
+                                } else {
+                                    detectLongPressGesture {
+                                        statusBarViewModel.onStatusBarLongPressed()
+                                    }
                                 }
                             }
-                        }
+                            .forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
+                                position,
+                                size,
+                                isConsumed ->
+                                // This call is needed to make sure the shade is preemptively moved
+                                // to
+                                // the display that the user is currently interacting with.
+                                statusBarViewModel.onShadeExpansionIntent(
+                                    position.x,
+                                    size.width,
+                                    isConsumed,
+                                )
+                            }
                     }
                     .thenIf(headlineViewModel != null && !largeHeadline) {
                         Modifier.drawWithHeadlineScrim(headlineViewModel!!)
