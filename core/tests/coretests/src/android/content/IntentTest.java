@@ -400,4 +400,43 @@ public class IntentTest {
         assertThat(stripped.getAction()).isEqualTo("action.TEST");
         assertThat(stripped.getClipData()).isNull();
     }
+
+    @Test
+    public void testHasWebURI() {
+        Intent intent = new Intent();
+        assertFalse(intent.hasWebURI());
+        intent.setData(Uri.parse("http://www.google.com"));
+        assertTrue(intent.hasWebURI());
+        intent.setData(Uri.parse("https://www.google.com"));
+        assertTrue(intent.hasWebURI());
+        intent.setData(Uri.parse("ftp://www.google.com"));
+        assertFalse(intent.hasWebURI());
+    }
+
+    @Test
+    public void testIsWebIntent() {
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse("http://www.google.com"));
+        assertTrue(intent.isWebIntent());
+
+        intent.setAction(Intent.ACTION_EDIT);
+        assertFalse(intent.isWebIntent());
+
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse("ftp://www.google.com"));
+        assertFalse(intent.isWebIntent());
+    }
+
+    @Test
+    public void testIsImplicitImageCaptureIntent() {
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        assertTrue(intent.isImplicitImageCaptureIntent());
+
+        intent.setPackage("com.example.app");
+        assertFalse(intent.isImplicitImageCaptureIntent());
+
+        intent.setPackage(null);
+        intent.setComponent(new ComponentName("com.example.app", "com.example.app.MainActivity"));
+        assertFalse(intent.isImplicitImageCaptureIntent());
+    }
 }
