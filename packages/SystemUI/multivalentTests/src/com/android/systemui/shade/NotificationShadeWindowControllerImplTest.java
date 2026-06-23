@@ -462,7 +462,8 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
         mNotificationShadeWindowController.setBouncerShowing(true);
         verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
         assertThat(mLayoutParameters.getValue().userActivityTimeout)
-                .isEqualTo(KeyguardViewMediator.AWAKE_INTERVAL_BOUNCER_MS);
+                .isEqualTo(mContext.getResources().getInteger(R.integer.
+                    config_lockScreenDisplayTimeout));
     }
 
     @Test
