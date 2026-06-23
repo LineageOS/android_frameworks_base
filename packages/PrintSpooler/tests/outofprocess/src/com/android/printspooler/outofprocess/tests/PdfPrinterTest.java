@@ -23,9 +23,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.print.PrintAttributes;
 import android.print.PrintJob;
 import android.util.Log;
@@ -37,7 +34,6 @@ import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.UiObjectNotFoundException;
 import androidx.test.uiautomator.Until;
 
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -45,9 +41,6 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class PdfPrinterTest extends PrintSpoolerBaseTest {
     private static final String LOG_TAG = PdfPrinterTest.class.getSimpleName();
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Test
     @LargeTest
@@ -123,7 +116,6 @@ public class PdfPrinterTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled(com.android.printspooler.flags.Flags.FLAG_GRAYSCALE_PREVIEW)
     public void pdfOnlyOffersColor() throws Throwable {
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
 
