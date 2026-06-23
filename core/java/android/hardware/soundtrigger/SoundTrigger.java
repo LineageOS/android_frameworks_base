@@ -2319,7 +2319,7 @@ public class SoundTrigger {
      *         - {@link #STATUS_BAD_VALUE} if modules is null
      *         - {@link #STATUS_DEAD_OBJECT} if the binder transaction to the native service fails
      *
-     * @removed Please use {@link #listModulesAsOriginator(ArrayList, Identity)} or
+     * @deprecated Please use {@link #listModulesAsOriginator(ArrayList, Identity)} or
      * {@link #listModulesAsMiddleman(ArrayList, Identity, Identity)}, based on whether the
      * client is acting on behalf of its own identity or a separate identity.
      */
@@ -2416,7 +2416,7 @@ public class SoundTrigger {
      *                is OK.
      * @return a valid sound module in case of success or null in case of error.
      *
-     * @removed Use {@link android.media.soundtrigger.SoundTriggerManager} instead.
+     * @deprecated Use {@link android.media.soundtrigger.SoundTriggerManager} instead.
      */
     @Hide
     @UnsupportedAppUsage
