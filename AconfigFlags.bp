@@ -1365,6 +1365,7 @@ cc_aconfig_library {
     name: "android.server.display.flags-aconfig-cc",
     host_supported: true,
     aconfig_declarations: "display_flags",
+    mode: "test",
     target: {
         windows: {
             enabled: true,
