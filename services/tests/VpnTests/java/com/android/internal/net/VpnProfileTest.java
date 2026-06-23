@@ -30,30 +30,28 @@ import static org.junit.Assert.assertTrue;
 
 import android.net.IpSecAlgorithm;
 import android.net.ipsec.ike.IkeTunnelConnectionParams;
+import android.net.platform.flags.Flags;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 /** Unit tests for {@link VpnProfile}. */
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class VpnProfileTest {
-    private static final String DUMMY_PROFILE_KEY = "Test";
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    private static final int ENCODED_INDEX_AUTH_PARAMS_INLINE = 23;
-    private static final int ENCODED_INDEX_RESTRICTED_TO_TEST_NETWORKS = 24;
-    private static final int ENCODED_INDEX_EXCLUDE_LOCAL_ROUTE = 25;
-    private static final int ENCODED_INDEX_REQUIRE_PLATFORM_VALIDATION = 26;
-    private static final int ENCODED_INDEX_IKE_TUN_CONN_PARAMS = 27;
-    private static final int ENCODED_INDEX_AUTOMATIC_NATT_KEEPALIVE_TIMER_ENABLED = 28;
-    private static final int ENCODED_INDEX_AUTOMATIC_IP_VERSION_SELECTION_ENABLED = 29;
+    private static final String DUMMY_PROFILE_KEY = "Test";
+    private static final String TEST_EAP_IDENTITY = "test_eap_id";
 
     @Test
     public void testDefaults() throws Exception {
@@ -86,13 +84,15 @@ public class VpnProfileTest {
         assertFalse(p.requiresInternetValidation);
         assertFalse(p.automaticNattKeepaliveTimerEnabled);
         assertFalse(p.automaticIpVersionSelectionEnabled);
+        assertEquals("", p.eapIdentity);
     }
 
     private VpnProfile getSampleIkev2Profile(String key) {
         final VpnProfile p = new VpnProfile(key, true /* isRestrictedToTestNetworks */,
                 false /* excludesLocalRoutes */, true /* requiresPlatformValidation */,
                 null /* ikeTunConnParams */, true /* mAutomaticNattKeepaliveTimerEnabled */,
-                true /* automaticIpVersionSelectionEnabled */);
+                true /* automaticIpVersionSelectionEnabled */,
+                Flags.enableVpnEapIdentity() ? TEST_EAP_IDENTITY : "");
 
         p.name = "foo";
         p.type = VpnProfile.TYPE_IKEV2_IPSEC_USER_PASS;
@@ -170,8 +170,9 @@ public class VpnProfileTest {
 
     @Test
     public void testParcelUnparcel() {
-        assertParcelSane(getSampleIkev2Profile(DUMMY_PROFILE_KEY), 28);
-        assertParcelSane(getSampleIkev2ProfileWithIkeTunConnParams(DUMMY_PROFILE_KEY), 28);
+        // 32(total fields: -1 ~ 30) - 3 (proxy takes 1 field instead of 4) => 29
+        assertParcelSane(getSampleIkev2Profile(DUMMY_PROFILE_KEY), 29);
+        assertParcelSane(getSampleIkev2ProfileWithIkeTunConnParams(DUMMY_PROFILE_KEY), 29);
     }
 
     @Test
@@ -191,57 +192,31 @@ public class VpnProfileTest {
     @Test
     public void testEncodeDecodeTooManyValues() {
         final VpnProfile profile = getSampleIkev2Profile(DUMMY_PROFILE_KEY);
+        // Appends 2 extra fields to ensure the field count exceeds VpnProfile.decode()'s
+        // upper limit regardless of any active flag state exist or not.
         final byte[] tooManyValues =
-                (new String(profile.encode()) + VpnProfile.VALUE_DELIMITER + "invalid").getBytes();
+                (new String(profile.encode())
+                        + VpnProfile.VALUE_DELIMITER + "invalid1"
+                        + VpnProfile.VALUE_DELIMITER + "invalid2").getBytes();
 
         assertNull(VpnProfile.decode(DUMMY_PROFILE_KEY, tooManyValues));
     }
 
-    private String getEncodedDecodedIkev2ProfileMissingValues(int... missingIndices) {
-        // Sort to ensure when we remove, we can do it from greatest first.
-        Arrays.sort(missingIndices);
-
+    private String truncateEncodedProfile(int fieldCount) {
         final String encoded = new String(getSampleIkev2Profile(DUMMY_PROFILE_KEY).encode());
-        final List<String> parts =
-                new ArrayList<>(Arrays.asList(encoded.split(VpnProfile.VALUE_DELIMITER)));
-
-        // Remove from back first to ensure indexing is consistent.
-        for (int i = missingIndices.length - 1; i >= 0; i--) {
-            parts.remove(missingIndices[i]);
-        }
-
-        return String.join(VpnProfile.VALUE_DELIMITER, parts.toArray(new String[0]));
+        final String[] parts = encoded.split(VpnProfile.VALUE_DELIMITER, -1);
+        return String.join(VpnProfile.VALUE_DELIMITER, Arrays.copyOfRange(parts, 0, fieldCount));
     }
 
     @Test
     public void testEncodeDecodeInvalidNumberOfValues() {
-        final String tooFewValues =
-                getEncodedDecodedIkev2ProfileMissingValues(
-                        ENCODED_INDEX_AUTH_PARAMS_INLINE,
-                        ENCODED_INDEX_RESTRICTED_TO_TEST_NETWORKS,
-                        ENCODED_INDEX_EXCLUDE_LOCAL_ROUTE,
-                        ENCODED_INDEX_REQUIRE_PLATFORM_VALIDATION,
-                        ENCODED_INDEX_IKE_TUN_CONN_PARAMS,
-                        ENCODED_INDEX_AUTOMATIC_NATT_KEEPALIVE_TIMER_ENABLED,
-                        ENCODED_INDEX_AUTOMATIC_IP_VERSION_SELECTION_ENABLED
-                        /* missingIndices */);
-
+        final String tooFewValues = truncateEncodedProfile(23);
         assertNull(VpnProfile.decode(DUMMY_PROFILE_KEY, tooFewValues.getBytes()));
-    }
-
-    private String getEncodedDecodedIkev2ProfileWithtooFewValues() {
-        return getEncodedDecodedIkev2ProfileMissingValues(
-                ENCODED_INDEX_RESTRICTED_TO_TEST_NETWORKS,
-                ENCODED_INDEX_EXCLUDE_LOCAL_ROUTE,
-                ENCODED_INDEX_REQUIRE_PLATFORM_VALIDATION,
-                ENCODED_INDEX_IKE_TUN_CONN_PARAMS,
-                ENCODED_INDEX_AUTOMATIC_NATT_KEEPALIVE_TIMER_ENABLED,
-                ENCODED_INDEX_AUTOMATIC_IP_VERSION_SELECTION_ENABLED /* missingIndices */);
     }
 
     @Test
     public void testEncodeDecodeMissingIsRestrictedToTestNetworks() {
-        final String tooFewValues = getEncodedDecodedIkev2ProfileWithtooFewValues();
+        final String tooFewValues = truncateEncodedProfile(24);
 
         // Verify decoding without isRestrictedToTestNetworks defaults to false
         final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, tooFewValues.getBytes());
@@ -250,7 +225,7 @@ public class VpnProfileTest {
 
     @Test
     public void testEncodeDecodeMissingExcludeLocalRoutes() {
-        final String tooFewValues = getEncodedDecodedIkev2ProfileWithtooFewValues();
+        final String tooFewValues = truncateEncodedProfile(25);
 
         // Verify decoding without excludeLocalRoutes defaults to false
         final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, tooFewValues.getBytes());
@@ -259,7 +234,7 @@ public class VpnProfileTest {
 
     @Test
     public void testEncodeDecodeMissingRequiresValidation() {
-        final String tooFewValues = getEncodedDecodedIkev2ProfileWithtooFewValues();
+        final String tooFewValues = truncateEncodedProfile(26);
 
         // Verify decoding without requiresValidation defaults to false
         final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, tooFewValues.getBytes());
@@ -268,7 +243,7 @@ public class VpnProfileTest {
 
     @Test
     public void testEncodeDecodeMissingAutomaticNattKeepaliveTimerEnabled() {
-        final String tooFewValues = getEncodedDecodedIkev2ProfileWithtooFewValues();
+        final String tooFewValues = truncateEncodedProfile(28);
 
         // Verify decoding without automaticNattKeepaliveTimerEnabled defaults to false
         final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, tooFewValues.getBytes());
@@ -277,11 +252,21 @@ public class VpnProfileTest {
 
     @Test
     public void testEncodeDecodeMissingAutomaticIpVersionSelectionEnabled() {
-        final String tooFewValues = getEncodedDecodedIkev2ProfileWithtooFewValues();
+        final String tooFewValues = truncateEncodedProfile(28);
 
         // Verify decoding without automaticIpVersionSelectionEnabled defaults to false
         final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, tooFewValues.getBytes());
         assertFalse(decoded.automaticIpVersionSelectionEnabled);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testEncodeDecodeMissingEapIdentity() {
+        final String legacyValues = truncateEncodedProfile(30);
+
+        // Verify decoding 30-field legacy profiles defaults eapIdentity to empty string
+        final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, legacyValues.getBytes());
+        assertEquals("", decoded.eapIdentity);
     }
 
     @Test
@@ -304,5 +289,21 @@ public class VpnProfileTest {
         final VpnProfile clone = profile.clone();
         assertEquals(profile, clone);
         assertNotSame(profile, clone);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testEncodeDecodeWithEapIdentity() {
+        final VpnProfile profile = getSampleIkev2Profile(DUMMY_PROFILE_KEY);
+        final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, profile.encode());
+        assertEquals(profile, decoded);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testEncodeDecodeWithEapIdentity_flagDisabled() {
+        final VpnProfile profile = getSampleIkev2Profile(DUMMY_PROFILE_KEY);
+        final VpnProfile decoded = VpnProfile.decode(DUMMY_PROFILE_KEY, profile.encode());
+        assertEquals("", decoded.eapIdentity);
     }
 }

@@ -26,11 +26,16 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import android.net.ipsec.ike.IkeKeyIdIdentification;
 import android.net.ipsec.ike.IkeTunnelConnectionParams;
+import android.net.platform.flags.Flags;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 
@@ -42,6 +47,7 @@ import com.android.internal.org.bouncycastle.x509.X509V1CertificateGenerator;
 import com.android.net.module.util.ProxyUtils;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -63,10 +69,13 @@ import javax.security.auth.x500.X500Principal;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class Ikev2VpnProfileTest {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final String SERVER_ADDR_STRING = "1.2.3.4";
     private static final String IDENTITY_STRING = "Identity";
     private static final String USERNAME_STRING = "username";
     private static final String PASSWORD_STRING = "pa55w0rd";
+    private static final String TEST_EAP_IDENTITY = "test_eap_identity@realm";
     private static final String EXCL_LIST = "exclList";
     private static final byte[] PSK_BYTES = "preSharedKey".getBytes();
     private static final int TEST_MTU = 1300;
@@ -571,6 +580,113 @@ public class Ikev2VpnProfileTest {
                 new IkeTunnelConnectionParams(IKE_PARAMS_V6, CHILD_PARAMS);
         assertEquals(new Ikev2VpnProfile.Builder(tunnelParams).build(),
                 new Ikev2VpnProfile.Builder(tunnelParams2).build());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testSetAndGetEapIdentity() throws Exception {
+        final Ikev2VpnProfile.Builder builder = getBuilderWithDefaultOptions();
+        builder.setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa);
+        builder.setEapIdentity(TEST_EAP_IDENTITY);
+
+        final Ikev2VpnProfile profile = builder.build();
+        assertEquals(TEST_EAP_IDENTITY, profile.getEapIdentity());
+    }
+
+    @Test
+    public void testSetEapIdentityEmptyStringNormalizedToNull() throws Exception {
+        final Ikev2VpnProfile.Builder builder = getBuilderWithDefaultOptions();
+        builder.setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa);
+        builder.setEapIdentity("");
+
+        final Ikev2VpnProfile profile = builder.build();
+        assertNull(profile.getEapIdentity());
+    }
+
+    @Test
+    public void testEapIdentityInvalidOnPskProfile() throws Exception {
+        final Ikev2VpnProfile.Builder builder = getBuilderWithDefaultOptions();
+        builder.setAuthPsk(PSK_BYTES);
+        builder.setEapIdentity(TEST_EAP_IDENTITY);
+
+        assertThrows(IllegalArgumentException.class, () -> builder.build());
+    }
+
+    @Test
+    public void testEapIdentityInvalidOnRsaProfile() throws Exception {
+        final Ikev2VpnProfile.Builder builder = getBuilderWithDefaultOptions();
+        builder.setAuthDigitalSignature(mUserCert, mPrivateKey, mServerRootCa);
+        builder.setEapIdentity(TEST_EAP_IDENTITY);
+
+        assertThrows(IllegalArgumentException.class, () -> builder.build());
+    }
+
+    @Test
+    public void testEapIdentityInvalidWithIkeTunnelConnectionParams() throws Exception {
+        final IkeTunnelConnectionParams tunnelParams =
+                new IkeTunnelConnectionParams(IKE_PARAMS_V6, CHILD_PARAMS);
+        final Ikev2VpnProfile.Builder builder = new Ikev2VpnProfile.Builder(tunnelParams);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> builder.setEapIdentity(TEST_EAP_IDENTITY));
+    }
+
+    @Test
+    public void testEapIdentityResetOnAuthMethodChange() throws Exception {
+        final Ikev2VpnProfile.Builder builder = getBuilderWithDefaultOptions();
+        builder.setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa);
+        builder.setEapIdentity(TEST_EAP_IDENTITY);
+        builder.setAuthPsk(PSK_BYTES);
+
+        final Ikev2VpnProfile profile = builder.build();
+        assertNull(profile.getEapIdentity());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testEapIdentityConversionIsLossless() throws Exception {
+        final Ikev2VpnProfile ikeProfile = getBuilderWithDefaultOptions()
+                .setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa)
+                .setEapIdentity(TEST_EAP_IDENTITY)
+                .build();
+        final VpnProfile vpnProfile = ikeProfile.toVpnProfile();
+        assertEquals(TEST_EAP_IDENTITY, vpnProfile.eapIdentity);
+
+        final Ikev2VpnProfile roundTrip = Ikev2VpnProfile.fromVpnProfile(vpnProfile);
+        assertEquals(ikeProfile, roundTrip);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testSetEapIdentityNullAllowed() throws Exception {
+        final Ikev2VpnProfile profile = getBuilderWithDefaultOptions()
+                .setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa)
+                .setEapIdentity(null)
+                .build();
+        assertNull(profile.getEapIdentity());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testToVpnProfile_NullEapIdentity_ReturnsEmptyString() throws Exception {
+        final Ikev2VpnProfile profile = getBuilderWithDefaultOptions()
+                .setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa)
+                .build();
+        assertNull(profile.getEapIdentity());
+        assertEquals("", profile.toVpnProfile().eapIdentity);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_VPN_EAP_IDENTITY)
+    public void testFromVpnProfile_IgnoresEapIdentity() throws Exception {
+        final VpnProfile vpnProfile = getBuilderWithDefaultOptions()
+                .setAuthUsernamePassword(USERNAME_STRING, PASSWORD_STRING, mServerRootCa)
+                .setEapIdentity(TEST_EAP_IDENTITY)
+                .build()
+                .toVpnProfile();
+        final Ikev2VpnProfile profile = Ikev2VpnProfile.fromVpnProfile(vpnProfile);
+        assertNull(profile.getEapIdentity());
     }
 
     @Test
