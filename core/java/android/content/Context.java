@@ -5049,6 +5049,16 @@ public abstract class Context {
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.view.gesture.GestureIntentManager} for handling gesture intents.
+     *
+     * @see #getSystemService(String)
+     * @see android.view.gesture.GestureIntentManager
+     */
+    @Hide
+    public static final String GESTURE_INTENT_SERVICE = "gesture_intent";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.app.ActivityTaskManager} for interacting with the global system state.
      *
      * @see #getSystemService(String)

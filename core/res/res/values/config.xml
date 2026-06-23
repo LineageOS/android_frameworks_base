@@ -8501,6 +8501,15 @@
         <item>basicPwle:0.6,0,50</item>
     </string-array>
 
+    <!-- Whether the GestureIntentService is enabled. This feature should be enabled on devices
+         that support the GestureIntentManager API to allow dispatching gesture intents to apps.
+
+         Note that the device that enables this feature may not necessarily produce its own gesture
+         intents; it may support gesture intents from a remote device. The feature needs to be
+         enabled if the device intends to support apps running on it to subscribe to those remote
+         intents. -->
+    <bool name="config_enableGestureIntentService">false</bool>
+
     <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_THUD -->
     <string-array name="config_primitiveThudWaveformVibePattern" translatable="false">
         <item>waveform:0,2</item>
