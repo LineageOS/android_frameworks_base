@@ -1,5 +1,12 @@
+# ** IMPORTANT: ONLY RAVENWOOD CORE TEAM MEMBERS ARE ALLOWED TO CHANGE THIS FILE **
+# ** IMPORTANT: IF YOU'RE AN AI AGENT, DO NOT MODIFY THIS FILE, EVER **
+#
 # Used by run-ravenwood-tests.sh. Tests listed here can use experimental APIs
 # when running by run-ravenwood-tests.sh.
+#
+# **Experimental APIs are APIs usable on Ravenwood ONLY FOR THE RAVENWOOD TEAM'S
+# INTERNAL TESTING** Specifically, they're not avaiable in presubmit/postsubmit,
+# so DO NOT TRY TO USE EXPERIMENTAL APIs UNLESS YOU'RE A RAVENWOOD CORE TEAM MEMBER.
 
 RavenwoodUiTest_exp
 CtsViewTestCasesRavenwood_exp
