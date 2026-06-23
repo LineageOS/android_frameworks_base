@@ -15,7 +15,6 @@
  */
 package android.hardware.camera2.impl;
 
-import android.annotation.FlaggedApi;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
@@ -27,8 +26,6 @@ import android.hardware.camera2.params.OutputConfiguration;
 import android.os.ConditionVariable;
 import android.os.Handler;
 import android.view.Surface;
-
-import com.android.internal.camera.flags.Flags;
 
 import java.util.Collection;
 import java.util.List;
@@ -46,10 +43,11 @@ import java.util.concurrent.Executor;
 public class CameraSharedCaptureSessionImpl
         extends CameraSharedCaptureSession implements CameraCaptureSessionCore {
     private static final String TAG = "CameraSharedCaptureSessionImpl";
-    private final CameraCaptureSessionImpl mSessionImpl;
+    private volatile CameraCaptureSessionImpl mSessionImpl;
     private final ConditionVariable mInitialized = new ConditionVariable();
     private final android.hardware.camera2.impl.CameraDeviceImpl mCameraDevice;
-    private final Executor mDeviceExecutor;  
+    private final Executor mDeviceExecutor;
+    private final long mConstructorThreadId;
 
     /**
      * Create a new CameraCaptureSession.
@@ -58,11 +56,12 @@ public class CameraSharedCaptureSessionImpl
             CameraCaptureSession.StateCallback callback, Executor stateExecutor,
             android.hardware.camera2.impl.CameraDeviceImpl deviceImpl,
             Executor deviceStateExecutor, boolean configureSuccess) {
+        mConstructorThreadId = Thread.currentThread().getId();
+        mCameraDevice = deviceImpl;
+        mDeviceExecutor = deviceStateExecutor;
         CameraCaptureSession.StateCallback wrapperCallback = new WrapperCallback(callback);
         mSessionImpl = new CameraCaptureSessionImpl(id, /*input*/null, wrapperCallback,
                 stateExecutor, deviceImpl, deviceStateExecutor, configureSuccess);
-        mCameraDevice = deviceImpl;
-        mDeviceExecutor = deviceStateExecutor;
         mInitialized.open();
     }
 
@@ -271,13 +270,19 @@ public class CameraSharedCaptureSessionImpl
 
         @Override
         public void onConfigured(CameraCaptureSession session) {
-            mInitialized.block();
+            mSessionImpl = (CameraCaptureSessionImpl) session;
+            if (Thread.currentThread().getId() != mConstructorThreadId) {
+                mInitialized.block();
+            }
             mCallback.onConfigured(CameraSharedCaptureSessionImpl.this);
         }
 
         @Override
         public void onConfigureFailed(CameraCaptureSession session) {
-            mInitialized.block();
+            mSessionImpl = (CameraCaptureSessionImpl) session;
+            if (Thread.currentThread().getId() != mConstructorThreadId) {
+                mInitialized.block();
+            }
             mCallback.onConfigureFailed(CameraSharedCaptureSessionImpl.this);
         }
 
