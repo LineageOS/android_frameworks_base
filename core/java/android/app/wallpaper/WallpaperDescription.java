@@ -80,7 +80,8 @@ public final class WallpaperDescription implements Parcelable {
     @Nullable private final CharSequence mContextDescription;
     @NonNull private final PersistableBundle mContent;
     @NonNull private final SparseArray<Rect> mCropHints;
-    @Nullable private final String mOptionsName;
+    // NB: This is not saved to XML since it's only used in the preview flow.
+    @Nullable private final PreviewConfig mPreviewConfig;
     private final float mSampleSize;
 
     private WallpaperDescription(@Nullable ComponentName component,
@@ -88,7 +89,7 @@ public final class WallpaperDescription implements Parcelable {
             @Nullable List<CharSequence> description, @Nullable Uri contextUri,
             @Nullable CharSequence contextDescription,
             @Nullable PersistableBundle content, @NonNull SparseArray<Rect> cropHints,
-            @Nullable String optionsName, float sampleSize) {
+            @Nullable PreviewConfig previewConfig, float sampleSize) {
         this.mComponent = component;
         this.mId = id;
         this.mThumbnail = thumbnail;
@@ -98,7 +99,7 @@ public final class WallpaperDescription implements Parcelable {
         this.mContextDescription = contextDescription;
         this.mContent = (content != null) ? content : new PersistableBundle();
         this.mCropHints = cropHints;
-        this.mOptionsName = optionsName;
+        this.mPreviewConfig = previewConfig;
         this.mSampleSize = sampleSize;
     }
 
@@ -162,17 +163,16 @@ public final class WallpaperDescription implements Parcelable {
     }
 
     /**
-     * @return the options name of the PersistableBundle key for the user configurable options, or
-     *     null for none
+     * @return the preview config for this wallpaper, or {@code null} if not provided
      */
     @Hide
     @Nullable
-    public String getOptionsName() {
-        return mOptionsName;
+    public PreviewConfig getPreviewConfig() {
+        return mPreviewConfig;
     }
 
     /**
-     * @return the subsamling size as described in {@link Builder#setSampleSize(float)}.
+     * @return the subsampling size as described in {@link Builder#setSampleSize(float)}.
      */
     @Hide
     public float getSampleSize() {
@@ -225,7 +225,6 @@ public final class WallpaperDescription implements Parcelable {
             out.attributeInt(null, "cropRight" + attrName, cropHint.right);
             out.attributeInt(null, "cropBottom" + attrName, cropHint.bottom);
         }
-        if (mOptionsName != null) out.attribute(null, "optionsName", mOptionsName);
         out.attributeFloat(null, "sampleSize", mSampleSize);
 
         out.startTag(null, XML_TAG_DESCRIPTION);
@@ -271,7 +270,6 @@ public final class WallpaperDescription implements Parcelable {
                     in.getAttributeInt(null, "cropBottom" + attrName, 0));
             if (!crop.isEmpty()) cropHints.put(orientation, crop);
         });
-        String optionsName = in.getAttributeValue(null, "optionsName");
         float sampleSize = in.getAttributeFloat(null, "sampleSize", 1f);
 
         List<CharSequence> description = new ArrayList<>();
@@ -293,7 +291,7 @@ public final class WallpaperDescription implements Parcelable {
         }
 
         return new WallpaperDescription(componentName, id, thumbnail, title, description,
-                contextUri, contextDescription, content, cropHints, optionsName, sampleSize);
+                contextUri, contextDescription, content, cropHints, null, sampleSize);
     }
 
     private static String toHtml(@NonNull CharSequence c) {
@@ -340,7 +338,7 @@ public final class WallpaperDescription implements Parcelable {
             if (crop != null) mCropHints.put(orientation, crop);
         });
         mSampleSize = in.readFloat();
-        mOptionsName = in.readString8();
+        mPreviewConfig = in.readTypedObject(PreviewConfig.CREATOR);
     }
 
     @NonNull
@@ -376,7 +374,7 @@ public final class WallpaperDescription implements Parcelable {
             dest.writeTypedObject(mCropHints.get(orientation), flags);
         });
         dest.writeFloat(mSampleSize);
-        dest.writeString8(mOptionsName);
+        dest.writeTypedObject(mPreviewConfig, flags);
     }
 
     ////// Builder
@@ -398,7 +396,7 @@ public final class WallpaperDescription implements Parcelable {
                 .setContent(mContent.deepCopy())
                 .setCropHints(mCropHints)
                 .setSampleSize(mSampleSize)
-                .setOptionsName(mOptionsName);
+                .setPreviewConfig(mPreviewConfig);
     }
 
     /** Builder for the immutable {@link WallpaperDescription} class */
@@ -413,7 +411,7 @@ public final class WallpaperDescription implements Parcelable {
         @NonNull private PersistableBundle mContent = new PersistableBundle();
         @NonNull
         private SparseArray<Rect> mCropHints = new SparseArray<>();
-        @Nullable private String mOptionsName;
+        @Nullable private PreviewConfig mPreviewConfig;
         private float mSampleSize = 1f;
 
         /** Creates a new, empty {@link Builder}. */
@@ -554,15 +552,14 @@ public final class WallpaperDescription implements Parcelable {
         }
 
         /**
-         * Specifies the key of the PersistableBundle value containing the user configurable
-         * options, or null for none.
+         * Specifies the preview config for this wallpaper.
          *
-         * @param optionsName the options name, or {@code null} for none
+         * @param previewConfig the preview config, or {@code null} for none.
          */
         @Hide
         @NonNull
-        public Builder setOptionsName(@Nullable String optionsName) {
-            mOptionsName = optionsName;
+        public Builder setPreviewConfig(@Nullable PreviewConfig previewConfig) {
+            mPreviewConfig = previewConfig;
             return this;
         }
 
@@ -584,7 +581,7 @@ public final class WallpaperDescription implements Parcelable {
         @NonNull
         public WallpaperDescription build() {
             return new WallpaperDescription(mComponent, mId, mThumbnail, mTitle, mDescription,
-                    mContextUri, mContextDescription, mContent, mCropHints, mOptionsName,
+                    mContextUri, mContextDescription, mContent, mCropHints, mPreviewConfig,
                     mSampleSize);
         }
     }
