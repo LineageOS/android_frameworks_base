@@ -116,16 +116,17 @@ class StageCoordinator2 : StageCoordinator {
         bubbleController,
         packageUpdateController,
     ) {
-        mStageOrderOperator = StageOrderOperator(
-            mContext,
-            mTaskOrganizer,
-            mDisplayId,
-            this,  /*stageListenerCallbacks*/
-            mSyncQueue,
-            iconProvider!!,
-            mWindowDecorViewModel,
-            mBubbleController
-        )
+        mStageOrderOperator =
+            StageOrderOperator(
+                mContext,
+                mTaskOrganizer,
+                mDisplayId,
+                this, /*stageListenerCallbacks*/
+                mSyncQueue,
+                iconProvider!!,
+                mWindowDecorViewModel,
+                mBubbleController,
+            )
     }
 
     internal constructor(
@@ -186,8 +187,11 @@ class StageCoordinator2 : StageCoordinator {
         packageUpdateController,
     )
 
-    fun startSplitIntents(splitLaunchRequest: SplitLaunchRequest, instanceId: InstanceId,
-                          remoteTransition: RemoteTransition) {
+    fun startSplitIntents(
+        splitLaunchRequest: SplitLaunchRequest,
+        instanceId: InstanceId,
+        remoteTransition: RemoteTransition,
+    ) {
         if (splitLaunchRequest !is SplitLaunchRequest.Branch) {
             throw IllegalArgumentException("Root of SplitLaunchRequest must be a Branch.")
         }
@@ -196,8 +200,8 @@ class StageCoordinator2 : StageCoordinator {
         //  layoutPolicy.isValid(splitLaunchRequest)
 
         // Create a provisional LayoutNode tree for what we're trying to enter
-        val provisionalLayoutNode = layoutUtils.convertToProvisionalLayoutNode(
-            splitLaunchRequest, mStageOrderOperator)
+        val provisionalLayoutNode =
+            layoutUtils.convertToProvisionalLayoutNode(splitLaunchRequest, mStageOrderOperator)
         recursiveSplitLayout?.setLayout(provisionalLayoutNode)
         val layoutResult = recursiveSplitLayout?.calculateLayout()
         val executor = SplitLaunchRequestExecutor(mStageOrderOperator, mContext.packageName)
@@ -209,18 +213,22 @@ class StageCoordinator2 : StageCoordinator {
         }
 
         mSplitTransitions.startEnterTransition(
-            TRANSIT_OPEN, wct, this /* handler */, splitLaunchRequest, remoteTransition)
+            TRANSIT_OPEN,
+            wct,
+            this /* handler */,
+            splitLaunchRequest,
+            remoteTransition,
+        )
     }
 
     /**
      * Sets the wct bounds for the stages in the leaves that are part of the given layout tree in
-     * [proposedTree].
-     * This should have been run through [LayoutEngine] prior to calling this.
+     * [proposedTree]. This should have been run through [LayoutEngine] prior to calling this.
      */
     private fun prepareLeavesForSplit(
         proposedTree: LayoutNode,
         layoutResult: CalculatedBounds,
-        wct: WindowContainerTransaction
+        wct: WindowContainerTransaction,
     ) {
         when (proposedTree) {
             is BranchNode -> {
@@ -237,8 +245,7 @@ class StageCoordinator2 : StageCoordinator {
     }
 
     /** Called when the overall split root task is created. */
-    override fun onTaskAppeared(taskInfo: RunningTaskInfo,
-                                    rootTaskLeash: SurfaceControl) {
+    override fun onTaskAppeared(taskInfo: RunningTaskInfo, rootTaskLeash: SurfaceControl) {
         super.onTaskAppeared(taskInfo, rootTaskLeash)
         if (splitRootTaskInfo != null || taskInfo.hasParentTask()) {
             throw java.lang.IllegalArgumentException("$this\n Unknown task appeared: $taskInfo")
@@ -261,14 +268,14 @@ class StageCoordinator2 : StageCoordinator {
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
-        finishCallback: Transitions.TransitionFinishCallback
+        finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
         if (DEBUG) {
             for (change in info.changes) {
                 ProtoLog.d(
                     ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                     "SC2#startAnimation: %s",
-                    change
+                    change,
                 )
             }
         }
@@ -283,6 +290,12 @@ class StageCoordinator2 : StageCoordinator {
             notifySplitAnimationStatus(false)
             return true
         }
-        return super.startAnimation(transition, info, startTransaction, finishTransaction, finishCallback)
+        return super.startAnimation(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            finishCallback,
+        )
     }
 }
