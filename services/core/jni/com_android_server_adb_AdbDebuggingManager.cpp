@@ -143,6 +143,22 @@ static void native_pairing_destroy(JNIEnv* /* env */, jclass /* clazz */, jlong 
     auto* s = reinterpret_cast<PairingSession*>(sessionHandle);
     delete s;
 }
+
+static void native_waitForAdbdRunning(JNIEnv* /* env */, jclass /* clazz */) {
+    // WaitForProperty relies on Android's init daemon and system properties, which
+    // are only available in Bionic (Android's C library).
+    // The __BIONIC__ guard ensures this code is only compiled for real Android devices.
+    // If the framework is compiled for local host tests on Mac/Linux (like Robolectric
+    // or Ravenwood), this wait logic is safely skipped to prevent compile errors,
+    // since those machines don't have Android system properties.
+#if defined(__BIONIC__)
+    ALOGD("native_waitForAdbdRunning: Waiting for init.svc.adbd=running");
+    // This works both if adbd crashes or if it is gracefully stopped.
+    // The state will respectively go to "restarting" and "stopped" before going back to "running".
+    android::base::WaitForProperty("init.svc.adbd", "running");
+    ALOGD("native_waitForAdbdRunning: init.svc.adbd is now running");
+#endif
+}
 // ----------------------------------------------------------------------------
 
 static const JNINativeMethod gPairingThreadMethods[] = {
@@ -155,9 +171,18 @@ static const JNINativeMethod gPairingThreadMethods[] = {
         {"native_pairing_destroy", "(J)V", (void*)native_pairing_destroy},
 };
 
+static const JNINativeMethod gAdbdMethods[] = {
+        {"waitForAdbdRunning", "()V", (void*)native_waitForAdbdRunning},
+};
+
 int register_android_server_AdbDebuggingManager(JNIEnv* env) {
-    return jniRegisterNativeMethods(env, "com/android/server/adb/AdbPairingThread",
-                                    gPairingThreadMethods, NELEM(gPairingThreadMethods));
+    int res = jniRegisterNativeMethods(env, "com/android/server/adb/AdbPairingThread",
+                                       gPairingThreadMethods, NELEM(gPairingThreadMethods));
+    if (res < 0) {
+        return res;
+    }
+    return jniRegisterNativeMethods(env, "com/android/server/adb/Adbd", gAdbdMethods,
+                                    NELEM(gAdbdMethods));
 }
 
 } /* namespace android */
