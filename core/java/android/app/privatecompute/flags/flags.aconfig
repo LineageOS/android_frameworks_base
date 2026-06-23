@@ -67,3 +67,10 @@ flag {
     description: "Support usesPermissionFlags=privateComputeCoreOnly"
     bug: "507736524"
 }
+
+flag {
+    name: "pcc_caller_checks_changes"
+    namespace: "private_compute"
+    description: "Expose APIs needed for PCC caller checks as public APIs and flag guard related caller check fixes"
+    bug: "507736524"
+}
