@@ -627,7 +627,6 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REPARENT_DESK_LEAF_TASKS_IF_RELAUNCHED)
     fun testActivateDesk__reparentLeafTaskIfRelaunchUnset() = runTest {
         val desk = createDeskSuspending()
 
@@ -833,7 +832,6 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REPARENT_DESK_LEAF_TASKS_IF_RELAUNCHED)
     fun deactivateDesk_reparentLeafTaskIfRelaunchSet() = runTest {
         val wct = WindowContainerTransaction()
         val desk = createDeskSuspending()
@@ -1410,7 +1408,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
             assertThat(min2Root.rootId).isEqualTo(min2Task.taskId)
         }
 
-     @Test
+    @Test
     @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
     fun testUniqueGlobalDeskIds_warmUpBindsUserCorrectly() = runTest {
         warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
@@ -1447,8 +1445,8 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
-    fun testUniqueGlobalDeskIds_warmUpForDifferentUserOnSameDisplay_createsSeparateRoot()
-        = runTest {
+    fun testUniqueGlobalDeskIds_warmUpForDifferentUserOnSameDisplay_createsSeparateRoot() =
+        runTest {
             warmUpDefaultDesk(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
             warmUpDefaultDesk(userId = SECONDARY_USER_ID, displayId = DEFAULT_DISPLAY)
 
@@ -1461,8 +1459,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_UNIQUE_GLOBAL_DESK_IDS)
     fun testUniqueGlobalDeskIds_removeDesk_deletesRootImmediately() = runTest {
-        val deskUser1 =
-            createDeskSuspending(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
+        val deskUser1 = createDeskSuspending(userId = PRIMARY_USER_ID, displayId = DEFAULT_DISPLAY)
         val deskUser2 =
             createDeskSuspending(userId = SECONDARY_USER_ID, displayId = DEFAULT_DISPLAY)
         val wct = WindowContainerTransaction()
@@ -1470,17 +1467,15 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         organizer.removeDesk(wct, deskUser2.deskRoot.deskId, PRIMARY_USER_ID)
 
         assertThat(
-            wct.hierarchyOps.any { hop ->
-                hop.type == HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_ROOT_TASK &&
-                    hop.container == deskUser2.deskRoot.token.asBinder()
-            }
-        ).isTrue()
+                wct.hierarchyOps.any { hop ->
+                    hop.type == HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_ROOT_TASK &&
+                        hop.container == deskUser2.deskRoot.token.asBinder()
+                }
+            )
+            .isTrue()
     }
 
-    private data class DeskRoots(
-        val deskRoot: DeskRoot,
-        val minimizationRoot: DeskMinimizationRoot,
-    )
+    private data class DeskRoots(val deskRoot: DeskRoot, val minimizationRoot: DeskMinimizationRoot)
 
     private suspend fun TestScope.createDeskSuspending(
         visible: Boolean = true,

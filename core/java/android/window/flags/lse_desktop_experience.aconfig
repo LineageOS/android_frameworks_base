@@ -1553,17 +1553,6 @@ flag {
 }
 
 flag {
-    name: "reparent_desk_leaf_tasks_if_relaunched"
-    namespace: "lse_desktop_experience"
-    description: "Reparents the leaf tasks of a desk to the task display area if they are /n"
-                 "relaunched outside of desktop."
-    bug: "452719159"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "repository_based_persistence_bg_thread"
     namespace: "lse_desktop_experience"
     description: "Enables repository based persistence to run on background thread."
