@@ -23,6 +23,7 @@ import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
 import com.android.systemui.statusbar.events.domain.interactor.systemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedDisplaysStatusBarNotificationIconViewStoreFactory
+import com.android.systemui.statusbar.notification.icon.ui.viewmodel.notificationIconContainerStatusBarViewModel
 import com.android.systemui.statusbar.phone.ui.statusBarIconController
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.defaultDisplayHomeStatusBarViewModelFactory
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.displayAwareHeadlineViewModelImplFactory
@@ -35,6 +36,7 @@ val Kosmos.statusBarRootFactory by
     Kosmos.Fixture {
         StatusBarRootFactory(
             notificationIconsBinder = mock(),
+            notificationIconsViewModel = notificationIconContainerStatusBarViewModel,
             shadeWindowRootView = mockShadeRootView,
             iconViewStoreFactory = connectedDisplaysStatusBarNotificationIconViewStoreFactory,
             clockViewModelFactory = clockViewModelFactory,

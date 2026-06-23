@@ -664,7 +664,6 @@ flag {
     }
 }
 
-
 flag {
     name: "example_flag"
     namespace: "systemui"
@@ -1961,6 +1960,13 @@ flag {
     namespace: "systemui"
     description: "Move date/time view in DesktopStatusBar to the far right corner."
     bug: "399966089"
+}
+
+flag {
+  name: "status_bar_notification_icons_in_compose"
+  namespace: "systemui"
+  description: "Use compose for displaying icons in the status bar notification icon area"
+  bug: "522321283"
 }
 
 flag {
