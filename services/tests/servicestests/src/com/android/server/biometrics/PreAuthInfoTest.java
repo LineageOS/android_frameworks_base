@@ -370,7 +370,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testMandatoryBiometricsStatus_whenAllRequirementsSatisfiedAndSensorAvailable_identityCheckAuthenticator()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(true);
@@ -387,7 +386,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testMandatoryBiometricsAndStrongBiometricsStatus_whenRequirementsNotSatisfied_identityCheckAuthenticator()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(false);
@@ -405,7 +403,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testMandatoryBiometricsStatus_whenRequirementsNotSatisfiedAndSensorAvailable_identityCheckAuthenticator()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(false);
@@ -424,7 +421,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testIdentityCheckStatus_whenAllRequirementsSatisfiedAndSensorAvailable_biometricStrongAndDeviceCredential()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(true);
@@ -444,7 +440,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testIdentityCheckStatus_whenAllRequirementsSatisfiedAndSensorAvailable_biometricStrong()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(true);
@@ -465,7 +460,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testIdentityCheckStatus_whenRequirementsNotSatisfied_biometricStrongAndDeviceCredential()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(false);
@@ -485,7 +479,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testIdentityCheckStatus_whenRequirementsNotSatisfiedAndSensorAvailable_biometricStrongAndDeviceCredential()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(false);
@@ -547,7 +540,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testMandatoryBiometricsNegativeButtonText_whenSet()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(true);
@@ -564,7 +556,6 @@ public class PreAuthInfoTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_IDENTITY_CHECK_TEST_API})
     public void testMandatoryBiometricsNegativeButtonText_shouldNotBeSet()
             throws Exception {
         when(mSettingObserver.isIdentityCheckActive(any(), anyInt())).thenReturn(true);

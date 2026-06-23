@@ -598,7 +598,6 @@ public class BiometricManager {
      */
     @TestApi
     @RequiresPermission(TEST_BIOMETRIC)
-    @FlaggedApi(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void setIdentityCheckTestStatus(@NonNull IdentityCheckStatus identityCheckStatus) {
         try {
             Slog.d(TAG, "Identity Check status being set to "

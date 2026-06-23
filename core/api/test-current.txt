@@ -1739,7 +1739,7 @@ package android.hardware.biometrics {
     method @NonNull @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public android.hardware.biometrics.BiometricTestSession createTestSession(int);
     method @NonNull @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public java.util.List<android.hardware.biometrics.SensorProperties> getSensorProperties();
     method @NonNull @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public String getUiPackage();
-    method @FlaggedApi("android.hardware.biometrics.identity_check_test_api") @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setIdentityCheckTestStatus(@NonNull android.hardware.biometrics.IdentityCheckStatus);
+    method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setIdentityCheckTestStatus(@NonNull android.hardware.biometrics.IdentityCheckStatus);
     method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setLastAuthenticationTimeForTest(long);
   }
 
@@ -1765,7 +1765,7 @@ package android.hardware.biometrics {
     method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void startEnroll(int);
   }
 
-  @FlaggedApi("android.hardware.biometrics.identity_check_test_api") public final class IdentityCheckStatus implements android.os.Parcelable {
+  public final class IdentityCheckStatus implements android.os.Parcelable {
     method public int describeContents();
     method public boolean isIdentityCheckActive();
     method public boolean isIdentityCheckValueForTestAvailable();
@@ -1773,7 +1773,7 @@ package android.hardware.biometrics {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.biometrics.IdentityCheckStatus> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.biometrics.identity_check_test_api") public static final class IdentityCheckStatus.Builder {
+  public static final class IdentityCheckStatus.Builder {
     ctor public IdentityCheckStatus.Builder();
     method @NonNull public android.hardware.biometrics.IdentityCheckStatus build();
     method @NonNull public android.hardware.biometrics.IdentityCheckStatus.Builder setIdentityCheckActive(boolean);
