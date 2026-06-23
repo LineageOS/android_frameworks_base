@@ -24,6 +24,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Process;
+import java.util.ArrayList;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -438,5 +440,86 @@ public class IntentTest {
         intent.setPackage(null);
         intent.setComponent(new ComponentName("com.example.app", "com.example.app.MainActivity"));
         assertFalse(intent.isImplicitImageCaptureIntent());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
+    public void testPrepareToLeaveProcess() {
+        Intent intent = new Intent();
+        intent.putExtra("nested_intent", new Intent("nested.action"));
+
+        intent.prepareToLeaveProcess(true);
+
+        // Verify that collectExtraIntentKeys() was called as part of leaving the process
+        assertThat(intent.getExtraIntentKeys()).isNotNull();
+        assertThat(intent.getExtraIntentKeys()).hasSize(1);
+    }
+
+    @Test
+    public void testPrepareToEnterProcess() {
+        Intent intent = new Intent();
+        intent.putExtra("nested_intent", new Intent("nested.action"));
+
+        AttributionSource source = new AttributionSource.Builder(Process.myUid()).build();
+        intent.prepareToEnterProcess(true, source);
+
+        // Verify that the intent is defusable and processes without crashing
+        assertThat(intent.hasExtra("nested_intent")).isTrue();
+    }
+
+    @Test
+    public void testMigrateExtraStreamToClipData_actionSend() {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("image/png");
+        Uri streamUri = Uri.parse("content://com.example/image.png");
+        intent.putExtra(Intent.EXTRA_STREAM, streamUri);
+
+        boolean migrated = intent.migrateExtraStreamToClipData();
+
+        assertTrue(migrated);
+        ClipData clipData = intent.getClipData();
+        assertThat(clipData).isNotNull();
+        assertThat(clipData.getItemCount()).isEqualTo(1);
+        assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
+    }
+
+    @Test
+    public void testMigrateExtraStreamToClipData_actionSendMultiple() {
+        Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+        intent.setType("image/png");
+        Uri streamUri1 = Uri.parse("content://com.example/image1.png");
+        Uri streamUri2 = Uri.parse("content://com.example/image2.png");
+        ArrayList<Uri> uris = new ArrayList<>();
+        uris.add(streamUri1);
+        uris.add(streamUri2);
+        intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+
+        boolean migrated = intent.migrateExtraStreamToClipData();
+
+        assertTrue(migrated);
+        ClipData clipData = intent.getClipData();
+        assertThat(clipData).isNotNull();
+        assertThat(clipData.getItemCount()).isEqualTo(2);
+        assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri1);
+        assertThat(clipData.getItemAt(1).getUri()).isEqualTo(streamUri2);
+    }
+
+    @Test
+    public void testMigrateExtraStreamToClipData_actionChooser() {
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("image/png");
+        Uri streamUri = Uri.parse("content://com.example/image.png");
+        sendIntent.putExtra(Intent.EXTRA_STREAM, streamUri);
+
+        Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
+        chooserIntent.putExtra(Intent.EXTRA_INTENT, sendIntent);
+
+        boolean migrated = chooserIntent.migrateExtraStreamToClipData();
+
+        assertTrue(migrated);
+        ClipData clipData = sendIntent.getClipData();
+        assertThat(clipData).isNotNull();
+        assertThat(clipData.getItemCount()).isEqualTo(1);
+        assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
     }
 }
