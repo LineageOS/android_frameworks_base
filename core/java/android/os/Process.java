@@ -1085,7 +1085,7 @@ public class Process {
      * @return the app UID for the given Private Compute Core UID
      * @throws IllegalArgumentException if input is not a Private Compute Core UID
      */
-    @Hide
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_PCC_CALLER_CHECKS_CHANGES)
     @NonPccUidInt
     @RavenwoodKeep
     public static final int getAppUidForPrivateComputeCoreUid(@PccUidInt int uid) {
@@ -1102,7 +1102,7 @@ public class Process {
      * @return the Private Compute Core UID for the given app UID
      * @throws IllegalArgumentException if input is not an app UID
      */
-    @Hide
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_PCC_CALLER_CHECKS_CHANGES)
     @PccUidInt
     @RavenwoodKeep
     public static final int getPrivateComputeCoreUidForAppUid(@NonPccUidInt int uid) {
@@ -1159,6 +1159,25 @@ public class Process {
     public static final boolean isPrivateComputeCoreUid(int uid) {
         uid = UserHandle.getAppId(uid);
         return uid >= FIRST_PCC_UID && uid <= LAST_PCC_UID;
+    }
+
+    /**
+     * Returns true if the two UIDs belong to the same application, taking mathematically mapped
+     * UIDs (such as Private Compute Core sandbox) into account.
+     *
+     * <p>This method is user-aware. It will return false if the UIDs belong to different users,
+     * even if they map to the same base App ID.
+     */
+    @RavenwoodKeep
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_PCC_CALLER_CHECKS_CHANGES)
+    public static final boolean areEquivalentUids(int uid1, int uid2) {
+        if (isPrivateComputeCoreUid(uid1)) {
+            uid1 = getAppUidForPrivateComputeCoreUid(uid1);
+        }
+        if (isPrivateComputeCoreUid(uid2)) {
+            uid2 = getAppUidForPrivateComputeCoreUid(uid2);
+        }
+        return uid1 == uid2;
     }
 
     /**
