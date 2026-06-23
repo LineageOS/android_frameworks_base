@@ -13824,7 +13824,6 @@ public final class ViewRootImpl implements ViewParent,
 
     @Override
     public boolean applyTransactionOnDraw(@NonNull SurfaceControl.Transaction t) {
-        checkThreadCompat();
         if (mRemoved || !isHardwareEnabled()) {
             logAndTrace("applyTransactionOnDraw applyImmediately");
             t.apply();

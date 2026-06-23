@@ -2703,29 +2703,4 @@ public class ViewRootImplTest {
             handler.removeMessages(msgId);
         }
     }
-
-    @Test
-    @EnableCompatChanges(ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS)
-    public void testApplyTransactionOnDraw_wrongThread() throws Throwable {
-        mView = new View(sContext);
-        attachViewToWindow(mView);
-        final ViewRootImpl viewRoot = mView.getViewRootImpl();
-        assertNotNull(viewRoot);
-
-        final AtomicReference<Throwable> exception = new AtomicReference<>();
-        Thread t = new Thread(() -> {
-            try (SurfaceControl.Transaction transaction = new SurfaceControl.Transaction()) {
-                viewRoot.applyTransactionOnDraw(transaction);
-            } catch (Throwable e) {
-                exception.set(e);
-            }
-        });
-        t.start();
-        t.join();
-
-        Throwable e = exception.get();
-        if (!(e instanceof ViewRootImpl.CalledFromWrongThreadException)) {
-            throw new AssertionError("Expected CalledFromWrongThreadException but got " + e, e);
-        }
-    }
 }
