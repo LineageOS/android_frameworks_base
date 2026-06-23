@@ -159,6 +159,26 @@ public class RavenwoodExperimentalApiChecker {
     }
 
     /**
+     * Check if the given class is a Ravenwood runtime or helper class
+     * that should be filtered out of stack traces.
+     */
+    private static boolean isRavenwoodClass(Class<?> clazz) {
+        if (clazz == null) {
+            return false;
+        }
+        String name = clazz.getName();
+        if (name.startsWith("android.platform.test.ravenwood.")
+                || name.startsWith("com.android.ravenwood.")
+                || name.contains("_ravenwood")) {
+            return true;
+        }
+        if (name.startsWith("android.app.Ravenwood")) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Check if experimental APIs are enabled, and if not, throws
      * {@link RavenwoodUnsupportedApiException}.
      *
@@ -167,10 +187,15 @@ public class RavenwoodExperimentalApiChecker {
      */
     public static void onExperimentalApiCalled(int skipStackTraces) {
         var walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
-        var frame = walker.walk(s -> s.skip(skipStackTraces).findFirst().get());
-        var mi = new MethodInfo(frame);
-        maybeLogExperimentalApiCall(mi);
-        onExperimentalApiCalledInner(mi);
+        var frame = walker.walk(s -> s
+                .skip(skipStackTraces)
+                .filter(f -> !isRavenwoodClass(f.getDeclaringClass()))
+                .findFirst().orElse(null));
+        if (frame != null) {
+            var mi = new MethodInfo(frame);
+            maybeLogExperimentalApiCall(mi);
+            onExperimentalApiCalledInner(mi);
+        }
     }
 
     /**
