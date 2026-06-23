@@ -130,7 +130,7 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun focusedDisplayExists_itsUsedForTheLargeScreenUi() =
         kosmos.runTest {
             val serviceCallback by collectLastValue(fakeScreenRecordingService.callback)
@@ -161,7 +161,7 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE, Flags.FLAG_LARGE_SCREEN_RECORDING)
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun noFocusedDisplay_someDisplayIsUsedForTheLargeScreenUi() =
         kosmos.runTest {
             val serviceCallback by collectLastValue(fakeScreenRecordingService.callback)

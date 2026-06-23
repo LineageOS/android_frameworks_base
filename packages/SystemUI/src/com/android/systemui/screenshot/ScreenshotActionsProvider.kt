@@ -138,7 +138,7 @@ constructor(
             }
         }
 
-        if (screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled) {
+        if (screenCaptureRecordFeaturesInteractor.isLargeScreen) {
             actionsCallback.provideActionButton(
                 ActionButtonAppearance(
                     AppCompatResources.getDrawable(context, R.drawable.ic_content_copy),
@@ -178,10 +178,7 @@ constructor(
 
         // Check if there is an appropriate package to open up the screenshot's directory before
         // showing the open button.
-        if (
-            screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled &&
-                shouldShowOpenButton()
-        ) {
+        if (screenCaptureRecordFeaturesInteractor.isLargeScreen && shouldShowOpenButton()) {
             actionsCallback.provideActionButton(
                 ActionButtonAppearance(
                     context.getDrawable(R.drawable.ic_screen_capture_folder),
@@ -203,7 +200,7 @@ constructor(
             }
         }
 
-        if (screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled) {
+        if (screenCaptureRecordFeaturesInteractor.isLargeScreen) {
             actionsCallback.provideActionButton(
                 ActionButtonAppearance(
                     AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_delete),

@@ -76,8 +76,8 @@ constructor(
         captureType: LargeScreenCaptureType,
         captureRegion: LargeScreenCaptureRegion,
     ) {
-        // If large-screen capture UI is not supported, default to taking a fullscreen screenshot.
-        if (!screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled) {
+        // If not on a large screen, default to taking a fullscreen screenshot.
+        if (!screenCaptureRecordFeaturesInteractor.isLargeScreen) {
             screenshotInteractor.requestFullscreenScreenshot()
             return
         }

@@ -206,11 +206,7 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun chip_recordingStoppedFromDialog_screenRecordAndShareToAppChipImmediatelyHidden() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -377,7 +373,6 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
     @Test
     @DisableFlags(
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
         Flags.FLAG_LARGE_SCREEN_RECORDING,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
@@ -396,11 +391,7 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun chip_notProjecting_expandActionBehaviorShowsDialog_withDynamicTargetResolution() =
         testScope.runTest {
@@ -420,7 +411,6 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
     @Test
     @DisableFlags(
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
         Flags.FLAG_LARGE_SCREEN_RECORDING,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
@@ -438,11 +428,7 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun chip_projectingEntireScreen_expandActionBehaviorShowsDialog_withDynamicTargetResolution() =
         testScope.runTest {
@@ -461,7 +447,6 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
     @Test
     @DisableFlags(
         Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
         Flags.FLAG_LARGE_SCREEN_RECORDING,
         Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
     )
@@ -485,11 +470,7 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @DisableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun chip_projectingSingleTask_expandActionBehaviorShowsDialog_withDynamicTargetResolution() =
         testScope.runTest {
@@ -512,11 +493,7 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
-        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
-        Flags.FLAG_LARGE_SCREEN_RECORDING,
-    )
+    @EnableFlags(Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR, Flags.FLAG_LARGE_SCREEN_RECORDING)
     fun chip_recording_tapShowsScreenCaptureUi() =
         kosmos.runTest {
             whenever(

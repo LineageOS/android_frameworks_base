@@ -63,7 +63,7 @@ class PolicyRequestProcessor(
 
         val screenshotData =
             if (
-                screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled ||
+                screenCaptureRecordFeaturesInteractor.isLargeScreen ||
                     displayContent.systemUiState.shadeExpanded
             ) {
                 Log.d(TAG, "Suppressing long screenshot")

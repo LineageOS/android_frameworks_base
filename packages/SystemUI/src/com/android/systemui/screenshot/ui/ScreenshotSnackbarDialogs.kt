@@ -40,7 +40,7 @@ constructor(
                 ScreenCaptureSnackbarVisuals(
                     message = context.getString(R.string.screenshot_copied_label)
                 ),
-            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled,
+            isLargeScreen = screenCaptureRecordFeaturesInteractor.isLargeScreen,
         )
     }
 }

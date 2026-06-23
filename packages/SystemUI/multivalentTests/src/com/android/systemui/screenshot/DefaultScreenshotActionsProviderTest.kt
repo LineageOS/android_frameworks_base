@@ -23,12 +23,9 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Process
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.internal.logging.uiEventLoggerFake
-import com.android.systemui.Flags as SysuiFlags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
@@ -79,7 +76,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun previewActionAccessed_beforeScreenshotCompleted_doesNothing() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -91,7 +87,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun actionButtonsAccessed_beforeScreenshotCompleted_doesNothing() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -104,7 +99,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun actionAccessed_withResult_launchesIntent() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -129,7 +123,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun shareAction_includesAssistContentUri() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -174,7 +167,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun openInFilesAction_launchesIntent() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -213,7 +205,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun actionAccessed_whilePending_launchesMostRecentAction() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -238,7 +229,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun scrollChipClicked_callsOnClick() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -256,7 +246,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun scrollChipClicked_afterInvalidate_doesNothing() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -274,7 +263,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun scrollChipClicked_afterUpdate_runsNewAction() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -316,22 +304,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
-    fun editAction_whenFeatureFlagDisabled_includesButton() =
-        kosmos.runTest {
-            actionsProvider = createActionsProvider()
-
-            val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
-            verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
-
-            val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
-            assertThat(buttonDescriptions)
-                .contains(context.getString(R.string.screenshot_edit_description))
-        }
-
-    @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun editAction_whenFeatureFlagEnabled_andSmallScreen_includesButton() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -346,7 +318,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun editAction_whenFeatureFlagEnabled_andLargeScreen_doesNotIncludeButton() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -362,22 +333,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
-    fun copyToClipboardAction_whenFeatureFlagDisabled_doesNotIncludeButton() =
-        kosmos.runTest {
-            actionsProvider = createActionsProvider()
-
-            val actionButtonAppearanceCaptor = argumentCaptor<ActionButtonAppearance>()
-            verify(actionsCallback, atLeastOnce())
-                .provideActionButton(actionButtonAppearanceCaptor.capture(), any(), any())
-
-            val buttonDescriptions = actionButtonAppearanceCaptor.allValues.map { it.description }
-            assertThat(buttonDescriptions)
-                .doesNotContain(context.getString(R.string.screenshot_copy_description))
-        }
-
-    @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun copyToClipboardAction_whenFeatureFlagEnabled_andNotLargeScreen_doesNotIncludeButton() =
         kosmos.runTest {
             actionsProvider = createActionsProvider()
@@ -392,7 +347,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun copyToClipboardAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -408,7 +362,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun copyToClipboardAction_copiesToClipboard() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -428,7 +381,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_logsDeleteTappedUiEvent() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
@@ -448,7 +400,6 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SysuiFlags.FLAG_LARGE_SCREEN_SCREENCAPTURE)
     fun deleteAction_whenFeatureFlagEnabled_andIsLargeScreen_includesButton() =
         kosmos.runTest {
             fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
