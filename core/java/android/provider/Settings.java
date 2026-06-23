@@ -6086,7 +6086,11 @@ public final class Settings {
 
         /**
          * Setting to showing password characters in text editors. 1 = On, 0 = Off
+         *
+         * @deprecated Use {@link android.text.ShowSecretsSetting} instead.
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_DEPRECATE_LEGACY_SHOW_PASSWORD)
         @Readable
         public static final String TEXT_SHOW_PASSWORD = "show_password";
 
@@ -13916,7 +13920,6 @@ public final class Settings {
          */
         @Hide
         @Readable
-        @FlaggedApi(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
         public static final String TEXT_SHOW_PASSWORD_TOUCH = "show_password_touch";
 
         /**
@@ -13925,7 +13928,6 @@ public final class Settings {
          */
         @Hide
         @Readable
-        @FlaggedApi(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
         public static final String TEXT_SHOW_PASSWORD_PHYSICAL = "show_password_physical";
 
         /**
