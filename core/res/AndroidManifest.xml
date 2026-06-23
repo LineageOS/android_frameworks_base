@@ -4146,6 +4146,17 @@
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_CAMERA"
                 android:protectionLevel="internal|role" />
 
+    <!-- Allows an application to manage policy related to task continuity handoff.
+        <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is required to call
+        APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_TASK_CONTINUITY_HANDOFF)
+    -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_TASK_CONTINUITY_HANDOFF"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_task_continuity_handoff"
+                android:protectionLevel="internal|role" />
+
     <!-- Allows an application to manage policy related to keyguard features. Like whether the
         camera, notifications are allowed on the secure keyguard screens.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL} is
