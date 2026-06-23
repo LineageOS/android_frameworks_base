@@ -154,7 +154,7 @@ public class SystemConfigManager {
      */
     @Hide
     @RequiresPermission(android.Manifest.permission.QUERY_ALL_PACKAGES)
-    public List<ComponentName> getDefaultVrComponents() {
+    public final List<ComponentName> getDefaultVrComponents() {
         try {
             return mInterface.getDefaultVrComponents();
         } catch (RemoteException e) {
@@ -169,7 +169,7 @@ public class SystemConfigManager {
      */
     @Hide
     @NonNull
-    public List<String> getPreventUserDisablePackages() {
+    public final List<String> getPreventUserDisablePackages() {
         try {
             return mInterface.getPreventUserDisablePackages();
         } catch (RemoteException e) {
