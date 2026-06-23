@@ -27,6 +27,8 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
+import org.junit.runner.Description;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -42,6 +44,34 @@ import java.util.stream.Collectors;
 public class RavenwoodBugreportManager {
     private static final String TAG = RavenwoodDriver.TAG;
     private static final String TAG_BUGREPORT = "Ravenwood-bugreport";
+
+    private static final Object sLock = new Object();
+
+    @GuardedBy("sLock")
+    private static boolean sInTestMethod = false;
+
+    @GuardedBy("sLock")
+    private static int sBugreportsTakenInCurrentTest = 0;
+
+    @GuardedBy("sLock")
+    private static String sCurrentTestName = null;
+
+    /** Called when a test method starts. */
+    public static void enterTestMethod(Description description) {
+        synchronized (sLock) {
+            sInTestMethod = true;
+            sBugreportsTakenInCurrentTest = 0;
+            sCurrentTestName = description.getDisplayName();
+        }
+    }
+
+    /** Called when a test method ends. */
+    public static void exitTestMethod(Description description) {
+        synchronized (sLock) {
+            sInTestMethod = false;
+            sCurrentTestName = null;
+        }
+    }
 
     private RavenwoodBugreportManager() {
     }
@@ -126,11 +156,19 @@ public class RavenwoodBugreportManager {
 
     private static volatile File sLastBugreportFile;
 
+    /** Return true if a bugreport has been previously taken. Used only by unit tests. */
+    @VisibleForTesting
+    public static boolean hasLastBugreportFile()  {
+        return sLastBugreportFile != null;
+    }
+
+    /** Reset the "last taken bugreport". Used only by unit tests. */
     @VisibleForTesting
     public static void resetLastBugreportFile() {
         sLastBugreportFile = null;
     }
 
+    /** Read the whole last bugreport file and return it as a string. Used only by unit tests. */
     @VisibleForTesting
     public static String readLastBugreportFile() throws IOException {
         var file = sLastBugreportFile;
@@ -180,6 +218,21 @@ public class RavenwoodBugreportManager {
 
     public static void doBugreport(@NonNull String message,
             @Nullable Thread exceptionThread, @Nullable Throwable throwable, boolean killSelf) {
+        var env = RavenwoodEnvironment.getInstance();
+        int maxBugreports = env.getMaxBugreportsPerTest();
+
+        synchronized (sLock) {
+            if (sInTestMethod && !killSelf) {
+                if (sBugreportsTakenInCurrentTest >= maxBugreports) {
+                    Log.i(TAG, "Skipping bugreport for " + sCurrentTestName
+                            + " because limit reached (" + sBugreportsTakenInCurrentTest
+                            + "/" + maxBugreports + ")");
+                    return;
+                }
+                sBugreportsTakenInCurrentTest++;
+            }
+        }
+
         if (killSelf) {
             // We are crashing.
             RavenwoodTestStats.getInstance().onCrashing("Die-timeout");
