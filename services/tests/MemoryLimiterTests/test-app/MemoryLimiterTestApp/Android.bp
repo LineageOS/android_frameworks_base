@@ -21,12 +21,20 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
+android_library {
+    name: "MemoryLimiterTestApp-lib",
+    sdk_version: "current",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+}
+
 android_test_helper_app {
     name: "MemoryLimiterTestApp",
 
     sdk_version: "current",
 
-    srcs: ["**/*.java"],
+    static_libs: ["MemoryLimiterTestApp-lib"],
 
     dex_preopt: {
         enabled: false,

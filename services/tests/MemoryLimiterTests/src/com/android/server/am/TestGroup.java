@@ -21,7 +21,6 @@ import static com.google.common.truth.Truth.assertThat;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.UidObserver;
-import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -77,25 +76,19 @@ class TestGroup extends LimiterTarget {
         @ProcessState int newState = ActivityManager.MAX_PROCESS_STATE;
         for (TestApp app : mApps) {
             int appState = app.getProcState();
-            Log.i(TAG, String.format("comparing app state %d to new state %d", appState, newState));
             newState = Math.min(newState, appState);
         }
         if (newState != mState) {
-            Log.i(TAG, String.format("notifying uid observers of state change %d -> %d",
-                            mState, newState));
             mState = newState;
             for (UidObserver o : sObservers) {
                 o.onUidStateChanged(mUid, mState, mSeqNum, 0);
             }
             mSeqNum++;
-        } else {
-            Log.i(TAG, "no state change");
         }
     }
 
     // Register a UidObserver to be notified when the process state change occurs.
     static void registerUidObserver(UidObserver o) {
-        Log.i(TAG, "registered observer");
         sObservers.add(o);
     }
 

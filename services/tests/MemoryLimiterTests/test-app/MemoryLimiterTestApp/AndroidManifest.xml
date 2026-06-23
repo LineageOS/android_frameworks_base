@@ -14,7 +14,6 @@
      limitations under the License.
 -->
 
-<!-- LINT.IfChange(testapp) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
         package="com.android.memorylimitertests.apps.memorylimitertestapp">
 
@@ -32,6 +31,3 @@
     </application>
 
 </manifest>
-<!-- LINT.ThenChange(
-     /services/tests/MemoryLimiterTests/src/com/android/server/am/TestApp.java:testapp)
--->
