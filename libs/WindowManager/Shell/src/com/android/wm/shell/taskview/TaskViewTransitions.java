@@ -73,6 +73,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.Predicate;
 
 /**
  * Handles Shell Transitions that involve TaskView tasks.
@@ -195,8 +196,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         if (!Flags.taskViewClearPending()) return;
 
         // When a task is unregistered, cancel any pending transition associated with it.
-        int pendingSize = mPending.size();
-        mPending.removeIf(pt -> {
+        removePendingTransitions(pt -> {
             if (pt.mTaskView != tv) return false;
             BubbleLog.d("TaskViewTransitions.cleanUpPendingTransition removing= %s", pt);
             return true;
@@ -260,26 +260,8 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         }
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.onExternalDone(): taskView=%d "
                 + "transition=%s", pending.mTaskView.hashCode(), key);
-        mPending.remove(pending);
+        removePendingTransition(pending);
         startNextTransition();
-    }
-
-    /**
-     * Looks through the pending transitions for a opening transaction that matches the provided
-     * `taskView`.
-     *
-     * @param taskView the pending transition should be for this.
-     */
-    @VisibleForTesting
-    PendingTransition findPendingOpeningTransition(TaskViewTaskController taskView) {
-        for (int i = mPending.size() - 1; i >= 0; --i) {
-            if (mPending.get(i).mTaskView != taskView) continue;
-            if (mPending.get(i).mExternalTransition != null) continue;
-            if (TransitionUtil.isOpeningType(mPending.get(i).mType)) {
-                return mPending.get(i);
-            }
-        }
-        return null;
     }
 
     /**
@@ -320,13 +302,22 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         return !mPending.isEmpty();
     }
 
-    /** Removes all pending transitions for the given {@code taskView}. */
-    public void removePendingTransitions(TaskViewTaskController taskView) {
+    private void removePendingTransition(PendingTransition pendingTransition) {
+        mPending.remove(pendingTransition);
+    }
+
+    private void removePendingTransitions(Predicate<PendingTransition> filter) {
         for (int i = mPending.size() - 1; i >= 0; --i) {
-            if (mPending.get(i).mTaskView != taskView) continue;
-            if (mPending.get(i).mExternalTransition != null) continue;
-            mPending.remove(i);
+            PendingTransition pendingTransition = mPending.get(i);
+            if (filter.test(pendingTransition)) {
+                mPending.remove(i);
+            }
         }
+    }
+
+    /** Removes all unclaimed pending transitions for the given {@code taskView}. */
+    public void removePendingTransitions(TaskViewTaskController taskView) {
+        removePendingTransitions(pt -> pt.mTaskView == taskView && pt.mExternalTransition == null);
     }
 
     @Override
@@ -684,7 +675,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                         + "taskView=%d starting the external transition returned a null claim "
                         + "token. it may have already finished. removing it so that it does not "
                         + "block other transitions.", pending.mTaskView.hashCode());
-                mPending.remove(pending);
+                removePendingTransition(pending);
                 startNextTransition();
                 return;
             }
@@ -704,7 +695,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.onTransitionConsumed(): taskView=%d "
                 + "consumed type=%s transition=%s aborted=%b", pending.mTaskView.hashCode(),
                 transitTypeToString(pending.mType), transition, aborted);
-        mPending.remove(pending);
+        removePendingTransition(pending);
         startNextTransition();
     }
 
@@ -781,7 +772,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                                 + "no changes that is managed by TaskViewTransitions. taskView=%d "
                                 + "type=%s transition=%s", pending.mTaskView.hashCode(),
                         transitTypeToString(pending.mType), transition);
-                mPending.remove(pending);
+                removePendingTransition(pending);
                 startNextTransition();
             }
             return false;
@@ -791,7 +782,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             // Bubble switching transition should be handled by BubbleTransitions
             PendingTransition pending = findPending(transition);
             if (pending != null) {
-                mPending.remove(pending);
+                removePendingTransition(pending);
                 startNextTransition();
             }
             BubbleLog.d("TaskViewTransitions.startAnimation(): found a transition with "
@@ -830,7 +821,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                     + "type=%s transition=%s", pending != null ? pending.mTaskView.hashCode() : -1,
                     pending != null ? transitTypeToString(pending.mType) : "unknown", transition);
         if (pending != null) {
-            mPending.remove(pending);
+            removePendingTransition(pending);
         }
         if (mTaskViewRepo.isEmpty()) {
             if (pending != null) {
@@ -1103,7 +1094,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             return false;
         }
 
-        mPending.remove(pendingTransition);
+        removePendingTransition(pendingTransition);
 
         updateSurface(leash, startTransaction, finishTransaction, taskView,
                 bounds.width(), bounds.height());
@@ -1190,7 +1181,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
         final PendingTransition pending = findPending(transition);
         if (pending != null) {
-            mPending.remove(pending);
+            removePendingTransition(pending);
         }
         executePendingRedirectTransition();
         boolean hasHandledTaskView = false;
