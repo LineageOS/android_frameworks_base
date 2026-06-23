@@ -209,7 +209,7 @@ public class ProtoLogControllerTest {
                 boolean async) {
             mMockInjectedProtoLogInstance.setInitialGroups(
                     new HashSet<>(Arrays.asList(currentGroups)));
-            return new DummyPerfettoProtoLogImpl(datasource, currentGroups,
+            return new MockPerfettoProtoLogImpl(datasource, currentGroups,
                     mMockInjectedProtoLogInstance);
         }
     }
@@ -276,12 +276,12 @@ public class ProtoLogControllerTest {
         }
     }
 
-    static class DummyPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
+    static class MockPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
         private final MockProtoLog mWrappedInstance;
 
-        DummyPerfettoProtoLogImpl(ProtoLogDataSource dataSource, IProtoLogGroup[] groups,
+        MockPerfettoProtoLogImpl(ProtoLogDataSource dataSource, IProtoLogGroup[] groups,
                 MockProtoLog wrappedInstance) {
-            super(dataSource, protoLogInstance -> {}, groups);
+            super(dataSource, protoLogInstance -> {}, groups, "ProtoLogBackground-Mock");
             this.mWrappedInstance = wrappedInstance;
             this.mWrappedInstance.registerGroups(groups);
         }

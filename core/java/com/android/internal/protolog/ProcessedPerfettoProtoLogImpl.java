@@ -35,6 +35,7 @@ import java.util.concurrent.ExecutorService;
 
 public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
     private static final String LOG_TAG = "PerfettoProtoLogImpl";
+    private static final String BACKGROUND_THREAD_NAME = "ProcessedProtoLogWriter";
 
     @NonNull
     private final ProtoLogViewerConfigReader mViewerConfigReader;
@@ -77,7 +78,7 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
             @NonNull ViewerConfigInputStreamProvider viewerConfigInputStreamProvider,
             @NonNull ProtoLogCacheUpdater cacheUpdater,
             @NonNull IProtoLogGroup[] groups) throws ServiceManager.ServiceNotFoundException {
-        super(datasource, cacheUpdater, groups);
+        super(datasource, cacheUpdater, groups, BACKGROUND_THREAD_NAME);
 
         this.mViewerConfigFilePath = viewerConfigFilePath;
 
@@ -95,7 +96,7 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
             @NonNull ProtoLogViewerConfigReader viewerConfigReader,
             @NonNull ProtoLogCacheUpdater cacheUpdater,
             @NonNull IProtoLogGroup[] groups) {
-        super(datasource, cacheUpdater, groups);
+        super(datasource, cacheUpdater, groups, BACKGROUND_THREAD_NAME);
 
         this.mViewerConfigFilePath = viewerConfigFilePath;
 
