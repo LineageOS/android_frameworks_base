@@ -189,7 +189,7 @@ public class SensorData {
     public static SensorData loadTempSensorConfig(DisplayManagerFlags flags,
             DisplayConfiguration config) {
         SensorDetails sensorDetails = config.getTempSensor();
-        if (!flags.isSensorBasedBrightnessThrottlingEnabled() || sensorDetails == null) {
+        if (sensorDetails == null) {
             return loadTempSensorUnspecifiedConfig();
         }
         String name = sensorDetails.getName();
