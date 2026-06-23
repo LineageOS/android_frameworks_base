@@ -5876,21 +5876,9 @@ public class UserManagerService extends IUserManager.Stub {
      */
     @GuardedBy({"mPackagesLock"})
     private void ensurePerfettoUserListExistsLP() {
-        // force update if file does not exist and perfettoMultiuserTable Flag is on
-        // delete existing file if Flag is off
         if (!mPerfUserListFile.exists()) {
             writePerfettoUserListLP();
-        } else if (!android.multiuser.Flags.perfettoMultiuserTable()) {
-            try {
-                if (!mPerfUserListFile.delete()) {
-                    Slog.e(LOG_TAG, "Deleting the perfetto user list was unsuccessful");
-                }
-            } catch (SecurityException se) {
-                Slog.e(LOG_TAG, "Error deleting the perfetto user list", se);
-            }
         } else {
-            // File exists and flag is on, make sure file has correct permissions
-            // TODO: annabauza - Remove with flag cleanup. Temporary for current testing population.
             FileUtils.setPermissions(
                     mPerfUserListFile.toString(),
                     FileUtils.S_IRUSR | FileUtils.S_IWUSR | FileUtils.S_IRGRP
@@ -6250,24 +6238,22 @@ public class UserManagerService extends IUserManager.Stub {
      */
     @GuardedBy({"mPackagesLock"})
     private void writePerfettoUserListLP() {
-        if (android.multiuser.Flags.perfettoMultiuserTable()) {
-            try (ResilientAtomicFile file = getUserListFile(mPerfUserListFile)) {
-                FileOutputStream fos = null;
-                try {
-                    fos = file.startWrite();
-                    synchronized (mUsersLock) {
-                        for (int i = 0; i < mUsers.size(); i++) {
-                            UserInfo user = mUsers.valueAt(i).info;
-                            final String line = user.userType + " " + user.id + '\n';
-                            fos.write(line.getBytes());
-                        }
+        try (ResilientAtomicFile file = getUserListFile(mPerfUserListFile)) {
+            FileOutputStream fos = null;
+            try {
+                fos = file.startWrite();
+                synchronized (mUsersLock) {
+                    for (int i = 0; i < mUsers.size(); i++) {
+                        UserInfo user = mUsers.valueAt(i).info;
+                        final String line = user.userType + " " + user.id + '\n';
+                        fos.write(line.getBytes());
                     }
-                    file.finishWrite(fos);
-                    SELinux.restorecon(mPerfUserListFile);
-                } catch (Exception e) {
-                    Slog.e(LOG_TAG, "Error writing perf user list", e);
-                    file.failWrite(fos);
                 }
+                file.finishWrite(fos);
+                SELinux.restorecon(mPerfUserListFile);
+            } catch (Exception e) {
+                Slog.e(LOG_TAG, "Error writing perf user list", e);
+                file.failWrite(fos);
             }
         }
     }
