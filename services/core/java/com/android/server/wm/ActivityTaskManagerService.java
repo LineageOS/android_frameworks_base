@@ -2076,7 +2076,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
             synchronized (mGlobalLock) {
                 return mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
-                        displayId, callingPid, callingUid, aInfo);
+                        displayId, callingPid, callingUid, callingUid, aInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(origId);

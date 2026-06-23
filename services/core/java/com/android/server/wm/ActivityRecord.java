@@ -390,6 +390,7 @@ final class ActivityRecord extends WindowToken {
     private static final String ATTR_USERID = "user_id";
     private static final String TAG_PERSISTABLEBUNDLE = "persistable_bundle";
     private static final String ATTR_LAUNCHEDFROMUID = "launched_from_uid";
+    private static final String ATTR_LAUNCHEDFROMINITIATORUID = "launched_from_initiator_uid";
     private static final String ATTR_LAUNCHEDFROMPACKAGE = "launched_from_package";
     private static final String ATTR_LAUNCHEDFROMFEATURE = "launched_from_feature";
     private static final String ATTR_RESOLVEDTYPE = "resolved_type";
@@ -438,6 +439,8 @@ final class ActivityRecord extends WindowToken {
 
     final int launchedFromPid; // always the pid who started the activity.
     final int launchedFromUid; // always the uid who started the activity.
+    final int launchedFromInitiatorUid; // The UID of the real initiator who requested the launch
+    // (the origin of the request, even if routed through a mediator).
     final String launchedFromPackage; // always the package who started the activity.
     @Nullable
     final String launchedFromProcessName; // always the process who started the activity.
@@ -1969,7 +1972,8 @@ final class ActivityRecord extends WindowToken {
     }
 
     private ActivityRecord(ActivityTaskManagerService _service, WindowProcessController _caller,
-            int _launchedFromPid, int _launchedFromUid, String _launchedFromPackage,
+            int _launchedFromPid, int _launchedFromUid, int _launchedFromInitiatorUid,
+            String _launchedFromPackage,
             @Nullable String _launchedFromFeature, Intent _intent, String _resolvedType,
             ActivityInfo aInfo, Configuration _configuration, ActivityRecord _resultTo,
             String _resultWho, int _reqCode, boolean _componentSpecified,
@@ -2071,6 +2075,7 @@ final class ActivityRecord extends WindowToken {
         mRootWindowContainer = _service.mRootWindowContainer;
         launchedFromPid = _launchedFromPid;
         launchedFromUid = _launchedFromUid;
+        launchedFromInitiatorUid = _launchedFromInitiatorUid;
         launchedFromPackage = _launchedFromPackage;
         launchedFromProcessName = _caller != null ? _caller.mName : null;
         launchedFromFeatureId = _launchedFromFeature;
@@ -3432,8 +3437,8 @@ final class ActivityRecord extends WindowToken {
      *         secondary screen.
      */
     boolean canBeLaunchedOnDisplay(int displayId) {
-        return mAtmService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(displayId,
-                launchedFromPid, launchedFromUid, info);
+        return mAtmService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
+                displayId, launchedFromPid, launchedFromUid, launchedFromInitiatorUid, info);
     }
 
     /**
@@ -9201,6 +9206,7 @@ final class ActivityRecord extends WindowToken {
     void saveToXml(TypedXmlSerializer out) throws IOException, XmlPullParserException {
         out.attributeLong(null, ATTR_ID, createTime);
         out.attributeInt(null, ATTR_LAUNCHEDFROMUID, launchedFromUid);
+        out.attributeInt(null, ATTR_LAUNCHEDFROMINITIATORUID, launchedFromInitiatorUid);
         if (launchedFromPackage != null) {
             out.attribute(null, ATTR_LAUNCHEDFROMPACKAGE, launchedFromPackage);
         }
@@ -9243,6 +9249,8 @@ final class ActivityRecord extends WindowToken {
         Intent intent = null;
         PersistableBundle persistentState = null;
         int launchedFromUid = in.getAttributeInt(null, ATTR_LAUNCHEDFROMUID, 0);
+        int launchedFromInitiatorUid = in.getAttributeInt(null, ATTR_LAUNCHEDFROMINITIATORUID,
+                launchedFromUid);
         String launchedFromPackage = in.getAttributeValue(null, ATTR_LAUNCHEDFROMPACKAGE);
         String launchedFromFeature = in.getAttributeValue(null, ATTR_LAUNCHEDFROMFEATURE);
         String resolvedType = in.getAttributeValue(null, ATTR_RESOLVEDTYPE);
@@ -9293,6 +9301,7 @@ final class ActivityRecord extends WindowToken {
         }
         final ActivityRecord r = new ActivityRecord.Builder(service)
                 .setLaunchedFromUid(launchedFromUid)
+                .setLaunchedFromInitiatorUid(launchedFromInitiatorUid)
                 .setLaunchedFromPackage(launchedFromPackage)
                 .setLaunchedFromFeature(launchedFromFeature)
                 .setIntent(intent)
@@ -9847,6 +9856,7 @@ final class ActivityRecord extends WindowToken {
         private WindowProcessController mCallerApp;
         private int mLaunchedFromPid;
         private int mLaunchedFromUid;
+        private int mLaunchedFromInitiatorUid = Process.INVALID_UID;
         private String mLaunchedFromPackage;
         private String mLaunchedFromFeature;
         private Intent mIntent;
@@ -9880,6 +9890,11 @@ final class ActivityRecord extends WindowToken {
 
         Builder setLaunchedFromUid(int uid) {
             mLaunchedFromUid = uid;
+            return this;
+        }
+
+        Builder setLaunchedFromInitiatorUid(int uid) {
+            mLaunchedFromInitiatorUid = uid;
             return this;
         }
 
@@ -9968,10 +9983,12 @@ final class ActivityRecord extends WindowToken {
             if (mConfiguration == null) {
                 mConfiguration = mAtmService.getConfiguration();
             }
+            int launchedFromInitiatorUid = mLaunchedFromInitiatorUid == Process.INVALID_UID
+                    ? mLaunchedFromUid : mLaunchedFromInitiatorUid;
             return new ActivityRecord(mAtmService, mCallerApp, mLaunchedFromPid,
-                    mLaunchedFromUid, mLaunchedFromPackage, mLaunchedFromFeature, mIntent,
-                    mResolvedType, mActivityInfo, mConfiguration, mResultTo, mResultWho,
-                    mRequestCode, mComponentSpecified, mRootVoiceInteraction,
+                    mLaunchedFromUid, launchedFromInitiatorUid, mLaunchedFromPackage,
+                    mLaunchedFromFeature, mIntent, mResolvedType, mActivityInfo, mConfiguration,
+                    mResultTo, mResultWho, mRequestCode, mComponentSpecified, mRootVoiceInteraction,
                     mAtmService.mTaskSupervisor, mOptions, mSourceRecord, mPersistentState,
                     mTaskDescription, mCreateTime);
         }

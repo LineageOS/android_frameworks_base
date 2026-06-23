@@ -648,7 +648,7 @@ class LaunchParamsUtil {
         if (request != null && request.activityInfo != null) {
             return supervisor.mService.mDisplayLaunchPermissionChecker
                     .canPlaceEntityOnDisplay(displayId, request.callingPid,
-                            request.callingUid, request.activityInfo);
+                            request.callingUid, request.callingUid, request.activityInfo);
         }
         return false;
     }

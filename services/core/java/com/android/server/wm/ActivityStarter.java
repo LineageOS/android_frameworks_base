@@ -1548,6 +1548,7 @@ class ActivityStarter {
                 .setCaller(callerApp)
                 .setLaunchedFromPid(callingPid)
                 .setLaunchedFromUid(callingUid)
+                .setLaunchedFromInitiatorUid(realCallingUid)
                 .setLaunchedFromPackage(callingPackage)
                 .setLaunchedFromFeature(callingFeatureId)
                 .setIntent(intent)

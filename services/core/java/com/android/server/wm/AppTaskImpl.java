@@ -333,7 +333,7 @@ class AppTaskImpl extends IAppTask.Stub {
         }
 
         if (!mService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
-                displayId, origCallingPid, origCallingUid, task)) {
+                displayId, origCallingPid, origCallingUid, origCallingUid, task)) {
             return RESULT_FAILED_UNABLE_TO_PLACE_TASK;
         }
 
