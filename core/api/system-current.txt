@@ -18462,6 +18462,7 @@ package android.telephony {
     field public static final int CELL_BROADCAST_RESULT_SUCCESS = 0; // 0x0
     field public static final int CELL_BROADCAST_RESULT_UNKNOWN = -1; // 0xffffffff
     field public static final int CELL_BROADCAST_RESULT_UNSUPPORTED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int DATA_ENABLED_REASON_DEVICE_POLICY = 5; // 0x5
     field public static final int EMERGENCY_CALLBACK_MODE_CALL = 1; // 0x1
     field public static final int EMERGENCY_CALLBACK_MODE_SMS = 2; // 0x2
     field public static final int ENABLE_NR_DUAL_CONNECTIVITY_INVALID_STATE = 4; // 0x4
