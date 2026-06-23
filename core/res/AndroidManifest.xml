@@ -7226,6 +7226,13 @@
                 android:featureFlag="android.permission.flags.supervision_role_enabled"
                 android:permissionFlags="allowedInPrivateComputeCore" />
 
+    <!-- @SystemApi Allows an application to manage the default search engine app.
+         @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+         @hide -->
+    <permission android:name="android.permission.MANAGE_DEFAULT_SEARCH_ENGINE"
+        android:featureFlag="android.permission.flags.search_engine_role_enabled"
+        android:protectionLevel="signature|privileged" />
+
     <!-- @SystemApi Allows an application to manage the holders of a role.
          @hide -->
     <permission android:name="android.permission.MANAGE_ROLE_HOLDERS"

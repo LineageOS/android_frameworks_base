@@ -18,10 +18,12 @@ package android.app;
 
 import android.app.SearchableInfo;
 import android.app.ISearchManagerCallback;
+import android.app.IOnSearchEngineRoleAvailabilityChangedListener;
 import android.content.ComponentName;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.UserHandle;
 
 /** @hide */
 interface ISearchManager {
@@ -32,4 +34,21 @@ interface ISearchManager {
    ComponentName getGlobalSearchActivity();
    ComponentName getWebSearchActivity();
    void launchAssist(int userHandle, in Bundle args);
+   @EnforcePermission("MANAGE_DEFAULT_SEARCH_ENGINE")
+   void setSearchEngineRoleAvailable(boolean available, int userId);
+
+   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   boolean isSearchEngineRoleAvailable(int userId);
+
+   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   String getUserSetupSearchEngineRoleHolder(int userId);
+
+   @EnforcePermission("MANAGE_DEFAULT_SEARCH_ENGINE")
+   void setUserSetupSearchEngineRoleHolder(String packageName, int userId);
+
+   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   void addOnSearchEngineRoleAvailabilityChangedListener(in IOnSearchEngineRoleAvailabilityChangedListener listener, int userId);
+
+   @EnforcePermission("MANAGE_ROLE_HOLDERS")
+   void removeOnSearchEngineRoleAvailabilityChangedListener(in IOnSearchEngineRoleAvailabilityChangedListener listener, int userId);
 }

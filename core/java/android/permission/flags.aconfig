@@ -767,3 +767,11 @@ flag {
     description: "This flag gates the registered apps store feature"
     bug: "522224650"
 }
+
+flag {
+    name: "search_engine_role_enabled"
+    is_exported: true
+    namespace: "permissions"
+    description: "Enable SearchEngine role to allow users select a search provider as the default search engine in Settings."
+    bug: "517122421"
+}
