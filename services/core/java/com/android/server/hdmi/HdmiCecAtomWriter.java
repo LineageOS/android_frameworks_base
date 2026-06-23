@@ -16,8 +16,6 @@
 
 package com.android.server.hdmi;
 
-import static android.media.tv.flags.Flags.hdmiControlCollectPhysicalAddress;
-
 import static com.android.server.hdmi.Constants.HDMI_EARC_STATUS_ARC_PENDING;
 import static com.android.server.hdmi.Constants.HDMI_EARC_STATUS_EARC_CONNECTED;
 import static com.android.server.hdmi.Constants.HDMI_EARC_STATUS_EARC_PENDING;
@@ -100,10 +98,7 @@ public class HdmiCecAtomWriter {
             case Constants.MESSAGE_FEATURE_ABORT:
                 return createFeatureAbortSpecialArgs(message);
             case Constants.MESSAGE_REPORT_PHYSICAL_ADDRESS:
-                if (hdmiControlCollectPhysicalAddress()) {
-                    return createReportPhysicalAddressSpecialArgs(message);
-                }
-                return new MessageReportedSpecialArgs();
+                return createReportPhysicalAddressSpecialArgs(message);
             default:
                 return new MessageReportedSpecialArgs();
         }
