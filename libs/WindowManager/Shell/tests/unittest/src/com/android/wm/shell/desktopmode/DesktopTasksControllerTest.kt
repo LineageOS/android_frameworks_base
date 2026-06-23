@@ -467,6 +467,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(shellTaskOrganizer.getRunningTasks()).thenAnswer { runningTasks }
         whenever(transitions.leashManager).thenReturn(transitionsLeashManager)
         whenever(transitions.startTransition(anyInt(), any(), anyOrNull())).thenAnswer { Binder() }
+        whenever(windowDragTransitionHandler.startTransition(any(), any())).thenAnswer { Binder() }
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenAnswer { Binder() }
         whenever(moveTaskFromDeskToDeskTransitionHandler.startTransition(any())).thenAnswer {
             Binder()
@@ -2215,40 +2216,36 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveRunningTaskToDesktop_movesTaskToDefaultDesk() =
-        testScope.runTest {
-            val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
+    fun moveRunningTaskToDesktop_movesTaskToDefaultDesk() = testScope.runTest {
+        val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-            controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
-            runCurrent()
+        controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
+        runCurrent()
 
-            val wct = getLatestEnterDesktopWct()
-            verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, task)
-        }
-
-    @Test
-    fun moveRunningTaskToDesktop_activatesDesk() =
-        testScope.runTest {
-            val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
-
-            controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
-            runCurrent()
-
-            val wct = getLatestEnterDesktopWct()
-            verify(desksOrganizer).activateDesk(wct, deskId = 0)
-        }
+        val wct = getLatestEnterDesktopWct()
+        verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, task)
+    }
 
     @Test
-    fun moveRunningTaskToDesktop_triggersEnterDesktopListener() =
-        testScope.runTest {
-            val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
+    fun moveRunningTaskToDesktop_activatesDesk() = testScope.runTest {
+        val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-            controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
-            runCurrent()
+        controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
+        runCurrent()
 
-            verify(desktopRemoteListener)
-                .onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
-        }
+        val wct = getLatestEnterDesktopWct()
+        verify(desksOrganizer).activateDesk(wct, deskId = 0)
+    }
+
+    @Test
+    fun moveRunningTaskToDesktop_triggersEnterDesktopListener() = testScope.runTest {
+        val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
+
+        controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
+        runCurrent()
+
+        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+    }
 
     @Test
     fun moveToDesk_existingDeskTasksInBackground_cascadeApplied() {
@@ -2459,32 +2456,24 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesk_remoteTransition_usesOneShotHandler() =
-        testScope.runTest {
-            val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
-            whenever(
-                    transitions.startTransition(
-                        anyInt(),
-                        any(),
-                        transitionHandlerArgCaptor.capture(),
-                    )
-                )
-                .thenReturn(Binder())
+    fun moveBackgroundTaskToDesk_remoteTransition_usesOneShotHandler() = testScope.runTest {
+        val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
+        whenever(transitions.startTransition(anyInt(), any(), transitionHandlerArgCaptor.capture()))
+            .thenReturn(Binder())
 
-            val task = createRecentTaskInfo(1)
-            whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
-            whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
-            controller.moveTaskToDefaultDeskAndActivate(
-                taskId = task.taskId,
-                transitionSource = UNKNOWN,
-                remoteTransition = RemoteTransition(spy(TestRemoteTransition())),
-            )
-            runCurrent()
+        val task = createRecentTaskInfo(1)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
+        whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
+        controller.moveTaskToDefaultDeskAndActivate(
+            taskId = task.taskId,
+            transitionSource = UNKNOWN,
+            remoteTransition = RemoteTransition(spy(TestRemoteTransition())),
+        )
+        runCurrent()
 
-            verify(desktopRemoteListener)
-                .onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
-            assertIs<OneShotRemoteHandler>(transitionHandlerArgCaptor.firstValue)
-        }
+        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+        assertIs<OneShotRemoteHandler>(transitionHandlerArgCaptor.firstValue)
+    }
 
     @Test
     fun moveBackgroundTaskToDesk_nonDefaultDisplay_reordersHomeAndWallpaperOfNonDefaultDisplay() =
@@ -2641,97 +2630,81 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesk_addsActivityOptions() =
-        testScope.runTest {
-            val task = createRecentTaskInfo(1)
-            val deskId = 2
-            whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
-            whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
-            taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+    fun moveBackgroundTaskToDesk_addsActivityOptions() = testScope.runTest {
+        val task = createRecentTaskInfo(1)
+        val deskId = 2
+        whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
+        whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
 
-            controller.moveTaskToDesk(
-                taskId = task.taskId,
-                deskId = deskId,
-                transitionSource = UNKNOWN,
-            )
-            runCurrent()
+        controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
+        runCurrent()
 
-            verify(desksOrganizer).addLaunchDeskToActivityOptions(any(), eq(deskId))
-            val wct = getLatestEnterDesktopWct()
-            val op = wct.hierarchyOps.first { it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK }
-            val activityOptions = ActivityOptions.fromBundle(op.launchOptions)
-            assertThat(activityOptions.launchWindowingMode).isEqualTo(WINDOWING_MODE_FREEFORM)
-            assertThat(activityOptions.splashScreenStyle).isEqualTo(SPLASH_SCREEN_STYLE_ICON)
-        }
+        verify(desksOrganizer).addLaunchDeskToActivityOptions(any(), eq(deskId))
+        val wct = getLatestEnterDesktopWct()
+        val op = wct.hierarchyOps.first { it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK }
+        val activityOptions = ActivityOptions.fromBundle(op.launchOptions)
+        assertThat(activityOptions.launchWindowingMode).isEqualTo(WINDOWING_MODE_FREEFORM)
+        assertThat(activityOptions.splashScreenStyle).isEqualTo(SPLASH_SCREEN_STYLE_ICON)
+    }
 
     @Test
-    fun moveBackgroundTaskToDesk_activateDeskFalse_doesNotStartTask() =
-        testScope.runTest {
-            val task = createRecentTaskInfo(1)
-            val deskId = 2
-            whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
-            whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
-            taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
+    fun moveBackgroundTaskToDesk_activateDeskFalse_doesNotStartTask() = testScope.runTest {
+        val task = createRecentTaskInfo(1)
+        val deskId = 2
+        whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
+        whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
 
-            controller.moveTaskToDesk(
-                taskId = task.taskId,
-                deskId = deskId,
-                transitionSource = UNKNOWN,
-                activateDesk = false,
-            )
-            runCurrent()
+        controller.moveTaskToDesk(
+            taskId = task.taskId,
+            deskId = deskId,
+            transitionSource = UNKNOWN,
+            activateDesk = false,
+        )
+        runCurrent()
 
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(wctCaptor.capture())
-            val wct = wctCaptor.firstValue
-            assertThat(wct.hierarchyOps.none { it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK }).isTrue()
-        }
-
-    @Test
-    fun moveRunningTaskToDesktop_remoteTransition_usesOneShotHandler() =
-        testScope.runTest {
-            val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
-            whenever(
-                    transitions.startTransition(
-                        anyInt(),
-                        any(),
-                        transitionHandlerArgCaptor.capture(),
-                    )
-                )
-                .thenReturn(Binder())
-
-            controller.moveTaskToDefaultDeskAndActivate(
-                taskId = setUpFullscreenTask().taskId,
-                transitionSource = UNKNOWN,
-                remoteTransition = RemoteTransition(spy(TestRemoteTransition())),
-            )
-            runCurrent()
-
-            verify(desktopRemoteListener)
-                .onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
-            assertIs<OneShotRemoteHandler>(transitionHandlerArgCaptor.firstValue)
-        }
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(wctCaptor.capture())
+        val wct = wctCaptor.firstValue
+        assertThat(wct.hierarchyOps.none { it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK }).isTrue()
+    }
 
     @Test
-    fun moveRunningTaskToDesktop_desktopWallpaperEnabled_multiDesksEnabled() =
-        testScope.runTest {
-            val freeformTask = setUpFreeformTask()
-            val fullscreenTask = setUpFullscreenTask()
-            markTaskHidden(freeformTask)
+    fun moveRunningTaskToDesktop_remoteTransition_usesOneShotHandler() = testScope.runTest {
+        val transitionHandlerArgCaptor = argumentCaptor<TransitionHandler>()
+        whenever(transitions.startTransition(anyInt(), any(), transitionHandlerArgCaptor.capture()))
+            .thenReturn(Binder())
 
-            controller.moveTaskToDefaultDeskAndActivate(
-                fullscreenTask.taskId,
-                transitionSource = UNKNOWN,
-            )
-            runCurrent()
+        controller.moveTaskToDefaultDeskAndActivate(
+            taskId = setUpFullscreenTask().taskId,
+            transitionSource = UNKNOWN,
+            remoteTransition = RemoteTransition(spy(TestRemoteTransition())),
+        )
+        runCurrent()
 
-            val wct = getLatestEnterDesktopWct()
-            wct.assertReorderAt(index = 0, wallpaperToken)
-            verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, fullscreenTask)
-            verify(desksOrganizer).activateDesk(wct, deskId = 0)
-            verify(desktopRemoteListener)
-                .onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
-        }
+        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+        assertIs<OneShotRemoteHandler>(transitionHandlerArgCaptor.firstValue)
+    }
+
+    @Test
+    fun moveRunningTaskToDesktop_desktopWallpaperEnabled_multiDesksEnabled() = testScope.runTest {
+        val freeformTask = setUpFreeformTask()
+        val fullscreenTask = setUpFullscreenTask()
+        markTaskHidden(freeformTask)
+
+        controller.moveTaskToDefaultDeskAndActivate(
+            fullscreenTask.taskId,
+            transitionSource = UNKNOWN,
+        )
+        runCurrent()
+
+        val wct = getLatestEnterDesktopWct()
+        wct.assertReorderAt(index = 0, wallpaperToken)
+        verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, fullscreenTask)
+        verify(desksOrganizer).activateDesk(wct, deskId = 0)
+        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+    }
 
     @Test
     fun moveRunningTaskToDesktop_onlyFreeformTasksFromCurrentDisplayBroughtToFront() =
@@ -2764,43 +2737,39 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveRunningTaskToDesktop_splitTaskExitsSplit_multiDesksEnabled() =
-        testScope.runTest {
-            val task = setUpSplitScreenTask()
+    fun moveRunningTaskToDesktop_splitTaskExitsSplit_multiDesksEnabled() = testScope.runTest {
+        val task = setUpSplitScreenTask()
 
-            controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
-            runCurrent()
+        controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
+        runCurrent()
 
-            val wct = getLatestEnterDesktopWct()
-            verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, task)
-            verify(desktopRemoteListener)
-                .onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
-            verify(splitScreenController)
-                .prepareExitSplitScreen(
-                    any(),
-                    anyInt(),
-                    eq(SplitScreenController.EXIT_REASON_DESKTOP_MODE),
-                )
-        }
+        val wct = getLatestEnterDesktopWct()
+        verify(desksOrganizer).moveTaskToDesk(wct, deskId = 0, task)
+        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+        verify(splitScreenController)
+            .prepareExitSplitScreen(
+                any(),
+                anyInt(),
+                eq(SplitScreenController.EXIT_REASON_DESKTOP_MODE),
+            )
+    }
 
     @Test
-    fun moveRunningTaskToDesktop_fullscreenTaskDoesNotExitSplit() =
-        testScope.runTest {
-            val task = setUpFullscreenTask()
+    fun moveRunningTaskToDesktop_fullscreenTaskDoesNotExitSplit() = testScope.runTest {
+        val task = setUpFullscreenTask()
 
-            controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
-            runCurrent()
+        controller.moveTaskToDefaultDeskAndActivate(task.taskId, transitionSource = UNKNOWN)
+        runCurrent()
 
-            val wct = getLatestEnterDesktopWct()
-            verify(desktopRemoteListener)
-                .onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
-            verify(splitScreenController, never())
-                .prepareExitSplitScreen(
-                    any(),
-                    anyInt(),
-                    eq(SplitScreenController.EXIT_REASON_DESKTOP_MODE),
-                )
-        }
+        val wct = getLatestEnterDesktopWct()
+        verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
+        verify(splitScreenController, never())
+            .prepareExitSplitScreen(
+                any(),
+                anyInt(),
+                eq(SplitScreenController.EXIT_REASON_DESKTOP_MODE),
+            )
+    }
 
     @Test
     fun moveToFullscreen_fromDesk_reparentsToTaskDisplayArea() {
@@ -3636,8 +3605,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 handlerClass = DesktopModeMoveToDisplayTransitionHandler::class.java,
             )
         ) {
-            val wallpaperChange =
-                hierarchyOps.find { op -> op.container == wallpaperToken.asBinder() }
+            val wallpaperChange = hierarchyOps.find { op ->
+                op.container == wallpaperToken.asBinder()
+            }
             assertNotNull(wallpaperChange)
             assertThat(wallpaperChange.type).isEqualTo(HIERARCHY_OP_TYPE_REORDER)
         }
@@ -7874,15 +7844,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 motionEvent,
             )
         val rectAfterEnd = Rect(100, 50, 500, 1150)
-        verify(transitions)
+        verify(windowDragTransitionHandler)
             .startTransition(
-                eq(TRANSIT_CHANGE),
-                Mockito.argThat { wct ->
-                    return@argThat wct.changes.any { (token, change) ->
+                argThat { wct ->
+                    wct.changes.any { (token, change) ->
                         change.configuration.windowConfiguration.bounds == rectAfterEnd
                     }
                 },
-                eq(windowDragTransitionHandler),
+                eq(task.taskId),
             )
         assertFalse(needDragIndicatorCleanup)
     }
@@ -7923,15 +7892,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 motionEvent,
             )
 
-        verify(transitions)
+        verify(windowDragTransitionHandler)
             .startTransition(
-                eq(TRANSIT_CHANGE),
-                Mockito.argThat { wct ->
-                    return@argThat wct.changes.any { (token, change) ->
+                argThat { wct ->
+                    wct.changes.any { (token, change) ->
                         change.configuration.windowConfiguration.bounds == currentDragBounds
                     }
                 },
-                eq(windowDragTransitionHandler),
+                eq(task.taskId),
             )
         verify(mockInteractionJankMonitor)
             .begin(
@@ -9269,99 +9237,90 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
-    fun moveTaskToDesktop_background_attemptsImmersiveExit() =
-        testScope.runTest {
-            val task = setUpFreeformTask(background = true)
-            val wct = WindowContainerTransaction()
-            val runOnStartTransit = RunOnStartTransitionCallback()
-            val transition = Binder()
-            whenever(
-                    mMockDesktopImmersiveController.exitImmersiveIfApplicable(
-                        eq(wct),
-                        eq(task.displayId),
-                        eq(task.taskId),
-                        any(),
-                    )
+    fun moveTaskToDesktop_background_attemptsImmersiveExit() = testScope.runTest {
+        val task = setUpFreeformTask(background = true)
+        val wct = WindowContainerTransaction()
+        val runOnStartTransit = RunOnStartTransitionCallback()
+        val transition = Binder()
+        whenever(
+                mMockDesktopImmersiveController.exitImmersiveIfApplicable(
+                    eq(wct),
+                    eq(task.displayId),
+                    eq(task.taskId),
+                    any(),
                 )
-                .thenReturn(
-                    ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit)
-                )
-            whenever(enterDesktopTransitionHandler.moveToDesktop(eq(wct), eq(UNKNOWN)))
-                .thenReturn(transition)
-
-            controller.moveTaskToDefaultDeskAndActivate(
-                taskId = task.taskId,
-                wct = wct,
-                transitionSource = UNKNOWN,
             )
-            runCurrent()
+            .thenReturn(ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit))
+        whenever(enterDesktopTransitionHandler.moveToDesktop(eq(wct), eq(UNKNOWN)))
+            .thenReturn(transition)
 
-            verify(mMockDesktopImmersiveController)
-                .exitImmersiveIfApplicable(eq(wct), eq(task.displayId), eq(task.taskId), any())
-            runOnStartTransit.assertOnlyInvocation(transition)
-        }
+        controller.moveTaskToDefaultDeskAndActivate(
+            taskId = task.taskId,
+            wct = wct,
+            transitionSource = UNKNOWN,
+        )
+        runCurrent()
+
+        verify(mMockDesktopImmersiveController)
+            .exitImmersiveIfApplicable(eq(wct), eq(task.displayId), eq(task.taskId), any())
+        runOnStartTransit.assertOnlyInvocation(transition)
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
-    fun moveTaskToDesktop_foreground_attemptsImmersiveExit() =
-        testScope.runTest {
-            val task = setUpFreeformTask(background = false)
-            val wct = WindowContainerTransaction()
-            val runOnStartTransit = RunOnStartTransitionCallback()
-            val transition = Binder()
-            whenever(
-                    mMockDesktopImmersiveController.exitImmersiveIfApplicable(
-                        eq(wct),
-                        eq(task.displayId),
-                        eq(task.taskId),
-                        any(),
-                    )
+    fun moveTaskToDesktop_foreground_attemptsImmersiveExit() = testScope.runTest {
+        val task = setUpFreeformTask(background = false)
+        val wct = WindowContainerTransaction()
+        val runOnStartTransit = RunOnStartTransitionCallback()
+        val transition = Binder()
+        whenever(
+                mMockDesktopImmersiveController.exitImmersiveIfApplicable(
+                    eq(wct),
+                    eq(task.displayId),
+                    eq(task.taskId),
+                    any(),
                 )
-                .thenReturn(
-                    ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit)
-                )
-            whenever(enterDesktopTransitionHandler.moveToDesktop(eq(wct), eq(UNKNOWN)))
-                .thenReturn(transition)
-
-            controller.moveTaskToDefaultDeskAndActivate(
-                taskId = task.taskId,
-                wct = wct,
-                transitionSource = UNKNOWN,
             )
-            runCurrent()
+            .thenReturn(ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit))
+        whenever(enterDesktopTransitionHandler.moveToDesktop(eq(wct), eq(UNKNOWN)))
+            .thenReturn(transition)
 
-            verify(mMockDesktopImmersiveController)
-                .exitImmersiveIfApplicable(eq(wct), eq(task.displayId), eq(task.taskId), any())
-            runOnStartTransit.assertOnlyInvocation(transition)
-        }
+        controller.moveTaskToDefaultDeskAndActivate(
+            taskId = task.taskId,
+            wct = wct,
+            transitionSource = UNKNOWN,
+        )
+        runCurrent()
+
+        verify(mMockDesktopImmersiveController)
+            .exitImmersiveIfApplicable(eq(wct), eq(task.displayId), eq(task.taskId), any())
+        runOnStartTransit.assertOnlyInvocation(transition)
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
-    fun moveTaskToFront_background_attemptsImmersiveExit() =
-        testScope.runTest {
-            val task = setUpFreeformTask(background = true)
-            val runOnStartTransit = RunOnStartTransitionCallback()
-            val transition = Binder()
-            whenever(
-                    mMockDesktopImmersiveController.exitImmersiveIfApplicable(
-                        any(),
-                        eq(task.displayId),
-                        eq(task.taskId),
-                        any(),
-                    )
+    fun moveTaskToFront_background_attemptsImmersiveExit() = testScope.runTest {
+        val task = setUpFreeformTask(background = true)
+        val runOnStartTransit = RunOnStartTransitionCallback()
+        val transition = Binder()
+        whenever(
+                mMockDesktopImmersiveController.exitImmersiveIfApplicable(
+                    any(),
+                    eq(task.displayId),
+                    eq(task.taskId),
+                    any(),
                 )
-                .thenReturn(
-                    ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit)
-                )
-            mockStartLaunchTransition(transition = transition)
+            )
+            .thenReturn(ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit))
+        mockStartLaunchTransition(transition = transition)
 
-            controller.moveTaskToFront(task.taskId, unminimizeReason = UnminimizeReason.UNKNOWN)
-            runCurrent()
+        controller.moveTaskToFront(task.taskId, unminimizeReason = UnminimizeReason.UNKNOWN)
+        runCurrent()
 
-            verify(mMockDesktopImmersiveController)
-                .exitImmersiveIfApplicable(any(), eq(task.displayId), eq(task.taskId), any())
-            runOnStartTransit.assertOnlyInvocation(transition)
-        }
+        verify(mMockDesktopImmersiveController)
+            .exitImmersiveIfApplicable(any(), eq(task.displayId), eq(task.taskId), any())
+        runOnStartTransit.assertOnlyInvocation(transition)
+    }
 
     @Test
     @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
@@ -10029,382 +9988,353 @@ class DesktopTasksControllerTest : ShellTestCase() {
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
         Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
     )
-    fun restoreDisplay_restoresTasksWithCorrectBounds() =
-        testScope.runTest {
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-            taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
-            val firstTaskBounds = Rect(100, 300, 1000, 1200)
-            val firstTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = firstTaskBounds,
-                )
-            val secondTaskBounds = Rect(400, 400, 1600, 900)
-            val secondTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = secondTaskBounds,
-                )
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
+    fun restoreDisplay_restoresTasksWithCorrectBounds() = testScope.runTest {
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+        val firstTaskBounds = Rect(100, 300, 1000, 1200)
+        val firstTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = firstTaskBounds,
             )
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
+        val secondTaskBounds = Rect(400, 400, 1600, 900)
+        val secondTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = secondTaskBounds,
             )
-            runCurrent()
-            testScopeImmediate.runCurrent()
-
-            verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
-            val wct = wctCaptor.firstValue
-            assertThat(findBoundsChange(wct, firstTask)).isEqualTo(firstTaskBounds)
-            assertThat(findBoundsChange(wct, secondTask)).isEqualTo(secondTaskBounds)
-            verify(desksOrganizer)
-                .moveTaskToDesk(any(), anyInt(), eq(firstTask), eq(false), eq(true))
-            verify(desksOrganizer)
-                .moveTaskToDesk(any(), anyInt(), eq(secondTask), eq(false), eq(true))
-            val deskIds = taskRepository.getDeskIds(SECOND_DISPLAY_ON_RECONNECT)
-            assertThat(deskIds.size).isEqualTo(1)
-            verify(desksTransitionsObserver)
-                .addPendingTransition(
-                    DeskTransition.AddTaskToDesk(
-                        token = transition,
-                        displayId = SECOND_DISPLAY_ON_RECONNECT,
-                        deskId = 5,
-                        taskId = firstTask.taskId,
-                        userId = taskRepository.userId,
-                        taskBounds = firstTaskBounds,
-                        minimized = false,
-                    )
-                )
-            verify(desksTransitionsObserver)
-                .addPendingTransition(
-                    DeskTransition.AddTaskToDesk(
-                        token = transition,
-                        displayId = SECOND_DISPLAY_ON_RECONNECT,
-                        deskId = 5,
-                        taskId = secondTask.taskId,
-                        userId = taskRepository.userId,
-                        taskBounds = secondTaskBounds,
-                        minimized = false,
-                    )
-                )
-        }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
-    )
-    fun restoreDisplay_restoresMinimizedTask() =
-        testScope.runTest {
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-            taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
-            val firstTaskBounds = Rect(100, 300, 1000, 1200)
-            val firstTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = firstTaskBounds,
-                )
-            taskRepository.minimizeTaskInDesk(
-                SECOND_DISPLAY,
-                DISCONNECTED_DESK_ID,
-                firstTask.taskId,
-            )
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
-            )
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
-            )
-            runCurrent()
-            testScopeImmediate.runCurrent()
-
-            verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
-            verify(desksTransitionsObserver)
-                .addPendingTransition(
-                    DeskTransition.AddTaskToDesk(
-                        token = transition,
-                        displayId = SECOND_DISPLAY_ON_RECONNECT,
-                        deskId = 5,
-                        taskId = firstTask.taskId,
-                        userId = taskRepository.userId,
-                        taskBounds = firstTaskBounds,
-                        minimized = true,
-                    )
-                )
-        }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
-    )
-    fun restoreDisplay_globalFocusedTaskOnDefaultDisplay_retainsFocus() =
-        testScope.runTest {
-            val defaultDisplayTask = setUpFreeformTask()
-            whenever(focusTransitionObserver.globallyFocusedTaskId)
-                .thenReturn(defaultDisplayTask.taskId)
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-            taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
-
-            val firstTaskBounds = Rect(100, 300, 1000, 1200)
-            val firstTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = firstTaskBounds,
-                )
-            val secondTaskBounds = Rect(400, 400, 1600, 900)
-            val secondTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = secondTaskBounds,
-                )
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
-            )
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
-            )
-            runCurrent()
-            testScopeImmediate.runCurrent()
-
-            verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
-            val wct = wctCaptor.firstValue
-            wct.assertReorder(defaultDisplayTask.token, toTop = true, includingParents = true)
-        }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
-    )
-    fun restoreDisplay_globalFocusedTaskRestoredToActiveDesk_retainsFocus() =
-        testScope.runTest {
-            val defaultDisplayTask = setUpFreeformTask()
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-            taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
-
-            val firstTaskBounds = Rect(100, 300, 1000, 1200)
-            val firstTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = firstTaskBounds,
-                )
-            val secondTaskBounds = Rect(400, 400, 1600, 900)
-            val secondTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = secondTaskBounds,
-                )
-            whenever(focusTransitionObserver.globallyFocusedTaskId).thenReturn(secondTask.taskId)
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
-            )
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
-            )
-            runCurrent()
-            testScopeImmediate.runCurrent()
-
-            verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
-            val wct = wctCaptor.firstValue
-            wct.assertReorder(secondTask.token, toTop = true, includingParents = true)
-        }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
-        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
-    )
-    fun restoreDisplay_globalFocusedTaskRestoredToInactiveDesk_losesFocus() =
-        testScope.runTest {
-            val defaultDisplayTask = setUpFreeformTask()
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-
-            val firstTaskBounds = Rect(100, 300, 1000, 1200)
-            val firstTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = firstTaskBounds,
-                )
-            val secondTaskBounds = Rect(400, 400, 1600, 900)
-            val secondTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = secondTaskBounds,
-                )
-            whenever(focusTransitionObserver.globallyFocusedTaskId).thenReturn(secondTask.taskId)
-            val wctCaptor = argumentCaptor<WindowContainerTransaction>()
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
-            )
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
-            )
-            testScopeImmediate.runCurrent()
-
-            verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
-            val wct = wctCaptor.firstValue
-            wct.assertWithoutHop { hop ->
-                hop.type == HIERARCHY_OP_TYPE_REORDER &&
-                    hop.container == secondTask.token.asBinder() &&
-                    hop.toTop &&
-                    hop.includingParents()
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
             }
-        }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        runCurrent()
+        testScopeImmediate.runCurrent()
+
+        verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
+        val wct = wctCaptor.firstValue
+        assertThat(findBoundsChange(wct, firstTask)).isEqualTo(firstTaskBounds)
+        assertThat(findBoundsChange(wct, secondTask)).isEqualTo(secondTaskBounds)
+        verify(desksOrganizer).moveTaskToDesk(any(), anyInt(), eq(firstTask), eq(false), eq(true))
+        verify(desksOrganizer).moveTaskToDesk(any(), anyInt(), eq(secondTask), eq(false), eq(true))
+        val deskIds = taskRepository.getDeskIds(SECOND_DISPLAY_ON_RECONNECT)
+        assertThat(deskIds.size).isEqualTo(1)
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                DeskTransition.AddTaskToDesk(
+                    token = transition,
+                    displayId = SECOND_DISPLAY_ON_RECONNECT,
+                    deskId = 5,
+                    taskId = firstTask.taskId,
+                    userId = taskRepository.userId,
+                    taskBounds = firstTaskBounds,
+                    minimized = false,
+                )
+            )
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                DeskTransition.AddTaskToDesk(
+                    token = transition,
+                    displayId = SECOND_DISPLAY_ON_RECONNECT,
+                    deskId = 5,
+                    taskId = secondTask.taskId,
+                    userId = taskRepository.userId,
+                    taskBounds = secondTaskBounds,
+                    minimized = false,
+                )
+            )
+    }
 
     @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
         Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
     )
-    fun restoreDisplay_allTasksRestoredFromOldInactiveDesk_removesOldDesk() =
-        testScope.runTest {
-            val oldDeskId = 10
-            val taskId = 201
-            // Set up pre-disconnect state; desk + task
-            taskRepository.addDesk(SECOND_DISPLAY, oldDeskId)
-            setUpFreeformTask(displayId = SECOND_DISPLAY, deskId = oldDeskId, taskId = taskId)
-            // Set up post-disconnect state; display preserved + desk moved; disconnected desk does
-            // not become active
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                oldDeskId,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
+    fun restoreDisplay_restoresMinimizedTask() = testScope.runTest {
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+        val firstTaskBounds = Rect(100, 300, 1000, 1200)
+        val firstTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = firstTaskBounds,
             )
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected preserved display")
-            taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = 0)
+        taskRepository.minimizeTaskInDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID, firstTask.taskId)
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        runCurrent()
+        testScopeImmediate.runCurrent()
 
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
+        verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
+        verify(desksTransitionsObserver)
+            .addPendingTransition(
+                DeskTransition.AddTaskToDesk(
+                    token = transition,
+                    displayId = SECOND_DISPLAY_ON_RECONNECT,
+                    deskId = 5,
+                    taskId = firstTask.taskId,
+                    userId = taskRepository.userId,
+                    taskBounds = firstTaskBounds,
+                    minimized = true,
+                )
             )
-            testScopeImmediate.runCurrent()
+    }
 
-            verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desktopScrimController)
-                .handleExitCleanUp(eq(DEFAULT_DISPLAY), anyBoolean(), any())
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
+    )
+    fun restoreDisplay_globalFocusedTaskOnDefaultDisplay_retainsFocus() = testScope.runTest {
+        val defaultDisplayTask = setUpFreeformTask()
+        whenever(focusTransitionObserver.globallyFocusedTaskId)
+            .thenReturn(defaultDisplayTask.taskId)
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+
+        val firstTaskBounds = Rect(100, 300, 1000, 1200)
+        val firstTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = firstTaskBounds,
+            )
+        val secondTaskBounds = Rect(400, 400, 1600, 900)
+        val secondTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = secondTaskBounds,
+            )
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        runCurrent()
+        testScopeImmediate.runCurrent()
+
+        verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
+        val wct = wctCaptor.firstValue
+        wct.assertReorder(defaultDisplayTask.token, toTop = true, includingParents = true)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
+    )
+    fun restoreDisplay_globalFocusedTaskRestoredToActiveDesk_retainsFocus() = testScope.runTest {
+        val defaultDisplayTask = setUpFreeformTask()
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+
+        val firstTaskBounds = Rect(100, 300, 1000, 1200)
+        val firstTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = firstTaskBounds,
+            )
+        val secondTaskBounds = Rect(400, 400, 1600, 900)
+        val secondTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = secondTaskBounds,
+            )
+        whenever(focusTransitionObserver.globallyFocusedTaskId).thenReturn(secondTask.taskId)
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        runCurrent()
+        testScopeImmediate.runCurrent()
+
+        verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
+        val wct = wctCaptor.firstValue
+        wct.assertReorder(secondTask.token, toTop = true, includingParents = true)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
+    )
+    fun restoreDisplay_globalFocusedTaskRestoredToInactiveDesk_losesFocus() = testScope.runTest {
+        val defaultDisplayTask = setUpFreeformTask()
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+
+        val firstTaskBounds = Rect(100, 300, 1000, 1200)
+        val firstTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = firstTaskBounds,
+            )
+        val secondTaskBounds = Rect(400, 400, 1600, 900)
+        val secondTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = secondTaskBounds,
+            )
+        whenever(focusTransitionObserver.globallyFocusedTaskId).thenReturn(secondTask.taskId)
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, DISCONNECTED_DESK_ID)
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        testScopeImmediate.runCurrent()
+
+        verify(transitions).startTransition(anyInt(), wctCaptor.capture(), anyOrNull())
+        val wct = wctCaptor.firstValue
+        wct.assertWithoutHop { hop ->
+            hop.type == HIERARCHY_OP_TYPE_REORDER &&
+                hop.container == secondTask.token.asBinder() &&
+                hop.toTop &&
+                hop.includingParents()
         }
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
+    )
+    fun restoreDisplay_allTasksRestoredFromOldInactiveDesk_removesOldDesk() = testScope.runTest {
+        val oldDeskId = 10
+        val taskId = 201
+        // Set up pre-disconnect state; desk + task
+        taskRepository.addDesk(SECOND_DISPLAY, oldDeskId)
+        setUpFreeformTask(displayId = SECOND_DISPLAY, deskId = oldDeskId, taskId = taskId)
+        // Set up post-disconnect state; display preserved + desk moved; disconnected desk does
+        // not become active
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(oldDeskId, DEFAULT_DISPLAY, DEFAULT_DISPLAY_UNIQUE_ID)
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected preserved display")
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = 0)
+
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        testScopeImmediate.runCurrent()
+
+        verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
+        verify(desktopScrimController).handleExitCleanUp(eq(DEFAULT_DISPLAY), anyBoolean(), any())
+    }
 
     @Test
     @EnableFlags(
@@ -10625,103 +10555,97 @@ class DesktopTasksControllerTest : ShellTestCase() {
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
         Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
     )
-    fun restoreTaskToDisplay_withPipTaskOnExtendedDevice_schedulesExitPip() =
-        testScope.runTest {
-            // Extended device
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-            taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+    fun restoreTaskToDisplay_withPipTaskOnExtendedDevice_schedulesExitPip() = testScope.runTest {
+        // Extended device
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
 
-            val taskBounds = Rect(400, 400, 1600, 900)
-            val deskTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = taskBounds,
-                )
-            // Disconnect, preserve display.
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
+        val taskBounds = Rect(400, 400, 1600, 900)
+        val deskTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = taskBounds,
             )
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-            // Move task to pip post-disconnect.
-            whenever(pipTransitionState.pipTaskInfo).thenReturn(deskTask)
+        // Disconnect, preserve display.
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+        // Move task to pip post-disconnect.
+        whenever(pipTransitionState.pipTaskInfo).thenReturn(deskTask)
 
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
-            )
-            testScopeImmediate.runCurrent()
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        testScopeImmediate.runCurrent()
 
-            verify(pipScheduler).scheduleExitPipViaExpand(eq(true), eq(SECOND_DISPLAY_ON_RECONNECT))
-        }
+        verify(pipScheduler).scheduleExitPipViaExpand(eq(true), eq(SECOND_DISPLAY_ON_RECONNECT))
+    }
 
     @Test
     @EnableFlags(
         Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
         Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION,
     )
-    fun restoreTaskToDisplay_withPipTaskOnProjectedDevice_doesNotExitPip() =
-        testScope.runTest {
-            // Projected device
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
-            taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-            taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
+    fun restoreTaskToDisplay_withPipTaskOnProjectedDevice_doesNotExitPip() = testScope.runTest {
+        // Projected device
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = false
+        taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
 
-            val taskBounds = Rect(400, 400, 1600, 900)
-            val deskTask =
-                setUpFreeformTask(
-                    displayId = SECOND_DISPLAY,
-                    deskId = DISCONNECTED_DESK_ID,
-                    bounds = taskBounds,
-                )
-            // Disconnect, preserve display.
-            taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
-            taskRepository.onDeskDisplayChanged(
-                DISCONNECTED_DESK_ID,
-                DEFAULT_DISPLAY,
-                DEFAULT_DISPLAY_UNIQUE_ID,
+        val taskBounds = Rect(400, 400, 1600, 900)
+        val deskTask =
+            setUpFreeformTask(
+                displayId = SECOND_DISPLAY,
+                deskId = DISCONNECTED_DESK_ID,
+                bounds = taskBounds,
             )
-            whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
-                .thenAnswer { invocation ->
-                    (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(
-                        deskId = 5
-                    )
-                }
-            val transition = Binder()
-            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
-                .thenReturn(transition)
-            val preservedDisplay =
-                taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
-                    ?: fail("Expected to find preserved display.")
-            // Move task to pip post-disconnect.
-            whenever(pipTransitionState.pipTaskInfo).thenReturn(deskTask)
+        // Disconnect, preserve display.
+        taskRepository.preserveDisplay(SECOND_DISPLAY, SECOND_DISPLAY_UNIQUE_ID)
+        taskRepository.onDeskDisplayChanged(
+            DISCONNECTED_DESK_ID,
+            DEFAULT_DISPLAY,
+            DEFAULT_DISPLAY_UNIQUE_ID,
+        )
+        whenever(desksOrganizer.createDesk(eq(SECOND_DISPLAY_ON_RECONNECT), any(), any()))
+            .thenAnswer { invocation ->
+                (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
+            }
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull()))
+            .thenReturn(transition)
+        val preservedDisplay =
+            taskRepository.removePreservedDisplay(SECOND_DISPLAY_UNIQUE_ID)
+                ?: fail("Expected to find preserved display.")
+        // Move task to pip post-disconnect.
+        whenever(pipTransitionState.pipTaskInfo).thenReturn(deskTask)
 
-            controller.restoreDisplay(
-                displayId = SECOND_DISPLAY_ON_RECONNECT,
-                preservedDisplay = preservedDisplay,
-                userId = taskRepository.userId,
-            )
-            testScopeImmediate.runCurrent()
+        controller.restoreDisplay(
+            displayId = SECOND_DISPLAY_ON_RECONNECT,
+            preservedDisplay = preservedDisplay,
+            userId = taskRepository.userId,
+        )
+        testScopeImmediate.runCurrent()
 
-            verify(pipScheduler, never())
-                .scheduleExitPipViaExpand(eq(true), eq(SECOND_DISPLAY_ON_RECONNECT))
-        }
+        verify(pipScheduler, never())
+            .scheduleExitPipViaExpand(eq(true), eq(SECOND_DISPLAY_ON_RECONNECT))
+    }
 
     @Test
     fun startLaunchTransition_notifiesSnapEventHandler() {
@@ -13448,7 +13372,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             wct = wct,
             userId = DEFAULT_USER_ID,
             enterReason = EnterReason.UNKNOWN_ENTER,
-            shouldDeactivateCurrentDesk = true
+            shouldDeactivateCurrentDesk = true,
         )
 
         verify(desksOrganizer).deactivateDesk(eq(wct), eq(DEFAULT_DESK_ID), eq(false))
@@ -13466,7 +13390,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             wct = wct,
             userId = DEFAULT_USER_ID,
             enterReason = EnterReason.UNKNOWN_ENTER,
-            shouldDeactivateCurrentDesk = false
+            shouldDeactivateCurrentDesk = false,
         )
 
         verify(desksOrganizer, never()).deactivateDesk(any(), anyInt(), anyBoolean())

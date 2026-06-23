@@ -22,6 +22,7 @@ import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
+import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
@@ -37,6 +38,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
 
 /**
@@ -48,6 +50,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidTestingRunner::class)
 class WindowDragTransitionHandlerTest : ShellTestCase() {
     private lateinit var handler: WindowDragTransitionHandler
+    private val mockTransitions: Transitions = mock()
     private val mockTransition: IBinder = mock()
     private val mockRequestInfo: TransitionRequestInfo = mock()
     private val mockTransitionInfo: TransitionInfo = mock()
@@ -62,6 +65,7 @@ class WindowDragTransitionHandlerTest : ShellTestCase() {
     fun setUp() {
         handler =
             WindowDragTransitionHandler(
+                mockTransitions,
                 mockMultiDisplayDragMoveIndicatorController,
                 mockInteractionJankMonitor,
             )
@@ -151,12 +155,49 @@ class WindowDragTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun onTransitionConsumed_disposesIndicators() {
+    fun onTransitionConsumed_doesNotDisposeIndicators() {
         handler.onTransitionConsumed(mockTransition, false, mockFinishTransaction)
-        verify(mockMultiDisplayDragMoveIndicatorController)
-            .disposeAllIndicators(mockFinishTransaction)
+        verify(mockMultiDisplayDragMoveIndicatorController, never()).disposeAllIndicators(any())
         verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
         verify(mockInteractionJankMonitor)
             .cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
+    }
+
+    @Test
+    fun onTransitionConsumed_registeredTransition_clearsIndicatorsForTask() {
+        val taskId = 123
+        val mockWct = mock<WindowContainerTransaction>()
+        whenever(mockTransitions.startTransition(any(), eq(mockWct), eq(handler)))
+            .thenReturn(mockTransition)
+        handler.startTransition(mockWct, taskId)
+        handler.onTransitionConsumed(mockTransition, true, mockFinishTransaction)
+        verify(mockMultiDisplayDragMoveIndicatorController)
+            .onDragEnd(eq(taskId), eq(mockFinishTransaction))
+        verify(mockInteractionJankMonitor).cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        verify(mockInteractionJankMonitor)
+            .cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
+    }
+
+    @Test
+    fun startAnimation_clearsRegisteredTransition() {
+        val taskId = 123
+        val mockWct = mock<WindowContainerTransaction>()
+        whenever(mockTransitions.startTransition(any(), eq(mockWct), eq(handler)))
+            .thenReturn(mockTransition)
+        handler.startTransition(mockWct, taskId)
+
+        whenever(mockTransitionInfo.changes).doReturn(emptyList())
+        handler.startAnimation(
+            mockTransition,
+            mockTransitionInfo,
+            mockStartTransaction,
+            mockFinishTransaction,
+            mockFinishCallback,
+        )
+
+        // Because startAnimation cleared it, onTransitionConsumed should not call
+        // disposeAllIndicators
+        handler.onTransitionConsumed(mockTransition, true, mockFinishTransaction)
+        verify(mockMultiDisplayDragMoveIndicatorController, never()).disposeAllIndicators(any())
     }
 }

@@ -3702,11 +3702,15 @@ class DesktopTasksController(
             )
             ?.let { runOnTransitStart ->
                 val transition =
-                    transitions.startTransition(
-                        TRANSIT_CHANGE,
-                        wct,
-                        transitionHandler ?: moveToDisplayTransitionHandler,
-                    )
+                    if (transitionHandler === windowDragTransitionHandler) {
+                        windowDragTransitionHandler.startTransition(wct, task.taskId)
+                    } else {
+                        transitions.startTransition(
+                            TRANSIT_CHANGE,
+                            wct,
+                            transitionHandler ?: moveToDisplayTransitionHandler,
+                        )
+                    }
                 runOnTransitStart.invoke(transition)
                 return transition
             }
@@ -7743,12 +7747,7 @@ class DesktopTasksController(
                     val wct = WindowContainerTransaction()
                     wct.setBounds(taskInfo.token, destinationBounds)
 
-                    transition =
-                        transitions.startTransition(
-                            TRANSIT_CHANGE,
-                            wct,
-                            windowDragTransitionHandler,
-                        )
+                    transition = windowDragTransitionHandler.startTransition(wct, taskInfo.taskId)
                 }
                 transition?.let {
                     desktopTasksTransitionObserver.addPendingUserBoundsChangeTransition(it)
