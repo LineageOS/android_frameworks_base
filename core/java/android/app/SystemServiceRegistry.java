@@ -24,7 +24,6 @@ import static android.content.pm.PackageManager.FEATURE_AISEAL;
 import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 import static android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled;
 import static android.provider.flags.Flags.newStoragePublicApi;
-import static android.service.chooser.Flags.interactiveChooser;
 
 import android.accounts.AccountManager;
 import android.accounts.IAccountManager;
@@ -2112,22 +2111,20 @@ public final class SystemServiceRegistry {
                     }
                 });
 
-        if (interactiveChooser()) {
-            registerService(
-                    Context.CHOOSER_SERVICE,
-                    ChooserManager.class,
-                    new StaticServiceFetcher<>() {
-                        @Override
-                        public boolean isServiceEnabled(ContextImpl ctx) {
-                            return isChooserManagerSupported(ctx);
-                        }
+        registerService(
+                Context.CHOOSER_SERVICE,
+                ChooserManager.class,
+                new StaticServiceFetcher<>() {
+                    @Override
+                    public boolean isServiceEnabled(ContextImpl ctx) {
+                        return isChooserManagerSupported(ctx);
+                    }
 
-                        @Override
-                        public ChooserManager createService() {
-                            return new ChooserManager();
-                        }
-                    });
-        }
+                    @Override
+                    public ChooserManager createService() {
+                        return new ChooserManager();
+                    }
+                });
 
         if (aisealHostApis()) {
             registerService(
@@ -2381,13 +2378,11 @@ public final class SystemServiceRegistry {
                         return null;
                     }
                     break;
-            }
-            // TODO (b/404593897): make it a case of the switch statement above when the flag is
-            //  removed.
-            if (interactiveChooser()) {
-                if (Context.CHOOSER_SERVICE.equals(name) && !isChooserManagerSupported(ctx)) {
-                    return null;
-                }
+                case Context.CHOOSER_SERVICE:
+                    if (!isChooserManagerSupported(ctx)) {
+                        return null;
+                    }
+                    break;
             }
             Slog.wtf(TAG, "Manager wrapper not available: " + name);
             return null;
