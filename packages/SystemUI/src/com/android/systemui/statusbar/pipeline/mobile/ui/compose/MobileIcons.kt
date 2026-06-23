@@ -53,7 +53,7 @@ fun MobileIcons(
         )
     } else {
         val mobileSubViewModels = state.mobileSubViewModels
-        val iconSpacingSp = 2.sp
+        val iconSpacingSp = 6.sp
         val spacing = with(LocalDensity.current) { iconSpacingSp.toDp() }
 
         Row(
