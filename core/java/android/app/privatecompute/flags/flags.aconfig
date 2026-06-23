@@ -60,3 +60,10 @@ flag {
     description: "Enable Audit mode changes to support Assistant Egress work, support a user-facing dashboard, and other fixes."
     bug: "507469257"
 }
+
+flag {
+    name: "pcc_permission_changes_v2"
+    namespace: "private_compute"
+    description: "Support usesPermissionFlags=privateComputeCoreOnly"
+    bug: "507736524"
+}
