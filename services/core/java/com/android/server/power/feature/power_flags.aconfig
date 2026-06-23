@@ -133,3 +133,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "wait_for_user_boot_complete_enabled"
+    namespace: "power"
+    description: "Keep BootingSuspendBlocker held until ACTION_LOCKED_BOOT_COMPLETED is broadcast in quiescent boots to prevent early suspend."
+    bug: "534390214"
+}

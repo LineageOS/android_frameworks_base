@@ -479,12 +479,19 @@ public final class PowerManagerService extends SystemService
     // The screen will be off if we are in quiescent mode.
     private boolean mBootCompleted;
 
+    // True if ACTION_LOCKED_BOOT_COMPLETED was delivered. We keep the screen on until this happens.
+    // The screen will be off if we are in quiescent mode.
+    private boolean mUserBootCompleted;
+
     // True if auto-suspend mode is enabled.
     // Refer to autosuspend.h.
     private boolean mHalAutoSuspendModeEnabled;
 
     // True if the device uses auto-suspend mode.
     private final boolean mUseAutoSuspend;
+
+    // True if FLAG_WAIT_FOR_USER_BOOT_COMPLETE_ENABLED is enabled.
+    private final boolean mWaitForUserBootCompleteEnabled;
 
     // True if interactive mode is enabled.
     // Refer to power.h.
@@ -1305,6 +1312,8 @@ public final class PowerManagerService extends SystemService
         mUseAutoSuspend = mContext.getResources().getBoolean(com.android.internal.R.bool
                 .config_useAutoSuspend);
 
+        mWaitForUserBootCompleteEnabled = Flags.waitForUserBootCompleteEnabled();
+
         // Save brightness values:
         // Get float values from config.
         // Store float if valid
@@ -1623,6 +1632,16 @@ public final class PowerManagerService extends SystemService
             filter = new IntentFilter();
             filter.addAction(Intent.ACTION_DOCK_EVENT);
             mContext.registerReceiver(new DockReceiver(), filter, null, mHandler);
+        }
+
+        if (sQuiescent && mWaitForUserBootCompleteEnabled) {
+            filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_LOCKED_BOOT_COMPLETED);
+            // To ensure that keeping suspendBlocker after finishing the broadcast
+            // of LOCKED_BOOT_COMPLETED
+            filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+            mContext.registerReceiver(new UserBootCompletedReceiver(), filter, null, mHandler,
+                    Context.RECEIVER_NOT_EXPORTED);
         }
     }
 
@@ -4243,6 +4262,9 @@ public final class PowerManagerService extends SystemService
         final boolean needWakeLockSuspendBlocker = ((mWakeLockSummary & WAKE_LOCK_CPU) != 0);
         final boolean needDisplaySuspendBlocker = needSuspendBlockerLocked();
         final boolean autoSuspend = !needDisplaySuspendBlocker;
+        final boolean isBootFinished =
+                (sQuiescent && mWaitForUserBootCompleteEnabled)
+                ? (mBootCompleted && mUserBootCompleted) : mBootCompleted;
         boolean interactive = false;
         for (int idx = 0; idx < mPowerGroups.size() && !interactive; idx++) {
             interactive = mPowerGroups.valueAt(idx).isBrightOrDimLocked();
@@ -4256,7 +4278,7 @@ public final class PowerManagerService extends SystemService
         }
 
         // First acquire suspend blockers if needed.
-        if (!mBootCompleted && !mHoldingBootingSuspendBlocker) {
+        if (!isBootFinished && !mHoldingBootingSuspendBlocker) {
             mBootingSuspendBlocker.acquire();
             mHoldingBootingSuspendBlocker = true;
         }
@@ -4287,7 +4309,7 @@ public final class PowerManagerService extends SystemService
         }
 
         // Then release suspend blockers if needed.
-        if (mBootCompleted && mHoldingBootingSuspendBlocker) {
+        if (isBootFinished && mHoldingBootingSuspendBlocker) {
             mBootingSuspendBlocker.release();
             mHoldingBootingSuspendBlocker = false;
         }
@@ -5824,6 +5846,24 @@ public final class PowerManagerService extends SystemService
         public void onChange(boolean selfChange, Uri uri) {
             synchronized (mLock) {
                 handleSettingsChangedLocked();
+            }
+        }
+    }
+
+    private final class UserBootCompletedReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent.getIntExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_NULL)
+                    != UserHandle.USER_SYSTEM) {
+                return;
+            }
+
+            synchronized (mLock) {
+                if (mUserBootCompleted) {
+                    return;
+                }
+                mUserBootCompleted = true;
+                updateSuspendBlockerLocked();
             }
         }
     }
