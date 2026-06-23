@@ -134,7 +134,6 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
-    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_topRowKeyType_inOOBE_redirectsToSetupWizard_emitsNothing() =
         kosmos.runTest {
             setOobeCompleted(false)
@@ -161,7 +160,6 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
-    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_topRowKeyType_inOOBE_withConfigsEmpty_doesNotLaunchSetupWizard() =
         kosmos.runTest {
             setOobeCompleted(false)
@@ -177,7 +175,6 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(SystemUIFlags.FLAG_ACCESSIBILITY_KEY_LAUNCH_SUW_ASSISTIVE_OPTIONS_IN_OOBE)
-    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_topRowKeyType_inOOBE_withSuwFlagDisabled_fallsBackToQuickAccess() =
         kosmos.runTest {
             setOobeCompleted(false)
@@ -192,7 +189,6 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_topRowKeyType_onLoginScreen_emitsQuickAccessRequest() =
         kosmos.runTest {
             fakeHeadlessSystemUserMode.setIsHeadlessSystemUser(true)
@@ -240,7 +236,6 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_quickAccess_validDisplay_emitsRequestModel() =
         kosmos.runTest {
             val requestModel by collectLastValue(underTest.dialogRequest)
@@ -252,18 +247,6 @@ class ShortcutChooserDialogInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
-    fun dialogRequest_quickAccess_withFlagDisabled_validDisplay_emitsNull() =
-        kosmos.runTest {
-            val requestModel by collectLastValue(underTest.dialogRequest)
-
-            sendIntentBroadcast(UserShortcutType.QUICK_ACCESS, DEFAULT_DISPLAY)
-
-            assertThat(requestModel).isNull()
-        }
-
-    @Test
-    @EnableFlags(SystemUIFlags.FLAG_LAUNCH_ACCESSIBILITY_QUICK_ACCESS_DIALOG_PERMISSION)
     fun dialogRequest_quickAccess_invalidDisplay_emitsNull() =
         kosmos.runTest {
             val requestModel by collectLastValue(underTest.dialogRequest)
