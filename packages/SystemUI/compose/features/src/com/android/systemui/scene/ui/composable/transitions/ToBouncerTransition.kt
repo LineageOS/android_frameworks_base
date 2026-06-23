@@ -37,9 +37,7 @@ import com.android.compose.animation.scene.transformation.Transformation
 import com.android.systemui.bouncer.ui.composable.Bouncer
 import com.android.systemui.scene.ui.viewmodel.ToBouncerTransitionViewModel
 import kotlin.math.min
-import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewModel) {
@@ -58,8 +56,8 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
     if (viewModel.shouldDelayBouncerContent()) {
         transformation(
             Bouncer.Elements.Content,
-            PassiveAuthDelayPropertyTransformationFactory(
-                viewModel.delayForPassiveAuth,
+            DelayedPropertyTransformationFactory(
+                viewModel::awaitShowBouncerContents,
                 PropertyTransformation.Property.Alpha,
                 initialValue = { _, _ -> 0f },
                 targetValue = { _, _ -> 1f },
@@ -73,8 +71,8 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
 
         transformation(
             Bouncer.Elements.Content,
-            PassiveAuthDelayPropertyTransformationFactory(
-                viewModel.delayForPassiveAuth,
+            DelayedPropertyTransformationFactory(
+                viewModel::awaitShowBouncerContents,
                 PropertyTransformation.Property.Offset,
                 initialValue = { element, content ->
                     val targetOffset = element.targetOffset(content) ?: Offset.Zero
@@ -109,16 +107,16 @@ private const val TAG = "ToBouncerTransition"
 
 /**
  * Creates a [CustomPropertyTransformation] that animates [transformedProperty] from [initialValue]
- * to [targetValue] after a delay of [ToBouncerTransitionViewModel.delayForPassiveAuth].
+ * to [targetValue] after the [awaitDelay] suspend fun finishes.
  *
- * When the transition is initiated by a swipe, the swipe could still be ongoing when the delay
- * finishes, in that case the property transformation will rely on the
+ * When the transition is initiated by a swipe, the swipe could still be ongoing when the signal
+ * emits, in that case the property transformation will rely on the
  * [TransitionState.Transition.progress] with [transitionProgressToValue] and use
  * [selectLessProgressed] to pick either the animated value or the value based on the transition
  * progress.
  */
-private class PassiveAuthDelayPropertyTransformationFactory<T, V : AnimationVector>(
-    private val delay: Duration,
+private class DelayedPropertyTransformationFactory<T, V : AnimationVector>(
+    private val awaitDelay: suspend () -> Unit,
     private val transformedProperty: PropertyTransformation.Property<T>,
     private val initialValue: PropertyTransformationScope.(ElementKey, ContentKey) -> T,
     private val targetValue: PropertyTransformationScope.(ElementKey, ContentKey) -> T,
@@ -146,9 +144,9 @@ private class PassiveAuthDelayPropertyTransformationFactory<T, V : AnimationVect
                     animatable = Animatable(initialValue(element, content), converter)
                     propertyAnimatable = animatable
                     transitionScope.launch {
-                        d { "starting passive auth delay for $property" }
-                        delay(delay)
-                        d { "passive auth delay ended, animating in $property bouncer contents" }
+                        d { "waiting for delay for $property" }
+                        awaitDelay()
+                        d { "delay ended, animating in $property bouncer contents" }
                         animatable.animateTo(
                             targetValue,
                             tween(durationMillis = BOUNCER_CONTENTS_ALPHA_IN_ANIMATION_DURATION),
