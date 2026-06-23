@@ -62,10 +62,10 @@ public class NotificationManagerZenTest {
 
     private static final Uri CONDITION_ID = Uri.parse("test://NotificationManagerZenTest");
     private static final ComponentName CONDITION_PROVIDER_SERVICE = new ComponentName(
-            "com.android.frameworks.tests.uiservices",
+            "com.android.frameworks.tests.uiservices.zen",
             "android.app.ExampleConditionProviderService");
     private static final ComponentName CONFIGURATION_ACTIVITY = new ComponentName(
-            "com.android.frameworks.tests.uiservices",
+            "com.android.frameworks.tests.uiservices.zen",
             "android.app.ExampleActivity");
 
     private Context mContext;
