@@ -1676,7 +1676,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      * Set the listener that will receive notifications only when scroll state changes.
      */
     @Hide
-    protected void setOnScrollStateChangeListener(OnScrollListener listener) {
+    protected final void setOnScrollStateChangeListener(OnScrollListener listener) {
         mOnScrollStateChangeListener = listener;
     }
 
@@ -4029,7 +4029,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
 
     @Hide
     @Override
-    protected boolean handleScrollBarDragging(MotionEvent event) {
+    protected final boolean handleScrollBarDragging(MotionEvent event) {
         // Doesn't support normal scroll bar dragging. Use FastScroller.
         return false;
     }
