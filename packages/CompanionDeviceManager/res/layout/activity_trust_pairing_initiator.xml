@@ -47,10 +47,6 @@
                     style="@style/DescriptionTitle" />
 
                 <TextView
-                    android:id="@+id/summary"
-                    style="@style/DescriptionSummary" />
-
-                <TextView
                     android:id="@+id/pin_code"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -61,8 +57,16 @@
                     android:layout_marginBottom="12dp"
                     android:textColor="?android:textColorPrimary" />
 
+                <View
+                    android:id="@+id/border"
+                    style="@style/Border" />
+
+                <TextView
+                    android:id="@+id/summary"
+                    style="@style/DescriptionSummary" />
+
                 <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/feature_list"
+                    android:id="@+id/trust_type_list"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:scrollbars="vertical"
@@ -70,6 +74,11 @@
                     android:visibility="gone"
                     android:layout_marginTop="12dp"
                     android:layout_marginBottom="12dp" />
+
+                <View
+                    android:id="@+id/border_bottom"
+                    style="@style/Border"
+                    android:visibility="gone" />
 
             </LinearLayout>
 
@@ -84,12 +93,12 @@
                 <Button
                     android:id="@+id/btn_positive"
                     style="@style/PositiveButton"
-                    android:text="@string/consent_yes" />
+                    android:text="@string/consent_confirm" />
 
                 <Button
                     android:id="@+id/btn_negative"
                     style="@style/NegativeButton"
-                    android:text="@string/consent_no" />
+                    android:text="@string/consent_cancel" />
 
             </LinearLayout>
 

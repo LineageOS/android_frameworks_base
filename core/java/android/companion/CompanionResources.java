@@ -65,6 +65,8 @@ public final class CompanionResources {
     public static final String EXTRA_ASSOCIATION_ID = "association_id";
     public static final String EXTRA_REMOTE_DEVICE_NAME = "remote_device_name";
     public static final String EXTRA_TRUST_TYPES = "trust_types";
+    public static final String EXTRA_PACKAGE_NAME = "package_name";
+    public static final String EXTRA_USER_ID = "user_id";
     public static final int RESULT_CODE_TRUST_PAIRING_APPROVED = 100;
     public static final int RESULT_CODE_TRUST_PAIRING_CANCELLED = 101;
 }

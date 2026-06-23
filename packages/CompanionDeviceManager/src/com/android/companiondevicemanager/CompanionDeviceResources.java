@@ -134,6 +134,26 @@ final class CompanionDeviceResources {
         PERMISSION_ICONS = unmodifiableMap(map);
     }
 
+    static final Map<Integer, Integer> TRUST_TYPE_TITLES;
+    static {
+        final Map<Integer, Integer> map = new ArrayMap<>();
+        map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION,
+                R.string.trust_type_screen_automation_title);
+        map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_PROACTIVE_ASSISTANCE,
+                R.string.trust_type_proactive_assistance_title);
+        TRUST_TYPE_TITLES = unmodifiableMap(map);
+    }
+
+    static final Map<Integer, Integer> TRUST_TYPE_SUMMARIES;
+    static {
+        final Map<Integer, Integer> map = new ArrayMap<>();
+        map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION,
+                R.string.trust_type_screen_automation_summary);
+        map.put(android.companion.CompanionDeviceManager.TRUST_TYPE_PROACTIVE_ASSISTANCE,
+                R.string.trust_type_proactive_assistance_summary);
+        TRUST_TYPE_SUMMARIES = unmodifiableMap(map);
+    }
+
     // Profile resources
     static final Map<String, Integer> PROFILE_TITLES;
     static {

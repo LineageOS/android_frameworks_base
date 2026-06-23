@@ -447,6 +447,10 @@ public class TrustPairingInitiatorProcessor {
             extras.putString(EXTRA_PIN_CODE, pinCode);
             extras.putCharSequence(EXTRA_REMOTE_DEVICE_NAME, association.getDisplayName());
             extras.putIntArray(android.companion.CompanionResources.EXTRA_TRUST_TYPES, trustTypes);
+            extras.putString(android.companion.CompanionResources.EXTRA_PACKAGE_NAME,
+                    association.getPackageName());
+            extras.putInt(android.companion.CompanionResources.EXTRA_USER_ID,
+                    association.getUserId());
             extras.putBinder(EXTRA_APPLICATION_CALLBACK, callback.asBinder());
             extras.putParcelable(EXTRA_RESULT_RECEIVER,
                     prepareForIpc(mOnTrustPairingConfirmationReceiver));
