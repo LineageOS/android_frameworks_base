@@ -19,6 +19,8 @@ package com.android.systemui.lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -34,13 +36,13 @@ import org.junit.runner.RunWith
 class ExclusiveActivatableTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
-    private val testScope = kosmos.testScope
 
-    private val underTest = FakeActivatable()
+    private val debugName = "debugName"
+    private val underTest = FakeActivatable(debugName)
 
     @Test
     fun activate() =
-        testScope.runTest {
+        kosmos.runTest {
             assertThat(underTest.activationCount).isEqualTo(0)
             assertThat(underTest.cancellationCount).isEqualTo(0)
 
@@ -52,7 +54,7 @@ class ExclusiveActivatableTest : SysuiTestCase() {
 
     @Test
     fun activate_andCancel() =
-        testScope.runTest {
+        kosmos.runTest {
             assertThat(underTest.activationCount).isEqualTo(0)
             assertThat(underTest.cancellationCount).isEqualTo(0)
 
@@ -70,7 +72,7 @@ class ExclusiveActivatableTest : SysuiTestCase() {
 
     @Test
     fun activate_afterCancellation() =
-        testScope.runTest {
+        kosmos.runTest {
             assertThat(underTest.activationCount).isEqualTo(0)
             assertThat(underTest.cancellationCount).isEqualTo(0)
 
@@ -93,19 +95,21 @@ class ExclusiveActivatableTest : SysuiTestCase() {
 
     @Test
     fun activate_whileActive_throws() {
-        assertThrows(IllegalStateException::class.java) {
-            testScope.runTest {
-                assertThat(underTest.activationCount).isEqualTo(0)
-                assertThat(underTest.cancellationCount).isEqualTo(0)
+        val exception =
+            assertThrows(IllegalStateException::class.java) {
+                kosmos.runTest {
+                    assertThat(underTest.activationCount).isEqualTo(0)
+                    assertThat(underTest.cancellationCount).isEqualTo(0)
 
-                underTest.activateIn(testScope)
-                runCurrent()
-                assertThat(underTest.activationCount).isEqualTo(1)
-                assertThat(underTest.cancellationCount).isEqualTo(0)
+                    underTest.activateIn(testScope)
+                    runCurrent()
+                    assertThat(underTest.activationCount).isEqualTo(1)
+                    assertThat(underTest.cancellationCount).isEqualTo(0)
 
-                underTest.activateIn(testScope)
-                runCurrent()
+                    underTest.activateIn(testScope)
+                    runCurrent()
+                }
             }
-      }
+        assertThat(exception).hasMessageThat().contains(debugName)
     }
 }

@@ -55,7 +55,7 @@ class Hydrator(
      * the same table.
      */
     private val tableLogBuffer: TableLogBuffer? = null,
-) : ExclusiveActivatable() {
+) : ExclusiveActivatable(traceName) {
 
     private val children = mutableListOf<NamedActivatable>()
 
