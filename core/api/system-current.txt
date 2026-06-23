@@ -16076,8 +16076,10 @@ package android.service.personalcontext.insight {
     method public int getActionTypes();
     method @Nullable public android.app.PendingIntent getPendingIntent();
     method @Nullable public android.app.RemoteAction getRemoteAction();
+    method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @Nullable public android.service.personalcontext.insight.RemoteAppFunctionAction getRemoteAppFunctionAction();
     method public boolean hasActionType(int);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final int ACTION_TYPE_APP_FUNCTION = 4; // 0x4
     field public static final int ACTION_TYPE_PENDING_INTENT = 1; // 0x1
     field public static final int ACTION_TYPE_REMOTE_ACTION = 2; // 0x2
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.InsightActionDetails> CREATOR;
@@ -16088,6 +16090,7 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails build();
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setPendingIntent(@NonNull android.app.PendingIntent);
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setRemoteAction(@NonNull android.app.RemoteAction);
+    method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setRemoteAppFunctionAction(@NonNull android.service.personalcontext.insight.RemoteAppFunctionAction);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class InsightCollection extends android.service.personalcontext.insight.ContextInsight implements Iterable<android.service.personalcontext.insight.ContextInsight> {
@@ -16139,6 +16142,18 @@ package android.service.personalcontext.insight {
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextInsight {
     method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
     method @NonNull public java.util.UUID getPublisherComponentId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public final class RemoteAppFunctionAction implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest getRequest();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.RemoteAppFunctionAction> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final class RemoteAppFunctionAction.Builder {
+    ctor public RemoteAppFunctionAction.Builder(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest);
+    method @NonNull public android.service.personalcontext.insight.RemoteAppFunctionAction build();
   }
 
 }
