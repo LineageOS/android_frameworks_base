@@ -111,6 +111,12 @@ bool isVintfDisabledViaDumpsys() {
     return disabled;
 }
 
+bool isDummySecureElement() {
+    std::string seApex = android::base::GetProperty(
+            "ro.boot.vendor.apex.com.android.hardware.secure_element", "");
+    return seApex == "com.android.hardware.secure_element";
+}
+
 }  // namespace vts
 }  // namespace omapi
 }  // namespace se
