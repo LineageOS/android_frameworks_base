@@ -177,9 +177,10 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     protected PerfettoProtoLogImpl(
             @NonNull ProtoLogDataSource dataSource,
             @NonNull ProtoLogCacheUpdater cacheUpdater,
-            @NonNull IProtoLogGroup[] groups) {
+            @NonNull IProtoLogGroup[] groups,
+            @NonNull String threadName) {
         mSingleThreadedExecutor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
-                mExecutorQueue, (r) -> new Thread(r, "ProtoLogBackground"));
+                mExecutorQueue, (r) -> new Thread(r, threadName));
         mDataSource = dataSource;
         mCacheUpdater = cacheUpdater;
         mConfigurationService = null;
