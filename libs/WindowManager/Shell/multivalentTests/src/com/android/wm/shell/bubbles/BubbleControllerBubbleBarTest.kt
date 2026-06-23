@@ -30,7 +30,10 @@ import android.os.UserManager
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.view.IWindowManager
+import android.view.SurfaceControl
 import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -76,6 +79,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -90,12 +94,15 @@ class BubbleControllerBubbleBarTest {
     companion object {
         private const val SCREEN_WIDTH = 2000
         private const val SCREEN_HEIGHT = 1000
+        private const val BUBBLE_BAR_TOP_FROM_BOTTOM = 80
+        private const val IME_TOP = 750
     }
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val bubbleTransitions = mock<BubbleTransitions>()
+    private val displayImeController = mock<DisplayImeController>()
 
     private lateinit var bubbleController: BubbleController
     private lateinit var uiEventLoggerFake: UiEventLoggerFake
@@ -145,6 +152,7 @@ class BubbleControllerBubbleBarTest {
             )
 
         val shellInit = ShellInit(mainExecutor)
+        val fakeTaskViewFactory = FakeBubbleTaskViewFactory(context, mainExecutor)
         bubbleViewInfoTaskFactory =
             FakeBubbleViewInfoTaskFactory(
                 bubblePositioner,
@@ -152,6 +160,7 @@ class BubbleControllerBubbleBarTest {
                 mainExecutor,
                 bgExecutor,
                 FakeBubbleUserResolver(),
+                fakeTaskViewFactory,
             )
 
         bubbleController =
@@ -531,6 +540,90 @@ class BubbleControllerBubbleBarTest {
         }
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_BUBBLE_IME_INSET_AFTER_ROTATION)
+    fun testAbortedImeShowTransition_resetsBottomClip() {
+        val positionProcessorCaptor = argumentCaptor<DisplayImeController.ImePositionProcessor>()
+        verify(displayImeController).addPositionProcessor(positionProcessorCaptor.capture())
+        val bubblesImeListener = positionProcessorCaptor.lastValue
+
+        // Wrap in ActivityScenario to attach the view hierarchy to a window context.
+        // This is required for View.getBoundsOnScreen() to return non-zero bounds,
+        // allowing WMShell to calculate a valid bottom crop/clip.
+        ActivityScenario.launch(TestActivity::class.java).use { scenario ->
+            bubblePositioner.updateBubbleBarTopOnScreen(BUBBLE_BAR_TOP_FROM_BOTTOM)
+            val bubble = addBubble()
+            getInstrumentation().runOnMainSync {
+                bubbleController.layerView!!.showExpandedView(bubble)
+            }
+
+            val layerView = bubbleController.layerView
+            assertThat(layerView).isNotNull()
+            scenario.onActivity { activity ->
+                activity.findViewById<FrameLayout>(android.R.id.content).addView(layerView)
+            }
+            getInstrumentation().waitForIdleSync()
+
+            val expandedView = bubble.bubbleBarExpandedView
+            assertThat(expandedView).isNotNull()
+            val taskView = bubble.taskView
+            assertThat(taskView).isNotNull()
+
+            // Force a layout pass so that the views have non-zero screen coordinates.
+            // This allows getContentBottomOnScreen() to compute a real clip value.
+            getInstrumentation().runOnMainSync {
+                layerView?.layout(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+            }
+            getInstrumentation().waitForIdleSync()
+
+            getInstrumentation().runOnMainSync {
+                bubblesImeListener.onImeStartPositioning(
+                    context.displayId,
+                    /* hiddenTop= */ SCREEN_HEIGHT,
+                    /* shownTop= */ IME_TOP - 250,
+                    /* showing= */ true,
+                    /* isFloating= */ false,
+                    SurfaceControl.Transaction(),
+                )
+            }
+            assertThat(bubblePositioner.isImeVisible).isTrue()
+
+            var expectedBottomClip = 0
+            getInstrumentation().runOnMainSync {
+                bubblesImeListener.onImePositionChanged(
+                    context.displayId,
+                    IME_TOP,
+                    SurfaceControl.Transaction(),
+                )
+                val contentBottom = expandedView!!.getContentBottomOnScreen()
+                expectedBottomClip = Math.max(0, contentBottom - IME_TOP)
+            }
+
+            // Verify that the exact calculated clip bounds are applied to the TaskView
+            val expectedClip = Rect(0, 0, taskView.width, taskView.height - expectedBottomClip)
+            assertThat(taskView.clipBounds).isEqualTo(expectedClip)
+
+            getInstrumentation().runOnMainSync { bubblePositioner.setImeVisible(false, 0) }
+            assertThat(bubblePositioner.isImeVisible).isFalse()
+
+            // Animation to show the IME ends (cancelled)
+            getInstrumentation().runOnMainSync {
+                bubblesImeListener.onImeEndPositioning(
+                    context.displayId,
+                    /* cancel= */ true,
+                    SurfaceControl.Transaction(),
+                )
+            }
+
+            // Verify that the task view clip bounds reflect that the IME is not showing.
+            assertThat(taskView.clipBounds).isNull()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<FrameLayout>(android.R.id.content).removeAllViews()
+            }
+        }
+    }
+
     private fun addBubble(key: String = "key", autoExpand: Boolean = false): Bubble {
         val bubble = FakeBubbleFactory.createChatBubble(context, key)
         bubble.setInflateSynchronously(true)
@@ -604,7 +697,7 @@ class BubbleControllerBubbleBarTest {
             mock<IStatusBarService>(),
             mock<WindowManager>(),
             mock<DisplayInsetsController>(),
-            mock<DisplayImeController>(),
+            displayImeController,
             mock<UserManager>(),
             mock<LauncherApps>(),
             bubbleLogger,
