@@ -23,14 +23,20 @@ import android.app.NotificationManager.IMPORTANCE_DEFAULT
 import android.app.Person
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.SystemClock
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.controls.controller.AuxiliaryPersistenceWrapperTest.Companion.any
 import com.android.systemui.statusbar.notification.collection.BundleEntry
@@ -44,6 +50,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
@@ -61,6 +68,8 @@ class IconManagerTest : SysuiTestCase() {
         private const val TEST_UID = 0
     }
 
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     private var id = 0
     private val context = InstrumentationRegistry.getTargetContext()
     private val shadeContext = spy(context)
@@ -70,6 +79,7 @@ class IconManagerTest : SysuiTestCase() {
     @Mock private lateinit var messageIc: Icon
     @Mock private lateinit var largeIc: Icon
     @Mock private lateinit var smallIc: Icon
+    @Mock private lateinit var bitmapIc: Icon
     @Mock private lateinit var drawable: Drawable
     @Mock private lateinit var row: ExpandableNotificationRow
 
@@ -93,6 +103,7 @@ class IconManagerTest : SysuiTestCase() {
         `when`(messageIc.loadDrawableAsUser(any(), anyInt())).thenReturn(drawable)
         `when`(largeIc.loadDrawableAsUser(any(), anyInt())).thenReturn(drawable)
         `when`(smallIc.loadDrawableAsUser(any(), anyInt())).thenReturn(drawable)
+        `when`(drawable.mutate()).thenReturn(drawable)
 
         `when`(shortcut.icon).thenReturn(shortcutIc)
         `when`(launcherApps.getShortcutIcon(shortcut)).thenReturn(shortcutIc)
@@ -309,5 +320,121 @@ class IconManagerTest : SysuiTestCase() {
         entry.row = row
         entry.setSensitive(false, true)
         return entry
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PRELOAD_DEDUPE_NOTIFICATION_ICONS)
+    fun testBitmapIcon_flagEnabled_deduplicatesConstantState() {
+        // Return different BitmapDrawables wrapping different Bitmaps on each call to prove
+        // deduplication overrides it
+        `when`(bitmapIc.loadDrawableAsUser(any(), anyInt())).thenAnswer {
+            val bm = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+            BitmapDrawable(context.resources, bm)
+        }
+
+        val n =
+            Notification.Builder(mContext, "id")
+                .setSmallIcon(bitmapIc)
+                .setContentTitle("Title")
+                .setContentText("Text")
+                .build()
+
+        val entry =
+            NotificationEntryBuilder()
+                .setPkg(TEST_PACKAGE_NAME)
+                .setOpPkg(TEST_PACKAGE_NAME)
+                .setUid(TEST_UID)
+                .setId(id++)
+                .setNotification(n)
+                .setChannel(NotificationChannel("id", "", IMPORTANCE_DEFAULT))
+                .setUser(UserHandle(ActivityManager.getCurrentUser()))
+                .build()
+
+        entry.row = row
+        entry.setSensitive(false, true)
+
+        iconManager.createIcons(entry)
+        testScope.runCurrent()
+
+        fun unwrap(d: Drawable?): BitmapDrawable? {
+            var curr = d
+            while (curr != null && curr !is BitmapDrawable) {
+                curr = (curr as? android.graphics.drawable.DrawableWrapper)?.drawable
+            }
+            return curr as? BitmapDrawable
+        }
+
+        val sbiDrawable = unwrap(entry.icons.statusBarIcon?.drawable)
+        val shelfDrawable = unwrap(entry.icons.shelfIcon?.drawable)
+        val aodDrawable = unwrap(entry.icons.aodIcon?.drawable)
+
+        assertThat(sbiDrawable).isNotNull()
+        assertThat(shelfDrawable).isNotNull()
+        assertThat(aodDrawable).isNotNull()
+
+        // 1. Independent View Wrapper Shells actively rendered by the views:
+        assertThat(sbiDrawable).isNotSameInstanceAs(shelfDrawable)
+        assertThat(sbiDrawable).isNotSameInstanceAs(aodDrawable)
+
+        // 2. 100% Shared Underlying singleton Bitmap instance core:
+        assertThat(sbiDrawable?.bitmap).isSameInstanceAs(shelfDrawable?.bitmap)
+        assertThat(sbiDrawable?.bitmap).isSameInstanceAs(aodDrawable?.bitmap)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_PRELOAD_DEDUPE_NOTIFICATION_ICONS)
+    fun testBitmapIcon_flagDisabled_doesNotDeduplicate() {
+        // Return different BitmapDrawables wrapping different Bitmaps on each call
+        `when`(bitmapIc.loadDrawableAsUser(any(), anyInt())).thenAnswer {
+            val bm = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+            BitmapDrawable(context.resources, bm)
+        }
+
+        val n =
+            Notification.Builder(mContext, "id")
+                .setSmallIcon(bitmapIc)
+                .setContentTitle("Title")
+                .setContentText("Text")
+                .build()
+
+        val entry =
+            NotificationEntryBuilder()
+                .setPkg(TEST_PACKAGE_NAME)
+                .setOpPkg(TEST_PACKAGE_NAME)
+                .setUid(TEST_UID)
+                .setId(id++)
+                .setNotification(n)
+                .setChannel(NotificationChannel("id", "", IMPORTANCE_DEFAULT))
+                .setUser(UserHandle(ActivityManager.getCurrentUser()))
+                .build()
+
+        entry.row = row
+        entry.setSensitive(false, true)
+
+        iconManager.createIcons(entry)
+        testScope.runCurrent()
+
+        fun unwrap(d: Drawable?): BitmapDrawable? {
+            var curr = d
+            while (curr != null && curr !is BitmapDrawable) {
+                curr = (curr as? android.graphics.drawable.DrawableWrapper)?.drawable
+            }
+            return curr as? BitmapDrawable
+        }
+
+        val sbiDrawable = unwrap(entry.icons.statusBarIcon?.drawable)
+        val shelfDrawable = unwrap(entry.icons.shelfIcon?.drawable)
+        val aodDrawable = unwrap(entry.icons.aodIcon?.drawable)
+
+        assertThat(sbiDrawable).isNotNull()
+        assertThat(shelfDrawable).isNotNull()
+        assertThat(aodDrawable).isNotNull()
+
+        // Without the fix, they are still different wrapper shells
+        assertThat(sbiDrawable).isNotSameInstanceAs(shelfDrawable)
+
+        // But they do NOT share the same bitmap (each call loaded a different bitmap)
+        assertThat(sbiDrawable?.bitmap).isNotSameInstanceAs(shelfDrawable?.bitmap)
+        assertThat(sbiDrawable?.bitmap).isNotSameInstanceAs(aodDrawable?.bitmap)
     }
 }
