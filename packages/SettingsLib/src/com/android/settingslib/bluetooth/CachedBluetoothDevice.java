@@ -1120,6 +1120,15 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
      * Refreshes the UI when framework alerts us of a UUID change.
      */
     void onUuidChanged() {
+        // Service discovery may be requested by some apps without the intention to bond or connect
+        // profiles. Profile connection should be requested only when the device is bonded or
+        // bonding, otherwise it may unintentionally trigger bonding.
+        int bondState = mDevice.getBondState();
+        if (Flags.ignoreUuidsForNonBonded() && bondState == BluetoothDevice.BOND_NONE) {
+            Log.v(TAG, "onUuidChanged: Ignoring UUIDs as device is in state:" + bondState);
+            return;
+        }
+
         updateProfiles();
         ParcelUuid[] uuids = mDevice.getUuids();
 
