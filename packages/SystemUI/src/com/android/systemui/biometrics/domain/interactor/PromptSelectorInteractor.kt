@@ -76,6 +76,9 @@ interface PromptSelectorInteractor {
     /** The kind of prompt to use (biometric, pin, pattern, etc.). */
     val promptKind: StateFlow<PromptKind>
 
+    /** If this is an instance of embedded BiometricPrompt */
+    val isEmbeddedPrompt: Flow<Boolean>
+
     /** The modalities available in the prompt */
     val modalities: Flow<BiometricModalities>
 
@@ -206,6 +209,9 @@ constructor(
         promptRepository.promptInfo
             .map { info -> info?.isClearIdentityCheckFallbackOption() ?: false }
             .distinctUntilChanged()
+
+    override val isEmbeddedPrompt: Flow<Boolean> =
+        promptRepository.promptInfo.map { info -> info?.isEmbeddedPrompt ?: false }
 
     override val watchRangingState: Flow<WatchRangingState> =
         callbackFlow {

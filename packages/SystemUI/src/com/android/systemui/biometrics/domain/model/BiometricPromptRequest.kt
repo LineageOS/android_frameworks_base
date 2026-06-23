@@ -75,6 +75,9 @@ sealed class BiometricPromptRequest(
             return if (!credDescription.isNullOrEmpty()) credDescription.toString() else description
         }
 
+    val isDelayedAuthEnabled: Boolean
+        get() = promptInfo.isDelayedAuthEnabled
+
     /** Prompt using one or more biometrics. */
     class Biometric(
         info: PromptInfo,

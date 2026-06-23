@@ -1769,6 +1769,54 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             }
         }
 
+    @EnableFlags(android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API)
+    @Test
+    fun promptContentDisplayed_inNonEmbeddedMode() =
+        runGenericTest(
+            title = "Test Title",
+            subtitle = "Test Subtitle",
+            description = "Test Description",
+            isEmbeddedMode = false,
+        ) {
+            val promptTitle by collectLastValue(kosmos.promptViewModel.title)
+            val promptSubtitle by collectLastValue(kosmos.promptViewModel.subtitle)
+            val promptDescription by collectLastValue(kosmos.promptViewModel.description)
+            val promptContentView by collectLastValue(kosmos.promptViewModel.contentView)
+            val promptLogoInfo by collectLastValue(kosmos.promptViewModel.logoInfo)
+
+            assertThat(promptTitle).isEqualTo("Test Title")
+            assertThat(promptSubtitle).isEqualTo("Test Subtitle")
+            assertThat(promptDescription).isEqualTo("Test Description")
+            assertThat(promptContentView).isEqualTo(promptContentView)
+            assertThat(promptLogoInfo).isNotNull()
+            assertThat(promptLogoInfo!!.first).isEqualTo(defaultLogoIconFromAppInfo)
+            assertThat(promptLogoInfo!!.second).isEqualTo(defaultLogoDescriptionFromAppInfo)
+        }
+
+    @EnableFlags(android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API)
+    @Test
+    fun promptContentHidden_inEmbeddedMode() =
+        runGenericTest(
+            title = "Test Title",
+            subtitle = "Test Subtitle",
+            description = "Test Description",
+            contentView = promptContentView,
+            isEmbeddedMode = true,
+        ) {
+            val promptTitle by collectLastValue(kosmos.promptViewModel.title)
+            val promptSubtitle by collectLastValue(kosmos.promptViewModel.subtitle)
+            val promptDescription by collectLastValue(kosmos.promptViewModel.description)
+            val promptContentView by collectLastValue(kosmos.promptViewModel.contentView)
+            val promptLogoInfo by collectLastValue(kosmos.promptViewModel.logoInfo)
+
+            assertThat(promptTitle).isEmpty()
+            assertThat(promptSubtitle).isEmpty()
+            assertThat(promptDescription).isEmpty()
+            assertThat(promptContentView).isNull()
+            assertThat(promptLogoInfo?.first).isNull()
+            assertThat(promptLogoInfo?.second).isEmpty()
+        }
+
     /** Asserts that the selected buttons are visible now. */
     private suspend fun TestScope.assertButtonsVisible(
         tryAgain: Boolean = false,
@@ -1806,6 +1854,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     private fun runGenericTest(
         doNotStart: Boolean = false,
         allowCredentialFallback: Boolean = false,
+        title: String? = "t",
         subtitle: String? = "s",
         description: String? = null,
         contentView: PromptContentView? = null,
@@ -1815,6 +1864,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         packageName: String = OP_PACKAGE_NAME_WITH_APP_LOGO,
         userId: Int = USER_ID,
         fallbackOptions: List<FallbackOption> = emptyList(),
+        isEmbeddedMode: Boolean = false,
         block: suspend TestScope.() -> Unit,
     ) {
         val topActivity = ComponentName(packageName, "test app")
@@ -1827,6 +1877,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             allowCredentialFallback = allowCredentialFallback,
             fingerprint = testCase.fingerprint,
             face = testCase.face,
+            titleFromApp = title,
             subtitleFromApp = subtitle,
             descriptionFromApp = description,
             contentViewFromApp = contentView,
@@ -1836,6 +1887,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             packageName = packageName,
             userId = userId,
             fallbackOptions = fallbackOptions,
+            isEmbeddedMode = isEmbeddedMode,
         )
 
         kosmos.biometricStatusRepository.setFingerprintAcquiredStatus(
@@ -2055,6 +2107,7 @@ private fun PromptSelectorInteractor.initializePrompt(
     face: FaceSensorPropertiesInternal? = null,
     requireConfirmation: Boolean = false,
     allowCredentialFallback: Boolean = false,
+    titleFromApp: String? = "t",
     subtitleFromApp: String? = "s",
     descriptionFromApp: String? = null,
     contentViewFromApp: PromptContentView? = null,
@@ -2064,11 +2117,12 @@ private fun PromptSelectorInteractor.initializePrompt(
     packageName: String = OP_PACKAGE_NAME_WITH_APP_LOGO,
     userId: Int = USER_ID,
     fallbackOptions: List<FallbackOption> = emptyList(),
+    isEmbeddedMode: Boolean = false,
 ) {
     val info =
         PromptInfo().apply {
             logoDescription = logoDescriptionFromApp
-            title = "t"
+            title = titleFromApp
             subtitle = subtitleFromApp
             description = descriptionFromApp
             contentView = contentViewFromApp
@@ -2078,6 +2132,7 @@ private fun PromptSelectorInteractor.initializePrompt(
             for (option in fallbackOptions) {
                 addFallbackOption(option)
             }
+            setIsEmbeddedPrompt(isEmbeddedMode)
         }
     if (logoBitmapFromApp != null) {
         info.setLogo(logoResFromApp, logoBitmapFromApp)
