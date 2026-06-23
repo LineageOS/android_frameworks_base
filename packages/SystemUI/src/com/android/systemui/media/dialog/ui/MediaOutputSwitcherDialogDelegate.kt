@@ -27,6 +27,7 @@ import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.dialog.MediaOutputDialogDelegate
 import com.android.systemui.media.dialog.MediaSwitchingType
 import com.android.systemui.media.dialog.ui.composable.MediaOutputDialogContent
+import com.android.systemui.media.dialog.ui.composable.MediaOutputTheme
 import com.android.systemui.media.dialog.ui.viewmodel.MediaOutputViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -79,7 +80,11 @@ constructor(
                     viewModel.uiStateFlow.collectAsStateWithLifecycle(
                         initialValue = viewModel.getInitialState()
                     )
-                PlatformTheme { MediaOutputDialogContent(uiState = uiState) }
+                PlatformTheme {
+                    MediaOutputTheme(seedColors = uiState.seedColors) {
+                        MediaOutputDialogContent(uiState = uiState)
+                    }
+                }
             }
 
         currentDialog = dialog

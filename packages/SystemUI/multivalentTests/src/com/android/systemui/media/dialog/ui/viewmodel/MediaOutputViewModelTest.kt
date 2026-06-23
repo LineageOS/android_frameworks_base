@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.dialog.ui.viewmodel
 
+import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.media.RoutingSessionInfo
@@ -145,7 +146,10 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(requestedMediaSwitchingType: MediaSwitchingType? = null): Job {
+    private fun createViewModel(
+        requestedMediaSwitchingType: MediaSwitchingType? = null,
+        useSystemColors: Boolean = false,
+    ): Job {
         mediaOutputViewModel =
             MediaOutputViewModel(
                 context = context,
@@ -153,6 +157,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 token = token,
                 userHandle = userHandle,
                 requestedMediaSwitchingType = requestedMediaSwitchingType,
+                useSystemColors = useSystemColors,
                 mediaSessionRepository = mediaSessionRepository,
                 mediaNotificationRepository = mediaNotificationRepository,
                 mediaRouterRepositoryFactory = mediaRouterRepositoryFactory,
@@ -160,7 +165,6 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 userRestrictionsRepository = userRestrictionsRepository,
                 clock = systemClock,
                 backgroundDispatcher = testDispatcher,
-                useSystemColors = false,
                 analyticsInstanceId = analyticsInstanceId,
             )
         val job = mediaOutputViewModel.activateIn(testScope)
@@ -213,6 +217,37 @@ class MediaOutputViewModelTest : SysuiTestCase() {
 
             assertThat(uiState?.metadata?.appIcon).isEqualTo(mockSmallIcon)
             assertThat(uiState?.metadata?.albumArt).isEqualTo(mockLargeIcon)
+            assertThat(uiState?.seedColors).isEmpty()
+        }
+
+    @Test
+    fun uiStateFlow_withBitmapIcon_returnsDynamicColorScheme() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val bitmap =
+                Bitmap.createBitmap(/* width= */ 10, /* height= */ 10, Bitmap.Config.ARGB_8888)
+            val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = bitmap)
+
+            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+            runCurrent()
+
+            assertThat(uiState?.seedColors).isNotEmpty()
+        }
+
+    @Test
+    fun uiStateFlow_useSystemColorsTrue_usesSystemColors() =
+        testScope.runTest {
+            createViewModel(useSystemColors = true)
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val bitmap =
+                Bitmap.createBitmap(/* width= */ 10, /* height= */ 10, Bitmap.Config.ARGB_8888)
+            val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = bitmap)
+
+            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+            runCurrent()
+
+            assertThat(uiState?.seedColors).isEmpty()
         }
 
     @Test
