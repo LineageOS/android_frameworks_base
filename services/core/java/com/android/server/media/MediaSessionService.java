@@ -2606,6 +2606,8 @@ public class MediaSessionService extends SystemService implements Monitor {
 
             synchronized (mLock) {
                 pw.println(mSessionsListeners.size() + " sessions listeners.");
+                pw.println("Remote volume controllers:");
+                mRemoteVolumeControllers.dump(pw, "  ");
                 pw.println("Global priority session is " + mGlobalPrioritySession);
                 if (mGlobalPrioritySession != null) {
                     mGlobalPrioritySession.dump(pw, "  ");
