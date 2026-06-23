@@ -2407,3 +2407,5 @@ UnflaggedApi: android.window.WindowInfosListenerForTest.WindowInfo#transform:
 
 UserHandle: android.telephony.SmsManager#getSmsOtpTrustedPackages(android.content.Context, android.os.UserHandle):
     When a method overload is needed to target a specific UserHandle, callers should be directed to use Context.createPackageContextAsUser() and re-obtain the relevant Manager, and no new API should be added
+UnflaggedApi: android.telephony.SecurityAlgorithmUpdate#SecurityAlgorithmUpdate(int, int, int, boolean):
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: constructor android.telephony.SecurityAlgorithmUpdate(int,int,int,boolean)
