@@ -34,6 +34,7 @@ import android.os.Bundle;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.util.ArrayMap;
+import android.util.SparseBooleanArray;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -41,6 +42,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -115,6 +117,21 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS
     };
+
+    @Hide
+    public static final SparseBooleanArray SHELL_DEBUGGABLE_ALLOWLISTS = new SparseBooleanArray();
+    static {
+        SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_TEST, true);
+        SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_APP_FUNCTION, true);
+    }
+
+    @Hide
+    public static final SparseBooleanArray ROOT_DEBUGGABLE_ALLOWLISTS = new SparseBooleanArray();
+    static {
+        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL, true);
+        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS, true);
+        ROOT_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS, true);
+    }
 
     @Hide
     @IntDef(prefix = { "RESPONSE_STATUS " }, value = {
