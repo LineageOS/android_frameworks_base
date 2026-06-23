@@ -2143,17 +2143,7 @@ public class CachedBluetoothDeviceTest {
         when(mDevice.getUuids())
                 .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
         when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
-        doAnswer(
-                        invocation -> {
-                            java.util.Collection<LocalBluetoothProfile> profiles =
-                                    invocation.getArgument(2);
-                            profiles.clear();
-                            profiles.add(mA2dpProfile);
-                            profiles.add(mHfpProfile);
-                            return null;
-                        })
-                .when(mProfileManager)
-                .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
+        mockProfileManagerUpdateProfiles();
         mCachedDevice.onAclStateChanged(
                 BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
         org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2));
@@ -2163,21 +2153,28 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
+    @DisableFlags(FLAG_IGNORE_UUIDS_FOR_NON_BONDED)
+    public void onUuidChanged_bondNone_flagDisabled_shouldConnectDevice() {
+        when(mDevice.getUuids())
+                .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
+        when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        mockProfileManagerUpdateProfiles();
+
+        mCachedDevice.onAclStateChanged(
+                BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
+
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2));
+        mCachedDevice.onUuidChanged();
+
+        verify(mDevice).connect();
+    }
+
+    @Test
     public void onUuidChanged_whenBondBonding_shouldConnectDevice() {
         when(mDevice.getUuids())
                 .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
         when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
-        doAnswer(
-                        invocation -> {
-                            java.util.Collection<LocalBluetoothProfile> profiles =
-                                    invocation.getArgument(2);
-                            profiles.clear();
-                            profiles.add(mA2dpProfile);
-                            profiles.add(mHfpProfile);
-                            return null;
-                        })
-                .when(mProfileManager)
-                .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
+        mockProfileManagerUpdateProfiles();
 
         mCachedDevice.onAclStateChanged(
                 BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
@@ -2193,17 +2190,7 @@ public class CachedBluetoothDeviceTest {
         when(mDevice.getUuids())
                 .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
         when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
-        doAnswer(
-                        invocation -> {
-                            java.util.Collection<LocalBluetoothProfile> profiles =
-                                    invocation.getArgument(2);
-                            profiles.clear();
-                            profiles.add(mA2dpProfile);
-                            profiles.add(mHfpProfile);
-                            return null;
-                        })
-                .when(mProfileManager)
-                .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
+        mockProfileManagerUpdateProfiles();
 
         mCachedDevice.onAclStateChanged(
                 BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
@@ -3296,5 +3283,19 @@ public class CachedBluetoothDeviceTest {
         return new HearingAidInfo.Builder()
                 .setLeAudioLocation(BluetoothLeAudio.AUDIO_LOCATION_SIDE_LEFT)
                 .build();
+    }
+
+    private void mockProfileManagerUpdateProfiles() {
+        doAnswer(
+                invocation -> {
+                    java.util.Collection<LocalBluetoothProfile> profiles =
+                            invocation.getArgument(2);
+                    profiles.clear();
+                    profiles.add(mA2dpProfile);
+                    profiles.add(mHfpProfile);
+                    return null;
+                })
+        .when(mProfileManager)
+        .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
     }
 }
