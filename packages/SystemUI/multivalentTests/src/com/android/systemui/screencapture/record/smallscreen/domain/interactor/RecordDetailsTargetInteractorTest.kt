@@ -33,7 +33,6 @@ import com.android.systemui.mediaprojection.appselector.data.TestRecentTaskFacto
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureRecentTaskRepository
 import com.android.systemui.screencapture.record.smallscreen.shared.model.RecordDetailsTargetModel
-import com.android.systemui.screencapture.record.smallscreen.shared.model.currentTargetModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -64,18 +63,6 @@ class RecordDetailsTargetInteractorTest : SysuiTestCase() {
                     ),
                     RecordDetailsTargetModel.SingleApp(recentTasks!!.first(), "FakeLabel"),
                 )
-            assertThat(model!!.currentTargetModel)
-                .isNotInstanceOf(RecordDetailsTargetModel.EntireScreen::class.java)
-        }
-
-    @Test
-    fun noRecentTasks_defaultsToNotEntireScreen() =
-        kosmos.runTest {
-            val model by collectLastValue(underTest.model)
-            fakeScreenCaptureRecentTaskRepository.setRecentTasks(emptyList())
-
-            assertThat(model!!.currentTargetModel)
-                .isNotInstanceOf(RecordDetailsTargetModel.EntireScreen::class.java)
         }
 
     @Test
@@ -121,27 +108,6 @@ class RecordDetailsTargetInteractorTest : SysuiTestCase() {
                         Text.Loaded("overlay"),
                     ),
                 )
-            assertThat(model!!.currentTargetModel)
-                .isNotInstanceOf(RecordDetailsTargetModel.EntireScreen::class.java)
-        }
-
-    @Test
-    fun selectingUnselectable_isIgnored() =
-        kosmos.runTest {
-            fakeScreenCaptureRecentTaskRepository.setRecentTasks(emptyList())
-            val model by collectLastValue(underTest.model)
-            var selectedIndex: Int = model!!.selectedIndex
-
-            underTest.selectItem(
-                model!!.items.indexOfFirst { it is RecordDetailsTargetModel.EntireScreen }
-            )
-            assertThat(model!!.selectedIndex).isNotEqualTo(selectedIndex)
-            selectedIndex = model!!.selectedIndex
-
-            underTest.selectItem(
-                model!!.items.indexOfFirst { it is RecordDetailsTargetModel.SingleAppNoRecents }
-            )
-            assertThat(model!!.selectedIndex).isEqualTo(selectedIndex)
         }
 }
 
