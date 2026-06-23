@@ -435,4 +435,50 @@ public class CDMAgentMonitorTest {
                 eq(new int[]{associationId})
         );
     }
+
+    @Test
+    public void testGetDeviceIdForAssociation_success() throws Exception {
+        final int associationId = 123;
+        final DeviceId deviceId = new DeviceId.Builder()
+                .setCustomId("device_123")
+                .build();
+        final AssociationInfo association = new AssociationInfo.Builder(associationId, USER_ID, "pkg")
+                .setDisplayName("Device")
+                .setRemoteAiAgentSupported(true)
+                .setDeviceId(deviceId)
+                .build();
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
+                .thenReturn(List.of(association));
+
+        final DeviceId result = mMonitor.getDeviceIdForAssociation(associationId);
+        assertThat(result).isEqualTo(deviceId);
+    }
+
+    @Test
+    public void testGetDeviceIdForAssociation_nullDeviceId_returnsFallback()
+            throws Exception {
+        final int associationId = 123;
+        final AssociationInfo association = new AssociationInfo.Builder(associationId, USER_ID, "pkg")
+                .setDisplayName("Device")
+                .setRemoteAiAgentSupported(true)
+                .build();
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
+                .thenReturn(List.of(association));
+
+        final DeviceId result = mMonitor.getDeviceIdForAssociation(associationId);
+        assertThat(result).isNotNull();
+        assertThat(result.getCustomId()).isEqualTo(String.valueOf(associationId));
+    }
+
+    @Test
+    public void testGetDeviceIdForAssociation_associationNotFound_returnsFallback()
+            throws Exception {
+        final int associationId = 123;
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
+                .thenReturn(Collections.emptyList());
+
+        final DeviceId result = mMonitor.getDeviceIdForAssociation(associationId);
+        assertThat(result).isNotNull();
+        assertThat(result.getCustomId()).isEqualTo(String.valueOf(associationId));
+    }
 }

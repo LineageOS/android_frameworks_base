@@ -198,6 +198,31 @@ public class CDMAgentMonitor {
         sendPayloadOrQueueTransport(associationId, payload);
     }
 
+    /**
+     * Returns the DeviceId for the given associationId.
+     *
+     * If the association is not found, a fallback DeviceId is created using the associationId.
+     */
+    public DeviceId getDeviceIdForAssociation(int associationId) {
+        final List<AssociationInfo> associations =
+                mDeviceManager.getAllAssociations(mUserId);
+        for (AssociationInfo association : associations) {
+            if (association.getId() == associationId) {
+                final DeviceId deviceId = association.getDeviceId();
+                if (deviceId != null) {
+                    return deviceId;
+                }
+                Slog.w(TAG, "Association found but DeviceId is null for id: " + associationId);
+                break;
+            }
+        }
+
+        Slog.w(TAG, "Failed to lookup device ID for association " + associationId);
+        return new DeviceId.Builder()
+                .setCustomId(String.valueOf(associationId))
+                .build();
+    }
+
     private void sendPayloadOrQueueTransport(int associationId, @NonNull byte[] payload) {
         postIfNeeded(() -> {
             final boolean transportReady = mAttachedTransports.contains(associationId)
