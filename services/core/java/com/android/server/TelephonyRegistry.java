@@ -92,6 +92,8 @@ import android.telephony.ims.ImsCallSession;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.MediaQualityStatus;
 import android.telephony.satellite.NtnSignalStrength;
+import android.telephony.satellite.SatelliteEntitlementStatus;
+import android.telephony.satellite.SatelliteManager;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -495,6 +497,7 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
     private boolean[] mCarrierRoamingNtnEligible = null;
     private boolean[] mIsPurchaseModeActive = null;
     private int[] mSatellitePurchaseModeState = null;
+    private SatelliteEntitlementStatus[] mSatelliteEntitlementStatus = null;
 
     private List<IntArray> mCarrierRoamingNtnAvailableServices;
     private NtnSignalStrength[] mCarrierRoamingNtnSignalStrength;
@@ -660,6 +663,10 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
 
     }
 
+    private boolean isSatelliteCommunicationPermissionRequired(Set<Integer> events) {
+        return events.contains(TelephonyCallback.EVENT_SATELLITE_ENTITLEMENT_STATUS_CHANGED);
+    }
+
     private boolean isBasicPhoneStatePermissionRequired(Set<Integer> events) {
         return events.contains(TelephonyCallback.EVENT_DOMAIN_SELECTION_EMERGENCY_MODE_CHANGED)
                 || events.contains(TelephonyCallback.EVENT_SATELLITE_PURCHASE_MODE_CHANGED);
@@ -821,6 +828,7 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
             mCarrierRoamingNtnEligible = copyOf(mCarrierRoamingNtnEligible, mNumPhones);
             mIsPurchaseModeActive = copyOf(mIsPurchaseModeActive, mNumPhones);
             mSatellitePurchaseModeState = copyOf(mSatellitePurchaseModeState, mNumPhones);
+            mSatelliteEntitlementStatus = copyOf(mSatelliteEntitlementStatus, mNumPhones);
             if (mCarrierRoamingNtnSignalStrength != null) {
                 mCarrierRoamingNtnSignalStrength = copyOf(
                         mCarrierRoamingNtnSignalStrength, mNumPhones);
@@ -894,6 +902,11 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
                 mCarrierRoamingNtnEligible[i] = false;
                 mIsPurchaseModeActive[i] = false;
                 mSatellitePurchaseModeState[i] = SATELLITE_PURCHASE_MODE_STATE_INACTIVE;
+                mSatelliteEntitlementStatus[i] = new SatelliteEntitlementStatus.Builder()
+                        .setEnabled(false)
+                        .setDataMode(SatelliteManager.SATELLITE_DATA_SUPPORT_UNKNOWN)
+                        .setVoiceStatus(SatelliteManager.SATELLITE_VOICE_SUPPORT_UNKNOWN)
+                        .build();
                 mCarrierRoamingNtnAvailableServices.add(i, new IntArray());
                 mCarrierRoamingNtnSignalStrength[i] = new NtnSignalStrength(
                         NtnSignalStrength.NTN_SIGNAL_STRENGTH_NONE);
@@ -977,6 +990,7 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
         mCarrierRoamingNtnEligible = new boolean[numPhones];
         mIsPurchaseModeActive = new boolean[numPhones];
         mSatellitePurchaseModeState = new int[numPhones];
+        mSatelliteEntitlementStatus = new SatelliteEntitlementStatus[numPhones];
         mCarrierRoamingNtnAvailableServices = new ArrayList<>();
         mCarrierRoamingNtnSignalStrength = new NtnSignalStrength[numPhones];
         mNetworkSecurityEvents = new ArrayList<>();
@@ -1031,6 +1045,11 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
             mCarrierRoamingNtnEligible[i] = false;
             mIsPurchaseModeActive[i] = false;
             mSatellitePurchaseModeState[i] = SATELLITE_PURCHASE_MODE_STATE_INACTIVE;
+            mSatelliteEntitlementStatus[i] = new SatelliteEntitlementStatus.Builder()
+                    .setEnabled(false)
+                    .setDataMode(SatelliteManager.SATELLITE_DATA_SUPPORT_UNKNOWN)
+                    .setVoiceStatus(SatelliteManager.SATELLITE_VOICE_SUPPORT_UNKNOWN)
+                    .build();
             mCarrierRoamingNtnAvailableServices.add(i, new IntArray());
             mCarrierRoamingNtnSignalStrength[i] = new NtnSignalStrength(
                     NtnSignalStrength.NTN_SIGNAL_STRENGTH_NONE);
@@ -1732,6 +1751,15 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
                                 r.subId,
                                 mIsPurchaseModeActive[r.phoneId],
                                 mSatellitePurchaseModeState[r.phoneId]);
+                    } catch (RemoteException ex) {
+                        remove(r.binder);
+                    }
+                }
+                if (events.contains(TelephonyCallback.EVENT_SATELLITE_ENTITLEMENT_STATUS_CHANGED)) {
+                    try {
+                        r.callback.onSatelliteEntitlementStatusUpdated(
+                                r.subId,
+                                mSatelliteEntitlementStatus[r.phoneId]);
                     } catch (RemoteException ex) {
                         remove(r.binder);
                     }
@@ -4090,6 +4118,48 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
     }
 
     /**
+     * Notify external listeners that satellite entitlement status updated.
+     *
+     * @param subId subscription ID.
+     * @param status Satellite entitlement status.
+     */
+    @Override
+    public void notifySatelliteEntitlementStatusUpdated(int subId,
+            SatelliteEntitlementStatus status) {
+        if (!Flags.satelliteUpsell26q4()) {
+            return;
+        }
+        if (!checkNotifyPermission("notifySatelliteEntitlementStatusUpdated")) {
+            return;
+        }
+
+        if (VDBG) {
+            log("notifySatelliteEntitlementStatusUpdated: subId=" + subId
+                    + " status=" + status);
+        }
+
+        synchronized (mRecords) {
+            int phoneId = getPhoneIdFromSubId(subId);
+            if (!validatePhoneId(phoneId)) {
+                return;
+            }
+            mSatelliteEntitlementStatus[phoneId] = status;
+            for (Record r : mRecords) {
+                if (r.matchTelephonyCallbackEvent(
+                        TelephonyCallback.EVENT_SATELLITE_ENTITLEMENT_STATUS_CHANGED)
+                        && idMatch(r, subId, phoneId)) {
+                    try {
+                        r.callback.onSatelliteEntitlementStatusUpdated(subId, status);
+                    } catch (RemoteException ex) {
+                        mRemoveList.add(r.binder);
+                    }
+                }
+            }
+            handleRemoveListLocked();
+        }
+    }
+
+    /**
      * Notify that the radio security algorithms have changed.
      *
      * @param phoneId the phone id.
@@ -4344,6 +4414,7 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
                 pw.println("mCarrierRoamingNtnEligible=" + mCarrierRoamingNtnEligible[i]);
                 pw.println("mIsPurchaseModeActive=" + mIsPurchaseModeActive[i]);
                 pw.println("mSatellitePurchaseModeState=" + mSatellitePurchaseModeState[i]);
+                pw.println("mSatelliteEntitlementStatus=" + mSatelliteEntitlementStatus[i]);
                 pw.println("mCarrierRoamingNtnSignalStrength="
                         + mCarrierRoamingNtnSignalStrength[i]);
                 pw.println("mDomainSelectionCallEmergencyMode="
@@ -4788,6 +4859,11 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
         if (isBasicPhoneStatePermissionRequired(events)) {
             mContext.enforceCallingOrSelfPermission(
                     android.Manifest.permission.READ_BASIC_PHONE_STATE, null);
+        }
+
+        if (isSatelliteCommunicationPermissionRequired(events)) {
+            mContext.enforceCallingOrSelfPermission(
+                    android.Manifest.permission.SATELLITE_COMMUNICATION, null);
         }
         return isPermissionCheckSuccessful;
     }

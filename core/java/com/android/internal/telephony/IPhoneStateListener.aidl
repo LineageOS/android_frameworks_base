@@ -36,6 +36,7 @@ import android.telephony.SignalStrength;
 import android.telephony.emergency.EmergencyNumber;
 import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.MediaQualityStatus;
+import android.telephony.satellite.SatelliteEntitlementStatus;
 
 /**
  * @hide
@@ -97,4 +98,6 @@ oneway interface IPhoneStateListener {
     void onNetworkSecurityEvents(in List<NetworkSecurityEvent> events);
     void onSatellitePurchaseModeChanged(in int subId, in boolean inProgress,
             in int purchaseModeState);
+    void onSatelliteEntitlementStatusUpdated(in int subId,
+            in SatelliteEntitlementStatus status);
 }
