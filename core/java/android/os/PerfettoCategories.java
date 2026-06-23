@@ -83,14 +83,21 @@ public final class PerfettoCategories {
 
 
     /**
-     * List of all Perfetto categories used by the Android framework.
-     *
-     * <p>This list is used to register all framework categories with the Perfetto backend.
-     * NOTE: Do not add new categories which are dupes of atrace categories.
+     * Category for tracing all capability updates in CapabilityController.
+     * Mainly used for local debugging.
      */
     @NonNull
     public static final PerfettoTrace.Category DEBUG_CAPABILITY_CATEGORY =
             new PerfettoTrace.Category("debug.capability");
+
+    /**
+     * Category for tracing only the capability updates that contain discrepancies between
+     * OomAdjuster's outputs and CapabilityController's outputs.
+     * Mainly used to produce correctness metrics.
+     */
+    @NonNull
+    public static final PerfettoTrace.Category DEBUG_CAPABILITY_DISCREPANCY_CATEGORY =
+            new PerfettoTrace.Category("debug.capability_discrepancy");
 
     @NonNull
     public static final PerfettoTrace.Category DEBUG_RELAYOUT =
@@ -100,6 +107,12 @@ public final class PerfettoCategories {
     public static final PerfettoTrace.Category VIEW_INVALIDATION_CATEGORY =
             new PerfettoTrace.Category("debug.view_invalidation");
 
+    /**
+     * List of all Perfetto categories used by the Android framework.
+     *
+     * <p>This list is used to register all framework categories with the Perfetto backend.
+     * NOTE: Do not add new categories which are dupes of atrace categories.
+     */
     @NonNull
     public static final List<PerfettoTrace.Category> ALL_CATEGORIES =
             Collections.unmodifiableList(Arrays.asList(
@@ -110,6 +123,7 @@ public final class PerfettoCategories {
                     BROADCAST_CATEGORY,
                     CC_CATEGORY,
                     DEBUG_CAPABILITY_CATEGORY,
+                    DEBUG_CAPABILITY_DISCREPANCY_CATEGORY,
                     DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,

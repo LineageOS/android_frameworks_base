@@ -630,7 +630,8 @@ final class CapabilityController {
         // Propagate capabilities from nodes in the queue until no more capabilities can be added.
         propagate();
 
-        if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()
+                || PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()) {
             mTracer.tracePartialUpdate(reachableNodes, oomAdjReason);
         }
     }
@@ -655,7 +656,8 @@ final class CapabilityController {
         enqueueNode(systemNode);
         propagate();
 
-        if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()
+                || PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()) {
             mTracer.traceFullUpdate(systemNode, oomAdjReason);
         }
     }
@@ -695,7 +697,16 @@ final class CapabilityController {
      * An encapsulated Perfetto tracer designed to track process graph capability updates.
      */
     private static final class Tracer {
+        private static final int TRACE_FLAG_ACTIVE_INSTRUMENTATION = 1 << 0;
+        private static final int TRACE_FLAG_RUNNING_REMOTE_ANIMATION = 1 << 1;
+        private static final int TRACE_FLAG_FOREGROUND_SERVICES = 1 << 2;
+        private static final int TRACE_FLAG_NON_SHORT_FGS = 1 << 3;
+        private static final int TRACE_FLAG_PENDING_FINISH_ATTACH = 1 << 4;
+        private static final int TRACE_FLAG_FOREGROUND_ACTIVITIES = 1 << 5;
+
         private @OomAdjReason int mCurOomAdjReason;
+        private int mTotalProcesses;
+        private int mDiscrepantProcesses;
         private final Consumer<GraphEdge> mTraceTargetConsumer = this::traceTarget;
 
         /**
@@ -706,12 +717,20 @@ final class CapabilityController {
          */
         void traceFullUpdate(@NonNull GraphNode systemNode, @OomAdjReason int oomAdjReason) {
             mCurOomAdjReason = oomAdjReason;
+            mTotalProcesses = 0;
+            mDiscrepantProcesses = 0;
             systemNode.forEachOutgoingEdge(mTraceTargetConsumer);
+            emitSummary("full", oomAdjReason, mTotalProcesses, mDiscrepantProcesses);
         }
 
         private void traceTarget(@NonNull GraphEdge edge) {
+            mTotalProcesses++;
             final ProcessNode target = edge.getTarget();
-            traceProcessNode(target, "full", mCurOomAdjReason);
+            final boolean hasDiscrepancy = hasDiscrepancy(target);
+            if (hasDiscrepancy) {
+                mDiscrepantProcesses++;
+            }
+            traceProcessNode(target, "full", mCurOomAdjReason, hasDiscrepancy);
         }
 
         /**
@@ -722,9 +741,70 @@ final class CapabilityController {
          */
         void tracePartialUpdate(@NonNull List<ProcessNode> reachableNodes,
                 @OomAdjReason int oomAdjReason) {
-            for (int i = 0, size = reachableNodes.size(); i < size; i++) {
-                traceProcessNode(reachableNodes.get(i), "partial", oomAdjReason);
+            final int totalProcesses = reachableNodes.size();
+            int discrepantProcesses = 0;
+            for (int i = 0; i < totalProcesses; i++) {
+                final ProcessNode node = reachableNodes.get(i);
+                final boolean hasDiscrepancy = hasDiscrepancy(node);
+                if (hasDiscrepancy) {
+                    discrepantProcesses++;
+                }
+                traceProcessNode(node, "partial", oomAdjReason, hasDiscrepancy);
             }
+            emitSummary("partial", oomAdjReason, totalProcesses, discrepantProcesses);
+        }
+
+        /**
+         * Returns whether the given process node has a discrepancy between the capability, CPU
+         * time reasons, or implicit CPU time reasons computed by the CapabilityController and those
+         * computed by the legacy OomAdjuster.
+         */
+        private static boolean hasDiscrepancy(@NonNull ProcessNode node) {
+            return node.getCapability() != node.getOomAdjusterCapability()
+                    || node.getCpuTimeReasons() != node.getOomAdjusterCpuTimeReasons()
+                    || node.getImplicitCpuTimeReasons()
+                            != node.getOomAdjusterImplicitCpuTimeReasons();
+        }
+
+        /**
+         * Emits summary trace events to the enabled Perfetto categories.
+         *
+         * @param updateType The type of update ("full" or "partial").
+         * @param oomAdjReason The reason for the OOM adjustment.
+         * @param totalProcesses The total number of processes evaluated during the update.
+         * @param discrepantProcesses The number of processes with discrepancies.
+         */
+        private static void emitSummary(@NonNull String updateType, @OomAdjReason int oomAdjReason,
+                int totalProcesses, int discrepantProcesses) {
+            if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+                emitSummary(PerfettoCategories.DEBUG_CAPABILITY_CATEGORY, updateType,
+                        oomAdjReason, totalProcesses, discrepantProcesses);
+            }
+            if (PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()) {
+                emitSummary(PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY,
+                        updateType, oomAdjReason, totalProcesses, discrepantProcesses);
+            }
+        }
+
+        /**
+         * Emits a Perfetto trace event summarizing the total and discrepant process counts for
+         * the capability update.
+         *
+         * @param category The Perfetto category to emit the trace event to.
+         * @param updateType The type of update ("full" or "partial").
+         * @param oomAdjReason The reason for the OOM adjustment.
+         * @param totalProcesses The total number of processes evaluated during the update.
+         * @param discrepantProcesses The number of processes with discrepancies.
+         */
+        private static void emitSummary(@NonNull PerfettoTrace.Category category,
+                @NonNull String updateType, @OomAdjReason int oomAdjReason,
+                int totalProcesses, int discrepantProcesses) {
+            PerfettoTrace.instant(category, "Summary")
+                    .addArg("updateType", updateType)
+                    .addArg("oomAdjReason", oomAdjReason)
+                    .addArg("totalProcesses", totalProcesses)
+                    .addArg("discrepantProcesses", discrepantProcesses)
+                    .emit();
         }
 
         /**
@@ -733,9 +813,10 @@ final class CapabilityController {
          * @param node The process node to trace.
          * @param updateType The type of update ("full" or "partial").
          * @param oomAdjReason The reason for the OOM adjustment.
+         * @param hasDiscrepancy Whether the process has a capability or CPU reason discrepancy.
          */
         private static void traceProcessNode(@NonNull ProcessNode node, @NonNull String updateType,
-                @OomAdjReason int oomAdjReason) {
+                @OomAdjReason int oomAdjReason, boolean hasDiscrepancy) {
             final @ProcessCapability int capability = node.getCapability();
             final @CpuTimeReasons int cpuTimeReasons = node.getCpuTimeReasons();
             final @ImplicitCpuTimeReasons int implicitCpuTimeReasons =
@@ -747,16 +828,40 @@ final class CapabilityController {
             final @ImplicitCpuTimeReasons int oomAdjusterImplicitCpuTimeReasons =
                     node.getOomAdjusterImplicitCpuTimeReasons();
 
-            final String flags = (node.hasActiveInstrumentation() ? "i" : "-")
-                    + (node.isRunningRemoteAnimation() ? "r" : "-")
-                    + (node.hasForegroundServices() ? "f" : "-")
-                    + (node.hasNonShortForegroundServices() ? "s" : "-")
-                    + (node.isPendingFinishAttach() ? "a" : "-")
-                    + (node.hasForegroundActivities() ? "g" : "-");
+            final int flags =
+                    (node.hasActiveInstrumentation() ? TRACE_FLAG_ACTIVE_INSTRUMENTATION : 0)
+                    | (node.isRunningRemoteAnimation() ? TRACE_FLAG_RUNNING_REMOTE_ANIMATION : 0)
+                    | (node.hasForegroundServices() ? TRACE_FLAG_FOREGROUND_SERVICES : 0)
+                    | (node.hasNonShortForegroundServices() ? TRACE_FLAG_NON_SHORT_FGS : 0)
+                    | (node.isPendingFinishAttach() ? TRACE_FLAG_PENDING_FINISH_ATTACH : 0)
+                    | (node.hasForegroundActivities() ? TRACE_FLAG_FOREGROUND_ACTIVITIES : 0);
 
-            // TODO: b/500538435 - Add a different category that only logs if there is a
-            //  discrepancy, since tracing every process update can be too expensive.
-            PerfettoTrace.instant(PerfettoCategories.DEBUG_CAPABILITY_CATEGORY, "Update")
+            if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+                emitUpdate(PerfettoCategories.DEBUG_CAPABILITY_CATEGORY, node, updateType,
+                        oomAdjReason, capability, cpuTimeReasons, implicitCpuTimeReasons,
+                        oomAdjusterCapability, oomAdjusterCpuTimeReasons,
+                        oomAdjusterImplicitCpuTimeReasons, flags);
+            }
+            if (PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY.isEnabled()
+                    && hasDiscrepancy) {
+                emitUpdate(PerfettoCategories.DEBUG_CAPABILITY_DISCREPANCY_CATEGORY, node,
+                        updateType, oomAdjReason, capability, cpuTimeReasons,
+                        implicitCpuTimeReasons, oomAdjusterCapability,
+                        oomAdjusterCpuTimeReasons, oomAdjusterImplicitCpuTimeReasons,
+                        flags);
+            }
+        }
+
+        private static void emitUpdate(@NonNull PerfettoTrace.Category category,
+                @NonNull ProcessNode node, @NonNull String updateType,
+                @OomAdjReason int oomAdjReason, @ProcessCapability int capability,
+                @CpuTimeReasons int cpuTimeReasons,
+                @ImplicitCpuTimeReasons int implicitCpuTimeReasons,
+                @ProcessCapability int oomAdjusterCapability,
+                @CpuTimeReasons int oomAdjusterCpuTimeReasons,
+                @ImplicitCpuTimeReasons int oomAdjusterImplicitCpuTimeReasons,
+                int flags) {
+            PerfettoTrace.instant(category, "Update")
                     .addArg("updateType", updateType)
                     .addArg("oomAdjReason", oomAdjReason)
                     .addArg("pid", node.getPid())
