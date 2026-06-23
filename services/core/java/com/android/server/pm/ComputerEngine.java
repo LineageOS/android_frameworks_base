@@ -3952,7 +3952,7 @@ public class ComputerEngine implements Computer {
                             declaringPackage.getPackageName(),
                             declaringPackage.getLongVersionCode(),
                             flags | PackageManager.MATCH_STATIC_SHARED_AND_SDK_LIBRARIES,
-                            Binder.getCallingUid(), userId);
+                            callingUid, userId);
                     if (packageInfo == null) {
                         continue;
                     }
@@ -4150,7 +4150,7 @@ public class ComputerEngine implements Computer {
                             declaringPackage.getPackageName(),
                             declaringPackage.getLongVersionCode(),
                             flags | PackageManager.MATCH_STATIC_SHARED_AND_SDK_LIBRARIES,
-                            Binder.getCallingUid(), userId);
+                            callingUid, userId);
                     if (packageInfo == null) {
                         continue;
                     }
