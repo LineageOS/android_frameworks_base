@@ -91,6 +91,7 @@ import static android.app.NotificationManager.Policy.SUPPRESSED_EFFECT_STATUS_BA
 import static android.app.NotificationManager.SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED;
 import static android.app.NotificationManager.zenModeFromInterruptionFilter;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
+import static android.app.NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS;
 import static android.app.NotificationRule.RESERVED_ID_STATIC_BUNDLES;
 import static android.app.StatusBarManager.ACTION_KEYGUARD_PRIVATE_NOTIFICATIONS_CHANGED;
 import static android.app.StatusBarManager.EXTRA_KM_PRIVATE_NOTIFS_ALLOWED;
@@ -205,6 +206,7 @@ import static com.android.server.notification.Flags.favoritesIncomingCallLights;
 import static com.android.server.notification.Flags.managedServicesConcurrentMultiuser;
 import static com.android.server.notification.NotificationManagerService.NotificationPostEvent.NOTIFICATION_POSTED_CACHED;
 import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
+import static com.android.server.notification.NotificationRecordLogger.NotificationPullStatsEvent.NOTIFICATION_HIGHLIGHT_PREFERENCES_PULLED;
 import static com.android.server.policy.PhoneWindowManager.TOAST_WINDOW_ANIM_BUFFER;
 import static com.android.server.policy.PhoneWindowManager.TOAST_WINDOW_TIMEOUT;
 import static com.android.server.utils.PriorityDump.PRIORITY_ARG;
@@ -414,6 +416,7 @@ import com.android.internal.util.function.TriPredicate;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.os.notification.NotificationProtoEnums;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.EventLogTags;
 import com.android.server.IoThread;
@@ -14930,11 +14933,49 @@ public class NotificationManagerService extends SystemService {
             }
         }
 
+        // Helper method for building the NotificationAdjustmentPreferencs pulled atom for
+        // notification bundle permissions.
+        private StatsEvent buildBundleStatsEvent(int userId, boolean allowed, int[] allowedTypes) {
+            return FrameworkStatsLog.buildStatsEvent(
+                    NOTIFICATION_ADJUSTMENT_PREFERENCES,
+                    /* optional int32 event_id = 1 */
+                    NotificationPullStatsEvent.adjustmentKeyEventId(KEY_TYPE),
+                    /* optional bool adjustment_allowed = 2 */ allowed,
+                    /* repeated BundleTypes allowed_bundle_types = 3 */ allowedTypes,
+                    /* optional android.stats.notification.AdjustmentKey key = 4 */
+                    NotificationPullStatsEvent.adjustmentKeyEnum(KEY_TYPE),
+                    /* optional int32 user_id = 5 */ userId);
+        }
+
+        // Helper method for building the NotificationAdjustmentPreferences pulled atom for
+        // non-bundle adjustment keys.
+        private StatsEvent buildAdjustmentKeyStatsEvent(int userId, String key, boolean allowed) {
+            return FrameworkStatsLog.buildStatsEvent(
+                    NOTIFICATION_ADJUSTMENT_PREFERENCES,
+                    /* optional int32 event_id = 1 */
+                    NotificationPullStatsEvent.adjustmentKeyEventId(key),
+                    /* optional bool adjustment_allowed = 2 */ allowed,
+                    /* repeated BundleTypes allowed_bundle_types = 3 */ new int[]{},
+                    /* optional android.stats.notification.AdjustmentKey key = 4 */
+                    NotificationPullStatsEvent.adjustmentKeyEnum(key),
+                    /* optional int32 user_id = 5 */ userId);
+        }
+
         /**
          * Fills out {@link NotificationAdjustmentPreferences} proto and wraps it in a
          * {@link StatsEvent}.
          */
         protected void pullAdjustmentPreferencesStats(List<StatsEvent> events) {
+            // The existence of a default assistant indicates that having an assistant is supported
+            // on this device. This is independent of user.
+            boolean asstSupported = (getDefaultComponents().size() > 0);
+            if (nmContextualDisplayLaunch() && !asstSupported) {
+                // while we would not expect to have pulled atoms for bundles & summaries when
+                // no assistant was supported prior to nm_contextual_display_launch either, the
+                // pre-flag code didn't check for this case.
+                return;
+            }
+
             final List<UserInfo> allUsers = mUm.getUsers();
             for (UserInfo ui : allUsers) {
                 // only log for full users and managed profiles, which are the only users that have
@@ -14944,8 +14985,12 @@ public class NotificationManagerService extends SystemService {
                 }
 
                 int userId = ui.getUserHandle().getIdentifier();
+                // TODO(b/495721368): Consider whether "assistant is not allowed" should affect
+                //                    bundles/summaries recorded allowed state with
+                //                    nm_contextual_display_launch on, analogous to rules/highlights
+                boolean asstAllowed = !getAllowedComponents(userId).isEmpty();
 
-                boolean bundlesSupported, summariesSupported;
+                boolean bundlesSupported, summariesSupported, rulesSupported;
                 synchronized (mLock) {
                     List<String> unsupportedAdjustments = new ArrayList(
                             mNasUnsupported.getOrDefault(userId,
@@ -14954,6 +14999,9 @@ public class NotificationManagerService extends SystemService {
                     bundlesSupported = !unsupportedAdjustments.contains(Adjustment.KEY_TYPE);
                     summariesSupported = !unsupportedAdjustments.contains(
                             Adjustment.KEY_SUMMARIZATION);
+                    rulesSupported =
+                            nmContextualDisplayLaunch() && !unsupportedAdjustments.contains(
+                                    Adjustment.KEY_NOTIFICATION_RULES);
                 }
 
                 if (bundlesSupported) {
@@ -14963,30 +15011,55 @@ public class NotificationManagerService extends SystemService {
                     int[] allowedBundleTypes =
                             mNotificationRuleManager.getAllowedClassificationTypes(userId).stream()
                             .mapToInt(Integer::intValue).toArray();
-                    events.add(FrameworkStatsLog.buildStatsEvent(
-                            NOTIFICATION_ADJUSTMENT_PREFERENCES,
-                            /* optional int32 event_id = 1 */
-                            NotificationPullStatsEvent.NOTIFICATION_BUNDLE_PREFERENCES_PULLED
-                                    .getId(),
-                            /* optional bool adjustment_allowed = 2 */ bundlesAllowed,
-                            /* repeated BundleTypes allowed_bundle_types = 3 */ allowedBundleTypes,
-                            /* optional android.stats.notification.AdjustmentKey key = 4 */
-                            NotificationPullStatsEvent.adjustmentKeyEnum(KEY_TYPE),
-                            /* optional int32 user_id = 5 */ userId));
+                    events.add(buildBundleStatsEvent(userId, bundlesAllowed, allowedBundleTypes));
                 }
 
                 if (summariesSupported) {
                     boolean summariesAllowed = isAdjustmentAllowed(userId, KEY_SUMMARIZATION);
+                    events.add(buildAdjustmentKeyStatsEvent(userId, KEY_SUMMARIZATION,
+                            summariesAllowed));
+                }
+
+                // notification rules are applied at the level of the full user, so we don't
+                // include managed profile data below.
+                if (nmContextualDisplayLaunch() && ui.isFull()) {
+                    // overall assistant permissions
                     events.add(FrameworkStatsLog.buildStatsEvent(
                             NOTIFICATION_ADJUSTMENT_PREFERENCES,
                             /* optional int32 event_id = 1 */
-                            NotificationPullStatsEvent.NOTIFICATION_SUMMARIZATION_PREFERENCES_PULLED
+                            NotificationPullStatsEvent.NOTIFICATION_ASSISTANT_PREFERENCES_PULLED
                                     .getId(),
-                            /* optional bool adjustment_allowed = 2 */ summariesAllowed,
+                            /* optional bool adjustment_allowed = 2 */ asstAllowed,
                             /* repeated BundleTypes allowed_bundle_types = 3 */ new int[]{},
                             /* optional android.stats.notification.AdjustmentKey key = 4 */
-                            NotificationPullStatsEvent.adjustmentKeyEnum(KEY_SUMMARIZATION),
+                            NotificationProtoEnums.FEATURE_INTELLIGENCE,
                             /* optional int32 user_id = 5 */ userId));
+
+                    if (rulesSupported) {
+                        // for rules to be allowed, the assistant must also be allowed
+                        boolean rulesAllowed = asstAllowed && isAdjustmentAllowed(userId,
+                                KEY_NOTIFICATION_RULES);
+                        events.add(buildAdjustmentKeyStatsEvent(userId, KEY_NOTIFICATION_RULES,
+                                rulesAllowed));
+
+                        // system highlight rule
+                        NotificationRule important = mNotificationRuleManager.getNotificationRule(
+                                userId, RESERVED_ID_IMPORTANT_NOTIFICATIONS);
+                        // if the highlight rule is "enabled" (default) but no rules are
+                        // allowed, then in practice highlights is not actually allowed
+                        boolean highlightsAllowed =
+                                rulesAllowed && important != null && important.isEnabled();
+                        events.add(FrameworkStatsLog.buildStatsEvent(
+                                NOTIFICATION_ADJUSTMENT_PREFERENCES,
+                                /* optional int32 event_id = 1 */
+                                NOTIFICATION_HIGHLIGHT_PREFERENCES_PULLED.getId(),
+                                /* optional bool adjustment_allowed = 2 */
+                                highlightsAllowed,
+                                /* repeated BundleTypes allowed_bundle_types = 3 */ new int[]{},
+                                /* optional android.stats.notification.AdjustmentKey key = 4 */
+                                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS,
+                                /* optional int32 user_id = 5 */ userId));
+                    }
                 }
             }
         }
