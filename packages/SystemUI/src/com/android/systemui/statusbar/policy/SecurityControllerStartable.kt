@@ -20,9 +20,9 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.supervision.data.repository.SupervisionRepository
+import com.android.systemui.util.kotlin.collectDirect
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @SysUISingleton
@@ -35,7 +35,7 @@ constructor(
 ) : CoreStartable {
     override fun start() {
         scope.launch {
-            supervisionRepository.supervision.collectLatest { model ->
+            supervisionRepository.supervision.collectDirect { model ->
                 securityController.supervisionModel = model
             }
         }

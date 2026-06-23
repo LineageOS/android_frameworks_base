@@ -41,13 +41,13 @@ import com.android.systemui.statusbar.notification.row.ExpandableView
 import com.android.systemui.statusbar.policy.SplitShadeStateController
 import com.android.systemui.util.Compile
 import com.android.systemui.util.children
+import com.android.systemui.util.kotlin.collectDirect
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.properties.Delegates.notNull
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private const val TAG = "NotifStackSizeCalc"
@@ -373,7 +373,7 @@ constructor(
     )
 
     private suspend fun trackLockScreenNotificationMinimalismSettingChanges() {
-        seenNotificationsInteractor.isLockScreenNotificationMinimalismEnabled().collectLatest {
+        seenNotificationsInteractor.isLockScreenNotificationMinimalismEnabled().collectDirect {
             if (it != minimalismSettingEnabled) {
                 minimalismSettingEnabled = it
             }

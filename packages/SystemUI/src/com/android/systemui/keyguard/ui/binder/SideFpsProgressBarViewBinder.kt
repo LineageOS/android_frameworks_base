@@ -18,6 +18,7 @@ package com.android.systemui.keyguard.ui.binder
 
 import android.animation.ValueAnimator
 import android.graphics.Point
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
@@ -28,13 +29,13 @@ import com.android.systemui.log.SideFpsLogger
 import com.android.systemui.statusbar.commandline.Command
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.util.kotlin.Quint
+import com.android.systemui.util.kotlin.collectDirect
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import com.android.app.tracing.coroutines.launchTraced as launch
 
 private const val sfpsProgressBarCommand = "sfps-progress-bar"
 
@@ -69,9 +70,9 @@ constructor(
                                 viewModel.rotation,
                                 viewModel.isFingerprintAuthRunning,
                                 viewModel.progressBarLength,
-                                ::Quint
+                                ::Quint,
                             )
-                            .collectLatest { (visible, location, rotation, fpDetectRunning, length)
+                            .collectDirect { (visible, location, rotation, fpDetectRunning, length)
                                 ->
                                 updateView(
                                     visible,
@@ -84,7 +85,7 @@ constructor(
                             }
                     }
                     progressJob = launch {
-                        viewModel.progress.collectLatest { view.setProgress(it) }
+                        viewModel.progress.collectDirect { view.setProgress(it) }
                     }
                 } else {
                     view.hide()
@@ -109,6 +110,7 @@ constructor(
 
     inner class SfpsProgressBarCommand : Command {
         private var animator: ValueAnimator? = null
+
         override fun execute(pw: PrintWriter, args: List<String>) {
             if (args.isEmpty() || args[0] == "show" && args.size != 6) {
                 pw.println("invalid command")

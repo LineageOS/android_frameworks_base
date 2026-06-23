@@ -67,9 +67,9 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
+import com.android.systemui.util.kotlin.collectDirect
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @SysUISingleton
@@ -210,7 +210,7 @@ constructor(
 
     override fun start() {
         mainScope.launch {
-            interactor.keyGestureConfirmDialogRequest.collectLatest { requestPair ->
+            interactor.keyGestureConfirmDialogRequest.collectDirect { requestPair ->
                 processDialogRequest(requestPair)
             }
         }
