@@ -92,8 +92,7 @@
     <string name="cancel" msgid="4373674107267141885">"Zrušiť"</string>
     <string name="restart" msgid="2472034227037808749">"Spustiť znova"</string>
     <string name="print_completed" msgid="7525610951295808139">"Tlačová úloha bola dokončená"</string>
-    <!-- no translation found for print_canceled (2187788787517226405) -->
-    <skip />
+    <string name="print_canceled" msgid="2187788787517226405">"Tlač bola zrušená"</string>
     <string name="no_connection_to_printer" msgid="2159246915977282728">"Žiadne pripojenie k tlačiarni"</string>
     <string name="reason_unknown" msgid="5507940196503246139">"neznáme"</string>
     <string name="print_service_security_warning_title" msgid="2160752291246775320">"Použiť službu <xliff:g id="SERVICE">%1$s</xliff:g>?"</string>

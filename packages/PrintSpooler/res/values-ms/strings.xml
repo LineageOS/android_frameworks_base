@@ -88,8 +88,7 @@
     <string name="cancel" msgid="4373674107267141885">"Batal"</string>
     <string name="restart" msgid="2472034227037808749">"Mulakan semula"</string>
     <string name="print_completed" msgid="7525610951295808139">"Tugas cetak selesai"</string>
-    <!-- no translation found for print_canceled (2187788787517226405) -->
-    <skip />
+    <string name="print_canceled" msgid="2187788787517226405">"Cetakan dibatalkan"</string>
     <string name="no_connection_to_printer" msgid="2159246915977282728">"Tiada sambungan ke pencetak"</string>
     <string name="reason_unknown" msgid="5507940196503246139">"tidak diketahui"</string>
     <string name="print_service_security_warning_title" msgid="2160752291246775320">"Gunakan <xliff:g id="SERVICE">%1$s</xliff:g>?"</string>
