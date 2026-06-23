@@ -33,8 +33,9 @@ public @interface PolicyDefinition {
     /**
      * List the scopes that are allowed for a policy. Entries must be a combination of {@link
      * android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE}, {@link
-     * android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER} or {@link
-     * android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER}. Must have a value as an
+     * android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER}, {@link
+     * android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER} and {@link
+     * android.app.admin.DevicePolicyManager.POLICY_SCOPE_LOGIN_SCREEN}. Must have a value as an
      * empty list means the policy can not be set.
      */
     int[] allowedScopes();

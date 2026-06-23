@@ -9002,6 +9002,7 @@ package android.app.admin {
     field public static final String POLICY_DISABLE_CAMERA = "policy_disable_camera";
     field public static final String POLICY_DISABLE_SCREEN_CAPTURE = "policy_disable_screen_capture";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining") public static final int POLICY_SCOPE_DEVICE = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_login_screen") public static final int POLICY_SCOPE_LOGIN_SCREEN = 4; // 0x4
     field @FlaggedApi("android.app.admin.flags.policy_streamlining") public static final int POLICY_SCOPE_PARENT_USER = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.policy_streamlining") public static final int POLICY_SCOPE_USER = 1; // 0x1
     field public static final int PRIVATE_DNS_MODE_OFF = 1; // 0x1
