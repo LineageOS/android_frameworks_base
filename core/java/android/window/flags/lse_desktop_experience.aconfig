@@ -599,13 +599,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_free_floating_pip"
-    namespace: "lse_desktop_experience"
-    description: "Enables free-floating PiP in desktop windowing."
-    bug: "416788567"
-}
-
-flag {
     name: "enable_desktop_windowing_mode"
     namespace: "lse_desktop_experience"
     description: "Enables desktop windowing"
@@ -766,16 +759,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables box shadows for freeform windows."
     bug: "367464660"
-}
-
-flag {
-    name: "enable_freeform_fallback_transition_observer"
-    namespace: "lse_desktop_experience"
-    description: "Enables freeform fallback transition observer to recover orphan freeform tasks."
-    bug: "469481730"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -1032,16 +1015,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Fix the bug to unexpectedly enter desktop mode when in lock task mode."
     bug: "448763429"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_privileged_app_transparent_windowing_exemptions"
-    namespace: "lse_desktop_experience"
-    description: "Enables transparent activity windowing exemptions for privileged apps."
-    bug: "413348299"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -1463,17 +1436,6 @@ flag {
 }
 
 flag {
-   name: "home_package_windowing_exemptions_bug_fix"
-    namespace: "lse_desktop_experience"
-    description: "Fixes issue with retrieving the home package during the windowing exemptions \n"
-                 "check."
-    bug: "447111827"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "ignore_vis_when_desk_activation_bugfix"
     namespace: "lse_desktop_experience"
     description: "When the activating a new desk, ignore visibility when \n"
@@ -1585,17 +1547,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Remove the animation when moving a window to the next display."
     bug: "487404003"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "reparent_desk_leaf_tasks_if_relaunched"
-    namespace: "lse_desktop_experience"
-    description: "Reparents the leaf tasks of a desk to the task display area if they are /n"
-                 "relaunched outside of desktop."
-    bug: "452719159"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

@@ -34,12 +34,8 @@ import com.android.systemui.authentication.data.repository.fakeAuthenticationRep
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.biometrics.authController
 import com.android.systemui.bouncer.ui.composable.Bouncer
-import com.android.systemui.bouncer.ui.composable.BouncerOverlay
 import com.android.systemui.bouncer.ui.composable.BouncerSceneContainer
-import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
-import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
-import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModel
-import com.android.systemui.bouncer.ui.viewmodel.bouncerUserActionsViewModel
+import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.ui.composable.LockscreenContent
 import com.android.systemui.keyguard.ui.composable.LockscreenScene
@@ -63,7 +59,6 @@ import com.android.systemui.scene.ui.viewmodel.toBouncerTransitionViewModel
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
-import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -128,22 +123,7 @@ class BouncerOverlayToLockScreenTransitionTest : SysuiTestCase() {
             lockscreenContent = { kosmos.lockscreenContent },
         )
 
-    private val bouncerUserActionsViewModelFactory =
-        object : BouncerUserActionsViewModel.Factory {
-            override fun create() = kosmos.bouncerUserActionsViewModel
-        }
-
-    private val bouncerOverlayContentViewModelFactory =
-        object : BouncerOverlayContentViewModel.Factory {
-            override fun create() = kosmos.bouncerOverlayContentViewModel
-        }
-
-    private val bouncerOverlay =
-        BouncerOverlay(
-            actionsViewModelFactory = bouncerUserActionsViewModelFactory,
-            contentViewModelFactory = bouncerOverlayContentViewModelFactory,
-            dialogFactory = kosmos.systemUIDialogDotFactory,
-        )
+    private val bouncerOverlay = kosmos.bouncerOverlay
 
     @Test
     fun swipeDownFromBouncerToLockscreen_recordingBouncerAndLockScreenContentAlpha() {

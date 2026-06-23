@@ -25,6 +25,7 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
@@ -40,7 +41,8 @@ public record TaskContinuityMessage(
                         universalClipboardClipTransferStartMessage,
         @Nullable
                 UniversalClipboardClipTransferChunkMessage
-                        universalClipboardClipTransferChunkMessage)
+                        universalClipboardClipTransferChunkMessage,
+        @Nullable UniversalClipboardClipChangedMessage universalClipboardClipChangedMessage)
         implements Proto {
 
     @Override
@@ -65,6 +67,10 @@ public record TaskContinuityMessage(
                 pos,
                 android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_CHUNK,
                 universalClipboardClipTransferChunkMessage());
+        Proto.writeField(
+                pos,
+                android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_CHANGED,
+                universalClipboardClipChangedMessage());
     }
 
     public int getTypeForMetrics() {
@@ -97,6 +103,7 @@ public record TaskContinuityMessage(
                 mUniversalClipboardClipTransferStartMessage;
         private UniversalClipboardClipTransferChunkMessage
                 mUniversalClipboardClipTransferChunkMessage;
+        private UniversalClipboardClipChangedMessage mUniversalClipboardClipChangedMessage;
 
         public Builder setHandoffRequestMessage(
                 @NonNull HandoffRequestMessage handoffRequestMessage) {
@@ -105,6 +112,7 @@ public record TaskContinuityMessage(
             mTaskStackBroadcastMessage = null;
             mUniversalClipboardClipTransferStartMessage = null;
             mUniversalClipboardClipTransferChunkMessage = null;
+            mUniversalClipboardClipChangedMessage = null;
             return this;
         }
 
@@ -115,6 +123,7 @@ public record TaskContinuityMessage(
             mTaskStackBroadcastMessage = null;
             mUniversalClipboardClipTransferStartMessage = null;
             mUniversalClipboardClipTransferChunkMessage = null;
+            mUniversalClipboardClipChangedMessage = null;
             return this;
         }
 
@@ -125,6 +134,7 @@ public record TaskContinuityMessage(
             mTaskStackBroadcastMessage = taskStackBroadcastMessage;
             mUniversalClipboardClipTransferStartMessage = null;
             mUniversalClipboardClipTransferChunkMessage = null;
+            mUniversalClipboardClipChangedMessage = null;
             return this;
         }
 
@@ -138,6 +148,7 @@ public record TaskContinuityMessage(
             mUniversalClipboardClipTransferStartMessage =
                     universalClipboardClipTransferStartMessage;
             mUniversalClipboardClipTransferChunkMessage = null;
+            mUniversalClipboardClipChangedMessage = null;
             return this;
         }
 
@@ -151,6 +162,19 @@ public record TaskContinuityMessage(
             mUniversalClipboardClipTransferStartMessage = null;
             mUniversalClipboardClipTransferChunkMessage =
                     universalClipboardClipTransferChunkMessage;
+            mUniversalClipboardClipChangedMessage = null;
+            return this;
+        }
+
+        public Builder setUniversalClipboardClipChangedMessage(
+                @NonNull
+                        UniversalClipboardClipChangedMessage universalClipboardClipChangedMessage) {
+            mHandoffRequestMessage = null;
+            mHandoffRequestResultMessage = null;
+            mTaskStackBroadcastMessage = null;
+            mUniversalClipboardClipTransferStartMessage = null;
+            mUniversalClipboardClipTransferChunkMessage = null;
+            mUniversalClipboardClipChangedMessage = universalClipboardClipChangedMessage;
             return this;
         }
 
@@ -202,6 +226,16 @@ public record TaskContinuityMessage(
                                                 android.companion.TaskContinuityMessage
                                                         .UNIVERSAL_CLIPBOARD_CLIP_TRANSFER_CHUNK)
                                         .build());
+                case (int)
+                                android.companion.TaskContinuityMessage
+                                        .UNIVERSAL_CLIPBOARD_CLIP_CHANGED ->
+                        setUniversalClipboardClipChangedMessage(
+                                new UniversalClipboardClipChangedMessage.Builder()
+                                        .readFromField(
+                                                pis,
+                                                android.companion.TaskContinuityMessage
+                                                        .UNIVERSAL_CLIPBOARD_CLIP_CHANGED)
+                                        .build());
             }
         }
 
@@ -212,7 +246,8 @@ public record TaskContinuityMessage(
                     mHandoffRequestMessage,
                     mHandoffRequestResultMessage,
                     mUniversalClipboardClipTransferStartMessage,
-                    mUniversalClipboardClipTransferChunkMessage);
+                    mUniversalClipboardClipTransferChunkMessage,
+                    mUniversalClipboardClipChangedMessage);
         }
     }
 }

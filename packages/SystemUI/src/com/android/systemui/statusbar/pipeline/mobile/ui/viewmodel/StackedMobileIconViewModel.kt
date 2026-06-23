@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
 import android.content.Context
-import androidx.compose.runtime.getValue
 import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.table.TableLogBuffer
@@ -107,20 +106,21 @@ constructor(
     override val contentDescription: String? by
         flowIfIconIsVisible(
                 iconViewModelFlow.flatMapLatest { viewModels ->
-                    combine(viewModels.map { it.contentDescription }) { contentDescriptions ->
-                            contentDescriptions.map { it?.loadContentDescription(context) }
-                        }
-                        .map { loadedStrings ->
-                            // Only provide the content description if both icons have one
-                            if (loadedStrings.any { it == null }) {
-                                null
-                            } else {
-                                // The content description of each icon has the format:
-                                // "[Carrier name], N bars."
-                                // To combine, we simply join them with a space
-                                loadedStrings.joinToString(" ")
+                    combine(viewModels.map { it.contentDescriptionComponents }) { components ->
+                        val mappedComponents =
+                            components.mapNotNull { perConnectionComponents ->
+                                when (perConnectionComponents) {
+                                    null -> null
+                                    else ->
+                                        perConnectionComponents
+                                            .toMobileContentDescriptionForStackedIcons()
+                                }
                             }
-                        }
+
+                        // The content description of each icon has the format:
+                        // "[Carrier name], N bars." To combine, we simply join them
+                        mappedComponents.joinToString(". ") { it.loadContentDescription(context) }
+                    }
                 }
             )
             .hydratedStateOf(initialValue = null)

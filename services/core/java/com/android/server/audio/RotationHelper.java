@@ -23,7 +23,7 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
 import android.os.Handler;
 import android.os.HandlerExecutor;
-import android.util.Log;
+import android.util.Slog;
 import android.view.Display;
 import android.view.Surface;
 
@@ -48,7 +48,7 @@ import java.util.function.Consumer;
  */
 class RotationHelper {
 
-    private static final String TAG = "AudioService.RotationHelper";
+    private static final String TAG = "AudioSvc.Rotation";
 
     private static final boolean DEBUG_ROTATION = false;
 
@@ -121,7 +121,7 @@ class RotationHelper {
 
     private static void publishRotation(int rotation) {
         if (DEBUG_ROTATION) {
-            Log.i(TAG, "publishing device rotation =" + rotation + " (x90deg)");
+            Slog.i(TAG, "publishing device rotation =" + rotation + " (x90deg)");
         }
         int rotationDegrees;
         switch (rotation) {
@@ -138,7 +138,7 @@ class RotationHelper {
                 rotationDegrees = 270;
                 break;
             default:
-                Log.e(TAG, "Unknown device rotation");
+                Slog.e(TAG, "Unknown device rotation");
                 rotationDegrees = -1;
         }
         if (rotationDegrees != -1) {
@@ -189,7 +189,7 @@ class RotationHelper {
         @Override
         public void onDisplayChanged(int displayId) {
             if (DEBUG_ROTATION) {
-                Log.i(TAG, "onDisplayChanged diplayId:" + displayId);
+                Slog.i(TAG, "onDisplayChanged diplayId:" + displayId);
             }
             updateOrientation();
         }

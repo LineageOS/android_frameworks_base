@@ -105,7 +105,7 @@ public class TrustPairingInitiatorProcessor {
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingInitiatorActivity");
 
-        mTransportManager.addListener(CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+        mTransportManager.addListener(CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
                 mOnMessageReceivedListener);
         mTransportManager.addListener(mOnTransportsChangedListener);
     }
@@ -393,9 +393,23 @@ public class TrustPairingInitiatorProcessor {
             }
             byte[] initMsg = buffer.array();
 
-            transport.sendMessage(CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING, initMsg);
-
-            buildTrustPairingIntent(associationId, callback, pinCode, trustTypes);
+            transport.sendMessage(CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING, initMsg)
+                    .whenComplete((res, err) -> {
+                        if (err != null) {
+                            Slog.w(TAG, "Remote device failed to respond to trust pairing INIT "
+                                    + "message", err);
+                            try {
+                                callback.onFailure(CompanionDeviceManager
+                                        .TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                            } catch (RemoteException ignored) {
+                            }
+                            synchronized (mLock) {
+                                mPairingStates.remove(associationId);
+                            }
+                        } else {
+                            buildTrustPairingIntent(associationId, callback, pinCode, trustTypes);
+                        }
+                    });
         } catch (Exception e) {
             Slog.e(TAG, "Failed to generate Trust Pairing PIN for association id=["
                     + associationId + "]", e);
@@ -509,7 +523,7 @@ public class TrustPairingInitiatorProcessor {
                         if (transport != null) {
                             try {
                                 transport.sendMessage(
-                                        CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                                        CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
                                         new byte[] { TRUST_PAIRING_MSG_ACK });
                             } catch (Exception e) {
                                 Slog.e(TAG, "Failed to send trust pairing ACK message "
@@ -539,7 +553,7 @@ public class TrustPairingInitiatorProcessor {
                         if (transport != null) {
                             try {
                                 transport.sendMessage(
-                                        CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                                        CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
                                         new byte[] { TRUST_PAIRING_MSG_CANCEL });
                             } catch (Exception e) {
                                 Slog.e(TAG, "Failed to send trust pairing CANCEL message "

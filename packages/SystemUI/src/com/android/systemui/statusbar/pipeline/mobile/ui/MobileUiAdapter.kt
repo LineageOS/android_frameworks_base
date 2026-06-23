@@ -25,11 +25,11 @@ import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModel
+import com.android.systemui.util.kotlin.collectDirect
 import dagger.Lazy
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 
 /**
@@ -65,7 +65,7 @@ constructor(
                     mobileIconsViewModel.get().isStackable,
                     ::Pair,
                 )
-                .collectLatest { (subIds, isStackable) ->
+                .collectDirect { (subIds, isStackable) ->
                     logger.logUiAdapterSubIdsSentToIconController(subIds, isStackable)
                     lastValue = subIds
                     if (isStackable) {

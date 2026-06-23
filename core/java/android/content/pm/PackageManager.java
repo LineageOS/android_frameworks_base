@@ -32,6 +32,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
 import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
@@ -406,6 +407,7 @@ public abstract class PackageManager {
      * In android version {@link Build.VERSION_CODES#VANILLA_ICE_CREAM} and earlier,
      * the {@code equals} and {@code hashCode} methods for this class may not function as expected.
      */
+    @RavenwoodKeepWholeClass
     public static final class Property implements Parcelable {
         private static final int TYPE_BOOLEAN = 1;
         private static final int TYPE_FLOAT = 2;
@@ -6011,12 +6013,14 @@ public abstract class PackageManager {
      * @throws NameNotFoundException if no such package is available to the
      *             caller.
      */
+    @NonPccUidInt
     public abstract int getPackageUid(@NonNull String packageName, int flags)
             throws NameNotFoundException;
 
     /**
      * See {@link #getPackageUid(String, int)}.
      */
+    @NonPccUidInt
     public int getPackageUid(@NonNull String packageName, @NonNull PackageInfoFlags flags)
             throws NameNotFoundException {
         throw new UnsupportedOperationException(
@@ -6039,6 +6043,7 @@ public abstract class PackageManager {
     @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
+    @NonPccUidInt
     public abstract int getPackageUidAsUser(@NonNull String packageName, @UserIdInt int userId)
             throws NameNotFoundException;
 
@@ -6049,6 +6054,7 @@ public abstract class PackageManager {
     @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
+    @NonPccUidInt
     public abstract int getPackageUidAsUser(@NonNull String packageName,
             int flags, @UserIdInt int userId) throws NameNotFoundException;
 
@@ -6068,6 +6074,7 @@ public abstract class PackageManager {
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+    @NonPccUidInt
     public int getPackageUidAsUser(@NonNull String packageName, @NonNull PackageInfoFlags flags,
             @UserIdInt int userId) throws NameNotFoundException {
         throw new UnsupportedOperationException(
@@ -10812,6 +10819,7 @@ public abstract class PackageManager {
      * initiators.
      */
     @SystemApi
+    @RavenwoodKeepWholeClass
     public static final class UninstallCompleteCallback implements Parcelable {
         private IPackageDeleteObserver2 mBinder;
 

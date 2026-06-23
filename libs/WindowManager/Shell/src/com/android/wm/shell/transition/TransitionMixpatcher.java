@@ -48,6 +48,7 @@ import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Modular dispatcher/mixer for transition animations.
@@ -215,6 +216,9 @@ public class TransitionMixpatcher {
      */
     private int mNextLocalAnimationDebugId = -1;
 
+    Supplier<SurfaceControl.Transaction> mTransactionSupplier =
+            SurfaceControl.Transaction::new;
+
     /**
      * Set when calling animation impls so that we can detect when callbacks are synchronously
      * re-entrant (used to prevent lifecycle interruptions upon synchronous finish).
@@ -371,8 +375,8 @@ public class TransitionMixpatcher {
         state.mIsLocalAnimOnly = true;
         mPending.add(state);
         mMainExecutor.executeDelayed(() -> {
-            SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
-            SurfaceControl.Transaction finishT = new SurfaceControl.Transaction();
+            SurfaceControl.Transaction startT = mTransactionSupplier.get();
+            SurfaceControl.Transaction finishT = mTransactionSupplier.get();
             onTransitionReady(token, info, startT, finishT);
         }, 0);
     }
@@ -457,6 +461,10 @@ public class TransitionMixpatcher {
                 token -> findAnimatingContainer(token) >= 0);
         plan.mUnplannedInfo = AnimationPlan.copyInfoWithoutChanges(state.mBaseInfo);
         plan.mUnplannedInfo.getChanges().addAll(state.mBaseInfo.getChanges());
+
+        // Before planners so they can make changes to startT without getting clobbered.
+        Transitions.setupStartState(state.mBaseInfo, state.mStartT, state.mFinishT);
+        Transitions.setupAnimHierarchy(state.mBaseInfo, state.mStartT);
 
         // TODO: housekeeping / observer stuff
 

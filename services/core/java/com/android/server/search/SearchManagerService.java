@@ -16,43 +16,55 @@
 
 package com.android.server.search;
 
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.app.IOnSearchEngineRoleAvailabilityChangedListener;
 import android.app.ISearchManager;
 import android.app.SearchManager;
 import android.app.SearchableInfo;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.ContentObserver;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.content.PackageMonitor;
-import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.IndentingPrintWriter;
+import com.android.internal.util.Preconditions;
+import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
-import com.android.server.SystemService.TargetUser;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.statusbar.StatusBarManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The search manager service handles the search UI, and maintains a registry of
@@ -60,7 +72,6 @@ import java.util.List;
  */
 public class SearchManagerService extends ISearchManager.Stub {
     private static final String TAG = "SearchManagerService";
-    final Handler mHandler;
 
     private final MyPackageMonitor mMyPackageMonitor;
 
@@ -90,6 +101,13 @@ public class SearchManagerService extends ISearchManager.Stub {
     @GuardedBy("mSearchables")
     private final SparseArray<Searchables> mSearchables = new SparseArray<>();
 
+    @NonNull
+    private final Object mLock = new Object();
+
+    @GuardedBy("mLock")
+    private final SparseArray<RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener>>
+            mSearchEngineRoleListeners = new SparseArray<>();
+
     private final UserManagerInternal mUserManagerInternal;
 
     /**
@@ -103,8 +121,35 @@ public class SearchManagerService extends ISearchManager.Stub {
         mMyPackageMonitor = new MyPackageMonitor();
         mMyPackageMonitor.register(context, null, UserHandle.ALL, true);
         new GlobalSearchProviderObserver(context.getContentResolver());
-        mHandler = BackgroundThread.getHandler();
+        new SearchRoleAvailabilityObserver(FgThread.getHandler());
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
+        registerUserRemovedReceiver();
+    }
+
+    private void registerUserRemovedReceiver() {
+        IntentFilter intentFilter = new IntentFilter();
+        intentFilter.addAction(Intent.ACTION_USER_REMOVED);
+        mContext.registerReceiverForAllUsers(new BroadcastReceiver() {
+            @Override
+            public void onReceive(@NonNull Context context, @NonNull Intent intent) {
+                if (TextUtils.equals(intent.getAction(), Intent.ACTION_USER_REMOVED)) {
+                    UserHandle user = intent.getParcelableExtra(
+                            Intent.EXTRA_USER, UserHandle.class);
+                    onUserRemoved(user.getIdentifier());
+                }
+            }
+        }, intentFilter, null, null);
+    }
+
+    private void onUserRemoved(@UserIdInt int userId) {
+        synchronized (mLock) {
+            RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener> listeners =
+                    mSearchEngineRoleListeners.get(userId);
+            if (listeners != null) {
+                listeners.kill();
+                mSearchEngineRoleListeners.remove(userId);
+            }
+        }
     }
 
     private Searchables getSearchables(int userId) {
@@ -289,6 +334,31 @@ public class SearchManagerService extends ISearchManager.Stub {
         }
     }
 
+    private final class SearchRoleAvailabilityObserver extends ContentObserver {
+        private final Uri mSearchEngineRoleAvailableUri = Settings.Secure.getUriFor(
+                Settings.Secure.SEARCH_ENGINE_ROLE_AVAILABLE);
+
+        SearchRoleAvailabilityObserver(Handler handler) {
+            super(handler);
+            mContext.getContentResolver().registerContentObserver(
+                    mSearchEngineRoleAvailableUri,
+                    false /* notifyDescendants */,
+                    this,
+                    UserHandle.USER_ALL);
+        }
+
+        @Override
+        public void onChange(boolean selfChange, @NonNull Collection<Uri> uris, int flags,
+                @UserIdInt int userId) {
+            for (Uri uri : uris) {
+                if (Objects.equals(mSearchEngineRoleAvailableUri, uri)) {
+                    notifySearchEngineRoleAvailabilityChanged(userId);
+                    break;
+                }
+            }
+        }
+    }
+
     //
     // Searchable activities API
     //
@@ -352,6 +422,168 @@ public class SearchManagerService extends ISearchManager.Stub {
                 LocalServices.getService(StatusBarManagerInternal.class);
         if (statusBarManager != null) {
             statusBarManager.startAssist(args);
+        }
+    }
+
+    @EnforcePermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE)
+    @Override
+    public void setSearchEngineRoleAvailable(boolean available, @UserIdInt int userId) {
+        setSearchEngineRoleAvailable_enforcePermission();
+        enforceCrossUserPermission(userId, false, "setSearchEngineRoleAvailable");
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            boolean currentValue = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.SEARCH_ENGINE_ROLE_AVAILABLE, 0, userId) != 0;
+            if (currentValue != available) {
+                Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                        Settings.Secure.SEARCH_ENGINE_ROLE_AVAILABLE, available ? 1 : 0, userId);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @Override
+    public boolean isSearchEngineRoleAvailable(@UserIdInt int userId) {
+        isSearchEngineRoleAvailable_enforcePermission();
+        enforceCrossUserPermission(userId, false, "isSearchEngineRoleAvailable");
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            return Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.SEARCH_ENGINE_ROLE_AVAILABLE, 0, userId) != 0;
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @Override
+    public String getUserSetupSearchEngineRoleHolder(@UserIdInt int userId) {
+        getUserSetupSearchEngineRoleHolder_enforcePermission();
+        enforceCrossUserPermission(userId, false, "getUserSetupSearchEngineRoleHolder");
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            return Settings.Secure.getStringForUser(mContext.getContentResolver(),
+                    Settings.Secure.USER_SETUP_SEARCH_ENGINE, userId);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @EnforcePermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE)
+    @Override
+    public void setUserSetupSearchEngineRoleHolder(@Nullable String packageName,
+            @UserIdInt int userId) {
+        setUserSetupSearchEngineRoleHolder_enforcePermission();
+        enforceCrossUserPermission(userId, false, "setUserSetupSearchEngineRoleHolder");
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            // If the selected search engine is not in Settings.Secure or the value is different
+            // from the provided package, reset the value to the provided package.
+            String searchEngine = getUserSetupSearchEngineRoleHolder(userId);
+            if (!Objects.equals(searchEngine, packageName)) {
+                Slog.i(TAG, "Settings.Secure.USER_SETUP_SEARCH_ENGINE is set to " + packageName);
+                Settings.Secure.putStringForUser(mContext.getContentResolver(),
+                        Settings.Secure.USER_SETUP_SEARCH_ENGINE, packageName, userId);
+            }
+
+            // TODO: call RoleManager#addRoleHolderAsUser() to set the role holder
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @Override
+    public void addOnSearchEngineRoleAvailabilityChangedListener(
+            @NonNull IOnSearchEngineRoleAvailabilityChangedListener listener,
+            @UserIdInt int userId) {
+        addOnSearchEngineRoleAvailabilityChangedListener_enforcePermission();
+        Objects.requireNonNull(listener, "listener cannot be null");
+        enforceCrossUserPermission(userId, true,
+                "addOnSearchEngineRoleAvailabilityChangedListener");
+
+        synchronized (mLock) {
+            RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener> listeners =
+                    mSearchEngineRoleListeners.get(userId);
+            if (listeners == null) {
+                listeners = new RemoteCallbackList<>();
+                mSearchEngineRoleListeners.put(userId, listeners);
+            }
+            listeners.register(listener);
+        }
+    }
+
+    @EnforcePermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)
+    @Override
+    public void removeOnSearchEngineRoleAvailabilityChangedListener(
+            @NonNull IOnSearchEngineRoleAvailabilityChangedListener listener,
+            @UserIdInt int userId) {
+        removeOnSearchEngineRoleAvailabilityChangedListener_enforcePermission();
+        Objects.requireNonNull(listener, "listener cannot be null");
+        enforceCrossUserPermission(userId, true,
+                "removeOnSearchEngineRoleAvailabilityChangedListener");
+
+        synchronized (mLock) {
+            RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener> listeners =
+                    mSearchEngineRoleListeners.get(userId);
+            if (listeners == null) {
+                return;
+            }
+            listeners.unregister(listener);
+        }
+    }
+
+    private void notifySearchEngineRoleAvailabilityChanged(@UserIdInt int userId) {
+        RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener> listeners;
+        RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener> allUsersListeners;
+
+        synchronized (mLock) {
+            listeners = mSearchEngineRoleListeners.get(userId);
+            allUsersListeners = mSearchEngineRoleListeners.get(UserHandle.USER_ALL);
+        }
+
+        if (listeners != null) {
+            notifySearchEngineRoleAvailabilityChangedForListeners(listeners, userId);
+        }
+        if (allUsersListeners != null) {
+            notifySearchEngineRoleAvailabilityChangedForListeners(allUsersListeners, userId);
+        }
+    }
+
+    private void notifySearchEngineRoleAvailabilityChangedForListeners(
+            @NonNull RemoteCallbackList<IOnSearchEngineRoleAvailabilityChangedListener> listeners,
+            @UserIdInt int userId) {
+        int broadcastCount = listeners.beginBroadcast();
+        try {
+            for (int i = 0; i < broadcastCount; i++) {
+                try {
+                    listeners.getBroadcastItem(i).onSearchEngineRoleAvailabilityChanged(userId);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error calling OnSearchEngineRoleAvailabilityChangedListener", e);
+                }
+            }
+        } finally {
+            listeners.finishBroadcast();
+        }
+    }
+
+    private void enforceCrossUserPermission(@UserIdInt int userId, boolean allowAll,
+            @NonNull String message) {
+        Preconditions.checkArgument(
+                userId >= UserHandle.USER_SYSTEM || (allowAll && userId == UserHandle.USER_ALL),
+                "Invalid user %d", userId);
+        int callingUid = Binder.getCallingUid();
+        int callingUserId = UserHandle.getUserId(callingUid);
+
+        if (callingUserId != userId) {
+            mContext.enforceCallingOrSelfPermission(
+                    android.Manifest.permission.INTERACT_ACROSS_USERS_FULL, message);
         }
     }
 

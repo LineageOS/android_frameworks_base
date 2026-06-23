@@ -29,6 +29,7 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
@@ -157,5 +158,25 @@ public class FeatureControllerTest {
                                         .build())
                         .build());
         assertThat(mFakeFeatureController.mUniversalClipboardClipTransferChunkMessage).hasSize(1);
+    }
+
+    @Test
+    public void
+            testOnMessageReceived_universalClipboardClipChangedMessage_callsOnUniversalClipboardClipChangedMessageReceived() {
+        mFakeFeatureController.onMessageReceived(
+                /* associationId= */ 1,
+                new TaskContinuityMessage.Builder()
+                        .setUniversalClipboardClipChangedMessage(
+                                new UniversalClipboardClipChangedMessage.Builder()
+                                        .setCreationTimestampMs(12345L)
+                                        .build())
+                        .build());
+        assertThat(mFakeFeatureController.mUniversalClipboardClipChangedMessages).hasSize(1);
+        assertThat(
+                        mFakeFeatureController
+                                .mUniversalClipboardClipChangedMessages
+                                .get(0)
+                                .creationTimestampMs())
+                .isEqualTo(12345L);
     }
 }

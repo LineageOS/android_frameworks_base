@@ -32,9 +32,9 @@ import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
 import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.os.PowerManagerInternal.wakefulnessToString;
 import static android.service.dreams.Flags.dreamPolicyEnabled;
-import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
+import static android.app.DreamManager.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
+import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
+import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
 import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.internal.util.LatencyTracker.ACTION_TURN_ON_SCREEN;
@@ -51,6 +51,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
+import android.app.DreamManager;
 import android.app.SynchronousUserSwitchObserver;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -711,11 +712,11 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onDreamingStarted() {
-            handleDreamStateChanged(DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN);
+            handleDreamStateChanged(DreamManager.DREAM_STOP_REASON_UNKNOWN);
         }
 
         @Override
-        public void onDreamingStopped(@DreamManagerInternal.DreamStopReason int stopReason) {
+        public void onDreamingStopped(@DreamManager.DreamStopReason int stopReason) {
             handleDreamStateChanged(stopReason);
         }
 
@@ -742,7 +743,7 @@ public final class PowerManagerService extends SystemService
             }
         }
 
-        private void handleDreamStateChanged(@DreamManagerInternal.DreamStopReason int stopReason) {
+        private void handleDreamStateChanged(@DreamManager.DreamStopReason int stopReason) {
             if (com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
                 synchronized (mLock) {
                     mLastDreamStopReason = stopReason;
@@ -3797,7 +3798,7 @@ public final class PowerManagerService extends SystemService
             powerGroup = mPowerGroups.get(groupId);
             wakefulness = powerGroup.getWakefulnessLocked();
             canDream = canDreamLocked(powerGroup);
-            lastDreamStartFailed  = DreamManagerInternal.isDreamStartFailure(mLastDreamStopReason);
+            lastDreamStartFailed  = DreamManager.isDreamStartFailure(mLastDreamStopReason);
             if (powerGroup.isSandmanSummonedLocked() && powerGroup.isReadyLocked()) {
                 startDreaming = canDream || canDozeLocked(powerGroup);
                 powerGroup.setSandmanSummonedLocked(/* isSandmanSummoned= */ false);

@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageParcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -35,6 +36,7 @@ import java.util.Objects;
  */
 @Hide
 @DataClass(genSetters = true)
+@RavenwoodKeepWholeClass
 public final class ParsedAllowComponentAccessPolicyImpl implements ParsedAllowComponentAccessPolicy,
         Parcelable {
 

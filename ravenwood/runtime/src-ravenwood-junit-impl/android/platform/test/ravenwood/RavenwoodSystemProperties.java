@@ -57,6 +57,7 @@ public class RavenwoodSystemProperties {
     private static final String[] PARTITIONS = {
             "bootimage",
             "odm",
+            "oem",
             "product",
             "system",
             "system_ext",

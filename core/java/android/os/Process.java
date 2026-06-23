@@ -23,7 +23,9 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.NonPccUidInt;
 import android.annotation.Nullable;
+import android.annotation.PccUidInt;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -551,35 +553,41 @@ public class Process {
 
     /**
      * Default thread group -
-     * has meaning with setProcessGroup() only, cannot be used with setThreadGroup().
-     * When used with setProcessGroup(), the group of each thread in the process
-     * is conditionally changed based on that thread's current priority, as follows:
-     * threads with priority numerically less than THREAD_PRIORITY_BACKGROUND
-     * are moved to foreground thread group.  All other threads are left unchanged.
+     * has meaning with {@link #setProcessThreadGroup(int, int)} and
+     * {@link #setProcessGroup(int, int)} only, cannot be used with setThreadGroup().
+     * When used with {@link #setProcessThreadGroup(int, int)} or
+     * {@link #setProcessGroup(int, int)}, the group of each thread in the process is conditionally
+     * changed based on that thread's current priority, as follows:
+     * threads with priority numerically less than THREAD_PRIORITY_BACKGROUND are moved to
+     * foreground thread group.  All other threads are left unchanged.
      */
-    @Hide
+    @SystemApi
+    @FlaggedApi(android.os.Flags.FLAG_EXPOSE_SET_PROCESS_THREAD_GROUP)
     public static final int THREAD_GROUP_DEFAULT = -1;
 
     /**
      * Background thread group - All threads in
      * this group are scheduled with a reduced share of the CPU.
-     * Value is same as constant SP_BACKGROUND of enum SchedPolicy.
      */
-    @Hide
+    @SystemApi
+    @FlaggedApi(android.os.Flags.FLAG_EXPOSE_SET_PROCESS_THREAD_GROUP)
+    // Value is same as constant SP_BACKGROUND of enum SchedPolicy.
     public static final int THREAD_GROUP_BACKGROUND = 0;
 
     /**
      * Foreground thread group - All threads in
      * this group are scheduled with a normal share of the CPU.
-     * Value is same as constant SP_FOREGROUND of enum SchedPolicy.
      */
-    @Hide
+    @SystemApi
+    @FlaggedApi(android.os.Flags.FLAG_EXPOSE_SET_PROCESS_THREAD_GROUP)
+    // Value is same as constant SP_FOREGROUND of enum SchedPolicy.
     public static final int THREAD_GROUP_FOREGROUND = 1;
 
     /**
      * System thread group.
      */
-    @Hide
+    @SystemApi
+    @FlaggedApi(android.os.Flags.FLAG_EXPOSE_SET_PROCESS_THREAD_GROUP)
     public static final int THREAD_GROUP_SYSTEM = 2;
 
     /**
@@ -1078,8 +1086,9 @@ public class Process {
      * @throws IllegalArgumentException if input is not a Private Compute Core UID
      */
     @Hide
+    @NonPccUidInt
     @RavenwoodKeep
-    public static final int getAppUidForPrivateComputeCoreUid(int uid) {
+    public static final int getAppUidForPrivateComputeCoreUid(@PccUidInt int uid) {
         if (!isPrivateComputeCoreUid(uid)) {
             throw new IllegalArgumentException("Input UID is not a Private Compute Core UID");
         }
@@ -1094,8 +1103,9 @@ public class Process {
      * @throws IllegalArgumentException if input is not an app UID
      */
     @Hide
+    @PccUidInt
     @RavenwoodKeep
-    public static final int getPrivateComputeCoreUidForAppUid(int uid) {
+    public static final int getPrivateComputeCoreUidForAppUid(@NonPccUidInt int uid) {
         if (!isApplicationUid(uid)) {
             throw new IllegalArgumentException("Input UID is not an app UID");
         }
@@ -1337,6 +1347,28 @@ public class Process {
     @Hide
     public static final native void setProcessGroup(int uid, int pid, int group)
             throws IllegalArgumentException, SecurityException;
+
+    /**
+     * Sets the scheduling group for a process (thread group) and all its child threads.
+     *
+     * <p>This API is intended for mainline modules or privileged applications.
+     * This call always sets cpusets.
+     *
+     * @param pid The identifier of the process to change.
+     * @param group The target group for this process, one of the {@code THREAD_GROUP_*} constants
+     *              (e.g., {@link #THREAD_GROUP_DEFAULT} or {@link #THREAD_GROUP_BACKGROUND}).
+     *
+     * @throws IllegalArgumentException Throws IllegalArgumentException if
+     * <var>pid</var> does not exist.
+     * @throws SecurityException Throws SecurityException if your process does
+     * not have permission to modify the given process (which may be limited
+     * by SELinux policy), or to use the given priority.
+     */
+    @SystemApi
+    @FlaggedApi(android.os.Flags.FLAG_EXPOSE_SET_PROCESS_THREAD_GROUP)
+    public static void setProcessThreadGroup(int pid, int group) {
+        setProcessGroup(pid, group);
+    }
 
     /**
      * Freeze or unfreeze the specified process.

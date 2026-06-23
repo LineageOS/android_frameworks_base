@@ -137,11 +137,7 @@ abstract class UsbDialogActivity extends AlertActivity
         final View view =
                 LayoutInflater.from(this).inflate(R.layout.usb_device_dialog, /* root= */ null);
 
-        TextView titleView = view.findViewById(R.id.usb_device_dialog_title);
-        if (titleView != null) {
-            titleView.setText(title);
-            titleView.setAccessibilityHeading(true);
-        }
+        ((TextView) view.findViewById(R.id.usb_device_dialog_title)).setText(title);
 
         if (message != null) {
             TextView messageView = view.findViewById(R.id.usb_device_dialog_message);
@@ -201,12 +197,6 @@ abstract class UsbDialogActivity extends AlertActivity
         }
 
         setupAlert();
-        if (!enablePersistentUsbDevicePermissions()) {
-            TextView titleView = findViewById(com.android.internal.R.id.alertTitle);
-            if (titleView != null) {
-                titleView.setAccessibilityHeading(true);
-            }
-        }
     }
 
     boolean isAlwaysUseChecked() {

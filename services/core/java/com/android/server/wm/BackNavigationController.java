@@ -224,6 +224,24 @@ class BackNavigationController {
                 return null;
             }
 
+            final DisplayContent dc = wmService.mRoot.getDisplayContent(
+                    adapter.mOriginDisplayId);
+            final DisplayContent focusedDisplay = window.getDisplayContent();
+            // Special case: If the gesture started on a display that is used as a fallback
+            // display for IME, we bypass the standard back callback (which would fail to
+            // animate/hide the IME due to display mismatch) and instead fallback to key
+            // injection targeting the focused display (where the app is).
+            if (dc != null && dc.isUsedAsFallbackDisplayForIme(focusedDisplay)
+                    && dc.getImeContainer().isVisible()) {
+                infoBuilder.setType(BackNavigationInfo.TYPE_UNDEFINED);
+                infoBuilder.setOnBackInvokedCallback(null);
+                infoBuilder.setTargetDisplayId(focusedDisplay.mDisplayId);
+                ProtoLog.d(WM_DEBUG_BACK_PREVIEW,
+                        "Fallback IME: bypass callback, inject key to display %d",
+                        focusedDisplay.mDisplayId);
+                return infoBuilder.build();
+            }
+
             // Updating the window to the most recently used one among the embedded windows
             // that are displayed adjacently, unless the IME is visible.
             // When the IME is visible, the IME is displayed on top of embedded activities.

@@ -419,6 +419,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_login_screen"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Enable Login scope in the policy streamlining."
+  bug: "521793346"
+}
+
+flag {
   name: "remove_hack_in_policy_engine"
   namespace: "enterprise"
   description: "[Coexistence] Remove hack for handling user control disabled policy result code in the policy engine."
@@ -1040,11 +1048,18 @@ flag {
   bug: "491048428"
 }
 
-
 flag {
   name: "policy_streamlining_wifi_tethering_minimum_security_level"
   namespace: "enterprise"
   description: "Enables WIFI_TETHERING_MINIMUM_SECURITY_LEVEL"
   bug: "519901795"
   is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_developer_options"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the DEVELOPER_OPTIONS API."
+  bug: "491048428"
 }

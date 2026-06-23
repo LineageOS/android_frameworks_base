@@ -3,5 +3,11 @@
     {
       "path": "frameworks/native/services/inputflinger"
     }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "InputTestsRavenwood",
+      "host": true
+    }
   ]
 }

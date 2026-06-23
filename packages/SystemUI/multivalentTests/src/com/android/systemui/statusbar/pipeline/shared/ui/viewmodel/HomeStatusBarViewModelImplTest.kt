@@ -670,7 +670,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun hunOnLockscreenWithBypass_everythingHidden() =
         kosmos.runTest {
-            val latestNotifs by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val latestNotifs by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val latestSystemInfo by collectLastValue(underTest.systemInfoCombinedVis)
 
             // WHEN on lockscreen with bypass enabled
@@ -848,7 +848,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun isNotificationIconContainerVisible_allowedByDisableFlags_visible() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             transitionKeyguardToGone()
 
             fakeDisableFlagsRepository.disableFlags.value =
@@ -860,7 +860,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun isNotificationIconContainerVisible_notAllowedByDisableFlags_gone() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             transitionKeyguardToGone()
 
             fakeDisableFlagsRepository.disableFlags.value =
@@ -873,7 +873,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun isNotificationIconContainerVisible_anyChipShowing_chipsModernizationOn() =
         kosmos.runTest {
             enableUsingDesktopStatusBar()
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             transitionKeyguardToGone()
 
             kosmos.screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
@@ -889,7 +889,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunBySystem_gone() =
         kosmos.runTest {
             enableUsingDesktopStatusBar()
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             transitionKeyguardToGone()
 
             // Chip
@@ -910,7 +910,7 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun isNotificationIconContainerVisible_hasChipButAlsoHun_hunByUser_gone() =
         kosmos.runTest {
             enableUsingDesktopStatusBar()
-            val latest by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             transitionKeyguardToGone()
 
             // Chip
@@ -980,7 +980,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun lockscreenVisible_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             if (SceneContainerFlag.isEnabled) {
@@ -1001,7 +1002,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun bouncerVisible_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             if (SceneContainerFlag.isEnabled) {
@@ -1024,7 +1026,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun keyguardIsOccluded_statusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             if (SceneContainerFlag.isEnabled) {
@@ -1050,7 +1053,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun statusBarViewsShown_whenKeyguardAndShadeAreNotActive() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             if (SceneContainerFlag.isEnabled) {
@@ -1070,7 +1074,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun shadeSlightlyShown_sceneFlagOff_statusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
             transitionKeyguardToGone()
 
@@ -1086,7 +1091,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun shadeHalfShown_sceneFlagOff_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
             transitionKeyguardToGone()
 
@@ -1101,7 +1107,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun shadeFullyShown_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
             transitionKeyguardToGone()
 
@@ -1122,7 +1129,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun qqsToQsTransition_sceneFlagOff_statusBarViewsNeverShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
             transitionKeyguardToGone()
 
@@ -1163,7 +1171,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun qsToQqsTransition_sceneFlagOff_statusBarViewsNeverShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
             transitionKeyguardToGone()
 
@@ -1198,7 +1207,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun shadeShown_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
             transitionKeyguardToGone()
 
@@ -1214,7 +1224,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun secureCameraActive_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             launchSecureCamera()
@@ -1231,7 +1242,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             setStatusBarWindowState(StatusBarWindowState.Showing)
 
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             launchSecureCamera()
@@ -1254,7 +1266,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
             setStatusBarWindowState(StatusBarWindowState.Showing)
 
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             launchSecureCamera()
@@ -1346,7 +1359,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun launcherToDream_sceneFlagOff_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             // Gone to dreaming transition starts
@@ -1368,7 +1382,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun launcherToDream_sceneFlagOn_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
@@ -1389,7 +1404,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun dreamingToLauncher_sceneFlagOff_statusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             // Dream stops and returns to launcher
@@ -1410,7 +1426,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun finishedInDreaming_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             // Transition from gone to dreaming finishes.
@@ -1431,7 +1448,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun dreamingToLauncher_sceneFlagOn_statusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             sceneContainerRepository.instantlyTransitionTo(Scenes.Dream)
@@ -1452,7 +1470,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun startsDreaming_fromLockscreen_noStatusBarViewsShown() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             // Starts transitioning to dream from any state other than launcher (lock screen)
@@ -1964,7 +1983,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun shadeExpansion_statusBarViewsHideWithoutAnimation_evenIfDisableFlagsAnimateIsTrue() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             if (SceneContainerFlag.isEnabled) {
@@ -2001,7 +2021,8 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
     fun disableFlagsChange_statusBarViewsHideWithAnimation_ifDisableFlagsAnimateIsTrue() =
         kosmos.runTest {
             val clockVisible by collectLastValue(underTest.isClockVisible)
-            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val notifIconsVisible by
+                collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
             val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
 
             if (SceneContainerFlag.isEnabled) {

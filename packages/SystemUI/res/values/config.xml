@@ -1285,4 +1285,7 @@
 
     <!-- Whether to enable desktop-specific audio/media customizations. -->
     <bool name="config_enableDesktopAudioUiCustomizations">false</bool>
+
+    <!-- Whether to show a scrollbar in the dual shade Quick Settings edit mode. -->
+    <bool name="config_enableScrollbarInDualShadeQSEditMode">false</bool>
 </resources>

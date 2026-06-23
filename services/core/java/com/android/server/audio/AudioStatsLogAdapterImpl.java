@@ -35,7 +35,7 @@ import java.util.Objects;
  * {@link AudioAtomsLog} methods and provides tracing support.
  */
 public class AudioStatsLogAdapterImpl implements AudioStatsLogAdapter {
-    private static final String TAG = "AudioStatsLogAdapterImpl";
+    private static final String TAG = "AudioSvc.StatsLog";
     private static final long NANOS_PER_MILLIS = 1_000_000L;
     private static final long MODE_CHANGE_TIMEOUT_MS = 3_000L;
 

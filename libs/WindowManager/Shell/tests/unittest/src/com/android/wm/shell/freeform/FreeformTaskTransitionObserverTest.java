@@ -464,7 +464,6 @@ public class FreeformTaskTransitionObserverTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_FREEFORM_FALLBACK_TRANSITION_OBSERVER)
     public void onTransitionReady_forwardsToFreeformFallbackTransitionObserver() {
         final IBinder transition = mock(IBinder.class);
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN, /* flags= */ 0)

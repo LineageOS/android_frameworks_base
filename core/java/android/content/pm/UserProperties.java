@@ -832,7 +832,6 @@ public final class UserProperties implements Parcelable {
      *
      * Please note that in case of the clone profiles, only the allow-listed apps would be allowed
      * to access contacts across profiles and other apps will not see any contacts.
-     * TODO(b/256126819) Add link to the method returning apps allow-listed for app-cloning
      *
      * @return whether contacts access from an associated profile is enabled for the user
      */

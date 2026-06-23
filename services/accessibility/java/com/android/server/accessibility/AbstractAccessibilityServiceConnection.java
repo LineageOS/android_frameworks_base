@@ -107,7 +107,6 @@ import com.android.internal.inputmethod.IAccessibilityInputMethodSession;
 import com.android.internal.inputmethod.IRemoteAccessibilityInputConnection;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.util.DumpUtils;
-import com.android.internal.util.LatencyTracker;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.accessibility.AccessibilityWindowManager.RemoteAccessibilityConnection;
 import com.android.server.accessibility.magnification.MagnificationProcessor;
@@ -2929,31 +2928,5 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
     public void setTestBrailleDisplayData(List<Bundle> brailleDisplays) {
         setTestBrailleDisplayData_enforcePermission();
         throw new UnsupportedOperationException();
-    }
-
-    @RequiresNoPermission
-    @Override
-    public void reportServiceReady() {
-        if (!android.view.accessibility.Flags.newShortcutLifecycle()) {
-            return;
-        }
-        if (svcConnTracingEnabled()) {
-            logTraceSvcConn("reportServiceReady", "componentName=" + mComponentName);
-        }
-        LatencyTracker.getInstance(mContext).onActionEnd(
-                LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_CLIENT_INIT);
-    }
-
-    @RequiresNoPermission
-    @Override
-    public void reportUiDrawn() {
-        if (!android.view.accessibility.Flags.newShortcutLifecycle()) {
-            return;
-        }
-        if (svcConnTracingEnabled()) {
-            logTraceSvcConn("reportUiDrawn", "componentName=" + mComponentName);
-        }
-        LatencyTracker.getInstance(mContext).onActionEnd(
-                LatencyTracker.ACTION_A11Y_SERVICE_STARTUP_CLIENT_UI);
     }
 }

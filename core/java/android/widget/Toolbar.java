@@ -1619,7 +1619,7 @@ public class Toolbar extends ViewGroup {
 
     @Hide
     @Override
-    protected void onSetLayoutParams(View child, ViewGroup.LayoutParams lp) {
+    protected final void onSetLayoutParams(View child, ViewGroup.LayoutParams lp) {
         /*
          * Apps may set ActionBar.LayoutParams on their action bar custom views when
          * a Toolbar is actually acting in the role of the action bar. Perform a quick

@@ -57,8 +57,8 @@ import static com.android.internal.accessibility.AccessibilityShortcutController
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME;
-import static com.android.internal.accessibility.AccessibilityShortcutController.STICKY_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.SLOW_KEYS_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.STICKY_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.CHOOSER_PACKAGE_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.USER_SHORTCUT_TYPES;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
@@ -267,6 +267,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     private static final String LOG_TAG = AccessibilityManagerService.class.getSimpleName();
 
     private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
+
+    private static final String COLOR_CORRECTION_RESTORED_BROADCAST_ACTION =
+            "com.android.settings.accessibility.ACTION_COLOR_CORRECTION_RESTORED";
 
     // TODO: This is arbitrary. When there is time implement this by watching
     //       when that accessibility services are bound.
@@ -1310,11 +1313,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                         // navigation system is set to button navigation. We'll rely on the
                         // SettingsBackupAgent to restore the settings since we don't
                         // need to merge an empty gesture target.
+                        // Note: This means we would miss triggering the color correction
+                        // migration notification if the user only had the gesture shortcut enabled.
                         case Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
                              Settings.Secure.ACCESSIBILITY_QS_TARGETS,
                              Settings.Secure.ACCESSIBILITY_SHORTCUT_TARGET_SERVICE ->
                                 restoreShortcutTargets(newValue,
-                                        ShortcutUtils.convertToType(which), userId);
+                                        ShortcutUtils.convertToType(which),
+                                        restoredFromSdk, userId);
                     }
                 }
             }
@@ -2641,8 +2647,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      */
     // Called only during settings restore; currently supports only the main user.
     // TODO: http://b/374830726
-    private void restoreShortcutTargets(
-            String newValue, @UserShortcutType int shortcutType, int userId) {
+    @SuppressWarnings("AndroidFrameworkCompatChange")
+    private void restoreShortcutTargets(String newValue,
+            @UserShortcutType int shortcutType, int restoredFromSdk, int userId) {
         assertNoTapShortcut(shortcutType);
 
         synchronized (mLock) {
@@ -2683,6 +2690,31 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     userState.mUserId, mergedTargets);
             scheduleNotifyClientsOfServicesStateChangeLocked(userState);
             onUserStateChangedLocked(userState);
+        }
+
+        // If a user restores a color correction shortcut from an older SDK,
+        // trigger the migration broadcast to show the user-facing
+        // notification.
+        if (com.android.graphics.surfaceflinger.flags.Flags.improveColorCorrectionNonDesktop()
+                && restoredFromSdk < Build.VERSION_CODES.CINNAMON_BUN
+                && newValue != null
+                && newValue.contains(
+                        AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME
+                                .flattenToString())) {
+            final boolean alreadyPrompted =
+                    Settings.Secure.getIntForUser(
+                                    mContext.getContentResolver(),
+                                    Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                                    Settings.Secure
+                                            .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN,
+                                    userId)
+                            == Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_SHOWN;
+            if (!alreadyPrompted) {
+                final Intent migrationIntent = new Intent(
+                        COLOR_CORRECTION_RESTORED_BROADCAST_ACTION)
+                        .setPackage(getSettingsAppPackage(mContext));
+                mContext.sendBroadcastAsUser(migrationIntent, UserHandle.of(userId));
+            }
         }
     }
 
@@ -3829,9 +3861,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         updateAccessibilityShortcutTargetsLocked(userState, QUICK_SETTINGS);
         updateAccessibilityShortcutTargetsLocked(userState, KEY_GESTURE);
         updateAccessibilityShortcutTargetsLocked(userState, TOP_ROW_KEY);
-        if (android.view.accessibility.Flags.quickAccessShortcutType()) {
-            updateAccessibilityShortcutTargetsLocked(userState, QUICK_ACCESS);
-        }
+        updateAccessibilityShortcutTargetsLocked(userState, QUICK_ACCESS);
         // Update the capabilities before the mode because we will check the current mode is
         // invalid or not..
         updateMagnificationCapabilitiesSettingsChangeLocked(userState);
@@ -4105,10 +4135,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      */
     private boolean readAccessibilityShortcutTargetsLocked(AccessibilityUserState userState,
             @UserShortcutType int shortcutType) {
-        if (!android.view.accessibility.Flags.quickAccessShortcutType()
-                && shortcutType == QUICK_ACCESS) {
-            return false;
-        }
         assertNoTapShortcut(shortcutType);
         final String settingValue = getRawShortcutSetting(userState.mUserId, shortcutType);
         final Set<String> targetsFromSetting = new ArraySet<>();
@@ -7609,5 +7635,20 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
 
         return finalAllowedPackageNames;
+    }
+
+    private static String getSettingsAppPackage(Context context) {
+        String settingsAppPackage = null;
+        PackageManager packageManager = context.getPackageManager();
+        if (packageManager != null) {
+            List<ResolveInfo> results = packageManager.queryIntentActivities(
+                    new Intent(Settings.ACTION_SETTINGS),
+                    PackageManager.MATCH_SYSTEM_ONLY);
+            if (!results.isEmpty()) {
+                settingsAppPackage = results.getFirst().activityInfo.applicationInfo.packageName;
+            }
+        }
+        return !TextUtils.isEmpty(settingsAppPackage)
+                ? settingsAppPackage : "com.android.settings";
     }
 }

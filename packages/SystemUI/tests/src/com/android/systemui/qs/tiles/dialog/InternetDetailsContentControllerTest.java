@@ -1359,7 +1359,7 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
         assertThat(mInternetDetailsContentController.mSubIdTelephonyCallbackMap.isEmpty()).isTrue();
         verify(mSubscriptionManager).removeOnSubscriptionsChangedListener(listener);
         verify(mAccessPointController).removeAccessPointCallback(mInternetDetailsContentController);
-        verify(mConnectivityManager).unregisterNetworkCallback(
+        verify(mConnectivityManager, times(2)).unregisterNetworkCallback(
                 any(ConnectivityManager.NetworkCallback.class));
         assertThat(mInternetDetailsContentController.mCallback).isNull();
     }

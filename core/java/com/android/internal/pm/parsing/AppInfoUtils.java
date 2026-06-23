@@ -17,11 +17,12 @@ package com.android.internal.pm.parsing;
 
 import android.annotation.CheckResult;
 import android.content.pm.ApplicationInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.pm.parsing.pkg.AndroidPackageLegacyUtils;
-import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
 import com.android.server.pm.pkg.AndroidPackage;
 
+@RavenwoodKeepWholeClass
 public class AppInfoUtils {
 
     /**

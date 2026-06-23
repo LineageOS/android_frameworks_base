@@ -31,7 +31,6 @@ import android.window.WindowContainerToken;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.window.flags.Flags;
 import com.android.wm.shell.desktopmode.DesktopInOrderTransitionObserver;
 import com.android.wm.shell.desktopmode.FreeformFallbackTransitionObserver;
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
@@ -111,10 +110,8 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         for (TransitionInfo.Change change : filteredChanges.reversed()) {
             notifyChange(transition, info, startT, finishT, change, taskInfoList);
         }
-        if (Flags.enableFreeformFallbackTransitionObserver()) {
-            mFreeformFallbackTransitionObserver.ifPresent(
-                    observer -> observer.onTransitionReady(info));
-        }
+        mFreeformFallbackTransitionObserver.ifPresent(
+                observer -> observer.onTransitionReady(info));
 
         mTransitionToTaskInfo.put(transition, taskInfoList);
     }

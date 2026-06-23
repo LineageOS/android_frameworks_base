@@ -794,9 +794,31 @@ public final class Call {
         @FlaggedApi(android.telecom.flags.Flags.FLAG_REMOTELY_HOSTED_PROPERTY)
         public static final int PROPERTY_REMOTELY_HOSTED = 0x00010000;
 
-        //******************************************************************************************
-        // Next PROPERTY value: 0x00020000
-        //******************************************************************************************
+        /**
+         * When set, indicates that this {@code Call} does not actually exist locally for the {@link
+         * ConnectionService} and is being handled by a secondary device.
+         * <p>
+         * Consider, for example, a scenario where a user has a watch paired with a phone. When a
+         * user places a call on the phone, the telephony stack on the watch can represent that
+         * call by adding it to the {@link ConnectionService} with the
+         * {@link Connection#PROPERTY_IS_TETHERED_CALL} property set.
+         * <p>
+         * When this property is set, the Telecom framework manages local audio focus to pause local
+         * media streams during an active call, as if that call was local. If the call does not
+         * possess this property but does have {@link #PROPERTY_IS_EXTERNAL_CALL}, local voice
+         * audio modes (e.g., {@link android.media.AudioManager#MODE_IN_CALL}) and speaker routing
+         * adjustments are bypassed.
+         * <p>
+         * This property cannot be set for calls with {@link #PROPERTY_SELF_MANAGED} also set.
+         * <p>
+         * See {@link Connection#PROPERTY_IS_TETHERED_CALL}.
+         */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_SUPPORT_TETHERED_CALL_PROPERTY)
+        public static final int PROPERTY_IS_TETHERED_CALL = 0x00020000;
+
+        // *****************************************************************************************
+        // Next PROPERTY value: 0x00040000
+        // *****************************************************************************************
 
         private final @CallState int mState;
         private final String mTelecomCallId;
@@ -823,7 +845,7 @@ public final class Call {
         private final UserHandle mAssociatedUser;
 
         /**
-         * Whether the supplied capabilities  supports the specified capability.
+         * Whether the supplied capabilities supports the specified capability.
          *
          * @param capabilities A bit field of capabilities.
          * @param capability The capability to check capabilities for.
@@ -1005,6 +1027,9 @@ public final class Call {
             }
             if (hasProperty(properties, PROPERTY_REMOTELY_HOSTED)) {
                 builder.append(" PROPERTY_REMOTELY_HOSTED");
+            }
+            if (hasProperty(properties, PROPERTY_IS_TETHERED_CALL)) {
+                builder.append(" PROPERTY_IS_TETHERED_CALL");
             }
             builder.append("]");
             return builder.toString();

@@ -17,7 +17,6 @@
 package android.service.wallpaper;
 
 import android.graphics.RectF;
-import android.os.ParcelFileDescriptor;
 import android.service.wallpaper.IWallpaperEngine;
 import android.app.WallpaperColors;
 
@@ -27,7 +26,6 @@ import android.app.WallpaperColors;
 interface IWallpaperConnection {
     void attachEngine(IWallpaperEngine engine, int displayId);
     void engineShown(IWallpaperEngine engine);
-    ParcelFileDescriptor setWallpaper(String name);
     void onWallpaperColorsChanged(in WallpaperColors colors, int displayId,
             in WallpaperColors persistedColors);
     void onLocalWallpaperColorsChanged(in RectF area, in WallpaperColors colors, int displayId);

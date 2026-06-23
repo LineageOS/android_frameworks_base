@@ -1256,16 +1256,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 }
             }
         }
-
-        @Override
-        public ParcelFileDescriptor setWallpaper(String name) {
-            synchronized (mLock) {
-                if (mWallpaper.connection == this) {
-                    return updateWallpaperBitmapLocked(name, mWallpaper, null);
-                }
-                return null;
-            }
-        }
     }
 
     /**
@@ -4248,33 +4238,6 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 bindWallpaperComponentLocked(mFallbackWallpaperComponent, true, false,
                         mFallbackWallpaper, null);
             }
-        }
-    }
-
-    // Called by SystemBackupAgent after files are restored to disk.
-    // TODO(b/373875373) Remove this method
-    public void settingsRestored() {
-        // Verify caller is the system
-        if (Binder.getCallingUid() != android.os.Process.SYSTEM_UID) {
-            throw new RuntimeException(
-                    "settingsRestored() can only be called from the system process");
-        }
-        // TODO: If necessary, make it work for secondary users as well. This currently assumes
-        // restores only to the primary user
-        if (DEBUG) Slog.v(TAG, "settingsRestored");
-        WallpaperData wallpaper = null;
-        boolean success = false;
-        synchronized (mLock) {
-            loadSettingsLocked(UserHandle.USER_SYSTEM, FLAG_SYSTEM | FLAG_LOCK);
-            wallpaper = mWallpaperMap.get(UserHandle.USER_SYSTEM);
-            wallpaper.wallpaperId = makeWallpaperIdLocked();    // always bump id at restore
-            wallpaper.allowBackup = true;   // by definition if it was restored
-
-            // Per b/373875373 this method should be removed, so we just set wallpapers to
-            // default.
-            bindWallpaperDescriptionLocked(new WallpaperDescription.Builder().build(), false,
-                    false, wallpaper, null);
-            return;
         }
     }
 

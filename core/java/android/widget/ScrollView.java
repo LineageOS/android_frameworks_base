@@ -2249,7 +2249,7 @@ public class ScrollView extends FrameLayout {
 
     @Hide
     @Override
-    protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
+    protected final void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);
         encoder.addProperty("fillViewport", mFillViewport);
     }

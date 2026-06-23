@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import android.content.pm.Flags;
 import android.net.Uri;
 import android.os.Parcel;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
@@ -63,6 +64,7 @@ import java.util.Objects;
  * not match.</p>
  */
 @FlaggedApi(Flags.FLAG_RELATIVE_REFERENCE_INTENT_FILTERS)
+@RavenwoodKeepWholeClass
 public final class UriRelativeFilterGroup {
     private static final String TAG = "UriRelativeFilterGroup";
     private static final String ALLOW_STR = "allow";

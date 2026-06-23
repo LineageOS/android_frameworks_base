@@ -65,6 +65,7 @@ per-file SECURITY_STATE_OWNERS = file:/SECURITY_STATE_OWNERS
 per-file MEMORY_OWNERS = file:/MEMORY_OWNERS
 per-file HAPTICS_OWNERS = file:/HAPTICS_OWNERS
 per-file SUPERVISION_OWNERS = file:/SUPERVISION_OWNERS
+per-file CROSS_DEVICE_AUTHENTICATION_OWNERS = file:/CROSS_DEVICE_AUTHENTICATION_OWNERS
 
 # Mainline Modularization team ownership of root METADATA
 per-file METADATA = file:platform/packages/modules/common:main:/OWNERS

@@ -1043,18 +1043,24 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 // window that matches the focused app. If no match is found, the current window
                 // will be focused.
                 mTmpWindow = w;
-                final boolean isAlwaysOnTop = activity != null && activity.getRootTask() != null
-                        && activity.getRootTask().isAlwaysOnTop();
-                if (focusedApp != null && isAlwaysOnTop) {
-                    // Only always-on-top windows can be skipped to search for the focused app.
+                if (Flags.focusLauncherBehind()) {
                     ProtoLog.v(WM_DEBUG_FOCUS_LIGHT,
                             "findFocusedWindow: Found candidate for new focus @ %s", w);
                     return false;
+                } else {
+                    final boolean isAlwaysOnTop = activity != null && activity.getRootTask() != null
+                            && activity.getRootTask().isAlwaysOnTop();
+                    if (focusedApp != null && isAlwaysOnTop) {
+                        // Only always-on-top windows can be skipped to search for the focused app.
+                        ProtoLog.v(WM_DEBUG_FOCUS_LIGHT,
+                                "findFocusedWindow: Found candidate for new focus @ %s", w);
+                        return false;
+                    }
+                    ProtoLog.v(WM_DEBUG_FOCUS_LIGHT,
+                            "findFocusedWindow: Found new focus (top non-AoT & "
+                                    + "canReceiveKeys) @ %s", w);
+                    return true;
                 }
-                ProtoLog.v(WM_DEBUG_FOCUS_LIGHT,
-                        "findFocusedWindow: Found new focus (top non-AoT & canReceiveKeys) @ %s",
-                        w);
-                return true;
             }
             // otherwise, there is a candidate but haven't found a correct window for focused app
             // yet, therefore continue.
@@ -4575,6 +4581,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             onLastFocusedTaskDisplayAreaChanged(newFocus.getDisplayArea());
         }
         if (mFocusedApp == newFocus) {
+            ProtoLog.i(WM_DEBUG_FOCUS_LIGHT, "Same focused app=%s", mFocusedApp);
             return false;
         }
         ProtoLog.i(WM_DEBUG_FOCUS_LIGHT, "setFocusedApp %s displayId=%d Callers=%s",

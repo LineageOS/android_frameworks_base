@@ -22,8 +22,6 @@ import javax.inject.Inject
 
 @SysUISingleton
 class LargeScreenCaptureFeaturesInteractor @Inject constructor() {
-    val appWindowRegionSupported = Flags.largeScreenScreenshotAppWindow()
-
     val screenRecordingSupported = Flags.largeScreenRecording()
 
     val customSaveLocationSupported = Flags.largeScreenScreenshotSaveLocation()

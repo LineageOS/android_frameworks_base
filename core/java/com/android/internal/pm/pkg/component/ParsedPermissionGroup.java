@@ -15,9 +15,12 @@
  */
 
 package com.android.internal.pm.pkg.component;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 
 /** @hide */
 //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+@RavenwoodKeepWholeClass
 public interface ParsedPermissionGroup extends ParsedComponent {
 
     int getBackgroundRequestDetailRes();

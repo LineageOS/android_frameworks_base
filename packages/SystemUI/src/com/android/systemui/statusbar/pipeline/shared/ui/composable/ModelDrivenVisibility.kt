@@ -17,22 +17,23 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
 import android.view.View
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.doNotPlace
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 
 /**
  * Controls the visibility of its [content] based on the provided [visibilityModel].
  *
- * This wrapper respects [VisibilityModel.shouldAnimateChange] by applying a [fadeIn] or [fadeOut]
- * animation if true, and no animation ([EnterTransition.None] / [ExitTransition.None]) if false
- * when transitioning to/from [VisibilityState.GONE].
+ * This wrapper respects [VisibilityModel.shouldAnimateChange] by applying a fade in or fade out
+ * animation if true, and no animation if false when transitioning to/from [VisibilityState.GONE].
  */
 @Composable
 fun ModelDrivenVisibility(
@@ -40,26 +41,19 @@ fun ModelDrivenVisibility(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val enter =
-        if (visibilityModel.shouldAnimateChange) {
-            fadeIn()
-        } else {
-            EnterTransition.None
+    val transition = updateTransition(visibilityModel)
+    val alpha =
+        transition.animateFloat({ if (targetState.shouldAnimateChange) tween() else snap() }) {
+            if (it.visibility == View.VISIBLE) 1f else 0f
         }
 
-    val exit =
-        if (visibilityModel.shouldAnimateChange) {
-            fadeOut()
-        } else {
-            ExitTransition.None
-        }
-
-    AnimatedVisibility(
-        visible = visibilityModel.visibility != View.GONE,
+    val isTransitionComplete = transition.currentState == transition.targetState
+    val shouldDoNotPlace = isTransitionComplete && transition.targetState.visibility != View.VISIBLE
+    Box(
         modifier =
-            if (visibilityModel.visibility == View.VISIBLE) Modifier else modifier.doNotPlace(),
-        enter = enter,
-        exit = exit,
+            modifier
+                .graphicsLayer { this.alpha = alpha.value }
+                .thenIf(shouldDoNotPlace) { Modifier.doNotPlace() }
     ) {
         content()
     }

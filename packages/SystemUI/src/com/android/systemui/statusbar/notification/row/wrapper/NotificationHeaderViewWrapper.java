@@ -182,6 +182,9 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
     @Override
     public void setRemoved() {
         super.setRemoved();
+        if (mTransformationHelper != null) {
+            mTransformationHelper.cancelTransition();
+        }
 
         if (NotificationAddXOnHoverToDismiss.isEnabled()
                 && !NotificationXButtonClipFix.isEnabled()) {

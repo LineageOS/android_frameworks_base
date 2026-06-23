@@ -369,12 +369,20 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
                 helper.attach(controller);
 
-                // Set the limit, grow the app, and wait for the over-limit event.
+                // Initialize by setting the first process state
                 helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(sProcessMemoryFG, sProcessSwapFG);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(sProcessMemoryFG, sProcessMemoryMax);
+                } else {
+                    group.expectLimits(sProcessMemoryMax, sProcessMemoryMax);
+                }
+
+                // Grow the app and wait for the over-limit event.
                 helper.resize(sProcessSizeOverHigh);
                 helper.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessSwapFG);
                 if (controller.mInjector.limitUids()) {
@@ -408,6 +416,38 @@ public class MemoryLimiterTest {
         }
     }
 
+    @Test
+    public void testService() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                Log.i(TAG, "creating helper");
+                TestApp helper = TestApp.createApp();
+                helper.attach(controller);
+                Log.i(TAG, "creating service");
+                TestApp extra = TestApp.createService();
+                extra.attach(controller);
+                Log.i(TAG, "creation complete");
+
+                // Update state and verify limits on extra process
+                extra.stateUpdated(PROCESS_STATE_FG);
+                extra.expectLimits(sProcessMemoryFG, sProcessSwapFG);
+
+                // Grow the extra process over limit
+                extra.resize(sProcessSizeOverHigh);
+                extra.waitForMemory(sProcessSizeOverHigh * MB);
+
+                // Verify limits are increased by margin
+                extra.expectLimits(sProcessMemoryFG + MEM_MARGIN, sProcessSwapFG);
+
+                extra.exit();
+                helper.exit();
+            }
+        }
+    }
+
+
     /**
      * This is like {@link testLimiter} test except that the state is updated after the process
      * has been resized.  The intent is to verify that a process which rapidly increases in size
@@ -419,7 +459,7 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 TestGroup group = helper.mGroup;
                 helper.attach(controller);
 
@@ -468,7 +508,7 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 helper.attach(controller);
                 // Update the process state and verify that memory.high is correct.
                 helper.stateUpdated(PROCESS_STATE_FG);
@@ -497,7 +537,7 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 helper.attach(controller);
 
                 final long newLimit = 45;
@@ -529,7 +569,7 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 helper.attach(controller);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
@@ -550,7 +590,7 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 // Attach the helper and apply dynamic limits.
                 helper.attach(controller);
                 final long newLimit = 75;
@@ -590,7 +630,7 @@ public class MemoryLimiterTest {
                 assertThat(controller.stat("started")).isEqualTo(0);
                 assertThat(controller.stat("limiters")).isEqualTo(0);
 
-                TestApp helper = TestApp.create();
+                TestApp helper = TestApp.createApp();
                 helper.attach(controller);
 
                 // This call causes the native layer to start monitoring the process.  The process
@@ -769,7 +809,7 @@ public class MemoryLimiterTest {
 
         // Real-time tests: verify that the cgroup files returned from a running helper can be
         // successfully parsed.
-        TestApp helper = TestApp.create();
+        TestApp helper = TestApp.createApp();
         assertThat(testParsing(helper, "memory.events")).isNotNull();
         assertThat(testParsing(helper, "memory.stat")).isNotNull();
     }

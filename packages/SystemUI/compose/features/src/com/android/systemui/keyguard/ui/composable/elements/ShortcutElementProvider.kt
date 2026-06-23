@@ -322,7 +322,10 @@ constructor(
         if (isLockscreenBlurEnabled) {
             val viewRootImpl = LocalView.current.viewRootImpl
             val drawable = remember {
-                viewRootImpl.createBackgroundBlurDrawable().apply { setBlurRadius(0) }
+                viewRootImpl.createBackgroundBlurDrawable().apply {
+                    setBlurRadius(0)
+                    setXfermode(null)
+                }
             }
             DisposableEffect(Unit) { onDispose { drawable.setBlurRadius(0) } }
             val cornerRadius = dimensionResource(R.dimen.keyguard_affordance_fixed_height)

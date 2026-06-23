@@ -19,7 +19,6 @@ package com.android.systemui.accessibility.shortcutchooser.ui.viewmodel
 import android.content.Context
 import android.util.Log
 import android.view.Display.INVALID_DISPLAY
-import android.view.accessibility.Flags
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.android.app.tracing.coroutines.launchTraced
@@ -158,12 +157,10 @@ constructor(
         }
 
         if (shortcutType == UserShortcutType.QUICK_ACCESS) {
-            if (Flags.quickAccessShortcutType()) {
-                coroutineScope {
-                    launchTraced { interactor.enableShortcutForAllAllowedTargets(shortcutType) }
-                }
-                _dialogType.value = DialogType.QUICK_ACCESS
+            coroutineScope {
+                launchTraced { interactor.enableShortcutForAllAllowedTargets(shortcutType) }
             }
+            _dialogType.value = DialogType.QUICK_ACCESS
             return
         }
 

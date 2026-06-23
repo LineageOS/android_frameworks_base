@@ -1153,7 +1153,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * Collects a window container which will be removed or invisible.
      */
     void collectClose(@NonNull WindowContainer<?> wc) {
-        if (wc.isVisibleRequested()) {
+        if (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested()) {
             collectExistenceChange(wc);
         } else {
             // Removing a non-visible window doesn't require a transition, but if there is one
@@ -3745,7 +3745,15 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                     final Task parentTask = activityRecord != null
                             ? activityRecord.getTask()
                             : taskFragment.getTask();
-                    backgroundColor = parentTask.getTaskDescription().getBackgroundColor();
+                    final ActivityManager.TaskDescription td = parentTask != null
+                            ? parentTask.getTaskDescription() : null;
+                    if (td != null) {
+                        backgroundColor = td.getTopOpaqueBackgroundColor() != 0
+                                ? td.getTopOpaqueBackgroundColor()
+                                : td.getBackgroundColor();
+                    } else {
+                        backgroundColor = 0;
+                    }
                 }
                 // Set to opaque for animation background to prevent it from exposing the blank
                 // background or content below.

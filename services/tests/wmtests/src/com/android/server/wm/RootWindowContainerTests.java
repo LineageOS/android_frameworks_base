@@ -67,6 +67,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.annotation.SuppressLint;
 import android.app.ActivityOptions;
 import android.app.WindowConfiguration;
 import android.content.ComponentName;
@@ -1378,7 +1379,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
 
     @Test
     public void testGetOrCreateRootTask_withPreferredRootTask_returnsPreferredRootTask() {
-        // Arrange: Create a preferred root task and set it in the launch parameters.
+        // Create a preferred root task and set it in the launch parameters.
         final Task preferredRootTask = new TaskBuilder(mSupervisor).build();
         final ActivityRecord activity = new ActivityBuilder(mAtm).build();
 
@@ -1386,7 +1387,6 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 new LaunchParamsController.LaunchParams();
         launchParams.mPreferredRootTask = preferredRootTask;
 
-        // Act: Call the method under test.
         final Task resultTask = mRootWindowContainer.getOrCreateRootTask(
                 activity,
                 null /* options */,
@@ -1397,8 +1397,62 @@ public class RootWindowContainerTests extends WindowTestsBase {
                 0 /* launchFlags */,
                 0 /* originalCallerUid */);
 
-        // Assert: Verify that the returned task is the preferred one.
+        // Verify that the returned task is the preferred one.
         assertEquals(preferredRootTask, resultTask);
+    }
+
+    @Test
+    public void testGetOrCreateRootTask_unattachedPreferredRootTask_ignoresPreferredRootTask() {
+        // Create a preferred root task and detach it.
+        final Task preferredRootTask = new TaskBuilder(mSupervisor).build();
+        preferredRootTask.removeImmediately();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+
+        final LaunchParamsController.LaunchParams launchParams =
+                new LaunchParamsController.LaunchParams();
+        launchParams.mPreferredRootTask = preferredRootTask;
+
+        final Task resultTask = mRootWindowContainer.getOrCreateRootTask(
+                activity,
+                null /* options */,
+                null /* candidateTask */,
+                null /* sourceTask */,
+                true /* onTop */,
+                launchParams,
+                0 /* launchFlags */,
+                0 /* originalCallerUid */);
+
+        // Verify that the returned task is not the detached preferred one.
+        assertNotEquals(preferredRootTask, resultTask);
+    }
+
+    @Test
+    public void testGetOrCreateRootTask_displayAreaKeepsNoTask_ignoresPreferredRootTask() {
+        // Create a preferred root task and set its display area to keep no task.
+        final Task preferredRootTask = new TaskBuilder(mSupervisor).build();
+        final TaskDisplayArea taskDisplayArea = preferredRootTask.getDisplayArea();
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).shouldKeepNoTask();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+
+        final LaunchParamsController.LaunchParams launchParams =
+                new LaunchParamsController.LaunchParams();
+        launchParams.mPreferredRootTask = preferredRootTask;
+
+        final Task resultTask = mRootWindowContainer.getOrCreateRootTask(
+                activity,
+                null /* options */,
+                null /* candidateTask */,
+                null /* sourceTask */,
+                true /* onTop */,
+                launchParams,
+                0 /* launchFlags */,
+                0 /* originalCallerUid */);
+
+        // Verify that the returned task is not the preferred one.
+        assertNotEquals(preferredRootTask, resultTask);
     }
 
     @Test
@@ -1906,6 +1960,29 @@ public class RootWindowContainerTests extends WindowTestsBase {
         clearInvocations(mWm.mDisplayManagerInternal);
         w.mAttrs.screenBrightness = 150f; // Invalid for percentage
         w.mAttrs.screenBrightnessUnit = DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+
+        mWm.mRoot.performSurfacePlacement();
+        waitHandlerIdle(mWm.mH);
+
+        final ArgumentCaptor<SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest>>
+                captor = ArgumentCaptor.forClass(SparseArray.class);
+        verify(mWm.mDisplayManagerInternal).setScreenBrightnessOverrideFromWindowManager(
+                captor.capture());
+
+        final SparseArray<DisplayManagerInternal.DisplayBrightnessOverrideRequest> overrides =
+                captor.getValue();
+        assertNotNull(overrides);
+        assertEquals(0, overrides.size());
+    }
+
+    @SuppressLint("WrongConstant")
+    @Test
+    public void testWindowManagerBrightnessOverrideInvalidUnit() {
+        final WindowState w = newWindowBuilder("window", TYPE_BASE_APPLICATION).build();
+        makeWindowVisibleAndDrawn(w);
+        clearInvocations(mWm.mDisplayManagerInternal);
+        w.mAttrs.screenBrightness = 150f;
+        w.mAttrs.screenBrightnessUnit = 900; // Invalid unit constant
 
         mWm.mRoot.performSurfacePlacement();
         waitHandlerIdle(mWm.mH);

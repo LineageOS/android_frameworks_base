@@ -43,6 +43,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.phone.DozeServiceHost
+import com.android.systemui.util.kotlin.collectDirect
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +51,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -198,11 +198,11 @@ constructor(
 
     private fun launchAnimator() {
         applicationScope.launch {
-            sfpsSensorInteractor.isProlongedTouchRequiredForAuthentication.collectLatest { enabled
+            sfpsSensorInteractor.isProlongedTouchRequiredForAuthentication.collectDirect { enabled
                 ->
                 if (!enabled) {
                     animatorJob?.cancel()
-                    return@collectLatest
+                    return@collectDirect
                 }
                 animatorJob =
                     sfpsSensorInteractor.authenticationDuration

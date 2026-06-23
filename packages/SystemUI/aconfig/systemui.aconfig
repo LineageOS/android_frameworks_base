@@ -664,7 +664,6 @@ flag {
     }
 }
 
-
 flag {
     name: "example_flag"
     namespace: "systemui"
@@ -1055,13 +1054,6 @@ flag {
     namespace: "systemui"
     description: "Enables showing clicks and keys while screen recording and sharing."
     bug: "461565040"
-}
-
-flag {
-    name: "large_screen_screenshot_app_window"
-    namespace: "systemui"
-    description: "Enables the app window region screenshot option on large screen devices."
-    bug: "422833825"
 }
 
 flag {
@@ -1968,6 +1960,13 @@ flag {
     namespace: "systemui"
     description: "Move date/time view in DesktopStatusBar to the far right corner."
     bug: "399966089"
+}
+
+flag {
+  name: "status_bar_notification_icons_in_compose"
+  namespace: "systemui"
+  description: "Use compose for displaying icons in the status bar notification icon area"
+  bug: "522321283"
 }
 
 flag {

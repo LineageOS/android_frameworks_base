@@ -242,6 +242,14 @@ flag {
 }
 
 flag {
+    name: "expose_set_process_thread_group"
+    namespace: "system_performance"
+    description: "Expose setProcessThreadGroup API to manage process scheduling group"
+    bug: "520396470"
+    is_exported: true
+}
+
+flag {
     name: "fix_main_thread_blocking_on_first_unlock"
     namespace: "system_performance"
     description: "Fix main thread blocking on first unlock"

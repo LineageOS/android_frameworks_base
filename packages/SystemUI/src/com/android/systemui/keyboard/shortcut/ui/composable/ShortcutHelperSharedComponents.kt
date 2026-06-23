@@ -80,6 +80,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.role
@@ -234,12 +235,12 @@ fun Shortcut(
     val focusColor = MaterialTheme.colorScheme.secondary
     Row(
         modifier
+            .clearAndSetSemantics { contentDescription = shortcut.contentDescription }
             .thenIf(isFocused) {
                 Modifier.border(width = 3.dp, color = focusColor, shape = RoundedCornerShape(16.dp))
             }
             .focusable(interactionSource = interactionSource)
             .padding(8.dp)
-            .semantics(mergeDescendants = true) { contentDescription = shortcut.contentDescription }
     ) {
         Row(
             modifier =

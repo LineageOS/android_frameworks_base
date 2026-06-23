@@ -94,12 +94,12 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -237,6 +237,7 @@ class FullscreenHeaderController(
 
     private val isCaptionHovered: MutableStateFlow<Boolean> = MutableStateFlow(isHovered())
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val isHoveredState: StateFlow<Boolean> =
         combine(isTaskAndStatusBarHovered, isCaptionHovered, isMenuOpen) {
                 statusBar,
@@ -244,13 +245,8 @@ class FullscreenHeaderController(
                 menuOpen ->
                 statusBar || caption || menuOpen
             }
-            .debounce(
-                if (Flags.reduceHeaderAndTaskbarRevealDelay()) {
-                    NEW_HEADER_GESTURE_DELAY_MS
-                } else {
-                    HEADER_GESTURE_DELAY_MS
-                }
-            )
+            .distinctUntilChanged()
+            .flatMapLatest(::getHoverDelayFlow)
             .stateIn(
                 scope = mainControllerScope,
                 started = SharingStarted.Eagerly,
@@ -837,6 +833,21 @@ class FullscreenHeaderController(
         hasCustomHeader.value ||
             (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
             initialShowCaption
+
+    private fun getHoverDelayFlow(hovered: Boolean): Flow<Boolean> = flow {
+        val delayMs = getHoverDelayMs(hovered)
+        if (delayMs > 0) {
+            delay(delayMs)
+        }
+        emit(hovered)
+    }
+
+    private fun getHoverDelayMs(hovered: Boolean): Long =
+        if (Flags.reduceHeaderAndTaskbarRevealDelay()) {
+            if (hovered) NEW_HEADER_GESTURE_DELAY_MS else 0L
+        } else {
+            HEADER_GESTURE_DELAY_MS
+        }
 
     companion object {
         private const val TAG = "FullscreenHeaderController"

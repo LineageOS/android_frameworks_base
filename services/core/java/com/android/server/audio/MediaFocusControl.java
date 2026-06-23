@@ -43,10 +43,11 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Message;
 import android.os.RemoteException;
-import android.util.Log;
+import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ import java.util.function.Predicate;
 @Hide
 public class MediaFocusControl implements PlayerFocusEnforcer {
 
-    private static final String TAG = "MediaFocusControl";
+    private static final String TAG = "AudioSvc.FocusCtrl";
     static final boolean DEBUG = false;
 
     /**
@@ -202,13 +203,13 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             // keep track of focus isolation
             mEventLogger.enqueue(
                     new EventLogger.StringEvent("Entering focus isolation for uid:" + uid)
-                            .printLog(TAG));
+                            .printSlog(ALOGI, TAG));
 
             if (getIsolationRecordByUid(uid) != null) {
                 // Already in isolation.
                 String logMessage =
                         "Ignoring enter isolation request for uid already in isolation:" + uid;
-                mEventLogger.enqueue(new EventLogger.StringEvent(logMessage).printLog(TAG));
+                mEventLogger.enqueue(new EventLogger.StringEvent(logMessage).printSlog(ALOGI, TAG));
                 return false;
             }
 
@@ -219,7 +220,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             } catch (RemoteException e) {
                 String logMessage =
                         "Isolation for uid " + uid + "failed due to linkToDeathException: " + e;
-                mEventLogger.enqueue(new EventLogger.StringEvent(logMessage).printLog(TAG));
+                mEventLogger.enqueue(new EventLogger.StringEvent(logMessage).printSlog(ALOGI, TAG));
                 return false;
             }
 
@@ -250,7 +251,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                     mEventLogger.enqueue(
                             new EventLogger.StringEvent(
                                             " -> removing stack entry for uid:" + fr.getClientUid())
-                                    .printLog(TAG));
+                                    .printSlog(ALOGI, TAG));
                     stackIterator.remove();
                 }
             }
@@ -280,7 +281,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                                 + cb
                                                 + ". Existing records: "
                                                 + mAudioFocusIsolationRecords)
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 return false;
             }
             cb.unlinkToDeath(isolationRecord.mDeathRecipient, /* flags= */ 0);
@@ -289,12 +290,13 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             mEventLogger.enqueue(
                     new EventLogger.StringEvent(
                                     "Exiting focus isolation for uid:" + uid + " mode:" + mode)
-                            .printLog(TAG));
+                            .printSlog(ALOGI, TAG));
 
             if (fr == null) {
                 // focus-isolated app hadn't requested focus, no change
                 mEventLogger.enqueue(
-                        new EventLogger.StringEvent("  > no focus owned: no-op").printLog(TAG));
+                        new EventLogger.StringEvent("  > no focus owned: no-op")
+                                .printSlog(ALOGI, TAG));
                 return true;
             }
 
@@ -309,7 +311,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                                 + (active
                                                         ? " has active playback: requests focus"
                                                         : " has no active playback: done"))
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 if (active) {
                     int result = requestAudioFocus(
                             fr.getClientUid(),
@@ -336,7 +338,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                     "  > EXIT_LOSE_FOCUS + focus owned: uid:"
                                             + uid
                                             + " loses focus")
-                            .printLog(TAG));
+                            .printSlog(ALOGI, TAG));
             fr.dispatchFocusChange(AudioManager.AUDIOFOCUS_LOSS, "FOCUS_ISOLATION_EXIT_LOSE_FOCUS");
             fr.release();
         }
@@ -658,7 +660,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     private void propagateFocusLossFromGain_syncAf(int focusGain, final FocusRequester fr,
                                                    boolean forceDuck) {
         if (DEBUG) {
-            Log.i(TAG, "propagateFocusLossFromGain_syncAf gain:" + focusGain);
+            Slog.i(TAG, "propagateFocusLossFromGain_syncAf gain:" + focusGain);
         }
         final List<String> clientsToRemove = new LinkedList<String>();
         // going through the audio focus stack to signal new focus, traversing order doesn't
@@ -666,7 +668,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
         if (!mFocusStack.empty()) {
             for (FocusRequester focusLoser : mFocusStack) {
                 if (DEBUG) {
-                    Log.i(TAG, "propagateFocusLossFromGain_syncAf checking client:"
+                    Slog.i(TAG, "propagateFocusLossFromGain_syncAf checking client:"
                             + focusLoser.getClientId());
                 }
                 final boolean isDefinitiveLoss =
@@ -676,7 +678,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                 }
             }
         } else if (DEBUG) {
-            Log.i(TAG, "propagateFocusLossFromGain_syncAf empty stack");
+            Slog.i(TAG, "propagateFocusLossFromGain_syncAf empty stack");
         }
 
         if (mMultiAudioFocusEnabled && !mMultiAudioFocusList.isEmpty()) {
@@ -732,13 +734,13 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     private void removeFocusStackEntry(String clientToRemove, boolean signal,
             boolean notifyFocusFollowers) {
         if (DEBUG) {
-            Log.i(TAG, "removeFocusStackEntry client:" + clientToRemove);
+            Slog.i(TAG, "removeFocusStackEntry client:" + clientToRemove);
         }
         AudioFocusInfo abandonSource = null;
         // is the current top of the focus stack abandoning focus? (because of request, not death)
         if (!mFocusStack.empty() && mFocusStack.peek().hasSameClient(clientToRemove))
         {
-            //Log.i(TAG, "   removeFocusStackEntry() removing top of stack");
+            //Slog.i(TAG, "   removeFocusStackEntry() removing top of stack");
             FocusRequester fr = mFocusStack.pop();
             fr.maybeRelease();
             if (notifyFocusFollowers) {
@@ -757,7 +759,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             while(stackIterator.hasNext()) {
                 FocusRequester fr = stackIterator.next();
                 if(fr.hasSameClient(clientToRemove)) {
-                    Log.i(TAG, "AudioFocus  removeFocusStackEntry(): removing entry for "
+                    Slog.i(TAG, "AudioFocus  removeFocusStackEntry(): removing entry for "
                             + clientToRemove);
                     stackIterator.remove();
                     if (notifyFocusFollowers) {
@@ -805,7 +807,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
         while(stackIterator.hasNext()) {
             FocusRequester fr = stackIterator.next();
             if(fr.hasSameBinder(cb)) {
-                Log.i(TAG, "AudioFocus  removeFocusStackEntryOnDeath(): removing entry for " + cb);
+                Slog.i(TAG, "AudioFocus  removeFocusStackEntryOnDeath(): removing entry for " + cb);
                 mEventLogger.enqueue(new FocusRequester.FocusRequestEvent(fr,  " died"));
                 notifyExtPolicyFocusLoss_syncAf(fr.toAudioFocusInfo(), false);
 
@@ -882,7 +884,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     @GuardedBy("mAudioFocusLock")
     private int pushBelowLockedFocusOwnersAndPropagate(FocusRequester nfr) {
         if (DEBUG) {
-            Log.v(TAG, "pushBelowLockedFocusOwnersAndPropagate client=" + nfr.getClientId());
+            Slog.v(TAG, "pushBelowLockedFocusOwnersAndPropagate client=" + nfr.getClientId());
         }
         int lastLockedFocusOwnerIndex = mFocusStack.size();
         for (int index = mFocusStack.size() - 1; index >= 0; index--) {
@@ -892,7 +894,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
         }
         if (lastLockedFocusOwnerIndex == mFocusStack.size()) {
             // this should not happen, but handle it and log an error
-            Log.e(TAG, "No exclusive focus owner found in propagateFocusLossFromGain_syncAf()",
+            Slog.e(TAG, "No exclusive focus owner found in propagateFocusLossFromGain_syncAf()",
                     new Exception());
             // no exclusive owner, push at top of stack, focus is granted, propagate change
             propagateFocusLossFromGain_syncAf(nfr.getGainRequest(), nfr, false /*forceDuck*/);
@@ -901,7 +903,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
         }
 
         if (DEBUG) {
-            Log.v(TAG, "> lastLockedFocusOwnerIndex=" + lastLockedFocusOwnerIndex);
+            Slog.v(TAG, "> lastLockedFocusOwnerIndex=" + lastLockedFocusOwnerIndex);
         }
         mFocusStack.insertElementAt(nfr, lastLockedFocusOwnerIndex);
 
@@ -918,7 +920,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
         }
         for (String clientToRemove : clientsToRemove) {
             if (DEBUG) {
-                Log.v(TAG, "> removing focus client " + clientToRemove);
+                Slog.v(TAG, "> removing focus client " + clientToRemove);
             }
             removeFocusStackEntry(clientToRemove, false /*signal*/,
                     true /*notifyFocusFollowers*/);
@@ -1084,7 +1086,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                 // top of focus stack always has focus
                                 AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
                     } catch (RemoteException e) {
-                        Log.e(TAG, "Can't call notifyAudioFocusGrant() on IAudioPolicyCallback "
+                        Slog.e(TAG, "Can't call notifyAudioFocusGrant() on IAudioPolicyCallback "
                                 + pcb2.asBinder(), e);
                     }
                 }
@@ -1102,7 +1104,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                 // oneway
                 pcb.notifyAudioFocusGrant(afi, requestResult);
             } catch (RemoteException e) {
-                Log.e(TAG, "Can't call notifyAudioFocusGrant() on IAudioPolicyCallback "
+                Slog.e(TAG, "Can't call notifyAudioFocusGrant() on IAudioPolicyCallback "
                         + pcb.asBinder(), e);
             }
         }
@@ -1117,7 +1119,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                 // oneway
                 pcb.notifyAudioFocusLoss(afi, wasDispatched);
             } catch (RemoteException e) {
-                Log.e(TAG, "Can't call notifyAudioFocusLoss() on IAudioPolicyCallback "
+                Slog.e(TAG, "Can't call notifyAudioFocusLoss() on IAudioPolicyCallback "
                         + pcb.asBinder(), e);
             }
         }
@@ -1136,7 +1138,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     boolean notifyExtFocusPolicyFocusRequest_syncAf(AudioFocusInfo afi,
             IAudioFocusDispatcher fd, @NonNull IBinder cb) {
         if (DEBUG) {
-            Log.v(TAG, "notifyExtFocusPolicyFocusRequest client="+afi.getClientId()
+            Slog.v(TAG, "notifyExtFocusPolicyFocusRequest client="+afi.getClientId()
             + " dispatcher=" + fd);
         }
         synchronized (mExtFocusChangeLock) {
@@ -1170,7 +1172,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             mFocusPolicy.notifyAudioFocusRequest(afi, AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
             return true;
         } catch (RemoteException e) {
-            Log.e(TAG, "Can't call notifyAudioFocusRequest() on IAudioPolicyCallback "
+            Slog.e(TAG, "Can't call notifyAudioFocusRequest() on IAudioPolicyCallback "
                     + mFocusPolicy.asBinder(), e);
         }
         return false;
@@ -1213,7 +1215,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             //oneway
             mFocusPolicy.notifyAudioFocusAbandon(afi);
         } catch (RemoteException e) {
-            Log.e(TAG, "Can't call notifyAudioFocusAbandon() on IAudioPolicyCallback "
+            Slog.e(TAG, "Can't call notifyAudioFocusAbandon() on IAudioPolicyCallback "
                     + mFocusPolicy.asBinder(), e);
         }
         return true;
@@ -1222,7 +1224,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     /** see AudioManager.dispatchFocusChange(AudioFocusInfo afi, int focusChange, AudioPolicy ap) */
     int dispatchFocusChange(AudioFocusInfo afi, int focusChange) {
         if (DEBUG) {
-            Log.v(TAG, "dispatchFocusChange " + focusChange + " to afi client="
+            Slog.v(TAG, "dispatchFocusChange " + focusChange + " to afi client="
                     + afi.getClientId());
         }
         synchronized (mAudioFocusLock) {
@@ -1232,7 +1234,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                         "NOT sending focus change () to uid:"
                                                 + afi.getClientUid()
                                                 + " due to focus isolation")
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
             }
 
@@ -1240,7 +1242,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                     /* shouldRemove= */ focusChange == AudioManager.AUDIOFOCUS_LOSS);
             if (fr == null) {
                 if (DEBUG) {
-                    Log.v(TAG, "> failed: no such focus requester known");
+                    Slog.v(TAG, "> failed: no such focus requester known");
                 }
                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
             }
@@ -1251,7 +1253,8 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     int dispatchFocusChangeWithFade(AudioFocusInfo afi, int focusChange,
             List<AudioFocusInfo> otherActiveAfis) {
         if (DEBUG) {
-            Log.v(TAG, "dispatchFocusChangeWithFade " + AudioManager.audioFocusToString(focusChange)
+            Slog.v(TAG, "dispatchFocusChangeWithFade "
+                    + AudioManager.audioFocusToString(focusChange)
                     + " to afi client=" + afi.getClientId()
                     + " other active afis=" + otherActiveAfis);
         }
@@ -1263,7 +1266,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                         "NOT sending focus change with fade () to uid:"
                                                 + afi.getClientUid()
                                                 + " due to focus isolation")
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
             }
 
@@ -1272,7 +1275,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             FocusRequester fr = getFocusRequesterLocked(clientId, /* shouldRemove= */ false);
             if (fr == null) {
                 if (DEBUG) {
-                    Log.v(TAG, "> failed: no such focus requester known");
+                    Slog.v(TAG, "> failed: no such focus requester known");
                 }
                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
             }
@@ -1303,7 +1306,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     private FocusRequester getFocusRequesterLocked(String clientId, boolean shouldRemove) {
         if (mFocusPolicy == null) {
             if (DEBUG) {
-                Log.v(TAG, "> failed: no focus policy");
+                Slog.v(TAG, "> failed: no focus policy");
             }
             return null;
         }
@@ -1316,7 +1319,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
         }
 
         if (fr == null && DEBUG) {
-            Log.v(TAG, "> failed: no such focus requester known");
+            Slog.v(TAG, "> failed: no such focus requester known");
         }
         return fr;
     }
@@ -1442,10 +1445,10 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                     + " req=" + focusChangeHint
                     + " flags=0x" + Integer.toHexString(flags)
                     + " sdk=" + sdk))
-                .printLog(TAG));
+                .printSlog(ALOGI, TAG));
         // we need a valid binder callback for clients
         if (!cb.pingBinder()) {
-            Log.e(TAG, " AudioFocus DOA client for requestAudioFocus(), aborting.");
+            Slog.e(TAG, " AudioFocus DOA client for requestAudioFocus(), aborting.");
             return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
         }
 
@@ -1453,10 +1456,10 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             // check whether a focus freeze is in place and filter
             if (isFocusFrozenForTest()) {
                 if (isFocusFrozenForTestForUid(uid)) {
-                    Log.i(TAG, "requestAudioFocus: focus frozen for test for uid:" + uid);
+                    Slog.i(TAG, "requestAudioFocus: focus frozen for test for uid:" + uid);
                     return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
                 }
-                Log.i(TAG, "requestAudioFocus: focus frozen for test but uid:" + uid
+                Slog.i(TAG, "requestAudioFocus: focus frozen for test but uid:" + uid
                         + " is exempt");
             }
 
@@ -1467,14 +1470,14 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                                         "requestAudioFocus() from uid/pid "
                                                 + uid
                                                 + " ignored due to focus isolation")
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 // keep track of request
                 AudioFocusDeathHandler afdh = new AudioFocusDeathHandler(cb);
                 try {
                     cb.linkToDeath(afdh, 0);
                 } catch (RemoteException e) {
                     // client has already died!
-                    Log.w(
+                    Slog.w(
                             TAG,
                             "AudioFocus  requestAudioFocus() could not link to "
                                     + cb
@@ -1512,7 +1515,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             }
 
             if (mFocusStack.size() > MAX_STACK_SIZE) {
-                Log.e(TAG, "Max AudioFocus stack size reached, failing requestAudioFocus()");
+                Slog.e(TAG, "Max AudioFocus stack size reached, failing requestAudioFocus()");
                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
             }
 
@@ -1560,7 +1563,8 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                 cb.linkToDeath(afdh, 0);
             } catch (RemoteException e) {
                 // client has already died!
-                Log.w(TAG, "AudioFocus  requestAudioFocus() could not link to "+cb+" binder death");
+                Slog.w(TAG, "AudioFocus  requestAudioFocus() could not link to "
+                        + cb + " binder death");
                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
             }
 
@@ -1667,7 +1671,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                 "abandonAudioFocus() from uid/pid " + callingUid
                     + "/" + Binder.getCallingPid()
                     + " clientId=" + clientId + " callingPack=" + callingPackageName))
-                .printLog(TAG));
+                .printSlog(ALOGI, TAG));
         try {
             // this will take care of notifying the new focus owner if needed
             synchronized(mAudioFocusLock) {
@@ -1702,7 +1706,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
             // Catching this exception here is temporary. It is here just to prevent
             // a crash seen when the "Silent" notification is played. This is believed to be fixed
             // but this try catch block is left just to be safe.
-            Log.e(TAG, "FATAL EXCEPTION AudioFocus  abandonAudioFocus() caused " + cme);
+            Slog.e(TAG, "FATAL EXCEPTION AudioFocus  abandonAudioFocus() caused " + cme);
             cme.printStackTrace();
         }
 
@@ -1763,10 +1767,10 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
 
     protected boolean enterAudioFocusFreezeForTest(
             @NonNull IBinder cb, @NonNull int[] exemptedUids) {
-        Log.i(TAG, "enterAudioFocusFreezeForTest UIDs exempt:" + Arrays.toString(exemptedUids));
+        Slog.i(TAG, "enterAudioFocusFreezeForTest UIDs exempt:" + Arrays.toString(exemptedUids));
         synchronized (mAudioFocusLock) {
             if (mFocusFreezerForTest != null) {
-                Log.e(TAG, "Error enterAudioFocusFreezeForTest: focus already frozen");
+                Slog.e(TAG, "Error enterAudioFocusFreezeForTest: focus already frozen");
                 return false;
             }
             // new focus freeze, register death handler
@@ -1774,7 +1778,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                 mFocusFreezerDeathHandler = new IBinder.DeathRecipient() {
                     @Override
                     public void binderDied() {
-                        Log.i(TAG, "Audio focus freezer died, exiting focus freeze for test");
+                        Slog.i(TAG, "Audio focus freezer died, exiting focus freeze for test");
                         releaseFocusFreeze();
                     }
                 };
@@ -1794,7 +1798,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     protected boolean exitAudioFocusFreezeForTest(@NonNull IBinder cb) {
         synchronized (mAudioFocusLock) {
             if (mFocusFreezerForTest != cb) {
-                Log.e(TAG, "Error exitAudioFocusFreezeForTest: "
+                Slog.e(TAG, "Error exitAudioFocusFreezeForTest: "
                         + ((mFocusFreezerForTest == null)
                         ? "call to exit while not frozen"
                         : "call to exit not coming from freeze owner"));
@@ -1821,7 +1825,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     }
 
     public void updateMultiAudioFocus(boolean enabled) {
-        Log.d(TAG, "updateMultiAudioFocus( " + enabled + " )");
+        Slog.d(TAG, "updateMultiAudioFocus( " + enabled + " )");
         synchronized (mAudioFocusLock) {
             mMultiAudioFocusEnabled = enabled;
             if (!mFocusStack.isEmpty()) {
@@ -1895,7 +1899,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
     // Async focus events
     void postDelayedLossAfterFade(FocusRequester focusLoser, long delayMs) {
         if (DEBUG) {
-            Log.v(TAG, "postDelayedLossAfterFade loser=" + focusLoser.getPackageName());
+            Slog.v(TAG, "postDelayedLossAfterFade loser=" + focusLoser.getPackageName());
         }
         mFocusHandler.sendMessageDelayed(
                 mFocusHandler.obtainMessage(MSG_L_FOCUS_LOSS_AFTER_FADE, focusLoser), delayMs);
@@ -1947,7 +1951,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                         break;
                     case MSG_L_FOCUS_LOSS_AFTER_FADE:
                         if (DEBUG) {
-                            Log.d(TAG, "MSG_L_FOCUS_LOSS_AFTER_FADE loser="
+                            Slog.d(TAG, "MSG_L_FOCUS_LOSS_AFTER_FADE loser="
                                     + ((FocusRequester) msg.obj).getPackageName());
                         }
                         synchronized (mAudioFocusLock) {
@@ -1963,7 +1967,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
                     case MSL_L_FORGET_UID:
                         final int uid = ((ForgetFadeUidInfo) msg.obj).mUid;
                         if (DEBUG) {
-                            Log.d(TAG, "MSL_L_FORGET_UID uid=" + uid);
+                            Slog.d(TAG, "MSL_L_FORGET_UID uid=" + uid);
                         }
                         mFocusEnforcer.forgetUid(uid);
                         break;

@@ -17,8 +17,6 @@
 package com.android.systemui.bouncer.shared.model
 
 import android.content.res.Resources
-import android.security.Flags.lockscreenLargerTimeoutTimeUnits
-import android.security.Flags.lockscreenTimeoutShortlink
 import android.security.Flags.secureLockDevice
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Biometric
@@ -35,16 +33,12 @@ data class LockoutMessageModel(
     fun primaryFormatterArgs(): Map<String, Any> = mapOf("count" to count)
 
     fun secondaryFormatterArgs(resources: Resources): Map<String, Any>? =
-        if (lockscreenTimeoutShortlink()) {
-            mapOf(
-                "shortlink" to
-                    resources.getString(
-                        com.android.internal.R.string.config_lockscreenLockoutShortlink
-                    )
-            )
-        } else {
-            null
-        }
+        mapOf(
+            "shortlink" to
+                resources.getString(
+                    com.android.internal.R.string.config_lockscreenLockoutShortlink
+                )
+        )
 }
 
 typealias BouncerMessagePair = Pair<Int, Int>
@@ -396,24 +390,9 @@ object BouncerMessageStrings {
     ): LockoutMessageModel {
         val secondaryId =
             when (securityMode) {
-                Pattern ->
-                    if (lockscreenTimeoutShortlink()) {
-                        R.string.kg_primary_auth_locked_out_pattern_shortlink
-                    } else {
-                        R.string.kg_primary_auth_locked_out_pattern
-                    }
-                Password ->
-                    if (lockscreenTimeoutShortlink()) {
-                        R.string.kg_primary_auth_locked_out_password_shortlink
-                    } else {
-                        R.string.kg_primary_auth_locked_out_password
-                    }
-                Pin ->
-                    if (lockscreenTimeoutShortlink()) {
-                        R.string.kg_primary_auth_locked_out_pin_shortlink
-                    } else {
-                        R.string.kg_primary_auth_locked_out_pin
-                    }
+                Pattern -> R.string.kg_primary_auth_locked_out_pattern_shortlink
+                Password -> R.string.kg_primary_auth_locked_out_password_shortlink
+                Pin -> R.string.kg_primary_auth_locked_out_pin_shortlink
                 else -> 0
             }
         val (primaryId, count) = determineTimeoutStringAndCount(timeoutSeconds)
@@ -421,37 +400,33 @@ object BouncerMessageStrings {
     }
 
     private fun determineTimeoutStringAndCount(totalSeconds: Long): Pair<Int, Long> {
-        return if (lockscreenLargerTimeoutTimeUnits()) {
-            when {
-                totalSeconds <= 59 ->
-                    Pair(R.string.kg_too_many_failed_attempts_countdown_seconds, totalSeconds)
+        return when {
+            totalSeconds <= 59 ->
+                Pair(R.string.kg_too_many_failed_attempts_countdown_seconds, totalSeconds)
 
-                totalSeconds <= 90 * SECONDS_IN_MINUTE ->
-                    Pair(
-                        R.string.kg_too_many_failed_attempts_countdown_minutes,
-                        totalSeconds ceilDivide SECONDS_IN_MINUTE,
-                    )
+            totalSeconds <= 90 * SECONDS_IN_MINUTE ->
+                Pair(
+                    R.string.kg_too_many_failed_attempts_countdown_minutes,
+                    totalSeconds ceilDivide SECONDS_IN_MINUTE,
+                )
 
-                totalSeconds <= 36 * SECONDS_IN_HOUR ->
-                    Pair(
-                        R.string.kg_too_many_failed_attempts_countdown_hours,
-                        totalSeconds ceilDivide SECONDS_IN_HOUR,
-                    )
+            totalSeconds <= 36 * SECONDS_IN_HOUR ->
+                Pair(
+                    R.string.kg_too_many_failed_attempts_countdown_hours,
+                    totalSeconds ceilDivide SECONDS_IN_HOUR,
+                )
 
-                totalSeconds <= 364 * SECONDS_IN_DAY ->
-                    Pair(
-                        R.string.kg_too_many_failed_attempts_countdown_days,
-                        totalSeconds ceilDivide SECONDS_IN_DAY,
-                    )
+            totalSeconds <= 364 * SECONDS_IN_DAY ->
+                Pair(
+                    R.string.kg_too_many_failed_attempts_countdown_days,
+                    totalSeconds ceilDivide SECONDS_IN_DAY,
+                )
 
-                else ->
-                    Pair(
-                        R.string.kg_too_many_failed_attempts_countdown_years,
-                        totalSeconds ceilDivide SECONDS_IN_YEAR,
-                    )
-            }
-        } else {
-            R.string.kg_too_many_failed_attempts_countdown to totalSeconds
+            else ->
+                Pair(
+                    R.string.kg_too_many_failed_attempts_countdown_years,
+                    totalSeconds ceilDivide SECONDS_IN_YEAR,
+                )
         }
     }
 

@@ -204,13 +204,6 @@ flag {
 }
 
 flag {
-     name: "perfetto_multiuser_table"
-     namespace: "multiuser"
-     description: "Generate file for perfetto, so it can create a users table"
-     bug: "391110239"
-}
-
-flag {
     name: "backup_activated_for_all_users"
     namespace: "multiuser"
     description: "Activate backup for all users in headless system user mode (HSUM)."
@@ -354,6 +347,16 @@ flag {
      namespace: "multiuser"
      description: "Show a signout message when the user switch is triggered by a logout"
      bug: "448578631"
+}
+
+flag {
+    name: "user_switching_dialog_new_user_message"
+    namespace: "users_and_accounts"
+    description: "Use a customized user switching message when switching to a new user."
+    bug: "518664776"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

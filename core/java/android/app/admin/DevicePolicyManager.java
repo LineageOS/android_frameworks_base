@@ -63,6 +63,7 @@ import static android.app.admin.flags.Flags.FLAG_ENABLE_NULLABLE_ADMIN_COMPONENT
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS;
 import static android.app.admin.flags.Flags.FLAG_REMOVE_MANAGED_PROFILE_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_SECONDARY_LOCKSCREEN_API_ENABLED;
@@ -4474,13 +4475,16 @@ public class DevicePolicyManager {
     }
 
     /**
-     * Returns whether an outgoing transfer is allowed for a specific subscription.
+     * Returns whether an outgoing eSIM transfer is allowed for a specific subscription.
      *
-     * A transfer is disallowed if the subscription is managed and the transfer is disallowed by
-     * policy.
+     * <p>An eSIM transfer is disallowed if the subscription is a managed subscription and the
+     * transfer is disallowed by policy. For non-managed subscriptions or physical SIMs (pSIMs),
+     * this method will always return {@code true}.
      *
      * @param subscriptionId The ID of the subscription to check.
-     * @return {@code true} if the transfer is allowed, {@code false} otherwise.
+     * @return {@code true} if the eSIM transfer is allowed, or if the subscription is not managed
+     *         or is a pSIM. Returns {@code false} if the subscription is a managed eSIM and the
+     *         transfer is disallowed by policy.
      * @throws SecurityException if the caller has neither
      *         MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS nor WRITE_EMBEDDED_SUBSCRIPTIONS
      *         and is not a device owner or a profile owner.
@@ -4490,10 +4494,10 @@ public class DevicePolicyManager {
             android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS,
             android.Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS
     }, conditional = true)
-    public boolean isOutgoingTransferAllowedForSubscription(int subscriptionId) {
+    public boolean isOutgoingEsimTransferAllowed(int subscriptionId) {
         if (mService != null) {
             try {
-                return mService.isOutgoingTransferAllowedForSubscription(
+                return mService.isOutgoingEsimTransferAllowed(
                         mContext.getPackageName(), subscriptionId
                 );
             } catch (RemoteException e) {
@@ -18945,6 +18949,17 @@ public class DevicePolicyManager {
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     public static final int POLICY_SCOPE_PARENT_USER = 0x0003;
 
+    // TODO(b/524802466): Add documentation to link to the API checks whether the device
+    // has a login screen and complete the documentation that setPolicy will throw an error
+    // with device without login screen.
+    /**
+     * Flag used by {@link #setPolicy} to apply the policy to the login screen.
+     *
+     * Policy with this scope is only valid when the device has a login screen.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+    public static final int POLICY_SCOPE_LOGIN_SCREEN = 0x0004;
+
     /**
      * Possible policy scopes
      */
@@ -18953,6 +18968,7 @@ public class DevicePolicyManager {
             POLICY_SCOPE_USER,
             POLICY_SCOPE_DEVICE,
             POLICY_SCOPE_PARENT_USER,
+            POLICY_SCOPE_LOGIN_SCREEN,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface PolicyScope {}

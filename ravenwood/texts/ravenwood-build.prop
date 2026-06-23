@@ -70,6 +70,7 @@ ro.build.id=MAIN
 ro.build.tags=dev-keys
 ro.build.type=userdebug
 ro.build.version.incremental=userdebug.ravenwood.20240101
+ro.build.fingerprint=Android/generic_system/generic:DEV/MAIN/eng:eng/test-keys
 
 # These are what we used to use on Ravenwood, copied here as a reference.
 #ro.build.version.codename=REL

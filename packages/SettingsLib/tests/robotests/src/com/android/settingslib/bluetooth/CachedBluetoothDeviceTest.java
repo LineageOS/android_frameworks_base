@@ -18,10 +18,12 @@ package com.android.settingslib.bluetooth;
 import static com.android.settingslib.flags.Flags.FLAG_ENABLE_BLUETOOTH_DIAGNOSIS;
 import static com.android.settingslib.flags.Flags.FLAG_ENABLE_LE_AUDIO_SHARING;
 import static com.android.settingslib.flags.Flags.FLAG_REFACTOR_BATTERY_LEVEL_DISPLAY;
+import static com.android.settingslib.flags.Flags.FLAG_IGNORE_UUIDS_FOR_NON_BONDED;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -40,10 +42,12 @@ import android.bluetooth.BluetoothLeAudio;
 import android.bluetooth.BluetoothLeBroadcastReceiveState;
 import android.bluetooth.BluetoothProfile;
 import android.bluetooth.BluetoothStatusCodes;
+import android.bluetooth.BluetoothUuid;
 import android.content.Context;
 import android.graphics.drawable.BitmapDrawable;
 import android.media.AudioManager;
 import android.os.ParcelUuid;
+import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -163,6 +167,7 @@ public class CachedBluetoothDeviceTest {
         mShadowBluetoothAdapter.setIsLeAudioBroadcastAssistantSupported(
                 BluetoothStatusCodes.FEATURE_SUPPORTED);
         when(mDevice.getAddress()).thenReturn(DEVICE_ADDRESS);
+        when(mDevice.getAnonymizedAddress()).thenReturn("00:11:22:33:44:00");
         when(mHfpProfile.isProfileReady()).thenReturn(true);
         when(mHfpProfile.getProfileId()).thenReturn(BluetoothProfile.HEADSET);
         when(mA2dpProfile.isProfileReady()).thenReturn(true);
@@ -2130,6 +2135,83 @@ public class CachedBluetoothDeviceTest {
         mCachedDevice.onUuidChanged();
 
         // Should not crash
+    }
+
+    @Test
+    @EnableFlags(FLAG_IGNORE_UUIDS_FOR_NON_BONDED)
+    public void onUuidChanged_bondNone_flagEnabled_doesNotConnectDevice() {
+        when(mDevice.getUuids())
+                .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
+        when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_NONE);
+        doAnswer(
+                        invocation -> {
+                            java.util.Collection<LocalBluetoothProfile> profiles =
+                                    invocation.getArgument(2);
+                            profiles.clear();
+                            profiles.add(mA2dpProfile);
+                            profiles.add(mHfpProfile);
+                            return null;
+                        })
+                .when(mProfileManager)
+                .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
+        mCachedDevice.onAclStateChanged(
+                BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2));
+        mCachedDevice.onUuidChanged();
+
+        verify(mDevice, never()).connect();
+    }
+
+    @Test
+    public void onUuidChanged_whenBondBonding_shouldConnectDevice() {
+        when(mDevice.getUuids())
+                .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
+        when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        doAnswer(
+                        invocation -> {
+                            java.util.Collection<LocalBluetoothProfile> profiles =
+                                    invocation.getArgument(2);
+                            profiles.clear();
+                            profiles.add(mA2dpProfile);
+                            profiles.add(mHfpProfile);
+                            return null;
+                        })
+                .when(mProfileManager)
+                .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
+
+        mCachedDevice.onAclStateChanged(
+                BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
+
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2));
+        mCachedDevice.onUuidChanged();
+
+        verify(mDevice).connect();
+    }
+
+    @Test
+    public void onUuidChanged_whenBondBonded_shouldConnectDevice() {
+        when(mDevice.getUuids())
+                .thenReturn(new ParcelUuid[] {BluetoothUuid.HFP_AG, BluetoothUuid.A2DP_SINK});
+        when(mDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        doAnswer(
+                        invocation -> {
+                            java.util.Collection<LocalBluetoothProfile> profiles =
+                                    invocation.getArgument(2);
+                            profiles.clear();
+                            profiles.add(mA2dpProfile);
+                            profiles.add(mHfpProfile);
+                            return null;
+                        })
+                .when(mProfileManager)
+                .updateProfiles(any(), any(), any(), any(), anyBoolean(), any());
+
+        mCachedDevice.onAclStateChanged(
+                BluetoothAdapter.STATE_CONNECTED, BluetoothDevice.TRANSPORT_BREDR);
+
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2));
+        mCachedDevice.onUuidChanged();
+
+        verify(mDevice).connect();
     }
 
     @Test

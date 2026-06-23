@@ -664,3 +664,12 @@ flag {
   }
 }
 
+flag {
+    name: "focus_launcher_behind"
+    namespace: "windowing_frontend"
+    description: "Allows focusing the launcher when it is behind other windows when tapped, without bringing it to front."
+    bug: "515519665"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

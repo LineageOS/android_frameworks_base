@@ -23,9 +23,9 @@ import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.util.kotlin.collectDirect
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.collectLatest
 
 internal suspend fun synchronizeMediaState(
     state: MutableSceneTransitionLayoutState,
@@ -44,7 +44,7 @@ internal suspend fun synchronizeMediaState(
         }
 
         snapshotFlow { expansion() }
-            .collectLatest { progress ->
+            .collectDirect { progress ->
                 when (progress) {
                     0f -> snapTo(from)
                     1f -> snapTo(to)
@@ -52,7 +52,7 @@ internal suspend fun synchronizeMediaState(
                         val transition = currentTransition
                         if (transition != null) {
                             transition.progress = progress
-                            return@collectLatest
+                            return@collectDirect
                         }
 
                         val newTransition =

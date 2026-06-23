@@ -18,22 +18,29 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.model
 
 import android.annotation.StringRes
 import android.content.Context
-import com.android.systemui.res.R
+import com.android.systemui.kairos.util.Either
 
 sealed interface MobileContentDescription {
     fun loadContentDescription(context: Context): String
 
     /**
-     * Content description for cellular parameterizes the [networkName] which comes from the system
+     * Content description for cellular network. Arguments in [elements] can be [String] or [Int].
+     * [Int] args are assumed to be resource IDs and will be loaded using [Context.getString].
+     *
+     * [elements] are joined with a comma separator
      */
-    data class Cellular(val networkName: String, @StringRes val levelDescriptionRes: Int) :
-        MobileContentDescription {
-        override fun loadContentDescription(context: Context): String =
-            context.getString(
-                R.string.accessibility_phone_string_format,
-                networkName,
-                context.getString(levelDescriptionRes),
-            )
+    data class Cellular(val elements: List<Either<String, Int>>) : MobileContentDescription {
+        override fun loadContentDescription(context: Context): String {
+            val loadedStrings =
+                elements.map {
+                    when (it) {
+                        is Either.First -> it.value
+                        is Either.Second -> context.getString(it.value)
+                    }
+                }
+
+            return loadedStrings.joinToString(", ")
+        }
     }
 
     data class SatelliteContentDescription(@StringRes val resId: Int) : MobileContentDescription {

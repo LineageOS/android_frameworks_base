@@ -1218,6 +1218,7 @@ void CanvasContext::resetFrameStats() {
 }
 
 void CanvasContext::setName(const std::string&& name) {
+    mHintSessionWrapper->setName(name);
     mJankTracker.setDescription(JankTrackerType::Window, std::move(name));
 }
 

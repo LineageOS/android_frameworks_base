@@ -127,7 +127,6 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_PRIVILEGED_APP_TRANSPARENT_WINDOWING_EXEMPTIONS)
     @DisableFlags(
         Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
         Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
@@ -153,7 +152,6 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_PRIVILEGED_APP_TRANSPARENT_WINDOWING_EXEMPTIONS)
     @DisableFlags(
         Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
         Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,

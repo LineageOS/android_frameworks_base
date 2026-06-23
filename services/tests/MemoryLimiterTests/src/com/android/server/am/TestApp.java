@@ -23,6 +23,7 @@ import static org.junit.Assume.assumeTrue;
 
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
@@ -34,22 +35,26 @@ import androidx.test.core.app.ApplicationProvider;
  */
 public class TestApp extends LimiterTarget {
 
-    private static final String TAG = "TestApp";
+    static final String TAG = "MemoryLimiterTest";
 
     // Our context, used for sending broadcasts.
-    private Context mContext = ApplicationProvider.getApplicationContext();
+    private static Context sContext = ApplicationProvider.getApplicationContext();
 
     // The test application package and activity name.
     // LINT.IfChange(testapp)
     static final String HELPER =
             "com.android.memorylimitertests.apps.memorylimitertestapp";
     static final String ACTIVITY = "TestActivity";
+    // Added TestService to manifest
     // LINT.ThenChange(
     // /services/tests/MemoryLimiterTests/test-app/MemoryLimiterTestApp/AndroidManifest.xml:testapp
     // )
 
     // The group to which this application belongs.
     final TestGroup mGroup;
+
+    // The name of the process.
+    final String mProcessName;
 
     // The current process state of the process.  This is not the real life-cycle state of the
     // real process, but it is the process state that is known to the MemoryLimiter feature.
@@ -58,14 +63,15 @@ public class TestApp extends LimiterTarget {
     // The Limiter assigned to this process.
     MemoryLimiter.Limiter mLimiter;
 
-    private TestApp(int uid, int pid) {
+    private TestApp(int uid, int pid, String name) {
         super(uid, pid);
         mGroup = TestGroup.getTestGroup(mUid);
         mGroup.add(this);
+        mProcessName = name;
     }
 
     // Create a new test app process.
-    static TestApp create() throws Exception {
+    static TestApp createApp() throws Exception {
         final String args = "-S -W --dismiss-keyguard";
         final String cmd = String.format("am start-activity %s -n %s/.%s",
                 args, HELPER, ACTIVITY);
@@ -79,14 +85,34 @@ public class TestApp extends LimiterTarget {
             assumeTrue(ans.contains("LaunchState: COLD"));
         }
 
-        int uid = TestUtils.findUid(HELPER);
-        int pid = TestUtils.findPid(HELPER);
+        String name = HELPER;
+
+        int uid = TestUtils.findUid(name);
+        int pid = TestUtils.findPid(name);
         if (pid < 0) {
             throw new IllegalStateException("helper process not found");
         }
         Log.i(TAG, String.format("helper at pid=%d uid=%d", pid, uid));
         TestUtils.resetCgroup(uid);
-        return new TestApp(uid, pid);
+        return new TestApp(uid, pid, name);
+    }
+
+    // Create a new test service process.
+    static TestApp createService() throws Exception {
+        final Intent intent = new Intent();
+        intent.setComponent(new ComponentName(HELPER, HELPER + ".TestService"));
+        sContext.startService(intent);
+
+        String name = HELPER + ":extra";
+
+        if (!waitUntil(() -> TestUtils.findPid(name) > 0, 5000)) {
+            throw new IllegalStateException("Extra process failed to start");
+        }
+        int pid = TestUtils.findPid(name);
+        int uid = TestUtils.findUid(HELPER);
+        Log.i(TAG, String.format("service at pid=%d uid=%d", pid, uid));
+        TestUtils.resetCgroup(uid);
+        return new TestApp(uid, pid, name);
     }
 
     int getPid() {
@@ -127,7 +153,7 @@ public class TestApp extends LimiterTarget {
     // Return true if the process exists.  The process must have existed for the constructor
     // to succeed, but it might no longer exist.
     boolean exists() {
-        return TestUtils.findPid(HELPER) > 0;
+        return TestUtils.findPid(mProcessName) > 0;
     }
 
     // Wait for the helper to be not-alive.
@@ -138,11 +164,11 @@ public class TestApp extends LimiterTarget {
     // Send a request to the application to change its memory.  The size has unit MB.
     void resize(int size, int delay) {
         final Intent intent = new Intent(); // SendActivity.this, SendActivity.class);
-        intent.setAction(HELPER + ".MEMORY");
+        intent.setAction(mProcessName + ".MEMORY");
         intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
         intent.putExtra("size", size);
         intent.putExtra("delay", delay);
-        mContext.sendBroadcast(intent);
+        sContext.sendBroadcast(intent);
     }
 
     void resize(int size) {
@@ -152,9 +178,9 @@ public class TestApp extends LimiterTarget {
     // Send a request to the application to exit.
     void exit() {
         final Intent intent = new Intent(); // SendActivity.this, SendActivity.class);
-        intent.setAction(HELPER + ".EXIT");
+        intent.setAction(mProcessName + ".EXIT");
         intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-        mContext.sendBroadcast(intent);
+        sContext.sendBroadcast(intent);
     }
 
     // Configure a manual limit in the system_server limiter.  This is not to be confused with
@@ -168,8 +194,24 @@ public class TestApp extends LimiterTarget {
         shellCommand("am force-stop " + HELPER);
     }
 
-    // Ignore (or not), the test app uid.
+    // Return true if the system memory-limiter status contains the string.
+    static boolean statusContains(String key) {
+        return shellCommand("am memory-limiter status").contains(key);
+    }
+
+    // Ignore (or not), the test app uid. This method spins until the system memory limiter status
+    // matches the desired setting. Spinning is required because the shell command to ignore a uid
+    // sends an "ignore" message to the memory limiter and returns.  The memory limiter processes
+    // the "ignore" command some time later.
     static void ignore(int uid, boolean blocked) {
         shellCommand("am memory-limiter ignore " + ((blocked) ? Integer.toString(uid) : "none"));
+
+        if (blocked) {
+            String expected = String.format("ignored=%d", uid);
+            TestUtils.waitUntil(() -> statusContains(expected), 5000);
+        } else {
+            String expected = "ignored=none";
+            TestUtils.waitUntil(() -> statusContains(expected), 5000);
+        }
     }
 }

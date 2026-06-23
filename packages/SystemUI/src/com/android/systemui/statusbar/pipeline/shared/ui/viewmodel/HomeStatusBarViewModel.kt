@@ -111,11 +111,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -234,7 +232,9 @@ interface HomeStatusBarViewModel : Activatable {
      */
     val clockPaddingStart: Dp
 
-    val isNotificationIconContainerVisible: Flow<VisibilityModel>
+    val isNotificationIconContainerVisibleFlow: Flow<VisibilityModel>
+
+    val isNotificationIconContainerVisible: VisibilityModel
 
     /**
      * Pair of (system info visibility, event animation state). The animation state can be used to
@@ -658,7 +658,7 @@ constructor(
             }
         }
 
-    override val isNotificationIconContainerVisible: Flow<VisibilityModel> =
+    override val isNotificationIconContainerVisibleFlow: Flow<VisibilityModel> =
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 isAnyChipVisible,
@@ -680,6 +680,12 @@ constructor(
                 initialValue = VisibilityModel(false.toVisibleOrInvisible(), false),
             )
             .flowOn(bgDispatcher)
+
+    override val isNotificationIconContainerVisible: VisibilityModel by
+        isNotificationIconContainerVisibleFlow.hydratedStateOf(
+            traceName = "isNotificationIconContainerVisible",
+            initialValue = VisibilityModel(false.toVisibleOrInvisible(), false),
+        )
 
     private val isSystemInfoVisible =
         combine(
@@ -821,8 +827,8 @@ fun interface StatusBarTintColor {
  * It uses [pairwise] to keep track of the previous state and determine if the visibility change
  * should be animated. Specifically:
  * - We do NOT animate if the change was triggered by a policy change (e.g. shade open/close).
- * - We DO animate if the change was triggered only by disable flags changes, and the flags
- *   request animation.
+ * - We DO animate if the change was triggered only by disable flags changes, and the flags request
+ *   animation.
  */
 private fun Flow<VisibilityInputs>.toVisibilityModel(): Flow<VisibilityModel> {
     return this.pairwise(initialValue = null)

@@ -19,6 +19,7 @@ package com.android.internal.pm.pkg.component;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 import com.android.internal.util.Parcelling;
@@ -31,6 +32,7 @@ import com.android.internal.util.Parcelling;
 @Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = true,
         genAidl = false)
+@RavenwoodKeepWholeClass
 public class ParsedValidGeneralPurposeImpl implements ParsedValidGeneralPurpose, Parcelable {
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForInternedString.class)
     @NonNull

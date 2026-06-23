@@ -32,6 +32,7 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.AnimatingIn
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.AnimatingOut
 import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.RunningChipAnim
+import com.android.systemui.statusbar.notification.icon.NotificationIconsInCompose
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
 import javax.inject.Inject
@@ -70,13 +71,18 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
         val primaryChipView: View = view.requireViewById(R.id.ongoing_activity_chip_primary)
         val systemInfoView = view.requireViewById<View>(R.id.status_bar_end_side_content)
         val clockView = view.requireViewById<View>(R.id.clock)
-        val notificationIconsArea = view.requireViewById<View>(R.id.notificationIcons)
+        val legacyNotificationIcons =
+            if (NotificationIconsInCompose.isEnabled) {
+                null
+            } else {
+                view.requireViewById<View>(R.id.notificationIcons)
+            }
 
         // GONE because this shouldn't take space in the layout
         primaryChipView.hideInitially(state = View.GONE)
         systemInfoView.hideInitially()
         clockView.hideInitially()
-        notificationIconsArea.hideInitially()
+        legacyNotificationIcons?.hideInitially()
 
         view.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -116,9 +122,11 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                     launch { viewModel.isClockVisible.collect { clockView.adjustVisibility(it) } }
                 }
 
-                launch {
-                    viewModel.isNotificationIconContainerVisible.collect {
-                        notificationIconsArea.adjustVisibility(it)
+                if (legacyNotificationIcons != null) {
+                    launch {
+                        viewModel.isNotificationIconContainerVisibleFlow.collect {
+                            legacyNotificationIcons.adjustVisibility(it)
+                        }
                     }
                 }
 

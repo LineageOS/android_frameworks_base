@@ -21,6 +21,7 @@ import static android.app.KeyguardManager.ACTION_CONFIRM_DEVICE_CREDENTIAL_WITH_
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_INSTANCE;
 import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TASK;
@@ -89,7 +90,6 @@ import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.AppGlobals;
-import android.app.WindowConfiguration;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -952,7 +952,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                             w.mAttrs.screenBrightnessUnit)
                     && !mDisplayBrightnessOverrides.contains(w.getDisplayId())) {
                 var brightnessOverride = new DisplayBrightnessOverrideRequest(
-                        w.mAttrs.screenBrightness, w.getWindowTag(), w.mAttrs.screenBrightnessUnit);
+                        w.mAttrs.screenBrightness, w.getWindowTag(), w.mAttrs.screenBrightnessUnit,
+                        w.getPid(), w.getOwningUid());
                 mDisplayBrightnessOverrides.put(w.getDisplayId(), brightnessOverride);
             }
 
@@ -3055,11 +3056,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     /**
      * Returns the right root task to use for launching factoring in all the input parameters.
      *
-     * @param r              The activity we are trying to launch. Can be null.
-     * @param options        The activity options used to the launch. Can be null.
-     * @param candidateTask  The possible task the activity might be launched in. Can be null.
-     * @param sourceTask     The task requesting to start activity. Can be null.
-     * @param launchParams   The resolved launch params to use.
+     * @param r              The activity we are trying to launch. This can be {@code null} when
+     *                       re-parenting an activity to a new task (e.g., for Picture-In-Picture).
+     * @param options        {@link ActivityOptions} used to start the activity with. Can be
+     *                       {@code null} if no specific options are provided.
+     * @param candidateTask  Can be: 1) the target task in which the source activity wants to
+     *                       launch the target activity; 2) a newly created task that Android
+     *                       gives a chance to override its launching bounds; 3) {@code null} if
+     *                       we are launching into a completely new task.
+     * @param sourceTask     The task requesting to start the activity. Could be {@code null} if
+     *                       the launch was not initiated from an existing task context.
+     * @param launchParams   The resolved launch parameters to use. This is non-null for calls
+     *                       originating from an activity launch via
+     *                       {@link ActivityStarter#getOrCreateRootTask}. It is {@code null} when
+     *                       this method is invoked outside the activity launch flow via the
+     *                       overloaded {@link #getOrCreateRootTask} method.
      * @param launchFlags    The launch flags for this launch.
      * @param originalCallerUid The original caller for this launch.
      * @return The root task to use for the launch.
@@ -3119,7 +3130,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         final int activityType = resolveActivityType(r, options, candidateTask);
         if (taskDisplayArea != null) {
-            if (canLaunchOnDisplay(r, taskDisplayArea.getDisplayId())) {
+            if (canLaunchOnDisplay(r, taskDisplayArea)) {
                 return taskDisplayArea.getOrCreateRootTask(r, options, candidateTask,
                         sourceTask, launchParams, launchFlags, activityType, onTop,
                         originalCallerUid);
@@ -3137,13 +3148,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         if (rootTask == null && r != null) {
             rootTask = r.getRootTask();
         }
-        int windowingMode = launchParams != null ? launchParams.mWindowingMode
-                : WindowConfiguration.WINDOWING_MODE_UNDEFINED;
         if (rootTask != null) {
             taskDisplayArea = rootTask.getDisplayArea();
-            if (taskDisplayArea != null
-                    && canLaunchOnDisplay(r, taskDisplayArea.mDisplayContent.mDisplayId)) {
-                if (windowingMode == WindowConfiguration.WINDOWING_MODE_UNDEFINED) {
+            if (taskDisplayArea != null && canLaunchOnDisplay(r, taskDisplayArea)) {
+                final int windowingMode;
+                if (launchParams != null
+                        && launchParams.mWindowingMode != WINDOWING_MODE_UNDEFINED) {
+                    windowingMode = launchParams.mWindowingMode;
+                } else {
                     windowingMode = taskDisplayArea.resolveWindowingMode(r, options, candidateTask);
                 }
                 // Always allow organized tasks that created by organizer since the activity type
@@ -3156,7 +3168,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             } else {
                 taskDisplayArea = null;
             }
-
         }
 
         // Falling back to default task container
@@ -3167,7 +3178,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 launchParams, launchFlags, activityType, onTop, originalCallerUid);
     }
 
-    private boolean canLaunchOnDisplay(ActivityRecord r, Task task) {
+    private boolean canLaunchOnDisplay(@Nullable ActivityRecord activity, @Nullable Task task) {
         if (task == null) {
             Slog.w(TAG, "canLaunchOnDisplay(), invalid task: " + task);
             return false;
@@ -3178,24 +3189,28 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             return false;
         }
 
-        if (task.getTaskDisplayArea().shouldKeepNoTask()) {
+        final TaskDisplayArea taskDisplayArea = task.getTaskDisplayArea();
+        if (taskDisplayArea.shouldKeepNoTask()) {
             Slog.w(TAG, "canLaunchOnDisplay(), Task display area should keep no task: " + task);
             return false;
         }
 
-        return canLaunchOnDisplay(r, task.getTaskDisplayArea().getDisplayId());
+        return canLaunchOnDisplay(activity, taskDisplayArea);
     }
 
     /** @return true if activity record is null or can be launched on provided display. */
-    private boolean canLaunchOnDisplay(ActivityRecord r, int displayId) {
-        if (r == null) {
+    private boolean canLaunchOnDisplay(@Nullable ActivityRecord activity,
+            @NonNull TaskDisplayArea taskDisplayArea) {
+        if (activity == null) {
             return true;
         }
-        if (!r.canBeLaunchedOnDisplay(displayId)) {
-            Slog.w(TAG, "Not allow to launch " + r + " on display " + displayId);
-            return false;
+        final int displayId = taskDisplayArea.getDisplayId();
+        final boolean isAllowed = activity.canBeLaunchedOnDisplay(displayId);
+        if (!isAllowed) {
+            Slog.w(TAG, "canLaunchOnDisplay(), not allow to launch " + activity
+                    + " on display " + displayId);
         }
-        return true;
+        return isAllowed;
     }
 
     int resolveActivityType(@Nullable ActivityRecord r, @Nullable ActivityOptions options,
@@ -3300,7 +3315,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     private boolean shouldCloseAssistant(ActivityRecord r, String reason) {
         if (!r.isActivityTypeAssistant()) return false;
-        if (reason == SYSTEM_DIALOG_REASON_ASSIST) return false;
+        if (Objects.equals(reason, SYSTEM_DIALOG_REASON_ASSIST)) return false;
         // When the assistant is configured to be on top of the dream, it will have higher z-order
         // than other activities. If it is also opaque, it will prevent other activities from
         // starting. We want to close the assistant on closeSystemDialogs to allow other activities

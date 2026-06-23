@@ -20,7 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.os.Parcel;
+import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
@@ -39,30 +39,28 @@ import java.util.UUID;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class InsightReferenceHint extends ContextHint {
+    private static final String KEY_INSIGHT_ID = "insight_id";
+
     private final UUID mInsightId;
 
-    /** Creates a new {@link InsightReferenceHint}. */
+    /**
+     * Creates a new {@link InsightReferenceHint}.
+     */
     @Hide
     public InsightReferenceHint(ContextInsight insight) {
-        this(new ConstructorParams.Builder().build(), insight.getInsightId());
+        super(new ConstructorParams.Builder().build());
+
+        mInsightId = insight.getInsightId();
     }
 
-    private InsightReferenceHint(ConstructorParams baseParams, UUID insightId) {
+    /**
+     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
+     */
+    @Hide
+    InsightReferenceHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
 
-        mInsightId = insightId;
-    }
-
-    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
-    InsightReferenceHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
-        this(
-                baseParams,
-                UUID.fromString(src.readString8()));
-    }
-
-    @Override
-    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeString8(mInsightId.toString());
+        mInsightId = UUID.fromString(bundle.getString(KEY_INSIGHT_ID));
     }
 
     /** Get the {@link ContextInsight} contained in this hint. */
@@ -75,5 +73,13 @@ public final class InsightReferenceHint extends ContextHint {
     @HintType
     int getHintType() {
         return HINT_TYPE_INSIGHT_REFERENCE;
+    }
+
+    @NonNull
+    @Override
+    Bundle toBundleImpl() {
+        Bundle result = new Bundle();
+        result.putString(KEY_INSIGHT_ID, mInsightId.toString());
+        return result;
     }
 }

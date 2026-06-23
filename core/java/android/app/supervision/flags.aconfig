@@ -10,6 +10,13 @@ flag {
 }
 
 flag {
+  name: "enable_supervising_profile_package_allowlisting"
+  namespace: "supervision"
+  description: "Enables package allowlisting for Supervising Profiles."
+  bug: "521930143"
+}
+
+flag {
   name: "deprecate_dpm_supervision_apis"
   is_exported: true
   namespace: "supervision"

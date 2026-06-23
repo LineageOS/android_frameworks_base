@@ -15,7 +15,7 @@
 # limitations under the License.
 
 """
-Tool to generate a policy file to keep all AIDL parcelables.
+Tool to generate a policy file to keep all AIDL parcelables and unions.
 
 Usage:
 $ANDROID_BUILD_TOP/frameworks/base/ravenwood/scripts/gen-aidl-policy.py \
@@ -31,12 +31,12 @@ import re
 # Example: package com.example.foo;
 package_pattern = re.compile(r"^\s*package\s+([a-zA-Z0-9_.]+)\s*;")
 
-# Regex to find the main parcelable definition
-# Example: parcelable MyData { ... }
-class_pattern = re.compile(r"^\s*parcelable\s+([a-zA-Z0-9_.]+)\s*\{")
+# Regex to find the main parcelable or union definition
+# Example: parcelable MyData { ... } or union MyUnion { ... }
+class_pattern = re.compile(r"^\s*(?:parcelable|union)\s+([a-zA-Z0-9_.]+)\s*\{")
 
 
-def parse_parcelable_aidl(aidl: str) -> str | None:
+def parse_aidl(aidl: str) -> str | None:
     package_name = None
     class_name = None
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
 
     for src_dir in sys.argv[2:]:
         for aidl in glob.glob(f"{src_dir}/**/*.aidl", recursive=True):
-            clz = parse_parcelable_aidl(aidl)
+            clz = parse_aidl(aidl)
             if clz:
                 aidl_classes.append(clz)
 

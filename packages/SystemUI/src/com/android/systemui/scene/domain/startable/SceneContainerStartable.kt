@@ -97,6 +97,7 @@ import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNoti
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.util.kotlin.Quad
+import com.android.systemui.util.kotlin.collectDirect
 import com.android.systemui.util.kotlin.getOrNull
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.kotlin.sample
@@ -361,7 +362,7 @@ constructor(
     private fun handleBouncerImeVisibility() {
         applicationScope.launch {
             // TODO (b/308001302): Move this to a bouncer specific interactor.
-            bouncerInteractor.onImeHiddenByUser.collectLatest {
+            bouncerInteractor.onImeHiddenByUser.collectDirect {
                 sceneInteractor.hideOverlay(
                     overlay = Overlays.Bouncer,
                     loggingReason = "IME hidden.",

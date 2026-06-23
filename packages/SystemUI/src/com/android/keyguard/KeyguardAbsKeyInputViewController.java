@@ -16,8 +16,6 @@
 
 package com.android.keyguard;
 
-import static android.security.Flags.lockscreenIndicateDuplicateGuesses;
-
 import static com.android.internal.util.LatencyTracker.ACTION_CHECK_CREDENTIAL;
 import static com.android.internal.util.LatencyTracker.ACTION_CHECK_CREDENTIAL_UNLOCKED;
 import static com.android.keyguard.KeyguardAbsKeyInputView.MINIMUM_PASSWORD_LENGTH_BEFORE_REPORT;
@@ -286,8 +284,7 @@ public abstract class KeyguardAbsKeyInputViewController<T extends KeyguardAbsKey
                     public void onChecked(VerifyCredentialResponse response) {
                         boolean matched = response.isMatched();
                         Duration timeout = response.getTimeout();
-                        boolean isDuplicate = lockscreenIndicateDuplicateGuesses()
-                                && response.isCredAlreadyTried();
+                        boolean isDuplicate = response.isCredAlreadyTried();
                         mLatencyTracker.onActionEnd(ACTION_CHECK_CREDENTIAL_UNLOCKED);
                         mView.setPasswordEntryInputEnabled(true);
                         mPendingLockCheck = null;

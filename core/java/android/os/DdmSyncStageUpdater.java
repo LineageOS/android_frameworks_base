@@ -40,7 +40,7 @@ public class DdmSyncStageUpdater {
 
     @Hide
     // Making it public so ActivityThread can access it.
-    public synchronized void next(Stage stage) {
+    public final synchronized void next(Stage stage) {
         try {
             DdmSyncState.next(stage);
 

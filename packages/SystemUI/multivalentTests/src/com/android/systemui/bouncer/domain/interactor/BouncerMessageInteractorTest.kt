@@ -633,91 +633,6 @@ class BouncerMessageInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(
-        android.security.Flags.FLAG_LOCKSCREEN_TIMEOUT_SHORTLINK,
-        android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS,
-    )
-    fun onPrimaryAuthLockoutWithoutShortlink_startsTimerForSpecifiedNumberOfSecondsNoLargeUnits() =
-        testScope.runTest {
-            init()
-            val bouncerMessage by collectLastValue(underTest.bouncerMessage)
-
-            underTest.onPrimaryAuthLockedOut(3)
-
-            verify(countDownTimerUtil)
-                .startTimer(eq(3000L), eq(1000L), countDownTimerCallback.capture())
-
-            countDownTimerCallback.value.onTick(2000L)
-
-            val primaryMessage = bouncerMessage!!.message!!
-            assertThat(primaryMessage.messageResId!!)
-                .isEqualTo(kg_too_many_failed_attempts_countdown)
-            assertThat(primaryMessage.formatterArgs).isEqualTo(mapOf(Pair("count", 2L)))
-
-            val secondaryMessage = bouncerMessage!!.secondaryMessage!!
-            assertThat(secondaryMessage.messageResId!!).isEqualTo(lockedOutRes)
-            assertThat(secondaryMessage.formatterArgs).isNull()
-        }
-
-    @Test
-    @EnableFlags(android.security.Flags.FLAG_LOCKSCREEN_TIMEOUT_SHORTLINK)
-    @DisableFlags(android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS)
-    fun onPrimaryAuthLockout_startsTimerForSpecifiedNumberOfSecondsNoLargeUnits() =
-        testScope.runTest {
-            init()
-            val bouncerMessage by collectLastValue(underTest.bouncerMessage)
-
-            underTest.onPrimaryAuthLockedOut(3)
-
-            verify(countDownTimerUtil)
-                .startTimer(eq(3000L), eq(1000L), countDownTimerCallback.capture())
-
-            countDownTimerCallback.value.onTick(2000L)
-
-            val primaryMessage = bouncerMessage!!.message!!
-            assertThat(primaryMessage.messageResId!!)
-                .isEqualTo(kg_too_many_failed_attempts_countdown)
-            assertThat(primaryMessage.formatterArgs).isEqualTo(mapOf(Pair("count", 2L)))
-
-            val secondaryMessage = bouncerMessage!!.secondaryMessage!!
-            assertThat(secondaryMessage.messageResId!!).isEqualTo(lockedOutShortlinkRes)
-            val expectedShortlink =
-                resString(com.android.internal.R.string.config_lockscreenLockoutShortlink)
-            assertThat(expectedShortlink).isNotEmpty()
-            assertThat(secondaryMessage.formatterArgs)
-                .isEqualTo(mapOf(Pair("shortlink", expectedShortlink)))
-        }
-
-    @Test
-    @EnableFlags(android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS)
-    @DisableFlags(android.security.Flags.FLAG_LOCKSCREEN_TIMEOUT_SHORTLINK)
-    fun onPrimaryAuthLockoutWithoutShortlink_startsTimerForSpecifiedNumberOfSeconds() =
-        testScope.runTest {
-            init()
-            val bouncerMessage by collectLastValue(underTest.bouncerMessage)
-
-            underTest.onPrimaryAuthLockedOut(120L)
-
-            verify(countDownTimerUtil)
-                .startTimer(eq(120000L), eq(1000L), countDownTimerCallback.capture())
-
-            countDownTimerCallback.value.onTick(2000L)
-
-            val primaryMessage = bouncerMessage!!.message!!
-            assertThat(primaryMessage.messageResId!!)
-                .isEqualTo(kg_too_many_failed_attempts_countdown_seconds)
-            assertThat(primaryMessage.formatterArgs).isEqualTo(mapOf(Pair("count", 2L)))
-
-            val secondaryMessage = bouncerMessage!!.secondaryMessage!!
-            assertThat(secondaryMessage.messageResId!!).isEqualTo(lockedOutRes)
-            assertThat(secondaryMessage.formatterArgs).isNull()
-        }
-
-    @Test
-    @EnableFlags(
-        android.security.Flags.FLAG_LOCKSCREEN_TIMEOUT_SHORTLINK,
-        android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS,
-    )
     fun onPrimaryAuthLockout_startsTimerForSpecifiedNumberOfMinutes() =
         testScope.runTest {
             init()
@@ -748,7 +663,6 @@ class BouncerMessageInteractorTest : SysuiTestCase() {
         get() = 365.days * this
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_LOCKSCREEN_LARGER_TIMEOUT_TIME_UNITS)
     fun onPrimaryAuthLockout_showsCorrectTimeUnits() =
         testScope.runTest {
             init()

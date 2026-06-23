@@ -178,15 +178,15 @@ class StackedMobileIconViewModelTest : SysuiTestCase() {
             setIconLevel(SUB_1.subscriptionId, 1)
             setIconLevel(SUB_2.subscriptionId, 2)
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("demo mode, one bar. demo mode, two bars.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("demo mode, 3G, one bar. demo mode, 3G, two bars")
 
             // Change signal bars
             setIconLevel(SUB_1.subscriptionId, 3)
             setIconLevel(SUB_2.subscriptionId, 1)
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("demo mode, three bars. demo mode, one bar.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("demo mode, 3G, three bars. demo mode, 3G, one bar")
         }
 
     @Test
@@ -198,14 +198,14 @@ class StackedMobileIconViewModelTest : SysuiTestCase() {
             setIconLevel(SUB_1.subscriptionId, 1)
             setIconLevel(SUB_2.subscriptionId, 2)
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("demo mode, one bar. demo mode, two bars.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("demo mode, 3G, one bar. demo mode, 3G, two bars")
 
             // Active sub is 2, order is swapped
             fakeMobileIconsInteractor.activeMobileDataSubscriptionId.value = SUB_2.subscriptionId
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("demo mode, two bars. demo mode, one bar.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("demo mode, 3G, two bars. demo mode, 3G, one bar")
         }
 
     @Test

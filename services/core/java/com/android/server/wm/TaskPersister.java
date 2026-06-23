@@ -30,7 +30,6 @@ import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.util.ArraySet;
 import android.util.AtomicFile;
-import android.util.IntArray;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
@@ -354,19 +353,13 @@ public class TaskPersister implements PersisterQueue.Listener {
                 taskFile.delete();
                 continue;
             }
-            try {
-                taskFiles.add(new RecentTaskFile(taskId, taskFile));
-            } catch (IOException e) {
-                Slog.w(TAG, "Failed to read file: " + fileToString(taskFile), e);
-                taskFile.delete();
-            }
+            taskFiles.add(new RecentTaskFile(taskId, taskFile));
         }
         return new RecentTaskFiles(recentFiles, taskFiles);
     }
 
-    /** Restores tasks from raw bytes (no read storage operation). */
-    ArrayList<Task> restoreTasksForUserLocked(int userId, RecentTaskFiles recentTaskFiles,
-            IntArray existedTaskIds) {
+    /** Restores tasks from raw bytes. */
+    ArrayList<Task> restoreTasksForUser(int userId, RecentTaskFiles recentTaskFiles) {
         final ArrayList<Task> tasks = new ArrayList<>();
         final ArrayList<RecentTaskFile> taskFiles = recentTaskFiles.mLoadedFiles;
         if (taskFiles.isEmpty()) {
@@ -376,82 +369,93 @@ public class TaskPersister implements PersisterQueue.Listener {
         final ArraySet<Integer> recoveredTaskIds = new ArraySet<>();
         for (int taskNdx = 0; taskNdx < taskFiles.size(); ++taskNdx) {
             final RecentTaskFile recentTask = taskFiles.get(taskNdx);
-            if (existedTaskIds.contains(recentTask.mTaskId)) {
-                Slog.w(TAG, "Task #" + recentTask.mTaskId
-                        + " has already been created, so skip restoring");
-                continue;
-            }
             final File taskFile = recentTask.mFile;
             if (DEBUG) {
-                Slog.d(TAG, "restoreTasksForUserLocked: userId=" + userId
+                Slog.d(TAG, "restoreTasksForUser: userId=" + userId
                         + ", taskFile=" + taskFile.getName());
             }
 
+
+            // Read the entire content of the task XML file into memory.
+            // This I/O operation is performed outside the global Window Manager lock
+            // to avoid lock contention and UI freezes.
+            final byte[] xmlContent;
+            try {
+                xmlContent = Files.readAllBytes(taskFile.toPath());
+            } catch (IOException e) {
+                Slog.w(TAG, "Failed to read file: " + taskFile, e);
+                taskFile.delete();
+                continue;
+            }
+
             boolean deleteFile = false;
-            try (InputStream is = recentTask.mXmlContent) {
-                final TypedXmlPullParser in = Xml.resolvePullParser(is);
+            synchronized (mService.mGlobalLock) {
+                if (mService.mRootWindowContainer.anyTaskForId(recentTask.mTaskId,
+                        MATCH_ATTACHED_TASK_OR_RECENT_TASKS) != null) {
+                    Slog.w(TAG, "Task #" + recentTask.mTaskId
+                            + " has already been created, so skip restoring");
+                    continue;
+                }
+                try (InputStream is = new ByteArrayInputStream(xmlContent)) {
+                    final TypedXmlPullParser in = Xml.resolvePullParser(is);
 
-                int event;
-                while (((event = in.next()) != XmlPullParser.END_DOCUMENT) &&
-                        event != XmlPullParser.END_TAG) {
-                    final String name = in.getName();
-                    if (event == XmlPullParser.START_TAG) {
-                        if (DEBUG) Slog.d(TAG, "restoreTasksForUserLocked: START_TAG name=" + name);
-                        if (TAG_TASK.equals(name)) {
-                            final Task task = Task.restoreFromXml(in, mTaskSupervisor);
-                            if (DEBUG) Slog.d(TAG, "restoreTasksForUserLocked: restored task="
-                                    + task);
-                            if (task != null) {
-                                // XXX Don't add to write queue... there is no reason to write
-                                // out the stuff we just read, if we don't write it we will
-                                // read the same thing again.
-                                // mWriteQueue.add(new TaskWriteQueueItem(task));
+                    int event;
+                    while (((event = in.next()) != XmlPullParser.END_DOCUMENT)
+                            && event != XmlPullParser.END_TAG) {
+                        final String name = in.getName();
+                        if (event == XmlPullParser.START_TAG) {
+                            if (DEBUG) Slog.d(TAG, "restoreTasksForUser: START_TAG name=" + name);
+                            if (TAG_TASK.equals(name)) {
+                                final Task task = Task.restoreFromXml(in, mTaskSupervisor);
+                                if (DEBUG) {
+                                    Slog.d(TAG, "restoreTasksForUser: restored task=" + task);
+                                }
+                                if (task != null) {
+                                    // XXX Don't add to write queue... there is no reason to write
+                                    // out the stuff we just read, if we don't write it we will
+                                    // read the same thing again.
+                                    // mWriteQueue.add(new TaskWriteQueueItem(task));
 
-                                final int taskId = task.mTaskId;
-                                final boolean persistedTask = task.hasActivity();
-                                if (persistedTask && mRecentTasks.getTask(taskId) != null) {
-                                    // The persisted task is added into hierarchy and will also be
-                                    // added to recent tasks later. So this task should not exist
-                                    // in recent tasks before it is added.
-                                    Slog.wtf(TAG, "Existing persisted task with taskId " + taskId
-                                            + " found");
-                                } else if (!persistedTask
-                                        && mService.mRootWindowContainer.anyTaskForId(taskId,
-                                        MATCH_ATTACHED_TASK_OR_RECENT_TASKS) != null) {
-                                    // Should not happen.
-                                    Slog.wtf(TAG, "Existing task with taskId " + taskId
-                                            + " found");
-                                } else if (userId != task.mUserId) {
-                                    // Should not happen.
-                                    Slog.wtf(TAG, "Task with userId " + task.mUserId + " found in "
-                                            + taskFile.getAbsolutePath());
+                                    final int taskId = task.mTaskId;
+                                    final boolean persistedTask = task.hasActivity();
+                                    if (persistedTask && mRecentTasks.getTask(taskId) != null) {
+                                        // The persisted task is added into hierarchy and will also
+                                        // be added to recent tasks later. So this task should not
+                                        // exist in recent tasks before it is added.
+                                        Slog.wtf(TAG, "Existing persisted task with taskId "
+                                                + taskId + " found");
+                                    } else if (userId != task.mUserId) {
+                                        // Should not happen.
+                                        Slog.wtf(TAG, "Task with userId " + task.mUserId
+                                                + " found in " + taskFile.getAbsolutePath());
+                                    } else {
+                                        // Looks fine.
+                                        mTaskSupervisor.setNextTaskIdForUser(taskId, userId);
+                                        task.isPersistable = true;
+                                        tasks.add(task);
+                                        recoveredTaskIds.add(taskId);
+                                    }
                                 } else {
-                                    // Looks fine.
-                                    mTaskSupervisor.setNextTaskIdForUser(taskId, userId);
-                                    task.isPersistable = true;
-                                    tasks.add(task);
-                                    recoveredTaskIds.add(taskId);
+                                    Slog.e(TAG, "restoreTasksForUser: Unable to restore taskFile="
+                                            + taskFile + ": " + fileToString(taskFile));
                                 }
                             } else {
-                                Slog.e(TAG, "restoreTasksForUserLocked: Unable to restore taskFile="
-                                        + taskFile + ": " + fileToString(taskFile));
+                                Slog.wtf(TAG, "restoreTasksForUser: Unknown xml event=" + event
+                                        + " name=" + name);
                             }
-                        } else {
-                            Slog.wtf(TAG, "restoreTasksForUserLocked: Unknown xml event=" + event
-                                    + " name=" + name);
                         }
+                        XmlUtils.skipCurrentTag(in);
                     }
-                    XmlUtils.skipCurrentTag(in);
+                } catch (Exception e) {
+                    Slog.wtf(TAG, "Unable to parse " + taskFile + ". Error ", e);
+                    Slog.e(TAG, "Failing file: " + fileToString(taskFile));
+                    deleteFile = true;
                 }
-            } catch (Exception e) {
-                Slog.wtf(TAG, "Unable to parse " + taskFile + ". Error ", e);
-                Slog.e(TAG, "Failing file: " + fileToString(taskFile));
-                deleteFile = true;
-            } finally {
-                if (deleteFile) {
-                    if (DEBUG) Slog.d(TAG, "Deleting file=" + taskFile.getName());
-                    taskFile.delete();
-                }
+            } // end synchronized
+
+            if (deleteFile) {
+                if (DEBUG) Slog.d(TAG, "Deleting file=" + taskFile.getName());
+                taskFile.delete();
             }
         }
 
@@ -459,26 +463,28 @@ public class TaskPersister implements PersisterQueue.Listener {
             removeObsoleteFiles(recoveredTaskIds, recentTaskFiles.mUserTaskFiles);
         }
 
-        // Fix up task affiliation from taskIds
-        for (int taskNdx = tasks.size() - 1; taskNdx >= 0; --taskNdx) {
-            final Task task = tasks.get(taskNdx);
-            task.setPrevAffiliate(taskIdToTask(task.mPrevAffiliateTaskId, tasks));
-            task.setNextAffiliate(taskIdToTask(task.mNextAffiliateTaskId, tasks));
-        }
-
-        Collections.sort(tasks, new Comparator<Task>() {
-            @Override
-            public int compare(Task lhs, Task rhs) {
-                final long diff = rhs.mLastTimeMoved - lhs.mLastTimeMoved;
-                if (diff < 0) {
-                    return -1;
-                } else if (diff > 0) {
-                    return +1;
-                } else {
-                    return 0;
-                }
+        synchronized (mService.mGlobalLock) {
+            // Fix up task affiliation from taskIds
+            for (int taskNdx = tasks.size() - 1; taskNdx >= 0; --taskNdx) {
+                final Task task = tasks.get(taskNdx);
+                task.setPrevAffiliate(taskIdToTask(task.mPrevAffiliateTaskId, tasks));
+                task.setNextAffiliate(taskIdToTask(task.mNextAffiliateTaskId, tasks));
             }
-        });
+
+            Collections.sort(tasks, new Comparator<Task>() {
+                @Override
+                public int compare(Task lhs, Task rhs) {
+                    final long diff = rhs.mLastTimeMoved - lhs.mLastTimeMoved;
+                    if (diff < 0) {
+                        return -1;
+                    } else if (diff > 0) {
+                        return +1;
+                    } else {
+                        return 0;
+                    }
+                }
+            });
+        }
         return tasks;
     }
 
@@ -594,12 +600,10 @@ public class TaskPersister implements PersisterQueue.Listener {
     private static class RecentTaskFile {
         final int mTaskId;
         final File mFile;
-        final ByteArrayInputStream mXmlContent;
 
-        RecentTaskFile(int taskId, File file) throws IOException {
+        RecentTaskFile(int taskId, File file) {
             mTaskId = taskId;
             mFile = file;
-            mXmlContent = new ByteArrayInputStream(Files.readAllBytes(file.toPath()));
         }
     }
 
@@ -728,7 +732,7 @@ public class TaskPersister implements PersisterQueue.Listener {
                     return null;
                 }
                 atomicFile = new AtomicFile(new File(userTasksDir,
-                        String.valueOf(task.mTaskId) + TASK_FILENAME_SUFFIX));
+                        task.mTaskId + TASK_FILENAME_SUFFIX));
                 file = atomicFile.startWrite();
                 file.write(data);
                 atomicFile.finishWrite(file);

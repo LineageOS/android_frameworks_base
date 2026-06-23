@@ -22,6 +22,7 @@ import android.annotation.SystemApi;
 import android.content.pm.PackageManager;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 
 import com.android.internal.util.DataClass;
@@ -43,6 +44,7 @@ import java.util.UUID;
 @SystemApi
 @DataClass(genAidl = true, genHiddenConstructor = true, genParcelable = true, genToString = true,
         genEqualsHashCode = true, genHiddenConstDefs = true)
+@RavenwoodKeepWholeClass
 public final class DomainVerificationInfo implements Parcelable {
 
     // Implementation note: the following states are OUTPUT only. Any value that is synonymous with

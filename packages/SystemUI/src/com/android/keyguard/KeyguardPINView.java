@@ -18,7 +18,6 @@ package com.android.keyguard;
 
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
-import static android.security.Flags.lockscreenTimeoutDeactivatePinPad;
 
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_LOCKSCREEN_PIN_APPEAR;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_LOCKSCREEN_PIN_DISAPPEAR;
@@ -338,8 +337,7 @@ public class KeyguardPINView extends KeyguardPinBasedInputView {
                         0f,
                         1f
                 ));
-                if (!lockscreenTimeoutDeactivatePinPad()
-                        || !(view instanceof NumPadAnimationListener)) {
+                if (!(view instanceof NumPadAnimationListener)) {
                     view.setAlpha(scaledProgress);
                 }
                 int yDistance = mYTrans + mYTransOffset * i;

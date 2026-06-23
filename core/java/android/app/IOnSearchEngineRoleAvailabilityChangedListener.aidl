@@ -14,8 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.notification.data.repository
+package android.app;
 
-import com.android.systemui.kosmos.Kosmos
+import android.os.UserHandle;
 
-val Kosmos.summarizationAnimationRepository by Kosmos.Fixture { SummarizationAnimationRepository() }
+/**
+ * Listener for changes in search engine role availability.
+ * @hide
+ */
+oneway interface IOnSearchEngineRoleAvailabilityChangedListener {
+    void onSearchEngineRoleAvailabilityChanged(int userId);
+}

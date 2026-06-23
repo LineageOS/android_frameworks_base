@@ -3840,7 +3840,11 @@ final class ActivityRecord extends WindowToken {
                             null /* resuming */, "finish");
                 }
             } else if (!isState(PAUSING)) {
-                if (wasVisibleRequested) {
+                if (Flags.transitInvisibleExistenceChangeV2()) {
+                    setRemovalRequested(true);
+                }
+
+                if (wasVisibleRequested || Flags.transitInvisibleExistenceChangeV2()) {
                     // Prepare and execute close transition.
                     if (mTransitionController.isShellTransitionsEnabled()) {
                         if (newTransition != null) {
@@ -3848,7 +3852,7 @@ final class ActivityRecord extends WindowToken {
                             // ready now.
                             newTransition.setReady(mDisplayContent, true);
                         }
-                    } else {
+                    } else if (wasVisibleRequested) {
                         prepareActivityHideTransitionAnimation();
                     }
                 }
@@ -8281,7 +8285,6 @@ final class ActivityRecord extends WindowToken {
             // orientation with insets applied.
             return;
         }
-        // TODO(b/232898850): always respect fixed-orientation request.
         // Ignore orientation request for activity in ActivityEmbedding split.
         final TaskFragment organizedTf = getOrganizedTaskFragment();
         if (organizedTf != null && !organizedTf.fillsParent()) {

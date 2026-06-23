@@ -255,6 +255,7 @@ package android {
     field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES = "android.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES";
     field public static final String MANAGE_DEBUGGING = "android.permission.MANAGE_DEBUGGING";
     field public static final String MANAGE_DEFAULT_APPLICATIONS = "android.permission.MANAGE_DEFAULT_APPLICATIONS";
+    field @FlaggedApi("android.permission.flags.search_engine_role_enabled") public static final String MANAGE_DEFAULT_SEARCH_ENGINE = "android.permission.MANAGE_DEFAULT_SEARCH_ENGINE";
     field public static final String MANAGE_DEVICE_ADMINS = "android.permission.MANAGE_DEVICE_ADMINS";
     field public static final String MANAGE_DEVICE_POLICY_APP_EXEMPTIONS = "android.permission.MANAGE_DEVICE_POLICY_APP_EXEMPTIONS";
     field public static final String MANAGE_DEVICE_POLICY_AUDIT_LOGGING = "android.permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING";
@@ -1358,7 +1359,13 @@ package android.app {
   }
 
   public class SearchManager implements android.content.DialogInterface.OnCancelListener android.content.DialogInterface.OnDismissListener {
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void addOnSearchEngineRoleAvailabilityChangedListener(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.os.UserHandle>);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @Nullable @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public String getUserSetupSearchEngineRoleHolder();
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public boolean isSearchEngineRoleAvailable();
     method public void launchAssist(@Nullable android.os.Bundle);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void removeOnSearchEngineRoleAvailabilityChangedListener(@NonNull java.util.function.Consumer<android.os.UserHandle>);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE) public void setSearchEngineRoleAvailable(boolean);
+    method @FlaggedApi("android.permission.flags.search_engine_role_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEFAULT_SEARCH_ENGINE) public void setUserSetupSearchEngineRoleHolder(@Nullable String);
   }
 
   public class StatusBarManager {
@@ -2730,6 +2737,7 @@ package android.app.people {
     field public static final int FOREGROUND_APPS = 40; // 0x28
     field public static final int FOREGROUND_APP_LAST_TIME_MILLIS = 41; // 0x29
     field public static final int INAPP_MESSAGE_SENT_TIME_MILLIS = 35; // 0x23
+    field public static final int KEY_E = -1; // 0xffffffff
     field public static final int NOTIFICATION_CLICK_TIME_MILLIS = 34; // 0x22
     field public static final int SHARESHEET_EVENT_MIMETYPES = 38; // 0x26
     field public static final int SHARESHEET_EVENT_ORIGIN_APPS = 39; // 0x27
@@ -2822,11 +2830,14 @@ package android.app.people {
     method @NonNull public static android.app.people.Feature stringFeature(@NonNull java.util.List<String>);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.people.Feature> CREATOR;
+    field @NonNull public static final android.app.people.Feature FALSE;
     field public static final int KIND_BOOLEAN = 1; // 0x1
     field public static final int KIND_BYTES = 5; // 0x5
     field public static final int KIND_DOUBLE = 3; // 0x3
     field public static final int KIND_LONG = 2; // 0x2
     field public static final int KIND_STRING = 4; // 0x4
+    field @NonNull public static final android.app.people.Feature TRUE;
+    field @NonNull public static final android.app.people.Feature ZERO;
   }
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class FeatureSpec implements android.os.Parcelable {
@@ -13102,6 +13113,14 @@ package android.os {
     field @Deprecated public static final int REASON_UNKNOWN = 0; // 0x0
     field @Deprecated public static final int TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_ALLOWED = 0; // 0x0
     field @Deprecated public static final int TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_NOT_ALLOWED = 1; // 0x1
+  }
+
+  public class Process {
+    method @FlaggedApi("android.os.expose_set_process_thread_group") public static void setProcessThreadGroup(int, int);
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_BACKGROUND = 0; // 0x0
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_DEFAULT = -1; // 0xffffffff
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_FOREGROUND = 1; // 0x1
+    field @FlaggedApi("android.os.expose_set_process_thread_group") public static final int THREAD_GROUP_SYSTEM = 2; // 0x2
   }
 
   public class RecoverySystem {

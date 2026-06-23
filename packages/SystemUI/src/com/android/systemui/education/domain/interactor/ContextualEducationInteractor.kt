@@ -16,6 +16,7 @@
 
 package com.android.systemui.education.domain.interactor
 
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.CoreStartable
 import com.android.systemui.contextualeducation.GestureType
 import com.android.systemui.contextualeducation.GestureType.ALL_APPS
@@ -29,16 +30,15 @@ import com.android.systemui.education.data.model.EduDeviceConnectionTime
 import com.android.systemui.education.data.model.GestureEduModel
 import com.android.systemui.education.data.repository.ContextualEducationRepository
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import kotlinx.coroutines.flow.collectLatest
 import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import com.android.app.tracing.coroutines.launchTraced as launch
 
 /**
  * Allows updating education data (e.g. signal count, shortcut time) for different gesture types.
@@ -66,6 +66,7 @@ constructor(
 
     override fun start() {
         backgroundScope.launch {
+            // TODO(b/466952109): Revert back to collectDirect/collect when it's safe
             selectedUserInteractor.selectedUser.collectLatest { repository.setUser(it) }
         }
     }
@@ -88,7 +89,7 @@ constructor(
             it.copy(
                 signalCount = it.signalCount + 1,
                 usageSessionStartTime =
-                    if (it.signalCount == 0) clock.instant() else it.usageSessionStartTime
+                    if (it.signalCount == 0) clock.instant() else it.usageSessionStartTime,
             )
         }
     }
@@ -106,7 +107,7 @@ constructor(
                 signalCount = 0,
                 lastEducationTime = clock.instant(),
                 educationShownCount = it.educationShownCount + 1,
-                usageSessionStartTime = null
+                usageSessionStartTime = null,
             )
         }
     }

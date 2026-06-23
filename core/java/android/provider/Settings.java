@@ -9393,6 +9393,24 @@ public final class Settings {
                 "accessibility_hct_rect_prompt_status";
 
         /**
+         * Setting that specifies the status of the Color Correction migration
+         * one-time prompt.
+         * 0 = UNKNOWN
+         * 1 = PROMPT_SHOWN
+         * 2 = PROMPT_UNNECESSARY
+         */
+        @Hide
+        public static final String ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS =
+                "accessibility_color_correction_prompt_status";
+
+        @Hide
+        public static final int ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN = 0;
+        @Hide
+        public static final int ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_SHOWN = 1;
+        @Hide
+        public static final int ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNNECESSARY = 2;
+
+        /**
          * The color contrast, float in [-1, 1], 1 being the highest contrast.
          */
         @Hide
@@ -12701,7 +12719,7 @@ public final class Settings {
          * How often to check for location access.
          *
          * @deprecated This has been moved to DeviceConfig property
-         * {@link LocationAccessCheck#PROPERTY_LOCATION_ACCESS_PERIODIC_INTERVAL_MILLIS} in a T
+         * {@code LocationAccessCheck#PROPERTY_LOCATION_ACCESS_PERIODIC_INTERVAL_MILLIS} in a T
          * module update
          *
          * Before Android T set this property to control the interval for the check
@@ -12718,7 +12736,7 @@ public final class Settings {
          * Delay between granting location access and checking it.
          *
          * @deprecated This has been moved to DeviceConfig property
-         * {@link LocationAccessCheck#PROPERTY_LOCATION_ACCESS_CHECK_DELAY_MILLIS} in a T module
+         * {@code LocationAccessCheck#PROPERTY_LOCATION_ACCESS_CHECK_DELAY_MILLIS} in a T module
          * update
          *
          * Before Android T set this property to control the delay for the check
@@ -13701,7 +13719,7 @@ public final class Settings {
         @Hide
         @Readable
         public static final String INELIGIBLE_TO_USE_CONTEXTUAL_CURSOR =
-                "ineligible_to_use_contexual_cursor";
+                "ineligible_to_use_contextual_cursor";
 
         /**
          * Toggle for whether to redact OTP notification while connected to wifi. Defaults to
@@ -13994,6 +14012,20 @@ public final class Settings {
          */
         @Hide
         public static final int APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD = 2;
+
+        /**
+         * Package name of the selected search engine set in the Choice Screen during setup wizard.
+         *
+         */
+        @Hide
+        public static final String USER_SETUP_SEARCH_ENGINE = "user_setup_search_engine";
+
+        /**
+         * Indicates whether the search engine role is available.
+         * The value is boolean (1 or 0).
+         */
+        @Hide
+        public static final String SEARCH_ENGINE_ROLE_AVAILABLE = "search_engine_role_available";
     }
 
     /**

@@ -584,8 +584,27 @@ public abstract class Connection extends Conferenceable {
      */
     public static final int PROPERTY_CROSS_SIM = 1 << 13;
 
+    /**
+     * Set by a {@link ConnectionService} to indicate that this {@link Connection} represents a
+     * tethered call synchronized from a primary device.
+     * <p>
+     * Consider, for example, a scenario where a user has a watch paired with a phone. When a user
+     * places a call on the phone, the telephony stack on the watch can represent that call by
+     * adding it to the {@link ConnectionService} with this property set.
+     * <p>
+     * When this property is set, the Telecom framework manages local audio focus to pause local
+     * media streams during an active call, as if that call was local. If the call does not
+     * possess this property but does have {@link #PROPERTY_IS_EXTERNAL_CALL}, local voice audio
+     * modes (e.g., {@link android.media.AudioManager#MODE_IN_CALL}) and speaker routing adjustments
+     * are bypassed.
+     * <p>
+     * This property cannot be set for calls with {@link #PROPERTY_SELF_MANAGED} also set.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_SUPPORT_TETHERED_CALL_PROPERTY)
+    public static final int PROPERTY_IS_TETHERED_CALL = 1 << 14;
+
     //**********************************************************************************************
-    // Next PROPERTY value: 1<<14
+    // Next PROPERTY value: 1<<15
     //**********************************************************************************************
 
     /**
@@ -1265,6 +1284,10 @@ public abstract class Connection extends Conferenceable {
 
         if ((properties & PROPERTY_CROSS_SIM) == PROPERTY_CROSS_SIM) {
             builder.append(isLong ? " PROPERTY_CROSS_SIM" : " xsim");
+        }
+
+        if ((properties & PROPERTY_IS_TETHERED_CALL) == PROPERTY_IS_TETHERED_CALL) {
+            builder.append(isLong ? " PROPERTY_IS_TETHERED_CALL" : " tethered_call");
         }
 
         builder.append("]");

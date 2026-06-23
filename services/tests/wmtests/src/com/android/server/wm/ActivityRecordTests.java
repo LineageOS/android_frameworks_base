@@ -1456,6 +1456,37 @@ public class ActivityRecordTests extends WindowTestsBase {
         verify(mTransaction).setVisibility(bottomActivity.mSurfaceControl, true);
     }
 
+    @Test
+    @RequiresFlagsEnabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testFinishActivityIfPossible_nonVisibleAppTransition() {
+        final TestTransitionPlayer transitionPlayer = registerTestTransitionPlayer();
+        spyOn(mRootWindowContainer.mTransitionController);
+        mWm.mAnimator.ready();
+        final ActivityRecord bottomActivity = createActivityWithTask();
+        bottomActivity.setVisibility(false);
+        bottomActivity.setState(STOPPED, "test");
+        final ActivityRecord activity = createActivityWithTask();
+        activity.setVisibleRequested(false);
+        activity.setState(STOPPED, "test");
+
+        activity.finishIfPossible("test", false /* oomAdj */);
+
+        assertTrue(activity.inTransition());
+        assertTrue(activity.isRemovalRequested());
+
+        final Transition transition = mAtm.getTransitionController().getCollectingTransition();
+        assertNotNull(transition);
+        assertTrue(transition.allReady());
+        transitionPlayer.flush();
+
+        assertTrue(bottomActivity.isState(RESUMED));
+        assertTrue(bottomActivity.isVisible());
+
+        verify(mRootWindowContainer.mTransitionController, never())
+                .onVisibleWithoutCollectingTransition(eq(bottomActivity), any());
+    }
+
+
     /**
      * Verify that finish request for the last activity in a task will request a shell transition
      * with that task as a trigger.

@@ -38,6 +38,7 @@ import com.android.systemui.topwindoweffects.data.repository.SqueezeEffectReposi
 import com.android.systemui.topwindoweffects.domain.interactor.PowerButtonSemantics
 import com.android.systemui.topwindoweffects.domain.interactor.SqueezeEffectInteractor
 import com.android.systemui.topwindoweffects.ui.viewmodel.SqueezeEffectHapticPlayer
+import com.android.systemui.util.kotlin.collectDirect
 import com.android.wm.shell.appzoomout.AppZoomOut
 import java.io.PrintWriter
 import java.util.Optional
@@ -191,7 +192,7 @@ constructor(
                 finishAnimation()
             }
         }
-        squeezeEffectInteractor.isPowerButtonLongPressed.collectLatest { isLongPressed ->
+        squeezeEffectInteractor.isPowerButtonLongPressed.collectDirect { isLongPressed ->
             if (isLongPressed) {
                 isAnimationInterruptible = false
                 hapticPlayer.playLppIndicator()

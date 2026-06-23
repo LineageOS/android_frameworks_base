@@ -15,8 +15,6 @@
  */
 package com.android.keyguard;
 
-import static android.security.Flags.lockscreenTimeoutDeactivatePinPad;
-
 import static com.android.keyguard.NumPadAnimatableKt.DISABLED_BACKGROUND_ALPHA;
 import static com.android.keyguard.NumPadAnimatableKt.DISABLED_FOREGROUND_ALPHA;
 
@@ -69,7 +67,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
-        if (mAnimator == null || !lockscreenTimeoutDeactivatePinPad()) {
+        if (mAnimator == null) {
             return;
         }
         if (enabled) {
@@ -112,7 +110,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (lockscreenTimeoutDeactivatePinPad() && !isEnabled()) {
+        if (!isEnabled()) {
             return super.onTouchEvent(event);
         }
         switch(event.getActionMasked()) {
@@ -132,14 +130,7 @@ public class NumPadButton extends AlphaOptimizedImageButton
      **/
     public void reloadColors() {
         if (mAnimator != null) mAnimator.reloadColors(getContext());
-
-        if (lockscreenTimeoutDeactivatePinPad()) {
-            reloadIconTintWithAlpha(isEnabled() ? 1f : DISABLED_FOREGROUND_ALPHA);
-            return;
-        }
-        int textColorResId = mIsTransparentMode ? Color.actionWithAutoConfirm : Color.action;
-        int imageColor = getContext().getColor(textColorResId);
-        ((VectorDrawable) getDrawable()).setTintList(ColorStateList.valueOf(imageColor));
+        reloadIconTintWithAlpha(isEnabled() ? 1f : DISABLED_FOREGROUND_ALPHA);
     }
 
     private void reloadIconTintWithAlpha(float alpha) {

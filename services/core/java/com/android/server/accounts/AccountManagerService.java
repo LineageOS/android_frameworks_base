@@ -742,7 +742,7 @@ public class AccountManagerService
                 Manifest.permission.GET_ACCOUNTS_PRIVILEGED);
 
         // Device/Profile owner gets visibility by default.
-        if (isProfileOwner(uid)) {
+        if (isManagingApp(uid)) {
             return AccountManager.VISIBILITY_VISIBLE;
         }
 
@@ -2439,7 +2439,7 @@ public class AccountManagerService
         UserHandle user = UserHandle.of(userId);
         if (!isAccountManagedByCaller(account.type, callingUid, user.getIdentifier())
                 && !isSystemUid(callingUid)
-                && !isProfileOwner(callingUid)
+                && !isManagingApp(callingUid)
                 && !hasRemoveAccountsPermission()) {
             String msg = String.format(
                     "uid %s cannot remove accounts of type: %s",
@@ -6175,7 +6175,7 @@ public class AccountManagerService
 
     private boolean canUserModifyAccounts(int userId, int callingUid) {
         // the managing app can always modify accounts
-        if (isProfileOwner(callingUid)) {
+        if (isManagingApp(callingUid)) {
             return true;
         }
         if (getUserManager().getUserRestrictions(new UserHandle(userId))
@@ -6188,7 +6188,7 @@ public class AccountManagerService
     private boolean canUserModifyAccountsForType(int userId, String accountType, int callingUid) {
         return Binder.withCleanCallingIdentity(() -> {
             // the managing app can always modify accounts
-            if (isProfileOwner(callingUid)) {
+            if (isManagingApp(callingUid)) {
                 return true;
             }
             DevicePolicyManager dpm = (DevicePolicyManager) mContext
@@ -6206,11 +6206,11 @@ public class AccountManagerService
         });
     }
 
-    private boolean isProfileOwner(int uid) {
+    private boolean isManagingApp(int uid) {
         final DevicePolicyManagerInternal dpmi =
                 LocalServices.getService(DevicePolicyManagerInternal.class);
-        //TODO(b/169395065) Figure out if this flow makes sense in Device Owner mode.
-        return (dpmi != null) && (dpmi.isActiveProfileOwner(uid) || dpmi.isActiveDeviceOwner(uid));
+        return (dpmi != null)
+                && (dpmi.isActiveProfileOwner(uid) || dpmi.isActiveDeviceManagementApp(uid));
     }
 
     /**

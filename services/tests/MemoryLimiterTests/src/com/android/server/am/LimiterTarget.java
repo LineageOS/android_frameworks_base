@@ -101,8 +101,15 @@ class LimiterTarget {
     }
 
     // Return memory.current.
-    long currentMemory() throws Exception {
+    long currentMemory() {
         return cgroupValue("memory.current");
+    }
+
+    // Wait for memory to exceed some value.  This is generally useful to run after a resize()
+    // operation: use it to wait for the resize operation to complete.  The delay is quite long
+    // but process memory growth seens to take a long time.
+    boolean waitForMemory(long want) {
+        return waitUntil(() -> currentMemory() >= want, 15000);
     }
 
     // Return memory.high.

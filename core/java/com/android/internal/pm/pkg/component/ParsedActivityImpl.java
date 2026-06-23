@@ -34,6 +34,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArraySet;
 
@@ -47,6 +48,7 @@ import java.util.Set;
 
 @Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = false)
+@RavenwoodKeepWholeClass
 public class ParsedActivityImpl extends ParsedMainComponentImpl implements ParsedActivity,
         Parcelable {
 

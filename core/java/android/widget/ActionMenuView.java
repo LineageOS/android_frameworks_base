@@ -610,14 +610,14 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
     }
 
     @Hide
-    public LayoutParams generateOverflowButtonLayoutParams() {
+    public final LayoutParams generateOverflowButtonLayoutParams() {
         LayoutParams result = generateDefaultLayoutParams();
         result.isOverflowButton = true;
         return result;
     }
 
     @Hide
-    public boolean invokeItem(MenuItemImpl item) {
+    public final boolean invokeItem(MenuItemImpl item) {
         return mMenu.performItemAction(item, 0);
     }
 
@@ -627,7 +627,7 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
     }
 
     @Hide
-    public void initialize(@Nullable MenuBuilder menu) {
+    public final void initialize(@Nullable MenuBuilder menu) {
         mMenu = menu;
     }
 
@@ -670,7 +670,7 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
      */
     @Hide
     @UnsupportedAppUsage
-    public MenuBuilder peekMenu() {
+    public final MenuBuilder peekMenu() {
         return mMenu;
     }
 
@@ -855,7 +855,7 @@ public class ActionMenuView extends LinearLayout implements MenuBuilder.ItemInvo
 
         @Hide
         @Override
-        protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
+        protected final void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
 
             encoder.addProperty("layout:overFlowButton", isOverflowButton);

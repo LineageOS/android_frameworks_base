@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import com.android.internal.util.DataClass;
@@ -32,6 +33,7 @@ import libcore.util.EmptyArray;
 
 @Hide
 @DataClass(genGetters = true, genSetters = true, genBuilder = false, genParcelable = false)
+@RavenwoodKeepWholeClass
 public class ParsedMainComponentImpl extends ParsedComponentImpl implements ParsedMainComponent,
         Parcelable {
 

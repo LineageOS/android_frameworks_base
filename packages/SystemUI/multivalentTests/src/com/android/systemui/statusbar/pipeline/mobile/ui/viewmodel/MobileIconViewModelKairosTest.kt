@@ -28,12 +28,13 @@ import com.android.settingslib.mobile.TelephonyIcons.UNKNOWN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.flags.fake
 import com.android.systemui.kairos.ActivatedKairosFixture
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.runKairosTest
+import com.android.systemui.kairos.util.Either
+import com.android.systemui.kairos.util.eitherValue
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.log.table.logcatTableLogBuffer
@@ -233,8 +234,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
 
         repository.isInService.setValue(false)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
     }
 
     @Test
@@ -247,7 +247,12 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         repository.setAllLevels(3)
 
         assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular("Test Network Name", THREE_BARS))
+            .isEqualTo(
+                expectedCellular(
+                    networkName = "Test Network Name",
+                    levelDescriptionRes = THREE_BARS,
+                )
+            )
     }
 
     @Test
@@ -257,12 +262,12 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         repository.setAllLevels(2)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, TWO_BARS))
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
         repository.setAllLevels(0)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
     }
 
     @Test
@@ -272,13 +277,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         repository.inflateSignalStrength.setValue(false)
         repository.setAllLevels(-1)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
         repository.setAllLevels(100)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
     }
 
     @Test
@@ -289,27 +292,27 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         repository.setAllLevels(0)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
         repository.setAllLevels(1)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, ONE_BAR))
+            .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
 
         repository.setAllLevels(2)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, TWO_BARS))
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
         repository.setAllLevels(3)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, THREE_BARS))
+            .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
 
         repository.setAllLevels(4)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, FULL_BARS))
+            .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
     }
 
     @Test
@@ -321,12 +324,12 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         repository.setAllLevels(-2)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
         repository.setAllLevels(100)
 
         assertThat(latest as MobileContentDescription.Cellular)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
     }
 
     @Test
@@ -340,28 +343,23 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
 
         repository.setAllLevels(0)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, ONE_BAR))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
 
         repository.setAllLevels(1)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, TWO_BARS))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
         repository.setAllLevels(2)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, THREE_BARS))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
 
         repository.setAllLevels(3)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, FOUR_BARS))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = FOUR_BARS))
 
         repository.setAllLevels(4)
 
-        assertThat(latest)
-            .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, FULL_BARS))
+        assertThat(latest).isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
     }
 
     @Test
@@ -378,7 +376,12 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
                 -1,
                 5 ->
                     assertWithMessage("Level $i is expected to be null")
-                        .that((latest as MobileContentDescription.Cellular).levelDescriptionRes)
+                        .that(
+                            (latest as MobileContentDescription.Cellular)
+                                .elements
+                                .last()
+                                .eitherValue
+                        )
                         .isEqualTo(NO_SIGNAL)
                 else ->
                     assertWithMessage("Level $i is expected not to be null")
@@ -401,7 +404,12 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
                 -2,
                 5 ->
                     assertWithMessage("Level $i is expected to be null")
-                        .that((latest as MobileContentDescription.Cellular).levelDescriptionRes)
+                        .that(
+                            (latest as MobileContentDescription.Cellular)
+                                .elements
+                                .last()
+                                .eitherValue
+                        )
                         .isEqualTo(NO_SIGNAL)
                 else ->
                     assertWithMessage("Level $i is not expected to be null")
@@ -1059,6 +1067,29 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         repository.isNonTerrestrial.setValue(true)
 
         assertThat(latest).isNull()
+    }
+
+    private fun expectedCellular(
+        networkName: String = DEFAULT_NETWORK_NAME,
+        levelDescriptionRes: Int,
+        networkTypeRes: Int? = THREE_G.dataContentDescription,
+        isRoaming: Boolean = false,
+        showCarrier: Boolean = false,
+    ): MobileContentDescription.Cellular {
+        val args = buildList {
+            if (showCarrier) {
+                add(Either.First(networkName))
+            }
+            if (networkTypeRes != null) {
+                add(Either.Second(networkTypeRes))
+            }
+            if (isRoaming) {
+                add(Either.Second(R.string.data_connection_roaming))
+            }
+            add(Either.Second(levelDescriptionRes))
+        }
+
+        return MobileContentDescription.Cellular(args)
     }
 
     companion object {

@@ -49,6 +49,13 @@ public class PolicyHandlerFactory {
 
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        AdvancedSecurityOverrides.DEVELOPER_OPTIONS,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_DEBUGGING_FEATURES),
+                        /* trueValue= */ AdvancedSecurityOverrides.DEVELOPER_OPTIONS_DISALLOWED,
+                        /* falseValue= */ AdvancedSecurityOverrides.DEVELOPER_OPTIONS_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         AdvancedSecurityOverrides.SAFE_BOOT,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_SAFE_BOOT),

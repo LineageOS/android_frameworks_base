@@ -170,7 +170,7 @@ _run_ravenwood_tests() {
         if [[ -n "${ANDROID_BUILD_TOP}" ]]; then
             local list_script="${ANDROID_BUILD_TOP}/frameworks/base/ravenwood/scripts/list-ravenwood-tests.sh"
             if [[ -x "${list_script}" ]]; then
-                tests=$("${list_script}")
+                tests=$(_LRT_VERBOSE=1 "${list_script}")
             fi
         fi
         # Make the completion case-insensitive

@@ -98,6 +98,17 @@ public abstract class DevicePolicyManagerInternal {
     public abstract boolean isActiveDeviceOwner(int uid);
 
     /**
+     * Checks if an app with given uid is an active device management app of its user.
+     *
+     * <p>This takes the DPMS lock.  DO NOT call from PM/UM/AM with their lock held.
+     *
+     * @param uid App uid.
+     * @return true if the uid is an active device owner, profile owner of an organization owned
+     * device or multiuser management device controller.
+     */
+    public abstract boolean isActiveDeviceManagementApp(int uid);
+
+    /**
      * Checks if an app with given uid is an active profile owner of its user.
      *
      * <p>This takes the DPMS lock.  DO NOT call from PM/UM/AM with their lock held.

@@ -83,7 +83,7 @@ public class ShapeDrawable extends Drawable {
      * ShapeDrawable constructor.
      */
     public ShapeDrawable() {
-        this(new ShapeState(), null);
+        this(new ShapeState());
     }
 
     /**
@@ -92,7 +92,7 @@ public class ShapeDrawable extends Drawable {
      * @param s the Shape that this ShapeDrawable should be
      */
     public ShapeDrawable(Shape s) {
-        this(new ShapeState(), null);
+        this(new ShapeState());
 
         mShapeState.mShape = s;
     }
@@ -592,12 +592,12 @@ public class ShapeDrawable extends Drawable {
 
         @Override
         public Drawable newDrawable() {
-            return new ShapeDrawable(new ShapeState(this), null);
+            return new ShapeDrawable(new ShapeState(this));
         }
 
         @Override
         public Drawable newDrawable(Resources res) {
-            return new ShapeDrawable(new ShapeState(this), res);
+            return new ShapeDrawable(new ShapeState(this));
         }
 
         @Override
@@ -611,7 +611,7 @@ public class ShapeDrawable extends Drawable {
      * The one constructor to rule them all. This is called by all public
      * constructors to set the state and initialize local properties.
      */
-    private ShapeDrawable(ShapeState state, Resources res) {
+    private ShapeDrawable(ShapeState state) {
         mShapeState = state;
 
         updateLocalState();

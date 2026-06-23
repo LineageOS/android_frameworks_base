@@ -159,6 +159,7 @@ import static android.app.admin.DevicePolicyManager.PERSONAL_APPS_NOT_SUSPENDED;
 import static android.app.admin.DevicePolicyManager.PERSONAL_APPS_SUSPENDED_EXPLICITLY;
 import static android.app.admin.DevicePolicyManager.PERSONAL_APPS_SUSPENDED_PROFILE_TIMEOUT;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_LOGIN_SCREEN;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.PRIVATE_DNS_MODE_OFF;
@@ -15268,6 +15269,22 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     new CallerIdentity(Process.INVALID_PID, uid, null, null));
         }
 
+        private boolean isDeviceController(int uid) {
+            return mDeviceAdmins.isDeviceController(
+                    new CallerIdentity(Process.INVALID_PID, uid, null, null));
+        }
+
+        private boolean isProfileOwnerOfOrganizationOwnedDevice(int uid) {
+            return mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(
+                    new CallerIdentity(Process.INVALID_PID, uid, null, null));
+        }
+
+        @Override
+        public boolean isActiveDeviceManagementApp(int uid) {
+            return isActiveDeviceOwner(uid) || isProfileOwnerOfOrganizationOwnedDevice(uid)
+                    || isDeviceController(uid);
+        }
+
         @Override
         public boolean isActiveProfileOwner(int uid) {
             return mDeviceAdmins.isProfileOwner(
@@ -23724,14 +23741,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      *
      * @param callerPackageName The package name of the calling application.
      * @param subscriptionId The ID of the subscription to check.
-     * @return {@code true} if the outgoing transfer is allowed for the subscription,
+     * @return {@code true} if the outgoing eSIM transfer is allowed for the subscription,
      *         {@code false} otherwise.
      * @throws SecurityException if the caller does not hold either
      *         {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS} or
      *         {@link android.Manifest.permission#WRITE_EMBEDDED_SUBSCRIPTIONS}.
      */
     @Override
-    public boolean isOutgoingTransferAllowedForSubscription(
+    public boolean isOutgoingEsimTransferAllowed(
             String callerPackageName, int subscriptionId) {
         if (!android.app.admin.flags.Flags.managedEsimOutgoingTransferPolicy()) {
             return true;
@@ -24273,6 +24290,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     mDevicePolicyEngine.setLocalPolicy(
                             key, admin, value, getProfileParentId(caller.getUserId()));
                     break;
+                case POLICY_SCOPE_LOGIN_SCREEN:
+                    // TODO: b/519026026 - Store login screen policies.
                 default:
                     throw new IllegalArgumentException("Invalid scope " + scope);
             }

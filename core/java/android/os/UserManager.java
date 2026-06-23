@@ -928,6 +928,12 @@ public class UserManager {
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.PolicyIdentifier#DEVELOPER_OPTIONS}. Using both simultaneously will
+     * cause undefined behavior.
+     * }}
+     *
      * <p>Default is <code>true</code> for newly created work profile on or after the
      * 2025-04 security patch level. Otherwise, the default is <code>false</code>.
      *
@@ -3798,7 +3804,7 @@ public class UserManager {
             Manifest.permission.MANAGE_USERS,
             Manifest.permission.CREATE_USERS,
             Manifest.permission.QUERY_USERS})
-    public boolean isUserEphemeral(@UserIdInt int userId) {
+    public final boolean isUserEphemeral(@UserIdInt int userId) {
         final UserInfo user = getUserInfo(userId);
         return user != null && user.isEphemeral();
     }
@@ -5498,7 +5504,7 @@ public class UserManager {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS
     })
-    public int getCurrentAllowedNumberOfUsers(@NonNull String userType) {
+    public final int getCurrentAllowedNumberOfUsers(@NonNull String userType) {
         try {
             return mService.getCurrentAllowedNumberOfUsers(userType);
         } catch (RemoteException re) {
@@ -6552,7 +6558,7 @@ public class UserManager {
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS})
-    public boolean setUserEphemeral(@UserIdInt int userId, boolean enableEphemeral) {
+    public final boolean setUserEphemeral(@UserIdInt int userId, boolean enableEphemeral) {
         try {
             return mService.setUserEphemeral(userId, enableEphemeral);
         } catch (RemoteException re) {

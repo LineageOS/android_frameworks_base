@@ -12,6 +12,10 @@ android_test {
     team: "trendy_team_android_gpu",
     srcs: ["src/**/*.java"],
     platform_apis: true,
-    static_libs: ["androidx.test.runner"],
+    static_libs: [
+        "androidx.test.runner",
+        "flag-junit",
+        "android.os.flags-aconfig-java",
+    ],
     test_suites: ["general-tests"],
 }

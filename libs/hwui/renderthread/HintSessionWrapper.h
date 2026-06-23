@@ -22,6 +22,7 @@
 #include <future>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "utils/TimeUtils.h"
@@ -44,6 +45,7 @@ public:
     void updateTargetWorkDuration(int64_t targetWorkDurationNanos);
     void reportActualWorkDuration(int64_t actualDurationNanos);
     void sendCpuLoadResetHint();
+    void setName(std::string name) { mName = std::move(name); }
     void sendCpuLoadIncreaseHint();
     void sendGpuLoadIncreaseHint();
     bool init();
@@ -75,6 +77,7 @@ private:
 
     bool mSessionValid = true;
     bool mHintSessionEnabled = true;
+    std::string mName;
 
     static constexpr nsecs_t kResetHintTimeout = 100_ms;
     static constexpr int64_t kSanityCheckLowerBound = 100_us;

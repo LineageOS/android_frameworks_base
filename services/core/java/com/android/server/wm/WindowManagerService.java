@@ -9984,6 +9984,12 @@ public class WindowManagerService extends IWindowManager.Stub
             }
 
             if (commonParent != null && task.isDescendantOf(commonParent)) {
+                if (Flags.focusLauncherBehind()) {
+                    ProtoLog.i(WM_DEBUG_FOCUS_LIGHT, "Setting focus to home");
+                    commonParent.getDisplayContent().setFocusedApp(touchedActivity);
+                    mAtmService.mWindowManager.updateFocusedWindowLocked(UPDATE_FOCUS_NORMAL,
+                            true /* updateInputWindows */);
+                }
                 return;
             }
         }

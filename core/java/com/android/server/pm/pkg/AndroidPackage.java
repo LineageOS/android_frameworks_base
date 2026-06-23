@@ -21,6 +21,7 @@ import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
@@ -44,6 +45,7 @@ import android.content.pm.SigningDetails;
 import android.os.Bundle;
 import android.os.storage.StorageManager;
 import android.processor.immutability.Immutable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArraySet;
 import android.util.Pair;
 import android.util.SparseArray;
@@ -90,6 +92,7 @@ import java.util.UUID;
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable
+@RavenwoodKeepWholeClass
 public interface AndroidPackage {
 
     /**
@@ -1306,6 +1309,7 @@ public interface AndroidPackage {
      */
     @Hide
     @Deprecated
+    @NonPccIdInt
     int getUid();
 
     /**

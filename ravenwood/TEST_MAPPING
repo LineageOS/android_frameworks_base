@@ -86,6 +86,10 @@
       "host": true
     },
     {
+      "name": "compatibility-device-util-tests-axt-ravenwood",
+      "host": true
+    },
+    {
       "name": "CtsAccountManagerTestCasesRavenwood",
       "host": true
     },
@@ -162,6 +166,10 @@
       "host": true
     },
     {
+      "name": "FrameworksServicesTestsRavenwood_PowerManager",
+      "host": true
+    },
+    {
       "name": "FrameworksServicesTestsRavenwood_ProcessStateController",
       "host": true
     },
@@ -178,11 +186,19 @@
       "host": true
     },
     {
+      "name": "InputTestsRavenwood",
+      "host": true
+    },
+    {
       "name": "InternalTestsRavenwood",
       "host": true
     },
     {
       "name": "LibnativehelperInternalTestCasesRavenwood",
+      "host": true
+    },
+    {
+      "name": "PackageManagerServiceUnitTestsRavenwood",
       "host": true
     },
     {

@@ -80,6 +80,8 @@ import android.os.UserHandle;
 import android.provider.DeviceConfig;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -139,6 +141,7 @@ import java.util.regex.Pattern;
  * expected output.
  */
 @SystemService(Context.STORAGE_SERVICE)
+@RavenwoodKeepPartialClass
 public class StorageManager {
     private static final String TAG = "StorageManager";
     private static final boolean LOCAL_LOGV = Log.isLoggable(TAG, Log.VERBOSE);
@@ -2688,11 +2691,13 @@ public class StorageManager {
      * Returns true if {@code uuid} is a FAT volume identifier. FAT Volume identifiers
      * are 32 randomly generated bits that are represented in string form as AAAA-AAAA.
      */
+    @RavenwoodKeep
     private static boolean isFatVolumeIdentifier(String uuid) {
         return uuid.length() == 9 && uuid.charAt(4) == '-';
     }
 
     @TestApi
+    @RavenwoodKeep
     public static @NonNull UUID convert(@Nullable String uuid) {
         // UUID_PRIVATE_INTERNAL is null, so this accepts nullable input
         if (Objects.equals(uuid, UUID_PRIVATE_INTERNAL)) {

@@ -30,6 +30,7 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ import java.util.Map;
  */
 public final class FadeOutManager {
 
-    public static final String TAG = "AS.FadeOutManager";
+    public static final String TAG = "AudioSvc.FadeOutMgr";
 
     private static final boolean DEBUG = PlaybackActivityMonitor.DEBUG;
 
@@ -448,19 +449,20 @@ public final class FadeOutManager {
             if (eventType.equals(PlaybackActivityMonitor.EVENT_TYPE_FADE_OUT)) {
                 PlaybackActivityMonitor.sEventLogger.enqueue(
                         (new PlaybackActivityMonitor.FadeOutEvent(apc, skipRamp, config, operation))
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 return;
             }
 
             if (eventType.equals(PlaybackActivityMonitor.EVENT_TYPE_FADE_IN)) {
                 PlaybackActivityMonitor.sEventLogger.enqueue(
                         (new PlaybackActivityMonitor.FadeInEvent(apc, skipRamp, config, operation))
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
                 return;
             }
 
             PlaybackActivityMonitor.sEventLogger.enqueue(
-                    (new EventLogger.StringEvent(eventType + " piid:" + piid)).printLog(TAG));
+                    (new EventLogger.StringEvent(eventType + " piid:" + piid))
+                    .printSlog(ALOGI, TAG));
         }
     }
 }

@@ -28,6 +28,7 @@ message TaskContinuityMessage {
     HandoffRequestResultMessage handoff_request_result = 3;
     UniversalClipboardClipTransferStartMessage universal_clipboard_clip_transfer_start = 4;
     UniversalClipboardClipTransferChunkMessage universal_clipboard_clip_transfer_chunk = 5;
+    UniversalClipboardClipChangedMessage universal_clipboard_clip_changed = 6;
   }
 }
 
@@ -79,6 +80,10 @@ message UniversalClipboardClipTransferChunkMessage {
   bytes chunk_content = 3;
 }
 
+message UniversalClipboardClipChangedMessage {
+  int64 creation_timestamp_ms = 1;
+}
+
 message EncodedClipDataItem {
   string text = 1;
   string html_text = 2;
@@ -91,3 +96,4 @@ message EncodedClipData {
   int64 timestamp_ms = 3;
   repeated EncodedClipDataItem items = 4;
 }
+

@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 
 import com.android.internal.util.DataClass;
@@ -60,6 +61,7 @@ import java.util.UUID;
 @SuppressWarnings("DefaultAnnotationParam")
 @DataClass(genAidl = true, genHiddenConstructor = true, genParcelable = true, genToString = true,
         genEqualsHashCode = true, genHiddenConstDefs = true)
+@RavenwoodKeepWholeClass
 public final class DomainVerificationUserState implements Parcelable {
 
     /**

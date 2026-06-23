@@ -1726,7 +1726,7 @@ public class ImageView extends View {
 
     @Hide
     @Override
-    protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
+    protected final void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         super.encodeProperties(stream);
         stream.addProperty("layout:baseline", getBaseline());
     }

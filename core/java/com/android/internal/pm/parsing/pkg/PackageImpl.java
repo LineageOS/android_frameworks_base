@@ -23,6 +23,7 @@ import static java.util.Collections.emptySet;
 import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -43,6 +44,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
 import android.os.storage.StorageManager;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -111,6 +113,7 @@ import java.util.UUID;
  * and not exposed to the core SDK.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         AndroidPackageHidden, ParsingPackage, ParsingPackageHidden, Parcelable {
 
@@ -3767,6 +3770,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
      * This is an appId, the uid if the userId is == USER_SYSTEM
      */
     @Override
+    @NonPccIdInt
     public int getUid() {
         return uid;
     }

@@ -27,7 +27,9 @@ import static com.android.server.pm.PackageManagerService.TAG;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.NonPccIdInt;
 import android.annotation.Nullable;
+import android.annotation.PccIdInt;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
 import android.content.Context;
@@ -399,6 +401,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     /**
      * @return The PCC app ID of this package if it has one, {@link Process.INVALID_UID} otherwise
      */
+    @PccIdInt
     public int getPccId() {
         return mPccId;
     }
@@ -2174,6 +2177,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     @DataClass.Generated.Member
+    @NonPccIdInt
     public int getAppId() {
         return mAppId;
     }

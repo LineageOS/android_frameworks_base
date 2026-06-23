@@ -5312,6 +5312,8 @@
 
     <!-- Message shown when switching to a user [CHAR LIMIT=none] -->
     <string name="user_switching_message">Switching to <xliff:g id="name" example="Bob">%1$s</xliff:g>\u2026</string>
+    <!-- Message shown when switching to a brand new user [CHAR LIMIT=none] -->
+    <string name="user_switching_message_new_user">Switching to new user\u2026</string>
     <!-- Message when logging out a user on a headless system user device [CHAR LIMIT=none] -->
     <string name="user_logging_out_message">Signing out\u2026</string>
     <!-- Default name of the owner user [CHAR LIMIT=20] -->

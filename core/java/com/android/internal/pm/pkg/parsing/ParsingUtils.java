@@ -27,6 +27,7 @@ import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Pair;
 import android.util.Slog;
 
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.Set;
 
 /** @hide **/
+@RavenwoodKeepWholeClass
 public class ParsingUtils {
 
     public static final String TAG = "PackageParsing";

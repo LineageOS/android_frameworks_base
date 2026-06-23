@@ -4952,7 +4952,20 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
-    private static float convertBrightnessToRawUnit(DisplayPowerController dpc, float value,
+    private void checkBrightnessUnit(@DisplayManager.BrightnessUnit int unit, int pid, int uid) {
+        if (unit == BRIGHTNESS_UNIT_NITS) {
+            // The nits unit isn't a public API, it needs a signature permission.
+            if (mContext.checkPermission(CONTROL_DISPLAY_BRIGHTNESS, pid, uid)
+                    == PackageManager.PERMISSION_DENIED) {
+                throw new IllegalArgumentException(
+                        "Nits require CONTROL_DISPLAY_BRIGHTNESS permission");
+            }
+        } else if (unit < BRIGHTNESS_UNIT_PERCENTAGE || unit > BRIGHTNESS_UNIT_RAW) {
+            throw new IllegalArgumentException("Unknown brightness unit: " + unit);
+        }
+    }
+
+    private float convertBrightnessToRawUnit(DisplayPowerController dpc, float value,
             @DisplayManager.BrightnessUnit int fromUnit) {
         if (!DisplayManagerInternal.isValidBrightnessValue(value, fromUnit)) {
             throw new IllegalArgumentException(
@@ -4972,7 +4985,6 @@ public final class DisplayManagerService extends SystemService {
                 throw new IllegalArgumentException("This device does not support nits");
             }
             return brightnessFloat;
-
         } else if (fromUnit == BRIGHTNESS_UNIT_RAW) {
             return value;
         } else {
@@ -6498,6 +6510,7 @@ public final class DisplayManagerService extends SystemService {
         public void setBrightnessByUnit(int displayId, float value,
                 @DisplayManager.BrightnessUnit int unit) {
             setBrightnessByUnit_enforcePermission();
+            checkBrightnessUnit(unit, Binder.getCallingPid(), Binder.getCallingUid());
             synchronized (mSyncRoot) {
                 DisplayPowerController dpc = mDisplayPowerControllers.get(displayId);
                 if (dpc == null) {
@@ -6522,6 +6535,7 @@ public final class DisplayManagerService extends SystemService {
 
         @Override // Binder call
         public float getBrightnessByUnit(int displayId, @DisplayManager.BrightnessUnit int unit) {
+            checkBrightnessUnit(unit, Binder.getCallingPid(), Binder.getCallingUid());
             synchronized (mSyncRoot) {
                 float brightnessFloat = getBrightnessInternal(displayId);
                 if (unit == BRIGHTNESS_UNIT_PERCENTAGE) {
@@ -6972,9 +6986,15 @@ public final class DisplayManagerService extends SystemService {
                 DisplayBrightnessOverrideRequest request = brightnessOverrides.get(displayId);
                 BrightnessOverride requestInternal = null;
                 if (request != null) {
-                    float rawBrightness = convertBrightnessToRawUnit(dpc, request.brightness(),
-                            request.brightnessUnit());
-                    requestInternal = new BrightnessOverride(rawBrightness, request.tag());
+                    try {
+                        checkBrightnessUnit(request.brightnessUnit(), request.pid(), request.uid());
+                        float rawBrightness = convertBrightnessToRawUnit(dpc, request.brightness(),
+                                request.brightnessUnit());
+                        requestInternal = new BrightnessOverride(rawBrightness, request.tag());
+                    } catch (IllegalArgumentException e) {
+                        Slog.e(TAG, e.toString());
+                        continue;
+                    }
                 }
                 dpc.setBrightnessOverrideRequest(requestInternal);
             }

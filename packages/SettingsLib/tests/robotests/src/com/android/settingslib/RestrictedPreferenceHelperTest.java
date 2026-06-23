@@ -30,6 +30,7 @@ import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,9 +51,13 @@ import android.app.supervision.SupervisionManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.TypedArray;
+import android.os.Bundle;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
+import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -646,5 +651,107 @@ public class RestrictedPreferenceHelperTest {
                         anyInt(),
                         (android.os.Bundle) any());
         verify(mockActivity, never()).startActivity(any(Intent.class));
+    }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void constructor_hasBaseUserRestriction_isOnlyEnforcedBySystem_doesNotSetRestriction() {
+        final String restriction = "restriction";
+        final TypedArray typedArray = mock(TypedArray.class);
+        final TypedValue typedValue = new TypedValue();
+        typedValue.type = TypedValue.TYPE_STRING;
+        typedValue.string = restriction;
+        when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
+                .thenReturn(typedValue);
+        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+
+        // Provide a PolicyEnforcementInfo that is only enforced by the system
+        final EnforcingAdmin admin = new EnforcingAdmin(
+                "android",
+                new SystemAuthority("android"),
+                UserHandle.SYSTEM,
+                /* componentName= */ null);
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(List.of(admin));
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                UserHandle.myUserId())).thenReturn(policyEnforcementInfo);
+
+        // When helper is instantiated, it checks the restriction via AttributeSet
+        mHelper = new RestrictedPreferenceHelper(mContext, mPreference, mock(AttributeSet.class));
+
+        // Because it's only enforced by the system, the restriction isn't tracked or enforced.
+        assertThat(mHelper.checkAdminRestrictionEnforced()).isNull();
+        assertThat(mHelper.isDisabledByAdmin()).isFalse();
+        assertThat(mHelper.mRestriction).isNull();
+    }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void constructor_hasBaseUserRestriction_notOnlyEnforcedBySystem_setsRestriction() {
+        final String restriction = "restriction";
+        final TypedArray typedArray = mock(TypedArray.class);
+        final TypedValue typedValue = new TypedValue();
+        typedValue.type = TypedValue.TYPE_STRING;
+        typedValue.string = restriction;
+        when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
+                .thenReturn(typedValue);
+        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+
+        // Provide a PolicyEnforcementInfo that is enforced by a DPC
+        final EnforcingAdmin admin = new EnforcingAdmin(mPackage, DpcAuthority.DPC_AUTHORITY,
+                UserHandle.SYSTEM);
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(List.of(admin));
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                UserHandle.myUserId())).thenReturn(policyEnforcementInfo);
+
+        // When helper is instantiated, it checks the restriction via AttributeSet
+        mHelper = new RestrictedPreferenceHelper(mContext, mPreference, mock(AttributeSet.class));
+
+        // Because it's enforced by a DPC, the restriction is tracked and enforced.
+        assertThat(mHelper.checkAdminRestrictionEnforced()).isEqualTo(admin);
+        assertThat(mHelper.mRestriction).isNotNull();
+        assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
+    }
+
+    @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void constructor_flagDisabled_hasBaseUserRestriction_doesNotSetRestriction() {
+        final String restriction = "restriction";
+        final TypedArray typedArray = mock(TypedArray.class);
+        final TypedValue typedValue = new TypedValue();
+        typedValue.type = TypedValue.TYPE_STRING;
+        typedValue.string = restriction;
+        when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
+                .thenReturn(typedValue);
+        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+
+        when(mUserManager.hasBaseUserRestriction(eq(restriction), any())).thenReturn(true);
+
+        mHelper = new RestrictedPreferenceHelper(mContext, mPreference, mock(AttributeSet.class));
+
+        assertThat(mHelper.mRestriction).isNull();
+    }
+
+    @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
+    public void constructor_flagDisabled_noBaseUserRestriction_setsRestriction() {
+        final String restriction = "restriction";
+        final TypedArray typedArray = mock(TypedArray.class);
+        final TypedValue typedValue = new TypedValue();
+        typedValue.type = TypedValue.TYPE_STRING;
+        typedValue.string = restriction;
+        when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
+                .thenReturn(typedValue);
+        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+
+        when(mUserManager.hasBaseUserRestriction(eq(restriction), any())).thenReturn(false);
+
+        mHelper = new RestrictedPreferenceHelper(mContext, mPreference, mock(AttributeSet.class));
+
+        assertThat(mHelper.mRestriction).isNotNull();
+        assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
     }
 }

@@ -87,6 +87,7 @@ public class TransitionMixpatcherTests extends ShellTestCase {
             return null;
         }).when(mOrganizer).finishTransition(any(), any());
         mMainExecutor.mIsCurrentThread = true;
+        mMixpatcher.mTransactionSupplier = StubTransaction::new;
     }
 
     @Test

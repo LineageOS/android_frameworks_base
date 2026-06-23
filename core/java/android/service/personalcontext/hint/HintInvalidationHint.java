@@ -22,7 +22,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.os.Parcel;
+import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -54,6 +54,7 @@ import java.util.UUID;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class HintInvalidationHint extends ContextHint {
+    private static final String KEY_HINT_ID = "hint_id";
     private final UUID mInvalidatedHintId;
 
     /**
@@ -66,16 +67,14 @@ public final class HintInvalidationHint extends ContextHint {
         mInvalidatedHintId = invalidatedHintId;
     }
 
-    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
-    HintInvalidationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+    /**
+     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
+     */
+    @Hide
+    HintInvalidationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(
                 baseParams,
-                UUID.fromString(src.readString8()));
-    }
-
-    @Override
-    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeString8(mInvalidatedHintId.toString());
+                UUID.fromString(bundle.getString(KEY_HINT_ID)));
     }
 
     @Override
@@ -88,6 +87,14 @@ public final class HintInvalidationHint extends ContextHint {
     @NonNull
     public UUID getInvalidatedHintId() {
         return mInvalidatedHintId;
+    }
+
+    @NonNull
+    @Override
+    Bundle toBundleImpl() {
+        Bundle result = new Bundle();
+        result.putString(KEY_HINT_ID, mInvalidatedHintId.toString());
+        return result;
     }
 
     /**

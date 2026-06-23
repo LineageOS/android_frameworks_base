@@ -19,7 +19,9 @@ package android.app.people;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.app.people.flags.Flags;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -34,12 +36,20 @@ public final class Constants {
     private Constants() {}
 
     /**
+     * Negative IDs are reserved for common statically-defined constants, e.g. math constants. They
+     * are mainly used as keys in {@link Operand}.
+     */
+
+    /** The ID of the mathematical constant e. */
+    public static final int KEY_E = -1;
+
+    /**
      * Defines the identifiers of all base features that are natively supported in {@link
      * RankingSpec}.
      *
      * <p>Similarly, when specifying customly-defined derived features in {@link RankingSpec}, it's
      * recommended to also use integers as keys to limit the size of the config. The integer must be
-     * larger than {@link #MAX_BASE_FEATURE_ID} to avoid collision with the base features.
+     * larger than 10000 to avoid collision with the base features.
      */
     @Hide
     @IntDef({
@@ -95,8 +105,9 @@ public final class Constants {
      * checked. If any {@link FeatureSpec} key is equal to or less than this value, the session
      * creation will fail.
      */
-    @Hide
-    public static final int MAX_BASE_FEATURE_ID = 1000;
+    @SuppressLint("MinMaxConstant")
+    @TestApi
+    public static final int MAX_BASE_FEATURE_ID = 10000;
 
     /** Next feature ID: 43 */
 

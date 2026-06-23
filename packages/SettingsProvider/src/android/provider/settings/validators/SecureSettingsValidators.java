@@ -92,6 +92,9 @@ public class SecureSettingsValidators {
         VALIDATORS.put(
                 Secure.ACCESSIBILITY_HCT_RECT_PROMPT_STATUS,
                 new DiscreteValueValidator(new String[] {"0", "1", "2"}));
+        VALIDATORS.put(
+                Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                new DiscreteValueValidator(new String[] {"0", "1", "2"}));
         VALIDATORS.put(Secure.CONTRAST_LEVEL, new InclusiveFloatRangeValidator(-1f, 1f));
         VALIDATORS.put(
                 Secure.ACCESSIBILITY_CAPTIONING_PRESET,
@@ -560,6 +563,7 @@ public class SecureSettingsValidators {
         VALIDATORS.put(Secure.RAISE_TRIGGER_DEFAULT_ASSISTANT,
                 COLON_SEPARATED_COMPONENT_LIST_VALIDATOR);
         VALIDATORS.put(Secure.LSKF_RECOVERY_ENABLED, BOOLEAN_VALIDATOR);
-
+        VALIDATORS.put(Secure.SEARCH_ENGINE_ROLE_AVAILABLE, BOOLEAN_VALIDATOR);
+        VALIDATORS.put(Secure.USER_SETUP_SEARCH_ENGINE, ANY_STRING_VALIDATOR);
     }
 }

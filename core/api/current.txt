@@ -179,6 +179,7 @@ package android {
     field @FlaggedApi("android.view.contentprotection.flags.manage_device_policy_enabled") public static final String MANAGE_DEVICE_POLICY_CONTENT_PROTECTION = "android.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION";
     field public static final String MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES = "android.permission.MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES";
     field public static final String MANAGE_DEVICE_POLICY_DEFAULT_SMS = "android.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final String MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS = "android.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS";
     field public static final String MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS = "android.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS";
     field public static final String MANAGE_DEVICE_POLICY_DISPLAY = "android.permission.MANAGE_DEVICE_POLICY_DISPLAY";
     field public static final String MANAGE_DEVICE_POLICY_FACTORY_RESET = "android.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET";
@@ -8683,7 +8684,7 @@ package android.app.admin {
     method public static boolean isMtePolicyEnforced();
     method public boolean isNetworkLoggingEnabled(@Nullable android.content.ComponentName);
     method public boolean isOrganizationOwnedDeviceWithManagedProfile();
-    method @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS, "android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS"}, conditional=true) public boolean isOutgoingTransferAllowedForSubscription(int);
+    method @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS, "android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS"}, conditional=true) public boolean isOutgoingEsimTransferAllowed(int);
     method public boolean isOverrideApnEnabled(@NonNull android.content.ComponentName);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE, conditional=true) public boolean isPackageSuspended(@Nullable android.content.ComponentName, String) throws android.content.pm.PackageManager.NameNotFoundException;
     method public boolean isPreferentialNetworkServiceEnabled();
@@ -9002,6 +9003,7 @@ package android.app.admin {
     field public static final String POLICY_DISABLE_CAMERA = "policy_disable_camera";
     field public static final String POLICY_DISABLE_SCREEN_CAPTURE = "policy_disable_screen_capture";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining") public static final int POLICY_SCOPE_DEVICE = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_login_screen") public static final int POLICY_SCOPE_LOGIN_SCREEN = 4; // 0x4
     field @FlaggedApi("android.app.admin.flags.policy_streamlining") public static final int POLICY_SCOPE_PARENT_USER = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.policy_streamlining") public static final int POLICY_SCOPE_USER = 1; // 0x1
     field public static final int PRIVATE_DNS_MODE_OFF = 1; // 0x1
@@ -9358,6 +9360,9 @@ package android.app.admin {
 package android.app.admin.policy {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public class AdvancedSecurityOverrides {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVELOPER_OPTIONS;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_DISALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SAFE_BOOT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_DISALLOWED = 1; // 0x1
@@ -9947,9 +9952,9 @@ package android.app.contentsafety {
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.contentsafety.ContentClassificationResult> CREATOR;
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_BLOCKED = 2; // 0x2
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_BLOCKED = 3; // 0x3
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_UNCLASSIFIED = 0; // 0x0
-    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_WARNING = 3; // 0x3
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_WARNING = 2; // 0x2
   }
 
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
@@ -26574,7 +26579,7 @@ package android.media {
     method @Nullable public android.net.Uri getIconUri();
     method @NonNull public String getId();
     method @NonNull public CharSequence getName();
-    method @FlaggedApi("com.android.media.flags.enable_media_route_2_info_provider_package_name") @Nullable public String getProviderPackageName();
+    method @Nullable public String getProviderPackageName();
     method @NonNull public java.util.List<java.util.Set<String>> getRequiredPermissions();
     method @FlaggedApi("com.android.media.flags.enable_built_in_speaker_route_suitability_statuses") public int getSuitabilityStatus();
     method @FlaggedApi("com.android.media.flags.enable_mirroring_in_media_router_2") @NonNull public java.util.Set<Integer> getSupportedRoutingTypes();
@@ -54396,7 +54401,7 @@ package android.view {
     method public void advanceTo(long);
     method public void copyFrom(@NonNull android.view.KinematicScrollerSystem);
     method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(@NonNull android.content.Context);
-    method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(float, float, float, float, float, long);
+    method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(float, float, float, float, float, float, long);
     method public float estimateStablePosition();
     method public long estimateStableTimeMillis();
     method public float getCurrentPosition();
@@ -55066,6 +55071,7 @@ package android.view {
     method public int describeContents();
     method public boolean isValid();
     method public void readFromParcel(android.os.Parcel);
+    method @FlaggedApi("com.android.window.flags.extended_jank_api") @NonNull public android.view.SurfaceControl.OnJankDataListenerRegistration registerOnJankDataListener(@NonNull java.util.concurrent.Executor, @NonNull android.view.SurfaceControl.OnJankDataListener);
     method public void release();
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int BUFFER_TRANSFORM_IDENTITY = 0; // 0x0
@@ -55092,13 +55098,16 @@ package android.view {
 
   @FlaggedApi("com.android.window.flags.jank_api") public static class SurfaceControl.JankData {
     method public long getActualAppFrameTimeNanos();
+    method @FlaggedApi("com.android.window.flags.extended_jank_api") public long getDesiredPresentTimeNanos();
     method public int getJankType();
+    method @FlaggedApi("com.android.window.flags.extended_jank_api") public long getPresentTimeNanos();
     method public long getScheduledAppFrameTimeNanos();
     method public long getVsyncId();
     field public static final int JANK_APPLICATION = 2; // 0x2
     field public static final int JANK_COMPOSER = 1; // 0x1
     field public static final int JANK_NONE = 0; // 0x0
     field public static final int JANK_OTHER = 4; // 0x4
+    field @FlaggedApi("com.android.window.flags.extended_jank_api") public static final long PRESENTATION_TIME_UNKNOWN = -1L; // 0xffffffffffffffffL
   }
 
   @FlaggedApi("com.android.window.flags.jank_api") public static interface SurfaceControl.OnJankDataListener {
@@ -55252,6 +55261,7 @@ package android.view {
     method public android.view.SurfaceHolder getHolder();
     method @Deprecated @Nullable public android.os.IBinder getHostToken();
     method public android.view.SurfaceControl getSurfaceControl();
+    method @FlaggedApi("com.android.window.flags.extended_jank_api") @NonNull public android.view.SurfaceControl.OnJankDataListenerRegistration registerOnJankDataListener(@NonNull java.util.concurrent.Executor, @NonNull android.view.SurfaceControl.OnJankDataListener);
     method @FlaggedApi("android.view.flags.surface_view_set_blur_regions") public void setBlurRegions(@Nullable java.util.Collection<android.view.BlurRegion>);
     method public void setChildSurfacePackage(@NonNull android.view.SurfaceControlViewHost.SurfacePackage);
     method @FlaggedApi("android.view.flags.surface_view_set_composition_order") public void setCompositionOrder(int);
@@ -56405,6 +56415,7 @@ package android.view {
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingDecelerationThreshold();
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingFinalApproachDeceleration();
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingMaximumAccumulatedVelocity();
+    method @FlaggedApi("android.view.flags.physical_scrolling") public float getScaledFlingSlowVelocityThreshold();
     method public int getScaledHandwritingGestureLineMargin();
     method public int getScaledHandwritingSlop();
     method public float getScaledHorizontalScrollFactor();

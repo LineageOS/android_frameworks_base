@@ -37,7 +37,6 @@ import android.text.TextUtils.SAFE_STRING_FLAG_FIRST_LINE
 import android.text.TextUtils.SAFE_STRING_FLAG_TRIM
 import android.view.View
 import android.view.WindowManager
-import android.widget.TextView
 import androidx.test.rule.ActivityTestRule
 import androidx.test.runner.intercepting.SingleActivityFactory
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
@@ -344,18 +343,5 @@ abstract class UsbDialogActivityTest<T> : SysuiTestCase()
     @EnableFlags(FLAG_ENABLE_PERSISTENT_USB_DEVICE_PERMISSIONS)
     fun testHideNonSystemOverlayNewDialog() {
         verifyHideNonSystemOverlay()
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_PERSISTENT_USB_DEVICE_PERMISSIONS)
-    fun testAccessibilityHeadingEnforcedOnOldUi() {
-        deviceConfiguration(isUsbDevice = true)
-        val titleView =
-            activityRule.activity.window.decorView.findViewById<TextView>(
-                com.android.internal.R.id.alertTitle
-            )
-        if (titleView != null) {
-            assertThat(titleView.isAccessibilityHeading).isTrue()
-        }
     }
 }

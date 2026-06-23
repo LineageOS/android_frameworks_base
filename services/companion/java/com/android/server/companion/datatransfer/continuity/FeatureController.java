@@ -26,6 +26,7 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
@@ -146,6 +147,15 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             int associationId, @NonNull UniversalClipboardClipTransferChunkMessage chunkData) {}
 
     /**
+     * Called when a UniversalClipboardClipChangedMessage message is received.
+     *
+     * @param associationId The association ID of the device that sent the message.
+     * @param message The UniversalClipboardClipChangedMessage message.
+     */
+    protected void onUniversalClipboardClipChangedMessageReceived(
+            int associationId, @NonNull UniversalClipboardClipChangedMessage message) {}
+
+    /**
      * Called when the list of associations changes.
      *
      * @param associationInfos The list of associations.
@@ -182,6 +192,11 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             onUniversalClipboardClipTransferChunkMessageReceived(
                     associationId,
                     taskContinuityMessage.universalClipboardClipTransferChunkMessage());
+        }
+
+        if (taskContinuityMessage.universalClipboardClipChangedMessage() != null) {
+            onUniversalClipboardClipChangedMessageReceived(
+                    associationId, taskContinuityMessage.universalClipboardClipChangedMessage());
         }
     }
 }

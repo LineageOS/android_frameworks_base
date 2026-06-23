@@ -44,6 +44,7 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
@@ -92,7 +93,6 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         String text = "text content";
         ClipData clipData = ClipData.newPlainText("label", text);
-
 
         mUniversalClipboardController.sendClip(clipData);
         verify(mMockTaskContinuityMessenger, never()).sendMessage(any(TaskContinuityMessage.class));
@@ -161,16 +161,16 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         ArgumentCaptor<TaskContinuityMessage> messageCaptor =
                 ArgumentCaptor.forClass(TaskContinuityMessage.class);
-        verify(mMockTaskContinuityMessenger, times(2)).sendMessage(messageCaptor.capture());
+        verify(mMockTaskContinuityMessenger, times(3)).sendMessage(messageCaptor.capture());
 
         List<TaskContinuityMessage> sentMessages = messageCaptor.getAllValues();
 
         UniversalClipboardClipTransferStartMessage metadata =
                 sentMessages.get(0).universalClipboardClipTransferStartMessage();
-        assertEquals(metadata.expectedChunkCount() + 1, sentMessages.size());
+        assertEquals(metadata.expectedChunkCount() + 2, sentMessages.size());
 
         List<byte[]> chunks = new ArrayList<>();
-        for (int i = 1; i < sentMessages.size(); i++) {
+        for (int i = 1; i < sentMessages.size() - 1; i++) {
             assertThat(sentMessages.get(i).universalClipboardClipTransferChunkMessage())
                     .isNotNull();
             assertThat(
@@ -185,6 +185,12 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                             .universalClipboardClipTransferChunkMessage()
                             .chunkContent());
         }
+
+        UniversalClipboardClipChangedMessage changedMessage =
+                sentMessages.get(sentMessages.size() - 1).universalClipboardClipChangedMessage();
+        assertThat(changedMessage).isNotNull();
+        assertEquals(
+                clipData.getDescription().getTimestamp(), changedMessage.creationTimestampMs());
 
         EncodedClipData actualEmittedClipData =
                 new EncodedClipData.Builder().readFromChunks(chunks).build();

@@ -26,12 +26,14 @@ import android.annotation.NonNull;
 final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
     private static final float ACCUMULATION_VELOCITY_STABILITY_DELTA = 10f;
+    private static final int SLOW_FLING_DECELERATION_MULTIPLIER = 7;
 
     // Deceleration parameters
     private final float mLaminarDecelerationFactor;
     private final float mFinalApproachDeceleration;
     private final float mVelocityDecelerationThreshold;
-    private final float mFinalApproachFriction;
+    private final float mSlowFlingVelocityThreshold;
+    private float mFinalApproachFriction;
 
     // Velocity accumulation parameters in pixels
     private final float mVelocityAccumulationThreshold;
@@ -50,6 +52,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
             float laminarDecelerationFactor,
             float finalApproachDeceleration,
             float velocityDecelerationThreshold,
+            float slowFlingVelocityThreshold,
             float velocityAccumulationThreshold,
             float maximumAccumulatedVelocity,
             long velocityAccumulationTimeMillis) {
@@ -57,9 +60,9 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
         mLaminarDecelerationFactor = laminarDecelerationFactor;
         mFinalApproachDeceleration = finalApproachDeceleration;
         mVelocityDecelerationThreshold = velocityDecelerationThreshold;
-        mFinalApproachFriction =
-                mFinalApproachDeceleration / mVelocityDecelerationThreshold
-                        - laminarDecelerationFactor;
+        mSlowFlingVelocityThreshold =
+                Math.min(slowFlingVelocityThreshold, mVelocityDecelerationThreshold);
+        setFinalApproachFriction(false);
         mVelocityAccumulationThreshold = velocityAccumulationThreshold;
         mMaxAccumulatedVelocity = maximumAccumulatedVelocity;
         mAccumulationTimeConstant = velocityAccumulationTimeMillis / 1000f;
@@ -178,6 +181,29 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
         mCurrentVelocity = initialVelocity;
         mCurrentPosition = initialPosition;
         mCurrentTimeMillis = initialTimeMillis;
+        setFinalApproachFriction(Math.abs(initialVelocity) < mSlowFlingVelocityThreshold);
+    }
+
+    /**
+     * Define the final approach friction for the motion below the {@link
+     * #mVelocityDecelerationThreshold}
+     *
+     * @param constrainMotion Whether the motion is constrained or not. If true, we use a higher
+     *     value of friction.
+     */
+    private void setFinalApproachFriction(boolean constrainMotion) {
+        float baseFriction =
+                mFinalApproachDeceleration / mVelocityDecelerationThreshold
+                        - mLaminarDecelerationFactor;
+        if (constrainMotion) {
+            mFinalApproachFriction = SLOW_FLING_DECELERATION_MULTIPLIER * baseFriction;
+        } else {
+            mFinalApproachFriction = baseFriction;
+        }
+    }
+
+    public float getFinalApproachFriction() {
+        return mFinalApproachFriction;
     }
 
     @Override
@@ -226,6 +252,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
         mCurrentMaxAccumulatedVelocity = 0f;
         mTargetAccumulationVelocity = 0f;
+        setFinalApproachFriction(false);
     }
 
     @Override
@@ -383,9 +410,14 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
                 ((KinematicScrollerSystemImpl) other).getTargetAccumulationVelocity();
         mCurrentMaxAccumulatedVelocity =
                 ((KinematicScrollerSystemImpl) other).getCurrentMaxAccumulatedVelocity();
+        float originalFinalApproachFriction =
+                ((KinematicScrollerSystemImpl) other).getFinalApproachFriction();
         setInitialState(
                 other.getCurrentPosition(),
                 other.getCurrentVelocity(),
                 other.getCurrentTimeMillis());
+        // The original system could have come to a slow velocity from an un-constrained motion, so
+        // we must carry over the original final approach friction.
+        mFinalApproachFriction = originalFinalApproachFriction;
     }
 }

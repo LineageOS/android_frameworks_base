@@ -32,7 +32,7 @@ import static org.mockito.kotlin.VerificationKt.times;
 import static org.mockito.kotlin.VerificationKt.verify;
 
 import android.graphics.Rect;
-import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.Display;
@@ -75,7 +75,7 @@ import org.mockito.MockitoAnnotations;
  */
 @SmallTest
 @TestableLooper.RunWithLooper
-@EnableFlags(Flags.FLAG_ENABLE_PIP2)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_PIP2)
 @RunWith(AndroidTestingRunner.class)
 public class PipControllerTest extends ShellTestCase {
     private PipController mPipController;

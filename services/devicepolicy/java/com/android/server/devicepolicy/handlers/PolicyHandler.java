@@ -17,6 +17,7 @@
 package com.android.server.devicepolicy.handlers;
 
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_LOGIN_SCREEN;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
@@ -435,6 +436,7 @@ public class PolicyHandler<T> {
             case POLICY_SCOPE_DEVICE -> "SCOPE_DEVICE";
             case POLICY_SCOPE_USER -> "SCOPE_USER";
             case POLICY_SCOPE_PARENT_USER -> "SCOPE_PARENT_USER";
+            case POLICY_SCOPE_LOGIN_SCREEN -> "SCOPE_LOGIN_SCREEN";
             default -> "INVALID_SCOPE_" + Integer.toString(scope);
         };
     }

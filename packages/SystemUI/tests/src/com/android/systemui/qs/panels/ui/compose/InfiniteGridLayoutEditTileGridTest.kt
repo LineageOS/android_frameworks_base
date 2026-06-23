@@ -385,6 +385,24 @@ class InfiniteGridLayoutEditTileGridTest(
             composeRule.onCurrentTile("bt").assertHasNoClickAction()
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_DUAL_SHADE)
+    fun editTiles_showScrollbar() =
+        kosmos.runTest {
+            enableDualShade(enabledBySetting = true)
+            overrideResource(R.bool.config_enableScrollbarInDualShadeQSEditMode, true)
+            composeRule.setContent {
+                CompositionLocalProvider(LocalResources provides testableContext.resources) {
+                    TestEditTileGrid()
+                }
+            }
+            composeRule.waitForIdle()
+
+            // Verify that it renders without crashing when scrollbar is enabled.
+            // Direct verification of custom drawing is not supported by standard Compose rules.
+            composeRule.onNodeWithTag(EDIT_MODE_ROOT_TEST_TAG).assertExists()
+        }
+
     private fun ComposeContentTestRule.removeTile(label: String) {
         onCurrentTile(label).performClick()
         onNodeWithText("Remove").performClick()
@@ -407,6 +425,7 @@ class InfiniteGridLayoutEditTileGridTest(
         }
 
         private val AVAILABLE_TILES_GRID_TEST_TAG = resIdToTestTag("AvailableTilesGrid")
+        private val EDIT_MODE_ROOT_TEST_TAG = resIdToTestTag("EditModeRoot")
         private const val OPTIONS_DROP_DOWN_TEST_TAG = "OptionsDropdown"
         private val internetTileSpec = if (QsSplitInternetTile.isEnabled) "wifi" else "internet"
         private val initialLargeTiles =

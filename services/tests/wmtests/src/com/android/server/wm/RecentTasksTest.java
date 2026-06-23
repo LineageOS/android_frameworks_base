@@ -83,7 +83,6 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableResources;
 import android.util.ArraySet;
-import android.util.IntArray;
 import android.util.SparseBooleanArray;
 import android.view.Surface;
 import android.window.TaskSnapshot;
@@ -1838,7 +1837,7 @@ public class RecentTasksTest extends WindowTestsBase {
         public ArrayList<Task> mUserTasksOverride;
 
         TestTaskPersister(File workingDir, ActivityTaskManagerService service) {
-            super(workingDir, service);
+            super(workingDir, service, userId -> new File(workingDir, "recent_tasks"));
         }
 
         @Override
@@ -1850,12 +1849,11 @@ public class RecentTasksTest extends WindowTestsBase {
         }
 
         @Override
-        ArrayList<Task> restoreTasksForUserLocked(int userId, RecentTaskFiles recentTaskFiles,
-                IntArray existedTaskIds) {
+        ArrayList<Task> restoreTasksForUser(int userId, RecentTaskFiles recentTaskFiles) {
             if (mUserTasksOverride != null) {
                 return mUserTasksOverride;
             }
-            return super.restoreTasksForUserLocked(userId, recentTaskFiles, existedTaskIds);
+            return super.restoreTasksForUser(userId, recentTaskFiles);
         }
 
         @Override
