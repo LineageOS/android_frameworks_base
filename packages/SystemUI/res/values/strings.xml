@@ -4409,12 +4409,6 @@
     <!-- [CHAR LIMIT=NONE] Output switch chip text during broadcasting -->
     <string name="audio_sharing_description">Sharing audio</string>
 
-    <!-- Time format for the Dream Time Complication for 12-hour time format [CHAR LIMIT=NONE] -->
-    <string name="dream_time_complication_12_hr_time_format">h:mm</string>
-
-    <!-- Time format for the Dream Time Complication for 24-hour time format [CHAR LIMIT=NONE] -->
-    <string name="dream_time_complication_24_hr_time_format">kk:mm</string>
-
     <!-- Title for the log access confirmation dialog. [CHAR LIMIT=NONE] -->
     <string name="log_access_confirmation_title">Allow <xliff:g id="log_access_app_name" example="Example App">%s</xliff:g> to access all device logs?</string>
     <!-- Label for the allow button on the log access confirmation dialog. [CHAR LIMIT=40] -->

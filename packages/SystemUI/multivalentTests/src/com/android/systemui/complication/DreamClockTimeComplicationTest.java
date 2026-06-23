@@ -41,8 +41,6 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.Locale;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class DreamClockTimeComplicationTest extends SysuiTestCase {
@@ -88,7 +86,6 @@ public class DreamClockTimeComplicationTest extends SysuiTestCase {
         MockitoAnnotations.initMocks(this);
         when(mComponentFactory.create()).thenReturn(mComponent);
         when(mComponent.getViewHolder()).thenReturn(mDreamClockTimeViewHolder);
-        when(mView.getTextLocale()).thenReturn(Locale.US);
         mMonitor = SelfExecutingMonitor.createInstance();
     }
 
@@ -141,5 +138,26 @@ public class DreamClockTimeComplicationTest extends SysuiTestCase {
                         mViewController);
         assertThat(viewHolder.getView()).isEqualTo(mView);
         assertThat(viewHolder.getLayoutParams()).isEqualTo(mLayoutParams);
+    }
+
+    @Test
+    public void testResolvedFormatsForTargetLocales() {
+        java.util.Locale finland = new java.util.Locale("fi", "FI");
+        String fi24 = android.text.format.DateFormat.getBestDateTimePattern(finland, "Hm");
+        String fi12 = android.text.format.DateFormat.getBestDateTimePattern(finland, "hm");
+        assertThat(fi24).contains(".");
+        assertThat(fi24).doesNotContain(":");
+        assertThat(fi12).contains(".");
+        assertThat(fi12).doesNotContain(":");
+
+        java.util.Locale arabic = new java.util.Locale("ar", "EG");
+        String ar24 = android.text.format.DateFormat.getBestDateTimePattern(arabic, "Hm");
+        assertThat(ar24).contains(":");
+        assertThat(ar24).doesNotContain(".");
+
+        java.util.Locale hebrew = new java.util.Locale("he", "IL");
+        String he24 = android.text.format.DateFormat.getBestDateTimePattern(hebrew, "Hm");
+        assertThat(he24).contains(":");
+        assertThat(he24).doesNotContain(".");
     }
 }
