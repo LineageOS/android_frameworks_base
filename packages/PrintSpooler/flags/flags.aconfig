@@ -2,13 +2,6 @@ package: "com.android.printspooler.flags"
 container: "system"
 
 flag {
-    name: "grayscale_preview"
-    namespace: "printing"
-    description: "Display preview images in grayscale when B&W is selected."
-    bug: "455021653"
-}
-
-flag {
     name: "updated_button_layout"
     namespace: "printing"
     description: "Replace print icon button with explicit print and cancel buttons."

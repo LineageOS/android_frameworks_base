@@ -38,7 +38,6 @@ import android.print.PrintAttributes.Margins;
 import android.util.Log;
 import android.view.View;
 
-import com.android.printspooler.flags.Flags;
 import com.android.printspooler.util.BitmapSerializeUtils;
 import com.android.printspooler.util.PageRangeUtils;
 
@@ -168,9 +167,7 @@ public final class PdfManipulationService extends Service {
                         Bitmap bitmap = getBitmapForSize(bitmapWidth, bitmapHeight);
                         page.render(bitmap, clip, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
 
-                        if (Flags.grayscalePreview()
-                                && attributes.getColorMode()
-                                        == PrintAttributes.COLOR_MODE_MONOCHROME) {
+                        if (attributes.getColorMode() == PrintAttributes.COLOR_MODE_MONOCHROME) {
                             Bitmap grayScale =
                                     Bitmap.createBitmap(
                                             bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888);
