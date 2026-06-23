@@ -701,6 +701,9 @@ class ContextImpl extends Context {
         return sp;
     }
 
+    // NOTE: isUserUnlockingOrUnlocked() requires INTERACT_ACROSS_USERS so it could throw if
+    // the caller doesn't have it, but the caller most likely have it (as that permission is
+    // required to obtain a context for a different user), so it's not declared here.
     @RavenwoodIgnore(blockedBy = UserManager.class)
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private void credentialProtectedSharedPrefsCheck() {
@@ -712,16 +715,23 @@ class ContextImpl extends Context {
                             + "if UserManager is not available. "
                             + "(e.g. from inside an isolated process)");
                 }
-                int userId = android.app.Flags.fixUserIdUsageOnContextImpl()
-                        ? getUserId()
-                        : UserHandle.myUserId();
-                if (!um.isUserUnlockingOrUnlocked(userId)) {
-                    um.logContextIssue(CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
-                            USER_LOCK_LOGGING_STATUS_LOCKED,
-                            getUserId(), getPackageName(), getNonContextCaller());
-                    throw new IllegalStateException("SharedPreferences in "
-                            + "credential encrypted storage are not available until after "
-                            + "user (id " + userId + ") is unlocked");
+                if (android.app.Flags.fixUserIdUsageOnContextImpl()) {
+                    int ctxUserId = getUserId();
+                    if (!um.isUserUnlockingOrUnlocked(ctxUserId)) {
+                        um.logContextIssue(CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
+                                USER_LOCK_LOGGING_STATUS_LOCKED,
+                                ctxUserId, getPackageName(), getNonContextCaller());
+                        throw new IllegalStateException("SharedPreferences in "
+                                + "credential encrypted storage are not available until after "
+                                + "context user (id " + ctxUserId + "; process userId is "
+                                + UserHandle.myUserId() + ") is unlocked");
+                    }
+                } else {
+                    if (!um.isUserUnlockingOrUnlocked(UserHandle.myUserId())) {
+                        throw new IllegalStateException("SharedPreferences in "
+                                + "credential encrypted storage are not available until after "
+                                + "user (id:" + UserHandle.myUserId() + ") is unlocked");
+                    }
                 }
             }
         }
