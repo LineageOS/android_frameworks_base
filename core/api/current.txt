@@ -8683,7 +8683,7 @@ package android.app.admin {
     method public static boolean isMtePolicyEnforced();
     method public boolean isNetworkLoggingEnabled(@Nullable android.content.ComponentName);
     method public boolean isOrganizationOwnedDeviceWithManagedProfile();
-    method @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS, "android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS"}, conditional=true) public boolean isOutgoingTransferAllowedForSubscription(int);
+    method @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS, "android.permission.WRITE_EMBEDDED_SUBSCRIPTIONS"}, conditional=true) public boolean isOutgoingEsimTransferAllowed(int);
     method public boolean isOverrideApnEnabled(@NonNull android.content.ComponentName);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE, conditional=true) public boolean isPackageSuspended(@Nullable android.content.ComponentName, String) throws android.content.pm.PackageManager.NameNotFoundException;
     method public boolean isPreferentialNetworkServiceEnabled();

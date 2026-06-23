@@ -4475,13 +4475,16 @@ public class DevicePolicyManager {
     }
 
     /**
-     * Returns whether an outgoing transfer is allowed for a specific subscription.
+     * Returns whether an outgoing eSIM transfer is allowed for a specific subscription.
      *
-     * A transfer is disallowed if the subscription is managed and the transfer is disallowed by
-     * policy.
+     * <p>An eSIM transfer is disallowed if the subscription is a managed subscription and the
+     * transfer is disallowed by policy. For non-managed subscriptions or physical SIMs (pSIMs),
+     * this method will always return {@code true}.
      *
      * @param subscriptionId The ID of the subscription to check.
-     * @return {@code true} if the transfer is allowed, {@code false} otherwise.
+     * @return {@code true} if the eSIM transfer is allowed, or if the subscription is not managed
+     *         or is a pSIM. Returns {@code false} if the subscription is a managed eSIM and the
+     *         transfer is disallowed by policy.
      * @throws SecurityException if the caller has neither
      *         MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS nor WRITE_EMBEDDED_SUBSCRIPTIONS
      *         and is not a device owner or a profile owner.
@@ -4491,10 +4494,10 @@ public class DevicePolicyManager {
             android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS,
             android.Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS
     }, conditional = true)
-    public boolean isOutgoingTransferAllowedForSubscription(int subscriptionId) {
+    public boolean isOutgoingEsimTransferAllowed(int subscriptionId) {
         if (mService != null) {
             try {
-                return mService.isOutgoingTransferAllowedForSubscription(
+                return mService.isOutgoingEsimTransferAllowed(
                         mContext.getPackageName(), subscriptionId
                 );
             } catch (RemoteException e) {
