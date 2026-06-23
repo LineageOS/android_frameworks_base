@@ -33,6 +33,7 @@ import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.transitions
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import javax.inject.Inject
 import kotlin.math.max
 
@@ -45,6 +46,15 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
         modifier: Modifier,
     ) {
         AgentUi(viewModel, iconColor, onAgentIconWidthChanged, modifier)
+    }
+
+    @Composable
+    override fun StateIconOnlyContent(
+        viewModel: IconSceneViewModel,
+        iconColor: Color,
+        modifier: Modifier,
+    ) {
+        AgentIconContent(viewModel = viewModel, iconColor = iconColor, modifier = modifier)
     }
 }
 

@@ -39,7 +39,8 @@
     <!-- The width of user avatar when on Keyguard -->
     <dimen name="multi_user_avatar_keyguard_size">30dp</dimen>
 
-    <!-- Margin on the left side of the carrier text on Keyguard -->
+    <!-- Margin on the start side of the Keyguard status bar. This will either be applied to the
+     carrier text or the agent icon, whichever appears closer to the start side. -->
     <dimen name="keyguard_carrier_text_margin">24dp</dimen>
 
     <!-- Screen pinning request width -->

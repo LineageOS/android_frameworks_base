@@ -31,12 +31,15 @@ import dagger.Module
 interface AgentIconUiModule {
     @Binds fun bindAgentIcon(impl: AgentIconImpl): AgentIcon
 
-    @Binds fun bindIconSceneViewModel(impl: IconSceneViewModelImpl): IconSceneViewModel
-
     @Binds fun bindWhisperSceneViewModel(impl: WhisperSceneViewModelImpl): WhisperSceneViewModel
 
     @Binds
     fun bindAgentIconViewModelFactory(
         impl: AgentIconViewModelImpl.Factory
     ): AgentIconViewModel.Factory
+
+    @Binds
+    fun bindIconSceneViewModelFactory(
+        impl: IconSceneViewModelImpl.Factory
+    ): IconSceneViewModel.Factory
 }

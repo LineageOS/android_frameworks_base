@@ -22,11 +22,12 @@ import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.plugins.ActivityStarter
-import javax.inject.Inject
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import kotlin.coroutines.CoroutineContext
 
 class IconSceneViewModelImpl
-@Inject
+@AssistedInject
 constructor(
     private val interactor: IconSceneInteractor,
     private val activityStarter: ActivityStarter,
@@ -41,5 +42,10 @@ constructor(
 
     override suspend fun loadIconDrawable(context: Context): Drawable? {
         return icon?.loadDrawable(context, uiBackgroundCoroutineContext)
+    }
+
+    @AssistedFactory
+    interface Factory : IconSceneViewModel.Factory {
+        override fun create(): IconSceneViewModelImpl
     }
 }

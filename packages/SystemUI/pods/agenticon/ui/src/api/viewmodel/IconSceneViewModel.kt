@@ -38,4 +38,8 @@ interface IconSceneViewModel {
      * icon could not be loaded.
      */
     suspend fun loadIconDrawable(context: Context): Drawable?
+
+    interface Factory {
+        fun create(): IconSceneViewModel
+    }
 }
