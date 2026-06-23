@@ -29,6 +29,7 @@ import com.android.compose.animation.scene.TransitionKey
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX
+import com.android.systemui.Flags.FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
@@ -291,6 +292,44 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             // THEN the notification stack is NOT interactive
             assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
             assertThat(interactive).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
+    fun interactive_whenIdleOnQsScene_isFalse() =
+        kosmos.runTest {
+            val interactive by collectLastValue(underTest.interactive)
+
+            // GIVEN the stack is otherwise interactive
+            prepareStateForInteractive()
+
+            // GIVEN we are idle on QuickSettings scene
+            sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
+            sceneInteractor.setTransitionState(
+                flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
+            )
+
+            // THEN the notification stack is NOT interactive
+            assertThat(interactive).isFalse()
+        }
+
+    @Test
+    @DisableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
+    fun interactive_whenIdleOnQsScene_flagDisabled_isTrue() =
+        kosmos.runTest {
+            val interactive by collectLastValue(underTest.interactive)
+
+            // GIVEN the stack is otherwise interactive
+            prepareStateForInteractive()
+
+            // GIVEN we are idle on QuickSettings scene
+            sceneInteractor.changeScene(Scenes.QuickSettings, "setup")
+            sceneInteractor.setTransitionState(
+                flowOf(ObservableTransitionState.Idle(Scenes.QuickSettings))
+            )
+
+            // THEN the notification stack is interactive
+            assertThat(interactive).isTrue()
         }
 
     @Test

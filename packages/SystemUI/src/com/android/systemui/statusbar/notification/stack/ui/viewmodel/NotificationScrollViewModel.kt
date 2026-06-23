@@ -31,6 +31,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.bouncerTransitionStateToSnapshotflow
 import com.android.systemui.Flags.dualShadeNsslExpansionFix
+import com.android.systemui.Flags.notifFocusableWithQsOpen
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
@@ -381,8 +382,19 @@ constructor(
                 sceneInteractor.currentOverlays
                     .map { Overlays.Bouncer in it }
                     .distinctUntilChanged(),
-            ) { blurIsPartial, brightnessMirrorShowing, hasPinnedHun, isBouncerShowing ->
-                (blurIsPartial || hasPinnedHun) && !brightnessMirrorShowing && !isBouncerShowing
+                sceneInteractor.transitionStateFlow
+                    .map { state -> state is Idle && state.currentScene == Scenes.QuickSettings }
+                    .distinctUntilChanged(),
+            ) {
+                blurIsPartial,
+                brightnessMirrorShowing,
+                hasPinnedHun,
+                isBouncerShowing,
+                isInQuickSettingsScene ->
+                (blurIsPartial || hasPinnedHun) &&
+                    !brightnessMirrorShowing &&
+                    !isBouncerShowing &&
+                    !(isInQuickSettingsScene && notifFocusableWithQsOpen())
             }
             .distinctUntilChanged()
             .dumpWhileCollecting("interactive")

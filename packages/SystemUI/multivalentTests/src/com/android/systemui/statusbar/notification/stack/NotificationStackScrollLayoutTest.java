@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.stack;
 import static android.view.WindowInsets.Type.ime;
 
 import static com.android.systemui.Flags.FLAG_ANIMATE_SHADE_LS_ALPHA;
+import static com.android.systemui.Flags.FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN;
 import static com.android.systemui.flags.SceneContainerFlagParameterizationKt.parameterizeSceneContainerFlag;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.ROWS_ALL;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.ROWS_GENTLE;
@@ -84,6 +85,7 @@ import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.res.R;
 import com.android.systemui.shade.QSHeaderBoundsProvider;
 import com.android.systemui.shade.ShadeController;
@@ -2712,6 +2714,88 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
             // Also check that they are for our rows
             assertTrue(event.mChangingView == row1 || event.mChangingView == row2);
         }
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
+    public void testChildrenFocusabilityAndA11y() {
+        // GIVEN: NSSL is not interactive initially to ensure setInteractive(true) triggers update
+        mStackScroller.setInteractive(false);
+        mStackScroller.setQsExpandFraction(1f);
+
+        ExpandableNotificationRow hunRow = createRow();
+        hunRow.setHeadsUp(true);
+        hunRow.setPinnedStatus(PinnedStatus.PinnedBySystem);
+        ExpandableNotificationRow nonHunRow = createRow();
+        nonHunRow.setHeadsUp(false);
+
+        mStackScroller.addContainerView(hunRow);
+        mStackScroller.addContainerView(nonHunRow);
+
+        // WHEN: NSSL is interactive
+        mStackScroller.setInteractive(true);
+
+        // THEN: Both are interactive
+        assertChildInteractive(hunRow, true);
+        assertChildInteractive(nonHunRow, true);
+
+        // WHEN: NSSL is NOT interactive
+        mStackScroller.setInteractive(false);
+
+        // THEN: HUN stays interactive, non-HUN is not
+        assertChildInteractive(hunRow, true);
+        assertChildInteractive(nonHunRow, false);
+    }
+
+    @Test
+    @EnableSceneContainer
+    @DisableFlags(FLAG_NOTIF_FOCUSABLE_WITH_QS_OPEN)
+    public void testChildrenFocusabilityAndA11y_flagDisabled() {
+        // GIVEN: NSSL is not interactive initially
+        mStackScroller.setInteractive(false);
+        mStackScroller.setQsExpandFraction(1f);
+
+        ExpandableNotificationRow hunRow = createRow();
+        hunRow.setHeadsUp(true);
+        hunRow.setPinnedStatus(PinnedStatus.PinnedBySystem);
+        ExpandableNotificationRow nonHunRow = createRow();
+        nonHunRow.setHeadsUp(false);
+
+        // Set initial state
+        hunRow.setFocusable(true);
+        nonHunRow.setFocusable(true);
+
+        mStackScroller.addContainerView(hunRow);
+        mStackScroller.addContainerView(nonHunRow);
+
+        // WHEN: NSSL is interactive
+        mStackScroller.setInteractive(true);
+
+        // THEN: Children focusability is NOT updated
+        assertThat(hunRow.isFocusable()).isTrue();
+        assertThat(nonHunRow.isFocusable()).isTrue();
+
+        // WHEN: NSSL is NOT interactive
+        mStackScroller.setInteractive(false);
+
+        // THEN: Children focusability is STILL NOT updated
+        assertThat(hunRow.isFocusable()).isTrue();
+        assertThat(nonHunRow.isFocusable()).isTrue();
+    }
+
+    private void assertChildInteractive(ExpandableView child, boolean interactive) {
+        assertThat(child.isFocusable()).isEqualTo(interactive);
+        assertThat(child.getDescendantFocusability())
+                .isEqualTo(
+                        interactive
+                                ? ViewGroup.FOCUS_BEFORE_DESCENDANTS
+                                : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        assertThat(child.getImportantForAccessibility())
+                .isEqualTo(
+                        interactive
+                                ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                                : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
 
     @Test

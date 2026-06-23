@@ -29,6 +29,7 @@ import static com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_CLEAR_A
 import static com.android.systemui.Flags.animateShadeLsAlpha;
 import static com.android.systemui.Flags.dualShadeNsslExpansionFix;
 import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
+import static com.android.systemui.Flags.notifFocusableWithQsOpen;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
@@ -1309,19 +1310,45 @@ public class NotificationStackScrollLayout
         mOutBoundsEventId = -1;
 
         mScrollViewFields.interactive = interactive;
-        setImportantForAccessibility(
-                mScrollViewFields.interactive ? View.IMPORTANT_FOR_ACCESSIBILITY_YES :
-                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        );
 
+        if (notifFocusableWithQsOpen()) {
+            updateChildrenFocusabilityAndA11y();
+        } else {
+            setImportantForAccessibility(
+                    mScrollViewFields.interactive
+                            ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                            : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 
-        setDescendantFocusability(
-                mScrollViewFields.interactive ? FOCUS_AFTER_DESCENDANTS :
-                        FOCUS_BLOCK_DESCENDANTS
-        );
-        // We don't want the NSSL to be focusable unless both mScrollViewFields.interactive and
-        // mScrollable are true
-        setFocusable(mScrollViewFields.interactive && mScrollable);
+            setDescendantFocusability(
+                    mScrollViewFields.interactive
+                            ? FOCUS_AFTER_DESCENDANTS
+                            : FOCUS_BLOCK_DESCENDANTS);
+            // We don't want the NSSL to be focusable unless both mScrollViewFields.interactive and
+            // mScrollable are true
+            setFocusable(mScrollViewFields.interactive && mScrollable);
+        }
+    }
+
+    private void updateChildrenFocusabilityAndA11y() {
+        int numChildren = getChildCount();
+        for (int i = 0; i < numChildren; i++) {
+            ExpandableView child = getChildAtIndex(i);
+            // Pinned HUNs are always visible, thus should always be reachable.
+            boolean isPinnedHun = child instanceof ExpandableNotificationRow row && row.isPinned();
+            updateChildFocusabilityAndA11y(child, mScrollViewFields.interactive || isPinnedHun);
+        }
+    }
+
+    private void updateChildFocusabilityAndA11y(ExpandableView child, boolean childInteractive) {
+        child.setFocusable(childInteractive);
+        child.setDescendantFocusability(
+                childInteractive
+                        ? ViewGroup.FOCUS_BEFORE_DESCENDANTS
+                        : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        child.setImportantForAccessibility(
+                childInteractive
+                        ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                        : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
     }
 
     @Override
@@ -5444,6 +5471,9 @@ public class NotificationStackScrollLayout
     }
 
     private void applyCurrentState() {
+        if (notifFocusableWithQsOpen()) {
+            updateChildrenFocusabilityAndA11y();
+        }
         int numChildren = getChildCount();
         for (int i = 0; i < numChildren; i++) {
             ExpandableView child = getChildAtIndex(i);
