@@ -72,7 +72,6 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArraySet;
-import android.util.IntArray;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
@@ -603,56 +602,59 @@ class RecentTasks {
                 // Read task files from storage.
                 final SparseBooleanArray persistedTaskIds =
                         mTaskPersister.readPersistedTaskIdsFromFileForUser(userId);
-                final TaskPersister.RecentTaskFiles taskFiles = mTaskPersister.loadTasksForUser(
-                        userId);
-                synchronized (mService.mGlobalLock) {
-                    restoreRecentTasksLocked(userId, persistedTaskIds, taskFiles);
-                }
+                final TaskPersister.RecentTaskFiles taskFiles =
+                        mTaskPersister.loadTasksForUser(userId);
+                restoreRecentTasks(userId, persistedTaskIds, taskFiles);
             }
             userLoaded.set(true);
         }
     }
 
-    /** Restores recent tasks from raw data (the files are already read into memory). */
-    private void restoreRecentTasksLocked(int userId, SparseBooleanArray persistedTaskIds,
+    /** Restores recent tasks from raw data. */
+    private void restoreRecentTasks(int userId, SparseBooleanArray persistedTaskIds,
             TaskPersister.RecentTaskFiles taskFiles) {
-        mTaskPersister.setPersistedTaskIds(userId, persistedTaskIds);
-        mPersistedTaskIds.put(userId, persistedTaskIds.clone());
-        // Check if any tasks are added before recents is loaded.
-        final IntArray existedTaskIds = new IntArray();
-        for (int i = mTasks.size() - 1; i >= 0; i--) {
-            final Task task = mTasks.get(i);
-            if (task.mUserId == userId && shouldPersistTaskLocked(task)) {
-                existedTaskIds.add(task.mTaskId);
+        boolean hasEarlyTasks = false;
+        synchronized (mService.mGlobalLock) {
+            mTaskPersister.setPersistedTaskIds(userId, persistedTaskIds);
+            mPersistedTaskIds.put(userId, persistedTaskIds.clone());
+            // Check if any tasks are added before recents is loaded.
+            for (int i = mTasks.size() - 1; i >= 0; i--) {
+                final Task task = mTasks.get(i);
+                if (task.mUserId == userId && shouldPersistTaskLocked(task)) {
+                    hasEarlyTasks = true;
+                    break;
+                }
             }
         }
+
         Slog.i(TAG, "Restoring recents for user " + userId);
-        final ArrayList<Task> tasks = mTaskPersister.restoreTasksForUserLocked(userId, taskFiles,
-                existedTaskIds);
+        final ArrayList<Task> tasks = mTaskPersister.restoreTasksForUser(userId, taskFiles);
 
-        // Tasks are ordered from most recent to least recent. Update the last active time to be
-        // in sync with task recency when device reboots, so the most recent task has the
-        // highest last active time
-        long currentElapsedTime = SystemClock.elapsedRealtime();
-        for (int i = 0; i < tasks.size(); i++) {
-            Task task = tasks.get(i);
-            // Remove the task restored from xml if any existing tasks match.
-            if (findRemoveIndexForAddTask(task) >= 0) {
-                tasks.remove(i);
-                i--;
-                continue;
+        synchronized (mService.mGlobalLock) {
+            // Tasks are ordered from most recent to least recent. Update the last active time to be
+            // in sync with task recency when device reboots, so the most recent task has the
+            // highest last active time
+            long currentElapsedTime = SystemClock.elapsedRealtime();
+            for (int i = 0; i < tasks.size(); i++) {
+                Task task = tasks.get(i);
+                // Remove the task restored from xml if any existing tasks match.
+                if (findRemoveIndexForAddTask(task) >= 0) {
+                    tasks.remove(i);
+                    i--;
+                    continue;
+                }
+                task.lastActiveTime = currentElapsedTime - i;
             }
-            task.lastActiveTime = currentElapsedTime - i;
-        }
 
-        mTasks.addAll(tasks);
-        cleanupLocked(userId);
+            mTasks.addAll(tasks);
+            cleanupLocked(userId);
 
-        // If we have tasks added before loading recents, we need to update persistent task IDs.
-        if (existedTaskIds.size() > 0) {
-            syncPersistentTaskIdsLocked();
+            // If we have tasks added before loading recents, we need to update persistent task IDs.
+            if (hasEarlyTasks) {
+                syncPersistentTaskIdsLocked();
+            }
+            mTaskNotificationController.notifyTaskListUpdated();
         }
-        mTaskNotificationController.notifyTaskListUpdated();
     }
 
     private boolean isRecentTasksLoaded(int userId) {
