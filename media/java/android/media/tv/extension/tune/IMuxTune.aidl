@@ -19,8 +19,9 @@ package android.media.tv.extension.tune;
 import android.media.tv.extension.tune.IMuxTuneSession;
 
 /**
-* @hide
-*/
+ * @deprecated This AIDL interface is deprecated as there is currently no use case.
+ * @hide
+ */
 interface IMuxTune {
     IMuxTuneSession createSession(int broadcastType, String clientToken);
 }

@@ -17,6 +17,7 @@
 package android.media.tv.extension.screenmode;
 
 /**
+ * @deprecated This AIDL interface is deprecated. Please use picture quality settings instead.
  * @hide
  */
 interface IScreenModeSettings {

@@ -19,6 +19,8 @@ package android.media.tv.extension.scanbsu;
 import android.media.tv.extension.scanbsu.IScanBackgroundServiceUpdateListener;
 
 /**
+ * @deprecated This AIDL interface is deprecated. Please refer to
+ *             {@link android.media.tv.extension.scan} package for background scan.
  * @hide
  */
 interface IScanBackgroundServiceUpdate {

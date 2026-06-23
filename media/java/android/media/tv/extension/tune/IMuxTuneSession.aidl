@@ -19,8 +19,9 @@ package android.media.tv.extension.tune;
 import android.os.Bundle;
 
 /**
-* @hide
-*/
+ * @deprecated This AIDL interface is deprecated as there is currently no use case.
+ * @hide
+ */
 interface IMuxTuneSession {
     // Start mux tune with tune params.
     void start(int broadcastType, int frequency, int brandwith, in Bundle muxTuneParams);

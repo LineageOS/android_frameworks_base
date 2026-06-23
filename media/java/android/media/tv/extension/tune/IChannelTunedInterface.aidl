@@ -18,9 +18,11 @@ package android.media.tv.extension.tune;
 
 import android.media.tv.extension.tune.IChannelTunedListener;
 
-/*
-* @hide
-*/
+/**
+ * @deprecated This AIDL interface is deprecated. Please use
+ *             {@link TvInputSession.Session#notifyChannelRetuned} instead.
+ * @hide
+ */
 interface IChannelTunedInterface {
     void addChannelTunedListener(in IChannelTunedListener listener);
     void removeChannelTunedListener(in IChannelTunedListener listener);
