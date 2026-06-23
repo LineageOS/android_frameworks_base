@@ -24,13 +24,6 @@ flag {
 }
 
 flag {
-    name: "surface_control_registry_protolog"
-    namespace: "windowing_tools"
-    description: "Enable protologging for SurfaceControlRegistry"
-    bug: "399468864"
-}
-
-flag {
     name: "java_native_protolog"
     namespace: "windowing_tools"
     description: "Enables java native protologging through JNI calls"
