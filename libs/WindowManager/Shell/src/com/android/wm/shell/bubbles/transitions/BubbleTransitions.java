@@ -842,9 +842,11 @@ public class BubbleTransitions {
         private void cleanup() {
             BubbleLog.d("LaunchNewTaskBubbleForExistingTransition.cleanup()");
             mBubble.setCurrentTransition(null);
-            // Trigger finishCb after reset current transition as it will immediately kick off
-            // the next transition, which may set transition to the previous Bubble.
-            mFinishCb.onTransitionFinished(mFinishWct);
+            if (mFinishCb != null) {
+                // Trigger finishCb after reset current transition as it will immediately kick off
+                // the next transition, which may set transition to the previous Bubble.
+                mFinishCb.onTransitionFinished(mFinishWct);
+            }
             mFinishCb = null;
             if (mTransition != null) {
                 mTaskViewTransitions.onExternalDone(mTransition);
