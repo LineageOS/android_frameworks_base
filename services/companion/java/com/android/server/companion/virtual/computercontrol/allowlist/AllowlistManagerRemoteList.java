@@ -19,6 +19,7 @@ package com.android.server.companion.virtual.computercontrol.allowlist;
 import static com.android.server.companion.virtual.computercontrol.allowlist.SignedPackages.INCLUDE_EVERYTHING_WILDCARD;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.content.pm.SigningDetails;
 import android.os.Binder;
@@ -114,13 +115,18 @@ final class AllowlistManagerRemoteList extends SignedPackageList {
         fetchAllowlist();
     }
 
-    private void processResponse(@NonNull AllowlistResponse response) {
+    private void processResponse(@Nullable AllowlistResponse response) {
         Slog.v(TAG, "processResponse called for allowlist " + mAllowlistId +
                 ", response is " + response);
         try {
-            if (response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
-                Slog.e(TAG, "Query allowlist " + mAllowlistId + " failed with status "
-                        + response.getStatus());
+            if (response == null
+                    || response.getStatus() != AllowlistManager.RESPONSE_STATUS_SUCCESS) {
+                Slog.e(
+                        TAG,
+                        "Query allowlist "
+                                + mAllowlistId
+                                + " failed with status "
+                                + (response == null ? "null" : response.getStatus()));
                 return;
             }
 
