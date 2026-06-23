@@ -26,6 +26,7 @@ import static android.view.MotionEvent.ACTION_UP;
 import static com.android.app.tracing.TrackGroupUtils.trackGroup;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_SHADE_SCROLL_FLING;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_CLEAR_ALL;
+import static com.android.systemui.Flags.animateShadeLsAlpha;
 import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
@@ -295,6 +296,7 @@ public class NotificationStackScrollLayout
     private boolean mHideSensitiveNeedsAnimation;
     private boolean mActivateNeedsAnimation;
     private boolean mGoToFullShadeNeedsAnimation;
+    private boolean mShadeToLSNeedsAnimation;
     private boolean mIsExpanded = true;
     private boolean mChildrenUpdateRequested;
     private boolean mIsExpansionChanging;
@@ -3664,6 +3666,7 @@ public class NotificationStackScrollLayout
         generateGoToFullShadeEvent();
         generateViewResizeEvent();
         generateGroupExpansionEvent();
+        generateShadeToLSEvent();
         generateAnimateEverythingEvent();
     }
 
@@ -3858,7 +3861,8 @@ public class NotificationStackScrollLayout
             }
             // Do not animate notifications changing position on shade->LS transition
             final boolean animatePositionChanges =
-                        !(SceneContainerFlag.isEnabled() && mTopPaddingNeedsAnimation);
+                        animateShadeLsAlpha() ? !mShadeToLSNeedsAnimation
+                                : !mTopPaddingNeedsAnimation;
             if (animatePositionChanges) {
                 AnimationEvent animEvent = duration == null
                         ? new AnimationEvent(child, AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION)
@@ -3886,7 +3890,7 @@ public class NotificationStackScrollLayout
     }
 
     private void generateTopPaddingEvent() {
-        if (mTopPaddingNeedsAnimation) {
+        if (mTopPaddingNeedsAnimation && !mShadeToLSNeedsAnimation) {
             AnimationEvent event;
             if (mAmbientState.isDozing()) {
                 event = new AnimationEvent(null /* view */,
@@ -3899,6 +3903,15 @@ public class NotificationStackScrollLayout
             mAnimationEvents.add(event);
         }
         mTopPaddingNeedsAnimation = false;
+    }
+
+    private void generateShadeToLSEvent() {
+        if (mShadeToLSNeedsAnimation) {
+            AnimationEvent event = new AnimationEvent(null /* view */,
+                    AnimationEvent.ANIMATION_TYPE_LS_CONTENT_REVEAL);
+            mAnimationEvents.add(event);
+        }
+        mShadeToLSNeedsAnimation = false;
     }
 
     private void generateActivateEvent() {
@@ -6135,8 +6148,13 @@ public class NotificationStackScrollLayout
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
         if (mAmbientState.getLockscreenStackFadeInProgress() != alphaForLockscreenFadeIn) {
             mAmbientState.setLockscreenStackFadeInProgress(alphaForLockscreenFadeIn);
-            if (alphaForLockscreenFadeIn == 0f || alphaForLockscreenFadeIn == 1f) {
-                onTopPaddingChanged(/* animate = */ true);
+            if (animateShadeLsAlpha()) {
+                mShadeToLSNeedsAnimation = true;
+                requestChildrenUpdate();
+            } else {
+                if (alphaForLockscreenFadeIn == 0f || alphaForLockscreenFadeIn == 1f) {
+                    onTopPaddingChanged(/* animate = */ true);
+                }
             }
         }
     }
@@ -7413,6 +7431,11 @@ public class NotificationStackScrollLayout
 
                 // ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR
                 new AnimationFilter(),
+
+                // ANIMATION_TYPE_SHADE_LS_TRANS
+                new AnimationFilter()
+                    .animateAlpha()
+                    .animateZ(),
         };
 
         static int[] LENGTHS = new int[]{
@@ -7476,6 +7499,9 @@ public class NotificationStackScrollLayout
 
                 // ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR
                 StackStateAnimator.ANIMATION_DURATION_HEADS_UP_ORIGIN,
+
+                // ANIMATION_TYPE_SHADE_LS_TRANS
+                StackStateAnimator.ANIMATION_DURATION_STANDARD,
         };
 
         static final int ANIMATION_TYPE_ADD = 0;
@@ -7498,6 +7524,8 @@ public class NotificationStackScrollLayout
         static final int ANIMATION_TYPE_HEADS_UP_CYCLING_IN = 17;
         static final int ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR = 18;
         static final int ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR = 19;
+        // Content reveal animation finalizing Lockscreen to Shade transition
+        static final int ANIMATION_TYPE_LS_CONTENT_REVEAL = 20;
 
         final long eventStartTime;
         final ExpandableView mChangingView;
