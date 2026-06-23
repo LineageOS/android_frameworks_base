@@ -17,7 +17,6 @@
 package com.android.server.power.hint;
 
 
-import static com.android.server.power.hint.Flags.FLAG_USE_SYSUI_SESSION_TAG;
 import static com.android.server.power.hint.HintManagerService.CLEAN_UP_UID_DELAY_MILLIS;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -75,7 +74,6 @@ import android.os.PerformanceHintManager;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.SessionCreationConfig;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -452,7 +450,6 @@ public class HintManagerServiceTest {
                 anyInt(), anyInt(), any(), anyLong(), eq(SessionTag.APP), any());
     }
 
-    @RequiresFlagsEnabled(FLAG_USE_SYSUI_SESSION_TAG)
     @Test
     public void testCreateHintSessionSetsSysuiTagWhenCallerIsSysui() throws Exception {
         when(mPackageManagerInternalMock.getPackageUid(any(), anyLong(), anyInt())).thenReturn(UID);
@@ -469,7 +466,6 @@ public class HintManagerServiceTest {
                 anyInt(), anyInt(), any(), anyLong(), eq(SessionTag.SYSUI), any());
     }
 
-    @RequiresFlagsEnabled(FLAG_USE_SYSUI_SESSION_TAG)
     @Test
     public void testCreateHintSessionSetsSysuiTagWhenCallerIsLauncher() throws Exception {
         when(mMockRoleManager.getRoleHolders(any())).thenReturn(List.of("<mock-package-name>"));

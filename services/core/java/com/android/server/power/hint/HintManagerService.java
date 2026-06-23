@@ -30,7 +30,6 @@ import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED_
 import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__MIN;
 import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__AVERAGE;
 import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__UNKNOWN_CALCULATION_TYPE;
-import static com.android.server.power.hint.Flags.useSysuiSessionTag;
 
 import android.Manifest;
 import android.adpf.ISessionManager;
@@ -2021,7 +2020,7 @@ public final class HintManagerService extends SystemService {
         }
 
         private @SessionTag int updateSessionTag(@SessionTag int incomingTag, int callingUid) {
-            if (useSysuiSessionTag() && (isUidSysui(callingUid) || isUidLauncher(callingUid))) {
+            if (isUidSysui(callingUid) || isUidLauncher(callingUid)) {
                 return SessionTag.SYSUI;
             }
 
