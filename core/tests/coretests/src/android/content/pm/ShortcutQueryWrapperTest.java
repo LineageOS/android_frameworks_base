@@ -46,6 +46,7 @@ public class ShortcutQueryWrapperTest {
     private static final ComponentName COMPONENT_NAME = new ComponentName(
             PACKAGE_NAME, "ShortcutQueryTest");
     private static final int QUERY_FLAG = LauncherApps.ShortcutQuery.FLAG_MATCH_ALL_KINDS;
+    private static final String QUERY_STRING = "test query";
 
     private ShortcutQueryWrapper mShortcutQuery;
 
@@ -57,6 +58,7 @@ public class ShortcutQueryWrapperTest {
                 .setShortcutIds(SHORTCUT_IDS)
                 .setLocusIds(LOCUS_IDS)
                 .setActivity(COMPONENT_NAME)
+                .setPrefix(QUERY_STRING)
                 .setQueryFlags(QUERY_FLAG));
     }
 
@@ -72,6 +74,7 @@ public class ShortcutQueryWrapperTest {
         assertEquals("Locus ids doesn't match", LOCUS_IDS, q.getLocusIds());
         assertEquals("Component name doesn't match", COMPONENT_NAME, q.getActivity());
         assertEquals("Query flag doesn't match", QUERY_FLAG, q.getQueryFlags());
+        assertEquals("Query string doesn't match", QUERY_STRING, q.getPrefix());
         p.recycle();
     }
 }

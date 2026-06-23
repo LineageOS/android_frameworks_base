@@ -1239,6 +1239,17 @@ public class LauncherAppsService extends SystemService {
             }
         }
 
+        private void ensureShortcutPermissionOrBasicShortcutInfoPermission(int callerUid,
+                int callerPid,
+                @NonNull String callingPackage) {
+            verifyCallingPackage(callingPackage, callerUid);
+            if (!mShortcutServiceInternal.hasShortcutHostPermission(UserHandle.getUserId(callerUid),
+                    callingPackage, callerPid, callerUid)
+                    && !injectHasAccessBasicShortcutInfoPermission(callerPid, callerUid)) {
+                throw new SecurityException("Caller can't access shortcut information");
+            }
+        }
+
         private void ensureStrictAccessShortcutsPermission(@NonNull String callingPackage) {
             verifyCallingPackage(callingPackage);
             if (!injectHasAccessShortcutsPermission(injectBinderCallingPid(),
@@ -1253,6 +1264,15 @@ public class LauncherAppsService extends SystemService {
         @VisibleForTesting
         boolean injectHasAccessShortcutsPermission(int callingPid, int callingUid) {
             return mContext.checkPermission(android.Manifest.permission.ACCESS_SHORTCUTS,
+                    callingPid, callingUid) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        /**
+         * Returns true if the caller has the "ACCESS_BASIC_SHORTCUT_INFO" permission.
+         */
+        @VisibleForTesting
+        boolean injectHasAccessBasicShortcutInfoPermission(int callingPid, int callingUid) {
+            return mContext.checkPermission(Manifest.permission.ACCESS_BASIC_SHORTCUT_INFO,
                     callingPid, callingUid) == PackageManager.PERMISSION_GRANTED;
         }
 
@@ -1275,7 +1295,13 @@ public class LauncherAppsService extends SystemService {
         @Override
         public ParceledListSlice getShortcuts(@NonNull final String callingPackage,
                 @NonNull final ShortcutQueryWrapper query, @NonNull final UserHandle targetUser) {
-            ensureShortcutPermission(callingPackage);
+            final int flags = query.getQueryFlags();
+            if ((flags & ShortcutQuery.FLAG_GET_KEY_FIELDS_ONLY) != 0) {
+                ensureShortcutPermissionOrBasicShortcutInfoPermission(injectBinderCallingUid(),
+                        injectBinderCallingPid(), callingPackage);
+            } else {
+                ensureShortcutPermission(callingPackage);
+            }
             if (!canAccessProfile(targetUser.getIdentifier(), "Cannot get shortcuts")) {
                 Log.e(TAG, "return empty shortcuts because callingPackage " + callingPackage
                         + " cannot access user " + targetUser.getIdentifier());
@@ -1287,7 +1313,7 @@ public class LauncherAppsService extends SystemService {
             final List<String> shortcutIds = query.getShortcutIds();
             final List<LocusId> locusIds = query.getLocusIds();
             final ComponentName componentName = query.getActivity();
-            final int flags = query.getQueryFlags();
+            final String prefix = query.getPrefix();
             if (shortcutIds != null && packageName == null) {
                 throw new IllegalArgumentException(
                         "To query by shortcut ID, package name must also be set");
@@ -1296,7 +1322,7 @@ public class LauncherAppsService extends SystemService {
                 throw new IllegalArgumentException(
                         "To query by locus ID, package name must also be set");
             }
-            if ((query.getQueryFlags() & ShortcutQuery.FLAG_GET_PERSONS_DATA) != 0) {
+            if ((flags & ShortcutQuery.FLAG_GET_PERSONS_DATA) != 0) {
                 ensureStrictAccessShortcutsPermission(callingPackage);
             }
 
@@ -1304,7 +1330,7 @@ public class LauncherAppsService extends SystemService {
             return new ParceledListSlice<>((List<ShortcutInfo>)
                     mShortcutServiceInternal.getShortcuts(getCallingUserId(),
                             callingPackage, changedSince, packageName, shortcutIds, locusIds,
-                            componentName, flags, targetUser.getIdentifier(),
+                            componentName, prefix, flags, targetUser.getIdentifier(),
                             injectBinderCallingPid(), injectBinderCallingUid()));
         }
 
@@ -2909,6 +2935,7 @@ public class LauncherAppsService extends SystemService {
                                         cookie.packageName,
                                         /* changedSince= */ 0, packageName, /* shortcutIds=*/ null,
                                         /* locusIds=*/ null, /* component= */ null,
+                                        /* query= */ null,
                                         ShortcutQuery.FLAG_GET_KEY_FIELDS_ONLY
                                         | ShortcutQuery.FLAG_MATCH_ALL_KINDS_WITH_ALL_PINNED
                                         , userId, cookie.callingPid, cookie.callingUid);

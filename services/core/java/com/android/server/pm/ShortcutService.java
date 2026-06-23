@@ -76,6 +76,8 @@ import android.graphics.Canvas;
 import android.graphics.RectF;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Icon;
+import android.icu.text.BreakIterator;
+import android.icu.text.Collator;
 import android.multiuser.Flags;
 import android.net.Uri;
 import android.os.Binder;
@@ -156,6 +158,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -3209,6 +3212,7 @@ public class ShortcutService extends IShortcutService.Stub {
         }
     }
 
+
     /**
      * Entry point from {@link LauncherApps}.
      */
@@ -3219,7 +3223,8 @@ public class ShortcutService extends IShortcutService.Stub {
                 @NonNull String callingPackage, long changedSince,
                 @Nullable String packageName, @Nullable List<String> shortcutIds,
                 @Nullable List<LocusId> locusIds, @Nullable ComponentName componentName,
-                int queryFlags, int userId, int callingPid, int callingUid) {
+                @Nullable String prefix, int queryFlags, int userId, int callingPid,
+                int callingUid) {
             if (DEBUG_REBOOT) {
                 Slog.d(TAG, "Getting shortcuts for launcher= " + callingPackage
                         + "userId=" + userId + " pkg=" + packageName);
@@ -3248,7 +3253,7 @@ public class ShortcutService extends IShortcutService.Stub {
                 if (packageName != null) {
                     getShortcutsInnerLocked(launcherUserId,
                             callingPackage, packageName, shortcutIds, locusIds, changedSince,
-                            componentName, queryFlags, userId, ret, cloneFlag,
+                            componentName, prefix, queryFlags, userId, ret, cloneFlag,
                             callingPid, callingUid);
                 } else {
                     final List<String> shortcutIdsF = shortcutIds;
@@ -3256,8 +3261,8 @@ public class ShortcutService extends IShortcutService.Stub {
                     getUserShortcutsLocked(userId).forAllPackages(p -> {
                         getShortcutsInnerLocked(launcherUserId,
                                 callingPackage, p.getPackageName(), shortcutIdsF, locusIdsF,
-                                changedSince, componentName, queryFlags, userId, ret, cloneFlag,
-                                callingPid, callingUid);
+                                changedSince, componentName, prefix, queryFlags, userId, ret,
+                                cloneFlag, callingPid, callingUid);
                     });
                 }
             }
@@ -3268,7 +3273,7 @@ public class ShortcutService extends IShortcutService.Stub {
         private void getShortcutsInnerLocked(int launcherUserId, @NonNull String callingPackage,
                 @Nullable String packageName, @Nullable List<String> shortcutIds,
                 @Nullable List<LocusId> locusIds, long changedSince,
-                @Nullable ComponentName componentName, int queryFlags,
+                @Nullable ComponentName componentName, @Nullable String prefix, int queryFlags,
                 int userId, ArrayList<ShortcutInfo> ret, int cloneFlag,
                 int callingPid, int callingUid) {
             final ArraySet<String> ids = shortcutIds == null ? null
@@ -3293,14 +3298,14 @@ public class ShortcutService extends IShortcutService.Stub {
             queryFlags |= (getPinnedByAnyLauncher ? ShortcutQuery.FLAG_MATCH_PINNED : 0);
 
             final Predicate<ShortcutInfo> filter = getFilterFromQuery(ids, locusIds, changedSince,
-                    componentName, queryFlags, getPinnedByAnyLauncher);
+                    componentName, prefix, queryFlags, getPinnedByAnyLauncher);
             p.findAll(ret, filter, cloneFlag, callingPackage, launcherUserId,
                         getPinnedByAnyLauncher);
         }
 
         private Predicate<ShortcutInfo> getFilterFromQuery(@Nullable ArraySet<String> ids,
                 @Nullable List<LocusId> locusIds, long changedSince,
-                @Nullable ComponentName componentName, int queryFlags,
+                @Nullable ComponentName componentName, @Nullable String prefix, int queryFlags,
                 boolean getPinnedByAnyLauncher) {
             final ArraySet<LocusId> locIds = locusIds == null ? null
                     : new ArraySet<>(locusIds);
@@ -3309,6 +3314,12 @@ public class ShortcutService extends IShortcutService.Stub {
             final boolean matchPinned = (queryFlags & ShortcutQuery.FLAG_MATCH_PINNED) != 0;
             final boolean matchManifest = (queryFlags & ShortcutQuery.FLAG_MATCH_MANIFEST) != 0;
             final boolean matchCached = (queryFlags & ShortcutQuery.FLAG_MATCH_CACHED) != 0;
+
+            final ShortcutInfoPrefixMatcher prefixMatcher = isStringLengthValid(prefix)
+                    ? new ShortcutInfoPrefixMatcher(prefix,
+                            mContext.getResources().getConfiguration().getLocales().get(0))
+                    : null;
+
             return si -> {
                 if (si.getLastChangedTimestamp() < changedSince) {
                     return false;
@@ -3322,6 +3333,13 @@ public class ShortcutService extends IShortcutService.Stub {
                 if (componentName != null) {
                     if (si.getActivity() != null
                             && !si.getActivity().equals(componentName)) {
+                        return false;
+                    }
+                }
+                if (prefixMatcher != null) {
+                    boolean matches = prefixMatcher.matches(si.getShortLabel())
+                            || prefixMatcher.matches(si.getLongLabel());
+                    if (!matches) {
                         return false;
                     }
                 }
@@ -3339,6 +3357,28 @@ public class ShortcutService extends IShortcutService.Stub {
                 }
                 return false;
             };
+        }
+
+        private boolean isStringLengthValid(@Nullable String query) {
+            if (query == null) {
+                return false;
+            }
+            final String text = query.trim();
+            if (text.isEmpty()) {
+                return false;
+            }
+            if (text.length() > 1) {
+                return true;
+            }
+            // Extract the exact Unicode code point of the single character
+            int codePoint = text.codePointAt(0);
+            Character.UnicodeScript script = Character.UnicodeScript.of(codePoint);
+            // Check if it belongs to any CJK script OR is an ideograph
+            return Character.isIdeographic(codePoint)
+                    || script == Character.UnicodeScript.HAN
+                    || script == Character.UnicodeScript.HIRAGANA
+                    || script == Character.UnicodeScript.KATAKANA
+                    || script == Character.UnicodeScript.HANGUL;
         }
 
         @Override
