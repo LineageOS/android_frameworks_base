@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Resources
-import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.content.pm.SigningDetails
@@ -54,7 +53,6 @@ import com.google.testing.junit.testparameterinjector.TestParameterValuesProvide
 import java.util.function.Consumer
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -142,6 +140,21 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
             .thenReturn(smInternal)
         wheneverStatic { LocalServices.getService(DevicePolicyManagerInternal::class.java) }
             .thenReturn(dpmInternal)
+
+        whenever(mockSnapshot.checkUidSignatures(anyInt(), anyInt())).thenAnswer { invocation ->
+            val uid1 = invocation.arguments[0] as Int
+            val uid2 = invocation.arguments[1] as Int
+            if (uid2 == Process.SYSTEM_UID) {
+                val appId1 = UserHandle.getAppId(uid1)
+                if (appId1 == Process.SYSTEM_UID || uid1 == PLATFORM_SIGNED_APP_UID) {
+                    PackageManager.SIGNATURE_MATCH
+                } else {
+                    PackageManager.SIGNATURE_NO_MATCH
+                }
+            } else {
+                PackageManager.SIGNATURE_NO_MATCH
+            }
+        }
     }
 
 
@@ -504,6 +517,18 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         assertThat(
             appLockPackageHelper.isPackageAppLockEnabled(
                 mockSnapshot, TEST_PACKAGE_NAME, TEST_USER_ID_1, callingUid
+            )
+        ).isTrue()
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun isPackageAppLockEnabled_platformSignedAppUid_true() {
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(true)
+
+        assertThat(
+            appLockPackageHelper.isPackageAppLockEnabled(
+                mockSnapshot, TEST_PACKAGE_NAME, TEST_USER_ID_1, PLATFORM_SIGNED_APP_UID
             )
         ).isTrue()
     }
@@ -1095,6 +1120,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         private const val TEST_USER_ID_1 = 1
         private const val TEST_USER_ID_2 = 2
         private const val APP_UID = 12345
+        private const val PLATFORM_SIGNED_APP_UID = 23456
         private fun createActivity(
             packageName: String, filters: Array<IntentFilter>
         ): ParsedActivity {
