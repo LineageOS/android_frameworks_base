@@ -148,4 +148,37 @@ public final class PersistentSystemFontConfigTest {
         parser.nextTag();
         return FontUpdateRequest.Family.readFromXml(parser);
     }
+
+    @Test
+    public void testWriteRead_supplementalFonts() throws Exception {
+        long expectedModifiedDate = 1234567890;
+        PersistentSystemFontConfig.Config config = new PersistentSystemFontConfig.Config();
+        config.lastModifiedMillis = expectedModifiedDate;
+        config.updatedSupplementalFontDirs.add("~~abc");
+
+        FontUpdateRequest.Family supplementalFontFamily =
+                parseFontFamily(
+                        "<family supplemental='true'>"
+                                + "  <font name=\"test2\" />"
+                                + "</family>");
+        config.supplementalFontFamilies.add(supplementalFontFamily);
+
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            PersistentSystemFontConfig.writeToXml(baos, config);
+
+            byte[] written = baos.toByteArray();
+            assertThat(written).isNotEmpty();
+
+            try (ByteArrayInputStream bais = new ByteArrayInputStream(written)) {
+                PersistentSystemFontConfig.Config another = new PersistentSystemFontConfig.Config();
+                PersistentSystemFontConfig.loadFromXml(bais, another);
+
+                assertThat(another.updatedFontDirs).isEmpty();
+                assertThat(another.updatedSupplementalFontDirs).containsExactly("~~abc");
+                assertThat(another.supplementalFontFamilies)
+                        .containsExactly(supplementalFontFamily);
+                assertThat(another.fontFamilies).isEmpty();
+            }
+        }
+    }
 }
