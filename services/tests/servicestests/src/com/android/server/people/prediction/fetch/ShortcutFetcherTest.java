@@ -460,6 +460,77 @@ public class ShortcutFetcherTest {
     }
 
     @Test
+    public void testFetchAll_extractsAllFeatures() {
+        // Use the real Builder instead of mocking the data object
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_1")
+                        .setShortLabel("Shortcut Label")
+                        .setRank(5)
+                        .setCategories(Collections.singleton("dummyCategory"))
+                        .build();
+
+        when(mMockLauncherApps.getShortcuts(any(), any()))
+                .thenReturn(Collections.singletonList(shortcut));
+
+        EntityStore.Builder builder = mShortcutFetcher.fetchAll(mRequestContext);
+        assertNotNull(builder);
+
+        EntityStore store = builder.build();
+        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        assertEquals(1, entities.size());
+
+        EntityInternal entity = entities.get(0);
+
+        // Verify all requested features are extracted correctly
+        Feature labelFeature = entity.getFeature(Constants.SHORTCUT_LABEL);
+        assertNotNull(labelFeature);
+        assertEquals("Shortcut Label", labelFeature.getStringValues().get(0));
+
+        Feature rankFeature = entity.getFeature(Constants.SHORTCUT_RANK);
+        assertNotNull(rankFeature);
+        assertThat(rankFeature.getDoubleValues()).containsExactly(5.0);
+
+        Feature lastChangeTimeFeature =
+                entity.getFeature(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        assertNotNull(lastChangeTimeFeature);
+        assertThat(lastChangeTimeFeature.getLongValues())
+                .containsExactly(shortcut.getLastChangedTimestamp());
+    }
+
+    @Test
+    public void testFetchSpecific_launcherAppsThrowsException() {
+        UserPackage userPackage = UserPackage.of(0, TEST_PKG);
+        ShortcutId shortcutId = new ShortcutId(userPackage, "shortcut_1");
+        EntityId targetId = EntityId.shortcutId(shortcutId);
+        Set<EntityId> targets = Collections.singleton(targetId);
+
+        // Simulate an exception being thrown by LauncherApps
+        when(mMockLauncherApps.getShortcuts(any(), any()))
+                .thenThrow(new IllegalStateException("Test exception"));
+
+        // The fetcher should catch the exception and return an empty builder, not crash
+        EntityStore.Builder builder = mShortcutFetcher.fetchSpecific(mRequestContext, targets);
+        assertNotNull(builder);
+
+        EntityStore store = builder.build();
+        assertEquals(0, store.getEntitiesStream().count());
+    }
+
+    @Test
+    public void testFetchAll_launcherAppsThrowsException() {
+        // Simulate an exception being thrown by LauncherApps
+        when(mMockLauncherApps.getShortcuts(any(), any()))
+                .thenThrow(new IllegalStateException("Test exception"));
+
+        // The fetcher should catch the exception and return an empty builder, not crash
+        EntityStore.Builder builder = mShortcutFetcher.fetchAll(mRequestContext);
+        assertNotNull(builder);
+
+        EntityStore store = builder.build();
+        assertEquals(0, store.getEntitiesStream().count());
+    }
+
+    @Test
     public void testFetchAll_withNonShareTarget() {
         // No categories, so it is NOT a share target
         ShortcutInfo shortcut =
