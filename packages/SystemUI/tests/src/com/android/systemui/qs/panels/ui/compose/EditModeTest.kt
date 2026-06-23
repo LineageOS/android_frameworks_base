@@ -17,7 +17,11 @@
 package com.android.systemui.qs.panels.ui.compose
 
 import android.platform.test.flag.junit.FlagsParameterization
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.scrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
@@ -25,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -50,6 +55,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.test.filters.SmallTest
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
@@ -112,6 +118,26 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         val snapshotViewModel = remember { snapshotViewModelFactory.create() }
         val layoutTabViewModel = remember { kosmos.editModeLayoutTabViewModelFactory.create(false) }
 
+        val showDualShadeScrollbar =
+            booleanResource(R.bool.config_enableScrollbarInDualShadeQSEditMode)
+        val scrollbarModifierFactory: (@Composable (ScrollState) -> Modifier)? =
+            if (showDualShadeScrollbar) {
+                { scrollState ->
+                    Modifier.scrollbar(
+                        state = scrollState.scrollIndicatorState,
+                        orientation = Orientation.Vertical,
+                    )
+                }
+            } else {
+                null
+            }
+        val topBarModifier =
+            if (showDualShadeScrollbar) {
+                Modifier.padding(horizontal = 16.dp)
+            } else {
+                Modifier
+            }
+
         PlatformTheme {
             DefaultEditTileGrid(
                 listState = listState,
@@ -124,6 +150,8 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
                 layoutTabViewModel = layoutTabViewModel,
                 layoutTabComposer = kosmos.editModeLayoutTab,
                 editModeTabsComposer = kosmos.editModeTabs,
+                scrollbarModifierFactory = scrollbarModifierFactory,
+                topBarModifier = topBarModifier,
             ) { action ->
                 snapshotViewModel.takeSnapshot(
                     currentTiles.map { it.tileSpec },
@@ -474,6 +502,17 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
             val key = SemanticsProperties.StateDescription
             key in node.config && node.config[key] == stateDescription
         }
+    }
+
+    @Test
+    fun editTiles_showScrollbar() {
+        overrideResource(R.bool.config_enableScrollbarInDualShadeQSEditMode, true)
+        composeRule.setContent { EditTileGridUnderTest() }
+        composeRule.waitForIdle()
+
+        // Verify that it renders without crashing when scrollbar is enabled.
+        // Direct verification of custom drawing is not supported by standard Compose rules.
+        composeRule.onNodeWithTag(EDIT_MODE_ROOT_TEST_TAG).assertExists()
     }
 
     private fun ComposeContentTestRule.assertCurrentTilesGridContainsExactly(specs: List<String>) =
