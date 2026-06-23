@@ -85,6 +85,17 @@ public abstract class TvPip2Module {
     @WMSingleton
     @Provides
     static Optional<TvPipController.TvPipImpl> providePip2(
+            Optional<TvPipController> tvPipController) {
+        if (tvPipController.isEmpty()) {
+            return Optional.empty();
+        } else {
+            return Optional.ofNullable(tvPipController.get().getPipImpl());
+        }
+    }
+
+    @WMSingleton
+    @Provides
+    static Optional<TvPipController> provideTvPipController(
             Context context,
             ShellInit shellInit,
             ShellController shellController,
