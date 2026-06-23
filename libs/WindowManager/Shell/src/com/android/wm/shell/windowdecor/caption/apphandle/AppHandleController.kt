@@ -86,6 +86,7 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import com.android.wm.shell.windowdecor.extension.isVisible
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -385,28 +386,34 @@ class AppHandleController(
     }
 
     override fun shouldShowCaption(): Boolean {
-        val isLockedOrHidden =
-            !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
-                (lockTaskChangeListener.isTaskLocked ||
-                    keyguardVisibleAndOccludedFunction() ||
-                    !taskInfo.isVisible)
-        if (isLockedOrHidden) {
+        if (isTaskLockedOrHidden() || shouldHideInSplitPortrait()) {
             return false
         }
+
+        val isStatusBarVisible = statusBarVisibilityFunction()
+        if (splitScreenController.isTaskInAppHandleImmersiveSplitScreen(taskInfo.taskId)) {
+            val isDividerMoving = splitScreenController.isDividerMoving
+            return !isStatusBarVisible && !isDividerMoving
+        }
+
+        return isStatusBarVisible
+    }
+
+    private fun isTaskLockedOrHidden(): Boolean =
+        !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+            (lockTaskChangeListener.isTaskLocked ||
+                keyguardVisibleAndOccludedFunction() ||
+                !taskInfo.isVisible)
+
+    private fun shouldHideInSplitPortrait(): Boolean {
         val displayConfig =
             displayController.getDisplayContext(taskInfo.displayId)?.resources?.configuration
-
-        if (
-            SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
-                splitScreenController,
-                taskInfo.taskId,
-                displayConfig,
-                userContext.resources,
-            )
-        ) {
-            return false
-        }
-        return statusBarVisibilityFunction()
+        return SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
+            splitScreenController,
+            taskInfo.taskId,
+            displayConfig,
+            userContext.resources,
+        )
     }
 
     override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
@@ -417,28 +424,27 @@ class AppHandleController(
 
         // Only enable app App-to-Web if desktop state is supported on the display
         val isAppToWebEnabled = desktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId)
-        handleMenuCreationJob =
-            mainControllerScopeImmediate.launch {
-                val appToWebData =
-                    if (isAppToWebEnabled) {
-                        val isBrowserApp = isBrowserApp()
-                        HandleMenu.AppToWebData(
-                            isBrowserApp = isBrowserApp,
-                            openInAppOrBrowserIntent =
-                                if (canShowAppLinks(display, desktopState)) {
-                                    appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp)
-                                } else {
-                                    // Skip request for assist content as it is only used for links,
-                                    // which are not supported
-                                    null
-                                },
-                        )
-                    } else {
-                        // Pass null App-to-web state if feature is disabled
-                        null
-                    }
-                createHandleMenu(appToWebData, minimumInstancesFound)
-            }
+        handleMenuCreationJob = mainControllerScopeImmediate.launch {
+            val appToWebData =
+                if (isAppToWebEnabled) {
+                    val isBrowserApp = isBrowserApp()
+                    HandleMenu.AppToWebData(
+                        isBrowserApp = isBrowserApp,
+                        openInAppOrBrowserIntent =
+                            if (canShowAppLinks(display, desktopState)) {
+                                appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp)
+                            } else {
+                                // Skip request for assist content as it is only used for links,
+                                // which are not supported
+                                null
+                            },
+                    )
+                } else {
+                    // Pass null App-to-web state if feature is disabled
+                    null
+                }
+            createHandleMenu(appToWebData, minimumInstancesFound)
+        }
     }
 
     /** Creates and shows the handle menu. */
@@ -499,7 +505,10 @@ class AppHandleController(
                         onCloseMenuClickListener = { closeHandleMenu() },
                         onOutsideTouchListener = { _, _ -> closeHandleMenu() },
                         onHandleMenuClicked = { closeHandleMenu() },
-                        forceShowSystemBars = true,
+                        forceShowSystemBars =
+                            !splitScreenController.isTaskInAppHandleImmersiveSplitScreen(
+                                taskInfo.taskId
+                            ),
                     )
                 }
         notifyCaptionStateChanged()

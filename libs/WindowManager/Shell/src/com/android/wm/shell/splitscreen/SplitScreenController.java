@@ -24,6 +24,7 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.wm.shell.Flags.resolveTrampolineDestinationPackages;
 import static com.android.wm.shell.Flags.enable2x1Split;
 import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.MultiInstanceHelper.getComponent;
@@ -80,7 +81,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
-import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
@@ -448,6 +448,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         return mStageCoordinator.getCurrentStageTypeOfTask(taskId) != STAGE_TYPE_UNDEFINED;
     }
 
+    /** Check task is under App Handle immersive split or not by taskId. */
+    public boolean isTaskInAppHandleImmersiveSplitScreen(int taskId) {
+        return mStageCoordinator.isAppHandleImmersive() && isTaskInSplitScreen(taskId);
+    }
+
     /** Get the split stage of task is under it. */
     public @StageType int getStageOfTask(int taskId) {
         return mStageCoordinator.getCurrentStageTypeOfTask(taskId);
@@ -474,6 +479,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     /** Returns true if a divider fling animation is currently playing. */
     public boolean isDividerFlinging() {
         return mStageCoordinator.isDividerFlinging();
+    }
+
+    /** Returns true if a divider bar in split screen is currently moving or flinging. */
+    public boolean isDividerMoving() {
+        return mStageCoordinator.isDividerMoving();
     }
 
     public @SplitPosition int getSplitPosition(int taskId) {
@@ -1055,7 +1065,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             return false;
         }
 
-        if (!Flags.resolveTrampolineDestinationPackages()) {
+        if (!resolveTrampolineDestinationPackages()) {
             return false;
         }
 
@@ -1087,7 +1097,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
 
     @NonNull
     private String getDestinationPackageName(@NonNull String originalPackageName) {
-        if (!Flags.resolveTrampolineDestinationPackages()) {
+        if (!resolveTrampolineDestinationPackages()) {
             return originalPackageName;
         }
         try {
