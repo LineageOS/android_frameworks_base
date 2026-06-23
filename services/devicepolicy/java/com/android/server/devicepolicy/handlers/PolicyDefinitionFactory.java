@@ -227,6 +227,14 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                DeviceConnectivityManagement.CELLULAR_DATA_USAGE,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(
+                                    PolicyEnforcerCallbacks::setCellularDataUsagePolicy)
+                            .build();
+                });
+        addFactory(
                 DeviceConnectivityManagement.NETWORK_RESET,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
