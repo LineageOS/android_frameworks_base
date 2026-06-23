@@ -184,7 +184,7 @@ constructor(
         ) {
             actionsCallback.provideActionButton(
                 ActionButtonAppearance(
-                    context.getDrawable(R.drawable.ic_screen_capture_folder),
+                    AppCompatResources.getDrawable(context, R.drawable.ic_screen_capture_folder),
                     context.resources.getString(R.string.screenshot_open_in_folder_label),
                     context.resources.getString(R.string.screenshot_open_in_folder_description),
                 ),
