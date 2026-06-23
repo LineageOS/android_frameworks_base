@@ -55,7 +55,6 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -5137,8 +5136,7 @@ public class PowerManagerServiceTest {
 
     @Test
     @RequiresFlagsEnabled({
-            Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
-            Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR
+            Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS
     })
     public void testReleaseAllOverrideWakeLocks_unregistersFrozenCallbacks()
             throws RemoteException {
@@ -5634,9 +5632,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testScreenTimeoutOverrideWakeLock() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
 
@@ -5663,39 +5658,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testScreenTimeoutOverrideWakeLockOnFeatureDisable() {
-        // Feature flag is not enabled
-        mSetFlagsRule.disableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
-        setAttentiveTimeout(30000);
-        setScreenTimeoutOverrideConfig(10000);
-
-        createService();
-        startSystem();
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
-
-        // Grab a wakelock
-        final String tag = "wakelock1";
-        final String packageName = "pkg.name";
-        final IBinder token = new Binder();
-        final int flags = PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK;
-        try {
-            mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, packageName,
-                    null /* workSource */, null /* historyTag */, Display.INVALID_DISPLAY,
-                    null /* callback */);
-        } catch (IllegalArgumentException e) {
-            return;
-        }
-
-        fail("Have to throw a IllegalArgumentException when feature is not enabled.");
-    }
-
-    @Test
     public void testScreenTimeoutOverrideWakeLockAcquiredAfterTimeout() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
 
@@ -5725,9 +5688,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testScreenTimeoutOverrideWakeLockAcquiredAfterSleep() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
 
@@ -5763,9 +5723,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testScreenTimeoutOverrideWakeLockUserActivity() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
 
@@ -5800,9 +5757,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testScreenTimeoutOverrideWakeLockFullWakeLock() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
 
@@ -5844,9 +5798,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testScreenTimeoutOverrideWakeLockMultiClients() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
 
@@ -5885,9 +5836,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testGetScreenOffTimeoutOverrideApi() {
-        mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
-                .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
         final int screenTimeout = 30000;
         final int screenDimTimeout = 7000;
         final int screenTimeoutOverride = 10000;

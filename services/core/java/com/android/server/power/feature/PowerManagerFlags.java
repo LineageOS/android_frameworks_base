@@ -35,10 +35,6 @@ public class PowerManagerFlags {
     private static final boolean DEBUG = false;
     private static final String TAG = "PowerManagerFlags";
 
-    private final FlagState mEarlyScreenTimeoutDetectorFlagState = new FlagState(
-            Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR,
-            Flags::enableEarlyScreenTimeoutDetector);
-
     private final FlagState mDisableFrozenProcessWakelocks =
             new FlagState(Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
                     Flags::disableFrozenProcessWakelocks);
@@ -50,11 +46,6 @@ public class PowerManagerFlags {
 
     private final FlagState mWaitForUserBootComplete =
             new FlagState(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE, Flags::waitForUserBootComplete);
-
-    /** Returns whether early-screen-timeout-detector is enabled on not. */
-    public boolean isEarlyScreenTimeoutDetectorEnabled() {
-        return mEarlyScreenTimeoutDetectorFlagState.isEnabled();
-    }
 
     /**
      * @return Whether the feature to disable the frozen process wakelocks is enabled
@@ -84,7 +75,6 @@ public class PowerManagerFlags {
      */
     public void dump(PrintWriter pw) {
         pw.println("PowerManagerFlags:");
-        pw.println(" " + mEarlyScreenTimeoutDetectorFlagState);
         pw.println(" " + mDisableFrozenProcessWakelocks);
         pw.println(" " + mPartialSleepWakelocks);
         pw.println(" " + mWaitForUserBootComplete);
