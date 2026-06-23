@@ -25,7 +25,6 @@ java_defaults {
         "service-permission.stubs.system_server",
         "guava",
         "androidx.test.rules",
-        "androidx.test.services.storage",
         "hamcrest-library",
         "mockito-target-extended-minus-junit4",
         "platform-compat-test-rules",
@@ -154,7 +153,6 @@ android_test {
     ],
     exclude_srcs: [":notification-zen-srcs"],
     defaults: ["FrameworksUiServicesTests-defaults"],
-    manifest: "AndroidManifest-Notification.xml",
     test_config: "notification-tests.xml",
 }
 
@@ -168,6 +166,5 @@ android_test {
         "FrameworksUiServicesTests-defaults",
         "modules-utils-extended-mockito-rule-defaults",
     ],
-    manifest: "AndroidManifest-Zen.xml",
     test_config: "notification-zen-tests.xml",
 }
