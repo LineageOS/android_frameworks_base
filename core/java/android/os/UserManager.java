@@ -928,6 +928,12 @@ public class UserManager {
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.PolicyIdentifier#DEVELOPER_OPTIONS}. Using both simultaneously will
+     * cause undefined behavior.
+     * }}
+     *
      * <p>Default is <code>true</code> for newly created work profile on or after the
      * 2025-04 security patch level. Otherwise, the default is <code>false</code>.
      *

@@ -18,12 +18,14 @@ package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
@@ -210,4 +212,55 @@ public class AdvancedSecurityOverrides {
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> VERIFY_APPS =
             new PolicyIdentifier<>("VERIFY_APPS");
+
+    /** Developer options are disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)
+    public static final int DEVELOPER_OPTIONS_DISALLOWED = 1;
+
+    /** Developer options are allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)
+    public static final int DEVELOPER_OPTIONS_ALLOWED = 2;
+
+    /** Possible values {@link #DEVELOPER_OPTIONS} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"DEVELOPER_OPTIONS_"},
+            value = {
+                DEVELOPER_OPTIONS_DISALLOWED,
+                DEVELOPER_OPTIONS_ALLOWED,
+            })
+    public @interface DeveloperOptionsValue {}
+
+    /**
+     * Policy that specifies if a user is disallowed from enabling or accessing developer options.
+     * When disallowed, it disables developer options immediately, including USB debugging.
+     *
+     * <p>This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_DEBUGGING_FEATURES}. Using both simultaneously will cause
+     * undefined behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = POLICY_SCOPE_DEVICE,
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED),
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
+                                            financedDeviceOwner = ALLOWED)),
+            intDef = DeveloperOptionsValue.class,
+            defaultValue = DEVELOPER_OPTIONS_ALLOWED,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> DEVELOPER_OPTIONS =
+            new PolicyIdentifier<>("DEVELOPER_OPTIONS");
 }

@@ -158,6 +158,12 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
+                AdvancedSecurityOverrides.DEVELOPER_OPTIONS,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 AdvancedSecurityOverrides.SAFE_BOOT,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.

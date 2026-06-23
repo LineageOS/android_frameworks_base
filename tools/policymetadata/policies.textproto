@@ -385,6 +385,56 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "DEVELOPER_OPTIONS"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that specifies if a user is disallowed from enabling or accessing developer options.\nWhen disallowed, it disables developer options immediately, including USB debugging.\n\n<p>This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_DEBUGGING_FEATURES}. Using both simultaneously will cause\nundefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.DeveloperOptionsValue"
+      documentation: "Possible values {@link #DEVELOPER_OPTIONS}\n\n@hide"
+      values {
+        field_name {
+          field_name: "DEVELOPER_OPTIONS_DISALLOWED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Developer options are disallowed."
+      }
+      values {
+        field_name {
+          field_name: "DEVELOPER_OPTIONS_ALLOWED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Developer options are allowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_developer_options"
+}
+policy_metadata {
+  identifier {
     field_name: "EASTER_EGGS"
     class_name: "PolicyIdentifier"
     package_name: "android.app.admin"
