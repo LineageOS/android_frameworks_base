@@ -18,7 +18,6 @@ package android.platform.test.ravenwood;
 
 import static android.os.UserHandle.SYSTEM;
 
-import static com.android.modules.utils.ravenwood.RavenwoodHelper.RavenwoodInternal.RAVENWOOD_RUNTIME_PATH_JAVA_SYSPROP;
 
 import static org.junit.Assert.assertThrows;
 
@@ -61,7 +60,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -98,9 +96,6 @@ public class RavenwoodDriver {
     private static final String ANDROID_LOG_TAGS = "ANDROID_LOG_TAGS";
     private static final String RAVENWOOD_ANDROID_LOG_TAGS = "RAVENWOOD_" + ANDROID_LOG_TAGS;
 
-    /** Do not dump environments matching this pattern. */
-    private static final Pattern sSecretEnvPattern = Pattern.compile(
-            "(KEY|AUTH|API)", Pattern.CASE_INSENSITIVE);
 
     // TODO: expose packCallingIdentity function in libbinder and use it directly
     // See: packCallingIdentity in frameworks/native/libs/binder/IPCThreadState.cpp
@@ -172,6 +167,8 @@ public class RavenwoodDriver {
     }
 
     private static void globalInitInner() throws Exception {
+        var timings = new RavenwoodTimingLogger("Ravenwood globalInitInner()");
+
         // We haven't initialized liblog yet, so directly write to System.out here.
         RavenwoodInternalUtils.log(TAG, "globalInitInner()");
 
@@ -184,9 +181,11 @@ public class RavenwoodDriver {
         // This also unlocks the ability to use android.util.Log.
         RavenwoodEnvironment.init();
         Log_ravenwood.setLogLevels(getLogTags());
+        timings.mark("Env & Log Init");
 
         // Set up global error handling infrastructure
         RavenwoodErrorHandler.init();
+        timings.mark("ErrorHandler Init");
 
         // Some process-wide initialization:
         // - maybe redirect stdout/stderr
@@ -194,36 +193,34 @@ public class RavenwoodDriver {
         var lib = RavenwoodInternalUtils.getJniLibraryPath(LIBRAVENWOOD_INITIALIZER_NAME);
         System.load(lib);
         RavenwoodRuntimeNative.reloadNativeLibrary(lib);
+        timings.mark("Load ravenwood_initializer JNI");
 
         // Redirect stdout/stdin to the Log API.
         RuntimeInit.redirectLogStreams();
+        timings.mark("Redirect Log Streams");
 
         dumpRavenwoodProperties();
         dumpCommandLineArgs();
         dumpEnvironment();
         dumpJavaProperties();
         dumpOtherInfo();
-
-        Log.i(TAG, "PWD=" + System.getProperty("user.dir"));
-        Log.i(TAG, "RuntimePath=" + System.getProperty(RAVENWOOD_RUNTIME_PATH_JAVA_SYSPROP));
-        Log.i(TAG, "RootDir=" + RavenwoodEnvironment.getInstance().getRootDir());
-        Log.i(TAG, "TempDir=" + RavenwoodEnvironment.getInstance().getTempDir());
-        Log.i(TAG, "ArtifactsDir=" + RavenwoodEnvironment.getInstance().getArtifactsDir());
+        timings.mark("Dumping Info (Env/Props)");
 
         // Disable the built-in HostRuntime
         System.setProperty("use_base_native_hostruntime", "false");
 
         // Make sure libravenwood_runtime is loaded.
         System.load(RavenwoodInternalUtils.getJniLibraryPath(RAVENWOOD_NATIVE_RUNTIME_NAME));
+        timings.mark("Load ravenwood_runtime JNI");
 
         RavenwoodLogManager.refreshShouldAutoFlush();
-
 
         // We can start to use native code
         Log_ravenwood.sUseRealTid = true;
 
         // Do the basic set up for the android sysprops.
         RavenwoodSystemProperties.initialize();
+        timings.mark("SystemProperties Init");
 
         // Enable all log levels for native logging, until we'll have a way to change the native
         // side log level at runtime.
@@ -239,6 +236,7 @@ public class RavenwoodDriver {
 
         // Make sure libandroid_runtime is loaded.
         RavenwoodNativeLoader.loadFrameworkNativeCode();
+        timings.mark("Load android_runtime JNI");
 
         // Integrity check.
         RavenwoodIntegrityChecker.onFrameworkNativeInitialized();
@@ -249,14 +247,19 @@ public class RavenwoodDriver {
         // Touch some references early to ensure they're <clinit>'ed
         Objects.requireNonNull(Build.TYPE);
         Objects.requireNonNull(Build.VERSION.SDK);
+        timings.mark("Misc Framework Init");
 
         // Fonts can only be initialized once
         Typeface.init();
+        timings.mark("Typeface.init()");
         Typeface.loadPreinstalledSystemFontMap();
+        timings.mark("Typeface.loadPreinstalledSystemFontMap()");
         Typeface.loadNativeSystemFonts();
+        timings.mark("Typeface.loadNativeSystemFonts()");
 
         // Initialize Hyphenator
         Hyphenator.init();
+        timings.mark("Hyphenator.init()");
 
         // Do it after the framework is initialized.
         dumpFrameworkInfo();
@@ -274,12 +277,15 @@ public class RavenwoodDriver {
         var mainThread = new HandlerThread(RavenwoodEnvironment.MAIN_THREAD_NAME);
         mainThread.start();
         Looper.setMainLooperForTest(mainThread.getLooper());
+        timings.mark("Main Thread & Services Init");
 
         // Initialize compatibility rules.
         CompatibilityRules.loadSystemRules();
+        timings.mark("CompatibilityRules Init");
 
         // Start app lifecycle.
         RavenwoodAppDriver.init();
+        timings.mark("AppDriver Init");
 
         // `pkill -USR2 -f tradefed-isolation.jar` will interrupt the test thread.
         final Thread testThread = Thread.currentThread();
@@ -287,6 +293,8 @@ public class RavenwoodDriver {
             sRawStdErr.println("-----SIGUSR2 HANDLER-----");
             testThread.interrupt();
         });
+
+        timings.dump(TAG);
     }
 
     /**
@@ -359,64 +367,68 @@ public class RavenwoodDriver {
     }
 
     private static void dumpCommandLineArgs() {
-        Log.i(TAG, "JVM arguments:");
-
+        StringBuilder sb = new StringBuilder();
+        sb.append("JVM arguments:\n");
         for (var arg : RavenwoodImplUtils.getJvmArguments()) {
-            Log.i(TAG, "  " + arg);
+            sb.append("  ").append(arg).append("\n");
         }
+        Log.i(TAG, sb.toString().trim());
     }
 
     private static void dumpRavenwoodProperties() {
-        Log.i(TAG, "Ravenwood properties:");
         var env = RavenwoodEnvironment.getInstance();
-        Log.i(TAG, "  moduleName=" + env.getTestModuleName());
-        Log.i(TAG, "  targetPackageName=" + env.getTargetPackageName());
-        Log.i(TAG, "  testPackageName=" + env.getInstPackageName());
-        Log.i(TAG, "  targetSdkLevel=" + env.getTargetSdkLevel());
+        StringBuilder sb = new StringBuilder();
+        sb.append("Ravenwood properties:\n");
+        sb.append("  moduleName=").append(env.getTestModuleName()).append("\n");
+        sb.append("  targetPackageName=").append(env.getTargetPackageName()).append("\n");
+        sb.append("  testPackageName=").append(env.getInstPackageName()).append("\n");
+        sb.append("  targetSdkLevel=").append(env.getTargetSdkLevel()).append("\n");
+        Log.i(TAG, sb.toString().trim());
     }
 
     private static void dumpJavaProperties() {
-        Log.i(TAG, "JVM properties:");
-        dumpMap(System.getProperties());
+        Log.i(TAG, "JVM properties:\n" + dumpMapToString(System.getProperties()).trim());
     }
 
     private static void dumpEnvironment() {
-        Log.i(TAG, "Environment:");
-
-        // Dump the environments, but don't print the values for "secret" ones.
-        dumpMap(System.getenv().entrySet().stream()
+        java.util.Map<String, String> filteredEnv = System.getenv().entrySet().stream()
+                .filter(entry -> entry.getKey().startsWith("ANDROID_")
+                        || entry.getKey().startsWith("RAVENWOOD_"))
                 .collect(Collectors.toMap(
-                        // The key remains the same
                         Map.Entry::getKey,
-
-                        // Hide the values as needed.
-                        entry ->
-                                (!entry.getKey().startsWith("RAVENWOOD_")
-                                && sSecretEnvPattern.matcher(entry.getKey()).find())
-                                ? "[redacted]" : entry.getValue(),
+                        Map.Entry::getValue,
                         (oldValue, newValue) -> newValue,
                         HashMap::new
-                )));
+                ));
+        Log.i(TAG, "Environment:\n" + dumpMapToString(filteredEnv).trim());
     }
 
-    private static void dumpMap(Map<?, ?> map) {
+    private static String dumpMapToString(java.util.Map<?, ?> map) {
+        StringBuilder sb = new StringBuilder();
         for (var key : map.keySet().stream().sorted().toList()) {
-            Log.i(TAG, "  " + key + "=" + map.get(key));
+            sb.append("  ").append(key).append("=").append(map.get(key)).append("\n");
         }
+        return sb.toString();
     }
 
     private static void dumpOtherInfo() {
-        Log.i(TAG, "Other key information:");
+        StringBuilder sb = new StringBuilder();
+        sb.append("Other key information:\n");
         var jloc = Locale.getDefault();
-        Log.i(TAG, "  java.util.Locale=" + jloc + " / " + jloc.toLanguageTag());
+        sb.append("  java.util.Locale=").append(jloc)
+                .append(" / ").append(jloc.toLanguageTag()).append("\n");
         var uloc = ULocale.getDefault();
-        Log.i(TAG, "  android.icu.util.ULocale=" + uloc + " / " + uloc.toLanguageTag());
+        sb.append("  android.icu.util.ULocale=").append(uloc)
+                .append(" / ").append(uloc.toLanguageTag()).append("\n");
 
         var jtz = java.util.TimeZone.getDefault();
-        Log.i(TAG, "  java.util.TimeZone=" + jtz.getDisplayName() + " / " + jtz);
+        sb.append("  java.util.TimeZone=").append(jtz.getDisplayName())
+                .append(" / ").append(jtz).append("\n");
 
         var itz = android.icu.util.TimeZone.getDefault();
-        Log.i(TAG, "  android.icu.util.TimeZone="  + itz.getDisplayName() + " / " + itz);
+        sb.append("  android.icu.util.TimeZone=").append(itz.getDisplayName())
+                .append(" / ").append(itz).append("\n");
+        Log.i(TAG, sb.toString().trim());
     }
 
     /**
