@@ -1388,19 +1388,42 @@ public class ContentProviderHelper {
         return providers.isEmpty() ? null : providers;
     }
 
-    private final class DevelopmentSettingsObserver extends ContentObserver {
-        private final Uri mUri = Settings.Global.getUriFor(
-                Settings.Global.DEVELOPMENT_SETTINGS_ENABLED);
+    final class DevelopmentSettingsObserver extends ContentObserver {
+        private final Uri mUri =
+                Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED);
 
-        private final ComponentName mBugreportStorageProvider = new ComponentName(
-                "com.android.shell", "com.android.shell.BugreportStorageProvider");
+        private final ComponentName mBugreportStorageProvider =
+                new ComponentName(
+                        "com.android.shell", "com.android.shell.BugreportStorageProvider");
 
         DevelopmentSettingsObserver() {
             super(mService.mHandler);
-            mService.mContext.getContentResolver().registerContentObserver(mUri, false, this,
-                    UserHandle.USER_ALL);
+            mService.mContext
+                    .getContentResolver()
+                    .registerContentObserver(mUri, false, this, UserHandle.USER_ALL);
             // Always kick once to ensure that we match current state
             onChange();
+
+            final UserManagerInternal umInternal =
+                    LocalServices.getService(UserManagerInternal.class);
+            if (umInternal != null) {
+                umInternal.addUserLifecycleListener(
+                        new UserManagerInternal.UserLifecycleListener() {
+                            @Override
+                            public void onUserCreated(UserInfo user, @Nullable Object token) {
+                                if (user != null && user.isFull() && !user.isGuest()) {
+                                    final boolean enabled =
+                                            Settings.Global.getInt(
+                                                            mService.mContext.getContentResolver(),
+                                                            Settings.Global
+                                                                    .DEVELOPMENT_SETTINGS_ENABLED,
+                                                            Build.IS_ENG ? 1 : 0)
+                                                    != 0;
+                                    updateBugreportStorageProvider(user.id, enabled);
+                                }
+                            }
+                        });
+            }
         }
 
         @Override
@@ -1411,13 +1434,37 @@ public class ContentProviderHelper {
         }
 
         private void onChange() {
-            final boolean enabled = Settings.Global.getInt(mService.mContext.getContentResolver(),
-                    Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, Build.IS_ENG ? 1 : 0) != 0;
-            mService.mContext.getPackageManager().setComponentEnabledSetting(
-                    mBugreportStorageProvider,
-                    enabled ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                            : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
-                    0);
+            final boolean enabled =
+                    Settings.Global.getInt(
+                                    mService.mContext.getContentResolver(),
+                                    Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
+                                    Build.IS_ENG ? 1 : 0)
+                            != 0;
+            final UserManagerInternal umInternal =
+                    LocalServices.getService(UserManagerInternal.class);
+            if (umInternal != null) {
+                final int[] userIds = umInternal.getUserIds();
+                for (int userId : userIds) {
+                    final UserInfo userInfo = umInternal.getUserInfo(userId);
+                    if (userInfo != null && userInfo.isFull() && !userInfo.isGuest()) {
+                        updateBugreportStorageProvider(userId, enabled);
+                    }
+                }
+            }
+        }
+
+        private void updateBugreportStorageProvider(int userId, boolean enabled) {
+            final int newState =
+                    enabled
+                            ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                            : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
+            try {
+                AppGlobals.getPackageManager()
+                        .setComponentEnabledSetting(
+                                mBugreportStorageProvider, newState, 0, userId, "am");
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to update BugreportStorageProvider for user " + userId, e);
+            }
         }
     }
 
