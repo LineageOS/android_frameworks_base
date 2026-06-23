@@ -26,6 +26,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.FakeTileDetailsViewModel
 import com.android.systemui.qs.flags.QsDetailedView
+import com.android.systemui.qs.flags.QsSplitInternetTile
 import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
 import com.android.systemui.qs.tiles.dialog.InternetDetailsViewModel
 import com.android.systemui.qs.tiles.dialog.InternetDialogManager
@@ -43,6 +44,7 @@ import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
+import org.mockito.kotlin.any
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 
@@ -111,6 +113,7 @@ class InternetConnectivityActionViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(QsDetailedView.FLAG_NAME)
+    @DisableFlags(QsSplitInternetTile.FLAG_NAME)
     fun noDetailsShowing_showInternet() =
         kosmos.testScope.runTest {
             whenever(shadeModeInteractor.isDualShade).thenReturn(true)
@@ -128,6 +131,7 @@ class InternetConnectivityActionViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(QsDetailedView.FLAG_NAME)
+    @DisableFlags(QsSplitInternetTile.FLAG_NAME)
     fun otherDetailsShowing_switchToInternet() =
         kosmos.testScope.runTest {
             whenever(shadeModeInteractor.isDualShade).thenReturn(true)
@@ -177,6 +181,82 @@ class InternetConnectivityActionViewModelTest : SysuiTestCase() {
             interactor.internetConnectivityActionEvent.emit(Unit)
             waitForIdleSync(handler)
 
+            verify(internetDialogManager).create(eq(true), eq(false), eq(false), isNull())
+        }
+
+    @Test
+    @EnableFlags(QsDetailedView.FLAG_NAME, QsSplitInternetTile.FLAG_NAME)
+    fun splitTileEnabled_showWifi() =
+        kosmos.testScope.runTest {
+            whenever(shadeModeInteractor.isDualShade).thenReturn(true)
+            whenever(detailsViewModel.onTileClicked(any())).thenReturn(true)
+            underTest.start()
+            waitForIdleSync(handler)
+
+            interactor.internetConnectivityActionEvent.emit(Unit)
+            waitForIdleSync(handler)
+
+            verify(shadeInteractor)
+                .expandQuickSettingsShade("ACTION_INTERNET_CONNECTIVITY", TransitionKeys.Instant)
+            verify(detailsViewModel)
+                .onTileClicked(com.android.systemui.qs.pipeline.shared.TileSpec.create("wifi"))
+            verify(internetDialogManager, never()).create(any(), any(), any(), any())
+        }
+
+    @Test
+    @EnableFlags(QsDetailedView.FLAG_NAME, QsSplitInternetTile.FLAG_NAME)
+    fun otherDetailsShowing_splitTileEnabled_switchToWifi() =
+        kosmos.testScope.runTest {
+            whenever(shadeModeInteractor.isDualShade).thenReturn(true)
+            whenever(detailsViewModel.activeTileDetails).thenReturn(otherDetailsViewModel)
+            whenever(detailsViewModel.onTileClicked(any())).thenReturn(true)
+            underTest.start()
+            waitForIdleSync(handler)
+
+            interactor.internetConnectivityActionEvent.emit(Unit)
+            waitForIdleSync(handler)
+
+            verify(shadeInteractor, never())
+                .collapseQuickSettingsShade("ACTION_INTERNET_CONNECTIVITY", null, true)
+            verify(shadeInteractor, never())
+                .expandQuickSettingsShade("ACTION_INTERNET_CONNECTIVITY", TransitionKeys.Instant)
+            verify(detailsViewModel)
+                .onTileClicked(com.android.systemui.qs.pipeline.shared.TileSpec.create("wifi"))
+            verify(internetDialogManager, never()).create(any(), any(), any(), any())
+        }
+
+    @Test
+    @EnableFlags(QsDetailedView.FLAG_NAME)
+    @DisableFlags(QsSplitInternetTile.FLAG_NAME)
+    fun splitTileDisabled_onTileClickedFails_fallbackToDialog() =
+        kosmos.testScope.runTest {
+            whenever(shadeModeInteractor.isDualShade).thenReturn(true)
+            whenever(detailsViewModel.onTileClicked(any())).thenReturn(false)
+            underTest.start()
+            waitForIdleSync(handler)
+
+            interactor.internetConnectivityActionEvent.emit(Unit)
+            waitForIdleSync(handler)
+
+            verify(detailsViewModel)
+                .onTileClicked(com.android.systemui.qs.pipeline.shared.TileSpec.create("internet"))
+            verify(internetDialogManager).create(eq(true), eq(false), eq(false), isNull())
+        }
+
+    @Test
+    @EnableFlags(QsDetailedView.FLAG_NAME, QsSplitInternetTile.FLAG_NAME)
+    fun splitTileEnabled_onTileClickedFails_fallbackToDialog() =
+        kosmos.testScope.runTest {
+            whenever(shadeModeInteractor.isDualShade).thenReturn(true)
+            whenever(detailsViewModel.onTileClicked(any())).thenReturn(false)
+            underTest.start()
+            waitForIdleSync(handler)
+
+            interactor.internetConnectivityActionEvent.emit(Unit)
+            waitForIdleSync(handler)
+
+            verify(detailsViewModel)
+                .onTileClicked(com.android.systemui.qs.pipeline.shared.TileSpec.create("wifi"))
             verify(internetDialogManager).create(eq(true), eq(false), eq(false), isNull())
         }
 }
