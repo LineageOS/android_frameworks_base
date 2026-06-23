@@ -29,11 +29,13 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescriptionComponents
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.util.kotlin.mapDirect
+import kotlin.Int
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,7 +54,13 @@ interface MobileIconViewModelCommon {
     /** True if this view should be visible at all. */
     val isVisible: StateFlow<Boolean>
     val icon: Flow<SignalIconModel>
+    /** Content description applicable for the standalone status bar icons */
     val contentDescription: Flow<MobileContentDescription?>
+    /**
+     * Computed components of the status bar icon. This can be used to construct a more flexible set
+     * of content descriptions for various locations (e.g. stacked icons or shade header)
+     */
+    val contentDescriptionComponents: Flow<MobileContentDescriptionComponents?>
     val roaming: Flow<Boolean>
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
     val networkTypeIcon: Flow<NetworkType?>
@@ -124,6 +132,9 @@ class MobileIconViewModel(
 
     override val icon: Flow<SignalIconModel> = vmProvider.flatMapLatest { it.icon }
 
+    override val contentDescriptionComponents: Flow<MobileContentDescriptionComponents?> =
+        vmProvider.flatMapLatest { it.contentDescriptionComponents }
+
     override val contentDescription: Flow<MobileContentDescription?> =
         vmProvider.flatMapLatest { it.contentDescription }
 
@@ -161,7 +172,8 @@ private class CarrierBasedSatelliteViewModelImpl(
 
     override val icon: Flow<SignalIconModel> = interactor.signalLevelIcon
 
-    override val contentDescription: Flow<MobileContentDescription?> =
+    override val contentDescriptionComponents:
+        Flow<MobileContentDescriptionComponents.CarrierBasedSatellite?> =
         if (NewSatelliteIcon.isEnabled) {
             icon.map { iconModel ->
                 if (iconModel is SignalIconModel.CellularTypeIconModel.SatelliteV2) {
@@ -180,13 +192,25 @@ private class CarrierBasedSatelliteViewModelImpl(
                             4 -> R.string.accessibility_status_bar_satellite_good_connection
                             else -> R.string.accessibility_status_bar_satellite_no_connection
                         }
-                    MobileContentDescription.SatelliteContentDescription(resId)
+
+                    MobileContentDescriptionComponents.CarrierBasedSatellite(
+                        descriptionResId = resId
+                    )
                 } else {
                     null
                 }
             }
         } else {
-            MutableStateFlow(null)
+            flowOf(null)
+        }
+
+    override val contentDescription: Flow<MobileContentDescription?> =
+        contentDescriptionComponents.map {
+            if (it != null) {
+                MobileContentDescription.SatelliteContentDescription(it.descriptionResId)
+            } else {
+                null
+            }
         }
 
     override val networkTypeIcon: Flow<NetworkType?> =
@@ -262,18 +286,61 @@ private class CellularIconViewModel(
 
     override val icon: Flow<SignalIconModel> = iconInteractor.signalLevelIcon
 
-    override val contentDescription: Flow<MobileContentDescription?> =
-        combine(iconInteractor.signalLevelIcon, iconInteractor.networkName) { icon, nameModel ->
-                when (icon) {
-                    is SignalIconModel.CellularTypeIconModel.Cellular ->
-                        MobileContentDescription.Cellular(
-                            nameModel.name,
-                            icon.levelDescriptionRes(),
-                        )
-                    else -> null
-                }
+    private val showNetworkTypeIcon: Flow<Boolean> =
+        combine(
+                iconInteractor.isDataConnected,
+                iconInteractor.isDataEnabled,
+                iconInteractor.alwaysShowDataRatIcon,
+                iconInteractor.mobileIsDefault,
+                iconInteractor.carrierNetworkChangeActive,
+            ) { dataConnected, dataEnabled, alwaysShow, mobileIsDefault, carrierNetworkChange ->
+                alwaysShow ||
+                    (!carrierNetworkChange && (dataEnabled && dataConnected && mobileIsDefault))
             }
-            .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+            .distinctUntilChanged()
+            .logDiffsForTable(
+                iconInteractor.tableLogBuffer,
+                columnName = "showNetworkTypeIcon",
+                initialValue = false,
+            )
+            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
+
+    private val networkTypeRes: Flow<Int?> =
+        combine(showNetworkTypeIcon, iconInteractor.networkTypeIconGroup) {
+            showNetworkType,
+            networkTypeIconGroup ->
+            val desc = networkTypeIconGroup.contentDescription
+            if (showNetworkType && desc != 0) {
+                desc
+            } else {
+                null
+            }
+        }
+
+    override val contentDescriptionComponents: Flow<MobileContentDescriptionComponents.Cellular?> =
+        combine(
+            iconInteractor.signalLevelIcon,
+            iconInteractor.networkName,
+            networkTypeRes,
+            iconInteractor.isSingleCarrier,
+            iconInteractor.isRoaming,
+        ) { icon, nameModel, networkTypeRes, isSingleCarrier, isRoaming ->
+            when (icon) {
+                is SignalIconModel.CellularTypeIconModel.Cellular -> {
+                    MobileContentDescriptionComponents.Cellular(
+                        carrierName = nameModel.name,
+                        isSingleCarrier = isSingleCarrier,
+                        networkTypeRes = networkTypeRes,
+                        signalLevelRes = icon.levelDescriptionRes(),
+                        roamingRes = if (isRoaming) R.string.data_connection_roaming else null,
+                    )
+                }
+                else -> null
+            }
+        }
+
+    override val contentDescription: Flow<MobileContentDescription?> =
+        contentDescriptionComponents.map { components -> components?.toMobileContentDescription() }
 
     private fun SignalIconModel.CellularTypeIconModel.Cellular.levelDescriptionRes() =
         when (level) {
@@ -297,25 +364,6 @@ private class CellularIconViewModel(
             }
             else -> R.string.accessibility_no_signal
         }
-
-    private val showNetworkTypeIcon: Flow<Boolean> =
-        combine(
-                iconInteractor.isDataConnected,
-                iconInteractor.isDataEnabled,
-                iconInteractor.alwaysShowDataRatIcon,
-                iconInteractor.mobileIsDefault,
-                iconInteractor.carrierNetworkChangeActive,
-            ) { dataConnected, dataEnabled, alwaysShow, mobileIsDefault, carrierNetworkChange ->
-                alwaysShow ||
-                    (!carrierNetworkChange && (dataEnabled && dataConnected && mobileIsDefault))
-            }
-            .distinctUntilChanged()
-            .logDiffsForTable(
-                iconInteractor.tableLogBuffer,
-                columnName = "showNetworkTypeIcon",
-                initialValue = false,
-            )
-            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     override val networkTypeIcon: Flow<NetworkType.Drawable?> =
         combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon) {

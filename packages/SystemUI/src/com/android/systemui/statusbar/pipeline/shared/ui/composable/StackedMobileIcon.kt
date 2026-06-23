@@ -44,9 +44,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
@@ -91,7 +90,10 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
     Row(
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
+        modifier =
+            modifier.clearAndSetSemantics {
+                viewModel.contentDescription?.let { contentDescription = it }
+            },
     ) {
         if (viewModel.activityContainerVisible) {
             ActivityIndicators(
@@ -112,8 +114,11 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
                         is NetworkType.Drawable -> {
                             Image(
                                 painter = painterResource(it.wrapped.resId),
-                                contentDescription = it.wrapped.contentDescription?.load(),
-                                modifier = Modifier.height(height).padding(end = paddingEnd),
+                                contentDescription = null, // content description is set above
+                                modifier =
+                                    Modifier.height(height)
+                                        .padding(end = paddingEnd)
+                                        .clearAndSetSemantics {},
                                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                                 contentScale = ContentScale.FillHeight,
                             )
@@ -129,19 +134,15 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
             }
         }
 
-        StackedMobileIcon(
-            viewModel = dualSim,
-            color = contentColor,
-            contentDescription = viewModel.contentDescription,
-        )
+        StackedMobileIcon(viewModel = dualSim, color = contentColor)
 
         if (viewModel.roaming) {
             val height = with(LocalDensity.current) { RoamingIconHeightSp.toDp() }
             val paddingTop = with(LocalDensity.current) { RoamingIconPaddingTopSp.toDp() }
             Image(
                 painter = painterResource(R.drawable.stat_sys_roaming_updated),
-                contentDescription = stringResource(R.string.data_connection_roaming),
-                modifier = Modifier.height(height).offset(y = paddingTop),
+                contentDescription = null, // set on the top level Row
+                modifier = Modifier.height(height).offset(y = paddingTop).clearAndSetSemantics {},
                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                 contentScale = ContentScale.FillHeight,
             )
@@ -150,12 +151,7 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
 }
 
 @Composable
-private fun StackedMobileIcon(
-    viewModel: DualSim,
-    color: Color,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-) {
+private fun StackedMobileIcon(viewModel: DualSim, color: Color, modifier: Modifier = Modifier) {
     // Removing 1 to get the real number of bars
     val numberOfBars = max(viewModel.primary.numberOfLevels, viewModel.secondary.numberOfLevels) - 1
     val dimensions = if (numberOfBars == 5) FiveBarsDimensions else FourBarsDimensions
@@ -163,11 +159,9 @@ private fun StackedMobileIcon(
         with(LocalDensity.current) { dimensions.totalWidth.toDp() to IconHeightSp.toDp() }
 
     Canvas(
-        modifier
-            .width(iconSize.first)
-            .height(iconSize.second)
-            .semantics { contentDescription?.let { this.contentDescription = it } }
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        modifier.width(iconSize.first).height(iconSize.second).graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+        }
     ) {
         val rtl = layoutDirection == LayoutDirection.Rtl
         scale(if (rtl) -1f else 1f, 1f) {

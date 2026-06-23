@@ -52,6 +52,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconMod
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger
 import com.android.systemui.statusbar.pipeline.mobile.ui.VerboseMobileViewLogger
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescriptionComponents
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.view.ModernStatusBarMobileView
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
@@ -185,6 +186,8 @@ constructor(
             override val subscriptionId: Int = subId
             override val isVisible: State<Boolean> = latest(false) { isVisible }
             override val icon: State<SignalIconModel> = latest(SignalIconModel.DEFAULT) { icon }
+            override val contentDescriptionComponents: State<MobileContentDescriptionComponents?> =
+                latest(null) { contentDescriptionComponents }
             override val contentDescription: State<MobileContentDescription?> =
                 latest(null) { contentDescription }
             override val roaming: State<Boolean> = latest(false) { roaming }

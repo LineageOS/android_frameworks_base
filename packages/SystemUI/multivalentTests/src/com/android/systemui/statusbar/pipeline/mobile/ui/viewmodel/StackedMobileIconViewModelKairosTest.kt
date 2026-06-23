@@ -156,15 +156,15 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
             setIconLevel(SUB_1.subscriptionId, 1)
             setIconLevel(SUB_2.subscriptionId, 2)
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("default name, one bar. default name, two bars.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("default name, one bar. default name, two bars")
 
             // Change signal bars
             setIconLevel(SUB_1.subscriptionId, 3)
             setIconLevel(SUB_2.subscriptionId, 1)
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("default name, three bars. default name, one bar.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("default name, three bars. default name, one bar")
         }
 
     @Test
@@ -176,16 +176,16 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
             setIconLevel(SUB_1.subscriptionId, 1)
             setIconLevel(SUB_2.subscriptionId, 2)
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("default name, one bar. default name, two bars.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("default name, one bar. default name, two bars")
 
             // Active sub is 2, order is swapped
             mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(
                 SUB_2.subscriptionId
             )
 
-            assertThat(underTest.contentDescription!!)
-                .isEqualTo("default name, two bars. default name, one bar.")
+            assertThat(underTest.contentDescription)
+                .isEqualTo("default name, two bars. default name, one bar")
         }
 
     private suspend fun KairosTestScope.setIconLevel(subId: Int, level: Int) {
