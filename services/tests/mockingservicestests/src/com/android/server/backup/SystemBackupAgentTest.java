@@ -229,9 +229,7 @@ public class SystemBackupAgentTest {
         mSystemBackupAgent.onRestore(backupDataInput, Build.VERSION.SDK_INT, null);
 
         assertThat(mSystemBackupAgent.mAddedHelpersKey).isNotEmpty();
-        // Specifically verify the restore-only helpers
-        assertThat(mSystemBackupAgent.mAddedHelpersKey).containsAtLeast("wallpaper",
-                "system_files");
+
     }
 
     @Test

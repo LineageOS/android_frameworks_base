@@ -25,7 +25,6 @@ import android.app.backup.BackupHelperInternal;
 import android.app.backup.BackupRestoreEventLogger;
 import android.app.backup.FullBackup;
 import android.app.backup.FullBackupDataOutput;
-import android.app.backup.WallpaperBackupHelper;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -55,7 +54,6 @@ public class SystemBackupAgent extends BackupAgentHelper {
 
     // Names of the helper tags within the dataset.  Changing one of these names will
     // break the ability to restore from datasets that predate the change.
-    private static final String WALLPAPER_HELPER = "wallpaper";
     private static final String SYNC_SETTINGS_HELPER = "account_sync_settings";
     private static final String PREFERRED_HELPER = "preferred_activities";
     private static final String NOTIFICATION_HELPER = "notifications";
@@ -73,30 +71,6 @@ public class SystemBackupAgent extends BackupAgentHelper {
     private static final String INPUT_HELPER = "input";
     private static final String WEAR_BACKUP_HELPER = "wear";
     private static final String DISPLAY_WINDOW_HELPER = "display_window";
-
-    // These paths must match what the WallpaperManagerService uses.  The leaf *_FILENAME
-    // are also used in the full-backup file format, so must not change unless steps are
-    // taken to support the legacy backed-up datasets.
-    private static final String WALLPAPER_IMAGE_FILENAME = "wallpaper";
-    private static final String WALLPAPER_INFO_FILENAME = "wallpaper_info.xml";
-
-    // TODO: Will need to change if backing up non-primary user's wallpaper
-    // TODO: http://b/22388012
-    private static final String WALLPAPER_IMAGE_DIR =
-            Environment.getUserSystemDirectory(UserHandle.USER_SYSTEM).getAbsolutePath();
-    public static final String WALLPAPER_IMAGE =
-            new File(Environment.getUserSystemDirectory(UserHandle.USER_SYSTEM),
-                    "wallpaper").getAbsolutePath();
-
-    // TODO: Will need to change if backing up non-primary user's wallpaper
-    // TODO: http://b/22388012
-    private static final String WALLPAPER_INFO_DIR =
-            Environment.getUserSystemDirectory(UserHandle.USER_SYSTEM).getAbsolutePath();
-    public static final String WALLPAPER_INFO =
-            new File(Environment.getUserSystemDirectory(UserHandle.USER_SYSTEM),
-                    "wallpaper_info.xml").getAbsolutePath();
-    // Use old keys to keep legacy data compatibility and avoid writing two wallpapers
-    private static final String WALLPAPER_IMAGE_KEY = WallpaperBackupHelper.WALLPAPER_IMAGE_KEY;
 
     /**
      * Helpers that are enabled for "profile" users (such as work profile). See {@link
@@ -178,58 +152,6 @@ public class SystemBackupAgent extends BackupAgentHelper {
         super.onRestore(data, appVersionCode, newState);
     }
 
-    /**
-     * Support for 'adb restore' of legacy archives
-     */
-    @Override
-    public void onRestoreFile(ParcelFileDescriptor data, long size,
-            int type, String domain, String path, long mode, long mtime,
-            long appVersionCode, int transportFlags, String contentVersion)
-            throws IOException {
-        Slog.i(TAG, "Restoring file domain=" + domain + " path=" + path);
-
-        // Bits to indicate postprocessing we may need to perform
-        boolean restoredWallpaper = false;
-
-        File outFile = null;
-        // Various domain+files we understand a priori
-        if (domain.equals(FullBackup.ROOT_TREE_TOKEN)) {
-            if (path.equals(WALLPAPER_INFO_FILENAME)) {
-                outFile = new File(WALLPAPER_INFO);
-                restoredWallpaper = true;
-            } else if (path.equals(WALLPAPER_IMAGE_FILENAME)) {
-                outFile = new File(WALLPAPER_IMAGE);
-                restoredWallpaper = true;
-            }
-        }
-
-        try {
-            if (outFile == null) {
-                Slog.w(TAG, "Skipping unrecognized system file: [ " + domain + " : " + path + " ]");
-            }
-            FullBackup.restoreFile(data, size, type, mode, mtime, outFile);
-
-            if (restoredWallpaper) {
-                IWallpaperManager wallpaper =
-                        (IWallpaperManager) ServiceManager.getService(
-                                Context.WALLPAPER_SERVICE);
-                if (wallpaper != null) {
-                    try {
-                        wallpaper.settingsRestored();
-                    } catch (RemoteException re) {
-                        Slog.e(TAG, "Couldn't restore settings\n" + re);
-                    }
-                }
-            }
-        } catch (IOException e) {
-            if (restoredWallpaper) {
-                // Make sure we wind up in a good state
-                (new File(WALLPAPER_IMAGE)).delete();
-                (new File(WALLPAPER_INFO)).delete();
-            }
-        }
-    }
-
     private void addEligibleHelpersForOperationType(@OperationType int operationType) {
         // Helpers for which we do both backup and restore
         addHelperIfEligibleForUser(
@@ -257,20 +179,6 @@ public class SystemBackupAgent extends BackupAgentHelper {
         // Add Wear helper only if the device is a watch
         if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) {
             addHelperIfEligibleForUser(WEAR_BACKUP_HELPER, new WearBackupHelper());
-        }
-
-        // Additional restore-only helpers, for supporting old backups. Since these are only
-        // added for very old backups, we do not support downgrade by definition
-        if (operationType == OperationType.RESTORE && !mIsDowngradeRestore) {
-            // Slot in a restore helper for the older wallpaper backup schema to support restore
-            // from devices still generating data in that format.
-            //TODO(b/147732386): Add multi-display support for wallpaper backup.
-            addHelper(WALLPAPER_HELPER, new WallpaperBackupHelper(this,
-                    new String[]{WALLPAPER_IMAGE_KEY}));
-
-            // On restore, we also support a long-ago wallpaper data schema "system_files"
-            addHelper("system_files", new WallpaperBackupHelper(this,
-                    new String[]{WALLPAPER_IMAGE_KEY}));
         }
     }
 
