@@ -21,6 +21,7 @@ import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
@@ -621,6 +622,7 @@ public final class PolicyEnforcerCallbacks {
      * Enforces the cellular data usage policy by enabling or disabling mobile data via
      * TelephonyManager.
      */
+    @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     public static CompletableFuture<Boolean> setCellularDataUsagePolicy(
             Integer policy, Context context, Integer userId, PolicyKey policyKey) {
         if (!Flags.policyStreamliningCellularDataUsage()) {
