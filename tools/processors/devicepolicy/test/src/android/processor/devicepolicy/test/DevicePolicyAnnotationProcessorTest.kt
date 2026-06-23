@@ -809,6 +809,65 @@ class DevicePolicyAnnotationProcessorTest {
             .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyGroupsList)
     }
 
+    @Test
+    fun test_loginScreenScopeWithResourcePerUser_failsToCompile() {
+        val policyWithCombination =
+            JavaFileObjects.forSourceLines(
+                "android.app.admin.policy.SomeGroup",
+                """
+                package android.app.admin.policy;
+
+                import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+                import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
+
+                import android.processor.devicepolicy.AllowedDpcTypes;
+                import android.processor.devicepolicy.AllowedRoles;
+                import android.processor.devicepolicy.IntegerPolicyDefinition;
+                import android.processor.devicepolicy.IntegerResolutionMechanism;
+                import android.processor.devicepolicy.PolicyDefinition;
+                import android.app.admin.PolicyIdentifier;
+
+                public final class SomeGroup {
+                    public static final int POLICY_SCOPE_LOGIN_SCREEN = 4;
+                    public static final int RESOURCE_PER_USER = 2;
+
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { POLICY_SCOPE_LOGIN_SCREEN },
+                                    affectedResource = RESOURCE_PER_USER,
+                                    allowedDpcTypes = @AllowedDpcTypes(
+                                            deviceOwner = DISALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = DISALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                                    allowedRoles = @AllowedRoles(deviceController = ALLOWED)
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> TEST_POLICY =
+                        new PolicyIdentifier<>("TEST_POLICY");
+                }
+                """
+                    .trimIndent(),
+            )
+        val policyIdentifier =
+            JavaFileObjects.forSourceString(
+                POLICY_IDENTIFIER_LOCATION,
+                loadTextResource(POLICY_IDENTIFIER_JAVA),
+            )
+        val requiredSources =
+            REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
+
+        compiler.compileExpectError(
+            policyWithCombination,
+            policyIdentifier,
+            *requiredSources,
+            expectedError =
+                "Policies scoped to POLICY_SCOPE_LOGIN_SCREEN must affect device-wide " +
+                    "resources (RESOURCE_DEVICE_WIDE).",
+        )
+    }
+
     private fun <T : Message> CharSequence.parseProto(kClass: KClass<T>) =
         TextFormat.parse(this, kClass.java)
 }

@@ -291,6 +291,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
         val requiredPermission = definition.requiredPermission
         val requiredCrossUserPermission = definition.requiredCrossUserPermission
 
+        verifyLoginScreenScope(element, allowedScopes, affectedResource)
         verifyDoAndCopeDpcMatch(element, definition)
 
         val builder =
@@ -316,6 +317,23 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
         }
 
         return builder.build()
+    }
+
+    private fun verifyLoginScreenScope(
+        element: Element,
+        allowedScopes: List<PolicyMetadata.PolicyScope>,
+        affectedResource: PolicyMetadata.ResourceType,
+    ) {
+        if (
+            allowedScopes.contains(PolicyMetadata.PolicyScope.POLICY_SCOPE_LOGIN_SCREEN) &&
+                affectedResource == PolicyMetadata.ResourceType.RESOURCE_PER_USER
+        ) {
+            printError(
+                element,
+                "Policies scoped to POLICY_SCOPE_LOGIN_SCREEN must affect device-wide " +
+                    "resources (RESOURCE_DEVICE_WIDE).",
+            )
+        }
     }
 
     private fun verifyDoAndCopeDpcMatch(element: Element, definition: PolicyDefinition) {
