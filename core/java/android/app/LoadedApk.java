@@ -122,9 +122,6 @@ public final class LoadedApk {
     static final String TAG = "LoadedApk";
     static final boolean DEBUG = false;
 
-    private static final boolean DEBUG_STORE_ENABLED =
-            com.android.internal.os.Flags.debugStoreEnabled();
-
     @UnsupportedAppUsage
     private final ActivityThread mActivityThread;
     @UnsupportedAppUsage
@@ -2014,12 +2011,8 @@ public final class LoadedApk {
                                 + ";clz=" + receiver.getClass().getName());
                     }
                     long debugStoreId = -1;
-                    if (DEBUG_STORE_ENABLED) {
-                        debugStoreId =
-                                DebugStore.recordBroadcastReceiveReg(
-                                    System.identityHashCode(this),
-                                    receiver.getClass().getName());
-                    }
+                    debugStoreId = DebugStore.recordBroadcastReceiveReg(
+                            System.identityHashCode(this), receiver.getClass().getName());
 
                     try {
                         ClassLoader cl = mReceiver.getClass().getClassLoader();
@@ -2043,9 +2036,7 @@ public final class LoadedApk {
                                             + " in " + mReceiver, e);
                         }
                     } finally {
-                        if (DEBUG_STORE_ENABLED) {
-                            DebugStore.recordEventEnd(debugStoreId);
-                        }
+                        DebugStore.recordEventEnd(debugStoreId);
                     }
 
                     if (receiver.getPendingResult() != null) {
@@ -2125,9 +2116,7 @@ public final class LoadedApk {
                 }
             }
 
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordScheduleBroadcastReceiveReg(System.identityHashCode(args), intent);
-            }
+            DebugStore.recordScheduleBroadcastReceiveReg(System.identityHashCode(args), intent);
             if (intent == null || !mActivityThread.post(args.getRunnable())) {
                 IActivityManager mgr = ActivityManager.getService();
                 if (ActivityThread.DEBUG_BROADCAST) Slog.i(ActivityThread.TAG,
