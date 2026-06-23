@@ -262,10 +262,10 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
                 if (mSystemObserver != null) {
                     context.getContentResolver().unregisterContentObserver(mSystemObserver);
                 }
-                if (mShowSecretsUnregisterRunnable != null) {
-                    mShowSecretsUnregisterRunnable.run();
-                }
                 mContextRef.clear();
+            }
+            if (mShowSecretsUnregisterRunnable != null) {
+                mShowSecretsUnregisterRunnable.run();
             }
             mSystemObserver = null;
             mShowSecretsUnregisterRunnable = null;
@@ -275,6 +275,19 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
     }
 
     private void initPrefs(Context context) {
+        if (mContextRef != null) {
+            if (mSystemObserver != null) {
+                Context oldContext = mContextRef.get();
+                Context ctxForUnregister = oldContext != null ? oldContext : context;
+                ctxForUnregister.getContentResolver().unregisterContentObserver(mSystemObserver);
+            }
+            if (mShowSecretsUnregisterRunnable != null) {
+                mShowSecretsUnregisterRunnable.run();
+            }
+            mSystemObserver = null;
+            mShowSecretsUnregisterRunnable = null;
+        }
+
         mContextRef = new WeakReference<>(context);
         final ContentResolver contentResolver = context.getContentResolver();
 
@@ -349,7 +362,10 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
     @VisibleForTesting
     public int getPrefs(Context context) {
         synchronized (this) {
-            if (!mPrefsInited || mContextRef.refersTo(null)) {
+            if (!mPrefsInited
+                    || mContextRef == null
+                    || mContextRef.refersTo(null)
+                    || context != mContextRef.get()) {
                 initPrefs(context);
             }
         }
