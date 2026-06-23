@@ -458,96 +458,6 @@ public interface ImeTracker {
             ImeProtoEnums.PHASE_SERVER_NO_IME_INSETS_SOURCE_PROVIDER;
 
     /**
-     * Called when an IME request is started.
-     *
-     * @param component the name of the component that started the request.
-     * @param uid the uid of the client that started the request.
-     * @param type the type of the request.
-     * @param origin the origin of the request.
-     * @param reason the reason for starting the request.
-     * @param fromUser whether this request was created directly from user interaction.
-     * @param userId the ID of the user that started the request.
-     * @param displayId the ID of the display where the IME would show.
-     * @return An IME request tracking token.
-     */
-    @NonNull
-    Token onStart(@NonNull String component, int uid, @Type int type, @Origin int origin,
-            @SoftInputShowHideReason int reason, boolean fromUser, @UserIdInt int userId,
-            int displayId);
-
-    /**
-     * Called when an IME request is started for the current process.
-     *
-     * @param type the type of the request.
-     * @param origin the origin of the request.
-     * @param reason the reason for starting the request.
-     * @param fromUser whether this request was created directly from user interaction.
-     * @param userId the ID of the user that started the request.
-     * @param displayId the ID of the display where the IME would show.
-     * @return An IME request tracking token.
-     */
-    @NonNull
-    default Token onStart(@Type int type, @Origin int origin, @SoftInputShowHideReason int reason,
-            boolean fromUser, @UserIdInt int userId, int displayId) {
-        return onStart(Process.myProcessName(), Process.myUid(), type, origin, reason, fromUser,
-                userId, displayId);
-    }
-
-    /**
-     * Called when an IME request progresses to a further phase.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     * @param phase the new phase the request reached.
-     */
-    void onProgress(@Nullable Token token, @Phase int phase);
-
-    /**
-     * Called when an IME request fails.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     * @param phase the phase the request failed at.
-     */
-    void onFailed(@Nullable Token token, @Phase int phase);
-
-    /**
-     * Called when an IME request is cancelled.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     * @param phase the phase the request was cancelled at.
-     */
-    void onCancelled(@Nullable Token token, @Phase int phase);
-
-    /**
-     * Called when the show IME request is successful.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     */
-    void onShown(@Nullable Token token);
-
-    /**
-     * Called when the hide IME request is successful.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     */
-    void onHidden(@Nullable Token token);
-
-    /**
-     * Called when the user-controlled IME request was dispatched to the requesting app. The
-     * user animation can take an undetermined amount of time, so it shouldn't be tracked.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     */
-    void onDispatched(@Nullable Token token);
-
-    /**
-     * Called when the animation of the user-controlled IME request finished.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     * @param shown whether the end state of the animation was shown or hidden.
-     */
-    void onUserFinished(@Nullable Token token, boolean shown);
-
-    /**
      * Returns whether the current IME request was created due to a user interaction. This can
      * only be {@code true} when running on the view's UI thread.
      *
@@ -800,7 +710,7 @@ public interface ImeTracker {
      * them to {@link com.android.server.inputmethod.ImeTrackerService}. This class disallows
      * instantiating from outside, use {@link #forLogging()} to get the singleton.
      */
-    final class ImeShowTracker implements ImeTracker, AutoCloseable {
+    final class ImeShowTracker implements AutoCloseable {
         /** Use {@link #getService} to read this value. */
         @Nullable private ImeTrackerServiceWrapper mService;
 
@@ -838,8 +748,50 @@ public interface ImeTracker {
             SystemProperties.removeChangeCallback(mUpdateSystemPropertiesRunnable);
         }
 
+        /**
+         * Called when an IME request is started for the current process.
+         *
+         * @param type the type of the request.
+         * @param origin the origin of the request.
+         * @param reason the reason for starting the request.
+         * @param fromUser whether this request was created directly from user interaction.
+         * @param userId the ID of the user that started the request.
+         * @param displayId the ID of the display where the IME would show.
+         * @return An IME request tracking token.
+         */
         @NonNull
-        @Override
+        public Token onStart(
+                @Type int type,
+                @Origin int origin,
+                @SoftInputShowHideReason int reason,
+                boolean fromUser,
+                @UserIdInt int userId,
+                int displayId) {
+            return onStart(
+                    Process.myProcessName(),
+                    Process.myUid(),
+                    type,
+                    origin,
+                    reason,
+                    fromUser,
+                    userId,
+                    displayId);
+        }
+
+        /**
+         * Called when an IME request is started.
+         *
+         * @param component the name of the component that started the request.
+         * @param uid the uid of the client that started the request.
+         * @param type the type of the request.
+         * @param origin the origin of the request.
+         * @param reason the reason for starting the request.
+         * @param fromUser whether this request was created directly from user interaction.
+         * @param userId the ID of the user that started the request.
+         * @param displayId the ID of the display where the IME would show.
+         * @return An IME request tracking token.
+         */
+        @NonNull
         public Token onStart(
                 @NonNull String component,
                 int uid,
@@ -896,7 +848,12 @@ public interface ImeTracker {
                             : "");
         }
 
-        @Override
+        /**
+         * Called when an IME request progresses to a further phase.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         * @param phase the new phase the request reached.
+         */
         public void onProgress(@Nullable Token token, @Phase int phase) {
             if (token == null) return;
 
@@ -910,7 +867,12 @@ public interface ImeTracker {
             }
         }
 
-        @Override
+        /**
+         * Called when an IME request fails.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         * @param phase the phase the request failed at.
+         */
         public void onFailed(@Nullable Token token, @Phase int phase) {
             if (token == null) return;
 
@@ -922,7 +884,12 @@ public interface ImeTracker {
             log("%s: onFailed at %s", token.mTag, Debug.phaseToString(phase));
         }
 
-        @Override
+        /**
+         * Called when an IME request is cancelled.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         * @param phase the phase the request was cancelled at.
+         */
         public void onCancelled(@Nullable Token token, @Phase int phase) {
             if (token == null) return;
 
@@ -934,7 +901,11 @@ public interface ImeTracker {
             log("%s: onCancelled at %s", token.mTag, Debug.phaseToString(phase));
         }
 
-        @Override
+        /**
+         * Called when the show IME request is successful.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         */
         public void onShown(@Nullable Token token) {
             if (token == null) return;
 
@@ -946,7 +917,11 @@ public interface ImeTracker {
             log("%s: onShown", token.mTag);
         }
 
-        @Override
+        /**
+         * Called when the hide IME request is successful.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         */
         public void onHidden(@Nullable Token token) {
             if (token == null) return;
 
@@ -958,7 +933,12 @@ public interface ImeTracker {
             log("%s: onHidden", token.mTag);
         }
 
-        @Override
+        /**
+         * Called when the user-controlled IME request was dispatched to the requesting app. The
+         * user animation can take an undetermined amount of time, so it shouldn't be tracked.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         */
         public void onDispatched(@Nullable Token token) {
             if (token == null) return;
 
@@ -970,7 +950,12 @@ public interface ImeTracker {
             log("%s: onDispatched", token.mTag);
         }
 
-        @Override
+        /**
+         * Called when the animation of the user-controlled IME request finished.
+         *
+         * @param token the token tracking the request or {@code null} otherwise.
+         * @param shown whether the end state of the animation was shown or hidden.
+         */
         public void onUserFinished(@Nullable Token token, boolean shown) {
             if (token == null) return;
             // This is already sent to ImeTrackerService to mark it finished during onDispatched.
