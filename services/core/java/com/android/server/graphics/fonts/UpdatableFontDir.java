@@ -150,6 +150,7 @@ final class UpdatableFontDir {
      * corresponding font files returned by {@link #mConfigSupplier}.
      */
     private final ArrayMap<String, FontFileInfo> mFontFileInfoMap = new ArrayMap<>();
+    private final ArrayMap<String, FontFileInfo> mSupplementalFontFileInfoMap = new ArrayMap<>();
 
     UpdatableFontDir(File filesDir, FontFileParser parser, FsverityUtil fsverityUtil,
             File configFile) {
@@ -193,6 +194,7 @@ final class UpdatableFontDir {
      */
     /* package */ void loadFontFileMap() {
         mFontFileInfoMap.clear();
+        mSupplementalFontFileInfoMap.clear();
         mLastModifiedMillis = 0;
         mConfigVersion = 1;
         boolean success = false;
@@ -210,11 +212,15 @@ final class UpdatableFontDir {
             }
             FontConfig fontConfig = null;
             for (File dir : dirs) {
+                boolean isUpdatedDir = config.updatedFontDirs.contains(dir.getName());
+                boolean isSupplementalDir =
+                        config.updatedSupplementalFontDirs.contains(dir.getName());
+
                 if (!dir.getName().startsWith(RANDOM_DIR_PREFIX)) {
                     Slog.e(TAG, "Unexpected dir found: " + dir);
                     return;
                 }
-                if (!config.updatedFontDirs.contains(dir.getName())) {
+                if (!isUpdatedDir && !isSupplementalDir) {
                     Slog.i(TAG, "Deleting obsolete dir: " + dir);
                     FileUtils.deleteContentsAndDir(dir);
                     continue;
@@ -251,12 +257,18 @@ final class UpdatableFontDir {
                     // Use preinstalled font config for checking revision number.
                     fontConfig = mConfigSupplier.apply(Collections.emptyMap());
                 }
-                FontUpdateRequest.Family prioritizedFamily = null;
-                if (Flags.insertFontFamily()) {
-                    prioritizedFamily = findPrioritizedFamily(prioritizedFamilyList, fontFileInfo);
+
+                if (isUpdatedDir) {
+                    FontUpdateRequest.Family prioritizedFamily = null;
+                    if (Flags.insertFontFamily()) {
+                        prioritizedFamily =
+                                findPrioritizedFamily(prioritizedFamilyList, fontFileInfo);
+                    }
+                    addFileToMapIfSameOrNewer(
+                            fontFileInfo, prioritizedFamily, fontConfig, /* deleteOldFile= */ true);
+                } else if (isSupplementalDir) {
+                    addSupplementalFontToMapAndDeleteOldFont(fontFileInfo, fontConfig);
                 }
-                addFileToMapIfSameOrNewer(fontFileInfo, prioritizedFamily, fontConfig,
-                        /* deleteOldFile= */ true);
             }
 
             // Treat as error if post script name of font family was not installed.
@@ -292,6 +304,7 @@ final class UpdatableFontDir {
             // Delete all files just in case if we find a problematic file.
             if (!success) {
                 mFontFileInfoMap.clear();
+                mSupplementalFontFileInfoMap.clear();
                 mLastModifiedMillis = 0;
                 FileUtils.deleteContents(mFilesDir);
                 mConfigFile.delete();
@@ -301,13 +314,16 @@ final class UpdatableFontDir {
 
     private static class UpdateBackup {
         final ArrayMap<String, FontFileInfo> mBackupMap;
+        final ArrayMap<String, FontFileInfo> mSupplementalBackupMap;
         final PersistentSystemFontConfig.Config mCurConfig;
         final long mBackupLastModifiedDate;
 
         UpdateBackup(ArrayMap<String, FontFileInfo> backupMap,
+                ArrayMap<String, FontFileInfo> supplementalBackupMap,
                 PersistentSystemFontConfig.Config curConfig,
                 long backupLastModifiedDate) {
             this.mBackupMap = backupMap;
+            this.mSupplementalBackupMap = supplementalBackupMap;
             this.mCurConfig = curConfig;
             this.mBackupLastModifiedDate = backupLastModifiedDate;
         }
@@ -325,13 +341,20 @@ final class UpdatableFontDir {
                     Objects.requireNonNull(request.getFontFamily());
                     Objects.requireNonNull(request.getFontFamily().getName());
                     break;
+                case FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE:
+                    Objects.requireNonNull(request.getFd());
+                    Objects.requireNonNull(request.getSignature());
+                    break;
             }
         }
         // Backup the mapping for rollback.
         ArrayMap<String, FontFileInfo> backupMap = new ArrayMap<>(mFontFileInfoMap);
+        ArrayMap<String, FontFileInfo> supplementalBackupMap =
+                new ArrayMap<>(mSupplementalFontFileInfoMap);
         PersistentSystemFontConfig.Config curConfig = readPersistentConfig();
         long backupLastModifiedDate = mLastModifiedMillis;
-        return new UpdateBackup(backupMap, curConfig, backupLastModifiedDate);
+        return new UpdateBackup(
+                backupMap, supplementalBackupMap, curConfig, backupLastModifiedDate);
     }
 
     /**
@@ -363,6 +386,12 @@ final class UpdatableFontDir {
                         FontUpdateRequest.Family family = request.getFontFamily();
                         familyMap.put(family.getName(), family);
                         break;
+                    case FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE:
+                        if (Flags.addSupplementalFont()) {
+                            installSupplementalFontFile(
+                                request.getFd().getFileDescriptor(), request.getSignature());
+                        }
+                        break;
                 }
             }
 
@@ -383,8 +412,12 @@ final class UpdatableFontDir {
             for (FontFileInfo info : mFontFileInfoMap.values()) {
                 newConfig.updatedFontDirs.add(info.getRandomizedFontDir().getName());
             }
+            for (FontFileInfo info : mSupplementalFontFileInfoMap.values()) {
+                newConfig.updatedSupplementalFontDirs.add(info.getRandomizedFontDir().getName());
+            }
             newConfig.fontFamilies.addAll(familyMap.values());
             newConfig.prioritizedFamilyList.addAll(curConfig.prioritizedFamilyList);
+
             writePersistentConfig(newConfig);
             mConfigVersion++;
             success = true;
@@ -392,6 +425,8 @@ final class UpdatableFontDir {
             if (!success) {
                 mFontFileInfoMap.clear();
                 mFontFileInfoMap.putAll(backupMap);
+                mSupplementalFontFileInfoMap.clear();
+                mSupplementalFontFileInfoMap.putAll(backup.mSupplementalBackupMap);
                 mLastModifiedMillis = backupLastModifiedDate;
             }
         }
@@ -577,6 +612,82 @@ final class UpdatableFontDir {
      */
     private void installFontFile(FileDescriptor fd, byte[] pkcs7Signature)
             throws SystemFontException {
+        FontFileInfo fontFileInfo = installFontInternal(fd, pkcs7Signature);
+        FontConfig fontConfig = getSystemFontConfig();
+        if (!addFileToMapIfSameOrNewer(fontFileInfo, /* prioritizedFamily= */null, fontConfig,
+                /* deleteOldFile= */ false)) {
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_DOWNGRADING,
+                    "Downgrading font file is forbidden.");
+        }
+    }
+
+    private FontFileInfo installSupplementalFontFile(FileDescriptor fd, byte[] pkcs7Signature)
+            throws SystemFontException {
+        FontFileInfo fontFileInfo = installFontInternal(fd, pkcs7Signature);
+        FontConfig fontConfig = getSystemFontConfig();
+        FontFileInfo existingSupplementalInfo =
+                mSupplementalFontFileInfoMap.get(fontFileInfo.getPostScriptName());
+
+        validateSupplementalFontUpdate(fontFileInfo, fontConfig, existingSupplementalInfo);
+        mSupplementalFontFileInfoMap.put(fontFileInfo.getPostScriptName(), fontFileInfo);
+
+        return fontFileInfo;
+    }
+
+    private void validateSupplementalFontUpdate(FontFileInfo fontFileInfo, FontConfig fontConfig,
+            FontFileInfo existingSupplementalInfo) throws SystemFontException {
+        FontFileInfo existingBaseInfo = lookupFontFileInfo(fontFileInfo.getPostScriptName());
+        long baseRevision = -1;
+        if (existingBaseInfo != null) {
+            baseRevision = existingBaseInfo.getRevision();
+        } else {
+            baseRevision =
+                    getPreinstalledFontRevision(fontFileInfo.getPostScriptName(), fontConfig);
+        }
+
+        if (baseRevision == -1) {
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_BASE_FONT_NOT_FOUND,
+                    "Base font with the same postscript name not found.");
+        }
+
+        long supplementalRevision = -1;
+        if (existingSupplementalInfo != null) {
+            supplementalRevision = existingSupplementalInfo.getRevision();
+        }
+        long maxRevision = Math.max(baseRevision, supplementalRevision);
+        if (maxRevision >= fontFileInfo.getRevision()) {
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_OLD_SUPPLEMENTAL_FONT,
+                    "Updating an old supplemental font file is forbidden.");
+        }
+    }
+
+    private void addSupplementalFontToMapAndDeleteOldFont(
+            FontFileInfo fontFileInfo, FontConfig fontConfig) {
+        FontFileInfo existingSupplementalInfo =
+                mSupplementalFontFileInfoMap.get(fontFileInfo.getPostScriptName());
+
+        boolean shouldAddToMap = true;
+        try {
+            validateSupplementalFontUpdate(fontFileInfo, fontConfig, existingSupplementalInfo);
+        } catch (SystemFontException e) {
+            shouldAddToMap = false;
+        }
+
+        if (shouldAddToMap) {
+            if (existingSupplementalInfo != null) {
+                FileUtils.deleteContentsAndDir(existingSupplementalInfo.getRandomizedFontDir());
+            }
+            mSupplementalFontFileInfoMap.put(fontFileInfo.getPostScriptName(), fontFileInfo);
+        } else {
+            FileUtils.deleteContentsAndDir(fontFileInfo.getRandomizedFontDir());
+        }
+    }
+
+    private FontFileInfo installFontInternal(FileDescriptor fd, byte[] pkcs7Signature)
+            throws SystemFontException {
         File newDir = getRandomDir(mFilesDir);
         if (!newDir.mkdir()) {
             throw new SystemFontException(
@@ -664,14 +775,8 @@ final class UpdatableFontDir {
                         "Failed to create Typeface from file", t);
             }
 
-            FontConfig fontConfig = getSystemFontConfig();
-            if (!addFileToMapIfSameOrNewer(fontFileInfo, /* prioritizedFamily= */null, fontConfig,
-                    /* deleteOldFile= */ false)) {
-                throw new SystemFontException(
-                        FontManager.RESULT_ERROR_DOWNGRADING,
-                        "Downgrading font file is forbidden.");
-            }
             success = true;
+            return fontFileInfo;
         } finally {
             if (!success) {
                 FileUtils.deleteContentsAndDir(newDir);
@@ -884,6 +989,15 @@ final class UpdatableFontDir {
         Map<String, File> map = new ArrayMap<>();
         for (int i = 0; i < mFontFileInfoMap.size(); ++i) {
             FontFileInfo info = mFontFileInfoMap.valueAt(i);
+            map.put(info.getPostScriptName(), info.getFile());
+        }
+        return map;
+    }
+
+    Map<String, File> getSupplementalPostScriptMap() {
+        Map<String, File> map = new ArrayMap<>();
+        for (int i = 0; i < mSupplementalFontFileInfoMap.size(); ++i) {
+            FontFileInfo info = mSupplementalFontFileInfoMap.valueAt(i);
             map.put(info.getPostScriptName(), info.getFile());
         }
         return map;
