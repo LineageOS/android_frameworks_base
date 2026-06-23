@@ -72,23 +72,30 @@ object ChangeLoggingTool {
         writer: SrcJarWriter,
         uastEnv: UastEnvironment,
     ) {
+        // Find tracked fields/types
         val internalFinder = InternalTrackedElementFinder()
+        val externalFinder = ExternalTrackedElementFinder(uastEnv.ideaProject)
 
-        val trackedFields = mutableListOf<TrackedField>()
-        val trackedTypes = mutableListOf<TrackedType>()
+        val internalFields = mutableListOf<TrackedField>()
+        val internalTypes = mutableListOf<TrackedType>()
         reader.files
             .asSequence()
             .filter { file -> file.path.name.endsWith(".java") }
             .map { javaFile -> PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk) }
             .forEach { psiFile ->
                 val (fields, types) = internalFinder.find(psiFile)
-                trackedFields.addAll(fields)
-                trackedTypes.addAll(types)
+                internalFields.addAll(fields)
+                internalTypes.addAll(types)
             }
 
+        val (externalTypes, externalFields) = externalFinder.find(internalTypes, internalFields)
+
+        val allTypes = internalTypes + externalTypes
+        val allFields = internalFields + externalFields
+
         // Process java files: inject declarations, instrument tracked field mutations
-        val declarationsInjector = DeclarationsInjector(trackedFields, trackedTypes)
-        val fieldMutationInstrumentor = FieldMutationInstrumentor(trackedFields)
+        val declarationsInjector = DeclarationsInjector(allFields, allTypes)
+        val fieldMutationInstrumentor = FieldMutationInstrumentor(allFields)
         reader.files
             .asSequence()
             .filter { file -> file.path.name.endsWith(".java") }
