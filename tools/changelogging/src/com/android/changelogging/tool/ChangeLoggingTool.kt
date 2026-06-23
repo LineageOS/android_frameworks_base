@@ -72,7 +72,7 @@ object ChangeLoggingTool {
         writer: SrcJarWriter,
         uastEnv: UastEnvironment,
     ) {
-        val annotationFinder = AnnotationFinder()
+        val internalFinder = InternalTrackedElementFinder()
 
         val trackedFields = mutableListOf<TrackedField>()
         val trackedTypes = mutableListOf<TrackedType>()
@@ -81,7 +81,7 @@ object ChangeLoggingTool {
             .filter { file -> file.path.name.endsWith(".java") }
             .map { javaFile -> PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk) }
             .forEach { psiFile ->
-                val (fields, types) = annotationFinder.find(psiFile)
+                val (fields, types) = internalFinder.find(psiFile)
                 trackedFields.addAll(fields)
                 trackedTypes.addAll(types)
             }
