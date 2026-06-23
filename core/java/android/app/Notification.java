@@ -161,7 +161,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -804,25 +803,23 @@ public class Notification implements Parcelable
      *
      * @see StatusBarManager#canSetAgentTask
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public static final int FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON = 1 << 0;
 
     /**
-     * If the requesting app is capable of setting agent tasks, this notification should be treated
-     * as silent.
+     * If the requesting app is capable of setting agent tasks, this notification should be hide its
+     * visual alerts.
      *
      * @see StatusBarManager#canSetAgentTask
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
-    public static final int FLAG_AGENT_TASK_INTERACTION_SILENT = 1 << 1;
+    public static final int FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS = 1 << 1;
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "FLAG_AGENT_TASK_INTERACTION_" }, value = {
             FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON,
-            FLAG_AGENT_TASK_INTERACTION_SILENT,
+            FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS,
     })
     public @interface AgentTaskInteractionFlag {}
 
@@ -831,7 +828,6 @@ public class Notification implements Parcelable
     /**
      * Gets the agent interaction flags for this notification.
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @AgentTaskInteractionFlag
     public int getAgentInteractionFlags() {
@@ -5350,7 +5346,6 @@ public class Notification implements Parcelable
         /**
          * Sets the agent interaction flags for this notification.
          */
-        @Hide
         @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
         @NonNull
         public Builder setAgentInteractionFlags(@AgentTaskInteractionFlag int flags) {
