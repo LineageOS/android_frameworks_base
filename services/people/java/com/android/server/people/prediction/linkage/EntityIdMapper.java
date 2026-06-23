@@ -26,6 +26,7 @@ import android.util.SparseArray;
 import com.android.server.people.prediction.linkage.AnnotatedEntityId.Provenance;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -37,10 +38,27 @@ import java.util.Set;
  * linked targets by ID type.
  */
 public final class EntityIdMapper {
+    /* package */ static final EntityIdMapper EMPTY = new EntityIdMapper(Collections.emptyList());
+
     @NonNull private final Map<EntityId, Set<EntityCluster>> mEntityClusters;
 
-    /* package */ EntityIdMapper(@NonNull Map<EntityId, Set<EntityCluster>> entityClusters) {
-        mEntityClusters = Objects.requireNonNull(entityClusters);
+    /* package */ EntityIdMapper(@NonNull Collection<EntityCluster> clusters) {
+        Objects.requireNonNull(clusters);
+        mEntityClusters = new ArrayMap<>();
+        for (EntityCluster cluster : clusters) {
+            mEntityClusters.computeIfAbsent(cluster.source, k -> new ArraySet<>()).add(cluster);
+            for (int i = 0; i < cluster.membersByType.size(); i++) {
+                for (AnnotatedEntityId member : cluster.membersByType.valueAt(i)) {
+                    mEntityClusters
+                            .computeIfAbsent(member.id(), k -> new ArraySet<>())
+                            .add(cluster);
+                }
+            }
+        }
+    }
+
+    /* package */ boolean isEmpty() {
+        return mEntityClusters.isEmpty();
     }
 
     /** Returns all IDs of the given {@code targetType} that are linked to {@code key}. */

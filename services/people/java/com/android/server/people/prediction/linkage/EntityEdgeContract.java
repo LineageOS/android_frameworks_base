@@ -176,7 +176,7 @@ import java.util.List;
     /* package */ static final record CoupledEdge(
             @Nullable Long contactId,
             @Nullable Integer fieldType,
-            @NonNull String fieldId,
+            @Nullable String fieldId,
             @Nullable String shortcutId,
             @Nullable String appPackageName) {
 
@@ -193,6 +193,24 @@ import java.util.List;
          */
         /* package */ static final String SHORTCUT_TO_CONTACT_TABLE =
                 joinedView(ShortcutEdge.TABLE_NAME, ContactEdge.TABLE_NAME);
+
+        /** The SQL statement to query the linkage between shortcut ids and app packages. */
+        /* package */ static final String SHORTCUT_TO_APP_TABLE =
+                "SELECT "
+                        + String.join(
+                                ",",
+                                "NULL AS " + ContactEdge.CONTACT_ID,
+                                "NULL AS " + ContactEdge.FIELD_TYPE,
+                                "NULL AS " + FIELD_ID_NAME,
+                                alias(ShortcutEdge.TABLE_NAME, ShortcutEdge.SHORTCUT_ID),
+                                alias(AppPackage.TABLE_NAME, AppPackage.NAME))
+                        + " FROM "
+                        + ShortcutEdge.TABLE_NAME
+                        + TextUtils.formatSimple(
+                                " INNER JOIN %s ON %s = %s",
+                                AppPackage.TABLE_NAME,
+                                qualify(ShortcutEdge.TABLE_NAME, ShortcutEdge.APP_PACKAGE_ID),
+                                qualify(AppPackage.TABLE_NAME, AppPackage._ID));
 
         private static String joinedView(@NonNull String leftTable, @NonNull String rightTable) {
             return "SELECT "
