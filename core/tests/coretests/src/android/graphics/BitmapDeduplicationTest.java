@@ -68,6 +68,7 @@ import java.util.List;
  */
 @RunWith(AndroidJUnit4.class)
 @LargeTest
+@DisabledOnRavenwood(reason = "Ravenwood doesn't use ashmem")
 public class BitmapDeduplicationTest {
     private static final String TAG = "BitmapDeduplicationTest";
 
