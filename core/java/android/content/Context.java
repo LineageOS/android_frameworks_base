@@ -7227,8 +7227,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      * @see android.provider.BlockedNumbersManager
      */
-    @FlaggedApi(
-            com.android.server.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_BLOCKED_NUMBERS_MANAGER)
     @SystemApi
     public static final String BLOCKED_NUMBERS_SERVICE = "blocked_numbers";
 
