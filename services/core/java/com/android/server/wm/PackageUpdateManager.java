@@ -32,6 +32,7 @@ import com.android.window.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Manages the persistent state of tasks for a package that is undergoing an update.
@@ -229,8 +230,7 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
         }
         boolean hasSameBasePackage = task.getBasePackageName().equals(
                 replacingTask.getBasePackageName());
-        boolean hasSameAffinity = task.affinity != null & task.affinity.equals(
-                replacingTask.affinity);
+        boolean hasSameAffinity = Objects.equals(task.affinity, replacingTask.affinity);
         boolean hasSameIntent = task.intent != null && replacingTask.intent != null
                 && task.intent.getComponent().equals(replacingTask.intent.getComponent());
         ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE,
