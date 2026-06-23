@@ -129,6 +129,7 @@ import android.hardware.HardwareBuffer;
 import android.hardware.display.DisplayManagerGlobal;
 import android.metrics.LogMaker;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -165,6 +166,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto;
+import com.android.internal.os.IResultReceiver;
 import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.DisplayContentProto;
 import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.DisplayFramesProto;
 import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.WindowContainerChildProto;
@@ -3800,4 +3802,26 @@ public class DisplayContentTests extends WindowTestsBase {
         assertEquals(0, displayContentProto.getKeepClearAreasCount());
         assertEquals(mDisplayContent.getEngagementMode(), displayContentProto.getEngagementMode());
     }
+
+    @Test
+    public void testSetFocusedA11yEmbeddedConnectionReceiver() throws RemoteException {
+        final IResultReceiver receiver1 = mock(IResultReceiver.class);
+        final IResultReceiver receiver2 = mock(IResultReceiver.class);
+
+        mDisplayContent.setFocusedA11yEmbeddedConnectionReceiver(receiver1);
+        verify(receiver1, never()).send(anyInt(), any(Bundle.class));
+
+        mDisplayContent.setFocusedA11yEmbeddedConnectionReceiver(receiver2);
+        verify(receiver1).send(eq(0), any(Bundle.class));
+        verify(receiver2, never()).send(anyInt(), any(Bundle.class));
+
+        // Setting same receiver should not trigger send
+        mDisplayContent.setFocusedA11yEmbeddedConnectionReceiver(receiver2);
+        verify(receiver2, never()).send(anyInt(), any(Bundle.class));
+
+        // Setting null should notify previous receiver
+        mDisplayContent.setFocusedA11yEmbeddedConnectionReceiver(null);
+        verify(receiver2).send(eq(0), any(Bundle.class));
+    }
 }
+
