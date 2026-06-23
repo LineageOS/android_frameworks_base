@@ -952,7 +952,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                             w.mAttrs.screenBrightnessUnit)
                     && !mDisplayBrightnessOverrides.contains(w.getDisplayId())) {
                 var brightnessOverride = new DisplayBrightnessOverrideRequest(
-                        w.mAttrs.screenBrightness, w.getWindowTag(), w.mAttrs.screenBrightnessUnit);
+                        w.mAttrs.screenBrightness, w.getWindowTag(), w.mAttrs.screenBrightnessUnit,
+                        w.getPid(), w.getOwningUid());
                 mDisplayBrightnessOverrides.put(w.getDisplayId(), brightnessOverride);
             }
 

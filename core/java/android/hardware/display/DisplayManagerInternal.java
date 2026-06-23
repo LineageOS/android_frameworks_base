@@ -77,7 +77,7 @@ public abstract class DisplayManagerInternal {
             case BRIGHTNESS_UNIT_NITS -> value >= 0;
             case BRIGHTNESS_UNIT_RAW ->
                     value >= PowerManager.BRIGHTNESS_MIN && value <= PowerManager.BRIGHTNESS_MAX;
-            default -> throw new IllegalArgumentException("Invalid brightness unit: " + unit);
+            default -> false;
         };
     }
 
@@ -636,11 +636,15 @@ public abstract class DisplayManagerInternal {
      *                       {@link PowerManager#BRIGHTNESS_INVALID} if there's no override.
      * @param tag            Tag used to identify the app window requesting the brightness override.
      * @param brightnessUnit The unit of the brightness override.
+     * @param pid            The process ID, used for permission checks.
+     * @param uid            The user ID, used for permission checks.
      */
     public record DisplayBrightnessOverrideRequest(
             float brightness,
             CharSequence tag,
-            @DisplayManager.BrightnessUnit int brightnessUnit) {
+            @DisplayManager.BrightnessUnit int brightnessUnit,
+            int pid,
+            int uid) {
     }
 
     /**
