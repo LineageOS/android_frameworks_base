@@ -22,6 +22,8 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.ImageFormat;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.graphics.Path;
+import android.graphics.PathIterator;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraMetadata;
 import android.hardware.camera2.CaptureRequest;
@@ -778,6 +780,14 @@ public class CameraMetadataNative implements Parcelable {
                     @SuppressWarnings("unchecked")
                     public <T> T getValue(CameraMetadataNative metadata, Key<T> key) {
                         return (T) metadata.getTonemapCurve();
+                    }
+                });
+        sGetCommandMap.put(
+                CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH.getNativeKey(), new GetCommand() {
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public <T> T getValue(CameraMetadataNative metadata, Key<T> key) {
+                        return (T) metadata.getSelfieSegmentationPath();
                     }
                 });
         sGetCommandMap.put(
@@ -1803,6 +1813,60 @@ public class CameraMetadataNative implements Parcelable {
         return tc;
     }
 
+    private Path getSelfieSegmentationPath() {
+        float[] floats = getBase(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA);
+        if (floats == null) {
+            return null;
+        }
+
+        Path path = new Path();
+        int index = 0;
+        while (index < floats.length) {
+            int verb = (int) floats[index++];
+            switch (verb) {
+                case PathIterator.VERB_MOVE:
+                    if (index + 2 > floats.length) throw new AssertionError("Malformed path data");
+                    path.moveTo(floats[index], floats[index + 1]);  // x, y
+                    index += 2;
+                    break;
+                case PathIterator.VERB_LINE:
+                    if (index + 2 > floats.length) throw new AssertionError("Malformed path data");
+                    path.lineTo(floats[index], floats[index + 1]);  // x, y
+                    index += 2;
+                    break;
+                case PathIterator.VERB_QUAD:
+                    if (index + 4 > floats.length) throw new AssertionError("Malformed path data");
+                    path.quadTo(
+                            floats[index], floats[index + 1],  // ctrlX, ctrlY
+                            floats[index + 2], floats[index + 3]);  // endX, endY
+                    index += 4;
+                    break;
+                case PathIterator.VERB_CONIC:
+                    if (index + 5 > floats.length) throw new AssertionError("Malformed path data");
+                    path.conicTo(
+                            floats[index], floats[index + 1],  // ctrlX, ctrlY
+                            floats[index + 2], floats[index + 3],  // endX, endY
+                            floats[index + 4]);  // weight
+                    index += 5;
+                    break;
+                case PathIterator.VERB_CUBIC:
+                    if (index + 6 > floats.length) throw new AssertionError("Malformed path data");
+                    path.cubicTo(
+                            floats[index], floats[index + 1],  // ctrlX, ctrlY
+                            floats[index + 2], floats[index + 3],  // ctrl2X, ctrl2Y
+                            floats[index + 4], floats[index + 5]);  // endX, endY
+                    index += 6;
+                    break;
+                case PathIterator.VERB_CLOSE:
+                    path.close();
+                    break;
+                default:
+                    throw new AssertionError("Unknown path verb: " + verb);
+            }
+        }
+        return path;
+    }
+
     private OisSample[] getOisSamples() {
         long[] timestamps = getBase(CaptureResult.STATISTICS_OIS_TIMESTAMPS);
         float[] xShifts = getBase(CaptureResult.STATISTICS_OIS_X_SHIFTS);
@@ -2027,6 +2091,13 @@ public class CameraMetadataNative implements Parcelable {
                 metadata.setTonemapCurve((TonemapCurve) value);
             }
         });
+        sSetCommandMap.put(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH.getNativeKey(),
+                new SetCommand() {
+            @Override
+            public <T> void setValue(CameraMetadataNative metadata, T value) {
+                metadata.setSelfieSegmentationPath((Path) value);
+            }
+        });
         sSetCommandMap.put(CaptureResult.JPEG_GPS_LOCATION.getNativeKey(), new SetCommand() {
             @Override
             public <T> void setValue(CameraMetadataNative metadata, T value) {
@@ -2143,6 +2214,72 @@ public class CameraMetadataNative implements Parcelable {
         setBase(CaptureRequest.TONEMAP_CURVE_GREEN, curve[1]);
         setBase(CaptureRequest.TONEMAP_CURVE_BLUE, curve[2]);
 
+        return true;
+    }
+
+    private boolean setSelfieSegmentationPath(Path path) {
+        if (path == null) {
+            setBase(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA, null);
+            return true;
+        }
+
+        float[] floats = new float[64];
+        int size = 0;
+
+        float[] points = new float[8];
+        PathIterator it = path.getPathIterator();
+        while (it.hasNext()) {
+            int verb = it.next(points, 0);
+            if (verb == PathIterator.VERB_DONE) {
+                break;
+            }
+
+            int numPoints = 0;
+            switch (verb) {
+                case PathIterator.VERB_MOVE:    numPoints = 2; break;
+                case PathIterator.VERB_LINE:    numPoints = 2; break;
+                case PathIterator.VERB_QUAD:    numPoints = 4; break;
+                case PathIterator.VERB_CONIC:   numPoints = 5; break;
+                case PathIterator.VERB_CUBIC:   numPoints = 6; break;
+                case PathIterator.VERB_CLOSE:   numPoints = 0; break;
+            }
+
+            int needed = 1 + numPoints;
+            if (size + needed > floats.length) {
+                floats = Arrays.copyOf(floats, Math.max(floats.length * 2, size + needed));
+            }
+
+            floats[size++] = (float) verb;
+
+            if (verb == PathIterator.VERB_MOVE) {
+                floats[size++] = points[0];
+                floats[size++] = points[1];
+            } else if (verb == PathIterator.VERB_LINE) {
+                floats[size++] = points[2];
+                floats[size++] = points[3];
+            } else if (verb == PathIterator.VERB_QUAD) {
+                floats[size++] = points[2];
+                floats[size++] = points[3];
+                floats[size++] = points[4];
+                floats[size++] = points[5];
+            } else if (verb == PathIterator.VERB_CONIC) {
+                floats[size++] = points[2];
+                floats[size++] = points[3];
+                floats[size++] = points[4];
+                floats[size++] = points[5];
+                floats[size++] = points[6]; // Weight
+            } else if (verb == PathIterator.VERB_CUBIC) {
+                floats[size++] = points[2];
+                floats[size++] = points[3];
+                floats[size++] = points[4];
+                floats[size++] = points[5];
+                floats[size++] = points[6];
+                floats[size++] = points[7];
+            }
+        }
+
+        float[] result = Arrays.copyOf(floats, size);
+        setBase(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA, result);
         return true;
     }
 
