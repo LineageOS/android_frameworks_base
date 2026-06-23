@@ -315,6 +315,13 @@ public class PackageInfo implements Parcelable {
     public static final int REQUESTED_PERMISSION_ONLY_FOR_LOCATION_BUTTON = 0x00020000;
 
     /**
+     * Flag for {@link #requestedPermissionsFlags}: the requested permission is restricted to the
+     * Private Compute Core.
+     */
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_PCC_PERMISSION_CHANGES_V2)
+    public static final int REQUESTED_PERMISSION_PRIVATE_COMPUTE_CORE_ONLY = 0x00040000;
+
+    /**
      * Flag for {@link #requestedPermissionsFlags}: the requested permission was
      * not explicitly requested via uses-permission, but was instead implicitly
      * requested (e.g., for version compatibility reasons).

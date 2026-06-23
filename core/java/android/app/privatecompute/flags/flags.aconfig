@@ -65,6 +65,7 @@ flag {
     name: "pcc_permission_changes_v2"
     namespace: "private_compute"
     description: "Support usesPermissionFlags=privateComputeCoreOnly"
+    is_exported: true
     bug: "507736524"
 }
 

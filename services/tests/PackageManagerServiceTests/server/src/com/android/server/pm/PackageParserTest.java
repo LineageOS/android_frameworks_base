@@ -60,6 +60,7 @@ import android.content.pm.FeatureInfo;
 import android.content.pm.Flags;
 import android.content.pm.MemoryBudget;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.Property;
 import android.content.pm.PackageParser;
 import android.content.pm.ProviderInfo;
@@ -232,6 +233,7 @@ public class PackageParserTest {
             "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb";
     private static final String DUMMY_CERT_ADDITIONAL_2 =
             "ccddccddccddccddccddccddccddccddccddccddccddccddccddccddccddccdd";
+    private static final String DUMMY_PERMISSION = "android.permission.TEST";
 
 
     @Before
@@ -2469,5 +2471,50 @@ public class PackageParserTest {
         assertNotNull(outError[0]);
         assertEquals("Requires development platform Zatanna, "
                 + "incompatible with current development platform.", outError[0]);
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_PCC_PERMISSION_CHANGES_V2)
+    public void testOnlyForPrivateComputeCoreUsesPermission_flagEnabled() throws Exception {
+        PackageImpl pkg = (PackageImpl) PackageImpl.forTesting("foo");
+        ParsedUsesPermission usesPermission = new ParsedUsesPermissionImpl(
+                        DUMMY_PERMISSION, ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY,
+                        0, Collections.emptySet(), Collections.emptySet());
+        pkg.addUsesPermission(usesPermission);
+
+        PackageInfo info = PackageInfoUtils.generate(pkg,
+                new int[]{}, PackageManager.GET_PERMISSIONS, 0, 0, Collections.emptySet(),
+                Collections.emptySet(),
+                com.android.server.pm.pkg.PackageUserStateInternal.DEFAULT, 0,
+                mockPkgSetting(pkg));
+
+        assertNotNull(info);
+        assertEquals(1, info.requestedPermissions.length);
+        assertEquals(DUMMY_PERMISSION, info.requestedPermissions[0]);
+        assertEquals(PackageInfo.REQUESTED_PERMISSION_PRIVATE_COMPUTE_CORE_ONLY,
+                info.requestedPermissionsFlags[0]
+                        & PackageInfo.REQUESTED_PERMISSION_PRIVATE_COMPUTE_CORE_ONLY);
+    }
+
+    @Test
+    @DisableFlags(android.app.privatecompute.flags.Flags.FLAG_PCC_PERMISSION_CHANGES_V2)
+    public void testOnlyForPrivateComputeCoreUsesPermission_flagDisabled() throws Exception {
+        PackageImpl pkg = (PackageImpl) PackageImpl.forTesting("foo");
+        ParsedUsesPermission usesPermission = new ParsedUsesPermissionImpl(
+                        DUMMY_PERMISSION, ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY,
+                        0, Collections.emptySet(), Collections.emptySet());
+        pkg.addUsesPermission(usesPermission);
+
+        PackageInfo info = PackageInfoUtils.generate(pkg,
+                new int[]{}, PackageManager.GET_PERMISSIONS, 0, 0, Collections.emptySet(),
+                Collections.emptySet(),
+                com.android.server.pm.pkg.PackageUserStateInternal.DEFAULT, 0,
+                mockPkgSetting(pkg));
+
+        assertNotNull(info);
+        assertEquals(1, info.requestedPermissions.length);
+        assertEquals(DUMMY_PERMISSION, info.requestedPermissions[0]);
+        assertEquals(0, info.requestedPermissionsFlags[0]
+                & PackageInfo.REQUESTED_PERMISSION_PRIVATE_COMPUTE_CORE_ONLY);
     }
 }

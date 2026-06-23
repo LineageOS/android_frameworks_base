@@ -14251,6 +14251,7 @@ package android.content.pm {
     field public static final int REQUESTED_PERMISSION_IMPLICIT = 4; // 0x4
     field public static final int REQUESTED_PERMISSION_NEVER_FOR_LOCATION = 65536; // 0x10000
     field @FlaggedApi("android.permission.flags.location_button_enabled") public static final int REQUESTED_PERMISSION_ONLY_FOR_LOCATION_BUTTON = 131072; // 0x20000
+    field @FlaggedApi("android.app.privatecompute.flags.pcc_permission_changes_v2") public static final int REQUESTED_PERMISSION_PRIVATE_COMPUTE_CORE_ONLY = 262144; // 0x40000
     field @Nullable public android.content.pm.ActivityInfo[] activities;
     field @Nullable public android.content.pm.ApplicationInfo applicationInfo;
     field @Nullable public android.content.pm.Attribution[] attributions;
