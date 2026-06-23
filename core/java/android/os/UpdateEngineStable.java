@@ -93,7 +93,7 @@ public class UpdateEngineStable {
      * null.
      */
     @Hide
-    public boolean bind(final UpdateEngineStableCallback callback, final Handler handler) {
+    public final boolean bind(final UpdateEngineStableCallback callback, final Handler handler) {
         synchronized (mUpdateEngineStableCallbackLock) {
             mUpdateEngineStableCallback =
                     new IUpdateEngineStableCallback.Stub() {
@@ -150,7 +150,7 @@ public class UpdateEngineStable {
      * Equivalent to {@code bind(callback, null)}.
      */
     @Hide
-    public boolean bind(final UpdateEngineStableCallback callback) {
+    public final boolean bind(final UpdateEngineStableCallback callback) {
         return bind(callback, null);
     }
 
@@ -171,7 +171,7 @@ public class UpdateEngineStable {
      * Unbinds the last bound callback function.
      */
     @Hide
-    public boolean unbind() {
+    public final boolean unbind() {
         synchronized (mUpdateEngineStableCallbackLock) {
             if (mUpdateEngineStableCallback == null) {
                 return true;
