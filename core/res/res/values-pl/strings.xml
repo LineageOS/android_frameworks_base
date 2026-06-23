@@ -128,6 +128,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Wiadomości poczty głosowej"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Połączenie przez Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Stan karty SIM"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Stan karty SIM – wysoki priorytet"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"Drugie urządzenie zażądało trybu „TTY pełny”"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"Drugie urządzenie zażądało trybu „TTY HCO”"</string>
@@ -248,6 +252,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Twoja organizacja zarządza tym urządzeniem i może monitorować ruch w sieci. Kliknij, by dowiedzieć się więcej."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Aplikacje mogą mieć dostęp do Twojej lokalizacji"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Więcej informacji udzieli Ci administrator IT"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"Usługa geofencingu"</string>
     <string name="country_detector" msgid="7023275114706088854">"Wykrywanie kraju"</string>
     <string name="location_service" msgid="2439187616018455546">"Usługa lokalizacyjna"</string>
@@ -815,8 +823,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Przesuń urządzenie w prawo"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Patrz prosto w obiektyw aparatu"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Nie widać twarzy – trzymaj telefon na wysokości oczu"</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Nie wykryto twarzy."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Telefon się porusza. Trzymaj go nieruchomo."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Urządzenie za bardzo się porusza. Trzymaj je nieruchomo."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Zarejestruj swoją twarz ponownie."</string>
@@ -1307,8 +1314,7 @@
     <string name="undo" msgid="3175318090002654673">"Cofnij"</string>
     <string name="redo" msgid="7231448494008532233">"Ponów"</string>
     <string name="autofill" msgid="511224882647795296">"Autouzupełnianie"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"Wyszukaj"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Zaznaczanie tekstu"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Dodaj do słownika"</string>
     <string name="deleteText" msgid="4200807474529938112">"Usuń"</string>
@@ -1368,6 +1374,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Domyślne dla tej czynności"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Użyj innej aplikacji"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Wyczyść wartości domyślne w: Ustawienia systemu &gt; Aplikacje &gt; Pobrane."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"Wybierz czynność"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Wybierz aplikację dla urządzenia USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"Żadna z aplikacji nie może wykonać tej czynności."</string>
@@ -1498,6 +1506,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Nigdy nie zezwalaj"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"Usunięto kartę SIM"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Sieć komórkowa będzie niedostępna do chwili ponownego uruchomienia urządzenia z ważną kartą SIM."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"Gotowe"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Dodano kartę SIM"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Uruchom ponownie urządzenie, aby uzyskać dostęp do sieci komórkowej."</string>
@@ -1932,6 +1948,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Przełącz"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Ustawienia"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Przełączam na: <xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"Wylogowuję…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Właściciel"</string>
     <string name="guest_name" msgid="8502103277839834324">"Gość"</string>
