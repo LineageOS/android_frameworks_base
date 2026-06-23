@@ -13128,7 +13128,7 @@ public class Intent implements Parcelable, Cloneable {
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public void prepareToLeaveProcess(Context context) {
+    public final void prepareToLeaveProcess(Context context) {
         final boolean leavingPackage;
         if (mComponent != null) {
             leavingPackage = !Objects.equals(mComponent.getPackageName(), context.getPackageName());
@@ -13148,7 +13148,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public void prepareToLeaveProcess(boolean leavingPackage) {
+    public final void prepareToLeaveProcess(boolean leavingPackage) {
         prepareToLeaveProcess(leavingPackage, true);
     }
 
@@ -13251,7 +13251,8 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public void prepareToEnterProcess(boolean fromProtectedComponent, AttributionSource source) {
+    public final void prepareToEnterProcess(boolean fromProtectedComponent,
+            AttributionSource source) {
         if (fromProtectedComponent) {
             prepareToEnterProcess(LOCAL_FLAG_FROM_PROTECTED_COMPONENT, source);
         } else {
@@ -13261,7 +13262,7 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public void prepareToEnterProcess(int localFlags, AttributionSource source) {
+    public final void prepareToEnterProcess(int localFlags, AttributionSource source) {
         // We just entered destination process, so we should be able to read all
         // parcelables inside.
         setDefusable(true);
@@ -13404,7 +13405,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public boolean migrateExtraStreamToClipData() {
+    public final boolean migrateExtraStreamToClipData() {
         return migrateExtraStreamToClipData(AppGlobals.getInitialApplication());
     }
 
@@ -13685,7 +13686,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public boolean isDocument() {
+    public final boolean isDocument() {
         return (mFlags & FLAG_ACTIVITY_NEW_DOCUMENT) == FLAG_ACTIVITY_NEW_DOCUMENT;
     }
 }
