@@ -20,6 +20,7 @@ import static com.android.settingslib.devicestate.DeviceStateAutoRotateSettingUt
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.IActivityManager;
 import android.app.backup.BackupRestoreEventLogger;
@@ -79,10 +80,13 @@ public class SettingsHelper {
     @VisibleForTesting
     static final String HIGH_CONTRAST_TEXT_RESTORED_BROADCAST_ACTION =
             "com.android.settings.accessibility.ACTION_HIGH_CONTRAST_TEXT_RESTORED";
+    @VisibleForTesting
+    static final String COLOR_CORRECTION_RESTORED_BROADCAST_ACTION =
+            "com.android.settings.accessibility.ACTION_COLOR_CORRECTION_RESTORED";
 
     // Error messages for logging metrics.
     private static final String ERROR_REMOTE_EXCEPTION_SETTING_LOCALE_DATA =
-        "remote_exception_setting_locale_data";
+            "remote_exception_setting_locale_data";
     private static final String ERROR_FAILED_TO_RESTORE_SETTING = "failed_to_restore_setting";
 
     /**
@@ -254,6 +258,30 @@ public class SettingsHelper {
             } else if (Settings.Secure.BACKUP_AUTO_RESTORE.equals(name)) {
                 setAutoRestore(Integer.parseInt(value) == 1);
             } else if (isAlreadyConfiguredCriticalAccessibilitySetting(name)) {
+                if (Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED.equals(name)) {
+                    // If the user already enabled color correction on the new device, we skip
+                    // restoring the value but still mark the prompt status as UNNECESSARY
+                    // since they are already using the feature.
+                    if (com.android.graphics.surfaceflinger.flags.Flags
+                            .improveColorCorrectionNonDesktop()) {
+                        final boolean isPromptStatusUnknown = Settings.Secure.getInt(
+                                cr,
+                                Settings.Secure
+                                        .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                                Settings.Secure
+                                        .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN)
+                                == Settings.Secure
+                                .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN;
+                        if (isPromptStatusUnknown) {
+                            Settings.Secure.putInt(
+                                    cr,
+                                    Settings.Secure
+                                        .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                                    Settings.Secure
+                                        .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNNECESSARY);
+                        }
+                    }
+                }
                 return;
             } else if (Settings.System.RINGTONE.equals(name)
                     || Settings.System.NOTIFICATION_SOUND.equals(name)
@@ -262,7 +290,7 @@ public class SettingsHelper {
                 return;
             } else if (Settings.System.DISPLAY_COLOR_MODE.equals(name)) {
                 int mode = Integer.parseInt(value);
-                String restoredVendorHint = Settings.System.getString(mContext.getContentResolver(),
+                String restoredVendorHint = Settings.System.getString(cr,
                         Settings.System.DISPLAY_COLOR_MODE_VENDOR_HINT);
                 final String deviceVendorHint = mContext.getResources().getString(
                         com.android.internal.R.string.config_vendorColorModesRestoreHint);
@@ -293,7 +321,7 @@ public class SettingsHelper {
                 return;
             } else if (Settings.Secure.ACCESSIBILITY_HIGH_TEXT_CONTRAST_ENABLED.equals(name)) {
                 final boolean currentlyEnabled = Settings.Secure.getInt(
-                        context.getContentResolver(),
+                        cr,
                         Settings.Secure.ACCESSIBILITY_HIGH_TEXT_CONTRAST_ENABLED, 0) == 1;
                 final boolean enabledInRestore = value != null && Integer.parseInt(value) == 1;
 
@@ -330,29 +358,77 @@ public class SettingsHelper {
                     Log.w(TAG, "Unexpected non-integer value for color inversion: " + value);
                 }
                 // Fall through to write the setting.
-            } else if (Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED.equals(name)
-                    && isColorDaltonizerInSetupWizardEnabled(context)
-                    && !isUserSetupCompleted(cr)) {
-                Log.i(TAG, "Color daltonizer setting is restored: " + name + " " + value);
-                // If the value is null, don't restore.
-                if (value == null) {
-                    return;
-                }
-                // Map the restored value to a temporary value to avoid it taking effect
-                // before the Setup Wizard finishes.
-                try {
-                    int intValue = Integer.parseInt(value);
-                    if (intValue == SettingRestoreStatus.ENABLED.getValue()) {
-                        value = String.valueOf(SettingRestoreStatus.RESTORED_ENABLED.getValue());
-                    } else if (intValue == SettingRestoreStatus.DISABLED.getValue()) {
-                        value = String.valueOf(SettingRestoreStatus.RESTORED_DISABLED.getValue());
+            } else if (Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED.equals(name)) {
+                boolean enabledInRestore = false;
+                if (value != null) {
+                    try {
+                        enabledInRestore = Integer.parseInt(value) == 1;
+                    } catch (NumberFormatException e) {
+                        Log.w(TAG, "Unexpected non-integer value for color daltonizer: " + value);
                     }
-                    // Unrecognized integer values fall through to write the original setting.
-                } catch (NumberFormatException e) {
-                    // Non-integer values also fall through.
-                    Log.w(TAG, "Unexpected non-integer value for color daltonizer: " + value);
                 }
-                // Fall through to write the setting.
+
+                if (com.android.graphics.surfaceflinger.flags.Flags
+                        .improveColorCorrectionNonDesktop()) {
+                    final boolean currentlyEnabled = Settings.Secure.getInt(
+                            cr,
+                            Settings.Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED, 0) == 1;
+                    final int promptStatus = Settings.Secure.getInt(
+                            cr,
+                            Settings.Secure
+                                    .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                            Settings.Secure
+                                    .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN);
+                    // Trigger custom migration if the user used color correction on their old
+                    // device, but hasn't enabled it on the new device yet.
+                    final int statusShown =
+                            Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_SHOWN;
+                    final boolean needsCustomMigration =
+                            !currentlyEnabled
+                                    && restoredFromSdkInt < Build.VERSION_CODES.CINNAMON_BUN
+                                    && enabledInRestore
+                                    && promptStatus != statusShown;
+                    if (needsCustomMigration) {
+                        migrateColorCorrection(context);
+                    } else if (restoredFromSdkInt >= Build.VERSION_CODES.CINNAMON_BUN) {
+                        final int statusUnknown =
+                                Settings.Secure
+                                        .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNKNOWN;
+                        if (promptStatus == statusUnknown) {
+                            final int unnecessary = Settings.Secure
+                                    .ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS_UNNECESSARY;
+                            Settings.Secure.putInt(
+                                    cr,
+                                    Settings.Secure.ACCESSIBILITY_COLOR_CORRECTION_PROMPT_STATUS,
+                                    unnecessary);
+                        }
+                    }
+                }
+
+                if (isColorDaltonizerInSetupWizardEnabled(context) && !isUserSetupCompleted(cr)) {
+                    Log.i(TAG, "Color daltonizer setting is restored: " + name + " " + value);
+                    // If the value is null, don't restore.
+                    if (value == null) {
+                        return;
+                    }
+                    // Map the restored value to a temporary value to avoid it taking effect
+                    // before the Setup Wizard finishes.
+                    try {
+                        int intValue = Integer.parseInt(value);
+                        if (intValue == SettingRestoreStatus.ENABLED.getValue()) {
+                            int mappedEnabled = SettingRestoreStatus.RESTORED_ENABLED.getValue();
+                            value = String.valueOf(mappedEnabled);
+                        } else if (intValue == SettingRestoreStatus.DISABLED.getValue()) {
+                            int mappedDisabled = SettingRestoreStatus.RESTORED_DISABLED.getValue();
+                            value = String.valueOf(mappedDisabled);
+                        }
+                        // Unrecognized integer values fall through to write the original setting.
+                    } catch (NumberFormatException e) {
+                        // Non-integer values also fall through.
+                        Log.w(TAG, "Unexpected non-integer value for color daltonizer: " + value);
+                    }
+                }
+                // fall through to the ordinary write to settings
             }
 
             // Default case: write the restored value to settings
@@ -678,6 +754,13 @@ public class SettingsHelper {
 
     private static void migrateHighContrastText(Context context) {
         final Intent intent = new Intent(HIGH_CONTRAST_TEXT_RESTORED_BROADCAST_ACTION)
+                .setPackage(getSettingsAppPackage(context));
+        context.sendBroadcastAsUser(intent, context.getUser(), null);
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private static void migrateColorCorrection(Context context) {
+        final Intent intent = new Intent(COLOR_CORRECTION_RESTORED_BROADCAST_ACTION)
                 .setPackage(getSettingsAppPackage(context));
         context.sendBroadcastAsUser(intent, context.getUser(), null);
     }
