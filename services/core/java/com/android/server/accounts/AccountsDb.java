@@ -377,6 +377,7 @@ class AccountsDb implements AutoCloseable {
 
     long insertAuthToken(long accountId, String authTokenType, String authToken) {
         final SQLiteDatabase db = getWritableCeDb();
+        ensureCeAccountExistsLocked(db, accountId);
         final String authtokensTable = TABLE_AUTHTOKENS;
         ContentValues values = new ContentValues();
         values.put(AUTHTOKENS_ACCOUNTS_ID, accountId);
@@ -387,6 +388,7 @@ class AccountsDb implements AutoCloseable {
 
     long insertOrReplaceAuthToken(long accountId, String authTokenType, String authToken) {
         final SQLiteDatabase db = getWritableCeDb();
+        ensureCeAccountExistsLocked(db, accountId);
         final String authtokensTable = TABLE_AUTHTOKENS;
         ContentValues values = new ContentValues();
         values.put(AUTHTOKENS_ACCOUNTS_ID, accountId);
@@ -398,6 +400,7 @@ class AccountsDb implements AutoCloseable {
 
     int updateCeAccountPassword(long accountId, String password) {
         final SQLiteDatabase db = getWritableCeDb();
+        ensureCeAccountExistsLocked(db, accountId);
         final String accountsTable = TABLE_ACCOUNTS;
         final ContentValues values = new ContentValues();
         values.put(ACCOUNTS_PASSWORD, password);
@@ -408,6 +411,7 @@ class AccountsDb implements AutoCloseable {
 
     boolean renameCeAccount(long accountId, String newName) {
         final SQLiteDatabase db = getWritableCeDb();
+        ensureCeAccountExistsLocked(db, accountId);
         final String accountsTable = TABLE_ACCOUNTS;
         final ContentValues values = new ContentValues();
         values.put(ACCOUNTS_NAME, newName);
@@ -442,6 +446,7 @@ class AccountsDb implements AutoCloseable {
 
     long insertExtra(long accountId, String key, String value) {
         final SQLiteDatabase db = getWritableCeDb();
+        ensureCeAccountExistsLocked(db, accountId);
         final String extrasTable = TABLE_EXTRAS;
         ContentValues values = new ContentValues();
         values.put(EXTRAS_KEY, key);
@@ -452,6 +457,7 @@ class AccountsDb implements AutoCloseable {
 
     long insertOrReplaceExtra(long accountId, String key, String value) {
         final SQLiteDatabase db = getWritableCeDb();
+        ensureCeAccountExistsLocked(db, accountId);
         final String extrasTable = TABLE_EXTRAS;
         ContentValues values = new ContentValues();
         values.put(EXTRAS_KEY, key);
@@ -1352,6 +1358,42 @@ class AccountsDb implements AutoCloseable {
         return mCeDatabase.getReadableDatabase();
     }
 
+    /**
+     * Ensures that the CE accounts entry exists for the given account ID.
+     * Must be called under the database or cache lock to prevent concurrent insertions.
+     */
+    private void ensureCeAccountExistsLocked(SQLiteDatabase ceDb, long accountId) {
+        boolean exists = DatabaseUtils.longForQuery(ceDb,
+                "SELECT EXISTS(SELECT 1 FROM " + TABLE_ACCOUNTS + " WHERE " + ACCOUNTS_ID + "=?)",
+                new String[]{String.valueOf(accountId)}) > 0;
+        if (exists) {
+            return;
+        }
+
+        final SQLiteDatabase deDb = mDeDatabase.getReadableDatabase();
+        try (Cursor c = deDb.query(TABLE_ACCOUNTS, new String[]{ACCOUNTS_NAME, ACCOUNTS_TYPE},
+                ACCOUNTS_ID + "=?", new String[]{String.valueOf(accountId)},
+                null, null, null)) {
+            if (c.moveToFirst()) {
+                String name = c.getString(0);
+                String type = c.getString(1);
+
+                ContentValues values = new ContentValues();
+                values.put(ACCOUNTS_ID, accountId);
+                values.put(ACCOUNTS_NAME, name);
+                values.put(ACCOUNTS_TYPE, type);
+                long result = ceDb.insert(TABLE_ACCOUNTS, null, values);
+                if (result == -1) {
+                    Slog.e(TAG, "Failed to recover missing CE accounts entry for " + name
+                            + " (" + type + ")");
+                } else {
+                    Slog.w(TAG, "Recovered missing CE accounts entry for " + name
+                            + " (" + type + ")");
+                }
+            }
+        }
+    }
+
     private SQLiteDatabase getWritableCeDb() {
         if (!mDeDatabase.mCeAttached) {
             throw new SQLiteException("CE database is not attached");
@@ -1455,6 +1497,9 @@ class AccountsDb implements AutoCloseable {
     @Override
     public void close() {
         mDeDatabase.close();
+        if (mCeDatabase != null) {
+            mCeDatabase.close();
+        }
     }
 
     static void deleteDbFileWarnIfFailed(File dbFile) {
