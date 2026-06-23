@@ -17,9 +17,9 @@
 package com.android.systemui.qs.ui.composable
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -138,6 +138,7 @@ import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 
 @SysUISingleton
@@ -327,8 +328,7 @@ private fun ContentScope.QuickSettingsContainer(
         // TalkBack (touch exploration) is active.
         if (isContentVisible && (inputMode == InputMode.Keyboard || isTouchExplorationEnabled)) {
             // Yield to the coroutine dispatcher to allow the Compose layout pass to complete
-            // measuring and placing child elements on the screen before we request focus on
-            // them.
+            // measuring and placing child elements on the screen before we request focus on them.
             yield()
             focusRequester.requestFocus()
         }
@@ -336,7 +336,22 @@ private fun ContentScope.QuickSettingsContainer(
 
     LaunchedEffectWithLifecycle(Unit) { contentViewModel.detectIsShadeTouchable() }
 
-    AnimatedContent(
+    val animatedTransitionState = remember { SeekableTransitionState(currentTargetState) }
+    val contentTransition =
+        rememberTransition(animatedTransitionState, "QuickSettingsContentTransition")
+    LaunchedEffectWithLifecycle(currentTargetState) {
+        animatedTransitionState.animateTo(currentTargetState)
+    }
+
+    val coroutineScope = rememberCoroutineScope()
+    DisposableEffectWithLifecycle(Unit) {
+        // Since the content is always composed, reset any pending animations when this content
+        // becomes invisible. Otherwise, the animation may get paused and resumed when this overlay
+        // becomes visible again.
+        onDispose { coroutineScope.launch { animatedTransitionState.snapTo(currentTargetState) } }
+    }
+
+    contentTransition.AnimatedContent(
         modifier =
             modifier
                 .focusRequester(focusRequester)
@@ -345,17 +360,7 @@ private fun ContentScope.QuickSettingsContainer(
                 .onLayoutRectChanged { currentHeight = it.height }
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
-        targetState = currentTargetState,
-        transitionSpec = {
-            if (isAlwaysComposedContentVisible()) {
-                fadeIn(tween(500)) togetherWith fadeOut(tween(500))
-            } else {
-                // Since the content is always composed, reset any pending animations when this
-                // content becomes invisible. Otherwise, the animation may get paused and resumed
-                // when this overlay becomes visible again.
-                EnterTransition.None togetherWith ExitTransition.None
-            }
-        },
+        transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {
