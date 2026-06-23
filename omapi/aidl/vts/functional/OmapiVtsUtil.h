@@ -35,6 +35,7 @@ bool deviceSupportsPackage(const char* package);
 bool supportsHardware();
 bool supportOMAPIReaders();
 bool getFirstApiLevel(int32_t* outApiLevel);
+bool isVintfDisabledViaDumpsys();
 
 }  // namespace vts
 }  // namespace omapi

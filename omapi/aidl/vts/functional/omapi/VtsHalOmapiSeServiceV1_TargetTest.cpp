@@ -228,6 +228,10 @@ class OMAPISEServiceHalTest : public TestWithParam<std::string> {
             GTEST_SKIP() << "OMAPI readers not supported, skipping test.";
             return;
         }
+        if (isVintfDisabledViaDumpsys()) {
+            GTEST_SKIP() << "VINTF is disabled via dumpsys, skipping test.";
+            return;
+        }
         LOG(INFO) << "get OMAPI service with name:" << GetParam();
         ::ndk::SpAIBinder ks2Binder(AServiceManager_getService(GetParam().c_str()));
         mOmapiSeService = aidl::android::se::omapi::ISecureElementService::fromBinder(ks2Binder);
