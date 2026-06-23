@@ -138,7 +138,10 @@ public class RavenwoodSystemServer {
     private static SystemServiceManager sServiceManager;
 
     public static void init(Context systemServerContext) {
+        var timings = new RavenwoodTimingLogger("RavenwoodSystemServer Init");
+
         initLazyStubServices();
+        timings.mark("initLazyStubServices");
 
         // Always start PlatformCompat, regardless of the requested services.
         // PlatformCompat is not really a SystemService, so it won't receive boot phases / etc.
@@ -147,11 +150,14 @@ public class RavenwoodSystemServer {
         ServiceManager.addService(Context.PLATFORM_COMPAT_SERVICE, platformCompat);
         ServiceManager.addService(Context.PLATFORM_COMPAT_NATIVE_SERVICE,
                 new PlatformCompatNative(platformCompat));
+        timings.mark("PlatformCompat Init");
 
         ServiceManager.addService(Context.INPUT_SERVICE,
                 newProxy(IInputManager.class, new IInputManager_ravenwood()).asBinder());
+        timings.mark("InputManager Init");
 
         maybeRegisterExperimentalServices();
+        timings.mark("ExperimentalServices Init");
 
         sStartedServices = new ArraySet<>();
         sTimings = new TimingsTraceAndSlog();
@@ -160,13 +166,21 @@ public class RavenwoodSystemServer {
                 SystemClock.elapsedRealtime(),
                 SystemClock.uptimeMillis());
         LocalServices.addService(SystemServiceManager.class, sServiceManager);
+        timings.mark("SystemServiceManager Init");
 
         startServices(sKnownServices.keySet());
+        timings.mark("startServices (Known)");
         sServiceManager.sealStartedServices();
 
         // TODO: expand to include additional boot phases when relevant
         sServiceManager.startBootPhase(sTimings, SystemService.PHASE_SYSTEM_SERVICES_READY);
+        timings.mark("BootPhase SERVICES_READY");
+
         sServiceManager.startBootPhase(sTimings, SystemService.PHASE_BOOT_COMPLETED);
+        timings.mark("BootPhase BOOT_COMPLETED");
+
+        // Print all timings using Log.e to ensure they are visible in logcat format
+        timings.dump("Ravenwood");
     }
 
     private static void initLazyStubServices() {

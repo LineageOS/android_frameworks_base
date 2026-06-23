@@ -37,6 +37,7 @@ import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.platform.test.ravenwood.RavenwoodProxyHelper;
 import android.platform.test.ravenwood.RavenwoodSettingsProvider;
 import android.platform.test.ravenwood.RavenwoodSystemServer;
+import android.platform.test.ravenwood.RavenwoodTimingLogger;
 import android.platform.test.ravenwood.RavenwoodUtils;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -141,6 +142,7 @@ public final class RavenwoodAppDriver {
      * Use more of the real ActivityThread code, and move it to ActivityThread.
      */
     private RavenwoodAppDriver() {
+        var timings = new RavenwoodTimingLogger("RavenwoodAppDriver Init");
         Log.i(TAG, "RavenwoodAppDriver initializing...");
         var env = RavenwoodEnvironment.getInstance();
 
@@ -157,6 +159,7 @@ public final class RavenwoodAppDriver {
         logInitStep("Done: createSystemContext");
 
         RavenwoodSystemServer.init(mSystemContextImpl);
+        timings.mark("SystemServer.init");
         logInitStep("Done: RavenwoodSystemServer");
 
         initializeConfiguration();
@@ -165,6 +168,7 @@ public final class RavenwoodAppDriver {
         // We want to do it ASAP, but it depends on RavenwoodSystemServer.init(), so we can't
         // move it above.
         initializeCompatIds();
+        timings.mark("CompatIds");
         logInitStep("Done: initializeCompatIds");
 
         // Create the target's context. Note, it's called "appContext" in handleBindApplication,
@@ -195,6 +199,7 @@ public final class RavenwoodAppDriver {
         logInitStep("Done: getInstrumentationClass");
 
         mInstrumentation.basicInit(mInstContext, appContext, uiAutomation);
+        timings.mark("Contexts & Instrumentation Init");
         logInitStep("Done: Instrumentation.basicInit");
 
         // Need to set it, as it's used by LoadedApk afer this.
@@ -210,6 +215,7 @@ public final class RavenwoodAppDriver {
                 // That's what ActivityThread does in handleBindApplication() too.
                 /*instrumentation=*/ null
         );
+        timings.mark("makeApplicationInner");
         logInitStep("Done: makeApplicationInner");
 
         // AndroidX's test runner will override the default handler, in makeApplication(),
@@ -250,8 +256,10 @@ public final class RavenwoodAppDriver {
         logInitStep("Done: RavenwoodSettingsProvider");
 
         reset();
+        timings.mark("Remaining Init (Settings/Reset)");
         logInitStep("Done: reset");
 
+        timings.dump(TAG);
         Log.i(TAG, "RavenwoodAppDriver initialized");
     }
 
