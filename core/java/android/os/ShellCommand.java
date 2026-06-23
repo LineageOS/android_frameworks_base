@@ -61,7 +61,7 @@ public abstract class ShellCommand extends BasicShellCommandHandler {
      * Helper for just system services to ask the shell to open an output file.
      */
     @Hide
-    public ParcelFileDescriptor openFileForSystem(String path, String mode) {
+    public final ParcelFileDescriptor openFileForSystem(String path, String mode) {
         if (DEBUG) Slog.d(TAG, "openFileForSystem: " + path + " mode=" + mode);
         try {
             ParcelFileDescriptor pfd = getShellCallback().openFile(path,
