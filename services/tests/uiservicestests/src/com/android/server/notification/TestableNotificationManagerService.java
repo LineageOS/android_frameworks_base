@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import static android.app.Flags.refactorModesCode;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 
 import static org.mockito.Mockito.mock;
@@ -150,6 +151,10 @@ public class TestableNotificationManagerService extends NotificationManagerServi
         NotificationAssistants assistants = spy(new NotificationAssistants(
                 mTestableContext, mock(IPackageManager.class)));
 
+        ConditionProviders conditionProviders = refactorModesCode() ? null
+                : new ConditionProviders(mTestableContext, mUserProfiles,
+                mock(IPackageManager.class));
+
         super.init(spy(new WorkerHandler(mTestableLooper.getLooper())),
                 mock(RankingHandler.class), new Handler(mTestableLooper.getLooper()),
                 mock(IPackageManager.class), mock(PackageManager.class),
@@ -158,8 +163,7 @@ public class TestableNotificationManagerService extends NotificationManagerServi
                         mUserProfiles, mock(IPackageManager.class),
                         new NotificationManagerService.ConfigurableParameters()),
                 assistants,
-                new ConditionProviders(mTestableContext, mUserProfiles,
-                        mock(IPackageManager.class)),
+                conditionProviders,
                 mock(ICompanionDeviceManager.class),
                 mock(SnoozeHelper.class), mock(NotificationUsageStats.class),
                 mPolicyFile, mRulesFile, mock(ActivityManager.class),
