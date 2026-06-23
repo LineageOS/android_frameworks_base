@@ -9319,7 +9319,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     @Nullable
-    public Intent getOriginalIntent() {
+    public final Intent getOriginalIntent() {
         return mOriginalIntent;
     }
 
@@ -9327,7 +9327,7 @@ public class Intent implements Parcelable, Cloneable {
      * For the experimental component alias feature. Do not use, unless you know what it is.
      */
     @Hide
-    public void setOriginalIntent(@Nullable Intent originalIntent) {
+    public final void setOriginalIntent(@Nullable Intent originalIntent) {
         mOriginalIntent = originalIntent;
     }
 
@@ -9459,12 +9459,12 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public String getLaunchToken() {
+    public final String getLaunchToken() {
         return mLaunchToken;
     }
 
     @Hide
-    public void setLaunchToken(String launchToken) {
+    public final void setLaunchToken(String launchToken) {
         mLaunchToken = launchToken;
     }
 
@@ -10107,7 +10107,7 @@ public class Intent implements Parcelable, Cloneable {
      * return itself as-is.
      */
     @Hide
-    public boolean canStripForHistory() {
+    public final boolean canStripForHistory() {
         return ((mExtras != null) && mExtras.isParcelled()) || (mClipData != null);
     }
 
@@ -10116,7 +10116,7 @@ public class Intent implements Parcelable, Cloneable {
      * that are not needed for logging.
      */
     @Hide
-    public Intent maybeStripForHistory() {
+    public final Intent maybeStripForHistory() {
         // TODO Scan and remove possibly heavy instances like Bitmaps from unparcelled extras?
 
         if (!canStripForHistory()) {
