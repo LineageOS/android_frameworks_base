@@ -142,6 +142,38 @@ public class IntentTest {
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
+    public void testCheckCreatorToken() {
+        Intent intent = new Intent(TEST_ACTION);
+        Intent nestedIntent = new Intent("nested");
+        intent.putExtra("nested", nestedIntent);
+
+        intent.collectExtraIntentKeys();
+
+        Parcel parcel = Parcel.obtain();
+        intent.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        Intent parsedIntent1 = new Intent();
+        parsedIntent1.readFromParcel(parcel);
+
+        parcel.setDataPosition(0);
+        Intent parsedIntent2 = new Intent();
+        parsedIntent2.readFromParcel(parcel);
+        parcel.recycle();
+
+        Intent parsedNestedIntent1 = parsedIntent1.getParcelableExtra("nested", Intent.class);
+        Intent.maybeMarkAsMissingCreatorToken(parsedNestedIntent1);
+        assertTrue((parsedNestedIntent1.getExtendedFlags()
+                & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN) != 0);
+
+        parsedIntent2.checkCreatorToken();
+        Intent parsedNestedIntent2 = parsedIntent2.getParcelableExtra("nested", Intent.class);
+        Intent.maybeMarkAsMissingCreatorToken(parsedNestedIntent2);
+        assertEquals(0, parsedNestedIntent2.getExtendedFlags()
+                & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
     public void testFillInCreatorTokenInfo() {
         // case 1: intent does not have creatorTokenInfo; fillinIntent contains creatorTokenInfo
         Intent intent = new Intent();
