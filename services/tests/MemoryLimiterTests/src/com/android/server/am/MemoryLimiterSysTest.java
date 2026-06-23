@@ -70,7 +70,7 @@ public class MemoryLimiterSysTest {
     public void testOperation() throws Exception {
         assumeTrue(TestUtils.isMemoryLimiterRunning());
 
-        TestApp helper = TestApp.create();
+        TestApp helper = TestApp.createApp();
 
         // Wait for the system server to set its limits.  Any limit that is not "max" is okay; it
         // means the system server knows about the test app and is ready to handle "manual"
