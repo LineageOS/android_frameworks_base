@@ -231,14 +231,14 @@ private fun setUpAgentIcon(
                                 iconColor = tint,
                                 modifier =
                                     Modifier.combinedClickable(
-                                        onClick = {},
-                                        onLongClick = {
-                                            agentIconSceneViewModel.launchAgentIntent()
-                                        },
-                                        // TODO: b/515407627 - Provide onLongClickLabel once we
-                                        // determine how much information can be shared on
-                                        // lockscreen.
-                                    )
+                                            onClick = {},
+                                            onLongClick = {
+                                                agentIconSceneViewModel.launchAgentIntent()
+                                            },
+                                            // TODO: b/515407627 - Provide onLongClickLabel once we
+                                            // determine how much information can be shared on
+                                            // lockscreen.
+                                        )
                                         .padding(end = 12.dp)
                                         .align(Alignment.CenterStart),
                             )
