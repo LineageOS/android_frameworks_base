@@ -71,10 +71,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      */
     static final int FLAG_VERIFY_TOKENS_PRESENT = 1 << 13;
 
-    /**
-     * Indicates the bundle definitely contains an Intent.
-     */
-    static final int FLAG_HAS_INTENT = 1 << 14;
+
 
 
     /**
@@ -137,14 +134,26 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         STRIPPED.putInt("STRIPPED", 1);
     }
 
-    private boolean isFirstRetrievedFromABundle = false;
+
 
     /**
      * Constructs a new, empty Bundle.
      */
+    private boolean isFirstRetrievedFromABundle() {
+        return (mFlags & BaseBundle.FLAG_IS_FIRST_RETRIEVED_FROM_A_BUNDLE) != 0;
+    }
+
+    private void setFirstRetrievedFromABundle(boolean val) {
+        if (val) {
+            mFlags |= BaseBundle.FLAG_IS_FIRST_RETRIEVED_FROM_A_BUNDLE;
+        } else {
+            mFlags &= ~BaseBundle.FLAG_IS_FIRST_RETRIEVED_FROM_A_BUNDLE;
+        }
+    }
+
     public Bundle() {
         super();
-        mFlags = FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
+        mFlags |= FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
     }
 
     /**
@@ -157,7 +166,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     @VisibleForTesting
     public Bundle(Parcel parcelledData) {
         super(parcelledData);
-        mFlags = FLAG_ALLOW_FDS;
+        mFlags |= FLAG_ALLOW_FDS;
         maybePrefillHasFds();
     }
 
@@ -169,7 +178,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     @VisibleForTesting
     public Bundle(Parcel parcelledData, int length) {
         super(parcelledData, length);
-        mFlags = FLAG_ALLOW_FDS;
+        mFlags |= FLAG_ALLOW_FDS;
         maybePrefillHasFds();
     }
 
@@ -209,7 +218,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      */
     public Bundle(ClassLoader loader) {
         super(loader);
-        mFlags = FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
+        mFlags |= FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
     }
 
     /**
@@ -220,7 +229,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      */
     public Bundle(int capacity) {
         super(capacity);
-        mFlags = FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
+        mFlags |= FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
     }
 
     /**
@@ -246,7 +255,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      */
     public Bundle(PersistableBundle b) {
         super(b);
-        mFlags = FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
+        mFlags |= FLAG_HAS_FDS_KNOWN | FLAG_HAS_BINDERS_KNOWN | FLAG_ALLOW_FDS;
     }
 
     /**
@@ -348,7 +357,8 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     @Override
     public void clear() {
         super.clear();
-        mFlags = FLAG_HAS_FDS_KNOWN | FLAG_ALLOW_FDS;
+        mFlags = (mFlags & BaseBundle.PACKED_FIELDS_MASK) | FLAG_HAS_FDS_KNOWN | FLAG_ALLOW_FDS;
+        mFlags &= ~(FLAG_IS_FIRST_RETRIEVED_FROM_A_BUNDLE | FLAG_DEFUSABLE);
     }
 
     /**
@@ -374,14 +384,14 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     public void putAll(Bundle bundle) {
         unparcel();
         bundle.unparcel();
-        mOwnsLazyValues = false;
-        bundle.mOwnsLazyValues = false;
+        setOwnsLazyValues(false);
+        bundle.setOwnsLazyValues(false);
         int N = bundle.mMap.size();
         for (int i = 0; i < N; i++) {
             String key = bundle.mMap.keyAt(i);
             Object value = bundle.mMap.valueAt(i);
             if (value instanceof Bundle) {
-                ((Bundle) value).isFirstRetrievedFromABundle = true;
+                ((Bundle) value).setFirstRetrievedFromABundle(true);
             }
             mMap.put(key, value);
         }
@@ -591,7 +601,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
         if (intentClass != null && intentClass.isInstance(value)) {
             setHasIntent(true);
         } else if (value instanceof Bundle) {
-            ((Bundle) value).isFirstRetrievedFromABundle = true;
+            ((Bundle) value).setFirstRetrievedFromABundle(true);
         }
     }
 
@@ -794,7 +804,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
     public void putBundle(@Nullable String key, @Nullable Bundle value) {
         unparcel();
         if (value != null) {
-            value.isFirstRetrievedFromABundle = true;
+            value.setFirstRetrievedFromABundle(true);
         }
         mMap.put(key, value);
     }
@@ -1041,9 +1051,9 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      * @param containerBundle the bundle this bundle is retrieved from.
      */
     void setClassLoaderSameAsContainerBundleWhenRetrievedFirstTime(BaseBundle containerBundle) {
-        if (!isFirstRetrievedFromABundle) {
+        if (!isFirstRetrievedFromABundle()) {
             setClassLoader(containerBundle.getClassLoader());
-            isFirstRetrievedFromABundle = true;
+            setFirstRetrievedFromABundle(true);
         }
     }
 
@@ -1555,7 +1565,7 @@ public final class Bundle extends BaseBundle implements Cloneable, Parcelable {
      */
     public void readFromParcel(Parcel parcel) {
         readFromParcelInner(parcel);
-        mFlags = FLAG_ALLOW_FDS;
+        mFlags = (mFlags & BaseBundle.PACKED_FIELDS_MASK) | FLAG_ALLOW_FDS;
         maybePrefillHasFds();
     }
 
