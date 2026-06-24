@@ -5846,7 +5846,7 @@ public class AccessibilityNodeInfo implements Parcelable {
 
         builder.append("; boundsInParent: ").append(mBoundsInParent);
         builder.append("; boundsInScreen: ").append(mBoundsInScreen);
-        builder.append("; boundsInWindow: ").append(mBoundsInScreen);
+        builder.append("; boundsInWindow: ").append(mBoundsInWindow);
 
         builder.append("; packageName: ").append(mPackageName);
         builder.append("; className: ").append(mClassName);
