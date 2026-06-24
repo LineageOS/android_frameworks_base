@@ -1832,9 +1832,10 @@ public class Transitions implements RemoteCallable<Transitions>,
             // Since direct transitions go through mixpatcher, we may need to hack-in the state now.
             final ActiveTransition active = ensureActive(Transitions.this, transition);
             if (active.mMixpatchWrapper == null) {
-                active.mMixpatchWrapper = new MixpatchAnimationWrapper(transition);
+                active.mMixpatchWrapper =
+                        new MixpatchAnimationWrapper(transition, startTransaction);
                 active.mStartT = active.mMixpatchWrapper.mStartT;
-                active.mStartT.merge(startTransaction);
+                plan.mLegacyAnimation = active.mMixpatchWrapper;
             }
             for (int i = 0; i < info.getChanges().size(); ++i) {
                 plan.setAnimation(info.getChanges().get(i).getContainer(), active.mMixpatchWrapper);
@@ -1884,12 +1885,14 @@ public class Transitions implements RemoteCallable<Transitions>,
     private class MixpatchAnimationWrapper implements ITransitionAnimation {
         final IBinder mTransition;
         TransitionInfo mInfo = null;
-        final SurfaceControl.Transaction mStartT = mTransactionPool.acquire();
+        final SurfaceControl.Transaction mStartT;
         final SurfaceControl.Transaction mFinishT = mTransactionPool.acquire();
         ITransitionAnimation.IFinishedCallback mFinishCB = null;
 
-        MixpatchAnimationWrapper(@NonNull IBinder transit) {
+        MixpatchAnimationWrapper(@NonNull IBinder transit,
+                @NonNull SurfaceControl.Transaction startT) {
             mTransition = transit;
+            mStartT = startT;
         }
 
         @Override
