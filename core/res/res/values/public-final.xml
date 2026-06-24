@@ -4161,8 +4161,7 @@
     <public name="removed_" />
     <!-- @hide No longer needed. -->
     <public name="removed_runInPccSandbox"/>
-    <!-- @FlaggedApi(android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA)
-    @hide @SystemApi -->
+    <!-- @hide @SystemApi -->
     <public name="userSelectable"/>
     <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_FRAMEWORK_PROTOTYPE) -->
     <public name="nativeService"/>
@@ -4198,8 +4197,7 @@
     <public name="inlineSuggestion"/>
   </staging-public-group-final>
 
-  <!-- @FlaggedApi(android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA)
-  @hide @SystemApi -->
+  <!-- @hide @SystemApi -->
   <public type="attr" name="userSelectable" id="0x010106ad" />
   <!-- @FlaggedApi(android.os.Flags.FLAG_NATIVE_FRAMEWORK_PROTOTYPE) -->
   <public type="attr" name="nativeService" id="0x010106ae" />
