@@ -32,12 +32,14 @@ import com.android.systemui.shade.data.repository.fakePrivacyChipRepository
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
+import org.junit.Before
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
     private val kosmos = testKosmosNew()
+
     private val Kosmos.underTest by
         Kosmos.Fixture {
             val res = avControlsPanelContentViewModelFactory.create {}
@@ -48,6 +50,13 @@ class AvControlsPanelContentViewModelTest() : SysuiTestCase() {
         PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("fakepackage", 0))
     private val microphoneItem =
         PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("fakepackage", 0))
+
+    @Before
+    fun setUp() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(com.android.systemui.res.R.bool.config_enableDesktopVCEffects, true)
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)

@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.directionalaudioisolation.domain
 
+import android.content.Context
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.Flags
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
@@ -33,12 +34,17 @@ import kotlinx.coroutines.flow.onEach
 class DirectionalAudioIsolationAvailabilityCriteria
 @Inject
 constructor(
+    private val context: Context,
     private val desktopEffectInteractor: DesktopEffectInteractor,
     private val uiEventLogger: UiEventLogger,
 ) : ComponentAvailabilityCriteria {
 
     private val availability =
-        if (Flags.desktopAvControlsBeamforming()) {
+        if (
+            context.resources.getBoolean(
+                com.android.systemui.res.R.bool.config_enableDesktopVCEffects
+            ) && Flags.desktopAvControlsBeamforming()
+        ) {
             desktopEffectInteractor.model
                 .map { it.directionalAudioIsolationSupported }
                 .distinctUntilChanged()

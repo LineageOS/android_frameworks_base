@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.studioqualitymic.domain
 
+import android.content.Context
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.Flags
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
@@ -33,12 +34,17 @@ import kotlinx.coroutines.flow.onEach
 class StudioQualityMicAvailabilityCriteria
 @Inject
 constructor(
+    private val context: Context,
     private val desktopEffectInteractor: DesktopEffectInteractor,
     private val uiEventLogger: UiEventLogger,
 ) : ComponentAvailabilityCriteria {
 
     private val availability =
-        if (Flags.desktopAvControlsStudioMicDrillIn()) {
+        if (
+            context.resources.getBoolean(
+                com.android.systemui.res.R.bool.config_enableDesktopVCEffects
+            ) && Flags.desktopAvControlsStudioMicDrillIn()
+        ) {
             desktopEffectInteractor.model
                 .map { it.studioQualityMicSupported }
                 .distinctUntilChanged()

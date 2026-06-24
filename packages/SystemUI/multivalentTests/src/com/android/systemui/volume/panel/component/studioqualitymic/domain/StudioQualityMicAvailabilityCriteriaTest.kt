@@ -56,9 +56,14 @@ class StudioQualityMicAvailabilityCriteriaTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.systemui.res.R.bool.config_enableDesktopVCEffects,
+            true,
+        )
         whenever(desktopEffectInteractor.model).thenReturn(effectsFlow)
         underTest =
             StudioQualityMicAvailabilityCriteria(
+                context = mContext,
                 desktopEffectInteractor = desktopEffectInteractor,
                 uiEventLogger = kosmos.uiEventLogger,
             )

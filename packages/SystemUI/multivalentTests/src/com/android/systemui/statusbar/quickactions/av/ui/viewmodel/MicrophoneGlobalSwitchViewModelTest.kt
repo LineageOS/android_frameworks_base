@@ -28,6 +28,7 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.avControlsChipInteractor
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -35,6 +36,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class MicrophoneGlobalSwitchViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
+
     private val Kosmos.underTest by
         Kosmos.Fixture {
             val res = microphoneGlobalSwitchViewModelFactory.create()
@@ -42,13 +44,19 @@ class MicrophoneGlobalSwitchViewModelTest : SysuiTestCase() {
             res
         }
 
+    @Before
+    fun setUp() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(com.android.systemui.res.R.bool.config_enableDesktopVCEffects, true)
+    }
+
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
     fun initialState_micEnabled() =
         kosmos.runTest {
             assertThat(underTest.state.isEnabled).isTrue()
-            assertThat(underTest.state.image)
-                .isEqualTo(com.android.systemui.res.R.drawable.gs_mic)
+            assertThat(underTest.state.image).isEqualTo(com.android.systemui.res.R.drawable.gs_mic)
         }
 
     @Test
