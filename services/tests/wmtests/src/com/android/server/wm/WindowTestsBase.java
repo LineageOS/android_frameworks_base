@@ -1847,7 +1847,6 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                 mParentTask.moveToFront("build-task");
             }
             spyOn(task);
-            task.mUserId = mUserId;
             final Task rootTask = task.getRootTask();
             if (task != rootTask && !Mockito.mockingDetails(rootTask).isSpy()) {
                 spyOn(rootTask);
