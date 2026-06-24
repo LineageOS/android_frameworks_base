@@ -840,6 +840,85 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
         assertEquals("123", provider.mInsertedValues.get(Settings.Secure.NAVIGATION_MODE_RESTORE));
     }
 
+    private void restorePreservedSettingInSuw(
+            String settingKey,
+            Uri contentUri,
+            Map<String, Validator> validators,
+            Map<String, String> backupValues) {
+        // Simulate a SUW scenario (DEVICE_PROVISIONED = 0)
+        ((ContextWithMockContentResolver) mContext).mockContentProvider.mOverrideValues.put(
+                Settings.Global.DEVICE_PROVISIONED, "0");
+
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        mAgentUnderTest.mSettingsHelper = new TestSettingsHelper(mContext);
+
+        SettingsBackupAgent.SettingsBackupAllowlist allowlist =
+                new SettingsBackupAgent.SettingsBackupAllowlist(
+                        new String[] { settingKey },
+                        validators);
+        mAgentUnderTest.setSettingsAllowlist(allowlist);
+        mAgentUnderTest.setBlockedSettings();
+
+        String preservedSettingKey =
+                Uri.withAppendedPath(contentUri, settingKey).toString();
+        Set<String> preservedSettings = Set.of(preservedSettingKey);
+        byte[] backupData = generateBackupData(backupValues);
+
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                /* pos= */ 0,
+                backupData.length,
+                contentUri,
+                /* movedToGlobal= */ null,
+                /* movedToSecure= */ null,
+                /* movedToSystem= */ null,
+                /* blockedSettingsArrayId= */ 0,
+                /* dynamicBlockList= */ Collections.emptySet(),
+                /* settingsToPreserve= */ preservedSettings,
+                TEST_KEY);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RESTORING_PRESERVED_SETTINGS_IN_RESTORE_ANYTIME)
+    public void restoreSettings_settingIsPreserved_suw_skipped() {
+        restorePreservedSettingInSuw(
+                OVERRIDDEN_TEST_SETTING,
+                TEST_URI,
+                TEST_VALUES_VALIDATORS,
+                TEST_VALUES);
+
+        DataTypeResult loggingResult =
+                getLoggingResultForDatatype(TEST_KEY, mAgentUnderTest);
+        assertNotNull(loggingResult);
+        assertEquals(1, loggingResult.getFailCount());
+        assertTrue(loggingResult.getErrors().containsKey(ERROR_SKIPPED_PRESERVED));
+        TestSettingsHelper testSettingsHelper =
+                (TestSettingsHelper) mAgentUnderTest.mSettingsHelper;
+        assertFalse(testSettingsHelper.mWrittenValues.containsKey(OVERRIDDEN_TEST_SETTING));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_RESTORING_PRESERVED_SETTINGS_IN_RESTORE_ANYTIME)
+    public void restoreSettings_navigationModeIsPreserved_suw_skipped() {
+        restorePreservedSettingInSuw(
+                Settings.Secure.NAVIGATION_MODE,
+                Settings.Secure.CONTENT_URI,
+                Map.of(Settings.Secure.NAVIGATION_MODE, SettingsValidators.ANY_STRING_VALIDATOR),
+                Map.of(Settings.Secure.NAVIGATION_MODE, "123"));
+
+        DataTypeResult loggingResult =
+                getLoggingResultForDatatype(TEST_KEY, mAgentUnderTest);
+        assertNotNull(loggingResult);
+        assertEquals(1, loggingResult.getFailCount());
+        assertTrue(loggingResult.getErrors().containsKey(ERROR_SKIPPED_PRESERVED));
+        TestSettingsHelper testSettingsHelper =
+                (TestSettingsHelper) mAgentUnderTest.mSettingsHelper;
+        assertFalse(testSettingsHelper.mWrittenValues.containsKey(Settings.Secure.NAVIGATION_MODE));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals("123", provider.mInsertedValues.get(Settings.Secure.NAVIGATION_MODE_RESTORE));
+    }
+
     @Test
     public void restoreSettings_settingIsNotValid_failureIsLogged() {
         mAgentUnderTest.onCreate(
