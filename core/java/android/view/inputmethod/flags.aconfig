@@ -115,16 +115,6 @@ flag {
 }
 
 flag {
-  name: "fix_ime_not_showing_in_floating_mode_after_unlock"
-  namespace: "input_method"
-  description: "Fix for not showing floating mode IME after unlock by invalidating mGivenInsetsReady."
-  bug: "457615714"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "force_hide_for_stale_window"
   namespace: "input_method"
   description: "Preventing stale IME surface by force hiding IME on start input with a stale window"
