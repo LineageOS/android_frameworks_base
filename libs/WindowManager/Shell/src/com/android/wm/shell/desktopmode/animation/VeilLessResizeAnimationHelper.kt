@@ -32,12 +32,13 @@ import com.android.wm.shell.shared.R
 class VeilLessResizeAnimationHelper(
     private val context: Context,
     private val taskLeash: SurfaceControl,
-    private val snapshot: SurfaceControl, // Kept as sibling in transition root
+    private val snapshot: SurfaceControl,
     private val isScaleUp: Boolean,
     private val taskInfo: RunningTaskInfo,
     private val animationConfig: DesktopModeAnimationConfig,
 ) {
-    private var snapshotBackground: SurfaceControl? = null
+    private lateinit var snapshotContainer: SurfaceControl
+    private lateinit var snapshotBackground: SurfaceControl
     private var snapshotVisible = false
 
     private val swapPoint =
@@ -48,23 +49,32 @@ class VeilLessResizeAnimationHelper(
         }
 
     fun start(t: SurfaceControl.Transaction, rootLeash: SurfaceControl, initialBounds: Rect) {
-        // Reparent snapshot to transition root to make it sibling of taskLeash
-        t.reparent(snapshot, rootLeash)
-        t.setLayer(snapshot, SNAPSHOT_LAYER)
+        snapshotContainer =
+            SurfaceControl.Builder()
+                .setName("VeilLessResizeAnimationHelper snapshot container")
+                .setContainerLayer()
+                .setParent(rootLeash)
+                .setCallsite("VeilLessResizeAnimationHelper.start")
+                .build()
+
+        t.setLayer(snapshotContainer, SNAPSHOT_LAYER)
+        t.setPosition(snapshotContainer, initialBounds.left.toFloat(), initialBounds.top.toFloat())
+        t.setWindowCrop(snapshotContainer, initialBounds.width(), initialBounds.height())
+        t.show(snapshotContainer)
 
         val cornerRadius =
             context.resources
                 .getDimensionPixelSize(R.dimen.desktop_windowing_freeform_rounded_corner_radius)
                 .toFloat()
-        t.setCornerRadius(snapshot, cornerRadius)
+        t.setCornerRadius(snapshotContainer, cornerRadius)
+
+        // Reparent snapshot buffer layer to container
+        t.reparent(snapshot, snapshotContainer)
+        t.setLayer(snapshot, SNAPSHOT_CONTENT_LAYER)
+        t.setPosition(snapshot, 0f, 0f)
 
         // Explicitly hide the leash while the snapshot is visible
         t.hide(taskLeash)
-
-        // Position and crop snapshot to initial bounds
-        t.setPosition(snapshot, initialBounds.left.toFloat(), initialBounds.top.toFloat())
-        t.setWindowCrop(snapshot, initialBounds.width(), initialBounds.height())
-        t.show(snapshot)
 
         // Set background color layer if available to fill empty spaces during scale-up.
         // If not set (0), fallback to Color.WHITE.
@@ -77,17 +87,14 @@ class VeilLessResizeAnimationHelper(
             SurfaceControl.Builder()
                 .setName("VeilLessResizeAnimationHelper snapshot background")
                 .setColorLayer()
-                // Parent to snapshot so it inherits visibility and corner radius cropping
-                .setParent(snapshot)
+                // Parent to container so it inherits visibility and corner radius cropping
+                .setParent(snapshotContainer)
                 .setCallsite("VeilLessResizeAnimationHelper.start")
                 .build()
 
-        val background = checkNotNull(snapshotBackground) {
-            "expected non-null snapshot background surface"
-        }
-        t.setColor(background, colorArray)
-        t.setLayer(background, SNAPSHOT_BACKGROUND_LAYER) // Place below snapshot content
-        t.show(background)
+        t.setColor(snapshotBackground, colorArray)
+        t.setLayer(snapshotBackground, SNAPSHOT_BACKGROUND_LAYER) // Place below snapshot content
+        t.show(snapshotBackground)
 
         snapshotVisible = true
     }
@@ -98,14 +105,17 @@ class VeilLessResizeAnimationHelper(
      */
     fun update(t: SurfaceControl.Transaction, interpolatedFraction: Float, currentBounds: Rect) {
         if (!snapshotVisible) return
-
         if (interpolatedFraction < swapPoint) {
             t.hide(taskLeash)
-            t.setPosition(snapshot, currentBounds.left.toFloat(), currentBounds.top.toFloat())
-            t.setWindowCrop(snapshot, currentBounds.width(), currentBounds.height())
+            t.setPosition(
+                snapshotContainer,
+                currentBounds.left.toFloat(),
+                currentBounds.top.toFloat(),
+            )
+            t.setWindowCrop(snapshotContainer, currentBounds.width(), currentBounds.height())
         } else {
-            // Swap: Hide snapshot and reveal leash
-            t.hide(snapshot)
+            // Swap: Hide snapshot container and reveal leash
+            t.hide(snapshotContainer)
             t.show(taskLeash)
             snapshotVisible = false
         }
@@ -113,22 +123,28 @@ class VeilLessResizeAnimationHelper(
 
     fun cleanUp(t: SurfaceControl.Transaction) {
         if (snapshotVisible) {
-            t.hide(snapshot)
+            t.hide(snapshotContainer)
             t.show(taskLeash)
         }
-        snapshotBackground?.let {
-            t.remove(it)
-            it.release()
+        if (::snapshotBackground.isInitialized) {
+            t.remove(snapshotBackground)
+            snapshotBackground.release()
         }
-        snapshotBackground = null
+        if (::snapshotContainer.isInitialized) {
+            t.remove(snapshotContainer)
+            snapshotContainer.release()
+        }
         snapshotVisible = false
     }
 
     companion object {
-        // Layer for the snapshot, just below the max layer.
+        // Layer for the snapshot container in transition root
         private const val SNAPSHOT_LAYER = Integer.MAX_VALUE - 1
 
-        // Layer for the snapshot background, placed below the snapshot content.
-        private const val SNAPSHOT_BACKGROUND_LAYER = -1
+        // Layer for the snapshot background inside container
+        private const val SNAPSHOT_BACKGROUND_LAYER = 0
+
+        // Layer for the snapshot content inside container
+        private const val SNAPSHOT_CONTENT_LAYER = 1
     }
 }
