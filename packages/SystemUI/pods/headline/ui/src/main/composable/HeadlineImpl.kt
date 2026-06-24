@@ -24,6 +24,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -433,14 +434,14 @@ private fun ContentScope.HeadlineItemScene(
                     .padding(horizontal = DotIndicatorOffset)
         ) {
             // Dot indicator before the pill.
-            DotIndicator(
+            AnimatableDotIndicator(
                 modifier = Modifier.align(Alignment.CenterStart).offset(-DotIndicatorOffset),
                 item = previousItem,
                 onClick = onDotClicked,
             )
 
             // Dot indicator after the pill.
-            DotIndicator(
+            AnimatableDotIndicator(
                 modifier = Modifier.align(Alignment.CenterEnd).offset(DotIndicatorOffset),
                 item = nextItem,
                 onClick = onDotClicked,
@@ -512,8 +513,7 @@ private fun userActions(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun ContentScope.DotIndicator(
+private fun ContentScope.AnimatableDotIndicator(
     item: HeadlineItemViewModel?,
     onClick: (HeadlineItemViewModel) -> Unit,
     modifier: Modifier = Modifier,
@@ -533,6 +533,33 @@ private fun ContentScope.DotIndicator(
         scale.animateTo(targetValue, motionScheme.defaultSpatialSpec())
     }
 
+    // ExpandableDotIndicator internally requires an instance of Expandable (the object) to pass to
+    // Expandable (the composable). If the item is null, it needs a new empty instance each time.
+    // This is costly, as the object internally creates snapshot state and could cause further
+    // recomposition. Since itemless dots are not clickable anyway, they don't need to use
+    // Expandable, so in that case the wrapper can be bypassed altogether.
+    if (item != null) {
+        ExpandableDotIndicator(
+            item = item,
+            alpha = alpha,
+            scale = scale,
+            onClick = onClick,
+            modifier = modifier,
+        )
+    } else {
+        DotIndicator(alpha = alpha, scale = scale, modifier = modifier)
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun ContentScope.ExpandableDotIndicator(
+    item: HeadlineItemViewModel,
+    alpha: Animatable<Float, AnimationVector1D>,
+    scale: Animatable<Float, AnimationVector1D>,
+    onClick: (HeadlineItemViewModel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val priority =
         resolveTransitionSourcePriority(
             currentScene = contentKey,
@@ -543,33 +570,39 @@ private fun ContentScope.DotIndicator(
     // items, which would break the transition animations. This is because the same transition
     // source (the composable) can only be associated to at most one Expandable object (the
     // expandable parameter)
-    key(item?.key) {
+    key(item.key) {
         Expandable(
             color = Color.Transparent,
             shape = CircleShape,
-            modifier =
-                modifier.thenIf(item != null) {
-                    Modifier.element(item!!.key.toPillElementKey()).clickable { onClick(item) }
-                },
-            expandable = item?.expandable,
+            modifier = modifier.element(item.key.toPillElementKey()).clickable { onClick(item) },
+            expandable = item.expandable,
             priority = priority,
             onClick = null,
             defaultMinSize = false,
         ) {
-            Box(
-                modifier =
-                    Modifier.size(DotIndicatorSize)
-                        .graphicsLayer {
-                            this.alpha = alpha.value
-                            this.scaleX = scale.value
-                            this.scaleY = scale.value
-                        }
-                        .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
-                        .clip(CircleShape)
-                        .background(color = Color.Black)
-            )
+            DotIndicator(alpha, scale)
         }
     }
+}
+
+@Composable
+private fun DotIndicator(
+    alpha: Animatable<Float, AnimationVector1D>,
+    scale: Animatable<Float, AnimationVector1D>,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .size(DotIndicatorSize)
+            .graphicsLayer {
+                this.alpha = alpha.value
+                this.scaleX = scale.value
+                this.scaleY = scale.value
+            }
+            .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
+            .clip(CircleShape)
+            .background(color = Color.Black)
+    )
 }
 
 @Composable
