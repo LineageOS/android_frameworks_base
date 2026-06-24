@@ -183,55 +183,121 @@ public class DeviceConnectivityManagement {
                 new PolicyIdentifier<>("USB_DATA_SIGNALING");
     }
 
-    /** Specifies that the user is allowed to use physical SIMs on the device. */
+    /** Covers mobile networks controls. */
     @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
-    public static final int PHYSICAL_SIM_ALLOWED = 1;
+    public static final class MobileNetworks {
+        private MobileNetworks() {}
 
-    /** Specifies that the user is NOT allowed to use physical SIMs on the device. */
-    @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
-    public static final int PHYSICAL_SIM_DISALLOWED = 2;
+        /** Specifies that the user is allowed to use physical SIMs on the device. */
+        @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
+        public static final int PHYSICAL_SIM_ALLOWED = 1;
 
-    /** TODO: Document this properly. */
-    @Hide
-    @IntDef(
-            prefix = {"PHYSICAL_SIM_"},
-            value = {PHYSICAL_SIM_ALLOWED, PHYSICAL_SIM_DISALLOWED})
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface PhysicalSimValue {}
+        /** Specifies that the user is NOT allowed to use physical SIMs on the device. */
+        @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
+        public static final int PHYSICAL_SIM_DISALLOWED = 2;
 
-    /**
-     * Policy that controls whether the usage of physical SIMs is allowed.
-     *
-     * <p>When enforced, this policy blocks all functionality of physical SIMs, effectively
-     * preventing them from being activated or used on the device. This policy does not affect any
-     * embedded SIMs (eSIMs).
-     *
-     * <p><b>Warning:</b> This policy applies immediately upon enablement. Callers should proceed
-     * with caution to avoid unintended user disruption.
-     */
-    @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_PHYSICAL_SIM,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
-            intDef = PhysicalSimValue.class,
-            defaultValue = PHYSICAL_SIM_ALLOWED,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {PHYSICAL_SIM_DISALLOWED, PHYSICAL_SIM_ALLOWED}))
-    public static final PolicyIdentifier<Integer> PHYSICAL_SIM =
-            new PolicyIdentifier<>("PHYSICAL_SIM");
+        /** Possible values of {@link PHYSICAL_SIM} */
+        @Hide
+        @IntDef(
+                prefix = {"PHYSICAL_SIM_"},
+                value = {PHYSICAL_SIM_ALLOWED, PHYSICAL_SIM_DISALLOWED})
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface PhysicalSimValue {}
+
+        /**
+         * Policy that controls whether the usage of physical SIMs is allowed.
+         *
+         * <p>When enforced, this policy blocks all functionality of physical SIMs, effectively
+         * preventing them from being activated or used on the device. This policy does not affect
+         * any embedded SIMs (eSIMs).
+         *
+         * <p><b>Warning:</b> This policy applies immediately upon enablement. Callers should
+         * proceed with caution to avoid unintended user disruption.
+         */
+        @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
+        @NonNull
+        @EnumPolicyDefinition(
+                base =
+                        @PolicyDefinition(
+                                allowedScopes = {POLICY_SCOPE_DEVICE},
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                requiredPermission = MANAGE_DEVICE_POLICY_PHYSICAL_SIM,
+                                requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                                allowedDpcTypes =
+                                        @AllowedDpcTypes(
+                                                deviceOwner = ALLOWED,
+                                                managedProfileOwnerOfOrganizationOwnedDevice =
+                                                        ALLOWED,
+                                                managedProfileOwnerOfPersonalOwnedDevice =
+                                                        DISALLOWED,
+                                                fullUserProfileOwner = DISALLOWED),
+                                allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+                intDef = PhysicalSimValue.class,
+                defaultValue = PHYSICAL_SIM_ALLOWED,
+                resolutionMechanism =
+                        @EnumResolutionMechanism(
+                                mostRestrictive = {PHYSICAL_SIM_DISALLOWED, PHYSICAL_SIM_ALLOWED}))
+        public static final PolicyIdentifier<Integer> PHYSICAL_SIM =
+                new PolicyIdentifier<>("PHYSICAL_SIM");
+
+        /**
+         * Cellular data usage is allowed on the device and the user can choose to turn it on / off.
+         */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+        public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1;
+
+        /** Cellular data is off and is not allowed to turn it on. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+        public static final int CELLULAR_DATA_USAGE_DISABLED = 2;
+
+        /** Possible values {@link #CELLULAR_DATA_USAGE} */
+        @Hide
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(
+                prefix = {"CELLULAR_DATA_USAGE_"},
+                value = {
+                    CELLULAR_DATA_USAGE_USER_CHOICE,
+                    CELLULAR_DATA_USAGE_DISABLED,
+                })
+        public @interface CellularDataUsageValue {}
+
+        /**
+         * Policy that controls whether cellular data usage is allowed on the device.
+         *
+         * <p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is
+         * disabled on the device and the user cannot turn it on or off. This policy applies
+         * immediately upon enablement and will interrupt any active cellular data connections.
+         */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+        @NonNull
+        @EnumPolicyDefinition(
+                base =
+                        @PolicyDefinition(
+                                allowedScopes = {POLICY_SCOPE_DEVICE},
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                requiredPermission = MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE,
+                                requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                                allowedDpcTypes =
+                                        @AllowedDpcTypes(
+                                                deviceOwner = ALLOWED,
+                                                managedProfileOwnerOfOrganizationOwnedDevice =
+                                                        ALLOWED,
+                                                managedProfileOwnerOfPersonalOwnedDevice =
+                                                        DISALLOWED,
+                                                fullUserProfileOwner = DISALLOWED,
+                                                profileOwnerOnUser0 = DISALLOWED),
+                                allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+                intDef = CellularDataUsageValue.class,
+                defaultValue = CELLULAR_DATA_USAGE_USER_CHOICE,
+                resolutionMechanism =
+                        @EnumResolutionMechanism(
+                                mostRestrictive = {
+                                    CELLULAR_DATA_USAGE_DISABLED,
+                                    CELLULAR_DATA_USAGE_USER_CHOICE
+                                }))
+        public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
+                new PolicyIdentifier<>("CELLULAR_DATA_USAGE");
+    }
 
     /** Network reset is allowed. */
     @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_RESET)
@@ -370,59 +436,7 @@ public class DeviceConnectivityManagement {
     public static final PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL =
             new PolicyIdentifier<>("WIFI_TETHERING_MINIMUM_SECURITY_LEVEL");
 
-    /** Cellular data usage is allowed on the device and the user can choose to turn it on / off. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
-    public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1;
 
-    /** Cellular data is off and is not allowed to turn it on. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
-    public static final int CELLULAR_DATA_USAGE_DISABLED = 2;
-
-    /** Possible values {@link #CELLULAR_DATA_USAGE} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"CELLULAR_DATA_USAGE_"},
-            value = {
-                CELLULAR_DATA_USAGE_USER_CHOICE,
-                CELLULAR_DATA_USAGE_DISABLED,
-            })
-    public @interface CellularDataUsageValue {}
-
-    /**
-     * Policy that controls whether cellular data usage is allowed on the device.
-     *
-     * <p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is
-     * disabled on the device and the user cannot turn it on or off. This policy applies immediately
-     * upon enablement and will interrupt any active cellular data connections.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED,
-                                            profileOwnerOnUser0 = DISALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
-            intDef = CellularDataUsageValue.class,
-            defaultValue = CELLULAR_DATA_USAGE_USER_CHOICE,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {
-                                CELLULAR_DATA_USAGE_DISABLED,
-                                CELLULAR_DATA_USAGE_USER_CHOICE
-                            }))
-    public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
-            new PolicyIdentifier<>("CELLULAR_DATA_USAGE");
 
     /** Bluetooth sharing is disallowed. */
     @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
@@ -516,4 +530,53 @@ public class DeviceConnectivityManagement {
     @NonNull
     public static final PolicyIdentifier<Integer> USB_DATA_SIGNALING =
             new PolicyIdentifier<>("USB_DATA_SIGNALING");
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
+    public static final int PHYSICAL_SIM_ALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
+    public static final int PHYSICAL_SIM_DISALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"PHYSICAL_SIM_"},
+            value = {
+                PHYSICAL_SIM_ALLOWED,
+                PHYSICAL_SIM_DISALLOWED,
+            })
+    public @interface PhysicalSimValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
+    @NonNull
+    public static final PolicyIdentifier<Integer> PHYSICAL_SIM = MobileNetworks.PHYSICAL_SIM;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public static final int CELLULAR_DATA_USAGE_DISABLED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"CELLULAR_DATA_USAGE_"},
+            value = {
+                CELLULAR_DATA_USAGE_USER_CHOICE,
+                CELLULAR_DATA_USAGE_DISABLED,
+            })
+    public @interface CellularDataUsageValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    @NonNull
+    public static final PolicyIdentifier<Integer> CELLULAR_DATA_USAGE =
+            MobileNetworks.CELLULAR_DATA_USAGE;
 }

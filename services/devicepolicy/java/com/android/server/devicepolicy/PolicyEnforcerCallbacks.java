@@ -37,6 +37,7 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.DateTime;
 import android.app.admin.policy.DeviceConnectivityManagement;
+import android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks;
 import android.app.admin.policy.Reporting;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
@@ -639,7 +640,7 @@ public final class PolicyEnforcerCallbacks {
                         boolean restricted =
                                 Objects.equals(
                                         policy,
-                                        DeviceConnectivityManagement.CELLULAR_DATA_USAGE_DISABLED);
+                                        MobileNetworks.CELLULAR_DATA_USAGE_DISABLED);
                         try {
                             telephonyManager.setDataEnabledForReason(
                                     TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY,
@@ -678,7 +679,7 @@ public final class PolicyEnforcerCallbacks {
 
     /** Enforces the physical SIM policy by calling the Telephony APIs to disable the SIM slots. */
     public static CompletableFuture<Boolean> setPhysicalSimPolicy(
-            @Nullable @DeviceConnectivityManagement.PhysicalSimValue Integer policy,
+            @Nullable @MobileNetworks.PhysicalSimValue Integer policy,
             @NonNull Context context,
             int userId,
             @NonNull PolicyKey policyKey) {
