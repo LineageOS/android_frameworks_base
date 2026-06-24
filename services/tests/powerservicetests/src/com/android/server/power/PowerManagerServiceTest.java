@@ -42,7 +42,6 @@ import static android.app.DreamManager.DREAM_STOP_REASON_UNKNOWN;
 import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.server.deviceidle.Flags.FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE;
 import static com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_ADDED;
@@ -57,6 +56,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -73,6 +73,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -117,6 +118,7 @@ import android.os.PowerManagerInternal;
 import android.os.PowerSaveState;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.os.WorkSource;
 import android.os.test.FakePermissionEnforcer;
 import android.os.test.TestLooper;
@@ -181,8 +183,9 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
-
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -6659,5 +6662,91 @@ public class PowerManagerServiceTest {
         mTestLooper.dispatchAll();
 
         verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_ADMIN_TIMEOUT_FOR_SECONDARY_USERS)
+    public void testEnforceAdminTimeoutForSecondaryUsers_headlessMode() throws Exception {
+        assumeTrue(UserManager.isHeadlessSystemUserMode());
+
+        final int secondaryUserId = 10;
+        // Set user preference for secondary user to 60s
+        Settings.System.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.System.SCREEN_OFF_TIMEOUT, 60000, secondaryUserId);
+
+        createService();
+
+        // Disable dreaming to allow transition to ASLEEP on timeout
+        doAnswer(inv -> {
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+
+        // Set mUserId to secondaryUserId using test API
+        mService.setUserIdForTest(secondaryUserId);
+
+        // Set admin limit for secondary user to 30s
+        mService.setMaximumScreenOffTimeoutFromDeviceAdminInternal(secondaryUserId, 30000);
+
+        startSystem();
+
+        // Verify that the screen off timeout is capped at 30s (admin limit)
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_OTHER, 0);
+        mTestLooper.dispatchAll();
+
+        // Advance time to 29s. Screen should still be awake.
+        advanceTime(29000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Advance time to 31s. Screen should be asleep.
+        advanceTime(2000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENFORCE_ADMIN_TIMEOUT_FOR_SECONDARY_USERS)
+    public void testEnforceAdminTimeoutForSecondaryUsers_headlessMode_flagOff() throws Exception {
+        assumeTrue(UserManager.isHeadlessSystemUserMode());
+
+        final int secondaryUserId = 10;
+        // Set user preference for secondary user to 60s
+        Settings.System.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.System.SCREEN_OFF_TIMEOUT, 60000, secondaryUserId);
+
+        createService();
+
+        // Disable dreaming to allow transition to ASLEEP on timeout
+        doAnswer(inv -> {
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+
+        // Set mUserId to secondaryUserId using test API
+        mService.setUserIdForTest(secondaryUserId);
+
+        // Set admin limit for secondary user to 30s
+        mService.setMaximumScreenOffTimeoutFromDeviceAdminInternal(secondaryUserId, 30000);
+
+        startSystem();
+
+        // Verify that the screen off timeout is NOT capped at 30s (admin limit)
+        // because the flag is off. It should use the user preference (60s) instead.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_OTHER, 0);
+        mTestLooper.dispatchAll();
+
+        // Advance time to 31s. Screen should still be awake (since user preference
+        // is 60s and admin limit is ignored).
+        advanceTime(31000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Advance time to 61s. Screen should be asleep.
+        advanceTime(30000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
     }
 }

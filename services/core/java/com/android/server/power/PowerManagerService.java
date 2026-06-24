@@ -3524,11 +3524,28 @@ public final class PowerManagerService extends SystemService
     }
 
     @GuardedBy("mLock")
+    private long getMaximumScreenOffTimeoutForSecondaryUserLocked() {
+        final ProfilePowerState profile = mProfilePowerState.get(mUserId);
+        if (profile != null) {
+            return profile.mScreenOffTimeout;
+        }
+        return -1;
+    }
+
+    @GuardedBy("mLock")
     private long getScreenOffTimeoutLocked(long sleepTimeout, long attentiveTimeout) {
         long timeout = mScreenTimeoutConstants.getScreenOffTimeoutSettingLocked();
         if (mScreenTimeoutConstants.isMaximumScreenOffTimeoutFromDeviceAdminEnforcedLocked()) {
             timeout = Math.min(timeout,
                     mScreenTimeoutConstants.getMaximumScreenOffTimeoutFromDeviceAdminLocked());
+        }
+        if (com.android.server.power.feature.flags.Flags.enforceAdminTimeoutForSecondaryUsers()
+                && UserManager.isHeadlessSystemUserMode()
+                && mUserId != UserHandle.USER_SYSTEM) {
+            long userMaxTimeout = getMaximumScreenOffTimeoutForSecondaryUserLocked();
+            if (userMaxTimeout >= 0) {
+                timeout = Math.min(timeout, userMaxTimeout);
+            }
         }
         if (mUserActivityTimeoutOverrideFromWindowManager >= 0) {
             timeout = Math.min(timeout, mUserActivityTimeoutOverrideFromWindowManager);
@@ -4542,6 +4559,13 @@ public final class PowerManagerService extends SystemService
             }
             mDirty |= DIRTY_SETTINGS;
             updatePowerStateLocked();
+        }
+    }
+
+    @VisibleForTesting
+    void setUserIdForTest(int userId) {
+        synchronized (mLock) {
+            mUserId = userId;
         }
     }
 
