@@ -113,3 +113,10 @@ flag {
   bug: "521520995"
 }
 
+flag {
+  name: "xr_widgets_support"
+  namespace: "app_widgets"
+  description: "Adds a new API for XR widgets support (protected by a system permission)"
+  bug: "514626551"
+}
+
