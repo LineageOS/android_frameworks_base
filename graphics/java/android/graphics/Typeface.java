@@ -96,6 +96,25 @@ public class Typeface {
     private static String TAG = "Typeface";
 
     @Hide
+    public static final int GENERIC_FAMILY_SANS_SERIF_INDEX = 0;
+
+    @Hide
+    public static final class FrozenTextFlags {
+        private static final boolean DEFAULT_FONT_CUSTOMIZATION = Flags.defaultFontCustomization();
+
+        /**
+         * Returns the frozen configurableDefaultFont flag value.
+         *
+         * The OEM font customization does not support dynamic runtime override.
+         */
+        public static boolean defaultFontCustomization() {
+            return DEFAULT_FONT_CUSTOMIZATION;
+        }
+
+        private FrozenTextFlags() {}
+    }
+
+    @Hide
     public static final boolean ENABLE_LAZY_TYPEFACE_INITIALIZATION = true;
 
     private static class NoImagePreloadHolder {
@@ -1423,6 +1442,17 @@ public class Typeface {
     @TestApi
     public static @NonNull SharedMemory serializeFontMap(@NonNull Map<String, Typeface> fontMap)
             throws IOException, ErrnoException {
+        return serializeFontMap(fontMap, Collections.emptyList());
+    }
+
+    /**
+     * Create a serialized system font mappings with generic family map.
+     */
+    @Hide
+    public static @NonNull SharedMemory serializeFontMap(
+            @NonNull Map<String, Typeface> fontMap,
+            List<String> genericFamilyMap
+    ) throws IOException, ErrnoException {
         long[] nativePtrs = new long[fontMap.size()];
         // The name table will not be large, so let's create a byte array in memory.
         ByteArrayOutputStream namesBytes = new ByteArrayOutputStream();
@@ -1431,6 +1461,13 @@ public class Typeface {
             nativePtrs[i++] = entry.getValue().getNativeInstance();
             writeString(namesBytes, entry.getKey());
         }
+
+        namesBytes.write(genericFamilyMap.size());
+        for (int j = 0; j < genericFamilyMap.size(); ++j) {
+            writeString(namesBytes, genericFamilyMap.get(j));
+        }
+
+
         // int (typefacesBytesCount), typefaces, namesBytes
         final int typefaceBytesCountSize = Integer.BYTES;
         int typefacesBytesCount = nativeWriteTypefaces(null, typefaceBytesCountSize, nativePtrs);
@@ -1470,6 +1507,18 @@ public class Typeface {
     public static @NonNull long[] deserializeFontMap(
             @NonNull ByteBuffer buffer, @NonNull Map<String, Typeface> out)
             throws IOException {
+        final List<String> unusedGenericFamilyMap = new ArrayList<>();
+        return deserializeFontMap(buffer, out, unusedGenericFamilyMap);
+    }
+
+    /**
+     * Deserialize font map with generic family map.
+     */
+    @Hide
+    public static @NonNull long[] deserializeFontMap(
+            @NonNull ByteBuffer buffer, @NonNull Map<String, Typeface> out,
+            List<String> outGenericFamilyMap)
+            throws IOException {
         int typefacesBytesCount = buffer.getInt();
         // Note: Do not call buffer.slice(), as nativeReadTypefaces() expects
         // that buffer.address() is page-aligned.
@@ -1483,6 +1532,12 @@ public class Typeface {
             String name = readString(buffer);
             out.put(name, new Typeface(nativePtr, name));
         }
+        int size = buffer.get();
+        for (int i = 0; i < size; ++i) {
+            String value = readString(buffer);
+            outGenericFamilyMap.add(value);
+        }
+
         return nativePtrs;
     }
 
@@ -1543,14 +1598,17 @@ public class Typeface {
             }
             sSystemFontMapBuffer = sharedMemory.mapReadOnly().order(ByteOrder.BIG_ENDIAN);
             Map<String, Typeface> systemFontMap = new ArrayMap<>();
-            long[] nativePtrs = deserializeFontMap(sSystemFontMapBuffer, systemFontMap);
+            List<String> genericFamilyMap = new ArrayList<>();
+            long[] nativePtrs = deserializeFontMap(sSystemFontMapBuffer, systemFontMap,
+                    genericFamilyMap);
 
             // Initialize native font APIs. The native font API will read fonts.xml by itself if
             // Typeface is initialized with loadPreinstalledSystemFontMap.
             for (long ptr : nativePtrs) {
                 nativeAddFontCollections(ptr);
             }
-            setSystemFontMap(systemFontMap);
+
+            setSystemFontMap(systemFontMap, genericFamilyMap);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_GRAPHICS);
         }
@@ -1581,10 +1639,30 @@ public class Typeface {
 
     @Hide
     @VisibleForTesting
-    public static void setSystemFontMap(Map<String, Typeface> systemFontMap) {
+    public static void setSystemFontMap(Map<String, Typeface> systemFontMap,
+            List<String> genericFamilyMap) {
         synchronized (SYSTEM_FONT_MAP_LOCK) {
             sSystemFontMap.clear();
             sSystemFontMap.putAll(systemFontMap);
+
+            // Currently only the single element (0th index, i.e. sans-serif) is supported.
+            if (FrozenTextFlags.defaultFontCustomization()
+                    && !genericFamilyMap.isEmpty()) {
+                String sansSerif = genericFamilyMap.getFirst();
+                Typeface tf = sSystemFontMap.get(sansSerif);
+
+                if (tf == null) {
+                    // If provided sans-serif is not available in the system font map, use "roboto"
+                    // as a fallback.
+                    tf = sSystemFontMap.get("roboto");
+                }
+                if (tf == null) {
+                    // Last resort: for some reason, even roboto is not found, use the first
+                    // Tyepface as a fallback.
+                    tf = sSystemFontMap.values().iterator().next();
+                }
+                sSystemFontMap.put("sans-serif", tf);
+            }
 
             // We can't assume DEFAULT_FAMILY available on Roboletric.
             if (sSystemFontMap.containsKey(DEFAULT_FAMILY)) {
@@ -1772,7 +1850,7 @@ public class Typeface {
         final Map<String, FontFamily[]> fallback = SystemFonts.buildSystemFallback(fontConfig);
         final Map<String, Typeface> typefaceMap =
                 SystemFonts.buildSystemTypefaces(fontConfig, fallback);
-        setSystemFontMap(typefaceMap);
+        setSystemFontMap(typefaceMap, Collections.emptyList());
     }
 
     /**

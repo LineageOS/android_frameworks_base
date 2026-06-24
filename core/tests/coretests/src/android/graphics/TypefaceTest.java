@@ -269,4 +269,38 @@ public class TypefaceTest {
         // Verify the map was updated.
         assertEquals(pendingNonExistent, systemFontMapWithFallback.get("non-existent-family"));
     }
+
+    @SmallTest
+    @Test
+    @DisabledOnRavenwood(blockedBy = SharedMemory.class)
+    public void testSerialize_withGenericFamilyMap() throws Exception {
+        FontConfig fontConfig = SystemFonts.getSystemPreinstalledFontConfig();
+        Map<String, FontFamily[]> fallbackMap = SystemFonts.buildSystemFallback(fontConfig);
+        Map<String, Typeface> systemFontMap = SystemFonts.buildSystemTypefaces(fontConfig,
+                fallbackMap);
+
+        // Create a generic family map with a dummy configuration.
+        // During serialization, this list should be written to the shared memory.
+        java.util.List<String> genericFamilyMap = new java.util.ArrayList<>();
+        genericFamilyMap.add("roboto");
+
+        SharedMemory sharedMemory = Typeface.serializeFontMap(systemFontMap, genericFamilyMap);
+        Map<String, Typeface> copiedFontMap = new ArrayMap<>();
+        java.util.List<String> copiedGenericFamilyMap = new java.util.ArrayList<>();
+        try {
+            // Deserialize and check if the generic family map is correctly restored.
+            Typeface.deserializeFontMap(
+                    sharedMemory.mapReadOnly().order(ByteOrder.BIG_ENDIAN),
+                    copiedFontMap,
+                    copiedGenericFamilyMap);
+
+            assertEquals(systemFontMap.size(), copiedFontMap.size());
+            assertEquals(genericFamilyMap.size(), copiedGenericFamilyMap.size());
+            assertEquals(genericFamilyMap.get(0), copiedGenericFamilyMap.get(0));
+        } finally {
+            for (Typeface typeface : copiedFontMap.values()) {
+                typeface.releaseNativeObjectForTest();
+            }
+        }
+    }
 }

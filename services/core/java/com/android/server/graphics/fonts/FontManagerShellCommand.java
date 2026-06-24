@@ -21,6 +21,7 @@ import static com.android.server.graphics.fonts.FontManagerService.SystemFontExc
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.graphics.fonts.Font;
 import android.graphics.fonts.FontFamily;
 import android.graphics.fonts.FontFileUtil;
@@ -34,6 +35,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.ShellCommand;
 import android.text.FontConfig;
+import android.text.TextUtils;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.Xml;
@@ -126,6 +128,10 @@ public class FontManagerShellCommand extends ShellCommand {
         w.println();
         w.println("status");
         w.println("    Prints status of current system font configuration.");
+        w.println();
+        w.println("generic-family [get|set] <generic family name> <fallback name>");
+        w.println("    Get or set the fallback name for the specified generic family.");
+        w.println("    Currently, only 'sans-serif' is supported as the generic family name.");
     }
 
     /* package */ void dumpAll(@NonNull IndentingPrintWriter w) {
@@ -600,6 +606,82 @@ public class FontManagerShellCommand extends ShellCommand {
         return 0;
     }
 
+    private int genericFamily(ShellCommand shell) {
+        if (!Typeface.FrozenTextFlags.defaultFontCustomization()) {
+            shell.getErrPrintWriter().println("generic-family command is disabled by flag");
+            return 1;
+        }
+        final IndentingPrintWriter writer =
+                new IndentingPrintWriter(shell.getOutPrintWriter(), "  ");
+        String op = shell.getNextArg();
+        if (op == null) {
+            writer.println("Usage: generic-family [get|set] <generic family name> [fallback name]");
+            return 1;
+        }
+
+        if (!TextUtils.equals(op, "get") && !TextUtils.equals(op, "set")) {
+            writer.println("Only get/set is supported");
+            return 1;
+        }
+
+        String key = shell.getNextArg();
+        if (key == null) {
+            writer.println("Generic family name is required");
+            return 1;
+        }
+
+        if (!TextUtils.equals(key, "sans-serif")) {
+            writer.println("Unable to change the generic family other than sans-serif");
+            return 1;
+        }
+
+        if (TextUtils.equals(op, "get")) {
+            String currentValue = mService.getGenericFamilyMap(
+                    Typeface.GENERIC_FAMILY_SANS_SERIF_INDEX);
+            writer.println(currentValue);
+            return 0;
+        }
+
+        // op is "set"
+        String value = shell.getNextArg();
+        if (value == null) {
+            writer.println("Fallback name is required for set operation");
+            return 1;
+        }
+
+        if (TextUtils.isEmpty(value)) {
+            boolean res = mService.resetGenericFamilyMap(Typeface.GENERIC_FAMILY_SANS_SERIF_INDEX);
+            if (res) {
+                writer.println("success: reset to "
+                        + mService.getGenericFamilyMap(Typeface.GENERIC_FAMILY_SANS_SERIF_INDEX));
+                return 0;
+            } else {
+                writer.println("failed to reset");
+                return 1;
+            }
+        }
+
+        FontConfig fontConfig = mService.getSystemFontConfig();
+        List<FontConfig.NamedFamilyList> namedFamilies = fontConfig.getNamedFamilyLists();
+
+        boolean found = false;
+        for (int i = 0; i < namedFamilies.size(); ++i) {
+            FontConfig.NamedFamilyList named = namedFamilies.get(i);
+            if (TextUtils.equals(named.getName(), value)) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            writer.println("Unable to found " + value + " in the font config");
+            return 1;
+        }
+
+        mService.setGenericFamilyMap(Typeface.GENERIC_FAMILY_SANS_SERIF_INDEX, value);
+        mService.updateSerializedFontMap();
+        return 0;
+    }
+
     private int execCommand(@NonNull ShellCommand shell, @Nullable String cmd) {
         if (cmd == null) {
             return shell.handleDefaultCommands(null);
@@ -623,6 +705,8 @@ public class FontManagerShellCommand extends ShellCommand {
                     return status(shell);
                 case "install-debug-cert":
                     return installCert(shell);
+                case "generic-family":
+                    return genericFamily(shell);
                 default:
                     return shell.handleDefaultCommands(cmd);
             }

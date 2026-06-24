@@ -8410,4 +8410,7 @@
         <item>basicPwle:0.3,1,20</item>
         <item>basicPwle:0,0,280</item>
     </string-array>
+    <string-array name="config_defaultGenericFamilies">
+        <item>roboto</item>
+    </string-array>
 </resources>
