@@ -8831,7 +8831,7 @@ package android.app.admin {
     method @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL, conditional=true) public java.util.List<String> getUserControlDisabledPackages(@Nullable android.content.ComponentName);
     method @NonNull public android.os.Bundle getUserRestrictions(@NonNull android.content.ComponentName);
     method @NonNull public android.os.Bundle getUserRestrictionsGlobally();
-    method @Nullable public String getWifiMacAddress(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.multi_user_management_reporting") @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS, conditional=true) public String getWifiMacAddress(@Nullable android.content.ComponentName);
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI, conditional=true) public android.app.admin.WifiSsidPolicy getWifiSsidPolicy();
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean grantKeyPairToApp(@NonNull String, @NonNull String, int);

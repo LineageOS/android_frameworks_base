@@ -41,6 +41,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPT
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
@@ -17755,11 +17756,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public String getWifiMacAddress(ComponentName admin, String callerPackageName) {
-        Objects.requireNonNull(admin, "ComponentName is null");
-
         final CallerIdentity caller = getCallerIdentity(admin, callerPackageName);
-        Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
-                        || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller));
+        if (Flags.multiUserManagementReporting()) {
+            Preconditions.checkCallAuthorization(
+                    mPermissions.hasPermission(MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS, caller));
+        } else {
+            Objects.requireNonNull(admin, "ComponentName is null");
+            Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
+                    || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller));
+        }
 
         return mInjector.binderWithCleanCallingIdentity(() -> {
             String[] macAddresses = mInjector.getWifiManager().getFactoryMacAddresses();

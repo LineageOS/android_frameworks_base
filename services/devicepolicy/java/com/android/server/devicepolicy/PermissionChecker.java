@@ -63,6 +63,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_NEARBY_COMMUNICATION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_MEDIA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PRINTING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILES;
@@ -588,6 +589,12 @@ public class PermissionChecker implements IPermissionChecker {
     static final HashMap<Integer, List<String>> DPC_PERMISSIONS = new HashMap<>();
 
     static {
+        if (Flags.multiUserManagementReporting()) {
+            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS);
+            ADDITIONAL_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.add(
+                    MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS);
+        }
+
         // Organisation owned profile owners have all the permission of a profile owner plus
         // some extra permissions.
         MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE_PERMISSIONS.addAll(
@@ -648,6 +655,7 @@ public class PermissionChecker implements IPermissionChecker {
                 UNAFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
         DPC_PERMISSIONS.put(
                 AFFILIATED_FULL_USER_PROFILE_OWNER, AFFILIATED_FULL_USER_PROFILE_OWNER_PERMISSIONS);
+
     }
 
     // Map of user restriction to permission.
