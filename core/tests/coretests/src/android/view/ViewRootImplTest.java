@@ -103,6 +103,7 @@ import android.util.SequenceUtils;
 import android.view.WindowInsets.Side;
 import android.view.WindowInsets.Type;
 import android.view.accessibility.AccessibilityManager;
+import android.widget.LinearLayout;
 import android.window.ClientWindowFrames;
 import android.window.OnBackInvokedDispatcher;
 
@@ -586,7 +587,7 @@ public class ViewRootImplTest {
     @Test
     public void whenWindowDoesNotHaveFocus_keysAreDropped() {
         checkKeyEvent(() -> {
-            mViewRootImpl.windowFocusChanged(false /*hasFocus*/);
+            mViewRootImpl.windowFocusChanged(false /*hasFocus*/, View.FOCUS_UNDEFINED);
         }, false /*shouldReceiveKey*/);
     }
 
@@ -596,8 +597,74 @@ public class ViewRootImplTest {
     @Test
     public void whenWindowHasFocus_keysAreReceived() {
         checkKeyEvent(() -> {
-            mViewRootImpl.windowFocusChanged(true /*hasFocus*/);
+            mViewRootImpl.windowFocusChanged(true /*hasFocus*/, View.FOCUS_UNDEFINED);
         }, true /*shouldReceiveKey*/);
+    }
+
+    @Test
+    public void windowFocusChanged_withDirection_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_FORWARD);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[0].isFocused()).isTrue();
+        });
+    }
+
+    @Test
+    public void windowFocusChanged_withBackwardDirection_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_BACKWARD);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[1].isFocused()).isTrue();
+        });
     }
 
     /**
@@ -2403,7 +2470,7 @@ public class ViewRootImplTest {
         waitForWindowFocus(true);
 
         sInstrumentation.runOnMainSync(() -> {
-            mViewRootImpl.windowFocusChanged(windowFocused);
+            mViewRootImpl.windowFocusChanged(windowFocused, View.FOCUS_UNDEFINED);
         });
         waitForWindowFocus(windowFocused);
 

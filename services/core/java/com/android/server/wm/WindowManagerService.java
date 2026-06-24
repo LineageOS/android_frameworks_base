@@ -10508,6 +10508,7 @@ public class WindowManagerService extends IWindowManager.Stub
         if (topRunningActivity == null) {
             return false;
         }
+        topRunningActivity.getDisplayContent().mFocusDirection = direction;
         moveFocusToActivity(topRunningActivity);
         return !fromWin.isFocused();
     }
@@ -10755,12 +10756,13 @@ public class WindowManagerService extends IWindowManager.Stub
                     ? null : displayContent.findFocusedWindow();
             embeddedWindow.updatePotentialHostWhileFocus(grantFocus ? focusWindow : null);
             if (grantFocus) {
-                t.setFocusedWindow(inputToken, embeddedWindow.toString(), displayId).apply();
+                t.setFocusedWindow(inputToken, embeddedWindow.toString(), displayId,
+                        View.FOCUS_UNDEFINED).apply();
                 EventLog.writeEvent(LOGTAG_INPUT_FOCUS,
                         "Focus request " + embeddedWindow, "reason=grantEmbeddedWindowFocus(true)");
             } else {
                 if (focusWindow == null) {
-                    t.setFocusedWindow(null, null, displayId).apply();
+                    t.setFocusedWindow(null, null, displayId, View.FOCUS_UNDEFINED).apply();
                     ProtoLog.v(WM_DEBUG_FOCUS, "grantEmbeddedWindowFocus win=%s"
                                     + " dropped focus so setting focus to null since no candidate"
                                     + " was found",
@@ -10768,7 +10770,7 @@ public class WindowManagerService extends IWindowManager.Stub
                     return;
                 }
                 t.setFocusedWindow(focusWindow.mInputChannelToken, focusWindow.getName(),
-                        displayId).apply();
+                        displayId, View.FOCUS_UNDEFINED).apply();
 
                 EventLog.writeEvent(LOGTAG_INPUT_FOCUS,
                         "Focus request " + focusWindow,
