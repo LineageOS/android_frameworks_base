@@ -1170,7 +1170,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         return new AppFunctionActivityId(assistToken);
     }
 
-
     /**
      * Grants temporary uri permission on behalf of the app that returns the response to the caller
      * that sends the request.

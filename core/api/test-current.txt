@@ -218,7 +218,6 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
-    method public void revokeSelfAccess(@NonNull String);
     field public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
     field public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
     field public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc

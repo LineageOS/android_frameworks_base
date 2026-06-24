@@ -53,8 +53,6 @@ interface IAppInteractionManager {
         int flags
     );
 
-    void revokeSelfAccess(in String targetPackageName);
-
     List<String> getValidAgents(int userId);
 
     List<String> getValidTargets(int targetUserId);
