@@ -31503,7 +31503,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link OnCapturedPointerListener} is set, and otherwise to
      * {@link #onCapturedPointerEvent(MotionEvent)}.
      * <p>
-     * If the window already has pointer capture in the same mode, this call does nothing.
+     * If the window already has pointer capture in the same mode, this call does nothing. If it
+     * already has pointer capture in a different mode, it will transition to the new mode.
      * <p>
      * The capture may be released through {@link #releasePointerCapture()}, or will be lost
      * automatically when the window loses focus.
@@ -31517,8 +31518,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #hasPointerCapture()
      * @see #onPointerCaptureChange(boolean)
      */
-    // TODO(b/403531245): update the paragraph on what happens if the window already has pointer
-    //   capture in a different mode.
     public void requestPointerCapture(@PointerCaptureMode int mode) {
         final ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl != null) {
