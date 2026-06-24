@@ -1881,10 +1881,6 @@ package android.app.admin {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.PackagePolicyKey> CREATOR;
   }
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
-    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public static final android.app.admin.PolicyIdentifier<java.util.List<android.app.admin.PackageIdentifier>> CONTENT_SAFETY_APPS;
-  }
-
   public abstract class PolicyKey implements android.os.Parcelable {
     method @NonNull public String getIdentifier();
   }
