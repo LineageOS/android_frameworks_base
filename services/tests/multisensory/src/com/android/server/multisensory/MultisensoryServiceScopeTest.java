@@ -18,6 +18,7 @@ package com.android.server.multisensory;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -225,6 +226,27 @@ public class MultisensoryServiceScopeTest {
         playToken(token);
 
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.REMOTE);
+    }
+
+    @Test
+    public void playToken_withRemotePlayerAndHapticsOnlyToken_playsWithDefaultPlayer()
+            throws RemoteException {
+        // Given a haptics-only token (i.e., with no sound effect)
+        int token = MultisensoryManager.TOKEN_DRAG_INDICATOR_CONTINUOUS;
+        String audioResource = mRepository.getSoundEffect(token);
+        assertNull(audioResource);
+
+        // When a remote player is successfully registered and all resources are loaded
+        mRemotePlayer.setLoadResultForToken(
+                token, MultisensoryRemotePlayerScope.LOAD_RESULT_SUCCESS);
+        mUnderTest.registerRemotePlayer(mRemotePlayer);
+        mRemotePlayer.flushLoadResults();
+
+        // When the token is played
+        playToken(token);
+
+        // The haptics-only token bypasses the remote player and plays in the default player
+        assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
 
     @Test
