@@ -30,7 +30,9 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.content.state.TransitionState.Idle
+import com.android.compose.animation.scene.content.state.TransitionState.Transition
 import com.android.compose.animation.scene.content.state.TransitionState.Transition.ChangeScene
+import com.android.compose.animation.scene.content.state.TransitionState.Transition.OverlayTransition
 import com.android.compose.animation.scene.content.state.TransitionState.Transition.ReplaceOverlay
 import com.android.compose.animation.scene.content.state.TransitionState.Transition.ShowOrHideOverlay
 import com.android.systemui.Flags.checkDesktopModeForSpacialModelAppPushback
@@ -58,6 +60,7 @@ import com.android.systemui.window.ui.BlurChoreographer
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import javax.inject.Named
+import kotlin.collections.contains
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.flatMapLatest
@@ -111,6 +114,7 @@ constructor(
         } else {
             setOf(Scenes.Shade, Scenes.QuickSettings)
         }
+
     private val ignoredOverlayChanges: Set<OverlayKey> =
         if (DepthControllerCleanupFlag.isEnabled) {
             setOf(Overlays.QuickActions)
@@ -274,12 +278,40 @@ constructor(
         applyBlur(blurEffect)
     }
 
+    private fun TransitionState.shouldBeIgnoredForBlur(): Boolean {
+        return when (this) {
+            is Idle ->
+                currentOverlays.intersect(ignoredOverlayChanges).isNotEmpty() ||
+                    currentScene in ignoredSceneChanges
+            is ChangeScene -> toScene in ignoredSceneChanges || fromScene in ignoredSceneChanges
+            is ReplaceOverlay ->
+                fromOverlay in ignoredOverlayChanges && toOverlay in ignoredOverlayChanges
+            is ShowOrHideOverlay ->
+                overlay in ignoredOverlayChanges ||
+                    toContent in ignoredOverlayChanges ||
+                    fromContent in ignoredOverlayChanges
+        }
+    }
+
     private fun computeBlurRadius(transitionState: TransitionState): Float? {
+        if (transitionState.shouldBeIgnoredForBlur()) {
+            return null
+        }
         return when (transitionState) {
-            is Idle -> transitionState.toBlurRadius()
-            is ChangeScene -> transitionState.toBlurRadius()
-            is ReplaceOverlay -> transitionState.toBlurRadius()
-            is ShowOrHideOverlay -> transitionState.toBlurRadius()
+            is Idle ->
+                max(
+                    transitionState.currentScene.blurRadius(),
+                    transitionState.currentOverlays.maxOfOrNull { it.blurRadius() } ?: 0f,
+                )
+            is Transition ->
+                with(transitionState) {
+                    val minRadius = if (this is OverlayTransition) currentScene.blurRadius() else 0f
+                    lerp(
+                        start = fromContent.blurRadius().coerceAtLeast(minRadius),
+                        stop = toContent.blurRadius().coerceAtLeast(minRadius),
+                        fraction = progress,
+                    )
+                }
         }
     }
 
@@ -324,12 +356,6 @@ constructor(
                 }
         }
     }
-
-    private fun transitionProgressToBlurRadius(
-        startBlurRadius: Float,
-        endBlurRadius: Float,
-        transitionProgress: Float,
-    ): Float = lerp(startBlurRadius, endBlurRadius, transitionProgress)
 
     private fun TransitionState.computeBackgroundBlurScale(blurRadius: Float? = null): Float {
         val scaleForBouncerOrCommunal =
@@ -391,57 +417,6 @@ constructor(
                 BlurEffect(0f, 1f)
             }
         )
-    }
-
-    private fun ShowOrHideOverlay.toBlurRadius(): Float? {
-        return if (
-            overlay in ignoredOverlayChanges ||
-                toContent in ignoredOverlayChanges ||
-                fromContent in ignoredOverlayChanges
-        ) {
-            null
-        } else {
-            transitionProgressToBlurRadius(
-                startBlurRadius = max(currentScene.blurRadius(), fromContent.blurRadius()),
-                endBlurRadius = max(currentScene.blurRadius(), toContent.blurRadius()),
-                transitionProgress = progress,
-            )
-        }
-    }
-
-    private fun ReplaceOverlay.toBlurRadius(): Float? {
-        return if (fromOverlay in ignoredOverlayChanges && toOverlay in ignoredOverlayChanges) {
-            null
-        } else {
-            transitionProgressToBlurRadius(
-                startBlurRadius = fromOverlay.blurRadius(),
-                endBlurRadius = toOverlay.blurRadius(),
-                transitionProgress = progress,
-            )
-        }
-    }
-
-    private fun ChangeScene.toBlurRadius(): Float? {
-        return if (toScene in ignoredSceneChanges || fromScene in ignoredSceneChanges) {
-            null
-        } else {
-            transitionProgressToBlurRadius(
-                startBlurRadius = fromScene.blurRadius(),
-                endBlurRadius = toScene.blurRadius(),
-                transitionProgress = progress,
-            )
-        }
-    }
-
-    private fun Idle.toBlurRadius(): Float? {
-        return if (
-            currentOverlays.intersect(ignoredOverlayChanges).isNotEmpty() ||
-                currentScene in ignoredSceneChanges
-        ) {
-            null
-        } else {
-            max(currentScene.blurRadius(), currentOverlays.maxOfOrNull { it.blurRadius() } ?: 0f)
-        }
     }
 
     private fun v(message: String, blurRadius: Float, blurScale: Float) {
