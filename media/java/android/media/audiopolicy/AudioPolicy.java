@@ -17,8 +17,6 @@
 package android.media.audiopolicy;
 
 import static android.Manifest.permission.RECORD_AUDIO;
-import static android.media.audio.Flags.FLAG_AUDIO_POLICY_BUILDERS_API;
-import static android.media.audio.Flags.audioPolicyBuildersApi;
 import static android.media.audiopolicy.Flags.FLAG_ENABLE_FADE_MANAGER_CONFIGURATION;
 
 import android.annotation.FlaggedApi;
@@ -1000,43 +998,6 @@ public class AudioPolicy {
      */
     @SuppressLint("AndroidFrameworkRequiresPermission")
     public AudioRecord createAudioRecordSink(AudioMix mix) throws IllegalArgumentException {
-        if (!audioPolicyBuildersApi()) {
-            if (!policyReadyToUse()) {
-                Log.e(TAG, "Cannot create AudioRecord sink for AudioMix");
-                return null;
-            }
-            checkMixReadyToUse(mix, false/*not for an AudioTrack*/);
-            // create an AudioFormat from the mix format compatible with recording, as the mix
-            // was defined for playback
-            AudioFormat mixFormat = new AudioFormat.Builder(mix.getFormat())
-                    .setChannelMask(AudioFormat.inChannelMaskFromOutChannelMask(
-                            mix.getFormat().getChannelMask()))
-                    .build();
-
-            AudioAttributes.Builder ab = new AudioAttributes.Builder()
-                    .setInternalCapturePreset(MediaRecorder.AudioSource.REMOTE_SUBMIX)
-                    .addTag(addressForTag(mix))
-                    .addTag(AudioRecord.SUBMIX_FIXED_VOLUME);
-            if (mix.isForCallRedirection()) {
-                ab.setForCallRedirection();
-            }
-
-            // create the AudioRecord, configured for loop back, using the same format as the mix
-            AudioRecord ar = new AudioRecord(ab.build(),
-                    mixFormat,
-                    // using stereo for buffer size to avoid the current poor support for masks
-                    AudioRecord.getMinBufferSize(mix.getFormat().getSampleRate(),
-                            AudioFormat.CHANNEL_IN_STEREO, mix.getFormat().getEncoding()),
-                    AudioManager.AUDIO_SESSION_ID_GENERATE
-            );
-            synchronized (mLock) {
-                if (mCaptors == null) {
-                    mCaptors = new ArrayList<>(1);
-                }
-                mCaptors.add(new WeakReference<AudioRecord>(ar));
-            }
-            return ar;
-        }
 
         // create an AudioFormat from the mix format compatible with recording, as the mix
         // was defined for playback
@@ -1070,29 +1031,6 @@ public class AudioPolicy {
      * @throws IllegalArgumentException
      */
     public AudioTrack createAudioTrackSource(AudioMix mix) throws IllegalArgumentException {
-        if (!audioPolicyBuildersApi()) {
-            if (!policyReadyToUse()) {
-                Log.e(TAG, "Cannot create AudioTrack source for AudioMix");
-                return null;
-            }
-            checkMixReadyToUse(mix, true/*for an AudioTrack*/);
-
-            // create the AudioTrack, configured for loop back, using the same format as the mix
-            AudioTrack at = new AudioTrack(getTrackAudioAttributesForMix(mix, null),
-                    mix.getFormat(),
-                    AudioTrack.getMinBufferSize(mix.getFormat().getSampleRate(),
-                            mix.getFormat().getChannelMask(), mix.getFormat().getEncoding()),
-                    AudioTrack.MODE_STREAM,
-                    AudioManager.AUDIO_SESSION_ID_GENERATE
-            );
-            synchronized (mLock) {
-                if (mInjectors == null) {
-                    mInjectors = new ArrayList<>(1);
-                }
-                mInjectors.add(new WeakReference<AudioTrack>(at));
-            }
-            return at;
-        }
 
         // keep legacy parameters for the builder
         final AudioTrack.Builder audioTrackBuilder = new AudioTrack.Builder()
@@ -1124,7 +1062,6 @@ public class AudioPolicy {
      * @throws IllegalArgumentException if the {@link AudioTrack} can't be created with the supplied
      *                                  parameters.
      */
-    @FlaggedApi(FLAG_AUDIO_POLICY_BUILDERS_API)
     public @Nullable AudioTrack createAudioTrackSource(@NonNull AudioMix mix,
             @NonNull AudioTrack.Builder audioTrackBuilder) {
         Objects.requireNonNull(mix, "AudioMix cannot be null");
@@ -1174,7 +1111,6 @@ public class AudioPolicy {
      * @throws IllegalArgumentException if the {@link AudioRecord} can't be created with the
      *                                  supplied parameters.
      */
-    @FlaggedApi(FLAG_AUDIO_POLICY_BUILDERS_API)
     @RequiresPermission(RECORD_AUDIO)
     public @Nullable AudioRecord createAudioRecordSink(@NonNull AudioMix mix,
             @NonNull AudioRecord.Builder audioRecordBuilder) {
