@@ -20,8 +20,6 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     style="@style/DreamOverlayComplicationClockTextStyle"
-    android:format12Hour="@string/dream_time_complication_12_hr_time_format"
-    android:format24Hour="@string/dream_time_complication_24_hr_time_format"
     app:keyShadowBlur="@dimen/dream_overlay_clock_key_text_shadow_radius"
     app:keyShadowOffsetX="@dimen/dream_overlay_clock_key_text_shadow_dx"
     app:keyShadowOffsetY="@dimen/dream_overlay_clock_key_text_shadow_dy"
