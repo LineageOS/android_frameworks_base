@@ -179,6 +179,7 @@ public class ApplicationStartInfoTest {
         final long appStartTimestampService = 4000000;
         final long appStartTimestampBroadcast = 5000000;
         final long appStartTimestampRContentProvider = 6000000;
+        final long appStartTimestampSourceEvent = 123;
 
         ProcessRecord app = makeProcessRecord(
                 APP_1_PID_1,                 // pid
@@ -227,7 +228,7 @@ public class ApplicationStartInfoTest {
         assertEquals(list.size(), 0);
 
         mAppStartInfoTracker.onActivityLaunched(appStartTimestampIntentStarted, COMPONENT,
-                ApplicationStartInfo.START_TYPE_COLD, app);
+                ApplicationStartInfo.START_TYPE_COLD, app, 0, appStartTimestampSourceEvent);
         list.clear();
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
         verifyInProgressRecordsSize(1);
@@ -262,7 +263,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_ERROR,             // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_ACTIVITY);       // start component
+                ApplicationStartInfo.START_COMPONENT_ACTIVITY,        // start component
+                appStartTimestampSourceEvent);                        // source event timestamp
 
         mAppStartInfoTracker.clearProcessStartInfo(true);
 
@@ -275,7 +277,7 @@ public class ApplicationStartInfoTest {
         assertEquals(list.size(), 0);
 
         mAppStartInfoTracker.onActivityLaunched(appStartTimestampIntentStarted, COMPONENT,
-                ApplicationStartInfo.START_TYPE_COLD, app);
+                ApplicationStartInfo.START_TYPE_COLD, app, 0, appStartTimestampSourceEvent);
         list.clear();
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
         verifyInProgressRecordsSize(1);
@@ -305,7 +307,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_ACTIVITY);       // start component
+                ApplicationStartInfo.START_COMPONENT_ACTIVITY,        // start component
+                appStartTimestampSourceEvent);                        // source event timestamp
 
         mAppStartInfoTracker.onActivityLaunchFinished(appStartTimestampIntentStarted, COMPONENT,
                 appStartTimestampActivityLaunchFinished, ApplicationStartInfo.LAUNCH_MODE_STANDARD);
@@ -346,7 +349,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN, // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_ACTIVITY);       // start component
+                ApplicationStartInfo.START_COMPONENT_ACTIVITY,        // start component
+                null);                                                // source event timestamp
 
         // Don't clear records for use in subsequent cases.
 
@@ -378,7 +382,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_SERVICE);        // start component
+                ApplicationStartInfo.START_COMPONENT_SERVICE,         // start component
+                null);                                                // source event timestamp
 
         // Case 5: Create an instance of app1 with a different user started for a broadcast
         sleep(1);
@@ -409,7 +414,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_BROADCAST);      // start component
+                ApplicationStartInfo.START_COMPONENT_BROADCAST,       // start component
+                null);                                                // source event timestamp
 
         // Case 6: User 2 gets removed
         mAppStartInfoTracker.onPackageRemoved(APP_1_PACKAGE_NAME, APP_1_UID_USER_2, false);
@@ -457,7 +463,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER // start component
+                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, // start component
+                null                                                  // source event timestamp
         );
 
         // Case 8: Save and load again
@@ -519,7 +526,7 @@ public class ApplicationStartInfoTest {
                     Math.min(i + 1, AppStartInfoTracker.MAX_IN_PROGRESS_RECORDS));
 
             mAppStartInfoTracker.onActivityLaunched(startTime, COMPONENT,
-                    ApplicationStartInfo.START_TYPE_COLD, app);
+                    ApplicationStartInfo.START_TYPE_COLD, app, 0, 0L);
             verifyInProgressRecordsSize(
                     Math.min(i + 1, AppStartInfoTracker.MAX_IN_PROGRESS_RECORDS));
 
@@ -927,7 +934,7 @@ public class ApplicationStartInfoTest {
         synchronized (mAppStartInfoTracker.mLock) {
             verifyApplicationStartInfo(mAppStartInfoTracker.mInProgressRecords.valueAt(index),
                     pid, uid, packageUid, definingUid, processName, reason, startupState,
-                    startType, launchMode, ApplicationStartInfo.START_COMPONENT_ACTIVITY);
+                    startType, launchMode, ApplicationStartInfo.START_COMPONENT_ACTIVITY, null);
         }
     }
 
@@ -935,7 +942,7 @@ public class ApplicationStartInfoTest {
             Integer pid, Integer uid, Integer packageUid,
             Integer definingUid, String processName,
             Integer reason, Integer startupState, Integer startType, Integer launchMode,
-            Integer startComponent) {
+            Integer startComponent, Long sourceTimestamp) {
         assertNotNull(info);
 
         if (pid != null) {
@@ -967,6 +974,10 @@ public class ApplicationStartInfoTest {
         }
         if (startComponent != null) {
             assertEquals(startComponent.intValue(), info.getStartComponent());
+        }
+        if (android.app.Flags.appStartInfoSourceTimestamp() && sourceTimestamp != null) {
+            assertEquals(sourceTimestamp.longValue(), info.getStartupTimestamps().get(
+                    ApplicationStartInfo.START_TIMESTAMP_SOURCE_EVENT).longValue());
         }
     }
 

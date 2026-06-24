@@ -285,6 +285,7 @@ import android.app.ActivityManagerInternal.BroadcastEventListener;
 import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
 import android.app.ActivityManagerInternal.MediaProjectionTokenEvent;
 import android.app.ActivityManagerInternal.OomAdjReason;
+import android.app.ActivityOptions.SourceInfo.SourceType;
 import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.ActivityThread;
 import android.app.AnrController;
@@ -1293,14 +1294,14 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void onActivityLaunched(long id, ComponentName name, int temperature,
-                String processName, int uid) {
+                String processName, int uid, @SourceType int sourceType, long sourceEventUptimeNs) {
             mAppProfiler.onActivityLaunched();
 
             final String packageName = name.getPackageName();
             synchronized (mGlobalLock) {
                 ProcessRecord record = getProcessRecordLocked(processName, uid);
                 mProcessList.getAppStartInfoTracker().onActivityLaunched(id, name, temperature,
-                        record);
+                        record, sourceType, sourceEventUptimeNs);
             }
 
             if (android.os.profiling.Flags.profilingTriggerColdStart()

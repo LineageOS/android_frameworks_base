@@ -335,7 +335,8 @@ public final class AppStartInfoTracker {
      * Should only be called for Activity launch sequences from an instance of
      * {@link ActivityMetricsLaunchObserver}.
      */
-    void onActivityLaunched(long id, ComponentName name, long temperature, ProcessRecord app) {
+    void onActivityLaunched(long id, ComponentName name, long temperature, ProcessRecord app,
+            int sourceType, long sourceEventUptimeNs) {
         synchronized (mLock) {
             int index = mInProgressRecords.indexOfKey(id);
             if (index < 0) {
@@ -347,6 +348,10 @@ public final class AppStartInfoTracker {
                 return;
             }
             info.setStartType((int) temperature);
+            if (android.app.Flags.appStartInfoSourceTimestamp() && sourceEventUptimeNs > 0) {
+                info.addStartupTimestamp(ApplicationStartInfo.START_TIMESTAMP_SOURCE_EVENT,
+                        sourceEventUptimeNs);
+            }
             addBaseFieldsFromProcessRecord(info, app);
             ApplicationStartInfo newInfo = addStartInfoLocked(info);
             if (newInfo == null) {

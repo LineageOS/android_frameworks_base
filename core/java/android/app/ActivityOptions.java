@@ -77,6 +77,7 @@ import android.window.sharedsurface.SharedSurfaceDispatcher;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Helper class for building an options Bundle that can be used with
@@ -2668,14 +2669,29 @@ public class ActivityOptions extends ComponentOptions {
      * Sets the source information of the launch event.
      *
      * @param type The type of the startup source.
-     * @param uptimeMillis The event time of startup source in milliseconds since boot, not
-     *                     including sleep (e.g. from {@link android.view.MotionEvent#getEventTime}
-     *                     or {@link android.os.SystemClock#uptimeMillis}).
-     * @see SourceInfo
+     * @param uptimeMillis The event time of startup source in milliseconds since boot.
+     * @deprecated Use {@link #setSourceInfoNanos} instead, as nanosecond precision is required
+     *             for accurate platform launch metrics. When using this deprecated method,
+     *             the timestamp will not be recorded in ApplicationStartInfo.
      */
+    @Deprecated
     @Hide
     public void setSourceInfo(@SourceInfo.SourceType int type, long uptimeMillis) {
         mSourceInfo = new SourceInfo(type, uptimeMillis);
+    }
+
+    /**
+     * Sets the source information of the launch event with nanosecond precision.
+     *
+     * @param type The type of the startup source.
+     * @param uptimeNanos The event time of startup source in nanoseconds since boot, not
+     *                     including sleep (e.g. from {@link android.view.MotionEvent#getEventTime}
+     *                     or {@link android.os.SystemClock#uptimeNanos}).
+     * @see SourceInfo
+     */
+    @Hide
+    public void setSourceInfoNanos(@SourceInfo.SourceType int type, long uptimeNanos) {
+        mSourceInfo = new SourceInfo(type, uptimeNanos, false /* isTimeConvertedFromMs */);
     }
 
     /**
@@ -2839,17 +2855,31 @@ public class ActivityOptions extends ComponentOptions {
         public final @SourceType int type;
 
         /** The timestamp (uptime based) of the source to launch activity. */
-        public final long eventTimeMs;
+        public final long eventTimeNs;
+
+        /**
+         * Whether the eventTimeNs was converted from a millisecond timestamp.
+         *
+         * Use this field if you need to verify if the timestamp is high-precision nanoseconds.
+         */
+        public final boolean isEventTimeConvertedFromMs;
 
         SourceInfo(@SourceType int srcType, long uptimeMillis) {
+            this(srcType, TimeUnit.MILLISECONDS.toNanos(uptimeMillis),
+                    true /* isTimeConvertedFromMs */);
+        }
+
+        SourceInfo(@SourceType int srcType, long uptimeNanos, boolean isTimeConvertedFromMs) {
             type = srcType;
-            eventTimeMs = uptimeMillis;
+            eventTimeNs = uptimeNanos;
+            isEventTimeConvertedFromMs = isTimeConvertedFromMs;
         }
 
         @Override
         public void writeToParcel(Parcel dest, int flags) {
             dest.writeInt(type);
-            dest.writeLong(eventTimeMs);
+            dest.writeLong(eventTimeNs);
+            dest.writeBoolean(isEventTimeConvertedFromMs);
         }
 
         @Override
@@ -2859,7 +2889,7 @@ public class ActivityOptions extends ComponentOptions {
 
         public static final Creator<SourceInfo> CREATOR = new Creator<SourceInfo>() {
             public SourceInfo createFromParcel(Parcel in) {
-                return new SourceInfo(in.readInt(), in.readLong());
+                return new SourceInfo(in.readInt(), in.readLong(), in.readBoolean());
             }
 
             public SourceInfo[] newArray(int size) {

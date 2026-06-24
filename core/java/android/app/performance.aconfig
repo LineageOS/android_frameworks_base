@@ -89,3 +89,11 @@ flag {
     description: "Enables new non-api functionality for 26q4."
     bug: "522365029"
 }
+
+flag {
+     namespace: "system_performance"
+     name: "app_start_info_source_timestamp"
+     description: "Control ApplicationStartInfo source timestamp field and API"
+     bug: "438195483"
+     is_exported: true
+}
