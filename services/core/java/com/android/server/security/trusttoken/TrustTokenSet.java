@@ -48,7 +48,7 @@ class TrustTokenSet {
     private final byte[] mPublicKey;
 
     /** The serialized trust tokens. */
-    private final byte[] mTokenSet;
+    private final byte[] mEncoded;
 
     /**
      * The time at which the trust tokens was created. If the trust tokens have different creation
@@ -63,14 +63,10 @@ class TrustTokenSet {
     private final Instant mExpireAt;
 
     TrustTokenSet(
-            @Type int type,
-            byte[] publicKey,
-            byte[] tokenSet,
-            Instant createdAt,
-            Instant expireAt) {
+            @Type int type, byte[] publicKey, byte[] encoded, Instant createdAt, Instant expireAt) {
         mType = type;
         mPublicKey = publicKey;
-        mTokenSet = tokenSet;
+        mEncoded = encoded;
         mCreatedAt = createdAt;
         mExpireAt = expireAt;
     }
@@ -84,8 +80,8 @@ class TrustTokenSet {
         return mPublicKey;
     }
 
-    byte[] getTokenSet() {
-        return mTokenSet;
+    byte[] getEncoded() {
+        return mEncoded;
     }
 
     Instant getCreatedAt() {
@@ -103,7 +99,7 @@ class TrustTokenSet {
         TrustTokenSet that = (TrustTokenSet) o;
         return mType == that.mType
                 && Arrays.equals(mPublicKey, that.mPublicKey)
-                && Arrays.equals(mTokenSet, that.mTokenSet)
+                && Arrays.equals(mEncoded, that.mEncoded)
                 && Objects.equals(mCreatedAt, that.mCreatedAt)
                 && Objects.equals(mExpireAt, that.mExpireAt);
     }
@@ -112,7 +108,7 @@ class TrustTokenSet {
     public int hashCode() {
         int result = Objects.hash(mType, mCreatedAt, mExpireAt);
         result = 31 * result + Arrays.hashCode(mPublicKey);
-        result = 31 * result + Arrays.hashCode(mTokenSet);
+        result = 31 * result + Arrays.hashCode(mEncoded);
         return result;
     }
 
@@ -125,8 +121,8 @@ class TrustTokenSet {
                 + "publicKey="
                 + Arrays.toString(mPublicKey)
                 + ", "
-                + "tokenSet="
-                + Arrays.toString(mTokenSet)
+                + "encoded="
+                + Arrays.toString(mEncoded)
                 + ", "
                 + "createdAt="
                 + mCreatedAt
@@ -147,7 +143,7 @@ class TrustTokenSet {
         if (getType() != TYPE_VERIFIED_DEVICE) {
             throw new IllegalStateException("not a verified device token");
         }
-        return new TrustToken(mTokenSet);
+        return new TrustToken(mEncoded);
     }
 
     /**
@@ -163,7 +159,7 @@ class TrustTokenSet {
     static final class Builder {
         private @Type int mType;
         private byte[] mPublicKey;
-        private byte[] mTokenSet;
+        private byte[] mEncoded;
         private Instant mCreatedAt;
         private Instant mExpireAt;
 
@@ -179,8 +175,8 @@ class TrustTokenSet {
             return this;
         }
 
-        Builder setTokenSet(byte[] tokenSet) {
-            this.mTokenSet = Arrays.copyOf(tokenSet, tokenSet.length);
+        Builder setEncoded(byte[] encoded) {
+            this.mEncoded = Arrays.copyOf(encoded, encoded.length);
             return this;
         }
 
@@ -195,7 +191,7 @@ class TrustTokenSet {
         }
 
         TrustTokenSet build() {
-            return new TrustTokenSet(mType, mPublicKey, mTokenSet, mCreatedAt, mExpireAt);
+            return new TrustTokenSet(mType, mPublicKey, mEncoded, mCreatedAt, mExpireAt);
         }
     }
 }
