@@ -402,3 +402,12 @@ flag {
     description: "Flag used to enable/disable three button sideloading app screen"
     bug: "522233838"
 }
+
+flag {
+    name: "get_install_source_info_for_session"
+    is_exported: true
+    namespace: "package_manager_service"
+    description: "Expose API for determining the original installer package and originating package for an install session"
+    bug: "485810863"
+}
+

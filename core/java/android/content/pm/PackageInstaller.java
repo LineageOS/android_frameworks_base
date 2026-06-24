@@ -4750,6 +4750,21 @@ public class PackageInstaller {
         }
 
         /**
+         * Get the install source info for this session.
+         *
+         * @return The {@link InstallSourceInfo} representing the install source of the session.
+         */
+        @RequiresPermission(anyOf = {
+            Manifest.permission.DEVELOPER_VERIFICATION_AGENT,
+            Manifest.permission.INSTALL_PACKAGES})
+        @SystemApi
+        @FlaggedApi(Flags.FLAG_GET_INSTALL_SOURCE_INFO_FOR_SESSION)
+        public @Nullable InstallSourceInfo getInstallSourceInfo() {
+            // TODO(b/485810863): Implement method
+            return null;
+        }
+
+        /**
          * Get if this session is to be installed as Instant Apps.
          *
          * @param isInstantApp an unused parameter and is ignored.
