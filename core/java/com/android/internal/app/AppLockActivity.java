@@ -20,6 +20,7 @@ import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTE
 
 import static com.android.internal.app.LockedAppActivity.convertDrawableToBitmap;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -30,6 +31,7 @@ import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -39,9 +41,11 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricPrompt;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Process;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.transition.Slide;
@@ -110,9 +114,9 @@ import java.util.Objects;
  * ensures the entire task stack is dismissed simultaneously, preventing a visible UI flash that
  * occurs if the parent activity is briefly re-displayed before it can finish itself.
  */
-// TODO(b/436380342): Finish AppLockActivity UI.
 // TODO(b/469727319): Revisit custom XML drawables, 'app_lock_btn_pill_backaground.xml' and
 // 'app_lock_btn_pill_outline.xml'
+@Hide
 public class AppLockActivity extends Activity {
 
     private static final String TAG = "AppLockActivity";
@@ -279,6 +283,23 @@ public class AppLockActivity extends Activity {
         }
     }
 
+    /**
+     * Enforces that the caller has either the system or root UID.
+     *
+     * @throws SecurityException If the caller does not have system or root UID.
+     */
+    static void enforceSystemOrRootUid() {
+        final int callingUid = getCallingUid();
+        if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
+                && !UserHandle.isSameApp(callingUid, Process.ROOT_UID)) {
+            throw new SecurityException("AppLockActivity APIs can only be called by the system");
+        }
+    }
+
+    static int getCallingUid() {
+        return sInjector == null ? Binder.getCallingUid() : sInjector.getCallingUid();
+    }
+
     /** Displays a dialog prompting the user to set up a secure screen lock. */
     private void showSetupScreenLockDialog(String packageName) {
         if (DEBUG) {
@@ -404,7 +425,7 @@ public class AppLockActivity extends Activity {
         }
 
         final Intent appLockPermissionReviewActivityIntent =
-                AppLockPermissionReviewActivity.createIntent(this, packageName, reviewType);
+                AppLockPermissionReviewActivity.createIntent(packageName, reviewType);
 
         startActivityForResult(appLockPermissionReviewActivityIntent,
                 REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG);
@@ -557,12 +578,9 @@ public class AppLockActivity extends Activity {
                 }
             }
             case REQUEST_CODE_USER_EDUCATION_DIALOG -> {
-                if (isPhotoApp(packageName)) {
-                    showPermissionReviewDialog(packageName,
-                            AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
-                } else if (isFilesApp(packageName)) {
-                    showPermissionReviewDialog(packageName,
-                            AppLockPermissionReviewActivity.REVIEW_TYPE_FILES);
+                final int reviewType = getPermissionReviewType(this, packageName);
+                if (reviewType != AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID) {
+                    showPermissionReviewDialog(packageName, reviewType);
                 } else {
                     showBiometricPrompt(packageName, packageLabel, newAppLockEnabled);
                 }
@@ -604,13 +622,29 @@ public class AppLockActivity extends Activity {
     }
 
     /**
+     * Determines the permission review type required for App Lock on the provided package.
+     */
+    public static int getPermissionReviewType(Context context, String packageName) {
+        enforceSystemOrRootUid();
+
+        if (isPhotoApp(context, packageName)) {
+            return AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS;
+        } else if (isFilesApp(context, packageName)) {
+            return AppLockPermissionReviewActivity.REVIEW_TYPE_FILES;
+        }
+
+        // TODO(b/336829748): Add support for Message app disclaimer.
+        return AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID;
+    }
+
+    /**
      * Determines if an app is a "Files app" by checking if it handles the
      * {@link DownloadManager#ACTION_VIEW_DOWNLOADS} intent.
      */
-    private boolean isFilesApp(String packageName) {
+    private static boolean isFilesApp(Context context, String packageName) {
         final Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
         intent.setPackage(packageName);
-        return getPackageManager().resolveActivity(intent,
+        return context.getPackageManager().resolveActivity(intent,
                     PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY)) != null;
     }
 
@@ -618,18 +652,19 @@ public class AppLockActivity extends Activity {
      * Determines if an app is a "photo app" by checking if it can handle image or video MIME
      * types.
      */
-    private boolean isPhotoApp(String packageName) {
-        return canPackageHandleMimeType(packageName, "image/*")
-            || canPackageHandleMimeType(packageName, "video/*");
+    private static boolean isPhotoApp(Context context, String packageName) {
+        return canPackageHandleMimeType(context, packageName, "image/*")
+            || canPackageHandleMimeType(context, packageName, "video/*");
     }
 
-    private boolean canPackageHandleMimeType(String packageName, String mimeType) {
+    private static boolean canPackageHandleMimeType(Context context, String packageName,
+            String mimeType) {
         try {
             final Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setPackage(packageName);
             intent.setType(mimeType);
 
-            List<ResolveInfo> activities = getPackageManager().queryIntentActivities(intent,
+            List<ResolveInfo> activities = context.getPackageManager().queryIntentActivities(intent,
                     PackageManager.MATCH_DEFAULT_ONLY);
             return !activities.isEmpty();
         } catch (Exception e) {
@@ -680,6 +715,11 @@ public class AppLockActivity extends Activity {
         /** Returns a new {@link BiometricPrompt.Builder} for the given activity. */
         public BiometricPrompt.Builder getBiometricPromptBuilder(Activity activity) {
             return new BiometricPrompt.Builder(activity);
+        }
+
+        /** Returns the calling UID. */
+        public int getCallingUid() {
+            return Binder.getCallingUid();
         }
     }
 }
