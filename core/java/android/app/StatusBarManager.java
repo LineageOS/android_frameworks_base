@@ -1942,9 +1942,12 @@ public class StatusBarManager {
     /**
      * Indicates whether the caller can currently set agent tasks in the status bar.
      *
-     * <p>In order for a caller to be able to do this, they have to hold
-     * {@link android.app.role.RoleManager#ROLE_ASSISTANT}, and the user setting has to be enabled.
-     *
+     * <p>In order for a caller to be able to do this, the following must be true:
+     * <ul>
+     *     <li> caller app hold {@link android.app.role.RoleManager#ROLE_ASSISTANT}.
+     *     <li> caller app has an enabled activity that filters {@link #ACTION_AGENT_TASK_MAIN}.
+     *     <li> the corresponding user setting is enabled.
+     * </ul>
      * @return {@code true} if this app can currently send requests to modify the agents space, and
      *         the user has currently authorized this.
      */

@@ -2967,7 +2967,24 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         if (!map.containsKey(RoleManager.ROLE_ASSISTANT)) {
             return false;
         }
-        return map.get(RoleManager.ROLE_ASSISTANT).contains(packageName);
+        boolean packageIsAssistant = map.get(RoleManager.ROLE_ASSISTANT).contains(packageName);
+
+        return packageIsAssistant && doesPackageHaveDefault(packageName, userId);
+    }
+
+    // Call with clear calling identity
+    private boolean doesPackageHaveDefault(String packageName, int userId) {
+        Intent queryIntent = new Intent(StatusBarManager.ACTION_AGENT_TASK_MAIN);
+        queryIntent.setPackage(packageName);
+        List<ResolveInfo> activities = mPackageManagerInternal.queryIntentActivities(
+                queryIntent,
+                /* resolvedType= */ null,
+                /* flags= */ 0,
+                /* filterCallingUid = */ 0,
+                userId
+        );
+        // All activities have an icon... it may be the default for activities or package.
+        return !activities.isEmpty();
     }
 
     private boolean isAgentTaskSettingEnabled(int userId) {
