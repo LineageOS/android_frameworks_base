@@ -26,6 +26,7 @@ import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteException;
@@ -428,7 +429,13 @@ public class SurfaceControlViewHost {
         mConfigChangedCallback = conf -> {
             if (token instanceof WindowTokenClient) {
                 final WindowTokenClient w = (WindowTokenClient)  token;
-                w.onConfigurationChanged(conf, d.getDisplayId(), true);
+                if (mViewRoot != null && mViewRoot.mHandler != null
+                        && Looper.myLooper() != mViewRoot.mHandler.getLooper()) {
+                    mViewRoot.mHandler.post(
+                            () -> w.onConfigurationChanged(conf, d.getDisplayId(), true));
+                } else {
+                    w.onConfigurationChanged(conf, d.getDisplayId(), true);
+                }
             }
         };
 
