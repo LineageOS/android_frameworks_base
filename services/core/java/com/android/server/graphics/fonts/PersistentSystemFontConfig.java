@@ -46,6 +46,7 @@ import java.util.Set;
     private static final String TAG_FALLBACK_CHAIN = "fallback-chain";
     private static final String ATTR_VALUE = "value";
     private static final String ATTR_PRIORITY = "priority";
+    private static final String ATTR_SUPPLEMENTAL = "supplemental";
 
         /* package */ static class PrioritizedFamily {
         public int priority;
@@ -55,8 +56,10 @@ import java.util.Set;
     /* package */ static class Config {
         public long lastModifiedMillis;
         public final Set<String> updatedFontDirs = new ArraySet<>();
+        public final Set<String> updatedSupplementalFontDirs = new ArraySet<>();
         public final List<FontUpdateRequest.Family> fontFamilies = new ArrayList<>();
         public final List<PrioritizedFamily> prioritizedFamilyList = new ArrayList<>();
+        public final List<FontUpdateRequest.Family> supplementalFontFamilies = new ArrayList<>();
     }
 
     /**
@@ -84,12 +87,24 @@ import java.util.Set;
                         out.lastModifiedMillis = parseLongAttribute(parser, ATTR_VALUE, 0);
                         break;
                     case TAG_UPDATED_FONT_DIR:
-                        out.updatedFontDirs.add(getAttribute(parser, ATTR_VALUE));
+                        boolean isSupplementalDir =
+                                parser.getAttributeBoolean(null, ATTR_SUPPLEMENTAL, false);
+                        if (isSupplementalDir) {
+                            out.updatedSupplementalFontDirs.add(getAttribute(parser, ATTR_VALUE));
+                        } else {
+                            out.updatedFontDirs.add(getAttribute(parser, ATTR_VALUE));
+                        }
                         break;
                     case TAG_FAMILY:
                         // updatableFontMap is not ready here. We get the base file names by passing
                         // empty fontDir, and resolve font paths later.
-                        out.fontFamilies.add(FontUpdateRequest.Family.readFromXml(parser));
+                        FontUpdateRequest.Family family =
+                                FontUpdateRequest.Family.readFromXml(parser);
+                        if (family.isSupplemental()) {
+                            out.supplementalFontFamilies.add(family);
+                        } else {
+                            out.fontFamilies.add(family);
+                        }
                         break;
                     case TAG_FALLBACK_CHAIN:
                         PrioritizedFamily prioritizedFamily = new PrioritizedFamily();
@@ -130,9 +145,22 @@ import java.util.Set;
             out.attribute(null, ATTR_VALUE, dir);
             out.endTag(null, TAG_UPDATED_FONT_DIR);
         }
+        for (String dir : config.updatedSupplementalFontDirs) {
+            out.startTag(null, TAG_UPDATED_FONT_DIR);
+            out.attribute(null, ATTR_VALUE, dir);
+            out.attributeBoolean(null, ATTR_SUPPLEMENTAL, true);
+            out.endTag(null, TAG_UPDATED_FONT_DIR);
+        }
         List<FontUpdateRequest.Family> fontFamilies = config.fontFamilies;
         for (int i = 0; i < fontFamilies.size(); i++) {
             FontUpdateRequest.Family fontFamily = fontFamilies.get(i);
+            out.startTag(null, TAG_FAMILY);
+            FontUpdateRequest.Family.writeFamilyToXml(out, fontFamily);
+            out.endTag(null, TAG_FAMILY);
+        }
+        List<FontUpdateRequest.Family> supplementalFontFamilies = config.supplementalFontFamilies;
+        for (int i = 0; i < supplementalFontFamilies.size(); i++) {
+            FontUpdateRequest.Family fontFamily = supplementalFontFamilies.get(i);
             out.startTag(null, TAG_FAMILY);
             FontUpdateRequest.Family.writeFamilyToXml(out, fontFamily);
             out.endTag(null, TAG_FAMILY);
