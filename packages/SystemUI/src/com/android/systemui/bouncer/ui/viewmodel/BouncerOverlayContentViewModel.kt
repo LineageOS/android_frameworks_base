@@ -37,6 +37,7 @@ import com.android.systemui.Flags
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.authentication.shared.model.AuthenticationWipeModel
+import com.android.systemui.biometrics.domain.interactor.FacePropertyInteractor
 import com.android.systemui.bouncer.domain.interactor.BouncerActionButtonInteractor
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.shared.model.BouncerActionButtonModel
@@ -69,7 +70,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -111,6 +111,7 @@ constructor(
     val foldPostureViewModelFactory: FoldPostureViewModel.Factory,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
     pointerDeviceInteractor: PointerDeviceInteractor,
+    facePropertyInteractor: FacePropertyInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
     private val _selectedUserImage = MutableStateFlow<Bitmap?>(null)
     val selectedUserImage: StateFlow<Bitmap?> = _selectedUserImage.asStateFlow()
@@ -267,8 +268,14 @@ constructor(
                 combine(
                     pointerDeviceInteractor.isAnyPointerDeviceConnected,
                     faceAuthInteractor.isFaceAuthEnabledAndEnrolledFlow,
-                ) { isAnyPointerDeviceConnected, isFaceAuthEnabledAndEnrolled ->
-                    isAnyPointerDeviceConnected && isFaceAuthEnabledAndEnrolled
+                    facePropertyInteractor.isSensorLocatedOnDisplay,
+                ) {
+                    isAnyPointerDeviceConnected,
+                    isFaceAuthEnabledAndEnrolled,
+                    isSensorLocatedOnDisplay ->
+                    isAnyPointerDeviceConnected &&
+                        !isSensorLocatedOnDisplay &&
+                        isFaceAuthEnabledAndEnrolled
                 }
             else {
                 flowOf(false)
@@ -589,13 +596,13 @@ constructor(
     /**
      * Checks if the user should be signed out when going back.
      *
-     * True if logout is enabled, the device is provisioned, but the user's CE storage is not yet unlocked.
+     * True if logout is enabled, the device is provisioned, but the user's CE storage is not yet
+     * unlocked.
      *
      * @return True to sign out, false otherwise.
      */
-    val shouldSignOutOnGoBack: Boolean by bouncerInteractor.shouldSignOutOnBouncerBack.hydratedStateOf(
-        initialValue = false
-    )
+    val shouldSignOutOnGoBack: Boolean by
+        bouncerInteractor.shouldSignOutOnBouncerBack.hydratedStateOf(initialValue = false)
 
     private fun navigateBack() {
         sceneInteractor.hideOverlay(Overlays.Bouncer, "back button clicked")

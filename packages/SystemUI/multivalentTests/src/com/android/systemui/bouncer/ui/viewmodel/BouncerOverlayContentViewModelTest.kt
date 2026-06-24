@@ -17,6 +17,7 @@
 package com.android.systemui.bouncer.ui.viewmodel
 
 import android.content.testableContext
+import android.graphics.Point
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -37,6 +38,8 @@ import com.android.systemui.authentication.shared.model.AuthenticationMethodMode
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pattern
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pin
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Sim
+import com.android.systemui.biometrics.data.repository.CameraInfo
+import com.android.systemui.biometrics.data.repository.fakeFacePropertyRepository
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
 import com.android.systemui.deviceentry.shared.FaceAuthUiEvent
 import com.android.systemui.flags.EnableSceneContainer
@@ -531,9 +534,26 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
             kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            kosmos.fakeFacePropertyRepository.setCameraInfo(
+                CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = null)
+            )
             runCurrent()
 
             assertThat(underTest.isFaceAuthRetryButtonSupported).isTrue()
+        }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_sensorLocatedOnDisplay_returnsFalse() =
+        kosmos.runTest {
+            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            kosmos.fakeFacePropertyRepository.setCameraInfo(
+                CameraInfo(cameraId = "1", cameraPhysicalId = "1", cameraLocation = Point(1, 2))
+            )
+            runCurrent()
+
+            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
         }
 
     private fun authMethodsToTest(): List<AuthenticationMethodModel> {
