@@ -95,6 +95,9 @@ cc_defaults {
                 "external/skia/src/gpu",
                 "external/skia/src/shaders",
             ],
+            static_libs: [
+                "imagedecoder_aidl_interface-ndk",
+            ],
         },
         host: {
             include_dirs: [

@@ -1664,7 +1664,9 @@ package android.database.sqlite {
 package android.graphics {
 
   public final class ImageDecoder implements AutoCloseable {
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static void crashSandbox() throws java.io.IOException;
     method @AnyThread @NonNull public static android.graphics.ImageDecoder.Source createSource(android.content.res.Resources, @NonNull java.io.InputStream, int);
+    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_sandbox") public static void pingSandbox() throws java.io.IOException;
   }
 
   public final class Rect implements android.os.Parcelable {
