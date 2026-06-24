@@ -354,9 +354,10 @@ public class NetworkManagerImpl implements NetworkManager {
                 idsWithTransport.add(id);
             }
             boolean changed = false;
+            long now = mClock.elapsedRealtime();
             for (RemoteDeviceImpl device : mRemoteDevices.values()) {
                 boolean hasTransport = idsWithTransport.contains(device.getAssociationId());
-                if (device.setHasTransport(hasTransport)) {
+                if (device.setHasTransport(hasTransport, now)) {
                     if (DEBUG) {
                         Log.d(
                                 TAG,
@@ -827,6 +828,11 @@ public class NetworkManagerImpl implements NetworkManager {
         }
 
         if (deliveryState.state == DeliveryState.DELIVERY_FAILED) {
+            if (device.hasTransport()
+                    && device.getLastTransportConnectedTimestamp()
+                            > deliveryState.lastStateChangeTimestamp) {
+                return Pair.create(DeliveryState.SENDING, "transport re-established");
+            }
             // Already failed while device is present. Stay in the failed state and retry when the
             // same device re-appear in the future.
             return Pair.create(deliveryState.state, deliveryState.reason);
