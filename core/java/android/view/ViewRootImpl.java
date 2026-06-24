@@ -5455,7 +5455,7 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     private void fireAccessibilityFocusEventIfHasFocusedNode() {
-        if (!mAccessibilityManager.isEnabled()) {
+        if (!mAccessibilityManager.isEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_FOCUSED)) {
             return;
         }
         final View focusedView = mView.findFocus();
@@ -13535,7 +13535,8 @@ public final class ViewRootImpl implements ViewParent,
                 return;
             }
             // The accessibility may be turned off while we were waiting so check again.
-            if (mAccessibilityManager.isEnabled()) {
+            if (mAccessibilityManager.isEventTypeRelevant(
+                    AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
                 mLastEventTimeMillis = SystemClock.uptimeMillis();
                 AccessibilityEvent event = AccessibilityEvent.obtain();
                 event.setEventType(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);

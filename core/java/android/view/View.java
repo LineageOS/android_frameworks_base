@@ -9205,7 +9205,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @FlaggedApi(FLAG_DEPRECATE_ACCESSIBILITY_ANNOUNCEMENT_APIS)
     @Deprecated
     public void announceForAccessibility(CharSequence text) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled() && mParent != null) {
+        if (isAccessibilityEventTypeRelevant(AccessibilityEvent.TYPE_ANNOUNCEMENT)
+                && mParent != null) {
             AccessibilityEvent event = AccessibilityEvent.obtain(
                     AccessibilityEvent.TYPE_ANNOUNCEMENT);
             onInitializeAccessibilityEvent(event);
@@ -9222,9 +9223,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     @Hide
     public void sendAccessibilityEventInternal(int eventType) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(eventType)) {
             sendAccessibilityEventUnchecked(AccessibilityEvent.obtain(eventType));
         }
+    }
+
+    private boolean isAccessibilityEventTypeRelevant(@AccessibilityEvent.EventType int eventType) {
+        return AccessibilityManager.getInstance(mContext).isEventTypeRelevant(eventType);
     }
 
     /**
@@ -12222,7 +12227,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 && getImportantForAccessibility() == IMPORTANT_FOR_ACCESSIBILITY_AUTO) {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
             AccessibilityEvent event = AccessibilityEvent.obtain();
             event.setEventType(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION);
@@ -16179,7 +16185,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void notifyViewAccessibilityStateChangedIfNeeded(int changeType) {
-        if (!AccessibilityManager.getInstance(mContext).isEnabled() || mAttachInfo == null) {
+        if (!isAccessibilityEventTypeRelevant(
+                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                                | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+                || mAttachInfo == null) {
             return;
         }
 
@@ -21876,7 +21885,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link ViewConfiguration#getSendRecurringAccessibilityEventsInterval()}.
      */
     private void postSendViewScrolledAccessibilityEventCallback(int dx, int dy) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_SCROLLED)) {
             AccessibilityEvent event =
                     AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_SCROLLED);
             event.setScrollDeltaX(dx);
@@ -30143,7 +30152,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     void sendWindowContentChangedAccessibilityEvent(int changeType) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
             AccessibilityEvent event = AccessibilityEvent.obtain();
             event.setEventType(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             event.setContentChangeTypes(changeType);
