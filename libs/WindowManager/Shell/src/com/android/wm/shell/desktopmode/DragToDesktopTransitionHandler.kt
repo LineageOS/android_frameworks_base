@@ -154,7 +154,7 @@ sealed class DragToDesktopTransitionHandler(
         val options =
             ActivityOptions.makeBasic().apply {
                 setTransientLaunch()
-                setSourceInfo(SourceInfo.TYPE_DESKTOP_ANIMATION, SystemClock.uptimeMillis())
+                setSourceInfoNanos(SourceInfo.TYPE_DESKTOP_ANIMATION, SystemClock.uptimeNanos())
                 pendingIntentCreatorBackgroundActivityStartMode =
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
                 if (DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY.isTrue) {
