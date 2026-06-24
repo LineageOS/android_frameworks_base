@@ -35,8 +35,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.ExperimentalUnsignedTypes
 import org.junit.Assert.assertThrows
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +64,8 @@ class HidDeviceTest {
     private lateinit var binder: IBinder
     private lateinit var device: HidDevice
     private lateinit var info: HidDeviceInfo
+    private lateinit var mockSessionFactory: HidFmqSessionFactory
+    private lateinit var mockFmqSession: HidFmqSession
     private val immediateExecutor = Executor { it.run() }
 
     companion object {
@@ -76,7 +80,30 @@ class HidDeviceTest {
         info = createSampleInfo()
         val context = mock(Context::class.java)
         `when`(context.opPackageName).thenReturn("com.example.app")
-        device = HidDevice(context, info, service)
+
+        mockSessionFactory = mock(HidFmqSessionFactory::class.java)
+        mockFmqSession = mock(HidFmqSession::class.java)
+        `when`(mockSessionFactory.create(any())).thenReturn(mockFmqSession)
+        try {
+            org.mockito.Mockito.doAnswer {
+                try {
+                    Thread.sleep(10000)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw java.io.InterruptedIOException("Interrupted during mock sleep")
+                }
+                throw IOException("Timeout")
+            }.`when`(mockFmqSession).readBlocking(org.mockito.Mockito.any())
+        } catch (e: IOException) {
+            // Ignore
+        }
+
+        device = HidDevice(context, info, service, mockSessionFactory)
+    }
+
+    @After
+    fun tearDown() {
+        device.close()
     }
 
     @Test
@@ -697,5 +724,409 @@ class HidDeviceTest {
 
         // Verify we unlinked
         verify(binder).unlinkToDeath(eq(recipientCaptor.value), eq(0))
+    }
+
+    @Test
+    fun testRegisterEventListener_FailsWhenClosed() {
+        assertThat(device.isOpen).isFalse()
+        assertThrows(IllegalStateException::class.java) {
+            device.registerEventListener(immediateExecutor, object : HidEventListener {
+                override fun onInputReport(report: Report) {}
+                override fun onDisconnected() {}
+                override fun onError(cause: Exception) {}
+            })
+        }
+    }
+
+    @Test
+    fun testRegisterEventListener_DuplicateIsNoOp() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+        assertThat(device.isOpen).isTrue()
+
+        val listener = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        device.registerEventListener(immediateExecutor, listener)
+        verify(service, org.mockito.Mockito.times(1)).getInputReportQueue(eq(info))
+        assertThat(device.registeredListenerCount).isEqualTo(1)
+
+        device.registerEventListener(immediateExecutor, listener)
+
+        // Verify the second registration did not request another queue descriptor
+        verify(service, org.mockito.Mockito.times(1)).getInputReportQueue(eq(info))
+        // Verify that the listener list did not grow
+        assertThat(device.registeredListenerCount).isEqualTo(1)
+
+        // Verify that unregistering the listener just once tears down the FMQ session,
+        // proving that the duplicate registration was a true no-op and did not append
+        // a second instance to the internal listener list. If it had been duplicated
+        // in the list, a single unregister would leave size = 1 and skip the release call.
+        device.unregisterEventListener(listener)
+        verify(service, org.mockito.Mockito.times(1)).releaseInputReportQueue(eq(info))
+        assertThat(device.registeredListenerCount).isEqualTo(0)
+    }
+
+    @Test
+    fun testUnregisterEventListener_UnknownIsNoOp() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+
+        // Unregistering an unknown listener should just return cleanly
+        val unknown = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+        device.unregisterEventListener(unknown)
+        verify(service, org.mockito.Mockito.never()).releaseInputReportQueue(any())
+    }
+
+    @Test
+    fun testRegisterEventListener_ReadLoopIOExceptionNotifiesListeners() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+
+        val disconnectLatch = java.util.concurrent.CountDownLatch(1)
+        val errorRef = AtomicReference<Exception>()
+
+        val listener = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {
+                disconnectLatch.countDown()
+            }
+            override fun onError(cause: Exception) {
+                errorRef.set(cause)
+            }
+        }
+
+        // Override the default mock to throw immediately.
+        org.mockito.Mockito.doAnswer {
+            throw IOException("Device read fatal error")
+        }.`when`(mockFmqSession).readBlocking(org.mockito.Mockito.any())
+
+        device.registerEventListener(immediateExecutor, listener)
+
+        // The event loop is on another thread, wait for the callback
+        assertThat(disconnectLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        assertThat(errorRef.get()).isInstanceOf(IOException::class.java)
+        assertThat(errorRef.get()?.message).contains("Device read fatal error")
+    }
+
+    @Test
+    fun testRegisterEventListener_IpcFailureClearsListAndNotifiesStrandedListeners() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+        assertThat(device.isOpen).isTrue()
+
+        val errorRef1 = AtomicReference<Exception>()
+        val disconnectRef1 = AtomicReference(false)
+        val l1 = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {
+                disconnectRef1.set(true)
+            }
+            override fun onError(cause: Exception) {
+                errorRef1.set(cause)
+            }
+        }
+
+        val errorRef2 = AtomicReference<Exception>()
+        val disconnectRef2 = AtomicReference(false)
+        val l2 = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {
+                disconnectRef2.set(true)
+            }
+            override fun onError(cause: Exception) {
+                errorRef2.set(cause)
+            }
+        }
+
+        // Simulate concurrent registration: while l1 is waiting on the IPC (and the device lock
+        // is dropped), another thread registers l2. l2's registration succeeds immediately
+        // because it is not the first listener.
+        `when`(service.getInputReportQueue(eq(info))).thenAnswer {
+            device.registerEventListener(immediateExecutor, l2)
+            throw DeadObjectException("Binder died")
+        }
+
+        // Call registerEventListener for l1. This will trigger the mock above.
+        val e = assertThrows(IllegalStateException::class.java) {
+            device.registerEventListener(immediateExecutor, l1)
+        }
+        assertThat(e.cause).isInstanceOf(DeadObjectException::class.java)
+
+        // For l1, because it received the synchronous exception directly, it should NOT get
+        // asynchronous error callbacks.
+        assertThat(errorRef1.get()).isNull()
+        assertThat(disconnectRef1.get()).isFalse()
+
+        // For l2, because it was added concurrently and its register() call bypassed IPC,
+        // it SHOULD get asynchronous callbacks when l1's IPC fails and clears the list.
+        assertThat(errorRef2.get()).isInstanceOf(IllegalStateException::class.java)
+        assertThat(errorRef2.get()?.cause).isInstanceOf(DeadObjectException::class.java)
+        assertThat(disconnectRef2.get()).isTrue()
+
+        // Verify that the listener list is completely cleared. A subsequent registration
+        // should evaluate as the first listener and attempt IPC again.
+        val l3 = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        // Mock a different failure just to differentiate.
+        doThrow(SecurityException("Try again")).`when`(service).getInputReportQueue(eq(info))
+
+        val e3 = assertThrows(IllegalStateException::class.java) {
+            device.registerEventListener(immediateExecutor, l3)
+        }
+        assertThat(e3.cause).isInstanceOf(SecurityException::class.java)
+        // IPC was attempted again, validating that the list was cleared properly.
+        verify(service, org.mockito.Mockito.times(2)).getInputReportQueue(eq(info))
+    }
+
+    @Test
+    fun testMultipleListeners_ShareQueueAndReleaseOnLastUnregister() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+        assertThat(device.isOpen).isTrue()
+
+        val l1 = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+        val l2 = object : HidEventListener {
+            override fun onInputReport(report: Report) {}
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        device.registerEventListener(immediateExecutor, l1)
+        device.registerEventListener(immediateExecutor, l2)
+
+        // Verifying it got called once during the first registration setup
+        verify(service, org.mockito.Mockito.times(1)).getInputReportQueue(eq(info))
+
+        // Unregistering the first listener shouldn't release anything since l2 is still active
+        device.unregisterEventListener(l1)
+        verify(service, org.mockito.Mockito.never()).releaseInputReportQueue(any())
+
+        // Unregistering the last listener should trigger the teardown
+        device.unregisterEventListener(l2)
+        verify(service, org.mockito.Mockito.times(1)).releaseInputReportQueue(eq(info))
+    }
+
+    @Test
+    fun testFmqData_SingleChunkAssembled() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+
+        val reportLatch = java.util.concurrent.CountDownLatch(1)
+        val reportRef = AtomicReference<Report>()
+
+        val listener = object : HidEventListener {
+            override fun onInputReport(report: Report) {
+                reportRef.set(report)
+                reportLatch.countDown()
+            }
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        val invocationCount = AtomicInteger(0)
+        org.mockito.Mockito.doAnswer { invocation ->
+            val p = invocation.arguments[0] as HidReportPacket
+            p.currentChunk = 0
+            p.totalChunks = 1
+            p.payloadSize = 3
+            System.arraycopy(byteArrayOf(0x01, 0x02, 0x03), 0, p.payload, 0, 3)
+
+            if (invocationCount.getAndIncrement() == 0) {
+                return@doAnswer true
+            }
+            // Second read blocks forever so thread doesn't spin
+            java.util.concurrent.locks.LockSupport.parkNanos(java.util.concurrent.TimeUnit.DAYS.toNanos(1))
+            return@doAnswer true
+        }.`when`(mockFmqSession).readBlocking(org.mockito.Mockito.any())
+
+        device.registerEventListener(immediateExecutor, listener)
+
+        assertThat(reportLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        val report = reportRef.get()
+        assertThat(report).isNotNull()
+        assertThat(report.reportId).isEqualTo(0x01)
+        val buf = report.data
+        assertThat(buf.capacity()).isEqualTo(2)
+        assertThat(buf.get(0)).isEqualTo(0x02)
+        assertThat(buf.get(1)).isEqualTo(0x03)
+    }
+
+    @Test
+    fun testFmqData_MultiChunkAssembled() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+
+        val reportLatch = java.util.concurrent.CountDownLatch(1)
+        val reportRef = AtomicReference<Report>()
+
+        val listener = object : HidEventListener {
+            override fun onInputReport(report: Report) {
+                reportRef.set(report)
+                reportLatch.countDown()
+            }
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        val invocationCount = AtomicInteger(0)
+        org.mockito.Mockito.doAnswer { invocation ->
+            val p = invocation.arguments[0] as HidReportPacket
+            val callIdx = invocationCount.getAndIncrement()
+
+            if (callIdx == 0) {
+                p.currentChunk = 0
+                p.totalChunks = 2
+                p.payloadSize = 64
+                val buf = ByteArray(64)
+                buf[0] = 0x01
+                buf[1] = 0x02
+                buf[2] = 0x03
+                buf[63] = 0x3F
+                System.arraycopy(buf, 0, p.payload, 0, 64)
+                return@doAnswer true
+            } else if (callIdx == 1) {
+                p.currentChunk = 1
+                p.totalChunks = 2
+                p.payloadSize = 2
+                System.arraycopy(byteArrayOf(0x04, 0x05), 0, p.payload, 0, 2)
+                return@doAnswer true
+            }
+            // Subsequent read blocks forever so thread doesn't spin
+            java.util.concurrent.locks.LockSupport.parkNanos(java.util.concurrent.TimeUnit.DAYS.toNanos(1))
+            return@doAnswer true
+        }.`when`(mockFmqSession).readBlocking(org.mockito.Mockito.any())
+
+        device.registerEventListener(immediateExecutor, listener)
+
+        assertThat(reportLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        val report = reportRef.get()
+        assertThat(report).isNotNull()
+        assertThat(report.reportId).isEqualTo(0x01)
+        val buf = report.data
+        assertThat(buf.capacity()).isEqualTo(65)
+        assertThat(buf.get(0)).isEqualTo(0x02)
+        assertThat(buf.get(1)).isEqualTo(0x03)
+        assertThat(buf.get(62)).isEqualTo(0x3F)
+        assertThat(buf.get(63)).isEqualTo(0x04)
+        assertThat(buf.get(64)).isEqualTo(0x05)
+    }
+
+    @Test
+    fun testFmqData_MalformedChunksDropped() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+
+        val reportLatch = java.util.concurrent.CountDownLatch(1)
+        val reportRef = AtomicReference<Report>()
+
+        val listener = object : HidEventListener {
+            override fun onInputReport(report: Report) {
+                reportRef.set(report)
+                reportLatch.countDown()
+            }
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        val invocationCount = AtomicInteger(0)
+        org.mockito.Mockito.doAnswer { invocation ->
+            val p = invocation.arguments[0] as HidReportPacket
+            val callIdx = invocationCount.getAndIncrement()
+
+            if (callIdx == 0) {
+                // Out of order: chunk 1 when expecting chunk 0
+                p.currentChunk = 1
+                p.totalChunks = 2
+                p.payloadSize = 2
+                System.arraycopy(byteArrayOf(0x01, 0x02), 0, p.payload, 0, 2)
+                return@doAnswer true
+            } else if (callIdx == 1) {
+                // Valid single chunk
+                p.currentChunk = 0
+                p.totalChunks = 1
+                p.payloadSize = 2
+                System.arraycopy(byteArrayOf(0x05, 0x06), 0, p.payload, 0, 2)
+                return@doAnswer true
+            }
+            java.util.concurrent.locks.LockSupport.parkNanos(java.util.concurrent.TimeUnit.DAYS.toNanos(1))
+            return@doAnswer true
+        }.`when`(mockFmqSession).readBlocking(org.mockito.Mockito.any())
+
+        device.registerEventListener(immediateExecutor, listener)
+
+        assertThat(reportLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        val report = reportRef.get()
+        assertThat(report).isNotNull()
+        assertThat(report.reportId).isEqualTo(0x05)
+        val buf = report.data
+        assertThat(buf.capacity()).isEqualTo(1)
+        assertThat(buf.get(0)).isEqualTo(0x06)
+    }
+
+    @Test
+    fun testFmqData_ExceedsMaxSizeDropped() {
+        val openError = performOpen()
+        assertThat(openError).isNull()
+
+        val reportLatch = java.util.concurrent.CountDownLatch(1)
+        val reportRef = AtomicReference<Report>()
+
+        val listener = object : HidEventListener {
+            override fun onInputReport(report: Report) {
+                reportRef.set(report)
+                reportLatch.countDown()
+            }
+            override fun onDisconnected() {}
+            override fun onError(cause: Exception) {}
+        }
+
+        val invocationCount = AtomicInteger(0)
+        org.mockito.Mockito.doAnswer { invocation ->
+            val p = invocation.arguments[0] as HidReportPacket
+            val callIdx = invocationCount.getAndIncrement()
+
+            if (callIdx < 257) {
+                // Dispatch 257 sequential chunks of 64 bytes = 16448 bytes > 16384.
+                p.currentChunk = callIdx
+                p.totalChunks = 258 // Fake total to keep it accumulating
+                p.payloadSize = 64
+                return@doAnswer true
+            } else if (callIdx == 257) {
+                // Subsequent valid single chunk to verify state recovers after oversize drop.
+                p.currentChunk = 0
+                p.totalChunks = 1
+                p.payloadSize = 2
+                System.arraycopy(byteArrayOf(0x0A, 0x0B), 0, p.payload, 0, 2)
+                return@doAnswer true
+            }
+            java.util.concurrent.locks.LockSupport.parkNanos(java.util.concurrent.TimeUnit.DAYS.toNanos(1))
+            return@doAnswer true
+        }.`when`(mockFmqSession).readBlocking(org.mockito.Mockito.any())
+
+        device.registerEventListener(immediateExecutor, listener)
+
+        assertThat(reportLatch.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue()
+        val report = reportRef.get()
+        assertThat(report).isNotNull()
+        assertThat(report.reportId).isEqualTo(0x0A)
+        val buf = report.data
+        assertThat(buf.capacity()).isEqualTo(1)
+        assertThat(buf.get(0)).isEqualTo(0x0B)
     }
 }
