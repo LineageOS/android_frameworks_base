@@ -229,12 +229,28 @@ public class MultisensoryManager {
      *     {@link MultisensoryManager}.
      */
     public void playToken(@Token int tokenConstant) {
+        playToken(tokenConstant, true);
+    }
+
+    /**
+     * Deliver multisensory feedback associated with the given multisensory token constant.
+     *
+     * <p>If the token defines audio-haptic feedback, audio and haptics will be played in synchrony
+     * if the device has this capability. Otherwise, only haptic feedback is delivered.
+     *
+     * @param tokenConstant The token constant to play. Must be one of the constants defined by the
+     * {@link MultisensoryManager}.
+     * @param withAudio If true, play audio if the token has audio. If false, only play haptics
+     *                  regardless of audio presence in the token.
+     */
+    @Hide
+    public void playToken(@Token int tokenConstant, boolean withAudio) {
         if (mService == null) {
             Log.e(TAG, "Failed to play token " + tokenConstant + ". No MultisensoryService");
             return;
         }
         try {
-            mService.playToken(tokenConstant);
+            mService.playToken(tokenConstant, withAudio);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

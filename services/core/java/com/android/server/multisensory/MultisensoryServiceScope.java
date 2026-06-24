@@ -237,9 +237,10 @@ public class MultisensoryServiceScope {
      * MultisensoryPlayerDefault}.
      *
      * @param tokenConstant Token to play. One of {@link MultisensoryManager}.
+     * @param withAudio If true, play any audio associated with the token
      */
-    public void playToken(@MultisensoryManager.Token int tokenConstant) {
-        if (!isAudioAvailableForToken(tokenConstant)) {
+    public void playToken(@MultisensoryManager.Token int tokenConstant, boolean withAudio) {
+        if (!isAudioAvailableForToken(tokenConstant) || !withAudio) {
             // Haptics-only tokens play in the default player to avoid Binder call overheads
             playHapticsOnlyTokenInDefault(tokenConstant);
             return;

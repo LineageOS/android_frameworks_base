@@ -32,7 +32,7 @@ oneway interface IMultisensoryService {
     /**
     * Play feedback for a given multisensory token constant
     */
-    void playToken(in int tokenConstant) = 1;
+    void playToken(in int tokenConstant, in boolean withAudio) = 1;
 
     /**
     * Open a continuous feedback session for a token by loading any necessary resources for realtime
