@@ -149,13 +149,6 @@ flag {
 }
 
 flag {
-    name: "enable_talisman_service"
-    namespace: "cross_device_authentication"
-    description: "Enable the Talisman service."
-    bug: "477486847"
-}
-
-flag {
     name: "talisman_service_api"
     namespace: "cross_device_authentication"
     description: "Enable the Talisman service API."
