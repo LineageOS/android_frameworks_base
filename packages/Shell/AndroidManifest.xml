@@ -1174,6 +1174,9 @@
     <uses-permission android:name="android.permission.ACCESS_ATTENTION_LISTENER"
         android:featureFlag="com.android.input.flags.enable_attention_service_apis" />
 
+    <!-- Permission required for Registered App Store CTS tests -->
+    <uses-permission android:name="android.permission.GET_REGISTERED_APP_STORE_INFO" />
+
     <application
         android:label="@string/app_label"
         android:theme="@android:style/Theme.DeviceDefault.DayNight"
