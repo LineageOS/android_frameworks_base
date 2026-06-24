@@ -2253,7 +2253,7 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (android.net.wifi.flags.Flags.usd() && context.getResources().getBoolean(
+            if (context.getResources().getBoolean(
                     com.android.internal.R.bool.config_deviceSupportsWifiUsd)) {
                 t.traceBegin("StartWifiUsd");
                 mSystemServiceManager.startServiceFromJar(WIFI_USD_SERVICE_CLASS,
