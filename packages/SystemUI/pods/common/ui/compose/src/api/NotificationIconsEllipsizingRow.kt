@@ -23,6 +23,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -91,26 +94,105 @@ fun NotificationIconsEllipsizingRow(
     content: EllipsizingRowScope.() -> Unit,
 ) {
     val layoutState = remember { IconLayoutState() }
+    // Retain items for outgoing animations
+    val retainedItems = remember { mutableMapOf<Any, RetainedItem>() }
+    var orderedKeys by remember { mutableStateOf<List<Any>>(emptyList()) }
+
+    // Capture caller content
+    val scopeImpl = remember {
+        object : EllipsizingRowScope {
+            val items = mutableListOf<ItemData>()
+
+            override fun item(key: Any, content: @Composable () -> Unit) {
+                items.add(ItemData(key, content))
+            }
+        }
+    }
+    scopeImpl.items.clear()
+    scopeImpl.content()
+
+    // Map incoming items to keys
+    val capacity = scopeImpl.items.size
+    val incomingKeys = HashSet<Any>(capacity)
+    val newOrderedKeys = ArrayList<Any>(capacity)
+    scopeImpl.items.forEach { item ->
+        val key = item.key
+        incomingKeys.add(key)
+        newOrderedKeys.add(key)
+    }
+
+    // Synchronously update surviving items in memory
+    scopeImpl.items.forEach { item ->
+        val key = item.key
+        val existing = retainedItems[key]
+        if (existing == null) {
+            retainedItems[key] = RetainedItem(item.content)
+        } else {
+            existing.content = item.content
+        }
+    }
+
+    // Try and maintain ordering of departing keys so that they fade out in place
+    var departingKeysBuilder: MutableSet<Any>? = null
+    orderedKeys.forEachIndexed { index, key ->
+        if (key !in incomingKeys) {
+            if (index <= newOrderedKeys.size) {
+                newOrderedKeys.add(index, key)
+            } else {
+                newOrderedKeys.add(key)
+            }
+            if (departingKeysBuilder == null) {
+                departingKeysBuilder = HashSet()
+            }
+            departingKeysBuilder.add(key)
+        }
+    }
+
+    if (newOrderedKeys != orderedKeys) {
+        orderedKeys = newOrderedKeys
+    }
+
+    val departingKeys = departingKeysBuilder ?: emptySet()
+
+    // Launch each outgoing animation and clear item
+    LaunchedEffect(departingKeys) {
+        departingKeys.forEach { key ->
+            val retained = retainedItems[key] ?: return@forEach
+            launch {
+                retained.visibilityProgress.animateTo(0f, spring())
+                retainedItems.remove(key)
+                orderedKeys = orderedKeys - key
+            }
+        }
+    }
+
+    // Animate returning items back to 1f
+    LaunchedEffect(incomingKeys) {
+        incomingKeys.forEach { key ->
+            val retained = retainedItems[key] ?: return@forEach
+            if (retained.visibilityProgress.targetValue != 1f) {
+                launch { retained.visibilityProgress.animateTo(1f, spring()) }
+            }
+        }
+    }
 
     Layout(
         modifier = modifier,
         content = {
-            val scopeImpl =
-                object : EllipsizingRowScope {
-                    val items = mutableListOf<ItemData>()
-
-                    override fun item(key: Any?, content: @Composable () -> Unit) {
-                        items.add(ItemData(key, content))
-                    }
-                }
-
-            scopeImpl.content()
-            scopeImpl.items.fastForEachIndexed { index, itemData ->
-                // The key defaults to the index if not provided
-                val key = itemData.key ?: index
+            orderedKeys.forEach { key ->
                 key(key) {
-                    Box(Modifier.animateOverflow(key, overflowColor, overflowDotSize)) {
-                        itemData.content()
+                    val retained = retainedItems[key]
+                    if (retained != null) {
+                        Box(
+                            Modifier.animateOverflow(
+                                overflowIndicatorColor = overflowColor,
+                                overflowDotSize = overflowDotSize,
+                                visibilityProgressState = retained.visibilityProgress.asState(),
+                                key = key,
+                            )
+                        ) {
+                            retained.content()
+                        }
                     }
                 }
             }
@@ -139,6 +221,7 @@ fun NotificationIconsEllipsizingRow(
         // Determine visibility and overflow based on available space.
         val measureResult: MeasureResult =
             measureIcons(
+                measurables = measurablesToMeasure,
                 iconPlaceables = allPlaceables,
                 constraints = constraints,
                 spacingPx = spacingPx,
@@ -172,9 +255,13 @@ fun NotificationIconsEllipsizingRow(
                     "Item $index in EllipsizingIconsRow is missing the required Modifier.animateOverflow()."
                 }
 
+                val key = orderedKeys[index]
+                val isExiting = key !in incomingKeys
+
                 val isOverflowTarget = index == measureResult.overflowTargetIndex
                 val isVisibleIcon = index in measureResult.visibleIconIndices
-                val isPlaced = isVisibleIcon || isOverflowTarget
+                val isPlaced =
+                    isVisibleIcon || isOverflowTarget || (isExiting && animationNode.isPlaced)
                 val pulseThisItem = isOverflowTarget && shouldPulse
 
                 // Check if the item is transforming into the dot for the first time.
@@ -197,24 +284,27 @@ fun NotificationIconsEllipsizingRow(
 
             // Map of keys to offset. We pre-calculate positions to detect which animations to use.
             // Keys that cross paths will crossfades, others will slide into position
-            val keyToOffset = mutableMapOf<Any, Float>()
+            val keyToOffset = layoutState.currentPositions
+            keyToOffset.clear()
             var accumulatedOffset = 0f
 
             visibleIndices.forEachIndexed { listIndex, childIndex ->
                 val animationNode =
                     measurablesToMeasure[childIndex].parentData
                         as NotificationsOverflowAnimationNode
-                keyToOffset[animationNode.key] = accumulatedOffset
+                val key = animationNode.key
+                val visibilityProgress = animationNode.visibilityProgressState.value
+                keyToOffset[key] = accumulatedOffset
                 val placeable = allPlaceables[childIndex]
                 val itemSpace =
                     placeable.width +
                         if (
-                            listIndex < measureResult.visibleIconIndices.lastIndex ||
+                            listIndex < visibleIndices.lastIndex ||
                                 measureResult.overflowTargetIndex != null
                         )
                             spacingPx
                         else 0
-                accumulatedOffset += itemSpace
+                accumulatedOffset += (itemSpace * visibilityProgress)
             }
 
             measureResult.overflowTargetIndex?.let { index ->
@@ -222,7 +312,8 @@ fun NotificationIconsEllipsizingRow(
                 val dotOffset = accumulatedOffset + (dotLayoutSpacePx - placeable.width) / 2f
                 val animationNode =
                     measurablesToMeasure[index].parentData as NotificationsOverflowAnimationNode
-                keyToOffset[animationNode.key] = dotOffset
+                val key = animationNode.key
+                keyToOffset[key] = dotOffset
             }
 
             // Detect crossings
@@ -278,6 +369,7 @@ var SemanticsPropertyReceiver.isOverflowing by OverflowingKey
  * (based on [fillDirection]). Also accounts for the width required by the overflow indicator.
  */
 private fun measureIcons(
+    measurables: List<Measurable>,
     iconPlaceables: List<Placeable>,
     constraints: Constraints,
     spacingPx: Int,
@@ -370,6 +462,7 @@ private fun measureIcons(
     // Calculate final dimensions based on what is actually visible.
     val (finalWidth, finalHeight) =
         calculateDimensions(
+            measurables = measurables,
             iconPlaceables = iconPlaceables,
             visibleIconIndices = visibleIconIndices,
             overflowTargetIndex = overflowTargetIndex,
@@ -390,13 +483,14 @@ private fun measureIcons(
  * and the spacing between them.
  */
 private fun calculateDimensions(
+    measurables: List<Measurable>,
     iconPlaceables: List<Placeable>,
     visibleIconIndices: List<Int>,
     overflowTargetIndex: Int?,
     spacingPx: Int,
     dotLayoutSpacePx: Int,
 ): Pair<Int, Int> {
-    var totalWidth = 0
+    var totalWidth = 0f
     var maxHeight = 0
 
     // Account for the overflow dot slot, if present.
@@ -406,24 +500,20 @@ private fun calculateDimensions(
         maxHeight = max(maxHeight, overflowTarget.height)
     }
 
-    // Account for visible icons.
-    if (visibleIconIndices.isNotEmpty()) {
-        val visibleIconsWidth = visibleIconIndices.sumOf { iconPlaceables[it].width }
-        // We know this list is not empty, so maxOf can be used safely.
-        val maxVisibleIconHeight = visibleIconIndices.maxOf { iconPlaceables[it].height }
+    // Account for visible icons and their scaled spacing contributions.
+    visibleIconIndices.forEachIndexed { listIndex, childIndex ->
+        val placeable = iconPlaceables[childIndex]
+        val animationNode =
+            measurables[childIndex].parentData as? NotificationsOverflowAnimationNode
+        val visibilityProgress = animationNode?.visibilityProgressState?.value ?: 1f
 
-        totalWidth += visibleIconsWidth
-        maxHeight = max(maxHeight, maxVisibleIconHeight)
+        val hasGapAfter = listIndex < visibleIconIndices.size - 1 || overflowTargetIndex != null
+        val itemSpaceContribution = placeable.width + (if (hasGapAfter) spacingPx else 0)
+        totalWidth += (itemSpaceContribution * visibilityProgress)
+        maxHeight = max(maxHeight, placeable.height)
     }
 
-    // Account for spacing.
-    val numberOfIconGaps = (visibleIconIndices.size - 1).coerceAtLeast(0)
-    val gapAfterOverflow =
-        if (overflowTargetIndex != null && visibleIconIndices.isNotEmpty()) 1 else 0
-
-    totalWidth += (numberOfIconGaps + gapAfterOverflow) * spacingPx
-
-    return Pair(totalWidth, maxHeight)
+    return Pair(totalWidth.roundToInt(), maxHeight)
 }
 
 /**
@@ -436,15 +526,17 @@ private fun calculateDimensions(
  * This modifier **must** be applied to every direct child of [EllipsizingRow].
  */
 private fun Modifier.animateOverflow(
-    key: Any,
     overflowIndicatorColor: Color,
     overflowDotSize: TextUnit,
+    visibilityProgressState: State<Float>,
+    key: Any,
 ): Modifier =
     this.then(
         NotificationsOverflowAnimationElement(
             key = key,
             overflowIndicatorColor = overflowIndicatorColor,
             overflowDotSize = overflowDotSize,
+            visibilityProgressState = visibilityProgressState,
         )
     )
 
@@ -452,15 +544,22 @@ private data class NotificationsOverflowAnimationElement(
     val key: Any,
     val overflowIndicatorColor: Color,
     val overflowDotSize: TextUnit,
+    val visibilityProgressState: State<Float>,
 ) : ModifierNodeElement<NotificationsOverflowAnimationNode>() {
 
     override fun create() =
-        NotificationsOverflowAnimationNode(key, overflowIndicatorColor, overflowDotSize)
+        NotificationsOverflowAnimationNode(
+            key = key,
+            overflowIndicatorColor = overflowIndicatorColor,
+            overflowDotSize = overflowDotSize,
+            visibilityProgressState = visibilityProgressState,
+        )
 
     override fun update(node: NotificationsOverflowAnimationNode) {
         node.key = key
         node.overflowIndicatorColor = overflowIndicatorColor
         node.overflowDotSize = overflowDotSize
+        node.visibilityProgressState = visibilityProgressState
     }
 
     /** For better tooling support in the Layout Inspector. */
@@ -469,6 +568,7 @@ private data class NotificationsOverflowAnimationElement(
         properties["key"] = key
         properties["overflowIndicatorColor"] = overflowIndicatorColor
         properties["overflowDotSize"] = overflowDotSize
+        properties["visibilityProgress"] = visibilityProgressState.value
     }
 }
 
@@ -483,6 +583,7 @@ private class NotificationsOverflowAnimationNode(
     var key: Any,
     var overflowIndicatorColor: Color,
     var overflowDotSize: TextUnit,
+    var visibilityProgressState: State<Float>,
 ) : Modifier.Node(), DrawModifierNode, ParentDataModifierNode, SemanticsModifierNode {
 
     /** Tracks whether this item is currently designated as the overflow indicator. */
@@ -628,19 +729,31 @@ private class NotificationsOverflowAnimationNode(
     override fun ContentDrawScope.draw() {
         val animEnter = enterAlphaAnimation.value
         val animVis = this@NotificationsOverflowAnimationNode.visibilityAnimation.value
+        val exitAlpha = visibilityProgressState.value
+        if (exitAlpha <= 0f) return
 
-        val enterAlpha = immediateEnterAlphaOverride ?: animEnter
+        val enterAlpha = (immediateEnterAlphaOverride ?: animEnter) * exitAlpha
         val visibilityProgress = immediateVisibilityOverride ?: animVis
 
         // If the item is fully visible, draw its content directly.
         if (visibilityProgress == VISIBILITY_TARGET_CONTENT) {
-            if (enterAlpha == 1f) {
+            if (enterAlpha == 1f && exitAlpha == 1f) {
                 drawContent()
             } else {
                 contentPaint.alpha = enterAlpha
                 drawContext.canvas.saveLayer(Rect(Offset.Zero, size), contentPaint)
-                withTransform({ scale(scaleX = enterAlpha, scaleY = enterAlpha, pivot = center) }) {
-                    this@draw.drawContent()
+                if (exitAlpha < 1f) {
+                    withTransform({
+                        scale(scaleX = exitAlpha, scaleY = exitAlpha, pivot = center)
+                    }) {
+                        this@draw.drawContent()
+                    }
+                } else {
+                    withTransform({
+                        scale(scaleX = enterAlpha, scaleY = enterAlpha, pivot = center)
+                    }) {
+                        this@draw.drawContent()
+                    }
                 }
                 drawContext.canvas.restore()
             }
@@ -741,3 +854,8 @@ private fun detectCrossings(
         }
     }
 }
+
+private class RetainedItem(
+    var content: @Composable () -> Unit,
+    val visibilityProgress: Animatable<Float, AnimationVector1D> = Animatable(1f),
+)
