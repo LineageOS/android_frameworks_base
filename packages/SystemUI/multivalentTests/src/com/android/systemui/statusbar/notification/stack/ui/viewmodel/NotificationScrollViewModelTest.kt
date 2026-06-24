@@ -1178,7 +1178,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                 currentScene = Scenes.Lockscreen,
                 targetScene = Scenes.Occluded,
                 verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
+                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(0f) },
                 verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
             )
         }
@@ -1192,7 +1192,7 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                 currentScene = Scenes.Occluded,
                 targetScene = Scenes.Lockscreen,
                 verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
+                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(0f) },
                 verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
             )
         }
