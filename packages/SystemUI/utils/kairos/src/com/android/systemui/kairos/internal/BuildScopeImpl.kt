@@ -353,16 +353,16 @@ internal class BuildScopeImpl(
                     check(job == null) { "[$nameData] already activated" }
                     job =
                         childScope.launchImmediate {
+                            val immediateScope = this
                             network
                                 .transaction("buildEvents") {
-                                    reenterBuildScope(this@BuildScopeImpl, childScope).launchEffect(
-                                        nameData + "activatedBuilderEffect"
-                                    ) {
-                                        builder(emitterAndScope.second)
-                                        stopEmitter.emit(Unit)
-                                        (childScope.coroutineContext.job as CompletableJob)
-                                            .complete()
-                                    }
+                                    reenterBuildScope(this@BuildScopeImpl, immediateScope)
+                                        .launchEffect(nameData + "activatedBuilderEffect") {
+                                            builder(emitterAndScope.second)
+                                            stopEmitter.emit(Unit)
+                                            (childScope.coroutineContext.job as CompletableJob)
+                                                .complete()
+                                        }
                                 }
                                 .await()
                                 .join()
