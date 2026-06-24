@@ -20,13 +20,10 @@ import android.os.Build
 import com.android.server.permission.PermissionBpfMap
 import com.android.server.permission.PermissionManagerLocal
 import com.android.server.permission.access.AccessCheckingService
-import com.android.server.permission.access.PermissionUri
-import com.android.server.permission.access.UidUri
 
-class PermissionManagerLocalImpl(private val service: AccessCheckingService
-) : PermissionManagerLocal {
-    private val policy =
-        service.getSchemePolicy(UidUri.SCHEME, PermissionUri.SCHEME) as AppIdPermissionPolicy
+class PermissionManagerLocalImpl(private val service: AccessCheckingService) :
+    PermissionManagerLocal {
+    private val policy = service.getPolicy(PermissionPolicy::class.java)
 
     override fun isSignaturePermissionAllowlistForceEnforced(): Boolean {
         check(Build.isDebuggable())

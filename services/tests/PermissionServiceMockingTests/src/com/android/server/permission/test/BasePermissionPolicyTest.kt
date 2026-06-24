@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.test
 
 import android.Manifest
@@ -38,9 +40,9 @@ import com.android.server.extendedtestutils.wheneverStatic
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutableUserState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.immutable.* // ktlint-disable no-wildcard-imports
-import com.android.server.permission.access.permission.AppIdPermissionPolicy
+import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.permission.Permission
+import com.android.server.permission.access.permission.PermissionPolicy
 import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.parsing.PackageInfoUtils
 import com.android.server.pm.pkg.AndroidPackage
@@ -54,7 +56,7 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyLong
 
-/** Mocking unit test for AppIdPermissionPolicy. */
+/** Mocking unit test for PermissionPolicy. */
 @RunWith(AndroidJUnit4::class)
 abstract class BasePermissionPolicyTest {
     protected lateinit var oldState: MutableAccessState
@@ -66,7 +68,7 @@ abstract class BasePermissionPolicyTest {
         mockParsedPermission(PERMISSION_TREE_NAME, PACKAGE_NAME_0, isTree = true)
     protected val defaultPermission = mockParsedPermission(PERMISSION_NAME_0, PACKAGE_NAME_0)
 
-    protected val appIdPermissionPolicy = AppIdPermissionPolicy()
+    protected val permissionPolicy = PermissionPolicy()
 
     @Rule
     @JvmField

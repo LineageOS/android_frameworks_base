@@ -41,10 +41,10 @@ import org.junit.runners.Parameterized
 
 /**
  * A parameterized test for testing evaluating permission states and inheriting implicit permission
- * states for onUserAdded(), onStorageVolumeAdded() and onPackageAdded() in AppIdPermissionPolicy
+ * states for onUserAdded(), onStorageVolumeAdded() and onPackageAdded() in PermissionPolicy
  */
 @RunWith(Parameterized::class)
-class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
+class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
     @Parameterized.Parameter(0) lateinit var action: Action
 
     @Before
@@ -1070,7 +1070,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
         }
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 upgradePackageState(packageState, USER_ID_0, 18)
             }
         }
@@ -1108,7 +1108,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
         val newPackageState = mockPackageState(APP_ID_0, newPackage)
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageAdded(newPackageState)
             }
         }
@@ -1152,7 +1152,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
 
         mutateState {
             addPackageState(newPackageState, newState)
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 upgradePackageState(newPackageState, USER_ID_0, 18)
             }
         }
@@ -1192,7 +1192,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
 
         mutateState {
             addPackageState(newPackageState, newState)
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageAdded(newPackageState)
             }
         }
@@ -1724,7 +1724,7 @@ class AppIdPermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
         }
 
     private fun MutateStateScope.testAction(packageState: PackageState) {
-        with(appIdPermissionPolicy) {
+        with(permissionPolicy) {
             when (action) {
                 Action.ON_USER_ADDED -> onUserAdded(getUserIdEvaluated())
                 Action.ON_STORAGE_VOLUME_ADDED ->

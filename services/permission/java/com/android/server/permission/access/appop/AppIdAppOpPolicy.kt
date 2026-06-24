@@ -24,7 +24,6 @@ import android.util.Slog
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.UidUri
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.pm.pkg.PackageState
@@ -38,9 +37,6 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
     private var onAppOpModeChangedListeners: IndexedListSet<OnAppOpModeChangedListener> =
         MutableIndexedListSet()
     private val onAppOpModeChangedListenersLock = Any()
-
-    override val subjectScheme: String
-        get() = UidUri.SCHEME
 
     override fun GetStateScope.onStateMutated() {
         onAppOpModeChangedListeners.forEachIndexed { _, it -> it.onStateMutated() }

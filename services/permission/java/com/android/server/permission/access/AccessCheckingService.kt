@@ -320,6 +320,5 @@ class AccessCheckingService(context: Context) : SystemService(context) {
         }
     }
 
-    internal fun getSchemePolicy(subjectScheme: String, objectScheme: String): SchemePolicy =
-        policy.getSchemePolicy(subjectScheme, objectScheme)
+    internal fun <T : Policy> getPolicy(policyClass: Class<T>): T = policy.getPolicy(policyClass)
 }

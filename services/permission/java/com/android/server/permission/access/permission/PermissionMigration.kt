@@ -26,7 +26,7 @@ import com.android.server.permission.access.util.PackageVersionMigration
 import com.android.server.pm.permission.PermissionMigrationHelper
 
 /** This class migrate legacy permissions to unified permission subsystem */
-class AppIdPermissionMigration {
+class PermissionMigration {
     internal fun migrateSystemState(state: MutableAccessState) {
         val legacyPermissionsManager =
             LocalServices.getService(PermissionMigrationHelper::class.java)!!
@@ -160,7 +160,7 @@ class AppIdPermissionMigration {
     }
 
     companion object {
-        private val LOG_TAG = AppIdPermissionMigration::class.java.simpleName
+        private val LOG_TAG = PermissionMigration::class.java.simpleName
 
         private const val DEBUG_MIGRATION = false
     }

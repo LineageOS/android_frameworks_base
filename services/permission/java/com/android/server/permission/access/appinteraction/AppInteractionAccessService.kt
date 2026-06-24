@@ -40,8 +40,6 @@ import com.android.server.FgThread
 import com.android.server.LocalManagerRegistry
 import com.android.server.LocalServices
 import com.android.server.permission.access.AccessCheckingService
-import com.android.server.permission.access.AppInteractionAccessUri
-import com.android.server.permission.access.UidUri
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.util.PermissionEnforcer
@@ -51,9 +49,7 @@ import com.android.server.pm.pkg.PackageState
 
 class AppInteractionAccessService(private val service: AccessCheckingService) :
     AppInteractionAccessServiceInterface {
-    private val policy =
-        service.getSchemePolicy(UidUri.SCHEME, AppInteractionAccessUri.SCHEME)
-            as AppIdAppInteractionAccessPolicy
+    private val policy = service.getPolicy(AppIdAppInteractionAccessPolicy::class.java)
     // TODO(b/522801985): re-enabled once pregrant policy is finalized
     // private val pregrants = AppInteractionAccessPregrant(this)
 

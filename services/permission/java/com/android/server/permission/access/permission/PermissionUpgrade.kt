@@ -33,7 +33,7 @@ import com.android.server.permission.access.util.hasAnyBit
 import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 
-class AppIdPermissionUpgrade(private val policy: AppIdPermissionPolicy) {
+class PermissionUpgrade(private val policy: PermissionPolicy) {
     /**
      * Upgrade the package permissions, if needed.
      *
@@ -408,13 +408,12 @@ class AppIdPermissionUpgrade(private val policy: AppIdPermissionPolicy) {
         }
 
         val isNearbyDevicesPermissionGroupRevoked =
-            AppIdPermissionPolicy.NEARBY_DEVICES_PERMISSIONS.noneIndexed { _, permissionName ->
+            PermissionPolicy.NEARBY_DEVICES_PERMISSIONS.noneIndexed { _, permissionName ->
                 isRuntimePermissionGranted(packageState, userId, permissionName)
             }
         if (isNearbyDevicesPermissionGroupRevoked) {
             with(policy) {
-                AppIdPermissionPolicy.NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName
-                    ->
+                PermissionPolicy.NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName ->
                     updatePermissionFlags(
                         packageState.appId,
                         userId,
@@ -555,7 +554,7 @@ class AppIdPermissionUpgrade(private val policy: AppIdPermissionPolicy) {
     }
 
     companion object {
-        private val LOG_TAG = AppIdPermissionUpgrade::class.java.simpleName
+        private val LOG_TAG = PermissionUpgrade::class.java.simpleName
 
         private const val MASK_ANY_FIXED =
             PermissionFlags.USER_SET or

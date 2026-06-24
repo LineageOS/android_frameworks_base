@@ -26,10 +26,10 @@ import org.junit.runners.Parameterized
 
 /**
  * A parameterized test for testing resetting runtime permissions for onPackageUninstalled()
- * and resetRuntimePermissions() in AppIdPermissionPolicy
+ * and resetRuntimePermissions() in PermissionPolicy
  */
 @RunWith(Parameterized::class)
-class AppIdPermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
+class PermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
     @Parameterized.Parameter(0) lateinit var action: Action
 
     @Test
@@ -105,7 +105,7 @@ class AppIdPermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
         appId: Int = APP_ID_1,
         userId: Int = USER_ID_0
     ) {
-        with(appIdPermissionPolicy) {
+        with(permissionPolicy) {
             when (action) {
                 Action.ON_PACKAGE_UNINSTALLED -> onPackageUninstalled(packageName, appId, userId)
                 Action.RESET_RUNTIME_PERMISSIONS ->
