@@ -228,6 +228,14 @@ public abstract class AppOpsManagerInternal {
     public abstract void setGlobalRestriction(int code, boolean restricted, IBinder token);
 
     /**
+     * Notify about restriction state changes of app ops for a specific UID.
+     *
+     * @param codes The array of app op codes.
+     * @param uid   The UID to update the app ops for.
+     */
+    public abstract void notifyAppOpsChangedForUid(@NonNull int[] codes, int uid);
+
+    /**
      * Gets the number of tokens restricting the given appop for a user, package, and
      * attributionTag.
      */
