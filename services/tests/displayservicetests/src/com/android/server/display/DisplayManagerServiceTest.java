@@ -3148,6 +3148,8 @@ public class DisplayManagerServiceTest {
         DisplayManagerService.BinderService displayManagerBinderService =
                 mDisplayManager.new BinderService();
         mDisplayManager.windowManagerAndInputReady();
+        when(mMockActivityManagerInternal.getUidProcessState(Process.myUid()))
+                .thenReturn(PROCESS_STATE_TRANSIENT_BACKGROUND);
         registerDefaultDisplays(mDisplayManager);
         mDisplayManager.onBootPhase(SystemService.PHASE_WAIT_FOR_DEFAULT_DISPLAY);
 
@@ -3156,8 +3158,6 @@ public class DisplayManagerServiceTest {
         FakeDisplayManagerCallback callback = registerDisplayListenerCallback(mDisplayManager,
                 displayManagerBinderService, displayDevice, BASIC_DISPLAY_EVENTS);
 
-        when(mMockActivityManagerInternal.getUidProcessState(Process.myUid()))
-                .thenReturn(PROCESS_STATE_TRANSIENT_BACKGROUND);
         updateRenderFrameRate(mDisplayManager, displayDevice, 30f);
         flushHandlers();
         assertEquals(0, callback.receivedEvents().size());
