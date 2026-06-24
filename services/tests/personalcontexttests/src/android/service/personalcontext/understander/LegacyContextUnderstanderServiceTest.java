@@ -29,14 +29,14 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.BundleHint;
-import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintTestUtils;
-import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.refiner.IRefineCallback;
+import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
 import android.service.personalcontext.testutil.FakeExecutor;
 
@@ -48,6 +48,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -66,7 +67,7 @@ public class LegacyContextUnderstanderServiceTest {
 
     private final FakeExecutor mFakeExecutor = new FakeExecutor();
     @Mock
-    private IRefineCallback mIRefineCallback;
+    private IRefineCallbackLegacy mIRefineCallback;
     @Mock
     private PersonalContextManager mPersonalContextManager;
 
@@ -122,11 +123,9 @@ public class LegacyContextUnderstanderServiceTest {
         final IRefinerLegacy refiner = (IRefinerLegacy) service.onBind(null);
         final IOpCallback opCallback = mock(IOpCallback.Stub.class);
 
-        final List<ContextHint> contextHints = hints.stream().map(h -> h.getContextHint()).toList();
-
         refiner.refine(
                 new ParcelUuid(componentId),
-                ContextHintWrapper.wrapList(contextHints),
+                PublishedContextHintWrapper.wrapList(hints),
                 mIRefineCallback,
                 opCallback);
 
@@ -140,6 +139,11 @@ public class LegacyContextUnderstanderServiceTest {
         }
 
         verify(mIRefineCallback).onHintsRefined(List.of());
-        verify(mPersonalContextManager).publishInsight(List.of(generatedInsight), componentId);
+        final ArgumentCaptor<List<ContextInsightWrapper>> captor =
+                ArgumentCaptor.forClass(List.class);
+        verify(mIRefineCallback).onUnderstood(captor.capture());
+        final List<ContextInsight> capturedInsights = ContextInsightWrapper.unwrapList(
+                captor.getValue());
+        assertThat(capturedInsights).containsExactly(generatedInsight);
     }
 }

@@ -32,11 +32,13 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.PublishedContextHintWrapper;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
-import android.service.personalcontext.refiner.IRefineCallback;
+import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
 import android.util.Slog;
 
@@ -129,36 +131,8 @@ public class ServiceClientRefinerLegacy
     public void refine(
             @NonNull Set<ContextHint> inputHints,
             @NonNull Consumer<Set<ContextHint>> callback) {
-        if (!isAllowed(AccessController.ACCESS_RECEIVE_HINTS_PERMISSION)) {
-            Slog.w(TAG, getComponentName() + " is not allowed to receive hints.");
-            callback.accept(Collections.emptySet());
-            return;
-        }
-
-        final IRefineCallback.Stub refinerCallback =
-                new IRefineCallback.Stub(PermissionEnforcer.fromContext(mContext)) {
-                    // Suppressing warning as enforcement is currently behind a flag
-                    @SuppressWarnings("MissingEnforcePermissionHelper")
-                    @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
-                    @Override
-                    public void onHintsRefined(List<ContextHintWrapper> hints) {
-                        enforcePermissions(getCallingPid(), getCallingUid(),
-                                AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
-
-                        callback.accept(ContextHintWrapper.unwrapInto(hints, new HashSet<>()));
-                    }
-                };
-
-        final List<ContextHintWrapper> hints = ContextHintWrapper.wrapList(inputHints);
-
-        runWithScopedBinder((binder, opCallback) -> {
-            try {
-                binder.refine(getParcelComponentId(), hints, refinerCallback, opCallback);
-            } catch (RemoteException e) {
-                Slog.w(TAG, this + " refine() failed", e);
-                callback.accept(Collections.emptySet());
-            }
-        });
+        throw new UnsupportedOperationException(
+                "new refine method can't be called from legacy code");
     }
 
     @Override
@@ -182,8 +156,8 @@ public class ServiceClientRefinerLegacy
             return;
         }
 
-        final IRefineCallback.Stub refinerCallback =
-                new IRefineCallback.Stub(PermissionEnforcer.fromContext(mContext)) {
+        final IRefineCallbackLegacy.Stub refinerCallback =
+                new IRefineCallbackLegacy.Stub(PermissionEnforcer.fromContext(mContext)) {
                     // Suppressing warning as enforcement is currently behind a flag
                     @SuppressWarnings("MissingEnforcePermissionHelper")
                     @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
@@ -194,10 +168,21 @@ public class ServiceClientRefinerLegacy
 
                         callback.accept(ContextHintWrapper.unwrapInto(hints, new HashSet<>()));
                     }
+
+                    @PermissionManuallyEnforced
+                    @Override
+                    public void onUnderstood(List<ContextInsightWrapper> insights) {
+                        enforcePermissions(getCallingPid(), getCallingUid(),
+                                AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
+
+                        insightCallback.accept(
+                                getComponentId(),
+                                ContextInsightWrapper.unwrapInto(insights, new HashSet<>()));
+                    }
                 };
 
-        final List<ContextHintWrapper> hints = ContextHintWrapper.wrapList(
-                PublishedContextHint.unwrapInto(inputHints, new HashSet<>()));
+        final List<PublishedContextHintWrapper> hints =
+                PublishedContextHintWrapper.wrapList(inputHints);
 
         runWithScopedBinder((binder, opCallback) -> {
             try {

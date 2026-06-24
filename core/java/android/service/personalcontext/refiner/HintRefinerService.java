@@ -35,6 +35,8 @@ import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
+import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.util.BinderRequestProcessor;
@@ -223,56 +225,50 @@ public abstract class HintRefinerService extends Service {
         }
 
         @Override
-        public void refine(
-                ParcelUuid componentId,
-                List<ContextHintWrapper> inputHints,
-                IRefineCallback callback,
-                IOpCallback opCallback) {
+        public void refine(ParcelUuid componentId, List<PublishedContextHintWrapper> inputHints,
+                IRefineCallbackLegacy callback, IOpCallback opCallback) throws RemoteException {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
                             opCallback, serviceInstance -> {
-                        try {
-                            callback.onHintsRefined(ContextHintWrapper.wrapList(
-                                    serviceInstance.onRefine(
-                                            ContextHintWrapper.unwrapList(inputHints))));
-                        } catch (RemoteException e) {
-                            android.util.Log.e(TAG, "Failed to call onHintsRefined", e);
-                        }
-                    }).setComponentId(componentId).build());
+                        callback.onHintsRefined(ContextHintWrapper.wrapList(
+                                serviceInstance.onRefine(PublishedContextHint.unwrapList(
+                                        PublishedContextHintWrapper.unwrapList(inputHints)))));
+                    }).setComponentId(componentId)
+                            .build());
         }
 
         @Override
-        public void getFilter(
-                ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {
+        public void getFilter(ParcelUuid componentId, IGetFilterCallback callback,
+                IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback, serviceInstance -> {
-                        try {
-                            callback.updateFilter(serviceInstance.onInitializeFilter());
-                        } catch (RemoteException e) {
-                            android.util.Log.e(TAG, "Failed to call updateFilter", e);
-                        }
-                    }).setComponentId(componentId).build());
+                            opCallback,
+                            serviceInstance -> callback.updateFilter(
+                                    serviceInstance.onInitializeFilter())
+                    ).setComponentId(componentId)
+                            .build());
         }
 
         @Override
         public void handleEvent(ParcelUuid componentId, String packageName, InsightEvent event,
-                IOpCallback opCallback) {
-            mRequestProcessor.execute(
-                    new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback, serviceInstance -> {
-                        // Refiners don't handle events. Do nothing.
-                    }).setComponentId(componentId).build());
+                IOpCallback opCallback) throws RemoteException {
+            try {
+                throw new UnsupportedOperationException(
+                        "Can not handle insight events in a refiner");
+            } finally {
+                opCallback.signalCompletion();
+            }
         }
 
         @Override
         public void handleFeedback(ParcelUuid componentId, PublishedContextInsightWrapper insight,
-                Bundle feedback, IOpCallback opCallback) {
-            mRequestProcessor.execute(
-                    new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback, serviceInstance -> {
-                        // Refiners don't handle feedback. Do nothing.
-                    }).setComponentId(componentId).build());
+                Bundle feedback, IOpCallback opCallback) throws RemoteException {
+            try {
+                throw new UnsupportedOperationException(
+                        "Can not handle user feedback in a refiner");
+            } finally {
+                opCallback.signalCompletion();
+            }
         }
     }
 }
