@@ -99,7 +99,9 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
 
     @Override
     int cleanUpTrustTokenSets(
-            @TrustTokenSet.Type int type, int maxTokenNum, Predicate<TrustTokenSet> verifier) {
+            @TrustTokenSet.Type int type,
+            int maxTokenNum,
+            Predicate<TrustTokenSetWithKey> verifier) {
         DatabaseHelper db = getWritableDatabase();
         int deleted = 0;
         Instant expiry =
@@ -124,8 +126,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                             () -> {
                                 Pair<TrustTokenSetWithKey, Long> tokenAndRowId =
                                         db.getTrustToken(type, expiry);
-                                if (tokenAndRowId == null
-                                        || verifier.test(tokenAndRowId.first.getTokenSet())) {
+                                if (tokenAndRowId == null || verifier.test(tokenAndRowId.first)) {
                                     return 0;
                                 }
                                 return db.deleteExcessTokens(type, batchSize);

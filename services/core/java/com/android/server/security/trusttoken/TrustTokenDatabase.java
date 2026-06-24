@@ -62,7 +62,9 @@ abstract class TrustTokenDatabase {
      * @param verifier the token verifier. It should returns true if the token is valid.
      */
     abstract int cleanUpTrustTokenSets(
-            @TrustTokenSet.Type int type, int maxTokenNum, Predicate<TrustTokenSet> verifier);
+            @TrustTokenSet.Type int type,
+            int maxTokenNum,
+            Predicate<TrustTokenSetWithKey> verifier);
 
     /** Gets the TrustConfiguration from the database. */
     @Nullable
