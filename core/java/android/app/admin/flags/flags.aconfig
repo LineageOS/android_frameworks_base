@@ -1049,6 +1049,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_ethernet_state"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the ETHERNET_STATE API."
+  bug: "496006744"
+}
+
+flag {
   name: "policy_streamlining_wifi_tethering_minimum_security_level"
   namespace: "enterprise"
   description: "Enables WIFI_TETHERING_MINIMUM_SECURITY_LEVEL"

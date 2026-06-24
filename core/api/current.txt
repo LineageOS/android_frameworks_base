@@ -182,6 +182,7 @@ package android {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final String MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS = "android.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS";
     field public static final String MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS = "android.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS";
     field public static final String MANAGE_DEVICE_POLICY_DISPLAY = "android.permission.MANAGE_DEVICE_POLICY_DISPLAY";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_ethernet_state") public static final String MANAGE_DEVICE_POLICY_ETHERNET = "android.permission.MANAGE_DEVICE_POLICY_ETHERNET";
     field public static final String MANAGE_DEVICE_POLICY_FACTORY_RESET = "android.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET";
     field public static final String MANAGE_DEVICE_POLICY_FUN = "android.permission.MANAGE_DEVICE_POLICY_FUN";
     field public static final String MANAGE_DEVICE_POLICY_INPUT_METHODS = "android.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS";

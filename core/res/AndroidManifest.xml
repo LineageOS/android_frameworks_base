@@ -4244,6 +4244,15 @@
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_WIFI"
                 android:protectionLevel="internal|role" />
 
+    <!-- Allows an application to set policy related to Ethernet.
+        <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
+        required to call APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ETHERNET_STATE) -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_ETHERNET"
+                android:protectionLevel="internal|role"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_ethernet_state" />
+
     <!-- Allows an application to set policy related to mobile data usage.
         <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is
         required to call APIs protected by this permission on users different to the calling user.
