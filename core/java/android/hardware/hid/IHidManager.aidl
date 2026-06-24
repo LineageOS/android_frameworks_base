@@ -16,9 +16,12 @@
 
 package android.hardware.hid;
 
+import android.hardware.common.fmq.MQDescriptor;
+import android.hardware.common.fmq.SynchronizedReadWrite;
 import android.hardware.hid.AidlReport;
 import android.hardware.hid.HidDeviceInfo;
 import android.hardware.hid.HidDevicePermission;
+import android.hardware.hid.HidReportPacket;
 import android.hardware.hid.IHidDeviceListener;
 
 /** @hide */
@@ -77,4 +80,12 @@ interface IHidManager {
     /** Updates (grants or revokes) permission for a device represented by its permission profile. */
     @PermissionManuallyEnforced
     void updatePermission(in HidDevicePermission permission, boolean granted);
+
+    /** Gets the memory input report queue descriptor for the active session. */
+    @PermissionManuallyEnforced
+    MQDescriptor<HidReportPacket, SynchronizedReadWrite> getInputReportQueue(in HidDeviceInfo info);
+
+    /** Releases the memory input report queue descriptor for the active session. */
+    @PermissionManuallyEnforced
+    void releaseInputReportQueue(in HidDeviceInfo info);
 }
