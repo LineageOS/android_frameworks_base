@@ -289,4 +289,20 @@ class DesktopModeUtilsTest : ShellTestCase() {
 
         assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isTrue()
     }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS,
+        Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS,
+    )
+    fun isVeilLessResizeAnimationEnabled_packageNameNull_returnsFalse() {
+        val context = mock(Context::class.java)
+        // A TaskInfo without realActivity or baseIntent will yield a null package name
+        val taskInfo = RunningTaskInfo()
+        val desktopConfig = mock(DesktopConfig::class.java)
+        `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
+
+        // Verifies that if the package name cannot be resolved, the function safely returns false
+        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+    }
 }
