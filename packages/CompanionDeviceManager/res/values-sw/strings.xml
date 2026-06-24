@@ -55,6 +55,8 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Ruhusu &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; isawazishe maelezo kama vile maelezo ya anayepiga simu na itekeleze vitendo mahiri kwenye <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> yako"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Ruhusu &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; isawazishe maelezo kama vile maelezo ya anayepiga simu na itekeleze vitendo mahiri kwenye <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> yako"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Ruhusu"</string>
+    <!-- no translation found for consent_confirm (6864700274115125956) -->
+    <skip />
     <string name="consent_no" msgid="2640796915611404382">"Usiruhusu"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Ghairi"</string>
     <string name="consent_back" msgid="2560683030046918882">"Nyuma"</string>
@@ -103,16 +105,18 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"kompyuta kibao"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"kifaa"</string>
-    <!-- no translation found for trust_pairing_title (5017268220381886400) -->
+    <string name="trust_pairing_title" msgid="5017268220381886400">"Ungependa kuunganisha na &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_summary" msgid="4959513089263523138">"Thibitisha kuwa namba ya PIN iliyo hapa chini inalingana na PIN inayoonyeshwa kwenye &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
+    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
     <skip />
-    <!-- no translation found for trust_pairing_summary (4959513089263523138) -->
+    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_title (3162987013628863592) -->
+    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_summary (8756737679142486373) -->
+    <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Mfumo otomatiki wa skrini"</string>
+    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
     <skip />
-    <!-- no translation found for trust_type_proactive_assistance_title (8411930040857806225) -->
-    <skip />
-    <!-- no translation found for trust_type_proactive_assistance_summary (1112595373336044776) -->
+    <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Usaidizi unaojituma"</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
     <skip />
 </resources>

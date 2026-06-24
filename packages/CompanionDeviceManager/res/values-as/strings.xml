@@ -55,6 +55,8 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;ক আপোনাৰ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ৰ পৰা কল কৰোঁতাৰ তথ্যৰ দৰে তথ্য ছিংক কৰিবলৈ আৰু স্মাৰ্ট কাৰ্যসমূহ চলাবলৈ অনুমতি দিয়ক"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;ক আপোনাৰ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ৰ পৰা কল কৰোঁতাৰ তথ্যৰ দৰে তথ্য ছিংক কৰিবলৈ আৰু স্মাৰ্ট কাৰ্যসমূহ চলাবলৈ অনুমতি দিয়ক"</string>
     <string name="consent_yes" msgid="8344487259618762872">"অনুমতি দিয়ক"</string>
+    <!-- no translation found for consent_confirm (6864700274115125956) -->
+    <skip />
     <string name="consent_no" msgid="2640796915611404382">"অনুমতি নিদিব"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"বাতিল কৰক"</string>
     <string name="consent_back" msgid="2560683030046918882">"উভতি যাওক"</string>
@@ -103,16 +105,18 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"টেবলেট"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"টিভি"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ডিভাইচ"</string>
-    <!-- no translation found for trust_pairing_title (5017268220381886400) -->
+    <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;ৰ সৈতে পেয়াৰ কৰিবনে?"</string>
+    <string name="trust_pairing_summary" msgid="4959513089263523138">"তলত দিয়া পিন ক’ডটো &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;ত দেখুওৱা পিনটোৰ সৈতে মিলা বুলি নিশ্চিত কৰক।"</string>
+    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
     <skip />
-    <!-- no translation found for trust_pairing_summary (4959513089263523138) -->
+    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_title (3162987013628863592) -->
+    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_summary (8756737679142486373) -->
+    <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"স্ক্ৰীন অট’মেশ্বন"</string>
+    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
     <skip />
-    <!-- no translation found for trust_type_proactive_assistance_title (8411930040857806225) -->
-    <skip />
-    <!-- no translation found for trust_type_proactive_assistance_summary (1112595373336044776) -->
+    <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"সক্ৰিয় সহায়"</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
     <skip />
 </resources>
