@@ -652,16 +652,17 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                 }
                 case InputEventType::FOCUS: {
                     FocusEvent* focusEvent = static_cast<FocusEvent*>(inputEvent);
-                    if (kDebugDispatchCycle) {
-                        ALOGD("channel '%s' ~ Received focus event: hasFocus=%s, "
-                              "direction=%" PRId32 ".",
-                              mName.c_str(), toString(focusEvent->getHasFocus()),
-                              focusEvent->getDirection());
-                    }
+                    LOG_IF(DEBUG, kDebugDispatchCycle)
+                            << "channel '" << mName << "' ~ Received focus event: hasFocus="
+                            << toString(focusEvent->getHasFocus())
+                            << ", direction=" << android::os::toString(focusEvent->getDirection())
+                            << ".";
                     CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
                                                              .dispatchFocusEvent,
-                                                     seq, jboolean(focusEvent->getHasFocus()),
-                                                     jint(focusEvent->getDirection()));
+                                                     seq,
+                                                     static_cast<jboolean>(
+                                                             focusEvent->getHasFocus()),
+                                                     static_cast<jint>(focusEvent->getDirection()));
                     continue;
                 }
                 case InputEventType::CAPTURE: {
@@ -974,8 +975,8 @@ std::expected<void, status_t> NativeInputEventReceiver2::onBatchedInputEventPend
 std::expected<void, status_t> NativeInputEventReceiver2::onFocusEvent(
         std::unique_ptr<FocusEvent> event, uint32_t seq) {
     if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchFocusEvent, seq,
-                                          jboolean(event->getHasFocus()),
-                                          jint(event->getDirection()))) {
+                                          static_cast<jboolean>(event->getHasFocus()),
+                                          static_cast<jint>(event->getDirection()))) {
         LOG(ERROR) << "Failed to dispatch focus event to Java";
         return std::unexpected(UNKNOWN_ERROR);
     }
