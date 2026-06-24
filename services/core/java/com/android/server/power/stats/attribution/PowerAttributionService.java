@@ -24,6 +24,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.ProcStatsUtil;
 import com.android.internal.util.DumpUtils;
@@ -48,7 +49,7 @@ public class PowerAttributionService extends SystemService {
     private static final String TAG = "PowerAttributionService";
     private static final long POLLING_INTERVAL_MS = TimeUnit.MINUTES.toMillis(1);
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
-    private static final int MAX_CPUS = 8;
+    @VisibleForTesting static final int MAX_CPUS = 8;
 
     public static class CpuEnergyAttributionStats {
         public long energy;
@@ -58,7 +59,7 @@ public class PowerAttributionService extends SystemService {
     private final Context mContext;
     @GuardedBy("mProcessStats")
     private final SparseArray<CpuEnergyAttributionStats> mProcessStats = new SparseArray<>();
-    private boolean mEnabled = false;
+    @VisibleForTesting boolean mEnabled = false;
     private long mSessionStartTimeNs = 0;
     private final Binder mService = new Binder() {
         @Override
@@ -92,7 +93,7 @@ public class PowerAttributionService extends SystemService {
                 return;
             }
             mEnabled = true;
-            nativeSetTopology(discoverTopology());
+            nativeSetTopology(discoverTopology("/sys/devices/system/cpu/cpufreq"));
         } catch (Throwable t) {
             Slog.e(TAG, "Exception during BPF initialization", t);
             return;
@@ -107,7 +108,27 @@ public class PowerAttributionService extends SystemService {
                 this::pollAndScheduleEnergyData, POLLING_INTERVAL_MS);
     }
 
-    private int[] discoverTopology() {
+    void parseRelatedCpus(int clusterId, String line, int[] cpuToClusterMap) {
+        if (line == null) {
+            return;
+        }
+        String[] cpuStrings = line.trim().split("\\s+");
+        for (String cpuStr : cpuStrings) {
+            if (cpuStr.isEmpty()) {
+                continue;
+            }
+            try {
+                int cpuIdx = Integer.parseInt(cpuStr);
+                if (cpuIdx >= 0 && cpuIdx < MAX_CPUS) {
+                    cpuToClusterMap[cpuIdx] = clusterId;
+                }
+            } catch (NumberFormatException e) {
+                Slog.e(TAG, "Failed to parse CPU index: " + cpuStr, e);
+            }
+        }
+    }
+
+    int[] discoverTopology(String cpufreqPath) {
         int[] cpuToClusterMap = new int[MAX_CPUS];
         Arrays.fill(cpuToClusterMap, -1);
 
@@ -128,16 +149,7 @@ public class PowerAttributionService extends SystemService {
                 if (relatedCpusFile.exists()) {
                     try (BufferedReader reader =
                                     new BufferedReader(new FileReader(relatedCpusFile))) {
-                        String line = reader.readLine();
-                        if (line != null) {
-                            String[] cpuStrings = line.trim().split("\\s+");
-                            for (String cpuStr : cpuStrings) {
-                                int cpuIdx = Integer.parseInt(cpuStr);
-                                if (cpuIdx < MAX_CPUS) {
-                                    cpuToClusterMap[cpuIdx] = clusterId;
-                                }
-                            }
-                        }
+                        parseRelatedCpus(clusterId, reader.readLine(), cpuToClusterMap);
                     }
                 }
             }
@@ -155,7 +167,7 @@ public class PowerAttributionService extends SystemService {
         return cpuToClusterMap;
     }
 
-    private void pollEnergyDataInternal() {
+    void pollEnergyDataInternal() {
         try {
             Map<Integer, long[]> deltas = new HashMap<>();
             nativePollEnergy(deltas);
@@ -179,8 +191,12 @@ public class PowerAttributionService extends SystemService {
         }
     }
 
-    private void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-        if (!DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw)) {
+    boolean checkDumpPermission(PrintWriter pw) {
+        return DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw);
+    }
+
+    void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!checkDumpPermission(pw)) {
             return;
         }
 
@@ -248,7 +264,18 @@ public class PowerAttributionService extends SystemService {
         ipw.decreaseIndent();
     }
 
-    private String getProcessName(int pid) {
+    @VisibleForTesting
+    SparseArray<CpuEnergyAttributionStats> getProcessStatsForTest() {
+        synchronized (mProcessStats) {
+            SparseArray<CpuEnergyAttributionStats> copy = new SparseArray<>();
+            for (int i = 0; i < mProcessStats.size(); i++) {
+                copy.put(mProcessStats.keyAt(i), mProcessStats.valueAt(i));
+            }
+            return copy;
+        }
+    }
+
+    String getProcessName(int pid) {
         if (pid == 0) {
             return "[idle]";
         }
@@ -273,7 +300,7 @@ public class PowerAttributionService extends SystemService {
 
         return "unknown";
     }
-    private native boolean nativeInit();
-    private native void nativePollEnergy(Map<Integer, long[]> statsMap);
-    private native void nativeSetTopology(int[] cpuToPolicy);
+    native boolean nativeInit();
+    native void nativePollEnergy(Map<Integer, long[]> statsMap);
+    native void nativeSetTopology(int[] cpuToPolicy);
 }

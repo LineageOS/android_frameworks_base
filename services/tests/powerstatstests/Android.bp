@@ -78,6 +78,7 @@ android_ravenwood_test {
         "src/com/android/server/power/stats/*.java",
         "src/com/android/server/power/stats/format/*.java",
         "src/com/android/server/power/stats/processor/*.java",
+        "src/com/android/server/power/stats/attribution/*.java",
     ],
     java_resources: [
         "res/xml/power_profile*.xml",
