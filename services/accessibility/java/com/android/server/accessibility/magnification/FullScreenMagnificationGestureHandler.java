@@ -74,7 +74,6 @@ import com.android.server.accessibility.AccessibilityTraceManager;
 import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.gestures.GestureUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -357,7 +356,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
     public void onDestroy(boolean resetMagnification) {
         if (DEBUG_STATE_TRANSITIONS) {
             Slog.i(mTag, "onDestroy(); delayed = "
-                    + MotionEventInfo.toString(mDetectingState.mDelayedEventQueue));
+                    + MotionEventInfo.dumpToString(mDetectingState.mDelayedEventQueue));
         }
         mOneFingerPanningSettingsProvider.unregister();
 
@@ -1147,17 +1146,8 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                 mLastUp = MotionEvent.obtain(event);
             }
 
-            MotionEventInfo info = MotionEventInfo.obtain(event, rawEvent,
-                    policyFlags);
-            if (mDelayedEventQueue == null) {
-                mDelayedEventQueue = info;
-            } else {
-                MotionEventInfo tail = mDelayedEventQueue;
-                while (tail.mNext != null) {
-                    tail = tail.mNext;
-                }
-                tail.mNext = info;
-            }
+            MotionEventInfo info = MotionEventInfo.obtain(event, rawEvent, policyFlags);
+            mDelayedEventQueue = MotionEventInfo.appendOrCreate(mDelayedEventQueue, info);
         }
 
         protected void sendDelayedMotionEvents() {
@@ -1171,26 +1161,20 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             final long offset = Math.min(
                     SystemClock.uptimeMillis() - mLastDetectingDownEventTime, mMultiTapMaxDelay);
 
-            do {
-                MotionEventInfo info = mDelayedEventQueue;
-                mDelayedEventQueue = info.mNext;
-
-                MotionEvent newEvent = AccessibilityMotionEventBuilder.fromBaseEvent(info.event)
-                        .setTimeOffset(offset).build();
-                handleTouchEventWith(mDelegatingState, newEvent, info.rawEvent,
-                        info.policyFlags);
+            MotionEventInfo.consume(mDelayedEventQueue, info -> {
+                MotionEvent newEvent = AccessibilityMotionEventBuilder.fromBaseEvent(
+                                info.getEvent()).setTimeOffset(offset).build();
+                handleTouchEventWith(mDelegatingState, newEvent, info.getRawEvent(),
+                        info.getPolicyFlags());
                 newEvent.recycle();
-
                 info.recycle();
-            } while (mDelayedEventQueue != null);
+            });
+            mDelayedEventQueue = null;
         }
 
         protected void clearDelayedMotionEvents() {
-            while (mDelayedEventQueue != null) {
-                MotionEventInfo info = mDelayedEventQueue;
-                mDelayedEventQueue = info.mNext;
-                info.recycle();
-            }
+            MotionEventInfo.clear(mDelayedEventQueue);
+            mDelayedEventQueue = null;
             mPreLastDown = null;
             mPreLastUp = null;
             mLastDown = null;
@@ -1213,7 +1197,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
         protected void onTripleTap(MotionEvent up) {
             if (DEBUG_DETECTING) {
                 Slog.i(mTag, "onTripleTap(); delayed: "
-                        + MotionEventInfo.toString(mDelayedEventQueue));
+                        + MotionEventInfo.dumpToString(mDelayedEventQueue));
             }
 
             // We put mShortcutTriggered into conditions.
@@ -1257,7 +1241,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             return "DetectingState{"
                     + "tapCount()=" + tapCount()
                     + ", mShortcutTriggered=" + mShortcutTriggered
-                    + ", mDelayedEventQueue=" + MotionEventInfo.toString(mDelayedEventQueue)
+                    + ", mDelayedEventQueue=" + MotionEventInfo.dumpToString(mDelayedEventQueue)
                     + '}';
         }
 
@@ -1425,111 +1409,6 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
 
     private boolean pointerValid(PointF pointerDownLocation) {
         return !(Float.isNaN(pointerDownLocation.x) && Float.isNaN(pointerDownLocation.y));
-    }
-
-    public static final class MotionEventInfo {
-
-        private static final int MAX_POOL_SIZE = 10;
-        private static final Object sLock = new Object();
-        private static MotionEventInfo sPool;
-        private static int sPoolSize;
-
-        private MotionEventInfo mNext;
-        private boolean mInPool;
-
-        public MotionEvent event;
-        public MotionEvent rawEvent;
-        public int policyFlags;
-
-        public static MotionEventInfo obtain(MotionEvent event, MotionEvent rawEvent,
-                int policyFlags) {
-            synchronized (sLock) {
-                MotionEventInfo info = obtainInternal();
-                info.initialize(event, rawEvent, policyFlags);
-                return info;
-            }
-        }
-
-        @NonNull
-        private static MotionEventInfo obtainInternal() {
-            MotionEventInfo info;
-            if (sPoolSize > 0) {
-                sPoolSize--;
-                info = sPool;
-                sPool = info.mNext;
-                info.mNext = null;
-                info.mInPool = false;
-            } else {
-                info = new MotionEventInfo();
-            }
-            return info;
-        }
-
-        private void initialize(MotionEvent event, MotionEvent rawEvent,
-                int policyFlags) {
-            this.event = MotionEvent.obtain(event);
-            this.rawEvent = MotionEvent.obtain(rawEvent);
-            this.policyFlags = policyFlags;
-        }
-
-        public void recycle() {
-            synchronized (sLock) {
-                if (mInPool) {
-                    throw new IllegalStateException("Already recycled.");
-                }
-                clear();
-                if (sPoolSize < MAX_POOL_SIZE) {
-                    sPoolSize++;
-                    mNext = sPool;
-                    sPool = this;
-                    mInPool = true;
-                }
-            }
-        }
-
-        public MotionEventInfo getNext() {
-            return mNext;
-        }
-
-        public void setNext(MotionEventInfo info) {
-            mNext = info;
-        }
-
-        private void clear() {
-            event = recycleAndNullify(event);
-            rawEvent = recycleAndNullify(rawEvent);
-            policyFlags = 0;
-        }
-
-        static int countOf(MotionEventInfo info, int eventType) {
-            if (info == null) return 0;
-            return (info.event.getAction() == eventType ? 1 : 0)
-                    + countOf(info.mNext, eventType);
-        }
-
-        static List<Long> intervalsOf(MotionEventInfo info, int eventType) {
-            List<Long> intervals = new ArrayList<>();
-            MotionEventInfo current = info;
-            MotionEventInfo previous = null;
-
-            while (current != null) {
-                if (current.event.getAction() == eventType) {
-                    if (previous != null) {
-                        intervals.add(current.event.getDownTime() - previous.event.getDownTime());
-                    }
-                    previous = current;
-                }
-                current = current.mNext;
-            }
-            return intervals;
-        }
-
-        public static String toString(MotionEventInfo info) {
-            return info == null
-                    ? ""
-                    : MotionEvent.actionToString(info.event.getAction()).replace("ACTION_", "")
-                            + " " + MotionEventInfo.toString(info.mNext);
-        }
     }
 
     /**

@@ -867,8 +867,7 @@ public class FullScreenMagnificationGestureHandlerTest {
 
     @Test
     public void testIntervalsOf_sendMotionEventInfo_returnMatchIntervals() {
-        FullScreenMagnificationGestureHandler.MotionEventInfo upEventQueue =
-                createEventQueue(ACTION_UP, 0, 100, 300);
+        MotionEventInfo upEventQueue = createEventQueue(ACTION_UP, 0, 100, 300);
 
         List<Long> upIntervals = mMgh.mDetectingState.intervalsOf(upEventQueue, ACTION_UP);
         assertEquals(Arrays.asList(100L, 200L), upIntervals);
@@ -2638,28 +2637,18 @@ public class FullScreenMagnificationGestureHandlerTest {
         return event;
     }
 
-    private FullScreenMagnificationGestureHandler.MotionEventInfo createEventQueue(
+    private MotionEventInfo createEventQueue(
             int eventType, long... delays) {
-        FullScreenMagnificationGestureHandler.MotionEventInfo eventQueue = null;
+        MotionEventInfo eventQueue = null;
         long currentTime = SystemClock.uptimeMillis();
 
         for (int i = 0; i < delays.length; i++) {
             MotionEvent event = MotionEvent.obtain(currentTime + delays[i],
                     currentTime + delays[i], eventType, 0, 0, 0);
 
-            FullScreenMagnificationGestureHandler.MotionEventInfo info =
-                    FullScreenMagnificationGestureHandler.MotionEventInfo
-                    .obtain(event, MotionEvent.obtain(event), 0);
-
-            if (eventQueue == null) {
-                eventQueue = info;
-            } else {
-                FullScreenMagnificationGestureHandler.MotionEventInfo tail = eventQueue;
-                while (tail.getNext() != null) {
-                    tail = tail.getNext();
-                }
-                tail.setNext(info);
-            }
+            MotionEventInfo info =
+                    MotionEventInfo.obtain(event, MotionEvent.obtain(event), 0);
+            eventQueue = MotionEventInfo.appendOrCreate(eventQueue, info);
         }
         return eventQueue;
     }
