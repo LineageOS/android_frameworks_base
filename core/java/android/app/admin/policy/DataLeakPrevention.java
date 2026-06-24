@@ -217,9 +217,7 @@ public class DataLeakPrevention {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS)
     public static final int PHYSICAL_MEDIA_ACCESS_ALLOWED = 2;
 
-    /**
-     * Possible values of {@link PHYSICAL_MEDIA_ACCESS}
-     */
+    /** Possible values of {@link PHYSICAL_MEDIA_ACCESS} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -237,15 +235,15 @@ public class DataLeakPrevention {
      * slots and USB flash drives connected via a USB port (OTG).
      *
      * <p>If the value is set to {@link #PHYSICAL_MEDIA_ACCESS_DISALLOWED}, the system will block
-     * access to these devices, meaning they will not appear in the file manager and
-     * their contents cannot be accessed or modified. If the value is set to {@link
+     * access to these devices, meaning they will not appear in the file manager and their contents
+     * cannot be accessed or modified. If the value is set to {@link
      * #PHYSICAL_MEDIA_ACCESS_ALLOWED}, physical media will be accessible normally.
      *
      * <p>Note that this policy specifically targets physical removable media and does not affect
      * internal storage or emulated storage.
      *
-     * <p>The policy does not take effect immediately for media that is already inserted. Access
-     * to such media will not be blocked until the device is rebooted or the media is removed and
+     * <p>The policy does not take effect immediately for media that is already inserted. Access to
+     * such media will not be blocked until the device is rebooted or the media is removed and
      * reinserted.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS)
