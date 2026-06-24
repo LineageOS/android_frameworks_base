@@ -11445,6 +11445,9 @@
         <service android:name="com.android.server.appwidget.ReportWidgetEventsJob"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <service android:name="com.android.server.privatecompute.EgressValidationHelperService$EgressValidationCleanupJobService"
+                 android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <provider
             android:name="com.android.server.textclassifier.IconsContentProvider"
             android:authorities="com.android.textclassifier.icons"
