@@ -207,3 +207,10 @@ flag {
     description: "Serializes hints to parcels instead of bundles"
     bug: "476446670"
 }
+
+flag {
+    namespace: "personal_context"
+    name: "insight_serialization_by_parcel"
+    description: "Serializes insights to parcels instead of bundles"
+    bug: "476446670"
+}

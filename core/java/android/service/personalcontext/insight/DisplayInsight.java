@@ -24,6 +24,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.ContextHint;
@@ -58,6 +59,20 @@ public final class DisplayInsight extends ContextInsight {
                 requireNonNull(baseParams),
                 requireNonNull(
                         bundle.getParcelable(KEY_DISPLAY_DETAILS, InsightDisplayDetails.class)));
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    DisplayInsight(
+            @NonNull ContextInsight.ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readParcelable(null, InsightDisplayDetails.class)));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        dest.writeParcelable(mDisplayDetails, flags);
     }
 
     @NonNull
