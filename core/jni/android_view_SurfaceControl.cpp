@@ -2630,7 +2630,8 @@ public:
                                    javaJankTypeExperimental, jankData[i].frameIntervalNs,
                                    jankData[i].scheduledAppFrameTimeNs,
                                    jankData[i].actualAppFrameTimeNs, jankData[i].presentDelayNs,
-                                   jankData[i].actualPresentDeltaNs, jankData[i].jankScore);
+                                   jankData[i].actualPresentDeltaNs, jankData[i].jankScore,
+                                   jankData[i].desiredPresentTimeNs, jankData[i].presentTimeNs);
             env->SetObjectArrayElement(jJankDataArray, i, jJankData);
             env->DeleteLocalRef(jJankData);
         }
@@ -3467,7 +3468,14 @@ int register_android_view_SurfaceControl(JNIEnv* env)
                 FindClassOrDie(env, "android/view/SurfaceControl$JankData");
     gJankDataClassInfo.clazz = MakeGlobalRefOrDie(env, jankDataClazz);
     gJankDataClassInfo.ctor =
-            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJJD)V");
+            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJJDJJ)V");
+    jfieldID presentationTimeUnknownField =
+            GetStaticFieldIDOrDie(env, jankDataClazz, "PRESENTATION_TIME_UNKNOWN", "J");
+    jlong presentationTimeUnknown =
+            env->GetStaticLongField(jankDataClazz, presentationTimeUnknownField);
+    LOG_ALWAYS_FATAL_IF(presentationTimeUnknown != gui::JankData::PRESENTATION_TIME_UNKNOWN,
+                        "SurfaceControl.JankData.PRESENTATION_TIME_UNKNOWN must be in sync with "
+                        "gui::JankData::PRESENTATION_TIME_UNKNOWN");
     jclass onJankDataListenerClazz =
             FindClassOrDie(env, "android/view/SurfaceControl$OnJankDataListener");
     gJankDataListenerClassInfo.clazz = MakeGlobalRefOrDie(env, onJankDataListenerClazz);
