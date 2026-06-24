@@ -5,232 +5,16 @@ container: "system"
 # when appropriate, as it's not currently part of the namespace so it may not be obvious what the
 # flag relates to.
 
-
+# =============================================================================
+# Exported Flags (that cannot be removed)
+# =============================================================================
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
-  name: "notifications_redesign_themed_app_icons"
-  namespace: "systemui"
-  description: "Notifications Redesign: Experiment to make app icons in notifications themed"
-  bug: "371174789"
-}
-
-flag {
-  name: "always_show_minimal_hun"
+  name: "api_projected_extender"
   namespace: "notifications"
-  description: "[prototype] Always show Minimal HUN, even if the device is not in full screen."
-  bug: "449676256"
-}
-
-flag {
-  name: "notifs_all_use_pill_buttons"
-  namespace: "notifications"
-  description: "[prototype] Change all notifications to use pill-shaped action buttons."
-  bug: "449676256"
-}
-
-flag {
-  name: "api_metric_style"
+  description: "Guards new android.app.Notification.ProjectedExtender api"
+  bug: "455909258"
   is_exported: true
-  namespace: "notifications"
-  description: "This flag adds a new Notification.MetricStyle"
-  bug: "415827681"
-}
-
-flag {
-  name: "metric_value_alternative_strings"
-  namespace: "notifications"
-  description: "Produce different versions of the string representation of a MetricValue (e.g. 10000 -> 10,000, 10k) and choose the most appropriate for display."
-  bug: "415827681"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "api_notification_action_custom"
-  is_exported: true
-  namespace: "notifications"
-  description: "Adds APIs to control Notification Action emphasis and style (for RONs). Also shows RON actions as pill buttons."
-  bug: "440125908"
-}
-
-flag {
-  name: "api_notification_semantic_style"
-  is_exported: true
-  namespace: "notifications"
-  description: "Adds APIs to apply semantic style (color) to notification components"
-  bug: "440125908"
-}
-
-flag {
-  name: "api_notification_chip"
-  is_exported: true
-  namespace: "notifications"
-  description: "Adds Notification.CompactContent and related classes. Mostly dependent on api_metric_style."
-  bug: "444195983"
-}
-
-flag {
-  name: "modes_ui_dnd_tile"
-  namespace: "systemui"
-  description: "Shows a dedicated tile for the DND mode; dependent on modes_ui"
-  bug: "401217520"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "notification_expansion_optional"
-  namespace: "systemui"
-  description: "Experiment to restore the pre-S behavior where standard notifications are not expandable unless they have actions."
-  bug: "339523906"
-}
-
-flag {
-  name: "remove_remote_views"
-  namespace: "systemui"
-  description: "Removes all custom views"
-  bug: "342602960"
-}
-
-flag {
-  name: "backup_restore_logging"
-  namespace: "systemui"
-  description: "Adds logging for notification/modes backup and restore events"
-  bug: "289524803"
-}
-
-flag {
-  name: "nm_collapsed_lines"
-  namespace: "systemui"
-  description: "Shows 2 lines for collapsed notifications by default"
-  bug: "390217880"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "notification_transparent_badge_ring"
-  namespace: "systemui"
-  description: "Makes notification badge ring transparent and skips no longer necessary method."
-  bug: "409346132"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "modes_auto_reply_message"
-  namespace: "systemui"
-  description: "When enabled, auto reply messages for a specific mode when it is turned on."
-  bug: "467758845"
-}
-
-flag {
-  name: "enable_action_attribution"
-  namespace: "ailabs"
-  description: "This flag enables the attribution in notification action."
-  bug: "466466234"
-}
-
-flag {
-  name: "enable_automation_notification_ui"
-  namespace: "notifications"
-  description: "Whether automation visual treatment is enabled for notifications."
-  bug: "483447802"
-  metadata {
-    purpose: PURPOSE_FEATURE
-  }
-}
-
-flag {
-  name: "enable_animated_notification_ui"
-  namespace: "notifications"
-  description: "Whether animated notification visual treatment is enabled."
-  bug: "484385195"
-}
-
-
-flag {
-  name: "status_bar_headline"
-  namespace: "notifications"
-  description: "[prototype] Replaces ongoing activity chips with Headline."
-  bug: "486143387"
-}
-
-flag {
-  name: "refactor_modes_code"
-  namespace: "notifications"
-  description: "Centralize all modes code in system_server in ContextualModeManagerService"
-  bug: "501407192"
-}
-
-flag {
-  name: "invalid_channel_vibration_cleanup"
-  namespace: "notifications"
-  description: "Fix corner cases related to channels with an invalid vibration pattern"
-  bug: "522802284"
-}
-
-# Start: exported flags that cannot be removed
-
-flag {
-  name: "nm_summarization"
-  namespace: "systemui"
-  description: "Allows the NAS to summarize notifications"
-  bug: "390417189"
-  is_exported: true
-}
-
-flag {
-  name: "opt_in_rich_ongoing"
-  namespace: "systemui"
-  is_exported: true
-  description: "[RONs] v0.2 promotion logic: explicit opt-in and no colorization"
-  bug: "410621769"
-}
-
-flag {
-  name: "notification_channel_vibration_effect_api"
-  is_exported: true
-  namespace: "systemui"
-  description: "This flag enables the API to allow setting VibrationEffect for NotificationChannels"
-  bug: "241732519"
-}
-
-flag {
-  name: "modes_api"
-  is_exported: true
-  namespace: "systemui"
-  description: "This flag controls new and updated DND apis"
-  bug: "300477976"
-}
-
-flag {
-  name: "api_tvextender"
-  is_exported: true
-  namespace: "systemui"
-  description: "Guards new android.app.Notification.TvExtender api"
-  bug: "308164892"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "lifetime_extension_refactor"
-  is_exported: true
-  namespace: "systemui"
-  description: "Enables moving notification lifetime extension management from SystemUI to "
-      "Notification Manager Service"
-  bug: "299448097"
-}
-
-flag {
-  name: "category_voicemail"
-  is_exported: true
-  namespace: "wear_sysui"
-  description: "Adds a new voicemail category for notifications"
-  bug: "322806700"
 }
 
 flag {
@@ -250,20 +34,28 @@ flag {
 }
 
 flag {
-  name: "rich_ongoing_improvements"
+  name: "api_tvextender"
+  is_exported: true
   namespace: "systemui"
-  description: "[RONs] Visual Improvements for Live Updates, for glanceability"
-  bug: "440125908"
+  description: "Guards new android.app.Notification.TvExtender api"
+  bug: "308164892"
+  is_fixed_read_only: true
 }
 
 flag {
-  name: "nm_remove_must_have_flags"
+  name: "bridged_notifications"
+  is_exported: true
   namespace: "notifications"
-  description: "This controls the removal of the internal method parameter 'mustHaveFlags' which was used inconsistently"
-  bug: "440125528"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Adds support for specifying bridged notification metadata for displaying to the user."
+  bug: "438827600"
+}
+
+flag {
+  name: "category_voicemail"
+  is_exported: true
+  namespace: "wear_sysui"
+  description: "Adds a new voicemail category for notifications"
+  bug: "322806700"
 }
 
 flag {
@@ -272,6 +64,54 @@ flag {
   description: "Allows an application running a foreground service to hide the notification icon from the status bar"
   bug: "416192314"
   is_exported: true
+}
+
+flag {
+  name: "lifetime_extension_refactor"
+  is_exported: true
+  namespace: "systemui"
+  description: "Enables moving notification lifetime extension management from SystemUI to Notification Manager Service"
+  bug: "299448097"
+}
+
+flag {
+  name: "modes_api"
+  is_exported: true
+  namespace: "systemui"
+  description: "This flag controls new and updated DND apis"
+  bug: "300477976"
+}
+
+flag {
+  name: "nm_contextual_display_launch"
+  namespace: "notifications"
+  is_exported: true
+  description: "Enables contextual display of notifications"
+  bug: "438704204"
+}
+
+flag {
+  name: "nm_summarization"
+  namespace: "systemui"
+  description: "Allows the NAS to summarize notifications"
+  bug: "390417189"
+  is_exported: true
+}
+
+flag {
+  name: "nm_summarization_all"
+  namespace: "notifications"
+  is_exported: true
+  description: "Allows the NAS to summarize notifications of any type"
+  bug: "430487852"
+}
+
+flag {
+  name: "notification_channel_vibration_effect_api"
+  is_exported: true
+  namespace: "systemui"
+  description: "This flag enables the API to allow setting VibrationEffect for NotificationChannels"
+  bug: "241732519"
 }
 
 flag {
@@ -286,45 +126,6 @@ flag {
 }
 
 flag {
-  name: "nm_summarization_all"
-  namespace: "notifications"
-  is_exported: true
-  description: "Allows the NAS to summarize notifications of any type"
-  bug: "430487852"
-}
-
-flag {
-  name: "nm_insights"
-  namespace: "notifications"
-  description: "Shows insights derived from notifications"
-  bug: "438705144"
-}
-
-flag {
-  name: "nm_contextual_display_launch"
-  namespace: "notifications"
-  is_exported: true
-  description: "Enables contextual display of notifications"
-  bug: "438704204"
-}
-
-flag {
-  name: "notification_rules_ui"
-  namespace: "notifications"
-  description: "Enables UI for user created notification rules"
-  bug: "509545059"
-}
-
-
-flag {
-   name: "bridged_notifications"
-   is_exported: true
-   namespace: "notifications"
-   description: "Adds support for specifying bridged notification metadata for displaying to the user."
-   bug: "438827600"
-}
-
-flag {
   name: "notification_semantic_actions_for_playback"
   namespace: "notifications"
   description: "Adds semantic action values for PLAY/PAUSE/STOP"
@@ -333,11 +134,11 @@ flag {
 }
 
 flag {
-  name: "api_projected_extender"
-  namespace: "notifications"
-  description: "Guards new android.app.Notification.ProjectedExtender api"
-  bug: "455909258"
+  name: "opt_in_rich_ongoing"
+  namespace: "systemui"
   is_exported: true
+  description: "[RONs] v0.2 promotion logic: explicit opt-in and no colorization"
+  bug: "410621769"
 }
 
 flag {
@@ -348,51 +149,24 @@ flag {
   is_exported: true
 }
 
-flag {
-  name: "enable_incoming_call_light_colors"
-  namespace: "notifications"
-  description: "Enables using custom light colors for incoming call notifications"
-  bug: "480207922"
-}
+# go/keep-sorted end
 
-flag {
-  name: "notifications_reduce_image_sizes_put_extras"
-  namespace: "system_performance"
-  description: "Update notification extras when reduceImageSizes is called to ensure SystemUI receives downscaled icons."
-  bug: "503754256"
-}
-
-# End: exported flags that cannot be removed
-
-
-# Start: Flags that have been cleaned up in code but need to remain for CTS
-
-flag {
-  name: "restrict_audio_attributes_call"
-  namespace: "systemui"
-  description: "Only CallStyle notifs can use USAGE_NOTIFICATION_RINGTONE"
-  bug: "331793339"
-}
-
-flag {
-  name: "restrict_audio_attributes_alarm"
-  namespace: "systemui"
-  description: "Only alarm category notifs can use USAGE_ALARM"
-  bug: "331793339"
-}
-
-flag {
-  name: "restrict_audio_attributes_media"
-  namespace: "systemui"
-  description: "No notifs can use USAGE_UNKNOWN or USAGE_MEDIA"
-  bug: "331793339"
-}
-
+# =============================================================================
+# Flags cleaned up in code but remaining for CTS
+# =============================================================================
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
   name: "modes_ui"
   namespace: "systemui"
   description: "This flag controls new and updated DND UIs; dependent on flag modes_api"
   bug: "270703654"
+}
+
+flag {
+  name: "modes_ui_hide_sleeping_mode_on_desktop"
+  namespace: "systemui"
+  description: "Disables visibility of the default system-generated Sleeping mode when running on Desktop form factors."
+  bug: "478972338"
 }
 
 flag {
@@ -404,13 +178,108 @@ flag {
 }
 
 flag {
-  name: "modes_ui_hide_sleeping_mode_on_desktop"
+  name: "restrict_audio_attributes_alarm"
   namespace: "systemui"
-  description: "Disables visibility of the default system-generated Sleeping mode when running on Desktop form factors."
-  bug: "478972338"
+  description: "Only alarm category notifs can use USAGE_ALARM"
+  bug: "331793339"
 }
 
-# End: Flags that have been cleaned up in code but need to remain for CTS
+flag {
+  name: "restrict_audio_attributes_call"
+  namespace: "systemui"
+  description: "Only CallStyle notifs can use USAGE_NOTIFICATION_RINGTONE"
+  bug: "331793339"
+}
+
+flag {
+  name: "restrict_audio_attributes_media"
+  namespace: "systemui"
+  description: "No notifs can use USAGE_UNKNOWN or USAGE_MEDIA"
+  bug: "331793339"
+}
+
+# go/keep-sorted end
+
+# =============================================================================
+# Active Flags (under development or internal)
+# =============================================================================
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
+flag {
+  name: "always_show_minimal_hun"
+  namespace: "notifications"
+  description: "[prototype] Always show Minimal HUN, even if the device is not in full screen."
+  bug: "449676256"
+}
+
+flag {
+  name: "api_metric_style"
+  is_exported: true
+  namespace: "notifications"
+  description: "This flag adds a new Notification.MetricStyle"
+  bug: "415827681"
+}
+
+flag {
+  name: "api_notification_action_custom"
+  is_exported: true
+  namespace: "notifications"
+  description: "Adds APIs to control Notification Action emphasis and style (for RONs). Also shows RON actions as pill buttons."
+  bug: "440125908"
+}
+
+flag {
+  name: "api_notification_chip"
+  is_exported: true
+  namespace: "notifications"
+  description: "Adds Notification.CompactContent and related classes. Mostly dependent on api_metric_style."
+  bug: "444195983"
+}
+
+flag {
+  name: "api_notification_semantic_style"
+  is_exported: true
+  namespace: "notifications"
+  description: "Adds APIs to apply semantic style (color) to notification components"
+  bug: "440125908"
+}
+
+flag {
+  name: "backup_restore_logging"
+  namespace: "systemui"
+  description: "Adds logging for notification/modes backup and restore events"
+  bug: "289524803"
+}
+
+flag {
+  name: "enable_action_attribution"
+  namespace: "ailabs"
+  description: "This flag enables the attribution in notification action."
+  bug: "466466234"
+}
+
+flag {
+  name: "enable_animated_notification_ui"
+  namespace: "notifications"
+  description: "Whether animated notification visual treatment is enabled."
+  bug: "484385195"
+}
+
+flag {
+  name: "enable_automation_notification_ui"
+  namespace: "notifications"
+  description: "Whether automation visual treatment is enabled for notifications."
+  bug: "483447802"
+  metadata {
+    purpose: PURPOSE_FEATURE
+  }
+}
+
+flag {
+  name: "enable_incoming_call_light_colors"
+  namespace: "notifications"
+  description: "Enables using custom light colors for incoming call notifications"
+  bug: "480207922"
+}
 
 flag {
   name: "fix_expanded_notification_a11y_traversal"
@@ -421,3 +290,139 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "invalid_channel_vibration_cleanup"
+  namespace: "notifications"
+  description: "Fix corner cases related to channels with an invalid vibration pattern"
+  bug: "522802284"
+}
+
+flag {
+  name: "metric_value_alternative_strings"
+  namespace: "notifications"
+  description: "Produce different versions of the string representation of a MetricValue (e.g. 10000 -> 10,000, 10k) and choose the most appropriate for display."
+  bug: "415827681"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "modes_auto_reply_message"
+  namespace: "systemui"
+  description: "When enabled, auto reply messages for a specific mode when it is turned on."
+  bug: "467758845"
+}
+
+flag {
+  name: "modes_ui_dnd_tile"
+  namespace: "systemui"
+  description: "Shows a dedicated tile for the DND mode; dependent on modes_ui"
+  bug: "401217520"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "nm_collapsed_lines"
+  namespace: "systemui"
+  description: "Shows 2 lines for collapsed notifications by default"
+  bug: "390217880"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "nm_insights"
+  namespace: "notifications"
+  description: "Shows insights derived from notifications"
+  bug: "438705144"
+}
+
+flag {
+  name: "nm_remove_must_have_flags"
+  namespace: "notifications"
+  description: "This controls the removal of the internal method parameter 'mustHaveFlags' which was used inconsistently"
+  bug: "440125528"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "notification_expansion_optional"
+  namespace: "systemui"
+  description: "Experiment to restore the pre-S behavior where standard notifications are not expandable unless they have actions."
+  bug: "339523906"
+}
+
+flag {
+  name: "notification_rules_ui"
+  namespace: "notifications"
+  description: "Enables UI for user created notification rules"
+  bug: "509545059"
+}
+
+flag {
+  name: "notification_transparent_badge_ring"
+  namespace: "systemui"
+  description: "Makes notification badge ring transparent and skips no longer necessary method."
+  bug: "409346132"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "notifications_redesign_themed_app_icons"
+  namespace: "systemui"
+  description: "Notifications Redesign: Experiment to make app icons in notifications themed"
+  bug: "371174789"
+}
+
+flag {
+  name: "notifications_reduce_image_sizes_put_extras"
+  namespace: "system_performance"
+  description: "Update notification extras when reduceImageSizes is called to ensure SystemUI receives downscaled icons."
+  bug: "503754256"
+}
+
+flag {
+  name: "notifs_all_use_pill_buttons"
+  namespace: "notifications"
+  description: "[prototype] Change all notifications to use pill-shaped action buttons."
+  bug: "449676256"
+}
+
+flag {
+  name: "refactor_modes_code"
+  namespace: "notifications"
+  description: "Centralize all modes code in system_server in ContextualModeManagerService"
+  bug: "501407192"
+}
+
+flag {
+  name: "remove_remote_views"
+  namespace: "systemui"
+  description: "Removes all custom views"
+  bug: "342602960"
+}
+
+flag {
+  name: "rich_ongoing_improvements"
+  namespace: "systemui"
+  description: "[RONs] Visual Improvements for Live Updates, for glanceability"
+  bug: "440125908"
+}
+
+flag {
+  name: "status_bar_headline"
+  namespace: "notifications"
+  description: "[prototype] Replaces ongoing activity chips with Headline."
+  bug: "486143387"
+}
+
+# go/keep-sorted end
