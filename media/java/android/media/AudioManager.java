@@ -9111,6 +9111,8 @@ public class AudioManager {
         ArrayList<AudioDevicePort> current_ports = new ArrayList<AudioDevicePort>();
         status = AudioManager.listAudioDevicePorts(current_ports);
         if (status != AudioManager.SUCCESS) {
+            Log.w(TAG, "broadcastDeviceListChange_sync: listAudioDevicePorts failed with status "
+                    + status);
             return;
         }
 
@@ -9141,6 +9143,9 @@ public class AudioManager {
                         }
                     }
                 }
+            } else {
+                Log.i(TAG, "broadcastDeviceListChange_sync: device update event from native"
+                        + " but no device diff found");
             }
         }
 
