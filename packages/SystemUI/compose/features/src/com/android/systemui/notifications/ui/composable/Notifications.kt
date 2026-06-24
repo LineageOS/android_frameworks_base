@@ -21,7 +21,6 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -79,7 +78,6 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.HeadsUpContentPicker
 import com.android.compose.animation.scene.ValueKey
-import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.modifiers.animateContentSizeNoClip
@@ -226,8 +224,6 @@ fun ContentScope.ScrollingNotificationPanel(
         shadeSession.rememberSaveableSession(saver = ScrollState.Saver, key = "ScrollState") {
             ScrollState(initial = 0)
         },
-    isEmptySpaceClickable: Boolean = false,
-    onEmptySpaceClick: (TransitionState) -> Unit = {},
     scrollableContent: @Composable ColumnScope.() -> Unit,
     fixedContent: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -279,8 +275,6 @@ fun ContentScope.ScrollingNotificationPanel(
         contentScrollState = contentScrollState,
         scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
         shortContentOverscrollEffect = shortContentOverscrollEffect,
-        isEmptySpaceClickable = isEmptySpaceClickable,
-        onEmptySpaceClick = onEmptySpaceClick,
         scrollableContent = scrollableContent,
         fixedContent = fixedContent,
     )
@@ -306,8 +300,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
     animatedScrimCornerRadius: (() -> Dp)? = null,
     useVerticalOverscrollEffect: Boolean = true,
     isActivated: Boolean = true,
-    isEmptySpaceClickable: Boolean,
-    onEmptySpaceClick: (TransitionState) -> Unit,
     allowSwipeToExpandChildren: () -> Boolean = { contentScrollState.value == 0 },
     scrollableContent: @Composable ColumnScope.() -> Unit,
     fixedContent: @Composable BoxScope.() -> Unit = {},
@@ -516,13 +508,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         }
                         .overscroll(shortContentOverscrollEffect) // Short/Empty content swipes
                         .overscroll(expansionOverscrollEffect) // Child swipe-to-expand gesture
-                }
-                .clickable(
-                    enabled = isEmptySpaceClickable,
-                    interactionSource = interactionSource,
-                    indication = null, // Prevent flicker on transition
-                    onClick = { onEmptySpaceClick(layoutState.transitionState) },
-                ),
+                },
         shouldBackgroundFillMaxHeight = shouldScrimBackgroundFillMaxHeight,
         content = {
             /**
