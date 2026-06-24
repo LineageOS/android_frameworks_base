@@ -84,13 +84,6 @@ flag {
 }
 
 flag {
-    name: "notification_expand_bundle_header_size"
-    namespace: "notifications"
-    description: "Fixes expansion of notification bundle headers."
-    bug: "467266483"
-}
-
-flag {
     name: "notification_panel_animate_size"
     namespace: "notifications"
     description: "Enables smooth size transitions for the notification panel."
