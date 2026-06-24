@@ -17,17 +17,16 @@ use activitymanager_structured_aidl::aidl::android::app::IActivityManagerStructu
     IActivityManagerStructured, SERVICE_DONE_EXECUTING_ANON, SERVICE_DONE_EXECUTING_REBIND,
     SERVICE_DONE_EXECUTING_STOP, SERVICE_DONE_EXECUTING_UNBIND,
 };
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use atrace::AtraceTag;
 use binder::{
-    unstable_api::{new_spibinder, AIBinder as SysAIBinder},
     SpIBinder, Strong,
+    unstable_api::{AIBinder as SysAIBinder, new_spibinder},
 };
 use libactivity_manager_procstate_aidl::aidl::android::app::ProcessStateEnum::ProcessStateEnum;
 use native_activity_thread_bindgen::{
-    ANativeService, ANativeServiceCallbacks,
+    ANativeService, ANativeService_createFunc, ANativeServiceCallbacks,
     ANativeServiceTrimMemoryLevel_ANATIVE_SERVICE_TRIM_MEMORY_BACKGROUND,
-    ANativeService_createFunc,
 };
 use std::{collections::BTreeMap, ffi::CString};
 
@@ -146,7 +145,7 @@ impl NativeActivityThread {
         let library = unsafe {
             LoadedLibrary::new(&req.library_name, &namespace, /*relro_info=*/ None)?
         };
-        let create_func_addr = library.find_symbol(&req.base_symbol_name)?;
+        let create_func_addr = library.find_symbol(&req.base_symbol_name, "vp{ANativeService}")?;
 
         // SAFETY:
         // `create_func_addr` is a valid pointer to a function exported by the loaded library and
@@ -155,7 +154,7 @@ impl NativeActivityThread {
         // The type signature `ANativeService_createFunc` is a part of NDK API and the application
         // must implement the entry point function of the native service with this type signature.
         let create_func: ANativeService_createFunc =
-            unsafe { std::mem::transmute(create_func_addr) };
+            unsafe { std::mem::transmute(create_func_addr.as_ptr()) };
 
         let mut service = Box::new(ANativeService {
             callbacks: ANativeServiceCallbacks {

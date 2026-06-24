@@ -26,6 +26,7 @@ rust_bindgen {
     header_libs: [
         "libandroid_headers_private",
         "libcutils_headers",
+        "libnativebridge-headers",
         "native_headers",
     ],
     shared_libs: [
@@ -104,9 +105,10 @@ rust_defaults {
         default: [],
     }),
     shared_libs: [
+        "libharfbuzz_ng",
         "libminikin_system_font_bridge",
         "libminikin",
-        "libharfbuzz_ng",
+        "libnativebridge_lazy",
     ],
 }
 
