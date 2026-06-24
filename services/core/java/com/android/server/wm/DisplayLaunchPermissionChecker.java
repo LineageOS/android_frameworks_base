@@ -49,18 +49,19 @@ class DisplayLaunchPermissionChecker {
 
     /** Check if placing task or activity on specified display is allowed. */
     boolean canPlaceEntityOnDisplay(int displayId, int callingPid, int callingUid,
-            ActivityInfo activityInfo) {
-        return canPlaceEntityOnDisplay(displayId, callingPid, callingUid,
+            int initiatorUid, ActivityInfo activityInfo) {
+        return canPlaceEntityOnDisplay(displayId, callingPid, callingUid, initiatorUid,
                 null /* task */, activityInfo);
     }
 
-    boolean canPlaceEntityOnDisplay(int displayId, int callingPid, int callingUid, Task task) {
-        return canPlaceEntityOnDisplay(displayId, callingPid, callingUid, task,
+    boolean canPlaceEntityOnDisplay(int displayId, int callingPid, int callingUid,
+            int initiatorUid, Task task) {
+        return canPlaceEntityOnDisplay(displayId, callingPid, callingUid, initiatorUid, task,
                 null /* activityInfo */);
     }
 
     private boolean canPlaceEntityOnDisplay(int displayId, int callingPid, int callingUid,
-            @Nullable Task task, @Nullable ActivityInfo activityInfo) {
+            int initiatorUid, @Nullable Task task, @Nullable ActivityInfo activityInfo) {
         if (displayId == DEFAULT_DISPLAY) {
             // No restrictions for the default display.
             return true;
@@ -70,7 +71,8 @@ class DisplayLaunchPermissionChecker {
             return false;
         }
 
-        if (!isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, displayId, activityInfo)) {
+        if (!isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid, displayId,
+                activityInfo)) {
             // Can't place activities to a display that has restricted launch rules.
             // In this case the request should be made by explicitly adding target display id and
             // by caller with corresponding permissions. See #isCallerAllowedToLaunchOnDisplay().
@@ -98,16 +100,17 @@ class DisplayLaunchPermissionChecker {
 
     /** Check if caller is allowed to launch activities on specified task display area. */
     boolean isCallerAllowedToLaunchOnTaskDisplayArea(int callingPid, int callingUid,
-            TaskDisplayArea taskDisplayArea, ActivityInfo aInfo) {
-        return isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+            int initiatorUid, TaskDisplayArea taskDisplayArea, ActivityInfo aInfo) {
+        return isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
                 taskDisplayArea != null ? taskDisplayArea.getDisplayId() : DEFAULT_DISPLAY, aInfo);
     }
 
     /** Check if caller is allowed to launch activities on specified display. */
-    boolean isCallerAllowedToLaunchOnDisplay(int callingPid, int callingUid,
+    boolean isCallerAllowedToLaunchOnDisplay(int callingPid, int callingUid, int initiatorUid,
             int launchDisplayId, @Nullable ActivityInfo aInfo) {
         ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: displayId=%d callingPid=%d "
-                + "callingUid=%d", launchDisplayId, callingPid, callingUid);
+                + "callingUid=%d initiatorUid=%d", launchDisplayId, callingPid, callingUid,
+                initiatorUid);
 
         if (callingPid == -1 && callingUid == -1) {
             ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: no caller info, skip check");
@@ -176,16 +179,24 @@ class DisplayLaunchPermissionChecker {
             return allowed;
         }
 
-        // Check if the caller is the owner of the display.
-        if (display.getOwnerUid() == callingUid) {
-            ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: allow launch for owner of the"
-                    + " display");
-            return true;
+        // Check if the caller or the real caller is the owner of the display.
+        final int ownerUid = display.getOwnerUid();
+        if (ownerUid != android.os.Process.INVALID_UID) {
+            if (ownerUid == callingUid
+                    || (android.companion.virtualdevice.flags.Flags.computerControlStartShortcut()
+                            && initiatorUid != android.os.Process.INVALID_UID
+                            && ownerUid == initiatorUid)) {
+                ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: allow launch for owner"
+                        + " of the display");
+                return true;
+            }
         }
 
-        if (uidPresentOnDisplay) {
+        if (uidPresentOnDisplay
+                || (android.companion.virtualdevice.flags.Flags.computerControlStartShortcut()
+                        && displayContent.isUidPresent(initiatorUid))) {
             ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: allow launch for caller "
-                    + "present on the display");
+                    + "or initiator present on the display");
             return true;
         }
 

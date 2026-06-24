@@ -336,3 +336,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "computer_control_start_shortcut"
+    namespace: "virtual_devices"
+    description: "Enable startShortcut API in ComputerControl"
+    bug: "518627748"
+}

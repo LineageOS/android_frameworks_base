@@ -16,6 +16,8 @@
 
 package com.android.server.wm;
 
+import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT;
+
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
@@ -23,6 +25,7 @@ import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.pm.ActivityInfo;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Display;
@@ -57,10 +60,10 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
 
         doReturn(true).when(display).isTrusted();
         final boolean allowedOnTrusted = mAtm.mDisplayLaunchPermissionChecker
-                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
                         display.getDisplayId(), activityInfo);
         final boolean allowedOnTrustedNullAinfo = mAtm.mDisplayLaunchPermissionChecker
-                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
                         display.getDisplayId(), null);
 
         assertThat(allowedOnTrusted).isTrue();
@@ -68,10 +71,10 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
 
         doReturn(false).when(display).isTrusted();
         final boolean allowedOnUntrusted = mAtm.mDisplayLaunchPermissionChecker
-                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
                         display.getDisplayId(), activityInfo);
         final boolean allowedOnUntrustedNullAinfo = mAtm.mDisplayLaunchPermissionChecker
-                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
                         display.getDisplayId(), null);
 
         assertThat(allowedOnUntrusted).isFalse();
@@ -94,14 +97,122 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
 
         doReturn(true).when(display).canHostTasks();
         final boolean allowedOnCanHostTasks = mAtm.mDisplayLaunchPermissionChecker
-                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
                         display.getDisplayId(), activityInfo);
         assertThat(allowedOnCanHostTasks).isTrue();
 
         doReturn(false).when(display).canHostTasks();
         final boolean allowedOnCannotHostTasks = mAtm.mDisplayLaunchPermissionChecker
-                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
                         display.getDisplayId(), activityInfo);
         assertThat(allowedOnCannotHostTasks).isFalse();
+    }
+
+    /**
+     * Ensures that when the computerControlStartShortcut flag is enabled, an activity launch is
+     * allowed on a private display if the initiator UID is the owner of the display, even if the
+     * calling UID is not.
+     */
+    @Test
+    @EnableFlags(FLAG_COMPUTER_CONTROL_START_SHORTCUT)
+    public void testDisplayCanLaunchActivities_allowLaunchForInitiatorDisplayOwner() {
+        final Display display = mDisplayContent.mDisplay;
+        final ActivityInfo activityInfo = new ActivityInfo();
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+        final int initiatorUid = 67890;
+        spyOn(display);
+        spyOn(mDisplayContent);
+
+        // Make it a private display
+        doReturn(true).when(mDisplayContent).isPrivate();
+        // Set display owner to initiatorUid
+        doReturn(initiatorUid).when(display).getOwnerUid();
+        // Calling UID is not present on display
+        doReturn(false).when(mDisplayContent).isUidPresent(callingUid);
+        // Initiator UID is not present on display (only testing owner bypass)
+        doReturn(false).when(mDisplayContent).isUidPresent(initiatorUid);
+
+        // Verify that passing initiatorUid as the 3rd argument allows the launch
+        final boolean allowedWithOwnerAsInitiator = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
+                        display.getDisplayId(), activityInfo);
+        assertThat(allowedWithOwnerAsInitiator).isTrue();
+
+        // Verify that if initiatorUid is NOT the owner (e.g. some other UID), launch is denied
+        final boolean deniedWithOtherInitiator = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, 99999,
+                        display.getDisplayId(), activityInfo);
+        assertThat(deniedWithOtherInitiator).isFalse();
+    }
+
+    /**
+     * Ensures that when the computerControlStartShortcut flag is disabled, an activity launch is
+     * denied on a private display even if the initiator UID is the owner of the display.
+     */
+    @Test
+    @DisableFlags(FLAG_COMPUTER_CONTROL_START_SHORTCUT)
+    public void testDisplayCanLaunchActivities_flagDisabled_denyLaunchForInitiatorDisplayOwner() {
+        final Display display = mDisplayContent.mDisplay;
+        final ActivityInfo activityInfo = new ActivityInfo();
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+        final int initiatorUid = 67890;
+        spyOn(display);
+        spyOn(mDisplayContent);
+
+        // Make it a private display
+        doReturn(true).when(mDisplayContent).isPrivate();
+        // Set display owner to initiatorUid
+        doReturn(initiatorUid).when(display).getOwnerUid();
+        // Calling UID is not present on display
+        doReturn(false).when(mDisplayContent).isUidPresent(callingUid);
+        // Initiator UID is not present on display
+        doReturn(false).when(mDisplayContent).isUidPresent(initiatorUid);
+
+        // Verify that even with initiatorUid as the owner, launch is denied because flag is off
+        final boolean allowedWithOwnerAsInitiator = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
+                        display.getDisplayId(), activityInfo);
+        assertThat(allowedWithOwnerAsInitiator).isFalse();
+    }
+
+    /**
+     * Ensures that when the computerControlStartShortcut flag is enabled, an activity launch is
+     * allowed on a private display if the initiator UID is present on the display, even if the
+     * calling UID is not.
+     */
+    @Test
+    @EnableFlags(FLAG_COMPUTER_CONTROL_START_SHORTCUT)
+    public void testDisplayCanLaunchActivities_allowLaunchForInitiatorPresentOnDisplay() {
+        final Display display = mDisplayContent.mDisplay;
+        final ActivityInfo activityInfo = new ActivityInfo();
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+        final int initiatorUid = 67890;
+        spyOn(display);
+        spyOn(mDisplayContent);
+
+        // Make it a private display
+        doReturn(true).when(mDisplayContent).isPrivate();
+        // Display owner is some other UID
+        doReturn(99999).when(display).getOwnerUid();
+        // Calling UID is not present on display
+        doReturn(false).when(mDisplayContent).isUidPresent(callingUid);
+        // Set initiatorUid to be present on display
+        doReturn(true).when(mDisplayContent).isUidPresent(initiatorUid);
+
+        // Verify that passing initiatorUid as the 3rd argument allows the launch
+        final boolean allowedWithInitiatorPresent = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
+                        display.getDisplayId(), activityInfo);
+        assertThat(allowedWithInitiatorPresent).isTrue();
+
+        // Verify that if initiatorUid is NOT present, launch is denied
+        doReturn(false).when(mDisplayContent).isUidPresent(initiatorUid);
+        final boolean deniedWithInitiatorNotPresent = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, initiatorUid,
+                        display.getDisplayId(), activityInfo);
+        assertThat(deniedWithInitiatorNotPresent).isFalse();
     }
 }

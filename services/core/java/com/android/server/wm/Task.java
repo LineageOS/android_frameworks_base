@@ -2022,7 +2022,8 @@ class Task extends TaskFragment {
      */
     boolean canBeLaunchedOnDisplay(int displayId) {
         return mAtmService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(displayId,
-                -1 /* don't check PID */, -1 /* don't check UID */, this);
+                -1 /* don't check PID */, -1 /* don't check UID */,
+                -1 /* don't check initiator UID */, this);
     }
 
     /**

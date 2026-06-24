@@ -37,6 +37,7 @@ package com.android.extensions.computercontrol {
     method public void setStabilityListener(@NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.StabilityListener);
     method public void setStabilityListener(long, @NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.StabilityListener);
     method public void startActivity(@NonNull android.content.Intent, @Nullable android.os.Bundle);
+    method public void startShortcut(@NonNull String, @NonNull String, @Nullable android.os.Bundle);
     method public void swipe(@IntRange(from=0) int, @IntRange(from=0) int, @IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void tap(@IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     field public static final int ACTION_GO_BACK = 1; // 0x1
