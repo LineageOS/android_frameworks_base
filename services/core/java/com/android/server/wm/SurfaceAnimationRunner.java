@@ -36,7 +36,6 @@ import android.view.SurfaceControl.Transaction;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.graphics.SfVsyncFrameCallbackProvider;
 import com.android.server.AnimationThread;
 import com.android.server.wm.LocalAnimationAdapter.AnimationSpec;
 
@@ -100,17 +99,10 @@ class SurfaceAnimationRunner {
             AnimatorFactory animatorFactory, Transaction frameTransaction,
             PowerManagerInternal powerManagerInternal) {
         mAnimationHandler = new AnimationHandler();
-        if (com.android.window.flags.Flags.deprecateSurfaceAnimationFrameCallback()) {
-            mSurfaceAnimationHandler.runWithScissors(() -> {
-                mChoreographer = Choreographer.getInstance();
-                mAnimationHandler.setProvider(callbackProvider);
-            }, 0 /* timeout */);
-        } else {
-            mSurfaceAnimationHandler.runWithScissors(
-                    () -> mChoreographer = Choreographer.getSfInstance(), 0 /* timeout */);
-            mAnimationHandler.setProvider(callbackProvider != null ? callbackProvider
-                    : new SfVsyncFrameCallbackProvider(mChoreographer));
-        }
+        mSurfaceAnimationHandler.runWithScissors(() -> {
+            mChoreographer = Choreographer.getInstance();
+            mAnimationHandler.setProvider(callbackProvider);
+        }, 0 /* timeout */);
         mFrameTransaction = frameTransaction;
         mAnimatorFactory = animatorFactory != null
                 ? animatorFactory
@@ -285,11 +277,7 @@ class SurfaceAnimationRunner {
 
     private void applyTransactionCallback(Choreographer.FrameData frameData) {
         long vsyncId;
-        if (com.android.window.flags.Flags.deprecateSurfaceAnimationFrameCallback()) {
-            vsyncId = frameData.getPreferredFrameTimeline().getVsyncId();
-        } else {
-            vsyncId = mChoreographer.getVsyncId();
-        }
+        vsyncId = frameData.getPreferredFrameTimeline().getVsyncId();
         applyTransaction(vsyncId);
     }
 
