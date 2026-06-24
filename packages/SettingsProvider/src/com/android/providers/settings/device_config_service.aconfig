@@ -72,3 +72,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_restoring_preserved_settings_in_restore_anytime"
+    namespace: "onboarding"
+    description: "Do not skip preserved settings during Restore Anytime."
+    bug: "497787561"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
