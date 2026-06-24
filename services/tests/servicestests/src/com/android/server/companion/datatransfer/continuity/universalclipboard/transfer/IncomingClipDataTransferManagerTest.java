@@ -40,6 +40,7 @@ import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 
 import org.junit.After;
 import org.junit.Before;
@@ -141,8 +142,11 @@ public class IncomingClipDataTransferManagerTest {
         String transferId = "transfer_id";
         EncodedClipData encodedClipData =
                 new EncodedClipData.Builder()
-                        .setIsSensitive(false)
-                        .setTimestampMs(1000L)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setIsSensitive(false)
+                                        .setTimestampMs(1000L)
+                                        .build())
                         .addItem(new EncodedClipDataItem.Builder().setText("text").build())
                         .build();
 
@@ -178,13 +182,17 @@ public class IncomingClipDataTransferManagerTest {
         String transferId = "transfer_id";
         EncodedClipData encodedClipData =
                 new EncodedClipData.Builder()
-                        .setIsSensitive(false)
-                        .setTimestampMs(1000L)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setIsSensitive(false)
+                                        .setTimestampMs(1000L)
+                                        .build())
                         .addItem(new EncodedClipDataItem.Builder().setText("text").build())
                         .build();
 
         ClipData expectedClipData = ClipData.newPlainText("label", "content");
-        when(mClipDataEncoder.decode(encodedClipData)).thenReturn(expectedClipData);
+        when(mClipDataEncoder.decode(encodedClipData.description(), encodedClipData.items()))
+                .thenReturn(expectedClipData);
         List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
 
         // Start a transfer.

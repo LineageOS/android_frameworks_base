@@ -17,7 +17,6 @@
 package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
@@ -30,13 +29,11 @@ import java.util.Objects;
 
 /** Represents an encoded clip data proto message. */
 public record EncodedClipData(
-        @Nullable String label,
-        boolean isSensitive,
-        long timestampMs,
-        @NonNull List<EncodedClipDataItem> items)
+        @NonNull EncodedClipDescription description, @NonNull List<EncodedClipDataItem> items)
         implements Proto {
 
     public EncodedClipData {
+        Objects.requireNonNull(description);
         items = List.copyOf(Objects.requireNonNull(items));
     }
 
@@ -44,9 +41,7 @@ public record EncodedClipData(
     public void write(@NonNull ProtoOutputStream pos) throws IOException {
         Objects.requireNonNull(pos);
 
-        pos.writeString(android.companion.EncodedClipData.LABEL, label);
-        pos.write(android.companion.EncodedClipData.IS_SENSITIVE, isSensitive);
-        pos.write(android.companion.EncodedClipData.TIMESTAMP_MS, timestampMs);
+        Proto.writeField(pos, android.companion.EncodedClipData.DESCRIPTION, description);
 
         for (int i = 0; i < items.size(); i++) {
             Proto.writeField(pos, android.companion.EncodedClipData.ITEMS, items.get(i));
@@ -54,26 +49,13 @@ public record EncodedClipData(
     }
 
     public static class Builder extends Proto.Builder<EncodedClipData> {
-        private String mLabel;
-        private boolean mIsSensitive;
-        private long mTimestampMs;
+        private EncodedClipDescription mDescription = new EncodedClipDescription.Builder().build();
         @NonNull private final List<EncodedClipDataItem> mItems = new ArrayList<>();
 
         @NonNull
-        public Builder setLabel(@Nullable String label) {
-            mLabel = label;
-            return this;
-        }
-
-        @NonNull
-        public Builder setIsSensitive(boolean isSensitive) {
-            mIsSensitive = isSensitive;
-            return this;
-        }
-
-        @NonNull
-        public Builder setTimestampMs(long timestampMs) {
-            mTimestampMs = timestampMs;
+        public Builder setDescription(@NonNull EncodedClipDescription description) {
+            Objects.requireNonNull(description);
+            mDescription = description;
             return this;
         }
 
@@ -94,14 +76,12 @@ public record EncodedClipData(
         protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
                 throws IOException {
             switch (fieldNumber) {
-                case (int) android.companion.EncodedClipData.LABEL -> {
-                    setLabel(pis.readString(android.companion.EncodedClipData.LABEL));
-                }
-                case (int) android.companion.EncodedClipData.IS_SENSITIVE -> {
-                    setIsSensitive(pis.readBoolean(android.companion.EncodedClipData.IS_SENSITIVE));
-                }
-                case (int) android.companion.EncodedClipData.TIMESTAMP_MS -> {
-                    setTimestampMs(pis.readLong(android.companion.EncodedClipData.TIMESTAMP_MS));
+                case (int) android.companion.EncodedClipData.DESCRIPTION -> {
+                    setDescription(
+                            new EncodedClipDescription.Builder()
+                                    .readFromField(
+                                            pis, android.companion.EncodedClipData.DESCRIPTION)
+                                    .build());
                 }
                 case (int) android.companion.EncodedClipData.ITEMS -> {
                     addItem(
@@ -115,7 +95,7 @@ public record EncodedClipData(
         @Override
         @NonNull
         public EncodedClipData build() {
-            return new EncodedClipData(mLabel, mIsSensitive, mTimestampMs, mItems);
+            return new EncodedClipData(mDescription, mItems);
         }
     }
 }

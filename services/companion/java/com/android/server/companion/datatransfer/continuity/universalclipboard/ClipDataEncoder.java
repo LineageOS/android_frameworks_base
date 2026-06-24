@@ -24,6 +24,7 @@ import android.os.PersistableBundle;
 
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -45,23 +46,26 @@ public class ClipDataEncoder {
         EncodedClipData.Builder encodedClipDataBuilder = new EncodedClipData.Builder();
 
         ClipDescription description = clipData.getDescription();
+        EncodedClipDescription.Builder encodedClipDescriptionBuilder =
+                new EncodedClipDescription.Builder();
         if (description != null) {
             if (description.getLabel() != null) {
-                encodedClipDataBuilder.setLabel(description.getLabel().toString());
+                encodedClipDescriptionBuilder.setLabel(description.getLabel().toString());
             }
 
             if (description.getExtras() != null) {
-                encodedClipDataBuilder.setIsSensitive(
+                encodedClipDescriptionBuilder.setIsSensitive(
                         description
                                 .getExtras()
                                 .getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false));
             }
 
-            encodedClipDataBuilder.setTimestampMs(description.getTimestamp());
+            encodedClipDescriptionBuilder.setTimestampMs(description.getTimestamp());
         } else {
-            encodedClipDataBuilder.setIsSensitive(false);
-            encodedClipDataBuilder.setTimestampMs(System.currentTimeMillis());
+            encodedClipDescriptionBuilder.setIsSensitive(false);
+            encodedClipDescriptionBuilder.setTimestampMs(System.currentTimeMillis());
         }
+        encodedClipDataBuilder.setDescription(encodedClipDescriptionBuilder.build());
 
         for (int i = 0; i < clipData.getItemCount(); i++) {
             EncodedClipDataItem.Builder itemBuilder = new EncodedClipDataItem.Builder();
@@ -81,10 +85,12 @@ public class ClipDataEncoder {
 
     /** Decodes an {@link EncodedClipData} into a {@link ClipData}. */
     @Nullable
-    public ClipData decode(@NonNull EncodedClipData encodedClipData) {
-        Objects.requireNonNull(encodedClipData);
+    public ClipData decode(
+            @NonNull EncodedClipDescription encodedDescription,
+            @NonNull List<EncodedClipDataItem> encodedItems) {
+        Objects.requireNonNull(encodedDescription);
+        Objects.requireNonNull(encodedItems);
 
-        List<EncodedClipDataItem> encodedItems = encodedClipData.items();
         if (encodedItems == null || encodedItems.isEmpty()) {
             return null;
         }
@@ -113,11 +119,11 @@ public class ClipDataEncoder {
         }
 
         ClipDescription description =
-                new ClipDescription(encodedClipData.label(), mimeTypes.toArray(new String[0]));
-        description.setTimestamp(encodedClipData.timestampMs());
+                new ClipDescription(encodedDescription.label(), mimeTypes.toArray(new String[0]));
+        description.setTimestamp(encodedDescription.timestampMs());
 
         PersistableBundle extras = new PersistableBundle();
-        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, encodedClipData.isSensitive());
+        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, encodedDescription.isSensitive());
         extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
         description.setExtras(extras);
 
