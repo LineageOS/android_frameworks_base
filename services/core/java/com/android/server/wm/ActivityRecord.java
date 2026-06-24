@@ -305,6 +305,7 @@ import android.view.RemoteAnimationDefinition;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
@@ -473,6 +474,8 @@ final class ActivityRecord extends WindowToken {
     // Last configuration reported to the activity in the client process.
     private final MergedConfiguration mLastReportedConfiguration;
     @VisibleForTesting int mLastReportedDisplayId;
+    @View.FocusDirection
+    int mFocusDirection = View.FOCUS_UNDEFINED;
     boolean mLastReportedMultiWindowMode;
     boolean mLastReportedPictureInPictureMode;
     private final ActivityWindowInfo mLastReportedActivityWindowInfo = new ActivityWindowInfo();

@@ -244,7 +244,6 @@ import android.view.Surface;
 import android.view.Surface.Rotation;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
-import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowManager;
@@ -617,8 +616,6 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * key events and pointer events from the user.
      */
     WindowState mCurrentFocus = null;
-    @View.FocusDirection
-    int mFocusDirection = View.FOCUS_UNDEFINED;
 
     /**
      * The foreground app of this display. Windows below this app cannot be the focused window. If

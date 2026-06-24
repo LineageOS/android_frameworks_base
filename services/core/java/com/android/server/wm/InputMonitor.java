@@ -512,8 +512,13 @@ final class InputMonitor {
             return;
         }
 
-        requestFocus(focusToken, focus.getName(), mDisplayContent.mFocusDirection);
-        mDisplayContent.mFocusDirection = View.FOCUS_UNDEFINED;
+        final ActivityRecord activity = focus.getActivityRecord();
+        final @View.FocusDirection int direction =
+                activity != null ? activity.mFocusDirection : View.FOCUS_UNDEFINED;
+        requestFocus(focusToken, focus.getName(), direction);
+        if (activity != null) {
+            activity.mFocusDirection = View.FOCUS_UNDEFINED;
+        }
     }
 
     private void requestFocus(IBinder focusToken, String windowName) {
