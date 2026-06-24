@@ -21,9 +21,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -38,7 +38,9 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
  * This modifier needs to be applied on the composable displayed under Headline.
  */
 public fun Modifier.drawWithHeadlineScrim(scrimBounds: HeadlineViewModel): Modifier {
-    return this.then(HeadlineScrimElement(scrimBounds))
+    return this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .then(HeadlineScrimElement(scrimBounds))
+        .graphicsLayer()
 }
 
 private data class HeadlineScrimElement(val scrimBounds: HeadlineViewModel) :
@@ -78,31 +80,25 @@ private class HeadlineScrimNode(var scrimBounds: HeadlineViewModel) :
         val scrimEnd = scrimRect.right / size.width
         val fadeWidth = scrimFadeWidthPx / size.width
 
-        drawIntoCanvas { canvas ->
-            // Create the offscreen buffer without blend mode
-            canvas.saveLayer(Rect(0f, 0f, size.width, size.height), Paint())
+        // Draw content (draws the inner graphicsLayer which caches the AndroidView)
+        drawContent()
 
-            // Draw content in the layer
-            drawContent()
-
-            // Draw the gradient that acts as the mask with blend mode
-            drawRect(
-                topLeft = scrimRect.topLeft,
-                size = scrimRect.size,
-                brush =
-                    Brush.horizontalGradient(
-                        0f to Color.Black,
-                        scrimStart to Color.Black,
-                        scrimStart + fadeWidth to Color.Transparent,
-                        scrimEnd - fadeWidth to Color.Transparent,
-                        scrimEnd to Color.Black,
-                        1f to Color.Black,
-                    ),
-                blendMode = BlendMode.DstIn,
-            )
-
-            canvas.restore()
-        }
+        // Draw the gradient mask directly on the offscreen canvas provided by the outer
+        // graphicsLayer
+        drawRect(
+            topLeft = scrimRect.topLeft,
+            size = scrimRect.size,
+            brush =
+                Brush.horizontalGradient(
+                    0f to Color.Black,
+                    scrimStart to Color.Black,
+                    scrimStart + fadeWidth to Color.Transparent,
+                    scrimEnd - fadeWidth to Color.Transparent,
+                    scrimEnd to Color.Black,
+                    1f to Color.Black,
+                ),
+            blendMode = BlendMode.DstIn,
+        )
     }
 }
 
