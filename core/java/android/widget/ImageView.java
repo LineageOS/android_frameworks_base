@@ -1741,7 +1741,7 @@ public class ImageView extends View {
 
     @Hide
     @Override
-    public void onFrameRateHint(@NonNull Drawable source, float fps) {
+    public final void onFrameRateHint(@NonNull Drawable source, float fps) {
         // This is the crucial check. An ImageView's primary animated content is
         // the drawable set via setImageDrawable(). We must ensure we're only responding
         // to hints from that specific drawable. This avoids ambiguity if, for example,
