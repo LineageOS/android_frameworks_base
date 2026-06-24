@@ -108,7 +108,6 @@ import static android.service.notification.Adjustment.TYPE_OTHER;
 import static android.service.notification.Adjustment.TYPE_PROMOTION;
 import static android.service.notification.Adjustment.TYPE_SOCIAL_MEDIA;
 import static android.service.notification.Flags.FLAG_NOTIFICATION_BITMAP_OFFLOADING;
-import static android.service.notification.Flags.FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION;
 import static android.service.notification.Flags.FLAG_NOTIFICATION_CONVERSATION_CHANNEL_MANAGEMENT;
 import static android.service.notification.Flags.FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION;
 import static android.service.notification.Flags.FLAG_NOTIFICATION_SILENT_FLAG;
@@ -5955,7 +5954,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_cdm_success()
             throws Exception {
         // Set up cdm
@@ -5982,7 +5980,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
    }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_cdm_noAccess()
             throws Exception {
         // Set up cdm without access
@@ -5996,7 +5993,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_assistant_success()
             throws Exception {
         // Set up assistant
@@ -6019,7 +6015,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_assistant_noAccess()
             throws Exception {
         // Set up assistant without access
@@ -6036,7 +6031,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_badUser() throws Exception {
         // Set up bad user
         mService.setPreferencesHelper(mPreferencesHelper);
@@ -6052,7 +6046,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_notConversationChannel()
             throws Exception {
         // Set up cdm
@@ -6074,7 +6067,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
     public void deleteConversationChannelForPkgFromPrivilegedListener_channelNotFound()
             throws Exception {
         // Set up cdm
