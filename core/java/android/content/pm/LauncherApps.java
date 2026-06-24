@@ -595,9 +595,13 @@ public class LauncherApps {
         }
 
         /**
-         * If non-null, returns only shortcuts whose label matches the query string.
+         * Sets a prefix to filter shortcuts based on their labels.
          *
-         * @see ShortcutInfo#getLabel()
+         * If non-null, only shortcuts whose short or long label starts with the given prefix, or
+         * where any word in the label starts with the prefix (case-insensitive), will be returned.
+         *
+         * @param prefix The prefix string to match against shortcut labels.
+         * @return This ShortcutQuery object to chain setter calls.
          */
         @SystemApi
         @FlaggedApi(android.content.pm.Flags.FLAG_SHORTCUT_PREFIX_MATCHING)
