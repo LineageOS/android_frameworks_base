@@ -2365,6 +2365,19 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         return wpc;
     }
 
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void focusTopTask_collectsIntoActiveTransition() {
+        registerTestTransitionPlayer();
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final Transition transition = mAtm.getTransitionController().createTransition(
+                WindowManager.TRANSIT_OPEN);
+
+        mAtm.focusTopTask(mDisplayContent.mDisplayId);
+
+        assertTrue(transition.mParticipants.contains(task));
+    }
+
     private ActivityStarter setupStarterMock() {
         final ActivityStartController startController = mock(ActivityStartController.class);
         doReturn(startController).when(mAtm).getActivityStartController();

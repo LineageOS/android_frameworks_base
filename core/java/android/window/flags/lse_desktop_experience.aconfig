@@ -1361,6 +1361,16 @@ flag {
 }
 
 flag {
+    name: "fix_focus_top_task_leak"
+    namespace: "lse_desktop_experience"
+    description: "Gates transient focus isolation to prevent focus leaks."
+    bug: "518726461"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_focused_app_desync"
     namespace: "lse_desktop_experience"
     description: "Synchronize updating the focused app in transitions."

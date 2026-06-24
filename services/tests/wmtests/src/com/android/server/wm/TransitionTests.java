@@ -117,6 +117,7 @@ import android.window.TaskFragmentAnimationParams;
 import android.window.TaskFragmentOrganizer;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo.DisplayChange;
+import android.window.WindowContainerTransaction;
 import android.window.sharedsurface.ISharedAnimationProvider;
 import android.window.sharedsurface.SharedAnimationParams;
 import android.window.sharedsurface.SharedSurfaceProviderInfo;
@@ -4266,6 +4267,31 @@ public class TransitionTests extends WindowTestsBase {
             }
         }
         assertTrue("Task should be in transition targets", foundTask);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void calcParallelCollectType_focusTopTaskOnly_returnsParallelTypeRecents() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        wct.focusTopTask(mDisplayContent.mDisplayId);
+
+        transition.calcParallelCollectType(wct);
+
+        assertEquals(Transition.PARALLEL_TYPE_RECENTS, transition.mParallelCollectType);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void calcParallelCollectType_multipleOps_ignoresFocusTopTask() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        wct.focusTopTask(mDisplayContent.mDisplayId);
+        wct.sendPendingIntent(null, null, null);
+
+        transition.calcParallelCollectType(wct);
+
+        assertEquals(Transition.PARALLEL_TYPE_NONE, transition.mParallelCollectType);
     }
 
     private void tryFinishTransitionSyncSet(Transition transition) {

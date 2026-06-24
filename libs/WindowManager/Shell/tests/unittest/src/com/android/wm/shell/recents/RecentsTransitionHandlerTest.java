@@ -19,6 +19,7 @@ package com.android.wm.shell.recents;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
+import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
@@ -1103,6 +1104,97 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         // transition is finished)
         verify(animationRunner).onAnimationCanceled(any(), any());
         assertThat(mRecentsTransitionHandler.findController(transition)).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void setInputConsumerEnabled_startsTransitToFrontTransition() {
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false);
+        mRecentsTransitionHandler.startAnimation(
+                transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+        mMainExecutor.flushAll();
+        final RecentsTransitionHandler.RecentsController controller =
+                mRecentsTransitionHandler.findController(transition);
+        assertNotNull(controller);
+
+        controller.setInputConsumerEnabled(true);
+        mMainExecutor.flushAll();
+
+        final ArgumentCaptor<WindowContainerTransaction> wctCaptor =
+                ArgumentCaptor.forClass(WindowContainerTransaction.class);
+        verify(mTransitions).startTransition(eq(TRANSIT_TO_FRONT), wctCaptor.capture(), any());
+        final WindowContainerTransaction wct = wctCaptor.getValue();
+        assertNotNull(wct);
+        assertThat(wct.getHierarchyOps()).hasSize(1);
+        final WindowContainerTransaction.HierarchyOp hop = wct.getHierarchyOps().get(0);
+        assertThat(hop.getType())
+                .isEqualTo(WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_FOCUS_TOP_TASK);
+        assertThat(hop.getDisplayId()).isEqualTo(DEFAULT_DISPLAY);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void merge_focusOnlyTransition_targetsRecents_consumesTransition() throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        mRecentsTransitionHandler.startAnimation(
+                transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_HOME).build();
+        final TransitionInfo.Change change = new TransitionInfo.Change(
+                taskInfo.token, new SurfaceControl());
+        change.setMode(TRANSIT_CHANGE);
+        change.setTaskInfo(taskInfo);
+        final TransitionInfo focusInfo = new TransitionInfoBuilder(TRANSIT_TO_FRONT)
+                .addChange(change).build();
+
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+        mRecentsTransitionHandler.findController(transition).merge(
+                focusInfo,
+                new StubTransaction(),
+                new StubTransaction(),
+                mergeFinishCallback);
+        mMainExecutor.flushAll();
+
+        verify(animationRunner, never()).onAnimationCanceled(any(), any());
+        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
+        verify(mergeFinishCallback).onTransitionFinished(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void merge_focusOnlyTransition_doNotTargetRecents_refusesTransition() throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        mRecentsTransitionHandler.startAnimation(
+                transition, createTransitionInfo(), new StubTransaction(), new StubTransaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_STANDARD).build();
+        final TransitionInfo.Change change = new TransitionInfo.Change(
+                taskInfo.token, new SurfaceControl());
+        change.setMode(TRANSIT_CHANGE);
+        change.setTaskInfo(taskInfo);
+        final TransitionInfo focusInfo = new TransitionInfoBuilder(TRANSIT_TO_FRONT)
+                .addChange(change).build();
+
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+        mRecentsTransitionHandler.findController(transition).merge(
+                focusInfo,
+                new StubTransaction(),
+                new StubTransaction(),
+                mergeFinishCallback);
+        mMainExecutor.flushAll();
+
+        verify(animationRunner, never()).onAnimationCanceled(any(), any());
+        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
+        verify(mergeFinishCallback, never()).onTransitionFinished(any());
     }
 
     private IBinder startRecentsTransition(boolean synthetic) {
