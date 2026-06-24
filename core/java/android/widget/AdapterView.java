@@ -987,7 +987,7 @@ public abstract class AdapterView<T extends Adapter> extends ViewGroup {
 
     @Hide
     @Override
-    public boolean onRequestSendAccessibilityEventInternal(View child, AccessibilityEvent event) {
+    public final boolean onRequestSendAccessibilityEventInternal(View child, AccessibilityEvent event) {
         if (super.onRequestSendAccessibilityEventInternal(child, event)) {
             // Add a record for ourselves as well.
             AccessibilityEvent record = AccessibilityEvent.obtain();
