@@ -46,6 +46,7 @@ import android.app.ActivityManager;
 import android.graphics.Rect;
 import android.os.Binder;
 import android.os.IBinder;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.testing.TestableLooper;
@@ -61,6 +62,7 @@ import com.android.testing.wm.util.MockToken;
 import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
+import com.android.wm.shell.TestShellExecutor;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.transition.Transitions;
@@ -108,6 +110,7 @@ public class TaskViewTransitionsTest extends ShellTestCase {
     private final FakeTaskViewRootTask mTaskViewRootTask = new FakeTaskViewRootTask();
 
     Executor mExecutor = Runnable::run;
+    private final TestShellExecutor mShellExecutor = new TestShellExecutor();
 
     ActivityManager.RunningTaskInfo mTaskInfo;
     TaskViewRepository mTaskViewRepository;
@@ -118,6 +121,7 @@ public class TaskViewTransitionsTest extends ShellTestCase {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        when(mTransitions.getMainExecutor()).thenReturn(mShellExecutor);
 
         mToken = new MockToken().token();
 
@@ -696,6 +700,128 @@ public class TaskViewTransitionsTest extends ShellTestCase {
         TaskViewTransitions.PendingTransition pendingClose = mTaskViewTransitions.findPending(
                 mTaskViewTaskController, TRANSIT_CLOSE, true /* includeExternal */);
         assertThat(pendingClose).isNotNull();
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLES_TASK_VIEW_TRANSITIONS_CLEANUP)
+    @Test
+    public void startTransition_flagEnabled_registersTimeoutHandler() {
+        IBinder transition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> transition);
+
+        TaskViewTransitions.PendingTransition pending =
+                mTaskViewTransitions.findPending(
+                        mTaskViewTaskController, TRANSIT_NONE, /* includeExternal= */ true);
+        assertThat(pending).isNotNull();
+        assertThat(pending.mOnTimeout).isNotNull();
+        assertThat(mShellExecutor.hasCallback(pending.mOnTimeout)).isTrue();
+    }
+
+    @DisableFlags(Flags.FLAG_ENABLE_BUBBLES_TASK_VIEW_TRANSITIONS_CLEANUP)
+    @Test
+    public void startTransition_flagDisabled_doesNotRegisterTimeoutHandler() {
+        IBinder transition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> transition);
+
+        TaskViewTransitions.PendingTransition pending =
+                mTaskViewTransitions.findPending(
+                        mTaskViewTaskController, TRANSIT_NONE, /* includeExternal= */ true);
+        assertThat(pending).isNotNull();
+        assertThat(pending.mOnTimeout).isNull();
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLES_TASK_VIEW_TRANSITIONS_CLEANUP)
+    @Test
+    public void transitionTimesOut_shouldBeRemovedFromQueue() {
+        IBinder transition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> transition);
+
+        TaskViewTransitions.PendingTransition pending =
+                mTaskViewTransitions.findPending(
+                        mTaskViewTaskController, TRANSIT_NONE, /* includeExternal= */ true);
+        assertThat(pending).isNotNull();
+        assertThat(pending.mOnTimeout).isNotNull();
+        assertThat(mShellExecutor.hasCallback(pending.mOnTimeout)).isTrue();
+
+        // flush the executor to run the timeout handler
+        mShellExecutor.flushAll();
+        assertThat(mTaskViewTransitions.hasPending()).isFalse();
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLES_TASK_VIEW_TRANSITIONS_CLEANUP)
+    @Test
+    public void transitionTimesOut_shouldPlayNextTransition() {
+        // enqueue an external transition and a visibility transition
+        IBinder externalTransition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> externalTransition);
+        mTaskViewTransitions.setTaskViewVisible(mTaskViewTaskController, true);
+
+        IBinder visibilityTransition = mock(IBinder.class);
+        when(mTransitions.startTransition(eq(TRANSIT_TO_FRONT), any(), eq(mTaskViewTransitions)))
+                .thenReturn(visibilityTransition);
+
+        // verify the external transition started and has a timeout handler
+        TaskViewTransitions.PendingTransition pendingExternal =
+                mTaskViewTransitions.findPending(externalTransition);
+        assertThat(pendingExternal).isNotNull();
+        assertThat(pendingExternal.mOnTimeout).isNotNull();
+        assertThat(pendingExternal.mClaimed).isNotNull();
+        assertThat(mShellExecutor.hasCallback(pendingExternal.mOnTimeout)).isTrue();
+
+        // verify the visibility transition is pending and not started
+        TaskViewTransitions.PendingTransition pendingVisibility =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_TO_FRONT);
+        assertThat(pendingVisibility).isNotNull();
+        assertThat(pendingVisibility.mClaimed).isNull();
+
+        // flush the executor to run the timeout handler for transition1
+        mShellExecutor.flushAll();
+
+        // verify that the visibility transition started after the previous transition timed out
+        assertThat(pendingVisibility.mClaimed).isEqualTo(visibilityTransition);
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLES_TASK_VIEW_TRANSITIONS_CLEANUP)
+    @Test
+    public void transitionTimeoutHandler_shouldBeRegisteredWhenTransitionStarts() {
+        // enqueue an external transition and a visibility transition
+        IBinder externalTransition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> externalTransition);
+        mTaskViewTransitions.setTaskViewVisible(mTaskViewTaskController, true);
+
+        IBinder visibilityTransition = mock(IBinder.class);
+        when(mTransitions.startTransition(eq(TRANSIT_TO_FRONT), any(), eq(mTaskViewTransitions)))
+                .thenReturn(visibilityTransition);
+
+        // verify the visibility transition is pending and has no timeout handler
+        TaskViewTransitions.PendingTransition pendingVisibility =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_TO_FRONT);
+        assertThat(pendingVisibility).isNotNull();
+        assertThat(pendingVisibility.mOnTimeout).isNull();
+
+        // finish the external transition so that the visibility transition starts
+        mTaskViewTransitions.onExternalDone(externalTransition);
+
+        assertThat(pendingVisibility.mOnTimeout).isNotNull();
+        assertThat(mShellExecutor.hasCallback(pendingVisibility.mOnTimeout)).isTrue();
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLES_TASK_VIEW_TRANSITIONS_CLEANUP)
+    @Test
+    public void transitionPlays_shouldClearTimeoutHandler() {
+        IBinder transition = mock(IBinder.class);
+        mTaskViewTransitions.enqueueExternal(mTaskViewTaskController, () -> transition);
+
+        TaskViewTransitions.PendingTransition pending =
+                mTaskViewTransitions.findPending(
+                        mTaskViewTaskController, TRANSIT_NONE, /* includeExternal= */ true);
+        assertThat(pending).isNotNull();
+        Runnable timeoutHandler = pending.mOnTimeout;
+        assertThat(timeoutHandler).isNotNull();
+        assertThat(mShellExecutor.hasCallback(timeoutHandler)).isTrue();
+
+        mTaskViewTransitions.onExternalDone(transition);
+        assertThat(pending.mOnTimeout).isNull();
+        assertThat(mShellExecutor.hasCallback(timeoutHandler)).isFalse();
     }
 
     private ActivityManager.RunningTaskInfo createMockTaskInfo(int taskId,

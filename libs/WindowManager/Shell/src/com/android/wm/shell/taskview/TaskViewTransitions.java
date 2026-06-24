@@ -79,6 +79,9 @@ import java.util.function.Predicate;
  * Handles Shell Transitions that involve TaskView tasks.
  */
 public class TaskViewTransitions implements Transitions.TransitionHandler, TaskViewController {
+
+    /** expiration time for pending transitions before they get cleared from the queue. */
+    private static final int TRANSITION_TIMEOUT_MS = 2000;
     static final String TAG = "TaskViewTransitions";
 
     private final TaskViewRepository mTaskViewRepo;
@@ -112,6 +115,9 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         final @NonNull TaskViewTaskController mTaskView;
         ExternalTransition mExternalTransition;
         IBinder mClaimed;
+        /** A cancellation token that is used to clear this transition if it times out. */
+        @Nullable
+        Runnable mOnTimeout;
 
         /**
          * This is needed because arbitrary activity launches can still "intrude" into any
@@ -304,6 +310,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
 
     private void removePendingTransition(PendingTransition pendingTransition) {
         mPending.remove(pendingTransition);
+        clearTransitionTimeoutHandler(pendingTransition);
     }
 
     private void removePendingTransitions(Predicate<PendingTransition> filter) {
@@ -311,8 +318,43 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             PendingTransition pendingTransition = mPending.get(i);
             if (filter.test(pendingTransition)) {
                 mPending.remove(i);
+                clearTransitionTimeoutHandler(pendingTransition);
             }
         }
+    }
+
+    private void clearTransitionTimeoutHandler(PendingTransition pendingTransition) {
+        if (!Flags.enableBubblesTaskViewTransitionsCleanup()) {
+            return;
+        }
+        if (pendingTransition.mOnTimeout != null) {
+            mTransitions.getMainExecutor().removeCallbacks(pendingTransition.mOnTimeout);
+            pendingTransition.mOnTimeout = null;
+        }
+    }
+
+    private void registerTransitionTimeoutHandler(PendingTransition pendingTransition) {
+        if (!Flags.enableBubblesTaskViewTransitionsCleanup()) {
+            return;
+        }
+        if (pendingTransition.mOnTimeout != null) {
+            return;
+        }
+        pendingTransition.mOnTimeout = () -> handleTransitionTimeout(pendingTransition);
+        mTransitions.getMainExecutor().executeDelayed(
+                pendingTransition.mOnTimeout, TRANSITION_TIMEOUT_MS);
+    }
+
+    private void handleTransitionTimeout(PendingTransition pendingTransition) {
+        if (!Flags.enableBubblesTaskViewTransitionsCleanup()) {
+            return;
+        }
+        if (!mPending.contains(pendingTransition)) {
+            return;
+        }
+        BubbleLog.w("TaskViewTransitions.handleTransitionTimeout %s", pendingTransition);
+        removePendingTransition(pendingTransition);
+        startNextTransition();
     }
 
     /** Removes all unclaimed pending transitions for the given {@code taskView}. */
@@ -663,6 +705,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             return;
         }
         final PendingTransition pending = mPending.get(0);
+        registerTransitionTimeoutHandler(pending);
         if (pending.mClaimed != null) {
             // Wait for this to start animating.
             ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.startNextTransition(): "
@@ -770,7 +813,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         if (transitionInfo == null || transitionInfo.getChanges().isEmpty()) {
             PendingTransition pending = findPending(transition);
             if (pending != null) {
-                BubbleLog.e("TaskViewTransitions.startAnimation(): found a transition with "
+                BubbleLog.w("TaskViewTransitions.startAnimation(): found a transition with "
                                 + "no changes that is managed by TaskViewTransitions. taskView=%d "
                                 + "type=%s transition=%s", pending.mTaskView.hashCode(),
                         transitTypeToString(pending.mType), transition);
