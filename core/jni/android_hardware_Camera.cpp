@@ -136,7 +136,7 @@ bool JNICameraContext::isRawImageCallbackBufferAvailable() const
     return !mRawImageCallbackBuffers.isEmpty();
 }
 
-sp<Camera> get_native_camera(JNIEnv *env, jobject thiz, JNICameraContext** pContext)
+sp<Camera> get_native_camera(JNIEnv *env, jobject thiz, JNICameraContext** pContext, bool throwIfNull = true)
 {
     sp<Camera> camera;
     Mutex::Autolock _l(sLock);
@@ -145,7 +145,7 @@ sp<Camera> get_native_camera(JNIEnv *env, jobject thiz, JNICameraContext** pCont
         camera = context->getCamera();
     }
     ALOGV("get_native_camera: context=%p, camera=%p", context, camera.get());
-    if (camera == 0) {
+    if (camera == 0 && throwIfNull) {
         jniThrowRuntimeException(env,
                 "Camera is being used after Camera.release() was called");
     }
@@ -455,6 +455,11 @@ void JNICameraContext::postMetadata(JNIEnv *env, int32_t msgType, camera_frame_m
 void JNICameraContext::setCallbackMode(JNIEnv *env, bool installed, bool manualMode)
 {
     Mutex::Autolock _l(mLock);
+    if (mCamera == nullptr) {
+        ALOGW("setCallbackMode: Camera has been released");
+        return;
+    }
+
     mManualBufferMode = manualMode;
     mManualCameraCallbackSet = false;
 
@@ -860,14 +865,14 @@ static jboolean android_hardware_Camera_previewEnabled(JNIEnv *env, jobject thiz
     return c->previewEnabled() ? JNI_TRUE : JNI_FALSE;
 }
 
-static void android_hardware_Camera_setHasPreviewCallback(JNIEnv *env, jobject thiz, jboolean installed, jboolean manualBuffer)
+static void android_hardware_Camera_setHasPreviewCallback(JNIEnv *env, jobject thiz, jboolean installed, jboolean manualBuffer, jboolean fromApp)
 {
-    ALOGV("setHasPreviewCallback: installed:%d, manualBuffer:%d", (int)installed, (int)manualBuffer);
+    ALOGV("setHasPreviewCallback: installed:%d, manualBuffer:%d, fromApp:%d", (int)installed, (int)manualBuffer, (int)fromApp);
     // Important: Only install preview_callback if the Java code has called
     // setPreviewCallback() with a non-null value, otherwise we'd pay to memcpy
     // each preview frame for nothing.
     JNICameraContext* context;
-    sp<Camera> camera = get_native_camera(env, thiz, &context);
+    sp<Camera> camera = get_native_camera(env, thiz, &context, fromApp);
     if (camera == 0) return;
 
     // setCallbackMode will take care of setting the context flags and calling
@@ -1161,7 +1166,7 @@ static const JNINativeMethod camMethods[] = {
         {"startPreview", "()V", (void *)android_hardware_Camera_startPreview},
         {"_stopPreview", "()V", (void *)android_hardware_Camera_stopPreview},
         {"previewEnabled", "()Z", (void *)android_hardware_Camera_previewEnabled},
-        {"setHasPreviewCallback", "(ZZ)V", (void *)android_hardware_Camera_setHasPreviewCallback},
+        {"setHasPreviewCallback", "(ZZZ)V", (void *)android_hardware_Camera_setHasPreviewCallback},
         {"_addCallbackBuffer", "([BI)V", (void *)android_hardware_Camera_addCallbackBuffer},
         {"native_autoFocus", "()V", (void *)android_hardware_Camera_autoFocus},
         {"native_cancelAutoFocus", "()V", (void *)android_hardware_Camera_cancelAutoFocus},

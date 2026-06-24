@@ -55,7 +55,7 @@ using namespace android;
 // ----------------------------------------------------------------------------
 
 // helper function to extract a native Camera object from a Camera Java object
-extern sp<Camera> get_native_camera(JNIEnv *env, jobject thiz, struct JNICameraContext** context);
+extern sp<Camera> get_native_camera(JNIEnv *env, jobject thiz, struct JNICameraContext** context, bool throwIfNull = true);
 extern sp<PersistentSurface>
 android_media_MediaCodec_getPersistentInputSurface(JNIEnv* env, jobject object);
 
