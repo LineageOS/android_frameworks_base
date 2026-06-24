@@ -36,6 +36,7 @@ bool supportsHardware();
 bool supportOMAPIReaders();
 bool getFirstApiLevel(int32_t* outApiLevel);
 bool isVintfDisabledViaDumpsys();
+bool isDummySecureElement();
 
 }  // namespace vts
 }  // namespace omapi
