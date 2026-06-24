@@ -32,10 +32,10 @@ import android.os.Message;
 import android.os.TestLooperManager;
 import android.platform.test.annotations.Presubmit;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.ClipDataEncoder;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
@@ -45,17 +45,14 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.m
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 
 import java.io.IOException;
 import java.util.List;
 
 @Presubmit
 @SmallTest
-@RunWith(AndroidJUnit4.class)
-public class IncomingClipDataTransferManagerTest {
+public class IncomingClipDataTransferManagerTest extends TaskContinuityTest {
 
     private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB
     private static final int MAX_CHUNK_COUNT = 100;
@@ -68,7 +65,6 @@ public class IncomingClipDataTransferManagerTest {
 
     @Before
     public void setUp() {
-        MockitoAnnotations.initMocks(this);
         mTestLooperManager =
                 InstrumentationRegistry.getInstrumentation()
                         .acquireLooperManager(Looper.getMainLooper());
@@ -81,8 +77,11 @@ public class IncomingClipDataTransferManagerTest {
 
     @After
     public void tearDown() {
-        flushLoopers(mTestLooperManager);
-        mTestLooperManager.release();
+        if (mTestLooperManager != null) {
+            flushLoopers(mTestLooperManager);
+            mTestLooperManager.release();
+        }
+        super.tearDown();
     }
 
     @Test

@@ -25,52 +25,34 @@ import android.content.IClipboard;
 import android.os.Binder;
 import android.util.Slog;
 
-import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.OutgoingClipDataTransferManager;
 
-import java.io.IOException;
-import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 public class UniversalClipboardController extends FeatureController {
 
     private final Context mContext;
 
     private final IncomingClipDataTransferManager mIncomingClipDataTransferManager;
-    private final ClipDataEncoder mClipDataEncoder;
-
-    private final IClipboard mClipboard;
-    private final int mMaxChunkSize;
-    private final int mMaxChunkCount;
-    private final ToastPresenter mToastPresenter;
+    private final OutgoingClipDataTransferManager mOutgoingClipDataTransferManager;
 
     public UniversalClipboardController(
             @NonNull Context context,
             int userId,
-            int maxChunkSize,
-            int maxChunkCount,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
-            IClipboard clipboard,
             @NonNull IncomingClipDataTransferManager incomingClipDataTransferManager,
-            @NonNull ClipDataEncoder clipDataEncoder,
-            @NonNull ToastPresenter toastPresenter) {
+            @NonNull OutgoingClipDataTransferManager outgoingClipDataTransferManager) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
         mIncomingClipDataTransferManager = Objects.requireNonNull(incomingClipDataTransferManager);
-        mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
-        mClipboard = clipboard;
-        mMaxChunkSize = maxChunkSize;
-        mMaxChunkCount = maxChunkCount;
-        mToastPresenter = Objects.requireNonNull(toastPresenter);
+        mOutgoingClipDataTransferManager = Objects.requireNonNull(outgoingClipDataTransferManager);
     }
 
     public void sendClip(@Nullable ClipData clipData) {
@@ -87,73 +69,7 @@ public class UniversalClipboardController extends FeatureController {
             return;
         }
 
-        EncodedClipData encodedClipData = mClipDataEncoder.encode(clipData);
-        List<byte[]> chunks;
-        try {
-            chunks = Proto.toChunkedBytes(encodedClipData, mMaxChunkSize);
-        } catch (IOException e) {
-            Slog.e(getTag(), "Failed to encode clip data", e);
-            return;
-        }
-
-        if (chunks.size() > mMaxChunkCount) {
-            Slog.w(
-                    getTag(),
-                    "Clip size exceeds the maximum chunk count "
-                            + mMaxChunkCount
-                            + ". Found "
-                            + chunks.size()
-                            + " chunks.");
-            return;
-        }
-
-        String transferId = UUID.randomUUID().toString();
-        UniversalClipboardClipTransferStartMessage metadata =
-                new UniversalClipboardClipTransferStartMessage.Builder()
-                        .setTransferId(transferId)
-                        .setDeviceId(String.valueOf(mContext.getDeviceId()))
-                        .setExpectedChunkCount(chunks.size())
-                        .build();
-
-        TaskContinuityMessage metadataMessage =
-                new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipTransferStartMessage(metadata)
-                        .build();
-        TaskContinuityMessenger.SendMessageResult sendMessageResult =
-                mTaskContinuityMessenger.sendMessage(metadataMessage);
-        if (sendMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
-            Slog.e(
-                    getTag(),
-                    "Failed to send clip metadata due to "
-                            + (sendMessageResult != null
-                                    ? sendMessageResult.name()
-                                    : "null result"));
-            return;
-        }
-
-        for (int i = 0; i < chunks.size(); i++) {
-            UniversalClipboardClipTransferChunkMessage chunk =
-                    new UniversalClipboardClipTransferChunkMessage.Builder()
-                            .setTransferId(transferId)
-                            .setChunkId(i)
-                            .setChunkContent(chunks.get(i))
-                            .build();
-
-            TaskContinuityMessage chunkMessage =
-                    new TaskContinuityMessage.Builder()
-                            .setUniversalClipboardClipTransferChunkMessage(chunk)
-                            .build();
-
-            TaskContinuityMessenger.SendMessageResult result =
-                    mTaskContinuityMessenger.sendMessage(chunkMessage);
-
-            if (result != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
-                Slog.e(
-                        getTag(),
-                        "Failed to send chunk " + chunk.chunkId() + " for transfer " + transferId);
-                return;
-            }
-        }
+        mOutgoingClipDataTransferManager.sendCurrentClip();
 
         UniversalClipboardClipChangedMessage clipChangedMessage =
                 new UniversalClipboardClipChangedMessage.Builder()
@@ -170,9 +86,6 @@ public class UniversalClipboardController extends FeatureController {
             Slog.e(getTag(), "Failed to send clip changed message");
             return;
         }
-
-        mToastPresenter.showToast(
-                mContext.getText(R.string.universal_clipboard_transferred_to_nearby_devices));
     }
 
     @Override
@@ -198,9 +111,10 @@ public class UniversalClipboardController extends FeatureController {
 
         final long ident = Binder.clearCallingIdentity();
         try {
-
+            IClipboard clipboard =
+                    (IClipboard) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
             ClipDescription localClipDescription =
-                    mClipboard.getPrimaryClipDescription(
+                    clipboard.getPrimaryClipDescription(
                             mContext.getOpPackageName(),
                             mContext.getAttributionTag(),
                             mUserId,
@@ -213,7 +127,7 @@ public class UniversalClipboardController extends FeatureController {
                         "Received clip is copied later than local clip, ignore the new clip and"
                                 + " keep local clip");
             } else {
-                mClipboard.setPrimaryClip(
+                clipboard.setPrimaryClip(
                         newClipToSet,
                         mContext.getOpPackageName(),
                         mContext.getAttributionTag(),
