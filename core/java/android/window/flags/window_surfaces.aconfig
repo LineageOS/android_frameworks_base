@@ -145,6 +145,16 @@ flag {
 }
 
 flag {
+    name: "enforce_flag_local_touch_mode_for_set_local_focus_api"
+    namespace: "window_surfaces"
+    description: "Enforces FLAG_LOCAL_FOCUS_MODE for using setLocalFocus API"
+    bug: "525389008"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "scvh_private_display_support"
     namespace: "window_surfaces"
     description: "Enables SurfaceControlViewHost creation and instance getters without explicit Display parameter for private virtual display binding."

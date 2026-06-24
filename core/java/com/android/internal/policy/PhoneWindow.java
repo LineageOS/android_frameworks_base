@@ -1954,6 +1954,13 @@ public class PhoneWindow extends Window implements MenuBuilder.Callback {
 
     @Override
     public void setLocalFocus(boolean hasFocus, boolean inTouchMode) {
+        final WindowManager.LayoutParams attrs = getAttributes();
+        if (com.android.window.flags.Flags.enforceFlagLocalTouchModeForSetLocalFocusApi()
+                && (attrs.flags & WindowManager.LayoutParams.FLAG_LOCAL_FOCUS_MODE) == 0) {
+            Log.w(TAG,
+                    "setLocalFocus called on a window that is not in local focus mode! Ignoring.");
+            return;
+        }
         ViewRootImpl viewRoot = getViewRootImpl();
         viewRoot.windowFocusChanged(hasFocus, View.FOCUS_UNDEFINED);
         viewRoot.touchModeChanged(inTouchMode);
