@@ -24,6 +24,8 @@ import android.annotation.Nullable;
 import java.security.InvalidKeyException;
 import java.security.KeyPair;
 import java.security.PublicKey;
+import java.util.Map;
+
 
 /**
  * Class for presenting multiple documents to a remote verifier.
