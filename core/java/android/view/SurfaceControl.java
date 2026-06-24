@@ -4740,12 +4740,6 @@ public final class SurfaceControl implements Parcelable {
                         "setBoxShadowSettings", this, sc, "settings=" + settings);
             }
 
-            if (!Flags.enableBoxShadowSettings()) {
-                Log.w(TAG, "setBoxShadowSettings was called but"
-                            + "enable_box_shadow_settings flag is disabled");
-                return this;
-            }
-
             Parcel settingsParcel = Parcel.obtain();
             settings.writeToParcel(settingsParcel, 0);
             settingsParcel.setDataPosition(0);
