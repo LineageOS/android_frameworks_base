@@ -24,6 +24,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -31,11 +32,15 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.os.CancellationSignal;
+import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.view.View;
 
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.concurrent.Executor;
 
@@ -44,7 +49,50 @@ import java.util.concurrent.Executor;
  * display above the biometric prompt as a connected sheet.
  */
 @FlaggedApi(FLAG_EMBEDDED_BP_API)
-public final class EmbeddedBiometricPrompt {
+public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPromptDelegate {
+    private static final String TAG = "EmbeddedBiometricPrompt";
+
+    /** Start authentication immediately with the full prompt displayed. */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public static final int START_MODE_IMMEDIATE = 0;
+
+    /**
+     * Start authentication immediately unless the embedded content height exceeds the maximum
+     * allowed dimensions. If authentication is started and the provided embedded content exceeds
+     * the maximum available space, the prompt displays in the deferred/paused state, where it shows
+     * a shorter bottom sheet with a down arrow button in place of the full prompt, and biometric
+     * sensors are not activated.
+     *
+     * Apps can listen for {@link AuthenticationCallback#onAuthenticationPaused} in this case,
+     * and respond by calling {@link #resumeAuthentication()} when ready to expand the
+     * bottom sheet to the full prompt and activate biometric sensors to begin authenticating.
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public static final int START_MODE_IMMEDIATE_UNLESS_OCCLUDED = 1;
+
+    /**
+     * The prompt should be collapsed and display in the deferred/paused state. A shorter bottom
+     * sheet with a down arrow button is shown in place of the full prompt, and biometric sensors
+     * are not activated.
+     *
+     * Apps can call {@link #resumeAuthentication()} when ready to expand the
+     * bottom sheet to the full prompt and activate biometric sensors to begin authenticating.
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public static final int START_MODE_DEFERRED = 2;
+
+    /**
+     * The start mode for the embedded biometric prompt.
+     */
+    @Hide
+    @IntDef(prefix = { "START_MODE_" }, value = {
+            START_MODE_IMMEDIATE,
+            START_MODE_IMMEDIATE_UNLESS_OCCLUDED,
+            START_MODE_DEFERRED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface StartMode {}
+
     private final BiometricPrompt mBiometricPrompt;
     // TODO(b/492292269): This field is used for retrieving the executor for showing and hiding
     // the embedded content, and getting the application context to register activity lifecycle
@@ -55,7 +103,6 @@ public final class EmbeddedBiometricPrompt {
     // state of the embedded content
     private final IAuthService mService;
     private AuthenticationCallback mAuthenticationCallback;
-
     private EmbeddedContentFactory mEmbeddedContentFactory;
 
     private EmbeddedBiometricPrompt(BiometricPrompt biometricPrompt, Context context,
@@ -391,6 +438,7 @@ public final class EmbeddedBiometricPrompt {
                     new EmbeddedBiometricPrompt(bp, mContext, mPromptBuilder.mService,
                             mAuthenticationCallback);
             embeddedBiometricPrompt.mEmbeddedContentFactory = mEmbeddedContentFactory;
+            bp.setEmbeddedPromptDelegate(embeddedBiometricPrompt);
 
             return embeddedBiometricPrompt;
         }
@@ -439,6 +487,77 @@ public final class EmbeddedBiometricPrompt {
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
     public long getExistingAuthSessionId() {
         return mBiometricPrompt.getExistingAuthSessionIdInternal();
+    }
+
+    /**
+     * Starts an authentication session for embedded BiometricPrompt.
+     *
+     * This call warms up the biometric hardware, displays a system-provided dialog, and starts
+     * scanning for a biometric. Authentication starts when
+     * {@link AuthenticationCallback#onSessionStarted(long)} is called, terminates when {@link
+     * AuthenticationCallback#onAuthenticationError(int, CharSequence)} is called,
+     * when {@link AuthenticationCallback#onAuthenticationSucceeded(
+     *BiometricPrompt.AuthenticationResult)} is called, or when the user dismisses the
+     * system-provided dialog. This operation can be canceled by using the provided cancel object.
+     * The application will receive authentication errors through {@link
+     * AuthenticationCallback}, and button events through the corresponding
+     * callback set in {@link Builder#addFallbackOption(CharSequence, int, Executor,
+     * DialogInterface.OnClickListener)}.
+     *
+     * @param cancel   An object that can be used to cancel authentication.
+     * @param executor An executor to handle callback events.
+     * @param callback An object to receive authentication events.
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public void startAuthenticationSession(@NonNull CancellationSignal cancel,
+            @NonNull @CallbackExecutor Executor executor,
+            @StartMode int startMode,
+            @NonNull AuthenticationCallback callback) {
+        mAuthenticationCallback = callback;
+        mBiometricPrompt.startAuthenticationSessionInternal(
+                cancel, executor, callback, startMode);
+    }
+
+    /**
+     * Activates biometric authentication and starts the biometric sensor scanning if delayed
+     * authentication was configured.
+     *
+     * If authentication was started with {@link START_MODE_IMMEDIATE_UNLESS_OCCLUDED} and the
+     * embedded content exceeds the allowed dimensions, or authentication was started with
+     * {@link START_MODE_DEFERRED}, the prompt is initially hidden and in a paused state, instead
+     * displaying a downward arrow button. Calling this method transitions the layout to show the
+     * sensor and biometric prompt content, and activates the biometric sensor to actively start
+     * authenticating.
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public void resumeAuthentication() {
+        if (mBiometricPrompt.getExistingAuthSessionIdInternal() == BIOMETRIC_REQUEST_ID_UNSET) {
+            throw new IllegalStateException("Authentication session has not been started.");
+        } else if (mService != null) {
+            try {
+                mService.resumeAuthentication(mBiometricPrompt.getExistingAuthSessionIdInternal());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    /**
+     * Pauses biometric authentication and collapses the biometric prompt to the delayed state,
+     * displaying a button in its place.
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public void pauseAuthentication() {
+        if (mBiometricPrompt.getExistingAuthSessionIdInternal() == BIOMETRIC_REQUEST_ID_UNSET) {
+            throw new IllegalStateException("Authentication session has not been started.");
+        } else if (mService != null) {
+            try {
+                mService.pauseAuthentication(
+                        mBiometricPrompt.getExistingAuthSessionIdInternal());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
     }
 
     /**
@@ -613,6 +732,21 @@ public final class EmbeddedBiometricPrompt {
     }
 
     /**
+     * Called from SystemUI to notify framework that the host token is available and provide the
+     * constraints for the SurfaceView dimensions.
+     * @param hostDisplayId The host display id.
+     * @param hostToken The host token.
+     * @param maxWidth Maximum available width for the SurfaceView.
+     * @param maxHeight Maximum available height for the SurfaceView.
+     */
+    @Hide
+    @Override
+    public void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
+            int maxHeight) {
+        // TODO (b/492290814, b/492291599): Implement showing embedded content
+    }
+
+    /**
      * Callback structure provided to {@link EmbeddedBiometricPrompt#startAuthenticationSession(
      * CancellationSignal, Executor, int, AuthenticationCallback)}. Users must provide an
      * implementation of this for listening to authentication events.
@@ -656,5 +790,15 @@ public final class EmbeddedBiometricPrompt {
          * Called when a biometric is valid but not recognized.
          */
         public void onAuthenticationFailed() {}
+
+        /**
+         * Called when the authentication session has been paused.
+         */
+        public void onAuthenticationPaused() {}
+
+        /**
+         * Called when the authentication session has been resumed.
+         */
+        public void onAuthenticationResumed() {}
     }
 }

@@ -55,6 +55,7 @@ import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.hardware.fingerprint.IFingerprintAuthenticatorsRegisteredCallback;
 import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -65,6 +66,7 @@ import android.util.SparseBooleanArray;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.MotionEvent;
+import android.view.SurfaceControlViewHost;
 import android.view.WindowManager;
 import android.widget.Toast;
 
@@ -1164,6 +1166,50 @@ public class AuthController implements
         // BiometricService will have already sent the callback to the client in this case.
         // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're done.
         mAuthControllerUiManager.reset();
+    }
+    @Override
+    public void resumeAuthentication(long sessionId) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
+            authControllerUi.resumeAuthentication();
+        }
+    }
+
+    @Override
+    public void pauseAuthentication(long sessionId) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
+            authControllerUi.pauseAuthentication();
+        }
+    }
+
+    @Override
+    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == sessionId) {
+            authControllerUi.setIsAuthenticationDelayed(isDelayed);
+        }
+    }
+
+    @Override
+    public void onSurfacePackageAvailable(long requestId,
+            @Nullable SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == requestId) {
+            authControllerUi.onSurfacePackageAvailable(surfacePackage, width, height);
+        }
+    }
+
+    @Override
+    public void onHostTokenAvailable(long requestId, int hostDisplayId, IBinder hostToken,
+            int maxWidth, int maxHeight) {
+        if (mReceiver != null) {
+            try {
+                mReceiver.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth, maxHeight);
+            } catch (RemoteException e) {
+                Log.e(TAG, "RemoteException onHostTokenAvailable", e);
+            }
+        }
     }
 
     /**

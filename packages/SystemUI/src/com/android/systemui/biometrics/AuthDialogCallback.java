@@ -18,6 +18,7 @@ package com.android.systemui.biometrics;
 
 import android.annotation.Nullable;
 import android.hardware.biometrics.BiometricPrompt;
+import android.os.IBinder;
 
 /**
  * Callback interface for dialog views. These should be implemented by the controller (e.g.
@@ -64,4 +65,8 @@ public interface AuthDialogCallback {
 
     /** Notifies that the authentication should be resumed */
     void onResumeAuthentication(long requestId);
+
+    /** Notifies that the host token is available */
+    void onHostTokenAvailable(long requestId, int hostDisplayId, IBinder hostToken,
+            int maxWidth, int maxHeight);
 }

@@ -45,6 +45,7 @@ import android.os.UserManager;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.SurfaceControlViewHost;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewPropertyAnimator;
@@ -480,6 +481,42 @@ public class AuthContainerView extends LinearLayout
     }
 
     public void onOrientationChanged() {
+    }
+
+    /**
+     * Transitions the prompt from the active authentication to state to the collapsed prompt in
+     * the paused authentication state.
+     */
+    public void pauseAuthentication() {
+        // TODO(b/492291599): Implement prompt transition
+    }
+
+    /**
+     * Transitions the prompt from the paused authentication state to the active authentication
+     * state.
+     */
+    public void resumeAuthentication() {
+        // TODO(b/492291599): Implement prompt transition
+
+    }
+
+    /**
+     * Sets whether the prompt should delay authentication when initially launched.
+     * @param isDelayed whether the prompt should delay authentication when initially launched
+     */
+    public void setIsAuthenticationDelayed(boolean isDelayed) {
+        // TODO(b/492291599): Implement prompt transition
+    }
+
+    /**
+     * Called when the surface package is available.
+     * @param surfacePackage surface package provided by the client
+     * @param width width of the surface view
+     * @param height height of the surface view
+     */
+    public void onSurfacePackageAvailable(@Nullable SurfaceControlViewHost.SurfacePackage surfacePackage,
+            int width, int height) {
+        mPromptViewModel.onSurfacePackageAvailable(surfacePackage, width, height);
     }
 
     @Override

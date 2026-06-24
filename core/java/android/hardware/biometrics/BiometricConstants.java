@@ -295,6 +295,18 @@ public interface BiometricConstants {
     int BIOMETRIC_SYSTEM_EVENT_EARLY_USER_CANCEL = 1;
 
     /**
+     * Sent when biometric authentication has been resumed.
+     */
+    @Hide
+    int BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED = 2;
+
+    /**
+     * Sent when biometric authentication has been paused.
+     */
+    @Hide
+    int BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED = 3;
+
+    /**
      * No lockout.
      */
     @Hide

@@ -2532,6 +2532,56 @@ public class BiometricServiceTest {
         verify(mVirtualDeviceManagerInternal).onAuthenticationPrompt(anyInt(), anyString());
     }
 
+    @Test
+    public void testOnSurfacePackageAvailable_withMatchingAuthSessionToken() throws Exception {
+        setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);
+
+        final long requestId = invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
+                true /* requireConfirmation */, null /* authenticators */);
+        waitForIdle();
+
+        mBiometricService.mImpl.onSurfacePackageAvailable(
+                mBiometricService.mAuthSession.mToken /* token */,
+                requestId,
+                null /* surfacePackage */,
+                0 /* width */,
+                0 /* height */
+        );
+        waitForIdle();
+
+        verify(mBiometricService.mStatusBarService).onSurfacePackageAvailable(
+                eq(requestId),
+                any(),
+                anyInt(),
+                anyInt()
+        );
+    }
+
+    @Test
+    public void testOnSurfacePackageAvailable_withNonMatchingAuthSessionToken() throws Exception {
+        setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);
+
+        final long requestId = invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
+                true /* requireConfirmation */, null /* authenticators */);
+        waitForIdle();
+
+        mBiometricService.mImpl.onSurfacePackageAvailable(
+                new Binder() /* token */,
+                requestId,
+                null /* surfacePackage */,
+                0 /* width */,
+                0 /* height */
+        );
+        waitForIdle();
+
+        verify(mBiometricService.mStatusBarService, never()).onSurfacePackageAvailable(
+                anyLong(),
+                any(),
+                anyInt(),
+                anyInt()
+        );
+    }
+
     // Helper methods
 
     private int invokeCanAuthenticate(BiometricService service, int authenticators)

@@ -74,6 +74,7 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.Slog;
+import android.view.SurfaceControlViewHost;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -84,7 +85,9 @@ import com.android.server.biometrics.sensors.fingerprint.FingerprintService;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -102,6 +105,7 @@ public class AuthService extends SystemService {
     private final Injector mInjector;
 
     private IBiometricService mBiometricService;
+    private final Map<Long, Integer> mAuthRequestUids = new HashMap<>();
     @VisibleForTesting
     final IAuthService.Stub mImpl;
 
@@ -357,8 +361,14 @@ public class AuthService extends SystemService {
 
             final long identity = Binder.clearCallingIdentity();
             try {
-                return mBiometricService.authenticate(
+                long requestId = mBiometricService.authenticate(
                         token, sessionId, userId, receiver, opPackageName, promptInfo);
+                if (requestId != -1) {
+                    synchronized (mAuthRequestUids) {
+                        mAuthRequestUids.put(requestId, callingUid);
+                    }
+                }
+                return requestId;
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -376,6 +386,62 @@ public class AuthService extends SystemService {
         }
 
         @Override
+        public void onSurfacePackageAvailable(IBinder token, long requestId,
+                SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height)
+                throws RemoteException {
+            checkPermission();
+            checkSessionOwner(requestId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.onSurfacePackageAvailable(token, requestId, surfacePackage, width,
+                        height);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed)
+                throws RemoteException {
+            checkPermission();
+            checkSessionOwner(sessionId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.setIsAuthenticationDelayed(sessionId, isDelayed);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void resumeAuthentication(long sessionId) throws RemoteException {
+            checkPermission();
+            checkSessionOwner(sessionId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.resumeAuthentication(sessionId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void pauseAuthentication(long sessionId) throws RemoteException {
+            checkPermission();
+            checkSessionOwner(sessionId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.pauseAuthentication(sessionId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
         public void cancelAuthentication(IBinder token, String opPackageName, long requestId)
                 throws RemoteException {
             checkPermission();
@@ -383,6 +449,16 @@ public class AuthService extends SystemService {
             if (token == null || opPackageName == null) {
                 Slog.e(TAG, "Unable to cancel authentication, one or more null arguments");
                 return;
+            }
+
+            final int callingUid = Binder.getCallingUid();
+            synchronized (mAuthRequestUids) {
+                Integer ownerUid = mAuthRequestUids.get(requestId);
+                if (ownerUid != null && ownerUid != callingUid) {
+                    throw new SecurityException("Caller does not own the authentication session "
+                            + "associated with requestId: " + requestId);
+                }
+                mAuthRequestUids.remove(requestId);
             }
 
             final long identity = Binder.clearCallingIdentity();
@@ -1161,6 +1237,17 @@ public class AuthService extends SystemService {
                 != PackageManager.PERMISSION_GRANTED) {
             getContext().enforceCallingOrSelfPermission(USE_BIOMETRIC,
                     "Must have USE_BIOMETRIC permission");
+        }
+    }
+
+    private void checkSessionOwner(long sessionId) {
+        final int callingUid = Binder.getCallingUid();
+        synchronized (mAuthRequestUids) {
+            Integer ownerUid = mAuthRequestUids.get(sessionId);
+            if (ownerUid == null || ownerUid != callingUid) {
+                throw new SecurityException("Caller does not own the authentication session "
+                        + "associated with sessionId: " + sessionId);
+            }
         }
     }
 

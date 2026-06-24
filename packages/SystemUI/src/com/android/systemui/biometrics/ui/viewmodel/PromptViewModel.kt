@@ -27,6 +27,7 @@ import android.text.TextPaint
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.SurfaceControlViewHost.SurfacePackage
 import android.view.accessibility.AccessibilityManager
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.AuthInteractionProperties
@@ -280,6 +281,15 @@ constructor(
                 }
             }
             .distinctUntilChanged()
+
+    private val _surfacePackage = MutableStateFlow<SurfacePackage?>(null)
+    val surfacePackage: StateFlow<SurfacePackage?> = _surfacePackage.asStateFlow()
+
+    /** Called when SystemUI receives the SurfacePackage from the framework. */
+    fun onSurfacePackageAvailable(pkg: SurfacePackage?, width: Int, height: Int) {
+        _surfacePackage.value = pkg
+        // TODO (b/492291599): Use provided width and height to constrain SurfaceView dimensions
+    }
 
     /** Prompt panel size padding */
     private val smallHorizontalGuidelinePadding =
@@ -965,7 +975,7 @@ constructor(
     }
 
     /** Transitions the prompt visually from delayed/paused state to active authentication. */
-    fun resumeDelayedAuthentication() {
+    fun resumeAuthentication() {
         _isAuthenticationDelayedOverride.value = false
     }
 

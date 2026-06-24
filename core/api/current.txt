@@ -20801,6 +20801,12 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getSubtitle();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getTitle();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public boolean isConfirmationRequired();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void pauseAuthentication();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void resumeAuthentication();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, int, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
+    field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_DEFERRED = 2; // 0x2
+    field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE = 0; // 0x0
+    field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE_UNLESS_OCCLUDED = 1; // 0x1
   }
 
   @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public abstract static class EmbeddedBiometricPrompt.AuthenticationCallback {
@@ -20808,6 +20814,8 @@ package android.hardware.biometrics {
     method public void onAuthenticationError(int, @NonNull CharSequence);
     method public void onAuthenticationFailed();
     method public void onAuthenticationHelp(int, @NonNull CharSequence);
+    method public void onAuthenticationPaused();
+    method public void onAuthenticationResumed();
     method public void onAuthenticationSucceeded(@NonNull android.hardware.biometrics.BiometricPrompt.AuthenticationResult);
     method public void onSessionStarted(long);
   }

@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import static android.hardware.biometrics.EmbeddedBiometricPrompt.START_MODE_IMMEDIATE;
 import static android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API;
 import static android.hardware.biometrics.PromptVerticalListContentView.MAX_ITEM_NUMBER;
 
@@ -37,11 +38,13 @@ import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.os.CancellationSignal;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.view.Display;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -283,6 +286,52 @@ public class BiometricPromptTest {
         assertThat(prompt.getTitle().toString()).isEqualTo("Title");
         assertThat(prompt.getSubtitle().toString()).isEqualTo("Subtitle");
         assertThat(prompt.getDescription().toString()).isEqualTo("Description");
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testEmbeddedBiometricPrompt_DelayedAuth() throws RemoteException {
+        EmbeddedBiometricPrompt.EmbeddedContentFactory factory = mock(
+                EmbeddedBiometricPrompt.EmbeddedContentFactory.class);
+        EmbeddedBiometricPrompt.AuthenticationCallback callback = mock(
+                EmbeddedBiometricPrompt.AuthenticationCallback.class);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(factory)
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor, callback)
+                .setService(mService)
+                .build();
+
+        prompt.resumeAuthentication();
+        verify(mService).resumeAuthentication(42L);
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testOnHostTokenAvailable_propagatesToDelegate() throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+        final BiometricPrompt.EmbeddedPromptDelegate delegate =
+                mock(BiometricPrompt.EmbeddedPromptDelegate.class);
+
+        mBiometricPrompt.setEmbeddedPromptDelegate(delegate);
+        mBiometricPrompt.startAuthenticationSessionInternal(mCancellationSignal, mExecutor,
+                callback, START_MODE_IMMEDIATE);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        IBinder hostToken = mock(IBinder.class);
+        biometricServiceReceiverCaptor.getValue().onHostTokenAvailable(Display.DEFAULT_DISPLAY,
+                hostToken, 500, 1000);
+        mLooper.dispatchAll();
+
+        verify(delegate).onHostTokenAvailable(Display.DEFAULT_DISPLAY, hostToken, 500, 1000);
     }
 
     private String generateRandomString(int charNum) {

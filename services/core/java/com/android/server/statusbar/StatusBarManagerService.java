@@ -111,6 +111,7 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.view.KeyEvent;
+import android.view.SurfaceControlViewHost;
 import android.view.WindowInsets;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.Appearance;
@@ -1081,6 +1082,37 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         enforceValidCallingUser();
 
         runWithStatusBarIfPresent(bar -> bar.hideAuthenticationDialog(requestId));
+    }
+
+    @Override
+    public void onSurfacePackageAvailable(long requestId,
+            SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar -> bar.onSurfacePackageAvailable(requestId,
+                surfacePackage, width, height));
+    }
+
+    @Override
+    public void resumeAuthentication(long sessionId) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar -> bar.resumeAuthentication(sessionId));
+    }
+
+    @Override
+    public void pauseAuthentication(long sessionId) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar -> bar.pauseAuthentication(sessionId));
+    }
+
+    @Override
+    public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        enforceBiometricDialog();
+        enforceValidCallingUser();
+        runWithStatusBarIfPresent(bar ->
+                bar.setIsAuthenticationDelayed(sessionId, isDelayed));
     }
 
     @Override
