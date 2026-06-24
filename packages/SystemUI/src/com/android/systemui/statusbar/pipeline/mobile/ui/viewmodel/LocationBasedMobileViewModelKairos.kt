@@ -19,9 +19,13 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 import android.graphics.Color
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
+import com.android.systemui.kairos.map
+import com.android.systemui.kairos.util.Either
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconInteractorKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.VerboseMobileViewLogger
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescriptionComponents
 
 /**
  * A view model for an individual mobile icon that embeds the notion of a [StatusBarLocation]. This
@@ -98,6 +102,27 @@ class ShadeCarrierGroupMobileIconViewModelKairos(
     override val isVisible: State<Boolean> =
         combine(super.isVisible, isSingleCarrier) { isVisible, isSingleCarrier ->
             !isSingleCarrier && isVisible
+        }
+
+    override val contentDescription: State<MobileContentDescription?> =
+        contentDescriptionComponents.map { components ->
+            components?.let {
+                when (it) {
+                    is MobileContentDescriptionComponents.Cellular -> {
+                        val elements = buildList {
+                            it.networkTypeRes?.let { res -> add(Either.Second(res)) }
+                            it.roamingRes?.let { res -> add(Either.Second(res)) }
+                            add(Either.Second(it.signalLevelRes))
+                        }
+                        MobileContentDescription.Cellular(elements)
+                    }
+                    is MobileContentDescriptionComponents.CarrierBasedSatellite -> {
+                        MobileContentDescription.SatelliteContentDescription(
+                            resId = it.descriptionResId
+                        )
+                    }
+                }
+            }
         }
 }
 
