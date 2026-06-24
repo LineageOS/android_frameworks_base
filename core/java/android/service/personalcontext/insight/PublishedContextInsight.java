@@ -18,7 +18,6 @@ package android.service.personalcontext.insight;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -98,9 +97,8 @@ public final class PublishedContextInsight {
      * @param bundle the {@link Bundle} where the {@link PublishedContextInsight} is written to.
      * @return the retrieved {@link PublishedContextInsight}.
      */
-    @TestApi
     @NonNull
-    public static PublishedContextInsight createPublishedInsightFromBundle(
+    static PublishedContextInsight createPublishedInsightFromBundle(
             @Nullable Bundle bundle) {
         if (bundle == null) {
             return new PublishedContextInsight(ContextInsight.ERROR_INSIGHT, UUID.randomUUID());
@@ -114,9 +112,8 @@ public final class PublishedContextInsight {
     /**
      * Return the {@link Bundle} representation of the {@link PublishedContextInsight}'s data.
      */
-    @TestApi
     @NonNull
-    public Bundle toBundle() {
+    Bundle toBundle() {
         final Bundle b = new Bundle();
         b.putBundle(KEY_INSIGHT, mInsight.toBundle());
 

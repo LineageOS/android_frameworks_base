@@ -3711,11 +3711,6 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.HintInvalidationInsight build();
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextInsight {
-    method @NonNull public static android.service.personalcontext.insight.PublishedContextInsight createPublishedInsightFromBundle(@Nullable android.os.Bundle);
-    method @NonNull public android.os.Bundle toBundle();
-  }
-
   @FlaggedApi("android.service.personalcontext.public_apis") public final class PublishedContextInsightWrapper implements android.os.Parcelable {
     ctor public PublishedContextInsightWrapper(@NonNull android.service.personalcontext.insight.PublishedContextInsight);
     method public int describeContents();
