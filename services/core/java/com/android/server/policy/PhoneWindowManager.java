@@ -95,7 +95,6 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.WINDOW_MANAGER_DRAW_COMPLETE;
 import static com.android.server.policy.Flags.brightnessDialogOverrideToast;
 import static com.android.server.policy.Flags.brightnessKeysTargetDefaultDisplay;
-import static com.android.server.policy.Flags.wearKeyguardDrawnTimeoutOnBootConfig;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_CANCEL;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_COMPLETE;
 import static com.android.server.policy.SingleKeyGestureEvent.ACTION_START;
@@ -2441,10 +2440,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         mKeyguardDrawnTimeoutMs = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_keyguardDrawnTimeout);
-        if (wearKeyguardDrawnTimeoutOnBootConfig()) {
-            mKeyguardDrawnTimeoutOnBootMs = mContext.getResources().getInteger(
-                    com.android.internal.R.integer.config_keyguardDrawnTimeoutOnBoot);
-        }
+        mKeyguardDrawnTimeoutOnBootMs = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_keyguardDrawnTimeoutOnBoot);
         mKeyguardDelegate = injector.getKeyguardServiceDelegate(new KeyguardStateCallback());
 
         // Controls rotation and the like.
