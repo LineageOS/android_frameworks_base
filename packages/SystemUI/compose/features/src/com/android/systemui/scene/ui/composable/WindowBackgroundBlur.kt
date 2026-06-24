@@ -22,7 +22,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import com.android.compose.animation.scene.SceneTransitionLayoutState
-import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.snapshot.ObserveReads
 import com.android.systemui.scene.ui.viewmodel.SceneTransitionBlurViewModel
 import com.android.systemui.window.shared.model.BlurEffect
@@ -42,12 +41,10 @@ fun WindowBackgroundBlur(
 
     ObserveReads {
         val transitionState = layoutState.transitionState
-        val progress = (transitionState as? TransitionState.Transition)?.progress ?: 1f
 
         val rawBlurEffect =
             viewModel.calculateBackgroundBlur(
                 transitionState = transitionState,
-                transitionProgress = progress,
                 aodBlurRadius = viewModel.aodBlurRadius,
             ) ?: BlurEffect(0f, 1f)
 
