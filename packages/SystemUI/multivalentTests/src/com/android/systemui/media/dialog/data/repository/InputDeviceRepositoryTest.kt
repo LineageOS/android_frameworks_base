@@ -68,7 +68,6 @@ class InputDeviceRepositoryTest : SysuiTestCase() {
     fun setUp() {
         inputDeviceRepository =
             InputDeviceRepository(
-                testScope.backgroundScope,
                 packageName = "com.test.pkg",
                 token = null,
                 userHandle = UserHandle.of(0),

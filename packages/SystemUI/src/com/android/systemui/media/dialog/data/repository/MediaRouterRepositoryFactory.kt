@@ -20,7 +20,6 @@ import android.media.session.MediaSession
 import android.os.UserHandle
 import com.android.systemui.media.controls.util.LocalMediaManagerFactory
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
 
 /**
  * Factory class for creating instances of [MediaRouterRepository].
@@ -41,14 +40,12 @@ constructor(
      * @param packageName The name of the package to manage media routing for.
      * @param token The media session token, if any.
      * @param userHandle The user handle for whom the routing is being managed.
-     * @param scope The coroutine scope to use for the repository's data streams.
      * @return A new instance of [MediaRouterRepository].
      */
     fun create(
         packageName: String?,
         token: MediaSession.Token?,
         userHandle: UserHandle,
-        scope: CoroutineScope,
     ): MediaRouterRepository {
         val localMediaManager =
             if (packageName != null) {
@@ -57,6 +54,6 @@ constructor(
                 localMediaManagerFactory.createForSystemRouting(userHandle)
             }
 
-        return repositoryFactory.create(userHandle, localMediaManager, scope)
+        return repositoryFactory.create(userHandle, localMediaManager)
     }
 }
