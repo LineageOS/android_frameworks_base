@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.windowdecor.common.viewhost
 
+import android.graphics.Matrix
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.SurfaceControl
@@ -147,6 +148,16 @@ class DefaultWindowDecorViewHostTest : ShellTestCase() {
 
         assertThat(windowDecorViewHost.viewHostAdapter.isInitialized()).isTrue()
         assertThat(windowDecorViewHost.view()).isEqualTo(otherView)
+    }
+
+    @Test
+    fun setWindowMatrix_delegatesToViewHostAdapter() = runTest {
+        val windowDecorViewHost = createDefaultViewHost()
+        val matrix = Matrix()
+
+        windowDecorViewHost.setWindowMatrix(matrix)
+
+        verify(windowDecorViewHost.viewHostAdapter).setWindowMatrix(matrix)
     }
 
     @Test

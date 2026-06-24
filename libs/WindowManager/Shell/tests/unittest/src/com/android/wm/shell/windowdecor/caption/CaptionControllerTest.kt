@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor.caption
 
 import android.content.Context
 import android.graphics.Insets
+import android.graphics.Matrix
 import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.view.Display
@@ -57,6 +58,7 @@ import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.never
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -503,6 +505,47 @@ class CaptionControllerTest : ShellTestCase() {
                     check { region -> assertTrue(region?.isEmpty == true) },
                     anyOrNull(),
                     anyOrNull(),
+                )
+        }
+
+    @Test
+    fun relayout_propagatesWindowMatrixToViewHost() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                )
+            val params =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                )
+
+            val layoutResult =
+                target.relayout(
+                    params = params,
+                    parentContainer = mock<SurfaceControl>(),
+                    display = mock<Display>(),
+                    decorWindowContext = context,
+                    startT = stubStartTransaction,
+                    finishT = stubFinishTransaction,
+                    wct = mock<WindowContainerTransaction>(),
+                )
+
+            val expectedCaptionX = layoutResult.captionX
+            verify(mockViewHost)
+                .setWindowMatrix(
+                    argThat { matrix ->
+                        val values = FloatArray(9)
+                        matrix.getValues(values)
+                        values[Matrix.MTRANS_X] == expectedCaptionX.toFloat() &&
+                            values[Matrix.MTRANS_Y] == 0f
+                    }
                 )
         }
 

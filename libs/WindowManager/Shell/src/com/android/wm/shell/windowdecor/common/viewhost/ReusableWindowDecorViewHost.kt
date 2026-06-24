@@ -17,6 +17,7 @@ package com.android.wm.shell.windowdecor.common.viewhost
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Matrix
 import android.graphics.PixelFormat
 import android.graphics.Region
 import android.os.Trace.TRACE_TAG_WINDOW_MANAGER
@@ -148,6 +149,10 @@ class ReusableWindowDecorViewHost(
                 onDrawCallback = null,
             )
         }
+
+    override fun setWindowMatrix(matrix: Matrix) {
+        viewHostAdapter.setWindowMatrix(matrix)
+    }
 
     override fun release(t: SurfaceControl.Transaction) {
         clearCurrentUpdateJob()

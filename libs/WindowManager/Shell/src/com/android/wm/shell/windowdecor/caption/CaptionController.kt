@@ -17,6 +17,7 @@ package com.android.wm.shell.windowdecor.caption
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
+import android.graphics.Matrix
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.Region
@@ -268,6 +269,8 @@ abstract class CaptionController<T>(
                     startT,
                     touchableRegion,
                 )
+                val matrix = Matrix().apply { setTranslate(captionX.toFloat(), 0f) }
+                viewHost.setWindowMatrix(matrix)
             }
 
             captionLayoutResult =
