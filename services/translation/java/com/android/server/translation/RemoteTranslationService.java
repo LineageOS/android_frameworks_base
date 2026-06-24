@@ -36,7 +36,6 @@ final class RemoteTranslationService extends ServiceConnector.Impl<ITranslationS
 
     private static final String TAG = RemoteTranslationService.class.getSimpleName();
 
-    // TODO(b/176590870): Make PERMANENT now.
     private static final long TIMEOUT_IDLE_UNBIND_MS =
             AbstractRemoteService.PERMANENT_BOUND_TIMEOUT_MS;
     private static final int TIMEOUT_REQUEST_MS = 5_000;
