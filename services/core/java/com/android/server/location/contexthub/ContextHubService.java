@@ -337,6 +337,7 @@ public class ContextHubService extends IContextHubService.Stub {
         }
     }
 
+    @android.annotation.RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public ContextHubService(Context context, IContextHubWrapper contextHubWrapper) {
         Log.i(TAG, "Starting Context Hub Service init");
         mContext = context;
@@ -684,6 +685,7 @@ public class ContextHubService extends IContextHubService.Stub {
     }
 
     /** Handles the initialization of bluetooth settings notifications */
+    @android.annotation.RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     private void initBtSettingNotifications() {
         if (mContextHubWrapper == null || !mContextHubWrapper.supportsBtSettingNotifications()) {
             return;
@@ -702,7 +704,12 @@ public class ContextHubService extends IContextHubService.Stub {
                 };
         IntentFilter filter = new IntentFilter();
         filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
-        mContext.registerReceiver(btReceiver, filter);
+        mContext.registerReceiverAsUser(
+                btReceiver,
+                UserHandle.ALL,
+                filter,
+                /* broadcastPermission= */ null,
+                /* scheduler= */ null);
 
         mContext.getContentResolver()
                 .registerContentObserver(
