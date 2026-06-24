@@ -71,6 +71,7 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.util.AttributeSet;
+import android.util.Pair;
 import android.util.SizeF;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
@@ -1644,7 +1645,46 @@ public class RemoteViewsTest {
         ImageView imageView = inflated.findViewById(R.id.image);
         assertNull(imageView.getDrawable());
     }
+    @Test
+    public void getLaunchOptions_sharedElement_withClickInteraction() {
+        PendingIntent pi = PendingIntent.getActivity(mContext, 0, new Intent(),
+                PendingIntent.FLAG_IMMUTABLE);
+        RemoteViews.RemoteResponse response = RemoteViews.RemoteResponse.fromPendingIntent(pi)
+                .addSharedElement(1, "element1");
+        response.setInteractionType(RemoteViews.RemoteResponse.INTERACTION_TYPE_CLICK);
 
+        AppWidgetHostView hostView = spy(new AppWidgetHostView(mContext));
+        View view = new View(mContext);
+        hostView.addView(view);
+
+        ActivityOptions opts = mock(ActivityOptions.class);
+        doReturn(opts).when(hostView).createSharedElementActivityOptions(any(), any(), any());
+
+        Pair<Intent, ActivityOptions> result = response.getLaunchOptions(view);
+        assertNotNull(result.second);
+        assertEquals(opts, result.second);
+    }
+
+    @Test
+    public void getLaunchOptions_sharedElement_withCheckedChangeInteraction() {
+        PendingIntent pi = PendingIntent.getActivity(mContext, 0, new Intent(),
+                PendingIntent.FLAG_IMMUTABLE);
+        RemoteViews.RemoteResponse response = RemoteViews.RemoteResponse.fromPendingIntent(pi)
+                .addSharedElement(1, "element1");
+        response.setInteractionType(RemoteViews.RemoteResponse.INTERACTION_TYPE_CHECKED_CHANGE);
+
+        AppWidgetHostView hostView = spy(new AppWidgetHostView(mContext));
+        View view = new View(mContext);
+        hostView.addView(view);
+
+        ActivityOptions opts = mock(ActivityOptions.class);
+        doReturn(opts).when(hostView).createSharedElementActivityOptions(any(), any(), any());
+
+        Pair<Intent, ActivityOptions> result = response.getLaunchOptions(view);
+        assertNotNull(result.second);
+        assertNotEquals(opts, result.second);
+        verify(hostView, never()).createSharedElementActivityOptions(any(), any(), any());
+    }
     public static class ViewsFactory extends IRemoteViewsFactory.Stub {
 
         @Override
