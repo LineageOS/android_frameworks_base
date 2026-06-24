@@ -1501,7 +1501,7 @@ internal fun <A> StateScope.distinctUntilChanged(
     return events.filter(nameData) {
         val old = state.sample()
         @Suppress("UNCHECKED_CAST")
-        old === initialValue || !areEquivalent(it, old as A)
+        old !== initialValue && !areEquivalent(it, old as A)
     }
 }
 
