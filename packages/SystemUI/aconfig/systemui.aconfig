@@ -960,16 +960,6 @@ flag {
 }
 
 flag {
-    name: "indication_text_a11y_fix"
-    namespace: "systemui"
-    description: "add double shadow to the indication text at the bottom of the lock screen"
-    bug: "349297241"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "inline_notification_settings_access"
     namespace: "systemui"
     description: "Enables inline notifications settings access."
