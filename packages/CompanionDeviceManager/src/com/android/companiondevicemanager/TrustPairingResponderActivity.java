@@ -142,4 +142,11 @@ public class TrustPairingResponderActivity extends Activity {
                 ? RESULT_OK : RESULT_CANCELED);
         finish();
     }
+
+    @Override
+    public void onProvideAssistContent(android.app.assist.AssistContent outContent) {
+        super.onProvideAssistContent(outContent);
+        outContent.setDefaultIntent(new Intent());
+    }
 }
+

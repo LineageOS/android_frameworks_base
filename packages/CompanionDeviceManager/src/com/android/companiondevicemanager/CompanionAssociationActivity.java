@@ -908,4 +908,11 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     public void onHelperDialogDismissed() {
         mAssociationConfirmationDialog.setVisibility(View.VISIBLE);
     }
+
+    @Override
+    public void onProvideAssistContent(android.app.assist.AssistContent outContent) {
+        super.onProvideAssistContent(outContent);
+        outContent.setDefaultIntent(new Intent());
+    }
 }
+
