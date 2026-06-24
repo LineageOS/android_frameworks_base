@@ -127,7 +127,6 @@ import com.android.server.pm.permission.LegacyPermissionManagerInternal;
 import com.android.server.policy.AppOpsPolicy;
 import com.android.server.utils.Slogf;
 import com.android.server.utils.TimingsTraceAndSlog;
-import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -473,9 +472,13 @@ public class VoiceInteractionManagerService extends SystemService {
             return hotwordDetectionConnection.mIdentity;
         }
 
-        // TODO(b/226201975): remove this method once RoleService supports pre-created users
+        // TODO(b/282987119): Remove this method when the disable_precreated_users flag is fully
+        // enabled.
         @Override
         public void onPreCreatedUserConversion(int userId) {
+            if (android.multiuser.Flags.disablePrecreatedUsers()) {
+                return;
+            }
             Slogf.d(TAG, "onPreCreatedUserConversion(%d): calling onRoleHoldersChanged() again",
                     userId);
             if (mServiceStub.mRoleObserver == null) {
@@ -3029,14 +3032,9 @@ public class VoiceInteractionManagerService extends SystemService {
                             roleHolders);
                 }
 
-                // TODO(b/226201975): this method is being called when a pre-created user is added,
-                // at which point it doesn't have any role holders. But it's not called again when
-                // the actual user is added (i.e., when the  pre-created user is converted), so we
-                // need to save the user id and call this method again when it's converted
-                // (at onPreCreatedUserConversion()).
-                // Once RoleService properly handles pre-created users, this workaround should be
-                // removed.
-                if (roleHolders.isEmpty()) {
+                // TODO(b/282987119): Remove this if-statement when the disable_precreated_users
+                // flag is fully enabled.
+                if (!android.multiuser.Flags.disablePrecreatedUsers() && roleHolders.isEmpty()) {
                     UserInfo userInfo = mUserManagerInternal.getUserInfo(user.getIdentifier());
                     if (userInfo != null && userInfo.preCreated) {
                         Slogf.d(TAG, "onRoleHoldersChanged(): ignoring pre-created user %s for now,"

@@ -126,6 +126,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"صوتی میل پیغامات"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"‏Wi-Fi کالنگ"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"‏SIM کا اسٹیٹس"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"‏اعلی ترجیحی SIM کی صورتحال"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"‏ہمسر نے TTY وضع مکمل کی درخواست کی"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"‏ہمسر نے TTY وضع HCO کی درخواست کی"</string>
@@ -246,6 +250,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"آپ کی تنظیم اس آلے کا نظم کرتی ہے اور وہ نیٹ ورک ٹریفک کی نگرانی کر سکتی ہے۔ تفاصیل کیلئے تھپتھپائیں۔"</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"ایپس آپ کے مقام تک رسائی حاصل کر سکتی ہیں"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"‏مزید جاننے کے لیے اپنے IT منتظم سے رابطہ کریں"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"جغرافیائی حد بندی کی سروس"</string>
     <string name="country_detector" msgid="7023275114706088854">"ملک کا ڈیٹیکٹر"</string>
     <string name="location_service" msgid="2439187616018455546">"مقام کی سروس"</string>
@@ -813,8 +821,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"آلہ کو اپنی دائیں طرف لے جائیں"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"اپنے کیمرے کی طرف چہرے کو بالکل سیدھا رکھیں"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"آپ کا چہرہ دکھائی نہیں دے رہا۔ اپنے فون کو آنکھ کی سطح پر پکڑیں۔"</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"چہرے کا پتہ نہیں چلا۔"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"کافی حرکت ہو رہی ہے۔ فون کو مضبوطی سے پکڑیں۔"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"کافی حرکت ہو رہی ہے۔ آلہ کو مستحکم رکھیں۔"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"براہ کرم اپنے چہرے کو دوبارہ مندرج کریں۔"</string>
@@ -1305,8 +1312,7 @@
     <string name="undo" msgid="3175318090002654673">"کالعدم کریں"</string>
     <string name="redo" msgid="7231448494008532233">"دوبارہ کریں"</string>
     <string name="autofill" msgid="511224882647795296">"آٹو فل"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"اوپر دیکھیں"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"متن کا انتخاب"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"لغت میں شامل کریں"</string>
     <string name="deleteText" msgid="4200807474529938112">"حذف کریں"</string>
@@ -1366,6 +1372,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"اس کارروائی کیلئے بطور ڈیفالٹ استعمال کریں۔"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"ایک مختلف ایپ استعمال کریں"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"‏سسٹم ترتیبات &gt; ایپس &gt; ڈاؤن لوڈ کردہ میں ڈیفالٹ صاف کریں۔"</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"ایک کارروائی منتخب کریں"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"‏USB آلہ کیلئے ایک ایپ منتخب کریں"</string>
     <string name="noApplications" msgid="1186909265235544019">"کوئی ایپس یہ کارروائی نہیں کر سکتی ہیں۔"</string>
@@ -1496,6 +1504,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"کبھی بھی اجازت نہ دیں"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"‏SIM کو ہٹا دیا گیا"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"‏جب تک آپ ایک درست SIM کے ساتھ ری اسٹارٹ نہیں کر لیتے، تب تک موبائل نیٹ ورک غیر دستیاب ہوگا۔"</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"ہو گیا"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"‏SIM شامل کیا گیا"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"موبائل نیٹ ورک تک رسائی کیلئے اپنا آلہ دوبارہ سٹارٹ کریں۔"</string>
@@ -1930,6 +1946,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"سوئچ کریں"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ترتیبات"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"‫<xliff:g id="NAME">%1$s</xliff:g> پر سوئچ کیا جا رہا ہے…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"سائن آؤٹ ہو رہا ہے…"</string>
     <string name="owner_name" msgid="8713560351570795743">"مالک"</string>
     <string name="guest_name" msgid="8502103277839834324">"مہمان"</string>

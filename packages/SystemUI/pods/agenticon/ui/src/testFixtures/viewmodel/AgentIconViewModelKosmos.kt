@@ -32,6 +32,15 @@ val Kosmos.iconSceneViewModelImpl by
         )
     }
 
+val Kosmos.iconSceneViewModelFactory by
+    Kosmos.Fixture {
+        object : IconSceneViewModel.Factory {
+            override fun create(): IconSceneViewModel {
+                return iconSceneViewModelImpl
+            }
+        }
+    }
+
 val Kosmos.whisperSceneViewModelImpl by
     Kosmos.Fixture {
         WhisperSceneViewModelImpl(
@@ -47,7 +56,7 @@ val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by
             override fun create(): AgentIconViewModel {
                 return AgentIconViewModelImpl(
                     interactor = realAgentIconInteractor,
-                    iconSceneViewModel = iconSceneViewModelImpl,
+                    iconSceneViewModelFactory = iconSceneViewModelFactory,
                     whisperSceneViewModel = whisperSceneViewModelImpl,
                 )
             }

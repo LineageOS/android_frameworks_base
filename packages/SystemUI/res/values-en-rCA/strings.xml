@@ -176,6 +176,7 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Record microphone"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Can\'t change audio settings while recording"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Show selfie camera"</string>
+    <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"Show camera background"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Show touches"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Choose an app to record"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Show next"</string>
@@ -487,6 +488,11 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Auto-rotate"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"External Displays"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Choose a display to extend your screen"</string>
+    <string name="wireless_display_suggested" msgid="1234011226912740958">"Suggested"</string>
+    <string name="wireless_display_other" msgid="8856981060628327822">"Displays"</string>
+    <string name="wireless_display_extending" msgid="2464931324766676242">"Extending"</string>
+    <string name="wireless_display_connecting" msgid="915330261293218426">"Connecting"</string>
+    <string name="wireless_display_failed" msgid="5151811181829282378">"Connection failed"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Auto-rotate screen"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Location"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Camera access"</string>
@@ -978,6 +984,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Emergency calls or SOS only"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Satellite networks"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"no signal"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"one bar"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"two bars"</string>

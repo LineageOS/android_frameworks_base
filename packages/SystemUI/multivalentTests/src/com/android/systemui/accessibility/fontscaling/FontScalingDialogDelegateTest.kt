@@ -299,4 +299,9 @@ class FontScalingDialogDelegateTest : SysuiTestCase() {
 
         dialog.dismiss()
     }
+
+    @Test
+    fun shouldDismissOnShadeCollapse_returnsFalse() {
+        assertThat(dialog.shouldDismissOnShadeCollapse()).isFalse()
+    }
 }

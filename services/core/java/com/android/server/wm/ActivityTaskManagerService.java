@@ -529,6 +529,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     /** The controller for all operations related to locktask. */
     private LockTaskController mLockTaskController;
     private ActivityStartController mActivityStartController;
+    DisplayLaunchPermissionChecker mDisplayLaunchPermissionChecker;
     private SparseArray<ActivityInterceptorCallback> mActivityInterceptorCallbacks =
             new SparseArray<>();
     PackageConfigPersister mPackageConfigPersister;
@@ -1040,6 +1041,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         mPendingIntentController = intentController;
         mActivityStateUpdater = processStateController.createActivityStateAsyncUpdater(looper);
         mTaskSupervisor = createTaskSupervisor();
+        mDisplayLaunchPermissionChecker = new DisplayLaunchPermissionChecker(this);
         mActivityClientController = new ActivityClientController(this);
         mVisibilityHelper = new WindowContainerVisibilityHelperImpl(this);
 
@@ -2073,8 +2075,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     callingUid, callingPid);
 
             synchronized (mGlobalLock) {
-                return mTaskSupervisor.canPlaceEntityOnDisplay(displayId, callingPid, callingUid,
-                        aInfo);
+                return mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
+                        displayId, callingPid, callingUid, aInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(origId);

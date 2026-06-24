@@ -332,7 +332,7 @@ class AppTaskImpl extends IAppTask.Stub {
             return RESULT_FAILED_NONEXISTENT_DISPLAY;
         }
 
-        if (!mService.mTaskSupervisor.canPlaceEntityOnDisplay(
+        if (!mService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
                 displayId, origCallingPid, origCallingUid, task)) {
             return RESULT_FAILED_UNABLE_TO_PLACE_TASK;
         }

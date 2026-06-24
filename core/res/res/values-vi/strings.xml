@@ -78,7 +78,7 @@
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"Số gọi đến mặc định thành không bị giới hạn. Cuộc gọi tiếp theo. Không bị giới hạn"</string>
     <string name="page_size_compat_prefix" msgid="1999553663223109323">"Ứng dụng này không tương thích với kích thước trang 16 KB.\n"</string>
     <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"Ứng dụng này sẽ chạy ở chế độ tương thích với kích thước trang. Để đảm bảo khả năng tương thích tốt nhất, vui lòng biên dịch lại ứng dụng ở chế độ hỗ trợ kích thước trang 16 KB. Để biết thêm thông tin, hãy xem &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Các thư viện sau đây không được căn chỉnh theo kích thước trang 16 KB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"Cảnh báo này xuất hiện vì ứng dụng có thể gỡ lỗi này đang trong giai đoạn thử nghiệm. Nếu bạn không phải là nhà phát triển, hãy báo cáo vấn đề này cho nhà phát triển và yêu cầu cung cấp một ứng dụng không thể gỡ lỗi. &lt;br&gt;&lt;br&gt; Ứng dụng này không tương thích với kích thước trang 16 KB. Vui lòng làm theo các bước trên &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Các thư viện sau đây không được căn chỉnh theo kích thước trang 16 KB: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"Cảnh báo này xuất hiện vì đây là ứng dụng có thể gỡ lỗi và đang trong giai đoạn thử nghiệm. Nếu bạn không phải là nhà phát triển, hãy báo cáo vấn đề này cho nhà phát triển và yêu cầu cung cấp một ứng dụng không thể gỡ lỗi. &lt;br&gt;&lt;br&gt; Ứng dụng này không tương thích với kích thước trang 16 KB. Vui lòng làm theo các bước trên &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Các thư viện sau đây không được căn chỉnh theo kích thước trang 16 KB: &lt;br&gt;&lt;br&gt;"</string>
     <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"Không kiểm tra được cách căn chỉnh của tệp APK.\n\n"</string>
     <string name="page_size_compat_load_warning" msgid="1235582717794947281">"Không kiểm tra được cách căn chỉnh của phân đoạn LOAD.\n\n"</string>
     <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"Không kiểm tra được cách căn chỉnh của tệp APK và phân đoạn LOAD.\n\n"</string>
@@ -126,6 +126,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Thư thoại"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Gọi qua Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Trạng thái SIM"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Trạng thái SIM có mức ưu tiên cao"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"TTY theo yêu cầu của thiết bị ngang hàng ở chế độ ĐẦY ĐỦ"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"TTY theo yêu cầu của thiết bị ngang hàng ở chế độ HCO"</string>
@@ -246,6 +250,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Tổ chức của bạn sẽ quản lý thiết bị này và có thể theo dõi lưu lượng truy cập mạng. Nhấn để biết chi tiết."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Ứng dụng có thể truy cập vào thông tin vị trí của bạn"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Hãy liên hệ với quản trị viên CNTT để tìm hiểu thêm"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"Dịch vụ khoanh vùng địa lý"</string>
     <string name="country_detector" msgid="7023275114706088854">"Trình phát hiện quốc gia"</string>
     <string name="location_service" msgid="2439187616018455546">"Dịch vụ vị trí"</string>
@@ -1305,8 +1313,7 @@
     <string name="undo" msgid="3175318090002654673">"Hủy"</string>
     <string name="redo" msgid="7231448494008532233">"Làm lại"</string>
     <string name="autofill" msgid="511224882647795296">"Tự động điền"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"Tra cứu"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Lựa chọn văn bản"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Thêm vào từ điển"</string>
     <string name="deleteText" msgid="4200807474529938112">"Xóa"</string>
@@ -1366,6 +1373,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Sử dụng theo mặc định đối với tác vụ này."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Sử dụng một ứng dụng khác"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Xóa mặc định trong Cài đặt hệ thống &gt; Ứng dụng &gt; Đã tải xuống."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"Chọn một tác vụ"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Chọn ứng dụng cho thiết bị USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"Không ứng dụng nào có thể thực hiện tác vụ này."</string>
@@ -1496,6 +1505,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Không bao giờ cho phép"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"Đã xoá SIM"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Bạn sẽ không dùng được mạng di động cho đến khi khởi động lại bằng một SIM hợp lệ."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"Xong"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Đã thêm SIM"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Khởi động lại thiết bị của bạn để truy cập mạng di động."</string>
@@ -1930,6 +1947,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Chuyển"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Cài đặt"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Đang chuyển sang <xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"Đang đăng xuất…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Chủ sở hữu"</string>
     <string name="guest_name" msgid="8502103277839834324">"Khách"</string>
@@ -2742,7 +2761,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> đã bị xoá"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Hiện đã có <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Đã tạm dừng ứng dụng"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Hôm nay, bạn đã đạt đến giới hạn thời gian sử dụng <xliff:g id="APP_NAME">%1$s</xliff:g> trên thiết bị này. Giới hạn này do cha mẹ bạn thiết lập và sẽ bắt đầu lại vào ngày mai."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Bạn đã dùng hết giới hạn thời gian của ngày hôm nay cho <xliff:g id="APP_NAME">%1$s</xliff:g> trên thiết bị này. Giới hạn này do cha mẹ bạn thiết lập và sẽ bắt đầu lại vào ngày mai."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Xem giới hạn sử dụng ứng dụng"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Truyền tới thiết bị khác"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"đường phân chia có thể kéo"</string>

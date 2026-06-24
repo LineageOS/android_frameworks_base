@@ -90,6 +90,33 @@ bool getFirstApiLevel(int32_t* outApiLevel) {
     return true;
 }
 
+bool isVintfDisabledViaDumpsys() {
+    std::string cmd = "/system/bin/dumpsys android.se.omapi.ISecureElementService/default";
+    FILE* p = popen(cmd.c_str(), "re");
+    if (!p) {
+        return false;
+    }
+    char* line = NULL;
+    size_t len = 0;
+    bool disabled = false;
+    while (getline(&line, &len, p) > 0) {
+        std::string lineStr(line);
+        if (lineStr.find("mSecureElementVintfEnabled: false") != std::string::npos) {
+            disabled = true;
+            break;
+        }
+    }
+    free(line);
+    pclose(p);
+    return disabled;
+}
+
+bool isDummySecureElement() {
+    std::string seApex = android::base::GetProperty(
+            "ro.boot.vendor.apex.com.android.hardware.secure_element", "");
+    return seApex == "com.android.hardware.secure_element";
+}
+
 }  // namespace vts
 }  // namespace omapi
 }  // namespace se

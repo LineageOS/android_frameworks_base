@@ -365,6 +365,69 @@ class CommunalEditModeViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun scrollPosition_programmaticScroll_doesNotClearSelectedItem() =
+        kosmos.runTest {
+            val index = 2
+            val offset = 30
+            val testKey = "testKey"
+            underTest.setSelectedKey(testKey)
+            assertThat(underTest.selectedKey.value).isNotNull()
+
+            // Enable programmatic scroll flag
+            underTest.enableProgrammaticScroll()
+
+            // Trigger scroll update with a new offset
+            underTest.onScrollPositionUpdated(index, offset)
+
+            // Verify selection is STILL active
+            assertThat(underTest.selectedKey.value).isEqualTo(testKey)
+
+            // Disable programmatic scroll flag
+            underTest.disableProgrammaticScroll()
+
+            // Trigger scroll update again
+            underTest.onScrollPositionUpdated(index, offset)
+
+            // Verify selection is now cleared
+            assertThat(underTest.selectedKey.value).isNull()
+        }
+
+    @Test
+    fun scrollPosition_rapidProgrammaticScroll_doesNotClearSelectedItem() =
+        kosmos.runTest {
+            val index = 2
+            val offset = 30
+            val testKey = "testKey"
+            underTest.setSelectedKey(testKey)
+            assertThat(underTest.selectedKey.value).isNotNull()
+
+            // Simulate Click 1 starting: increment count to 1
+            underTest.enableProgrammaticScroll()
+
+            // Simulate Click 2 starting (overlapping): increment count to 2
+            underTest.enableProgrammaticScroll()
+
+            // Simulate Click 1 cancelling/finishing: decrement count to 1
+            // (isProgrammaticScroll should still be true)
+            underTest.disableProgrammaticScroll()
+
+            // Trigger a scroll update (representing Click 2's scroll still animating)
+            underTest.onScrollPositionUpdated(index, offset)
+
+            // Verify selection is STILL active because Click 2 is still running
+            assertThat(underTest.selectedKey.value).isEqualTo(testKey)
+
+            // Simulate Click 2 finishing: decrement count to 0
+            underTest.disableProgrammaticScroll()
+
+            // Trigger a scroll update again (representing a subsequent manual scroll)
+            underTest.onScrollPositionUpdated(index, offset)
+
+            // Verify selection is now cleared
+            assertThat(underTest.selectedKey.value).isNull()
+        }
+
+    @Test
     fun onResizeWidget_logsMetrics() =
         kosmos.runTest {
             val appWidgetId = 123

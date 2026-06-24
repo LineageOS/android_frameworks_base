@@ -60,12 +60,13 @@ pub unsafe fn preload_lib(
 
     if let Some(preload_func) = preload_func {
         let preload_fun_handle =
-            library.find_symbol(preload_func).expect("failed to find preload func");
+            library.find_symbol(preload_func, "v").expect("failed to find preload func");
 
         // SAFETY: The caller guarantees that the symbol pointed to by `preload_func`
         // has the correct signature (takes no arguments, returns nothing).
         // Null-check of the handle is performed in `find_symbol`.
-        let preload_fn: extern "C" fn() = unsafe { std::mem::transmute(preload_fun_handle) };
+        let preload_fn: extern "C" fn() =
+            unsafe { std::mem::transmute(preload_fun_handle.as_ptr()) };
         preload_fn();
     }
 

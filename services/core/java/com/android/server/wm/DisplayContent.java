@@ -1631,6 +1631,14 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         if (mA11yEmbeddedConnectionReceiver == receiver) {
             return;
         }
+        if (mA11yEmbeddedConnectionReceiver != null) {
+            // Send a "null" connection back to the client to tell it to close
+            // the existing connection.
+            try {
+                mA11yEmbeddedConnectionReceiver.send(0, new Bundle());
+            } catch (RemoteException e) {
+            }
+        }
         mA11yEmbeddedConnectionReceiver = receiver;
         handleA11yEmbeddedConnectionUpdatesForFocusedWindow();
     }

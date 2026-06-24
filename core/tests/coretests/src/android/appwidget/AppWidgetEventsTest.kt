@@ -214,13 +214,13 @@ class AppWidgetEventsTest {
                 hostView.layout(0, 0, 500, 500)
                 hostView.startVisibilityTracking()
             }
-            Thread.sleep(2000L)
+            Thread.sleep(2050L)
             scenario.onActivity { activity ->
                 hostView.stopVisibilityTracking()
             }
             val end = Instant.now()
             assertThat(hostView.interactionLogger.event.visibleDuration.toMillis())
-                .isGreaterThan(2000L)
+                .isAtLeast(2000L)
             assertThat(hostView.interactionLogger.event.start).isGreaterThan(start)
             assertThat(hostView.interactionLogger.event.end).isLessThan(end)
         }

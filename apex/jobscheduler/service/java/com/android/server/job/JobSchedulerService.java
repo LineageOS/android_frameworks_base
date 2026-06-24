@@ -135,6 +135,7 @@ import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IntPair;
+import com.android.internal.util.Preconditions;
 import com.android.modules.expresslog.Counter;
 import com.android.modules.expresslog.Histogram;
 import com.android.server.AppSchedulingModuleThread;
@@ -5069,10 +5070,9 @@ public class JobSchedulerService extends com.android.server.SystemService
             }
             // If we get this far we're good to go; all we need to do now is check
             // whether the app is allowed to persist its scheduled work.
-            if (job.isPersisted() && !canPersistJobs(pid, uid)) {
-                throw new IllegalArgumentException("Requested job cannot be persisted without"
-                        + " holding android.permission.RECEIVE_BOOT_COMPLETED permission");
-            }
+            Preconditions.checkArgument(!job.isPersisted() || canPersistJobs(pid, uid),
+                    "Requested job cannot be persisted without"
+                            + " holding android.permission.RECEIVE_BOOT_COMPLETED permission");
             if (job.getRequiredNetwork() != null
                     && CompatChanges.isChangeEnabled(
                             REQUIRE_NETWORK_PERMISSIONS_FOR_CONNECTIVITY_JOBS, uid)) {
@@ -5208,10 +5208,8 @@ public class JobSchedulerService extends com.android.server.SystemService
                 if (job.isPersisted()) {
                     // Intent.saveToXml() doesn't persist everything, so just reject all
                     // JobWorkItems with Intents to be safe/predictable.
-                    if (jobWorkItem.getIntent() != null) {
-                        throw new IllegalArgumentException(
-                                "Cannot persist JobWorkItems with Intents");
-                    }
+                    Preconditions.checkArgument(jobWorkItem.getIntent() == null,
+                            "Cannot persist JobWorkItems with Intents");
                 }
             }
             return JobScheduler.RESULT_SUCCESS;
@@ -5221,13 +5219,9 @@ public class JobSchedulerService extends com.android.server.SystemService
         private String validateNamespace(@Nullable String namespace) {
             namespace = JobScheduler.sanitizeNamespace(namespace);
             if (namespace != null) {
-                if (namespace.isEmpty()) {
-                    throw new IllegalArgumentException("namespace cannot be empty");
-                }
-                if (namespace.length() > 1000) {
-                    throw new IllegalArgumentException(
-                            "namespace cannot be more than 1000 characters");
-                }
+                Preconditions.checkStringNotEmptyWithName(namespace, "namespace");
+                Preconditions.checkArgument(namespace.length() <= 1000,
+                        "namespace cannot be more than 1000 characters");
                 namespace = namespace.intern();
             }
             return namespace;
@@ -5308,9 +5302,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             final int userId = UserHandle.getUserId(uid);
 
             enforceValidJobRequest(uid, pid, job);
-            if (work == null) {
-                throw new NullPointerException("work is null");
-            }
+            Objects.requireNonNull(work, "work is null");
 
             final int result = validateJob(job, uid, pid, -1, null, work);
             if (result != JobScheduler.RESULT_SUCCESS) {
@@ -5340,9 +5332,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                         + " on behalf of " + packageName + "/");
             }
 
-            if (packageName == null) {
-                throw new NullPointerException("Must specify a package for scheduleAsPackage()");
-            }
+            Objects.requireNonNull(packageName, "Must specify a package for scheduleAsPackage()");
 
             int mayScheduleForOthers = getContext().checkCallingOrSelfPermission(
                     android.Manifest.permission.UPDATE_DEVICE_STATS);
@@ -5646,9 +5636,7 @@ public class JobSchedulerService extends com.android.server.SystemService
         @EnforcePermission(allOf = {MANAGE_ACTIVITY_TASKS, INTERACT_ACROSS_USERS_FULL})
         public void registerUserVisibleJobObserver(@NonNull IUserVisibleJobObserver observer) {
             super.registerUserVisibleJobObserver_enforcePermission();
-            if (observer == null) {
-                throw new NullPointerException("observer");
-            }
+            Objects.requireNonNull(observer, "observer");
             mUserVisibleJobObservers.register(observer);
             mHandler.obtainMessage(MSG_INFORM_OBSERVER_OF_ALL_USER_VISIBLE_JOBS, observer)
                     .sendToTarget();
@@ -5658,9 +5646,7 @@ public class JobSchedulerService extends com.android.server.SystemService
         @EnforcePermission(allOf = {MANAGE_ACTIVITY_TASKS, INTERACT_ACROSS_USERS_FULL})
         public void unregisterUserVisibleJobObserver(@NonNull IUserVisibleJobObserver observer) {
             super.unregisterUserVisibleJobObserver_enforcePermission();
-            if (observer == null) {
-                throw new NullPointerException("observer");
-            }
+            Objects.requireNonNull(observer, "observer");
             mUserVisibleJobObservers.unregister(observer);
         }
 
@@ -5669,9 +5655,7 @@ public class JobSchedulerService extends com.android.server.SystemService
         public void notePendingUserRequestedAppStop(@NonNull String packageName, int userId,
                 @Nullable String debugReason) {
             super.notePendingUserRequestedAppStop_enforcePermission();
-            if (packageName == null) {
-                throw new NullPointerException("packageName");
-            }
+            Objects.requireNonNull(packageName, "packageName");
             notePendingUserRequestedAppStopInternal(packageName, userId, debugReason);
         }
     }

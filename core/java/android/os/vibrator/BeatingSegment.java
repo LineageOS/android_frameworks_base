@@ -35,19 +35,20 @@ import java.util.Objects;
  *
  * <p>A beating effect is created by mixing two sinusoidal signals with similar frequencies,
  * producing a vibration that pulses at the difference of those frequencies (the beats per second).
- * The overall amplitude envelope transitions from a starting intensity to an ending intensity
- * over the specified duration. The start intensity is always 0 for the whole envelope. The carrier
+ * The overall amplitude envelope transitions from a starting amplitude scale to an ending
+ * amplitude scale over the specified duration. The start amplitude scale is always 0 for the
+ * whole envelope. The carrier
  * frequency (expressed as sharpness) can also be controlled.
  *
- * <p>The intensities and sharpness are expressed by float values in the range [0, 1].
+ * <p>The amplitude scales and sharpness are expressed by float values in the range [0, 1].
  * The beats per second is expressed by a positive finite float value.
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_BEATING_EFFECT_API)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class BeatingSegment extends VibrationEffectSegment {
-    private final float mStartIntensity;
-    private final float mEndIntensity;
+    private final float mStartAmplitudeScale;
+    private final float mEndAmplitudeScale;
     private final long mDuration;
     private final float mBeatsPerSecond;
     private final float mSharpness;
@@ -58,41 +59,46 @@ public final class BeatingSegment extends VibrationEffectSegment {
     }
 
     @Hide
-    public BeatingSegment(float startIntensity, float endIntensity, long duration,
+    public BeatingSegment(float startAmplitudeScale, float endAmplitudeScale, long duration,
             float beatsPerSecond, float sharpness) {
-        this(startIntensity, endIntensity, duration, beatsPerSecond, sharpness, -1);
+        this(startAmplitudeScale, endAmplitudeScale, duration, beatsPerSecond, sharpness, -1);
     }
 
     /**
-     * @param startIntensity  The starting intensity of the segment, in the range [0, 1].
-     * @param endIntensity    The ending intensity of the segment, in the range [0, 1].
-     * @param duration        The duration of the segment in milliseconds. The value must be
-     *                        greater than 0.
-     * @param beatsPerSecond  The number of beats per second. The value must be greater than 0.
-     * @param sharpness       The sharpness of the vibration, which maps to the carrier frequency,
-     *                        in the range [0, 1].
-     * @param startTimeMillis The time in milliseconds at which this segment should start within
-     *                        the overall {@link VibrationEffect}. The default value is -1. When
-     *                        the value is negative, it means the segment is not the first segment
-     *                        of an atomic event, it is an intermediate segment.
+     * @param startAmplitudeScale The starting amplitude scale of the segment, in the range [0, 1].
+     * @param endAmplitudeScale The ending amplitude scale of the segment, in the range [0, 1].
+     * @param duration The duration of the segment in milliseconds. The value must be greater than
+     *     0.
+     * @param beatsPerSecond The number of beats per second. The value must be greater than 0.
+     * @param sharpness The sharpness of the vibration, which maps to the carrier frequency, in the
+     *     range [0, 1].
+     * @param startTimeMillis The time in milliseconds at which this segment should start within the
+     *     overall {@link VibrationEffect}. The default value is -1. When the value is negative, it
+     *     means the segment is not the first segment of an atomic event, it is an intermediate
+     *     segment.
      */
     @Hide
-    public BeatingSegment(float startIntensity, float endIntensity, long duration,
-            float beatsPerSecond, float sharpness, long startTimeMillis) {
+    public BeatingSegment(
+            float startAmplitudeScale,
+            float endAmplitudeScale,
+            long duration,
+            float beatsPerSecond,
+            float sharpness,
+            long startTimeMillis) {
         super(startTimeMillis);
-        mStartIntensity = startIntensity;
-        mEndIntensity = endIntensity;
+        mStartAmplitudeScale = startAmplitudeScale;
+        mEndAmplitudeScale = endAmplitudeScale;
         mDuration = duration;
         mBeatsPerSecond = beatsPerSecond;
         mSharpness = sharpness;
     }
 
-    public float getStartIntensity() {
-        return mStartIntensity;
+    public float getStartAmplitudeScale() {
+        return mStartAmplitudeScale;
     }
 
-    public float getEndIntensity() {
-        return mEndIntensity;
+    public float getEndAmplitudeScale() {
+        return mEndAmplitudeScale;
     }
 
     @Override
@@ -126,8 +132,8 @@ public final class BeatingSegment extends VibrationEffectSegment {
     public void validate() {
         Preconditions.checkArgumentPositive((float)mDuration,
                 "Duration must be greater than zero.");
-        Preconditions.checkArgumentInRange(mStartIntensity, 0f, 1f, "startIntensity");
-        Preconditions.checkArgumentInRange(mEndIntensity, 0f, 1f, "endIntensity");
+        Preconditions.checkArgumentInRange(mStartAmplitudeScale, 0f, 1f, "startAmplitudeScale");
+        Preconditions.checkArgumentInRange(mEndAmplitudeScale, 0f, 1f, "endAmplitudeScale");
         Preconditions.checkArgumentInRange(mSharpness, 0f, 1f, "sharpness");
         Preconditions.checkArgumentPositive(mBeatsPerSecond,
                 "Beats per second must be greater than zero.");
@@ -144,28 +150,29 @@ public final class BeatingSegment extends VibrationEffectSegment {
     @NonNull
     @Override
     public BeatingSegment scale(float scaleFactor) {
-        float newStartIntensity = VibrationEffect.scale(mStartIntensity, scaleFactor);
-        float newEndIntensity = VibrationEffect.scale(mEndIntensity, scaleFactor);
-        if (Float.compare(mStartIntensity, newStartIntensity) == 0
-                && Float.compare(mEndIntensity, newEndIntensity) == 0) {
+        float newStartAmplitudeScale = VibrationEffect.scale(mStartAmplitudeScale, scaleFactor);
+        float newEndAmplitudeScale = VibrationEffect.scale(mEndAmplitudeScale, scaleFactor);
+        if (Float.compare(mStartAmplitudeScale, newStartAmplitudeScale) == 0
+                && Float.compare(mEndAmplitudeScale, newEndAmplitudeScale) == 0) {
             return this;
         }
-        return new BeatingSegment(newStartIntensity, newEndIntensity, mDuration, mBeatsPerSecond,
-                mSharpness, getStartTimeMillis());
+        return new BeatingSegment(newStartAmplitudeScale, newEndAmplitudeScale, mDuration,
+                mBeatsPerSecond, mSharpness, getStartTimeMillis());
     }
 
     @Hide
     @NonNull
     @Override
     public BeatingSegment applyAdaptiveScale(float scaleFactor) {
-        float newStartIntensity = MathUtils.constrain(mStartIntensity * scaleFactor, 0f, 1f);
-        float newEndIntensity = MathUtils.constrain(mEndIntensity * scaleFactor, 0f, 1f);
-        if (Float.compare(mStartIntensity, newStartIntensity) == 0
-                && Float.compare(mEndIntensity, newEndIntensity) == 0) {
+        float newStartAmplitudeScale = MathUtils.constrain(
+                mStartAmplitudeScale * scaleFactor, 0f, 1f);
+        float newEndAmplitudeScale = MathUtils.constrain(mEndAmplitudeScale * scaleFactor, 0f, 1f);
+        if (Float.compare(mStartAmplitudeScale, newStartAmplitudeScale) == 0
+                && Float.compare(mEndAmplitudeScale, newEndAmplitudeScale) == 0) {
             return this;
         }
-        return new BeatingSegment(newStartIntensity, newEndIntensity, mDuration, mBeatsPerSecond,
-                mSharpness, getStartTimeMillis());
+        return new BeatingSegment(newStartAmplitudeScale, newEndAmplitudeScale, mDuration,
+                mBeatsPerSecond, mSharpness, getStartTimeMillis());
     }
 
     @Hide
@@ -179,8 +186,8 @@ public final class BeatingSegment extends VibrationEffectSegment {
     @NonNull
     @Override
     public BeatingSegment applyStartTime(long startTimeMillis) {
-        return new BeatingSegment(mStartIntensity, mEndIntensity, mDuration, mBeatsPerSecond,
-                mSharpness, startTimeMillis);
+        return new BeatingSegment(mStartAmplitudeScale, mEndAmplitudeScale, mDuration,
+                mBeatsPerSecond, mSharpness, startTimeMillis);
     }
 
     @Override
@@ -188,8 +195,8 @@ public final class BeatingSegment extends VibrationEffectSegment {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         BeatingSegment that = (BeatingSegment) o;
-        return Float.compare(that.mStartIntensity, mStartIntensity) == 0
-                && Float.compare(that.mEndIntensity, mEndIntensity) == 0
+        return Float.compare(that.mStartAmplitudeScale, mStartAmplitudeScale) == 0
+                && Float.compare(that.mEndAmplitudeScale, mEndAmplitudeScale) == 0
                 && mDuration == that.mDuration
                 && Float.compare(that.mBeatsPerSecond, mBeatsPerSecond) == 0
                 && Float.compare(that.mSharpness, mSharpness) == 0
@@ -198,15 +205,15 @@ public final class BeatingSegment extends VibrationEffectSegment {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mStartIntensity, mEndIntensity, mDuration, mBeatsPerSecond, mSharpness,
-                getStartTimeMillis());
+        return Objects.hash(mStartAmplitudeScale, mEndAmplitudeScale, mDuration, mBeatsPerSecond,
+                mSharpness, getStartTimeMillis());
     }
 
     @Override
     public String toString() {
         return "Beating{"
-                + "startIntensity=" + mStartIntensity
-                + ", endIntensity=" + mEndIntensity
+                + "startAmplitudeScale=" + mStartAmplitudeScale
+                + ", endAmplitudeScale=" + mEndAmplitudeScale
                 + ", duration=" + mDuration
                 + ", beatsPerSecond=" + mBeatsPerSecond
                 + ", sharpness=" + mSharpness
@@ -218,8 +225,8 @@ public final class BeatingSegment extends VibrationEffectSegment {
     @Override
     public String toDebugString() {
         return String.format(Locale.US,
-                "Beating=%dms(intensity=%.2f to %.2f, %.2f beats/sec, sharpness=%.2f%s)",
-                mDuration, mStartIntensity, mEndIntensity, mBeatsPerSecond, mSharpness,
+                "Beating=%dms(amplitudeScale=%.2f to %.2f, %.2f beats/sec, sharpness=%.2f%s)",
+                mDuration, mStartAmplitudeScale, mEndAmplitudeScale, mBeatsPerSecond, mSharpness,
                 ", startTime=" + getStartTimeMillis());
     }
 
@@ -231,8 +238,8 @@ public final class BeatingSegment extends VibrationEffectSegment {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(PARCEL_TOKEN_BEATING);
-        dest.writeFloat(mStartIntensity);
-        dest.writeFloat(mEndIntensity);
+        dest.writeFloat(mStartAmplitudeScale);
+        dest.writeFloat(mEndAmplitudeScale);
         dest.writeLong(mDuration);
         dest.writeFloat(mBeatsPerSecond);
         dest.writeFloat(mSharpness);

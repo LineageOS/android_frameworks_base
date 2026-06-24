@@ -238,41 +238,19 @@ class PreAuthInfo {
     private static boolean updateAuthenticatorsIfIdentityCheckIsActive(PromptInfo promptInfo,
             int effectiveUserId, ITrustManager trustManager,
             BiometricService.SettingObserver settingObserver) {
-        if (!Flags.identityCheckTestApi() && dropCredentialFallback(promptInfo.getAuthenticators(),
-                settingObserver.getMandatoryBiometricsEnabledAndRequirementsSatisfiedForUser(
-                        promptInfo, effectiveUserId), trustManager)) {
+        final boolean shouldApplyIdentityCheck =
+                Utils.shouldApplyIdentityCheck(promptInfo.getAuthenticators());
+        if (!shouldApplyIdentityCheck) {
+            promptInfo.setIdentityCheckInactiveReason(
+                    IdentityCheckInfo.IDENTITY_CHECK_AUTHENTICATORS_INVALID);
+        }
+        if (shouldApplyIdentityCheck
+                && settingObserver.isIdentityCheckActive(promptInfo, effectiveUserId)) {
             promptInfo.setAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
             promptInfo.setIdentityCheckActive(true);
-        } else if (Flags.identityCheckTestApi()) {
-            final boolean shouldApplyIdentityCheck =
-                    Utils.shouldApplyIdentityCheck(promptInfo.getAuthenticators());
-            if (!shouldApplyIdentityCheck) {
-                promptInfo.setIdentityCheckInactiveReason(
-                        IdentityCheckInfo.IDENTITY_CHECK_AUTHENTICATORS_INVALID);
-            }
-            if (shouldApplyIdentityCheck
-                    && settingObserver.isIdentityCheckActive(promptInfo, effectiveUserId)) {
-                promptInfo.setAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
-                promptInfo.setIdentityCheckActive(true);
-            }
         }
 
         return promptInfo.isIdentityCheckActive();
-    }
-
-    private static boolean dropCredentialFallback(int authenticators,
-            boolean isMandatoryBiometricsEnabled, ITrustManager trustManager) {
-        if (isMandatoryBiometricsEnabled && Utils.shouldApplyIdentityCheck(authenticators)) {
-            try {
-                final boolean isInSignificantPlace = trustManager.isInSignificantPlace();
-                return !isInSignificantPlace;
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Remote exception while trying to check "
-                        + "if user is in a trusted location.");
-            }
-        }
-
-        return false;
     }
 
     /**

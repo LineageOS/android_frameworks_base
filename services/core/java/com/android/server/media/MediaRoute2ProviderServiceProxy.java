@@ -845,6 +845,12 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 mHandler.post(() -> onConnectionReady(Connection.this));
                 return true;
             } catch (RemoteException ex) {
+                Slog.e(
+                        TAG,
+                        "register: Failed to register proxy connection for "
+                                + mComponentName
+                                + ", cleaning up.",
+                        ex);
                 binderDied();
             }
             return false;
@@ -865,7 +871,14 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 mService.requestCreateSession(
                         requestId, packageName, routeId, routingType, sessionHints);
             } catch (RemoteException ex) {
-                Slog.e(TAG, "requestCreateSession: Failed to deliver request.");
+                Slog.e(
+                        TAG,
+                        "requestCreateSession: Failed to deliver request (request id: "
+                                + requestId
+                                + ") for package: "
+                                + packageName,
+                        ex);
+                // TODO: b/526584316 - Report operation failed to the calling app.
             }
         }
 
@@ -873,7 +886,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             try {
                 mService.releaseSession(requestId, sessionId, shouldRetainFocus);
             } catch (RemoteException ex) {
-                Slog.e(TAG, "releaseSession: Failed to deliver request.");
+                Slog.e(TAG, "releaseSession: Failed to deliver request.", ex);
             }
         }
 
@@ -887,7 +900,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             try {
                 mService.updateDiscoveryPreference(discoveryPreference, perAppPreferences);
             } catch (RemoteException ex) {
-                Slog.e(TAG, "updateDiscoveryPreference: Failed to deliver request.");
+                Slog.e(TAG, "updateDiscoveryPreference: Failed to deliver request.", ex);
             }
         }
 

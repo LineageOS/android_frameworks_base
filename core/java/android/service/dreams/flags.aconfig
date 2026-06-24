@@ -83,16 +83,6 @@ flag {
 }
 
 flag {
-    name: "user_selectable_metadata"
-    namespace: "systemui"
-    description: "Controls whether a dream can be selected by the user"
-    bug: "450294768"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "drive_dream_state_from_occlusion"
     namespace: "systemui"
     description: "Uses the WindowManager occlusion signal with task info to determine if the device is dreaming, instead of the DreamManager signal, to prevent race conditions."

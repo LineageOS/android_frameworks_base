@@ -38,7 +38,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConn
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.NetworkTypeIconModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
-import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.userSetupRepository
 import com.android.systemui.util.carrierConfigTracker
 import kotlinx.coroutines.CoroutineStart
@@ -52,7 +52,7 @@ val Kosmos.mobileIconsInteractorKairosImpl by ActivatedKairosFixture {
         mobileConnectionsRepositoryKairos,
         carrierConfigTracker,
         logcatTableLogBuffer(this),
-        connectivityRepository,
+        connectivityInteractor,
         userSetupRepository,
         applicationContext,
     )

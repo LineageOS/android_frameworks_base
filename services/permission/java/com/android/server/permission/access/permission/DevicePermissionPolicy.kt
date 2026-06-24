@@ -23,30 +23,22 @@ import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.permission.access.AccessState
-import com.android.server.permission.access.DevicePermissionUri
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.SchemePolicy
-import com.android.server.permission.access.UidUri
+import com.android.server.permission.access.Policy
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.util.andInv
 import com.android.server.pm.pkg.PackageState
 
-class DevicePermissionPolicy : SchemePolicy() {
+class DevicePermissionPolicy : Policy() {
     private val persistence = DevicePermissionPersistence()
 
     @Volatile
     private var listeners: IndexedListSet<OnDevicePermissionFlagsChangedListener> =
         MutableIndexedListSet()
     private val listenersLock = Any()
-
-    override val subjectScheme: String
-        get() = UidUri.SCHEME
-
-    override val objectScheme: String
-        get() = DevicePermissionUri.SCHEME
 
     override fun GetStateScope.onStateMutated() {
         listeners.forEachIndexed { _, it -> it.onStateMutated() }

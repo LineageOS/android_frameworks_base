@@ -27,6 +27,7 @@ import com.android.settingslib.mobile.MobileIconCarrierIdOverridesImpl
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
@@ -41,11 +42,17 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobi
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.NetworkTypeIconModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
-import com.android.systemui.testKosmos
+import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
+import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.pipeline.shared.domain.model.ConnectivityCapabilitiesModel
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.testKosmosNew
 import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
@@ -75,11 +82,12 @@ class MobileIconInteractorTest : MobileIconInteractorTestBase() {
             connectionRepository,
             context,
             overrides,
+            connectivityInteractor = kosmos.connectivityInteractor,
         )
 }
 
 abstract class MobileIconInteractorTestBase : SysuiTestCase() {
-    protected val kosmos = testKosmos()
+    protected val kosmos = testKosmosNew()
 
     protected lateinit var underTest: MobileIconInteractor
     protected val mobileMappingsProxy = FakeMobileMappingsProxy()
@@ -823,6 +831,50 @@ abstract class MobileIconInteractorTestBase : SysuiTestCase() {
                 )
                 .isFalse()
         }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedResource_noExclamationMark_whenRestrictedOrConstrained() {
+        val fakeMobileIconsInteractor = mobileIconsInteractor
+        kosmos.runTest {
+            connectionRepository.isNonTerrestrial.value = true
+            connectionRepository.isInService.value = true
+            fakeMobileIconsInteractor.isDefaultConnectionFailed.value = true
+
+            // When network capabilities lacks NET_CAPABILITY_NOT_RESTRICTED (restricted)
+            val restrictedCaps =
+                ConnectivityCapabilitiesModel(
+                    hasSatelliteTransport = true,
+                    isRestricted = true,
+                    isConstrained = false,
+                )
+            kosmos.connectivityRepository.fake.defaultNetworkCapabilities.value = restrictedCaps
+
+            val latest by collectLastValue(underTest.signalLevelIcon)
+
+            assertThat(
+                    (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
+                        .showExclamationMark
+                )
+                .isFalse()
+
+            // When network capabilities lacks NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED
+            // (constrained)
+            val constrainedCaps =
+                ConnectivityCapabilitiesModel(
+                    hasSatelliteTransport = true,
+                    isRestricted = false,
+                    isConstrained = true,
+                )
+            kosmos.connectivityRepository.fake.defaultNetworkCapabilities.value = constrainedCaps
+
+            assertThat(
+                    (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
+                        .showExclamationMark
+                )
+                .isFalse()
+        }
+    }
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)

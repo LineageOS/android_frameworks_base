@@ -26,13 +26,6 @@ flag {
 }
 
 flag {
-    name: "wear_keyguard_drawn_timeout_on_boot_config"
-    namespace: "wear_services"
-    description: "Set a timeout for keyguard drawn on boot based on the config value."
-    bug: "446797835"
-}
-
-flag {
     name: "brightness_keys_target_default_display"
     namespace: "systemui"
     description: "Force brightness keys to always target the default display if the target display is not internal"

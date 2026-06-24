@@ -1407,6 +1407,28 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    public void launchNewTaskBubbleForExistingTransition_transitionAborted_shouldNotCrash() {
+        setupAppBubble();
+
+        when(mLayerView.canExpandView(mBubble)).thenReturn(true);
+
+        final IBinder transition = mock(IBinder.class);
+        final BubbleTransitions.LaunchNewTaskBubbleForExistingTransition bt =
+                (BubbleTransitions.LaunchNewTaskBubbleForExistingTransition) mBubbleTransitions
+                        .startLaunchNewTaskBubbleForExistingTransition(
+                                mBubble, mExpandedViewManager, mTaskViewFactory, mStackView,
+                                mLayerView, mIconFactory, false /* inflateSync */, transition,
+                                transitionHandler -> {});
+
+        verify(mBubble).setCurrentTransition(bt);
+
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        bt.onTransitionConsumed(transition, /* aborted= */ true, finishT);
+
+        verify(mBubble).setCurrentTransition(null);
+    }
+
+    @Test
     @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_plan_usesWindowAnimationState() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();

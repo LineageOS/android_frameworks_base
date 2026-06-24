@@ -442,7 +442,6 @@ public class StatusBarManager {
      * &lt;/activity&gt;
      * </pre>
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
@@ -1905,7 +1904,6 @@ public class StatusBarManager {
      * @see #ACTION_AGENT_TASK_MAIN
      * @see #canSetAgentTask()
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
     public void setAgentTask(
@@ -1950,7 +1948,6 @@ public class StatusBarManager {
      * @return {@code true} if this app can currently send requests to modify the agents space, and
      *         the user has currently authorized this.
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
     public boolean canSetAgentTask() {
@@ -1970,7 +1967,6 @@ public class StatusBarManager {
      *
      * @return {@code true} if the feature is supported, {@code false} otherwise.
      */
-    @Hide
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public boolean isAgentTaskFeatureSupported() {
         try {

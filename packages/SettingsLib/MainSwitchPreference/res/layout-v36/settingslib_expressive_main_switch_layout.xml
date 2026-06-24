@@ -26,7 +26,17 @@
         android:visibility="gone"
         android:layout_height="wrap_content"
         android:layout_width="match_parent"
-        android:importantForAccessibility="no" />
+        android:importantForAccessibility="no"
+        android:defaultFocusHighlightEnabled="false"
+        android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only" />
+
+    <com.android.settingslib.widget.MainSwitchBar
+        android:id="@+id/settingslib_main_switch_bar"
+        android:visibility="gone"
+        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:importantForAccessibility="no"
+        android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only" />
 
 </FrameLayout>
 

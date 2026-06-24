@@ -43,6 +43,9 @@ class Adbd {
     /** Adb native daemon. */
     static final String ADBD = "adbd";
 
+    // Blocking call that will return only when adbd has been detected to be running.
+    static native void waitForAdbdRunning();
+
     /** Command to start native service. */
     private static final String CTL_START = "ctl.start";
 
@@ -81,16 +84,22 @@ class Adbd {
 
         @Override
         public void run() {
-            Slog.d(TAG, "Entering thread");
+            Slog.d(TAG, "Entering AdbDebuggingThread");
             while (true) {
                 try {
+                    Slog.d(TAG, "Checking if adbd is running...");
+                    waitForAdbdRunning();
+                    Slog.d(TAG, "adbd is running. Proceeding to open socket.");
+
                     synchronized (this) {
                         mConnected = false;
                         openSocketLocked();
                         mConnected = true;
                     }
 
+                    Slog.d(TAG, "Socket connected. Listening to socket.");
                     listenToSocket();
+                    Slog.d(TAG, "listenToSocket() returned normally. adbd might have stopped.");
                 } catch (Exception e) {
                     /* Don't loop too fast if adbd dies, before init restarts it */
                     SystemClock.sleep(1000);

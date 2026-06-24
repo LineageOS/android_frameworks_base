@@ -907,6 +907,22 @@ public class ShortcutManagerTestUtils {
             return this;
         }
 
+        /**
+         * Asserts that the list of shortcuts does not contain any of the specified IDs.
+         *
+         * @param unexpectedIds The IDs that should not be present in the list.
+         * @return This asserter instance for chaining.
+         */
+        public ShortcutListAsserter haveNotIds(String... unexpectedIds) {
+            final Set<String> unexpected = set(unexpectedIds);
+            for (ShortcutInfo si : mList) {
+                if (unexpected.contains(si.getId())) {
+                    fail("List contains unexpected ID=" + si.getId());
+                }
+            }
+            return this;
+        }
+
         public ShortcutListAsserter haveIdsOrdered(String... expectedIds) {
             assertShortcutIdsOrdered(mList, expectedIds);
             return this;

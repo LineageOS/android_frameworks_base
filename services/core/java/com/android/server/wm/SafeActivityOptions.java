@@ -278,8 +278,9 @@ public class SafeActivityOptions {
         // Check if the caller is allowed to launch on the specified display area.
         final TaskDisplayArea taskDisplayArea = getLaunchTaskDisplayArea(options, supervisor);
         if (aInfo != null && taskDisplayArea != null
-                && !supervisor.isCallerAllowedToLaunchOnTaskDisplayArea(callingPid, callingUid,
-                taskDisplayArea, aInfo)) {
+                && !supervisor.mService.mDisplayLaunchPermissionChecker
+                        .isCallerAllowedToLaunchOnTaskDisplayArea(
+                                callingPid, callingUid, taskDisplayArea, aInfo)) {
             final String msg = "Permission Denial: starting " + getIntentString(intent)
                     + " from " + callerApp + " (pid=" + callingPid
                     + ", uid=" + callingUid + ") with launchTaskDisplayArea=" + taskDisplayArea;
@@ -289,8 +290,9 @@ public class SafeActivityOptions {
         // Check if the caller is allowed to launch on the specified display.
         final int launchDisplayId = options.getLaunchDisplayId();
         if (aInfo != null && launchDisplayId != INVALID_DISPLAY
-                && !supervisor.isCallerAllowedToLaunchOnDisplay(callingPid, callingUid,
-                        launchDisplayId, aInfo)) {
+                && !supervisor.mService.mDisplayLaunchPermissionChecker
+                        .isCallerAllowedToLaunchOnDisplay(
+                                callingPid, callingUid, launchDisplayId, aInfo)) {
             final String msg = "Permission Denial: starting " + getIntentString(intent)
                     + " from " + callerApp + " (pid=" + callingPid
                     + ", uid=" + callingUid + ") with launchDisplayId="

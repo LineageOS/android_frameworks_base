@@ -43,6 +43,7 @@ import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
+import android.Manifest;
 import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.KeyguardManager;
@@ -1202,7 +1203,56 @@ public class InputMethodServiceTest {
      */
     @Test
     public void testImeSwitcherMenu_showAndHideFromSystem() throws Exception {
-        // TODO: b/500268275 - Add test coverage.
+        mInstrumentation.getTargetContext().sendBroadcast(new Intent(ACTION_CLOSE_SYSTEM_DIALOGS)
+                .setFlags(FLAG_RECEIVER_FOREGROUND));
+        mWmState.waitAndAssert(
+                WindowManagerStateHelper.focusedActivity(mActivity.getComponentName())
+                        .and(WindowManagerStateHelper::activityWindowFocused),
+                "Test activity should have the focused window initially");
+        assertWithMessage("No Input Method Dialog window should be shown initially")
+                .that(mWmState.getMatchingWindows(
+                        ws -> ws.isSurfaceShown() && ws.getType() == TYPE_INPUT_METHOD_DIALOG))
+                .isEmpty();
+        assertWithMessage("Input Method Switcher Menu should not be shown initially")
+                .that(isInputMethodPickerShown(mImm)).isFalse();
+
+        // showInputMethodPickerFromSystem API requires permission, with async enforcement on system
+        // server (IInputMethodManagerImpl), hence wrapping both API call and waitAndAssert in
+        // runWithShellPermissionIdentity to avoid flaky SecurityException caused by race condition.
+        SystemUtil.runWithShellPermissionIdentity(() -> {
+            mImm.showInputMethodPickerFromSystem(
+                    /*showAuxiliarySubtypes=*/false,
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                    mActivity.getDisplay().getDisplayId()
+            );
+            mWmState.waitAndAssert(
+                    WindowManagerStateHelper.focusedActivity(mActivity.getComponentName())
+                            .and(Predicate.not(WindowManagerStateHelper::activityWindowFocused))
+                            .and(state -> state.getMatchingWindows(
+                                            ws -> ws.isSurfaceShown()
+                                                    && ws.getType() == TYPE_INPUT_METHOD_DIALOG)
+                                    .findAny().isPresent()),
+                    "Input Method Dialog window should now be focused on top of test activity");
+        }, Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                Manifest.permission.WRITE_SECURE_SETTINGS);
+
+        assertWithMessage("Input Method Switcher Menu should now be shown")
+                .that(isInputMethodPickerShown(mImm)).isTrue();
+
+        // hideInputMethodPickerFromSystem API requires permission, with async enforcement on system
+        // server (IInputMethodManagerImpl), hence wrapping both API call and waitAndAssert in
+        // runWithShellPermissionIdentity to avoid flaky SecurityException caused by race condition.
+        SystemUtil.runWithShellPermissionIdentity(() -> {
+            mImm.hideInputMethodPickerFromSystem(mActivity.getDisplay().getDisplayId());
+            mWmState.waitAndAssert(
+                    WindowManagerStateHelper.focusedActivity(mActivity.getComponentName())
+                            .and(WindowManagerStateHelper::activityWindowFocused),
+                    "Test activity should now have the focused window");
+        }, Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                Manifest.permission.WRITE_SECURE_SETTINGS);
+
+        assertWithMessage("Input Method Switcher Menu should no longer be shown")
+                .that(isInputMethodPickerShown(mImm)).isFalse();
     }
 
     /**
@@ -1211,7 +1261,60 @@ public class InputMethodServiceTest {
      */
     @Test
     public void testImeSwitcherMenu_toggleFromSystem() throws Exception {
-        // TODO: b/500268275 - Add test coverage.
+        mInstrumentation.getTargetContext().sendBroadcast(new Intent(ACTION_CLOSE_SYSTEM_DIALOGS)
+                .setFlags(FLAG_RECEIVER_FOREGROUND));
+        mWmState.waitAndAssert(
+                WindowManagerStateHelper.focusedActivity(mActivity.getComponentName())
+                        .and(WindowManagerStateHelper::activityWindowFocused),
+                "Test activity should have the focused window initially");
+        assertWithMessage("No Input Method Dialog window should be shown initially")
+                .that(mWmState.getMatchingWindows(
+                        ws -> ws.isSurfaceShown() && ws.getType() == TYPE_INPUT_METHOD_DIALOG))
+                .isEmpty();
+        assertWithMessage("Input Method Switcher Menu should not be shown initially")
+                .that(isInputMethodPickerShown(mImm)).isFalse();
+
+        // toggleInputMethodPickerFromSystem API requires permission, with async enforcement on
+        // system server (IInputMethodManagerImpl), hence wrapping both API call and waitAndAssert
+        // in runWithShellPermissionIdentity to avoid flaky SecurityException due to race condition.
+        SystemUtil.runWithShellPermissionIdentity(() -> {
+            mImm.toggleInputMethodPickerFromSystem(
+                    /*showAuxiliarySubtypes=*/false,
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                    mActivity.getDisplay().getDisplayId()
+            );
+            mWmState.waitAndAssert(
+                    WindowManagerStateHelper.focusedActivity(mActivity.getComponentName())
+                            .and(Predicate.not(WindowManagerStateHelper::activityWindowFocused))
+                            .and(state -> state.getMatchingWindows(
+                                            ws -> ws.isSurfaceShown()
+                                                    && ws.getType() == TYPE_INPUT_METHOD_DIALOG)
+                                    .findAny().isPresent()),
+                    "Input Method Dialog window should now be focused on top of test activity");
+        }, Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                Manifest.permission.WRITE_SECURE_SETTINGS);
+
+        assertWithMessage("Input Method Switcher Menu should now be shown")
+                .that(isInputMethodPickerShown(mImm)).isTrue();
+
+        // toggleInputMethodPickerFromSystem API requires permission, with async enforcement on
+        // system server (IInputMethodManagerImpl), hence wrapping both API call and waitAndAssert
+        // in runWithShellPermissionIdentity to avoid flaky SecurityException due to race condition.
+        SystemUtil.runWithShellPermissionIdentity(() -> {
+            mImm.toggleInputMethodPickerFromSystem(
+                    /*showAuxiliarySubtypes=*/false,
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                    mActivity.getDisplay().getDisplayId()
+            );
+            mWmState.waitAndAssert(
+                    WindowManagerStateHelper.focusedActivity(mActivity.getComponentName())
+                            .and(WindowManagerStateHelper::activityWindowFocused),
+                    "Test activity should now have the focused window");
+        }, Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                Manifest.permission.WRITE_SECURE_SETTINGS);
+
+        assertWithMessage("Input Method Switcher Menu should no longer be shown")
+                .that(isInputMethodPickerShown(mImm)).isFalse();
     }
 
     static void setDeviceProvisioned(@NonNull Context context, boolean provisioned) {

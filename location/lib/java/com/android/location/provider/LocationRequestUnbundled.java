@@ -17,7 +17,6 @@
 package com.android.location.provider;
 
 import android.location.LocationRequest;
-import android.location.LocationRequest.Quality;
 
 /**
  * This class is an interface to LocationRequests for unbundled applications.
@@ -100,7 +99,7 @@ public final class LocationRequestUnbundled {
      *
      * @return a {@link LocationRequest} QUALITY_* constant
      */
-    public @Quality int getQuality() {
+    public int getQuality() {
         return delegate.getQuality();
     }
 

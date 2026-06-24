@@ -425,9 +425,7 @@ public class KeyguardIndicationController {
      */
     public void onConfigurationChanged() {
         // Get new text color in case theme has changed
-        if (Flags.indicationTextA11yFix()) {
-            setIndicationColorToThemeColor();
-        }
+        setIndicationColorToThemeColor();
     }
 
     public void setIndicationArea(ViewGroup indicationArea) {
@@ -435,12 +433,7 @@ public class KeyguardIndicationController {
         mTopIndicationView = indicationArea.findViewById(R.id.keyguard_indication_text);
         mLockScreenIndicationView = indicationArea.findViewById(
                 R.id.keyguard_indication_text_bottom);
-        if (Flags.indicationTextA11yFix()) {
-            setIndicationColorToThemeColor();
-        } else {
-            setIndicationTextColor(mTopIndicationView != null
-                    ? mTopIndicationView.getTextColors() : ColorStateList.valueOf(Color.WHITE));
-        }
+        setIndicationColorToThemeColor();
         if (mRotateTextViewController != null) {
             mRotateTextViewController.destroy();
         }
@@ -1414,14 +1407,6 @@ public class KeyguardIndicationController {
 
     private void setIndicationColorToThemeColor() {
         mInitialTextColorState = wallpaperTextColor();
-    }
-
-    /**
-     * @deprecated Use {@link #setIndicationColorToThemeColor}
-     */
-    @Deprecated
-    private void setIndicationTextColor(ColorStateList color) {
-        mInitialTextColorState = color;
     }
 
     protected class BaseKeyguardCallback extends KeyguardUpdateMonitorCallback {

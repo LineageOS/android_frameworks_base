@@ -36,6 +36,7 @@ import android.content.ContentInterface;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
 import android.hardware.vibrator.IVibrator;
 import android.net.Uri;
 import android.os.PersistableBundle;
@@ -60,6 +61,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.io.ByteArrayInputStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -875,20 +879,20 @@ public class VibrationEffectTest {
         assertThat(composed.getSegments().get(0))
                 .isInstanceOf(BeatingSegment.class);
         BeatingSegment segment1 = (BeatingSegment) composed.getSegments().get(0);
-        assertThat(segment1.getStartIntensity()).isEqualTo(0.0f);
-        assertThat(segment1.getEndIntensity()).isEqualTo(1.0f);
+        assertThat(segment1.getStartAmplitudeScale()).isEqualTo(0.0f);
+        assertThat(segment1.getEndAmplitudeScale()).isEqualTo(1.0f);
         assertThat(segment1.getSharpness()).isEqualTo(0.5f);
         assertThat(segment1.getBeatsPerSecond()).isEqualTo(5.0f);
         assertThat(segment1.getDuration()).isEqualTo(100);
 
         BeatingSegment segment2 = (BeatingSegment) composed.getSegments().get(1);
-        assertThat(segment2.getStartIntensity()).isEqualTo(1.0f);
-        assertThat(segment2.getEndIntensity()).isEqualTo(0.5f);
+        assertThat(segment2.getStartAmplitudeScale()).isEqualTo(1.0f);
+        assertThat(segment2.getEndAmplitudeScale()).isEqualTo(0.5f);
         assertThat(segment2.getDuration()).isEqualTo(200);
 
         BeatingSegment segment3 = (BeatingSegment) composed.getSegments().get(2);
-        assertThat(segment3.getStartIntensity()).isEqualTo(0.5f);
-        assertThat(segment3.getEndIntensity()).isEqualTo(0.0f);
+        assertThat(segment3.getStartAmplitudeScale()).isEqualTo(0.5f);
+        assertThat(segment3.getEndAmplitudeScale()).isEqualTo(0.0f);
         assertThat(segment3.getDuration()).isEqualTo(50);
     }
 
@@ -908,7 +912,7 @@ public class VibrationEffectTest {
                 .addControlPoint(0.0f, 50)
                 .build();
 
-        // test invalid intensity
+        // test invalid scale
         assertThrows(IllegalArgumentException.class,
                 () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
                         .addControlPoint(-0.1f, 100));
@@ -938,7 +942,7 @@ public class VibrationEffectTest {
                 () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
                         .build());
 
-        // test non-zero end intensity
+        // test non-zero end amplitude scale
         assertThrows(IllegalStateException.class,
                 () -> new VibrationEffect.Envelope.BeatingEnvelopeBuilder(0.5f, 5.0f)
                         .addControlPoint(1.0f, 100)
@@ -2288,6 +2292,30 @@ public class VibrationEffectTest {
         assertTrue(anchored.isTimelineAnchored());
         assertEquals(250, getEstimatedDuration(anchored));
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIBRATION_XML_APIS_V2)
+    public void testParseFromXml() throws Exception {
+        String xml = "<hapticPattern version=\"2.0\">"
+                + "<hapticEffect>"
+                + "<event startTimeMillis=\"0\">"
+                + "<preset presetEnum=\"click\" scale=\"0.8\" />"
+                + "</event>"
+                + "</hapticEffect>"
+                + "</hapticPattern>";
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(
+                xml.getBytes(StandardCharsets.UTF_8));
+
+        VibrationEffect effect = VibrationEffect.parseFromXml(inputStream);
+
+        VibrationEffect expectedEffect = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .build();
+
+        assertThat(effect).isEqualTo(expectedEffect);
+    }
+
 
     private void assertArrayEq(long[] expected, long[] actual) {
         assertTrue(

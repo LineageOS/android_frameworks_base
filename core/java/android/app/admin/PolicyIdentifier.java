@@ -28,16 +28,11 @@ import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_INSTALL;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_UNINSTALL;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ASSIST_CONTENT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
@@ -46,12 +41,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
-import android.app.admin.policy.AdvancedSecurityOverrides;
-import android.app.admin.policy.ApplicationManagement;
-import android.app.admin.policy.Branding;
-import android.app.admin.policy.DataLeakPrevention;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -60,7 +50,6 @@ import android.processor.devicepolicy.PolicyDefinition;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.List;
 
 /**
  * Represents a type safe identifier for a policy. Use it as a key for {@link
@@ -458,164 +447,11 @@ public final class PolicyIdentifier<T> {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
     @NonNull
     public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
-            DataLeakPrevention.SCREEN_CAPTURE;
-
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    public static final int VERIFY_APPS_ENFORCED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    public static final int VERIFY_APPS_USER_CHOICE = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"VERIFY_APPS_"},
-            value = {
-                VERIFY_APPS_ENFORCED,
-                VERIFY_APPS_USER_CHOICE,
-            })
-    public @interface VerifyAppsValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
-    @NonNull
-    public static final PolicyIdentifier<Integer> VERIFY_APPS =
-            AdvancedSecurityOverrides.VERIFY_APPS;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
-    public static final int APP_INSTALL_ALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
-    public static final int APP_INSTALL_DISALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"APP_INSTALL_"},
-            value = {
-                APP_INSTALL_ALLOWED,
-                APP_INSTALL_DISALLOWED,
-            })
-    public @interface AppInstallValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
-    @NonNull
-    public static final PolicyIdentifier<Integer> APP_INSTALL = ApplicationManagement.APP_INSTALL;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
-    public static final int APP_UNINSTALL_ALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
-    public static final int APP_UNINSTALL_DISALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"APP_UNINSTALL_"},
-            value = {
-                APP_UNINSTALL_ALLOWED,
-                APP_UNINSTALL_DISALLOWED,
-            })
-    public @interface AppUninstallValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
-    @NonNull
-    public static final PolicyIdentifier<Integer> APP_UNINSTALL =
-            ApplicationManagement.APP_UNINSTALL;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @SystemApi
-    @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
-    @NonNull
-    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
-            ApplicationManagement.CONTENT_SAFETY_APPS;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
-    public static final int ASSIST_CONTENT_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
-    public static final int ASSIST_CONTENT_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"ASSIST_CONTENT_"},
-            value = {
-                ASSIST_CONTENT_DISALLOWED,
-                ASSIST_CONTENT_ALLOWED,
-            })
-    public @interface AssistContentValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
-    @NonNull
-    public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
-            DataLeakPrevention.ASSIST_CONTENT;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
-    public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
-    public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"UNIVERSAL_CLIPBOARD_"},
-            value = {
-                UNIVERSAL_CLIPBOARD_DISALLOWED,
-                UNIVERSAL_CLIPBOARD_ALLOWED,
-            })
-    public @interface UniversalClipboardValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
-    @NonNull
-    public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
-            DataLeakPrevention.UNIVERSAL_CLIPBOARD;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
-    public static final int SAFE_BOOT_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
-    public static final int SAFE_BOOT_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"SAFE_BOOT_"},
-            value = {
-                SAFE_BOOT_DISALLOWED,
-                SAFE_BOOT_ALLOWED,
-            })
-    public @interface SafeBootValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
-    @NonNull
-    public static final PolicyIdentifier<Integer> SAFE_BOOT = AdvancedSecurityOverrides.SAFE_BOOT;
+            new PolicyIdentifier<>("SCREEN_CAPTURE");
 
     /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE)
     @NonNull
-    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE = Branding.LOCK_SCREEN_MESSAGE;
+    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
+            new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
 }

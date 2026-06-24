@@ -127,6 +127,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Mensagens do correio de voz"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Ligação pelo Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Status do chip"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Status de prioridade alta do chip"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"TTD modo COMPLETO solicitado"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"TTD modo HCO solicitado"</string>
@@ -247,6 +251,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Sua organização gerencia este dispositivo e pode monitorar o tráfego de rede. Toque para ver detalhes."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Os apps podem acessar seu local"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Fale com o administrador de TI para saber mais"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"Serviço de fronteira geográfica virtual"</string>
     <string name="country_detector" msgid="7023275114706088854">"Detector de país"</string>
     <string name="location_service" msgid="2439187616018455546">"Serviço de localização"</string>
@@ -1306,8 +1314,7 @@
     <string name="undo" msgid="3175318090002654673">"Desfazer"</string>
     <string name="redo" msgid="7231448494008532233">"Refazer"</string>
     <string name="autofill" msgid="511224882647795296">"Preenchimento automático"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"Pesquisar"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Seleção de texto"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Adicionar ao dicionário"</string>
     <string name="deleteText" msgid="4200807474529938112">"Excluir"</string>
@@ -1367,6 +1374,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Usar como padrão para esta ação."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Usar outro app"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Padrão claro em Configurações do sistema &gt; Apps &gt; Baixado."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"Escolher uma ação"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Selecione um app para o dispositivo USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"Nenhum app pode realizar esta ação."</string>
@@ -1497,6 +1506,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Nunca permitir"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"Chip removido"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"A rede móvel ficará indisponível até que você reinicie com um chip válido."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"Concluído"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Chip adicionado"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Reinicie o dispositivo para acessar a rede móvel."</string>
@@ -1931,6 +1948,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Trocar"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Configurações"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Mudando para <xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"Saindo…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Proprietário"</string>
     <string name="guest_name" msgid="8502103277839834324">"Visitante"</string>
@@ -2212,10 +2231,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apps com acesso aos seus arquivos"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Ver tudo"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuar"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Agora você pode adicionar o bloqueio de apps a vários apps de uma só vez nas Configurações"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Adicione e gerencie o bloqueio de apps rapidamente a qualquer momento. Para aumentar a segurança, também é possível limitar o acesso aos seus apps exigindo apenas biometria."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Reativar apps de trabalho?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Reativar"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Emergência"</string>

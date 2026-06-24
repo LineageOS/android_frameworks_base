@@ -70,6 +70,7 @@ import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.test.Ignore
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.cancelChildren
@@ -100,6 +101,7 @@ import platform.test.screenshot.Displays.Phone
 @MotionTest
 @LargeTest
 @EnableSceneContainer
+@Ignore("b/527127200")
 class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
     private val kosmos =
         testKosmos().apply {

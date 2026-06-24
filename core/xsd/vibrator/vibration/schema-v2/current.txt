@@ -1,0 +1,91 @@
+// Signature format: 6.0
+// - style=java
+package com.android.internal.vibrator.persistencev2 {
+
+  public class AdvancedControlPoint {
+    ctor public AdvancedControlPoint();
+    method public float getAmplitude();
+    method public java.math.BigInteger getDurationMillis();
+    method public double getFrequencyHz();
+    method public void setAmplitude(float);
+    method public void setDurationMillis(java.math.BigInteger);
+    method public void setFrequencyHz(double);
+  }
+
+  public class AdvancedEnvelope {
+    ctor public AdvancedEnvelope();
+    method public java.util.List<com.android.internal.vibrator.persistencev2.AdvancedControlPoint> getControlPoint();
+    method public double getInitialFrequency();
+    method public void setInitialFrequency(double);
+  }
+
+  public class BasicControlPoint {
+    ctor public BasicControlPoint();
+    method public java.math.BigInteger getDurationMillis();
+    method public float getIntensity();
+    method public float getSharpness();
+    method public void setDurationMillis(java.math.BigInteger);
+    method public void setIntensity(float);
+    method public void setSharpness(float);
+  }
+
+  public class BasicEnvelope {
+    ctor public BasicEnvelope();
+    method public java.util.List<com.android.internal.vibrator.persistencev2.BasicControlPoint> getControlPoint();
+    method public float getInitialSharpness();
+    method public void setInitialSharpness(float);
+  }
+
+  public class Event {
+    ctor public Event();
+    method public com.android.internal.vibrator.persistencev2.AdvancedEnvelope getAdvancedEnvelope_optional();
+    method public com.android.internal.vibrator.persistencev2.BasicEnvelope getBasicEnvelope_optional();
+    method public com.android.internal.vibrator.persistencev2.Preset getPreset_optional();
+    method public int getStartTimeMillis();
+    method public void setAdvancedEnvelope_optional(com.android.internal.vibrator.persistencev2.AdvancedEnvelope);
+    method public void setBasicEnvelope_optional(com.android.internal.vibrator.persistencev2.BasicEnvelope);
+    method public void setPreset_optional(com.android.internal.vibrator.persistencev2.Preset);
+    method public void setStartTimeMillis(int);
+  }
+
+  public class HapticEffect {
+    ctor public HapticEffect();
+    method public java.math.BigInteger getDurationMillis();
+    method public java.util.List<com.android.internal.vibrator.persistencev2.Event> getEvent();
+    method public int getRepetitions();
+    method public void setDurationMillis(java.math.BigInteger);
+    method public void setRepetitions(int);
+  }
+
+  public class HapticPattern {
+    ctor public HapticPattern();
+    method public com.android.internal.vibrator.persistencev2.HapticEffect getHapticEffect();
+    method public String getVersion();
+    method public void setHapticEffect(com.android.internal.vibrator.persistencev2.HapticEffect);
+    method public void setVersion(String);
+  }
+
+  public class Preset {
+    ctor public Preset();
+    method public com.android.internal.vibrator.persistencev2.PresetEnum getPresetEnum();
+    method public float getScale();
+    method public void setPresetEnum(com.android.internal.vibrator.persistencev2.PresetEnum);
+    method public void setScale(float);
+  }
+
+  public enum PresetEnum {
+    method public String getRawName();
+    enum_constant public static final com.android.internal.vibrator.persistencev2.PresetEnum CLICK;
+    enum_constant public static final com.android.internal.vibrator.persistencev2.PresetEnum LOW_TICK;
+    enum_constant public static final com.android.internal.vibrator.persistencev2.PresetEnum TICK;
+  }
+
+  public class XmlParser {
+    ctor public XmlParser();
+    method public static com.android.internal.vibrator.persistencev2.HapticPattern read(java.io.InputStream) throws javax.xml.datatype.DatatypeConfigurationException, java.io.IOException, org.xmlpull.v1.XmlPullParserException;
+    method public static String readText(org.xmlpull.v1.XmlPullParser) throws java.io.IOException, org.xmlpull.v1.XmlPullParserException;
+    method public static void skip(org.xmlpull.v1.XmlPullParser) throws java.io.IOException, org.xmlpull.v1.XmlPullParserException;
+  }
+
+}
+

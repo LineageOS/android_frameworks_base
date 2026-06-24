@@ -17,7 +17,9 @@
 package android.hardware.biometrics;
 
 import static android.hardware.biometrics.BiometricManager.Authenticators;
+import static android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -293,6 +295,18 @@ public interface BiometricConstants {
     int BIOMETRIC_SYSTEM_EVENT_EARLY_USER_CANCEL = 1;
 
     /**
+     * Sent when biometric authentication has been resumed.
+     */
+    @Hide
+    int BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED = 2;
+
+    /**
+     * Sent when biometric authentication has been paused.
+     */
+    @Hide
+    int BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED = 3;
+
+    /**
      * No lockout.
      */
     @Hide
@@ -325,4 +339,11 @@ public interface BiometricConstants {
      * been no successful authentication for the given authenticator since boot.
      */
     long BIOMETRIC_NO_AUTHENTICATION = -1;
+
+    /**
+     * Returned by {@link IAuthService#getCurrentAuthenticationRequestId} when
+     * no authentication session has been started.
+     */
+    @Hide
+    long BIOMETRIC_REQUEST_ID_UNSET = -1;
 }

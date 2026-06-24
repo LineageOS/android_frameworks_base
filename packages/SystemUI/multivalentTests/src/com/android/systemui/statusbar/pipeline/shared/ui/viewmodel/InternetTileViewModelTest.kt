@@ -47,6 +47,7 @@ import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsPro
 import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.model.InternetTileModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.SignalIcon
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.InternetTileViewModel.Companion.NOT_CONNECTED_NETWORKS_UNAVAILABLE
@@ -115,13 +116,12 @@ class InternetTileViewModelTest : SysuiTestCase() {
             activeMobileDataSubscriptionId.value = SUB_1_ID
             setMobileConnectionRepositoryMap(mapOf(SUB_1_ID to mobileConnectionRepository))
         }
-
         mobileIconsInteractor =
             MobileIconsInteractorImpl(
                 mobileConnectionsRepository,
                 carrierConfigTracker,
                 tableLogBuffer,
-                connectivityRepository,
+                ConnectivityInteractor(connectivityRepository),
                 userSetupRepo,
                 testScope.backgroundScope,
                 context,

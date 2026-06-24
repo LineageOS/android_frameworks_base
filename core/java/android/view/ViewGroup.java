@@ -5075,7 +5075,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      */
     @Hide
     @UnsupportedAppUsage
-    public int getTransientViewCount() {
+    public final int getTransientViewCount() {
         return mTransientIndices == null ? 0 : mTransientIndices.size();
     }
 
@@ -5089,7 +5089,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      * position is valid, otherwise -1
      */
     @Hide
-    public int getTransientViewIndex(int position) {
+    public final int getTransientViewIndex(int position) {
         if (position < 0 || mTransientIndices == null || position >= mTransientIndices.size()) {
             return -1;
         }
@@ -5107,7 +5107,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
      */
     @Hide
     @UnsupportedAppUsage
-    public View getTransientView(int position) {
+    public final View getTransientView(int position) {
         if (mTransientViews == null || position >= mTransientViews.size()) {
             return null;
         }

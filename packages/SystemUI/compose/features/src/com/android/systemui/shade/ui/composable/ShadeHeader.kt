@@ -957,7 +957,7 @@ private fun ContentScope.StatusIcons(
             viewModelFactory = viewModel.systemStatusIconsViewModelFactory,
             systemStatusIconBlocklistInteractor = systemStatusIconBlocklistInteractor,
             tint = Color(foregroundColor),
-            modifier = modifier,
+            modifier = modifier.padding(end = 3.dp),
         )
     } else {
         val isTransitioning: Boolean by remember {

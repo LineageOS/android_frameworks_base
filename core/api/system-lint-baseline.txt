@@ -2395,3 +2395,173 @@ UnflaggedApi: android.telephony.satellite.SatelliteTransmissionUpdateCallback#on
 
 UserHandle: android.telecom.TelecomManager#isInSelfManagedCall(String, android.os.UserHandle):
     When a method overload is needed to target a specific UserHandle, callers should be directed to use Context.createPackageContextAsUser() and re-obtain the relevant Manager, and no new API should be added
+UnflaggedApi: android.webkit.WebViewProvider#getVisibleTitleHeight():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getVisibleTitleHeight()
+UnflaggedApi: android.webkit.WebViewProvider#getCertificate():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getCertificate()
+UnflaggedApi: android.webkit.WebViewProvider#setCertificate(android.net.http.SslCertificate):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setCertificate(android.net.http.SslCertificate)
+UnflaggedApi: android.webkit.WebViewProvider#savePassword(String, String, String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.savePassword(String,String,String)
+UnflaggedApi: android.webkit.WebViewProvider#setHttpAuthUsernamePassword(String, String, String, String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setHttpAuthUsernamePassword(String,String,String,String)
+UnflaggedApi: android.webkit.WebViewProvider#getHttpAuthUsernamePassword(String, String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getHttpAuthUsernamePassword(String,String)
+UnflaggedApi: android.webkit.WebViewProvider#destroy():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.destroy()
+UnflaggedApi: android.webkit.WebViewProvider#setNetworkAvailable(boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setNetworkAvailable(boolean)
+UnflaggedApi: android.webkit.WebViewProvider#saveState(android.os.Bundle):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.saveState(android.os.Bundle)
+UnflaggedApi: android.webkit.WebViewProvider#savePicture(android.os.Bundle, java.io.File):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.savePicture(android.os.Bundle,java.io.File)
+UnflaggedApi: android.webkit.WebViewProvider#restorePicture(android.os.Bundle, java.io.File):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.restorePicture(android.os.Bundle,java.io.File)
+UnflaggedApi: android.webkit.WebViewProvider#restoreState(android.os.Bundle):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.restoreState(android.os.Bundle)
+UnflaggedApi: android.webkit.WebViewProvider#loadUrl(String, java.util.Map<java.lang.String, java.lang.String>):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.loadUrl(String,java.util.Map<java.lang.String,java.lang.String>)
+UnflaggedApi: android.webkit.WebViewProvider#loadUrl(String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.loadUrl(String)
+UnflaggedApi: android.webkit.WebViewProvider#postUrl(String, byte[]):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.postUrl(String,byte[])
+UnflaggedApi: android.webkit.WebViewProvider#loadData(String, String, String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.loadData(String,String,String)
+UnflaggedApi: android.webkit.WebViewProvider#loadDataWithBaseURL(String, String, String, String, String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.loadDataWithBaseURL(String,String,String,String,String)
+UnflaggedApi: android.webkit.WebViewProvider#evaluateJavaScript(String, android.webkit.ValueCallback<java.lang.String>):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.evaluateJavaScript(String,android.webkit.ValueCallback<java.lang.String>)
+UnflaggedApi: android.webkit.WebViewProvider#saveWebArchive(String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.saveWebArchive(String)
+UnflaggedApi: android.webkit.WebViewProvider#saveWebArchive(String, boolean, android.webkit.ValueCallback<java.lang.String>):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.saveWebArchive(String,boolean,android.webkit.ValueCallback<java.lang.String>)
+UnflaggedApi: android.webkit.WebViewProvider#stopLoading():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.stopLoading()
+UnflaggedApi: android.webkit.WebViewProvider#reload():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.reload()
+UnflaggedApi: android.webkit.WebViewProvider#canGoBack():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.canGoBack()
+UnflaggedApi: android.webkit.WebViewProvider#goBack():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.goBack()
+UnflaggedApi: android.webkit.WebViewProvider#canGoForward():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.canGoForward()
+UnflaggedApi: android.webkit.WebViewProvider#goForward():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.goForward()
+UnflaggedApi: android.webkit.WebViewProvider#canGoBackOrForward(int):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.canGoBackOrForward(int)
+UnflaggedApi: android.webkit.WebViewProvider#goBackOrForward(int):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.goBackOrForward(int)
+UnflaggedApi: android.webkit.WebViewProvider#isPrivateBrowsingEnabled():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.isPrivateBrowsingEnabled()
+UnflaggedApi: android.webkit.WebViewProvider#pageUp(boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.pageUp(boolean)
+UnflaggedApi: android.webkit.WebViewProvider#pageDown(boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.pageDown(boolean)
+UnflaggedApi: android.webkit.WebViewProvider#insertVisualStateCallback(long, android.webkit.WebView.VisualStateCallback):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.insertVisualStateCallback(long,android.webkit.WebView.VisualStateCallback)
+UnflaggedApi: android.webkit.WebViewProvider#clearView():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.clearView()
+UnflaggedApi: android.webkit.WebViewProvider#capturePicture():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.capturePicture()
+UnflaggedApi: android.webkit.WebViewProvider#createPrintDocumentAdapter(String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.createPrintDocumentAdapter(String)
+UnflaggedApi: android.webkit.WebViewProvider#getScale():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getScale()
+UnflaggedApi: android.webkit.WebViewProvider#setInitialScale(int):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setInitialScale(int)
+UnflaggedApi: android.webkit.WebViewProvider#invokeZoomPicker():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.invokeZoomPicker()
+UnflaggedApi: android.webkit.WebViewProvider#getHitTestResult():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getHitTestResult()
+UnflaggedApi: android.webkit.WebViewProvider#requestFocusNodeHref(android.os.Message):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.requestFocusNodeHref(android.os.Message)
+UnflaggedApi: android.webkit.WebViewProvider#requestImageRef(android.os.Message):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.requestImageRef(android.os.Message)
+UnflaggedApi: android.webkit.WebViewProvider#getUrl():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getUrl()
+UnflaggedApi: android.webkit.WebViewProvider#getOriginalUrl():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getOriginalUrl()
+UnflaggedApi: android.webkit.WebViewProvider#getTitle():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getTitle()
+UnflaggedApi: android.webkit.WebViewProvider#getFavicon():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getFavicon()
+UnflaggedApi: android.webkit.WebViewProvider#getProgress():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getProgress()
+UnflaggedApi: android.webkit.WebViewProvider#getContentHeight():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getContentHeight()
+UnflaggedApi: android.webkit.WebViewProvider#pauseTimers():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.pauseTimers()
+UnflaggedApi: android.webkit.WebViewProvider#resumeTimers():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.resumeTimers()
+UnflaggedApi: android.webkit.WebViewProvider#onPause():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.onPause()
+UnflaggedApi: android.webkit.WebViewProvider#onResume():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.onResume()
+UnflaggedApi: android.webkit.WebViewProvider#freeMemory():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.freeMemory()
+UnflaggedApi: android.webkit.WebViewProvider#clearCache(boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.clearCache(boolean)
+UnflaggedApi: android.webkit.WebViewProvider#clearFormData():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.clearFormData()
+UnflaggedApi: android.webkit.WebViewProvider#clearHistory():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.clearHistory()
+UnflaggedApi: android.webkit.WebViewProvider#clearSslPreferences():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.clearSslPreferences()
+UnflaggedApi: android.webkit.WebViewProvider#copyBackForwardList():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.copyBackForwardList()
+UnflaggedApi: android.webkit.WebViewProvider#setFindListener(android.webkit.WebView.FindListener):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setFindListener(android.webkit.WebView.FindListener)
+UnflaggedApi: android.webkit.WebViewProvider#findNext(boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.findNext(boolean)
+UnflaggedApi: android.webkit.WebViewProvider#findAll(String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.findAll(String)
+UnflaggedApi: android.webkit.WebViewProvider#findAllAsync(String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.findAllAsync(String)
+UnflaggedApi: android.webkit.WebViewProvider#showFindDialog(String, boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.showFindDialog(String,boolean)
+UnflaggedApi: android.webkit.WebViewProvider#clearMatches():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.clearMatches()
+UnflaggedApi: android.webkit.WebViewProvider#documentHasImages(android.os.Message):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.documentHasImages(android.os.Message)
+UnflaggedApi: android.webkit.WebViewProvider#setWebViewClient(android.webkit.WebViewClient):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setWebViewClient(android.webkit.WebViewClient)
+UnflaggedApi: android.webkit.WebViewProvider#getWebViewClient():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getWebViewClient()
+UnflaggedApi: android.webkit.WebViewProvider#getWebViewRenderProcess():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getWebViewRenderProcess()
+UnflaggedApi: android.webkit.WebViewProvider#setWebViewRenderProcessClient(java.util.concurrent.Executor, android.webkit.WebViewRenderProcessClient):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setWebViewRenderProcessClient(java.util.concurrent.Executor,android.webkit.WebViewRenderProcessClient)
+UnflaggedApi: android.webkit.WebViewProvider#setDownloadListener(android.webkit.DownloadListener):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setDownloadListener(android.webkit.DownloadListener)
+UnflaggedApi: android.webkit.WebViewProvider#setWebChromeClient(android.webkit.WebChromeClient):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setWebChromeClient(android.webkit.WebChromeClient)
+UnflaggedApi: android.webkit.WebViewProvider#getWebChromeClient():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getWebChromeClient()
+UnflaggedApi: android.webkit.WebViewProvider#setPictureListener(android.webkit.WebView.PictureListener):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setPictureListener(android.webkit.WebView.PictureListener)
+UnflaggedApi: android.webkit.WebViewProvider#addJavascriptInterface(Object, String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.addJavascriptInterface(Object,String)
+UnflaggedApi: android.webkit.WebViewProvider#removeJavascriptInterface(String):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.removeJavascriptInterface(String)
+UnflaggedApi: android.webkit.WebViewProvider#createWebMessageChannel():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.createWebMessageChannel()
+UnflaggedApi: android.webkit.WebViewProvider#postMessageToMainFrame(android.webkit.WebMessage, android.net.Uri):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.postMessageToMainFrame(android.webkit.WebMessage,android.net.Uri)
+UnflaggedApi: android.webkit.WebViewProvider#getSettings():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getSettings()
+UnflaggedApi: android.webkit.WebViewProvider#setMapTrackballToArrowKeys(boolean):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.setMapTrackballToArrowKeys(boolean)
+UnflaggedApi: android.webkit.WebViewProvider#flingScroll(int, int):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.flingScroll(int,int)
+UnflaggedApi: android.webkit.WebViewProvider#getZoomControls():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.getZoomControls()
+UnflaggedApi: android.webkit.WebViewProvider#canZoomIn():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.canZoomIn()
+UnflaggedApi: android.webkit.WebViewProvider#canZoomOut():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.canZoomOut()
+UnflaggedApi: android.webkit.WebViewProvider#zoomBy(float):
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.zoomBy(float)
+UnflaggedApi: android.webkit.WebViewProvider#zoomIn():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.zoomIn()
+UnflaggedApi: android.webkit.WebViewProvider#zoomOut():
+    Changes to modifiers, from 'public' to '@androidx.annotation.UiThread public' must be flagged with @FlaggedApi: method android.webkit.WebViewProvider.zoomOut()

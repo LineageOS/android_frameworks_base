@@ -77,12 +77,8 @@ import com.android.server.ondeviceintelligence.OnDeviceIntelligenceManagerLocal
 import com.android.server.permission.PermissionBpfMap
 import com.android.server.permission.access.AccessCheckingService
 import com.android.server.permission.access.AccessState
-import com.android.server.permission.access.AppOpUri
-import com.android.server.permission.access.DevicePermissionUri
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.PermissionUri
-import com.android.server.permission.access.UidUri
 import com.android.server.permission.access.appop.AppIdAppOpPolicy
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
@@ -118,11 +114,9 @@ import libcore.util.EmptyArray
 /** Modern implementation of [PermissionManagerServiceInterface]. */
 class PermissionService(private val service: AccessCheckingService) :
     PermissionManagerServiceInterface {
-    private val policy =
-        service.getSchemePolicy(UidUri.SCHEME, PermissionUri.SCHEME) as AppIdPermissionPolicy
+    private val policy = service.getPolicy(PermissionPolicy::class.java)
 
-    private val devicePolicy =
-        service.getSchemePolicy(UidUri.SCHEME, DevicePermissionUri.SCHEME) as DevicePermissionPolicy
+    private val devicePolicy = service.getPolicy(DevicePermissionPolicy::class.java)
 
     private val context = service.context
     private lateinit var metricsLogger: MetricsLogger
@@ -1203,8 +1197,7 @@ class PermissionService(private val service: AccessCheckingService) :
         permissionName: String,
         isGranted: Boolean,
     ) {
-        val appOpPolicy =
-            service.getSchemePolicy(UidUri.SCHEME, AppOpUri.SCHEME) as AppIdAppOpPolicy
+        val appOpPolicy = service.getPolicy(AppIdAppOpPolicy::class.java)
         val appOpName = AppOpsManager.permissionToOp(permissionName)!!
         val mode = if (isGranted) AppOpsManager.MODE_ALLOWED else AppOpsManager.MODE_ERRORED
         with(appOpPolicy) { setAppOpMode(packageState.appId, userId, appOpName, mode) }
@@ -2070,7 +2063,9 @@ class PermissionService(private val service: AccessCheckingService) :
         onPermissionsChangeListeners.removeListener(listener)
     }
 
-    override fun getSplitPermissions(includeDisabled: Boolean): List<SplitPermissionInfoParcelable> {
+    override fun getSplitPermissions(
+        includeDisabled: Boolean
+    ): List<SplitPermissionInfoParcelable> {
         return PermissionManager.splitPermissionInfoListToParcelableList(
             systemConfig.getSplitPermissions(includeDisabled)
         )
@@ -2879,7 +2874,7 @@ class PermissionService(private val service: AccessCheckingService) :
 
     /** Callback invoked when interesting actions have been taken on a permission. */
     private inner class OnPermissionFlagsChangedListener :
-        AppIdPermissionPolicy.OnPermissionFlagsChangedListener,
+        PermissionPolicy.OnPermissionFlagsChangedListener,
         DevicePermissionPolicy.OnDevicePermissionFlagsChangedListener {
         private var isPermissionFlagsChanged = false
 

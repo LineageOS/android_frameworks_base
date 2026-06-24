@@ -524,6 +524,9 @@ public class LauncherApps {
         @QueryFlags
         int mQueryFlags;
 
+        @Nullable
+        String mPrefix;
+
         public ShortcutQuery() {
         }
 
@@ -588,6 +591,19 @@ public class LauncherApps {
          */
         public ShortcutQuery setQueryFlags(@QueryFlags int queryFlags) {
             mQueryFlags = queryFlags;
+            return this;
+        }
+
+        /**
+         * If non-null, returns only shortcuts whose label matches the query string.
+         *
+         * @see ShortcutInfo#getLabel()
+         */
+        @SystemApi
+        @FlaggedApi(android.content.pm.Flags.FLAG_SHORTCUT_PREFIX_MATCHING)
+        @NonNull
+        public ShortcutQuery setPrefix(@Nullable String prefix) {
+            mPrefix = prefix;
             return this;
         }
     }

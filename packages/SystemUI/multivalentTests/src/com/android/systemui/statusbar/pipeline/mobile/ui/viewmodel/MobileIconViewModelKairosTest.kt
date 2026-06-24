@@ -48,6 +48,7 @@ import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepository.Companion.DEFAULT_NETWORK_NAME
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepositoryKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
@@ -98,6 +99,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
             repository,
             context,
             MobileIconCarrierIdOverridesFake(),
+            connectivityInteractor = connectivityInteractor,
         )
     }
     private val Kosmos.repository: FakeMobileConnectionRepositoryKairos by

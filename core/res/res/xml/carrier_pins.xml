@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Example data for carrier default SIM PINs -->
+<carrier_database xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:noNamespaceSchemaLocation="carrier_pin_schema.xsd">
+    <carrier>
+        <!-- Verizon -->
+        <canonical_id>1839</canonical_id>
+        <default_sim_pin>1111</default_sim_pin>
+    </carrier>
+    <carrier>
+        <!-- T-Mobile -->
+        <canonical_id>1</canonical_id>
+        <default_sim_pin>1234</default_sim_pin>
+    </carrier>
+    <carrier>
+        <!-- Vodafone UK -->
+        <canonical_id>28</canonical_id>
+        <default_sim_pin>0000</default_sim_pin>
+    </carrier>
+    <carrier>
+        <!-- EE UK -->
+        <canonical_id>2</canonical_id>
+        <default_sim_pin>1111</default_sim_pin>
+    </carrier>
+</carrier_database>

@@ -18,6 +18,7 @@ package com.android.systemui.accessibility.hearingaid.notification
 
 import android.app.notificationManager
 import android.content.applicationContext
+import com.android.systemui.bluetooth.localBluetoothManager
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
@@ -37,6 +38,8 @@ val Kosmos.hearingDeviceNotificationStartable by
             notificationManager = notificationManager,
             dismissController = hearingDeviceNotificationDismissController,
             mainExecutor = fakeExecutor,
+            mainScope = applicationCoroutineScope,
             applicationScope = applicationCoroutineScope,
+            localBluetoothManager = localBluetoothManager,
         )
     }

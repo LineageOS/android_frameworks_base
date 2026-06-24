@@ -21,7 +21,6 @@ import static com.google.common.truth.Truth.assertThat;
 import android.app.people.EntityId;
 import android.content.pm.ShortcutId;
 import android.content.pm.UserPackage;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -31,7 +30,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.Map;
+import java.util.List;
 import java.util.Set;
 
 @SmallTest
@@ -152,25 +151,15 @@ public final class EntityIdMapperTest {
                                 inferredId(PHONE_EID2),
                                 inferredId(EntityId.name(PHONE2))));
 
-        Map<EntityId, Set<EntityCluster>> clusterMap = new ArrayMap<>();
-        mapCluster(clusterMap, contactCluster1);
-        mapCluster(clusterMap, contactCluster2);
-        mapCluster(clusterMap, contactCluster3);
-        mapCluster(clusterMap, shortcutCluster1);
-        mapCluster(clusterMap, shortcutCluster2);
-        mapCluster(clusterMap, shortcutCluster3);
-
-        mMapper = new EntityIdMapper(clusterMap);
-    }
-
-    private static void mapCluster(
-            Map<EntityId, Set<EntityCluster>> clusterMap, EntityCluster cluster) {
-        clusterMap.computeIfAbsent(cluster.source, k -> new ArraySet<>()).add(cluster);
-        for (int i = 0; i < cluster.membersByType.size(); i++) {
-            for (AnnotatedEntityId member : cluster.membersByType.valueAt(i)) {
-                clusterMap.computeIfAbsent(member.id(), k -> new ArraySet<>()).add(cluster);
-            }
-        }
+        mMapper =
+                new EntityIdMapper(
+                        List.of(
+                                contactCluster1,
+                                contactCluster2,
+                                contactCluster3,
+                                shortcutCluster1,
+                                shortcutCluster2,
+                                shortcutCluster3));
     }
 
     // --- Contact Lookups ---
@@ -265,13 +254,7 @@ public final class EntityIdMapperTest {
         EntityCluster s2 = new EntityCluster(SHORTCUT_EID2, Set.of(inferredId(NAME_EID1)));
         EntityCluster s3 = new EntityCluster(SHORTCUT_EID3, Set.of(inferredId(PHONE_EID1)));
 
-        Map<EntityId, Set<EntityCluster>> map = new ArrayMap<>();
-        mapCluster(map, c1);
-        mapCluster(map, s1);
-        mapCluster(map, s2);
-        mapCluster(map, s3);
-
-        EntityIdMapper customMapper = new EntityIdMapper(map);
+        EntityIdMapper customMapper = new EntityIdMapper(List.of(c1, s1, s2, s3));
 
         assertThat(customMapper.getTargetIds(SHORTCUT_EID1, EntityId.TYPE_SHORTCUT_ID))
                 .containsExactly(SHORTCUT_EID1);

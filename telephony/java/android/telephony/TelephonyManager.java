@@ -1358,6 +1358,16 @@ public class TelephonyManager {
     public static final int USSD_ERROR_SERVICE_UNAVAIL = -2;
 
     /**
+     * Failure code returned when a USSD request has failed to execute because the calling app
+     * is not allowed to send USSD requests.
+     * <p>
+     * Returned via {@link TelephonyManager.UssdResponseCallback#onReceiveUssdResponseFailed(
+     * TelephonyManager, String, int)}.
+     */
+    @FlaggedApi(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public static final int USSD_ERROR_NOT_ALLOWED = -3;
+
+    /**
      * Value for {@link CarrierConfigManager#KEY_CDMA_ROAMING_MODE_INT} which leaves the roaming
      * mode set to the radio default or to the user's preference if they've indicated one.
      *
@@ -11052,7 +11062,8 @@ public class TelephonyManager {
         try {
             ITelephony telephony = getITelephony();
             if (telephony != null) {
-                telephony.handleUssdRequest(getSubId(), ussdRequest, wrappedCallback);
+                telephony.handleUssdRequest(getSubId(), ussdRequest, wrappedCallback,
+                        mContext.getOpPackageName());
             }
         } catch (RemoteException e) {
             Log.e(TAG, "Error calling ITelephony#sendUSSDCode", e);
@@ -14057,7 +14068,8 @@ public class TelephonyManager {
             DATA_ENABLED_REASON_USER,
             DATA_ENABLED_REASON_POLICY,
             DATA_ENABLED_REASON_CARRIER,
-            DATA_ENABLED_REASON_THERMAL
+            DATA_ENABLED_REASON_THERMAL,
+            DATA_ENABLED_REASON_DEVICE_POLICY
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DataEnabledReason{}
@@ -14069,7 +14081,8 @@ public class TelephonyManager {
             DATA_ENABLED_REASON_POLICY,
             DATA_ENABLED_REASON_CARRIER,
             DATA_ENABLED_REASON_THERMAL,
-            DATA_ENABLED_REASON_OVERRIDE
+            DATA_ENABLED_REASON_OVERRIDE,
+            DATA_ENABLED_REASON_DEVICE_POLICY
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DataEnabledChangedReason{}
@@ -14115,6 +14128,15 @@ public class TelephonyManager {
     public static final int DATA_ENABLED_REASON_OVERRIDE = 4;
 
     /**
+     * To indicate data was enabled or disabled due to device policy.
+     * Device policy data on/off won't affect user settings but will bypass the
+     * settings and turns off data internally if set to {@code false}.
+     */
+    @SystemApi
+    @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)
+    public static final int DATA_ENABLED_REASON_DEVICE_POLICY = 5;
+
+    /**
      * Control of data connection and provide the reason triggering the data connection control.
      * This can be called for following reasons
      * <ol>
@@ -14122,6 +14144,10 @@ public class TelephonyManager {
      * <li>data disabled by carrier {@link #DATA_ENABLED_REASON_CARRIER}
      * <li>data disabled by user {@link #DATA_ENABLED_REASON_USER}
      * <li>data disabled due to thermal {@link #DATA_ENABLED_REASON_THERMAL}
+     * {@if (
+     * flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)) {
+     * <li>data disabled due to device policy {@link #DATA_ENABLED_REASON_DEVICE_POLICY}
+     * }}
      * </ol>
      * If any of the reason is off, then it will result in
      * bypassing user preference and result in data to be turned off.
@@ -14136,13 +14162,19 @@ public class TelephonyManager {
      *
      * <p>Requires Permission:
      * The calling app has carrier privileges (see {@link #hasCarrierPrivileges}) if the reason is
-     * {@link #DATA_ENABLED_REASON_USER} or {@link #DATA_ENABLED_REASON_CARRIER} or the call app
-     * has {@link android.Manifest.permission#MODIFY_PHONE_STATE MODIFY_PHONE_STATE} irrespective of
-     * the reason.
+     * {@link #DATA_ENABLED_REASON_USER} or {@link #DATA_ENABLED_REASON_CARRIER}, or the calling
+     * app has {@link android.Manifest.permission#MODIFY_PHONE_STATE MODIFY_PHONE_STATE}
+     * irrespective of the reason. {@if (
+     * flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DATA_USAGE)) {
+     * If the reason is {@link #DATA_ENABLED_REASON_DEVICE_POLICY}, the calling app must have
+     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_DATA_STATE} and
+     * {@link android.Manifest.permission#MODIFY_PHONE_STATE}.
+     * }}
      * @throws IllegalStateException if the Telephony process is not currently available.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_DATA}.
      */
+    @SuppressWarnings({"InvalidInlineTag", "UnrecognisedJavadocTag"}) // Using Metalava custom tags
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_DATA)
     public void setDataEnabledForReason(@DataEnabledReason int reason, boolean enabled) {

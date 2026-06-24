@@ -173,7 +173,7 @@ public final class MediaRouterService extends IMediaRouterService.Stub
         try {
             mAudioService.startWatchingRoutes(new AudioRoutesObserverImpl());
         } catch (RemoteException e) {
-            Slog.w(TAG, "RemoteException in the audio service.");
+            Slog.w(TAG, "RemoteException in the audio service.", e);
         }
 
         IntentFilter intentFilter = new IntentFilter(BluetoothA2dp.ACTION_ACTIVE_DEVICE_CHANGED);
@@ -314,7 +314,7 @@ public final class MediaRouterService extends IMediaRouterService.Stub
                 mAudioService.setBluetoothA2dpOn(on);
             }
         } catch (RemoteException ex) {
-            Slog.w(TAG, "RemoteException while calling setBluetoothA2dpOn. on=" + on);
+            Slog.w(TAG, "RemoteException while calling setBluetoothA2dpOn. on=" + on, ex);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -788,7 +788,7 @@ public final class MediaRouterService extends IMediaRouterService.Stub
                 }
             }
         } catch (RemoteException e) {
-            Slog.w(TAG, "RemoteException while calling setBluetoothA2dpOn.");
+            Slog.w(TAG, "RemoteException while calling setBluetoothA2dpOn.", e);
         }
     }
 
@@ -810,7 +810,12 @@ public final class MediaRouterService extends IMediaRouterService.Stub
             try {
                 clientRecord.mClient.onRestoreRoute();
             } catch (RemoteException e) {
-                Slog.w(TAG, "Failed to call onRestoreRoute. Client probably died.");
+                Slog.w(
+                        TAG,
+                        "Failed to call onRestoreRoute for package: "
+                                + clientRecord.mPackageName
+                                + ". Client probably died.",
+                        e);
             }
         } else {
             restoreBluetoothA2dp();
@@ -1678,7 +1683,7 @@ public final class MediaRouterService extends IMediaRouterService.Stub
                     try {
                         mTempClients.get(i).onStateChanged();
                     } catch (RemoteException ex) {
-                        Slog.w(TAG, "Failed to call onStateChanged. Client probably died.");
+                        Slog.w(TAG, "Failed to call onStateChanged. Client probably died.", ex);
                     }
                 }
             } finally {
@@ -1710,7 +1715,10 @@ public final class MediaRouterService extends IMediaRouterService.Stub
                     try {
                         mTempClients.get(i).onGroupRouteSelected(selectedRouteId);
                     } catch (RemoteException ex) {
-                        Slog.w(TAG, "Failed to call onSelectedRouteChanged. Client probably died.");
+                        Slog.w(
+                                TAG,
+                                "Failed to call onSelectedRouteChanged. Client probably died.",
+                                ex);
                     }
                 }
             } finally {

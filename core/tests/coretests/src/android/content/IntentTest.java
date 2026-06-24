@@ -24,6 +24,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Process;
+import java.util.ArrayList;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -138,6 +140,38 @@ public class IntentTest {
         for (int i = 0; i < intents.length; i++) {
             assertThat(actions).contains("action" + i);
         }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
+    public void testCheckCreatorToken() {
+        Intent intent = new Intent(TEST_ACTION);
+        Intent nestedIntent = new Intent("nested");
+        intent.putExtra("nested", nestedIntent);
+
+        intent.collectExtraIntentKeys();
+
+        Parcel parcel = Parcel.obtain();
+        intent.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        Intent parsedIntent1 = new Intent();
+        parsedIntent1.readFromParcel(parcel);
+
+        parcel.setDataPosition(0);
+        Intent parsedIntent2 = new Intent();
+        parsedIntent2.readFromParcel(parcel);
+        parcel.recycle();
+
+        Intent parsedNestedIntent1 = parsedIntent1.getParcelableExtra("nested", Intent.class);
+        Intent.maybeMarkAsMissingCreatorToken(parsedNestedIntent1);
+        assertTrue((parsedNestedIntent1.getExtendedFlags()
+                & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN) != 0);
+
+        parsedIntent2.checkCreatorToken();
+        Intent parsedNestedIntent2 = parsedIntent2.getParcelableExtra("nested", Intent.class);
+        Intent.maybeMarkAsMissingCreatorToken(parsedNestedIntent2);
+        assertEquals(0, parsedNestedIntent2.getExtendedFlags()
+                & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN);
     }
 
     @Test
@@ -320,4 +354,172 @@ public class IntentTest {
         assertTrue(original.filterEquals(restored));
     }
 
+    @Test
+    public void testStripForHistory_noExtrasOrClipData() {
+        Intent intent = new Intent("action.TEST");
+
+        assertFalse(intent.canStripForHistory());
+        assertThat(intent.maybeStripForHistory()).isSameInstanceAs(intent);
+    }
+
+    @Test
+    public void testStripForHistory_withUnparcelledExtras() {
+        Intent intent = new Intent("action.TEST");
+        intent.putExtra("key", "value");
+
+        assertFalse(intent.canStripForHistory());
+        assertThat(intent.maybeStripForHistory()).isSameInstanceAs(intent);
+    }
+
+    @Test
+    public void testStripForHistory_withParcelledExtras() {
+        Intent intent = new Intent("action.TEST");
+        intent.putExtra("key", "value");
+
+        Parcel parcel = Parcel.obtain();
+        intent.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+        Intent unparcelledIntent = Intent.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertTrue(unparcelledIntent.canStripForHistory());
+
+        Intent stripped = unparcelledIntent.maybeStripForHistory();
+        assertThat(stripped).isNotSameInstanceAs(unparcelledIntent);
+        assertThat(stripped.getAction()).isEqualTo("action.TEST");
+        assertFalse(stripped.hasExtra("key"));
+    }
+
+    @Test
+    public void testStripForHistory_withClipData() {
+        Intent intent = new Intent("action.TEST");
+        intent.setClipData(ClipData.newPlainText("label", "text"));
+
+        assertTrue(intent.canStripForHistory());
+
+        Intent stripped = intent.maybeStripForHistory();
+        assertThat(stripped).isNotSameInstanceAs(intent);
+        assertThat(stripped.getAction()).isEqualTo("action.TEST");
+        assertThat(stripped.getClipData()).isNull();
+    }
+
+    @Test
+    public void testHasWebURI() {
+        Intent intent = new Intent();
+        assertFalse(intent.hasWebURI());
+        intent.setData(Uri.parse("http://www.google.com"));
+        assertTrue(intent.hasWebURI());
+        intent.setData(Uri.parse("https://www.google.com"));
+        assertTrue(intent.hasWebURI());
+        intent.setData(Uri.parse("ftp://www.google.com"));
+        assertFalse(intent.hasWebURI());
+    }
+
+    @Test
+    public void testIsWebIntent() {
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse("http://www.google.com"));
+        assertTrue(intent.isWebIntent());
+
+        intent.setAction(Intent.ACTION_EDIT);
+        assertFalse(intent.isWebIntent());
+
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse("ftp://www.google.com"));
+        assertFalse(intent.isWebIntent());
+    }
+
+    @Test
+    public void testIsImplicitImageCaptureIntent() {
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        assertTrue(intent.isImplicitImageCaptureIntent());
+
+        intent.setPackage("com.example.app");
+        assertFalse(intent.isImplicitImageCaptureIntent());
+
+        intent.setPackage(null);
+        intent.setComponent(new ComponentName("com.example.app", "com.example.app.MainActivity"));
+        assertFalse(intent.isImplicitImageCaptureIntent());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_PREVENT_INTENT_REDIRECT)
+    public void testPrepareToLeaveProcess() {
+        Intent intent = new Intent();
+        intent.putExtra("nested_intent", new Intent("nested.action"));
+
+        intent.prepareToLeaveProcess(true);
+
+        // Verify that collectExtraIntentKeys() was called as part of leaving the process
+        assertThat(intent.getExtraIntentKeys()).isNotNull();
+        assertThat(intent.getExtraIntentKeys()).hasSize(1);
+    }
+
+    @Test
+    public void testPrepareToEnterProcess() {
+        Intent intent = new Intent();
+        intent.putExtra("nested_intent", new Intent("nested.action"));
+
+        AttributionSource source = new AttributionSource.Builder(Process.myUid()).build();
+        intent.prepareToEnterProcess(true, source);
+
+        // Verify that the intent is defusable and processes without crashing
+        assertThat(intent.hasExtra("nested_intent")).isTrue();
+    }
+
+    @Test
+    public void testMigrateExtraStreamToClipData_actionSend() {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("image/png");
+        Uri streamUri = Uri.parse("content://com.example/image.png");
+        intent.putExtra(Intent.EXTRA_STREAM, streamUri);
+
+        boolean migrated = intent.migrateExtraStreamToClipData();
+
+        assertTrue(migrated);
+        ClipData clipData = intent.getClipData();
+        assertThat(clipData).isNotNull();
+        assertThat(clipData.getItemCount()).isEqualTo(1);
+        assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
+    }
+
+    @Test
+    public void testMigrateExtraStreamToClipData_actionSendMultiple() {
+        Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+        intent.setType("image/png");
+        Uri streamUri1 = Uri.parse("content://com.example/image1.png");
+        Uri streamUri2 = Uri.parse("content://com.example/image2.png");
+        ArrayList<Uri> uris = new ArrayList<>();
+        uris.add(streamUri1);
+        uris.add(streamUri2);
+        intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+
+        boolean migrated = intent.migrateExtraStreamToClipData();
+
+        assertTrue(migrated);
+        ClipData clipData = intent.getClipData();
+        assertThat(clipData).isNotNull();
+        assertThat(clipData.getItemCount()).isEqualTo(2);
+        assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri1);
+        assertThat(clipData.getItemAt(1).getUri()).isEqualTo(streamUri2);
+    }
+
+    @Test
+    public void testMigrateExtraStreamToClipData_actionChooser() {
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("image/png");
+        Uri streamUri = Uri.parse("content://com.example/image.png");
+        sendIntent.putExtra(Intent.EXTRA_STREAM, streamUri);
+
+        Intent chooserIntent = new Intent(Intent.ACTION_CHOOSER);
+        chooserIntent.putExtra(Intent.EXTRA_INTENT, sendIntent);
+
+        boolean migrated = chooserIntent.migrateExtraStreamToClipData();
+
+        assertTrue(migrated);
+        ClipData clipData = sendIntent.getClipData();
+        assertThat(clipData).isNotNull();
+        assertThat(clipData.getItemCount()).isEqualTo(1);
+        assertThat(clipData.getItemAt(0).getUri()).isEqualTo(streamUri);
+    }
 }

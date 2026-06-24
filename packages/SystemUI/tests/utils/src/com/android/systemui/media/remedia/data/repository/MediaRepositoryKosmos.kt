@@ -17,6 +17,7 @@
 package com.android.systemui.media.remedia.data.repository
 
 import android.content.applicationContext
+import android.view.accessibility.AccessibilityManager
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.runtime.snapshots.Snapshot
 import com.android.internal.logging.InstanceId
@@ -35,8 +36,11 @@ import com.android.systemui.media.remedia.shared.model.AppIconType
 import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.res.R
+import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.settings.fakeSettings
 import com.android.systemui.util.time.systemClock
+
+val Kosmos.accessibilityManager by Kosmos.Fixture { mock<AccessibilityManager>() }
 
 val Kosmos.mediaRepository by
     Kosmos.Fixture {
@@ -48,6 +52,7 @@ val Kosmos.mediaRepository by
             secureSettings = fakeSettings,
             mediaControllerFactory = fakeMediaControllerFactory,
             deviceUnlockedInteractor = deviceUnlockedInteractor,
+            accessibilityManager = accessibilityManager,
         )
     }
 

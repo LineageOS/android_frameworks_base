@@ -1976,9 +1976,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             }
         }
 
-        if (Flags.grayscalePreview()) {
-            mColorModeSpinner.setEnabled(mColorModeSpinnerAdapter.getCount() > 1);
-        }
+        mColorModeSpinner.setEnabled(mColorModeSpinnerAdapter.getCount() > 1);
 
         // Duplex mode.
         mDuplexModeSpinner.setEnabled(true);
@@ -2926,14 +2924,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
             builder.addResolution(new Resolution("PDF resolution", "PDF resolution", 300, 300),
                     true);
-            if (Flags.grayscalePreview()) {
-                builder.setColorModes(
-                        PrintAttributes.COLOR_MODE_COLOR, PrintAttributes.COLOR_MODE_COLOR);
-            } else {
-                builder.setColorModes(
-                        PrintAttributes.COLOR_MODE_COLOR | PrintAttributes.COLOR_MODE_MONOCHROME,
-                        PrintAttributes.COLOR_MODE_COLOR);
-            }
+            builder.setColorModes(
+                    PrintAttributes.COLOR_MODE_COLOR, PrintAttributes.COLOR_MODE_COLOR);
 
             return new PrinterInfo.Builder(printerId, getString(R.string.save_as_pdf),
                     PrinterInfo.STATUS_IDLE).setCapabilities(builder.build()).build();

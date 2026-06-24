@@ -401,9 +401,6 @@ public final class ActivityThread extends ClientTransactionHandler
     private static final long BINDER_CALLBACK_THROTTLE = 10_100L;
     private long mBinderCallbackLast = -1;
 
-    private static final boolean DEBUG_STORE_ENABLED =
-            com.android.internal.os.Flags.debugStoreEnabled();
-
     /**
     * Threshold for identifying long-running looper messages (in milliseconds).
     * Calculated as 2 seconds multiplied by the hardware timeout multiplier.
@@ -1259,9 +1256,7 @@ public final class ActivityThread extends ClientTransactionHandler
                     ordered, false, assumeDelivered, mAppThread.asBinder(), sendingUser,
                     sendingUid, sendingPackage);
             r.info = info;
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordScheduleBroadcastReceive(System.identityHashCode(r), intent);
-            }
+            DebugStore.recordScheduleBroadcastReceive(System.identityHashCode(r), intent);
             sendMessage(H.RECEIVER, r);
         }
 
@@ -1316,9 +1311,7 @@ public final class ActivityThread extends ClientTransactionHandler
                 Trace.instant(Trace.TRACE_TAG_ACTIVITY_MANAGER, "scheduleCreateService. token="
                         + token);
             }
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordScheduleServiceCreate(System.identityHashCode(s), info);
-            }
+            DebugStore.recordScheduleServiceCreate(System.identityHashCode(s), info);
             sendMessage(H.CREATE_SERVICE, s);
         }
 
@@ -1342,9 +1335,7 @@ public final class ActivityThread extends ClientTransactionHandler
                 Trace.instant(Trace.TRACE_TAG_ACTIVITY_MANAGER, "scheduleBindService. token="
                         + token + " bindSeq=" + bindSeq);
             }
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordScheduleServiceBind(System.identityHashCode(s), s.intent);
-            }
+            DebugStore.recordScheduleServiceBind(System.identityHashCode(s), s.intent);
             sendMessage(H.BIND_SERVICE, s);
         }
 
@@ -1380,9 +1371,7 @@ public final class ActivityThread extends ClientTransactionHandler
                     Trace.instant(Trace.TRACE_TAG_ACTIVITY_MANAGER, "scheduleServiceArgs. token="
                             + token + " startId=" + s.startId);
                 }
-                if (DEBUG_STORE_ENABLED) {
-                    DebugStore.recordScheduleServiceStart(System.identityHashCode(s), s.args);
-                }
+                DebugStore.recordScheduleServiceStart(System.identityHashCode(s), s.args);
                 sendMessage(H.SERVICE_ARGS, s);
             }
         }
@@ -1454,9 +1443,7 @@ public final class ActivityThread extends ClientTransactionHandler
                 FileDescriptor applicationSharedMemoryFd,
                 long startRequestedElapsedTime,
                 long startRequestedUptime) {
-            if (DEBUG_STORE_ENABLED) {
-                DebugStore.recordScheduleBindApplication();
-            }
+            DebugStore.recordScheduleBindApplication();
             if (services != null) {
                 if (false) {
                     // Test code to make sure the app could see the passed-in services.
@@ -2762,20 +2749,15 @@ public final class ActivityThread extends ClientTransactionHandler
             // By default, log all long messages when the debug store is enabled,
             // unless this is overridden for certain message types, for which we have
             // more granular debug store logging.
-            boolean shouldLogLongMessage = DEBUG_STORE_ENABLED;
+            boolean shouldLogLongMessage = true;
             final long messageStartUptimeMs = SystemClock.uptimeMillis();
             switch (msg.what) {
                 case BIND_APPLICATION:
                     Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "bindApplication");
-                    if (DEBUG_STORE_ENABLED) {
-                        debugStoreId =
-                                DebugStore.recordBindApplication();
-                    }
+                    debugStoreId = DebugStore.recordBindApplication();
                     AppBindData data = (AppBindData)msg.obj;
                     handleBindApplication(data);
-                    if (DEBUG_STORE_ENABLED) {
-                        DebugStore.recordEventEnd(debugStoreId);
-                    }
+                    DebugStore.recordEventEnd(debugStoreId);
                     Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
                     break;
                 case EXIT_APPLICATION:
@@ -2808,20 +2790,16 @@ public final class ActivityThread extends ClientTransactionHandler
                                 ("serviceCreate: " + String.valueOf(msg.obj)));
                     }
                     CreateServiceData createServiceData = (CreateServiceData) msg.obj;
-                    if (DEBUG_STORE_ENABLED) {
-                        debugStoreId =
-                                DebugStore.recordServiceCreate(
-                                        System.identityHashCode(msg.obj));
-                    }
+                    debugStoreId =
+                            DebugStore.recordServiceCreate(
+                                    System.identityHashCode(msg.obj));
 
                     try {
                         handleCreateService(createServiceData);
                     } finally {
                         Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-                        if (DEBUG_STORE_ENABLED) {
-                            DebugStore.recordEventEnd(debugStoreId);
-                            shouldLogLongMessage = false;
-                        }
+                        DebugStore.recordEventEnd(debugStoreId);
+                        shouldLogLongMessage = false;
                     }
                     break;
                 case BIND_SERVICE:
@@ -2830,19 +2808,15 @@ public final class ActivityThread extends ClientTransactionHandler
                                 + String.valueOf(msg.obj));
                     }
                     BindServiceData bindData = (BindServiceData) msg.obj;
-                    if (DEBUG_STORE_ENABLED) {
-                        debugStoreId =
-                                DebugStore.recordServiceBind(
-                                        System.identityHashCode(msg.obj));
-                    }
+                    debugStoreId =
+                            DebugStore.recordServiceBind(
+                                    System.identityHashCode(msg.obj));
                     try {
                         handleBindService(bindData);
                     } finally {
                         Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-                        if (DEBUG_STORE_ENABLED) {
-                            DebugStore.recordEventEnd(debugStoreId);
-                            shouldLogLongMessage = false;
-                        }
+                        DebugStore.recordEventEnd(debugStoreId);
+                        shouldLogLongMessage = false;
                     }
                     break;
                 case UNBIND_SERVICE:
@@ -2860,20 +2834,16 @@ public final class ActivityThread extends ClientTransactionHandler
                                 ("serviceStart: " + String.valueOf(msg.obj)));
                     }
                     ServiceArgsData serviceData = (ServiceArgsData) msg.obj;
-                    if (DEBUG_STORE_ENABLED) {
-                        debugStoreId =
-                                DebugStore.recordServiceStart(
-                                        System.identityHashCode(msg.obj));
-                    }
+                    debugStoreId =
+                            DebugStore.recordServiceStart(
+                                    System.identityHashCode(msg.obj));
 
                     try {
                         handleServiceArgs(serviceData);
                     } finally {
                         Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
-                        if (DEBUG_STORE_ENABLED) {
-                            DebugStore.recordEventEnd(debugStoreId);
-                            shouldLogLongMessage = false;
-                        }
+                        DebugStore.recordEventEnd(debugStoreId);
+                        shouldLogLongMessage = false;
                     }
                     break;
                 case STOP_SERVICE:
@@ -3085,10 +3055,9 @@ public final class ActivityThread extends ClientTransactionHandler
                 ((SomeArgs) obj).recycle();
             }
             if (DEBUG_MESSAGES) Slog.v(TAG, "<<< done: " + codeToString(msg.what));
-            if (shouldLogLongMessage
-                    && messageElapsedTimeMs > LONG_MESSAGE_THRESHOLD_MS) {
-                DebugStore.recordLongLooperMessage(msg.what, msg.getTarget().getClass().getName(),
-                        messageElapsedTimeMs);
+            if (shouldLogLongMessage && messageElapsedTimeMs > LONG_MESSAGE_THRESHOLD_MS) {
+                DebugStore.recordLongLooperMessage(
+                        msg.what, msg.getTarget().getClass().getName(), messageElapsedTimeMs);
             }
         }
     }
@@ -4781,13 +4750,10 @@ public final class ActivityThread extends ClientTransactionHandler
             }
         }
 
-        if (android.tracing.Flags.surfaceControlRegistryProtolog()
-                || android.tracing.Flags.imetrackerProtolog()) {
-            if (android.tracing.Flags.protologAsyncInit()) {
-                ProtoLog.initAsync();
-            } else {
-                ProtoLog.init();
-            }
+        if (android.tracing.Flags.protologAsyncInit()) {
+            ProtoLog.initAsync();
+        } else {
+            ProtoLog.init();
         }
 
         WindowManagerGlobal.initialize();
@@ -5385,10 +5351,8 @@ public final class ActivityThread extends ClientTransactionHandler
         }
 
         long debugStoreId = -1;
-        if(DEBUG_STORE_ENABLED) {
-            debugStoreId = DebugStore.recordBroadcastReceive(System.identityHashCode(data),
-                receiver.getClass().getSimpleName());
-        }
+        debugStoreId = DebugStore.recordBroadcastReceive(System.identityHashCode(data),
+            receiver.getClass().getSimpleName());
         try {
             if (localLOGV) Slog.v(
                 TAG, "Performing receive of " + data.intent
@@ -5412,9 +5376,7 @@ public final class ActivityThread extends ClientTransactionHandler
             }
         } finally {
             sCurrentBroadcastIntent.set(null);
-            if(DEBUG_STORE_ENABLED) {
-                DebugStore.recordEventEnd(debugStoreId);
-            }
+            DebugStore.recordEventEnd(debugStoreId);
         }
 
         if (receiver.getPendingResult() != null) {
@@ -9497,7 +9459,18 @@ public final class ActivityThread extends ClientTransactionHandler
         return bundle;
     }
 
+    /**
+     * Returns the core settings for the given device ID.
+     *
+     * @param deviceId The ID of the device.
+     * @return the core settings bundle, or {@code null} if the core settings are not yet available
+     *         (e.g. during early app binding before they are populated from the system process).
+     */
+    @Nullable
     private Bundle getCoreSettingsForDeviceLocked(int deviceId) {
+        if (mCoreSettings == null) {
+            return null;
+        }
         Bundle bundle = mCoreSettings.getBundle(String.valueOf(deviceId));
         if (deviceId != Context.DEVICE_ID_DEFAULT && bundle == null) {
             // There hasn't been any overridden settings for the virtual device, so just return

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema version="2.0"
+           elementFormDefault="qualified"
+           xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="hapticPattern">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="hapticEffect" type="HapticEffect"/>
+      </xs:sequence>
+      <xs:attribute name="version" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="HapticEffect">
+    <xs:sequence>
+      <xs:element name="event" type="Event" minOccurs="1" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="repetitions" type="xs:int" default="1" />
+    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="optional"/>
+  </xs:complexType>
+  <xs:complexType name="Event">
+    <xs:choice>
+      <xs:element name="basicEnvelope" type="BasicEnvelope"/>
+      <xs:element name="advancedEnvelope" type="AdvancedEnvelope"/>
+      <xs:element name="preset" type="Preset"/>
+    </xs:choice>
+    <xs:attribute name="startTimeMillis" type="xs:int" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="BasicEnvelope">
+    <xs:sequence>
+      <xs:element name="controlPoint" type="BasicControlPoint" minOccurs="1"
+                  maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="initialSharpness" type="UnitInterval" use="optional"/>
+  </xs:complexType>
+  <xs:complexType name="AdvancedEnvelope">
+    <xs:sequence>
+      <xs:element name="controlPoint" type="AdvancedControlPoint" minOccurs="1"
+                  maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="initialFrequency" type="NonNegativeDouble" use="optional"/>
+  </xs:complexType>
+  <xs:complexType name="BasicControlPoint">
+    <xs:attribute name="intensity" type="UnitInterval" use="required"/>
+    <xs:attribute name="sharpness" type="UnitInterval" use="required"/>
+    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="AdvancedControlPoint">
+    <xs:attribute name="amplitude" type="UnitInterval" use="required"/>
+    <xs:attribute name="frequencyHz" type="NonNegativeDouble" use="required"/>
+    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="Preset">
+    <xs:attribute name="scale" type="UnitInterval" use="optional"/>
+    <xs:attribute name="presetEnum" type="PresetEnum" use="required"/>
+  </xs:complexType>
+  <xs:simpleType name="PresetEnum">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CLICK"/>
+      <xs:enumeration value="TICK"/>
+      <xs:enumeration value="LOW_TICK"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="UnitInterval">
+    <xs:restriction base="xs:float">
+      <xs:minInclusive value="0.0"/>
+      <xs:maxInclusive value="1.0"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="NonNegativeDouble">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0.0"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

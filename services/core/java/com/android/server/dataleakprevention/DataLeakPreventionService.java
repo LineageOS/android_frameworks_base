@@ -18,20 +18,21 @@ package com.android.server.dataleakprevention;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.admin.dataleakprevention.AppMatcher;
+import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DestinationMatcher;
-import android.app.admin.dataleakprevention.EnforcementAction;
-import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
-import android.app.admin.dataleakprevention.TransferActionMatcher;
+import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
 import android.content.Context;
-import android.util.ArraySet;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 
@@ -47,11 +48,16 @@ public final class DataLeakPreventionService {
     @SuppressWarnings("UnusedVariable")
     private final Context mContext;
 
-    // TODO(b/500924356): Replace with LockGuard according to the design.
-    private final Object mLock = new Object();
+    @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
+    private final Object mLock =
+            Flags.enableDataLeakPrevention()
+                    ? LockGuard.installNewLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
+                    : new Object();
 
+    @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1;
 
+    @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
 
     @VisibleForTesting
@@ -66,7 +72,7 @@ public final class DataLeakPreventionService {
             extends DataLeakPreventionManagerInternal {
         @Override
         public void onDataLeakPreventionPolicyChanged(
-                int userId, @NonNull DataLeakPrevention policy) {
+                @UserIdInt int userId, @NonNull DataLeakPrevention policy) {
             List<DataLeakPreventionRule> originalRules = policy.getRules();
             List<FastRule> newRules = new ArrayList<>(originalRules.size());
 
@@ -85,6 +91,30 @@ public final class DataLeakPreventionService {
                 int sourceUid, int targetUid, @Nullable ClipData clipData) {
             // TODO: Implement drag/drop handling.
             return true;
+        }
+
+        @Override
+        public boolean isScreenCaptureDataLeakPreventionEnabled(List<Integer> userIds) {
+            // TODO: b/522112506 - implement
+            return false;
+        }
+
+        @Override
+        public boolean isScreenCaptureAllowed(@UserIdInt int userId) {
+            // TODO: b/522112506 - implement
+            return true;
+        }
+
+        @Override
+        public DataLeakPreventionVerdict isScreenCaptureAllowed(
+                List<Integer> sourceUids, int targetUid) {
+            // TODO: b/522112506 - implement
+            return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+        }
+
+        @Override
+        public void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed) {
+            // TODO: b/522112506 - implement
         }
     }
 
@@ -151,7 +181,11 @@ public final class DataLeakPreventionService {
         }
     }
 
+    @SystemServerLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
     private Object getLockObject() {
+      if (Flags.enableDataLeakPrevention()) {
+            LockGuard.guard(LockGuard.INDEX_DATA_LEAK_PREVENTION);
+        }
         return mLock;
     }
 }

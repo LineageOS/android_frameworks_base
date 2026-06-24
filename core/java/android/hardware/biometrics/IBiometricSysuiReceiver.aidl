@@ -36,4 +36,6 @@ oneway interface IBiometricSysuiReceiver {
     void onPauseAuthentication();
     // Notifies that authentication should resume
     void onResumeAuthentication();
+    // Notifies that biometric prompt host token is available
+    void onHostTokenAvailable(int hostDisplayId, IBinder hostToken, int maxWidth, int maxHeight);
 }

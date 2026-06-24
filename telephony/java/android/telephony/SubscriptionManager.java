@@ -72,6 +72,7 @@ import android.util.Log;
 import android.util.LruCache;
 import android.util.Pair;
 
+import com.android.internal.telephony.ICarrierPresetSimPinCallback;
 import com.android.internal.telephony.ISetOpportunisticDataCallback;
 import com.android.internal.telephony.ISub;
 import com.android.internal.telephony.PhoneConstants;
@@ -5346,6 +5347,49 @@ public class SubscriptionManager {
         } catch (RemoteException ex) {
             logd("setTransferStatus for subId = " + subscriptionId + " failed.");
             throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Provides the carrier-preset SIM PIN for a SIM denoted by the subscription ID.
+     *
+     * @param subscriptionId The subscription ID.
+     * @param executor The executor for invoking the callback.
+     * @param callback The callback to receive the carrier-preset SIM PIN. The value provided
+     *                 to the callback will be for the SIM associated with the subscription ID,
+     *                 or null if the carrier-preset PIN is not known.
+     */
+    @Hide
+    @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
+    @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    public void getCarrierPresetSimPin(int subscriptionId,
+            @NonNull @CallbackExecutor Executor executor, @NonNull Consumer<String> callback) {
+        requireNonNull(executor);
+        requireNonNull(callback);
+        try {
+            ICarrierPresetSimPinCallback callbackStub = new ICarrierPresetSimPinCallback.Stub() {
+                @Override
+                public void onResult(String result) {
+                    final long identity = Binder.clearCallingIdentity();
+                    try {
+                        executor.execute(() -> {
+                            callback.accept(result);
+                        });
+                    } finally {
+                        Binder.restoreCallingIdentity(identity);
+                    }
+                }
+            };
+
+            ISub iSub = TelephonyManager.getSubscriptionService();
+            if (iSub != null) {
+                iSub.getCarrierPresetSimPin(subscriptionId, callbackStub);
+            } else {
+                executor.execute(() -> callback.accept(null));
+            }
+        } catch (RemoteException ex) {
+            Log.e(LOG_TAG, "getCarrierPresetSimPin RemoteException", ex);
+            executor.execute(() -> callback.accept(null));
         }
     }
 }

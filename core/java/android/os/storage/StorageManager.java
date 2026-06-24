@@ -1116,7 +1116,7 @@ public class StorageManager {
 
     @Hide
     @Deprecated
-    public long benchmark(String volId) {
+    public final long benchmark(String volId) {
         final CompletableFuture<PersistableBundle> result = new CompletableFuture<>();
         benchmark(volId, new IVoldTaskListener.Stub() {
             @Override
@@ -1175,7 +1175,7 @@ public class StorageManager {
     }
 
     @Hide
-    public void wipeAdoptableDisks() {
+    public final void wipeAdoptableDisks() {
         // We only wipe devices in "adoptable" locations, which are in a
         // long-term stable slot/location on the device, where apps have a
         // reasonable chance of storing sensitive data. (Apps need to go through

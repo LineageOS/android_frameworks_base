@@ -64,7 +64,6 @@ import static android.view.flags.Flags.viewVelocityApi;
 import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
 
-import static com.android.hardware.input.Flags.pointerCaptureModes;
 import static com.android.hardware.input.Flags.relativeCaptureModeByDefault;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__DEEP_PRESS;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__LONG_PRESS;
@@ -9205,7 +9204,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @FlaggedApi(FLAG_DEPRECATE_ACCESSIBILITY_ANNOUNCEMENT_APIS)
     @Deprecated
     public void announceForAccessibility(CharSequence text) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled() && mParent != null) {
+        if (isAccessibilityEventTypeRelevant(AccessibilityEvent.TYPE_ANNOUNCEMENT)
+                && mParent != null) {
             AccessibilityEvent event = AccessibilityEvent.obtain(
                     AccessibilityEvent.TYPE_ANNOUNCEMENT);
             onInitializeAccessibilityEvent(event);
@@ -9222,9 +9222,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     @Hide
     public void sendAccessibilityEventInternal(int eventType) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(eventType)) {
             sendAccessibilityEventUnchecked(AccessibilityEvent.obtain(eventType));
         }
+    }
+
+    private boolean isAccessibilityEventTypeRelevant(@AccessibilityEvent.EventType int eventType) {
+        return AccessibilityManager.getInstance(mContext).isEventTypeRelevant(eventType);
     }
 
     /**
@@ -12222,7 +12226,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 && getImportantForAccessibility() == IMPORTANT_FOR_ACCESSIBILITY_AUTO) {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
             AccessibilityEvent event = AccessibilityEvent.obtain();
             event.setEventType(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION);
@@ -16179,7 +16184,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void notifyViewAccessibilityStateChangedIfNeeded(int changeType) {
-        if (!AccessibilityManager.getInstance(mContext).isEnabled() || mAttachInfo == null) {
+        if (!isAccessibilityEventTypeRelevant(
+                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                                | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+                || mAttachInfo == null) {
             return;
         }
 
@@ -21596,7 +21604,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public ThreadedRenderer getThreadedRenderer() {
+    public final ThreadedRenderer getThreadedRenderer() {
         return mAttachInfo != null ? mAttachInfo.mThreadedRenderer : null;
     }
 
@@ -21876,7 +21884,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link ViewConfiguration#getSendRecurringAccessibilityEventsInterval()}.
      */
     private void postSendViewScrolledAccessibilityEventCallback(int dx, int dy) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_SCROLLED)) {
             AccessibilityEvent event =
                     AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_SCROLLED);
             event.setScrollDeltaX(dx);
@@ -30143,7 +30151,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     void sendWindowContentChangedAccessibilityEvent(int changeType) {
-        if (AccessibilityManager.getInstance(mContext).isEnabled()) {
+        if (isAccessibilityEventTypeRelevant(
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
             AccessibilityEvent event = AccessibilityEvent.obtain();
             event.setEventType(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             event.setContentChangeTypes(changeType);
@@ -31367,7 +31376,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see #requestPointerCapture(int)
      */
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
     public static final int POINTER_CAPTURE_MODE_UNCAPTURED =
             android.os.PointerCaptureMode.UNCAPTURED;
 
@@ -31391,7 +31399,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see #requestPointerCapture(int)
      */
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
     public static final int POINTER_CAPTURE_MODE_ABSOLUTE = android.os.PointerCaptureMode.ABSOLUTE;
 
     /**
@@ -31424,7 +31431,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see #requestPointerCapture(int)
      */
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
     public static final int POINTER_CAPTURE_MODE_RELATIVE = android.os.PointerCaptureMode.RELATIVE;
 
     @Hide
@@ -31437,57 +31443,19 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public @interface PointerCaptureMode {}
 
     /**
-     * {@if (flag(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)) {
-     *     Requests pointer capture in
-     *     {@if (flag(com.android.hardware.input.Flags.FLAG_RELATIVE_CAPTURE_MODE_BY_DEFAULT))
-     *         {relative}
-     *     else
-     *         {absolute}
-     *     } mode.
-     *     <p>
-     *     Equivalent to calling {@link #requestPointerCapture(int)} with
-     *     {@if (flag(com.android.hardware.input.Flags.FLAG_RELATIVE_CAPTURE_MODE_BY_DEFAULT))
-     *         {{@link #POINTER_CAPTURE_MODE_RELATIVE}}
-     *     else
-     *         {{@link #POINTER_CAPTURE_MODE_ABSOLUTE}}
-     *     }.
-     * } else {
-     *     Requests pointer capture mode.
-     *     <p>
-     *     When the window has pointer capture, the mouse pointer icon will disappear and will not
-     *     change its position. Enabling pointer capture will change the behavior of input devices
-     *     in the following ways:
-     *     <ul>
-     *         <li>Events from a mouse will be delivered with the source
-     *         {@link InputDevice#SOURCE_MOUSE_RELATIVE}, and relative position changes will be
-     *         available through {@link MotionEvent#getX} and {@link MotionEvent#getY}.</li>
-     *
-     *         <li>Events from a touchpad or trackpad will be delivered with the source {@link
-     *         InputDevice#SOURCE_TOUCHPAD}, where the absolute position of each of the pointers on
-     *         the touchpad will be available through {@link MotionEvent#getX(int)} and {@link
-     *         MotionEvent#getY(int)}, and their relative movements are stored in {@link
-     *         MotionEvent#AXIS_RELATIVE_X} and {@link MotionEvent#AXIS_RELATIVE_Y}.</li>
-     *
-     *         <li>Events from other types of devices, such as touchscreens, will not be
-     *         affected.</li>
-     *     </ul>
-     *     <p>
-     *     When pointer capture changes, connected mouse and trackpad devices may be reconfigured,
-     *     and their properties (such as their sources or motion ranges) may change. Use an {@link
-     *     android.hardware.input.InputManager.InputDeviceListener} to be notified when a device
-     *     changes (which may happen after enabling or disabling pointer capture), and use {@link
-     *     InputDevice#getDevice(int)} to get the updated {@link InputDevice}.
-     *     <p>
-     *     Events captured through pointer capture will be dispatched to
-     *     {@link OnCapturedPointerListener#onCapturedPointer(View, MotionEvent)} if an
-     *     {@link OnCapturedPointerListener} is set, and otherwise to
-     *     {@link #onCapturedPointerEvent(MotionEvent)}.
-     *     <p>
-     *     If the window already has pointer capture, this call does nothing.
-     *     <p>
-     *     The capture may be released through {@link #releasePointerCapture()}, or will be lost
-     *     automatically when the window loses focus.
-     * }}
+     * Requests pointer capture in
+     * {@if (flag(com.android.hardware.input.Flags.FLAG_RELATIVE_CAPTURE_MODE_BY_DEFAULT))
+     *     {relative}
+     * else
+     *     {absolute}
+     * } mode.
+     * <p>
+     * Equivalent to calling {@link #requestPointerCapture(int)} with
+     * {@if (flag(com.android.hardware.input.Flags.FLAG_RELATIVE_CAPTURE_MODE_BY_DEFAULT))
+     *     {{@link #POINTER_CAPTURE_MODE_RELATIVE}}
+     * else
+     *     {{@link #POINTER_CAPTURE_MODE_ABSOLUTE}}
+     * }.
      *
      * @see #releasePointerCapture()
      * @see #hasPointerCapture()
@@ -31497,7 +31465,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         final ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl != null) {
             viewRootImpl.requestPointerCapture(
-                    pointerCaptureModes() && relativeCaptureModeByDefault()
+                    relativeCaptureModeByDefault()
                             ? POINTER_CAPTURE_MODE_RELATIVE
                             : POINTER_CAPTURE_MODE_ABSOLUTE);
         }
@@ -31535,7 +31503,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link OnCapturedPointerListener} is set, and otherwise to
      * {@link #onCapturedPointerEvent(MotionEvent)}.
      * <p>
-     * If the window already has pointer capture in the same mode, this call does nothing.
+     * If the window already has pointer capture in the same mode, this call does nothing. If it
+     * already has pointer capture in a different mode, it will transition to the new mode.
      * <p>
      * The capture may be released through {@link #releasePointerCapture()}, or will be lost
      * automatically when the window loses focus.
@@ -31549,9 +31518,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #hasPointerCapture()
      * @see #onPointerCaptureChange(boolean)
      */
-    // TODO(b/403531245): update the paragraph on what happens if the window already has pointer
-    //   capture in a different mode.
-    @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
     public void requestPointerCapture(@PointerCaptureMode int mode) {
         final ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl != null) {

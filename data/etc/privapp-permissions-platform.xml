@@ -191,6 +191,9 @@ applications that come with the platform
         <permission name="android.permission.SEND_SAFETY_CENTER_UPDATE" />
         <permission name="android.permission.MONITOR_DEFAULT_SMS_PACKAGE"/>
         <permission name="android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"/>
+        <permission name="android.permission.CONFIGURE_FACTORY_RESET_PROTECTION"/>
+        <permission name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE"/>
+        <permission name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT"/>
     </privapp-permissions>
 
     <privapp-permissions package="com.android.privatespace">
@@ -368,6 +371,8 @@ applications that come with the platform
         <permission name="android.permission.MANAGE_USB"/>
         <!-- Permission required to test Launcher Apps APIs for hidden profiles -->
         <permission name="android.permission.ACCESS_HIDDEN_PROFILES_FULL" />
+        <!-- Permission required to test Launcher Apps APIs for basic shortcut info -->
+        <permission name="android.permission.ACCESS_BASIC_SHORTCUT_INFO" />
         <!-- Needed for tests only -->
         <permission name="android.permission.MANAGE_CLOUDSEARCH" />
         <permission name="android.permission.MANAGE_WALLPAPER_EFFECTS_GENERATION" />

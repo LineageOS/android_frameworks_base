@@ -353,7 +353,8 @@ public class TaskViewTransitionsTest extends ShellTestCase {
                 mock(IBinder.class));
 
         TaskViewTransitions.PendingTransition pending =
-                mTaskViewTransitions.findPendingOpeningTransition(mTaskViewTaskController);
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_OPEN);
+        assertThat(pending).isNotNull();
 
         mTaskViewTransitions.startAnimation(pending.mClaimed,
                 info,

@@ -18,6 +18,8 @@ package com.android.systemui.keyguard.ui.lockscreen.elementproviders
 
 import android.content.testableContext
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
+import com.android.systemui.agenticon.ui.composable.agentIconComposer
+import com.android.systemui.agenticon.ui.viewmodel.iconSceneViewModelFactory
 import com.android.systemui.keyguard.ui.composable.elements.StatusBarElementProvider
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
@@ -39,5 +41,7 @@ val Kosmos.statusBarElementProvider by Fixture {
         viewModelFactory = keyguardStatusBarViewModelFactory,
         systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
         batteryViewModelFactory = batteryViewModelShowWhenChargingOrSettingFactory,
+        agentIconSceneViewModelFactory = iconSceneViewModelFactory,
+        agentIconComposer = agentIconComposer,
     )
 }

@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.notification.stack;
 
 import static android.view.WindowInsets.Type.ime;
 
+import static com.android.systemui.Flags.FLAG_ANIMATE_SHADE_LS_ALPHA;
 import static com.android.systemui.flags.SceneContainerFlagParameterizationKt.parameterizeSceneContainerFlag;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.ROWS_ALL;
 import static com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.ROWS_GENTLE;
@@ -55,6 +56,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.testing.TestableLooper;
@@ -2416,7 +2418,8 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    public void testAlphaForLockscreenFadeIn_callsRequestChildrenUpdate() {
+    @DisableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
+    public void testAlphaForLockscreenFadeIn_callsRequestChildrenUpdate_onlyFor0And1() {
         // Check that for 1f, requestChildrenUpdate is called
         mStackScroller.setAlphaForLockscreenFadeIn(1f);
         verify(mStackScroller).requestChildrenUpdate();
@@ -2431,6 +2434,26 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         mStackScroller.setAlphaForLockscreenFadeIn(0.5f);
         verify(mStackScroller, never()).requestChildrenUpdate();
     }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
+    public void testAlphaForLockscreenFadeIn_callsRequestChildrenUpdate_always() {
+        // Check that for 1f, requestChildrenUpdate is called
+        mStackScroller.setAlphaForLockscreenFadeIn(1f);
+        verify(mStackScroller).requestChildrenUpdate();
+
+        // Check that for 0f, requestChildrenUpdate is called
+        clearInvocations(mStackScroller);
+        mStackScroller.setAlphaForLockscreenFadeIn(0f);
+        verify(mStackScroller).requestChildrenUpdate();
+
+        // Check that for other values, requestChildrenUpdate is called
+        clearInvocations(mStackScroller);
+        mStackScroller.setAlphaForLockscreenFadeIn(0.5f);
+        verify(mStackScroller).requestChildrenUpdate();
+    }
+
 
     @Test
     public void dump_justCreatedNssl_noCrash() {
@@ -2513,6 +2536,7 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
+    @DisableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
     public void testGeneratePositionChangeEvents_skipIfTopPaddingAnimation() throws Exception {
         mStackScroller.setAnimationsEnabled(true);
         // GIVEN we have some children in NSSL
@@ -2541,6 +2565,36 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
+    @EnableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
+    public void testGeneratePositionChangeEvents_skipIfShadeToLSAlphaAnimation() throws Exception {
+        mStackScroller.setAnimationsEnabled(true);
+        // GIVEN we have some children in NSSL
+        ExpandableNotificationRow row1 = createRow();
+        ExpandableNotificationRow row2 = createRow();
+
+        // add notification
+        mStackScroller.addContainerView(row1);
+        mStackScroller.addContainerView(row2);
+        mStackScroller.onUpdateRowStates();
+        mStackScroller.changeViewPosition(row1, 1);
+        mStackScroller.changeViewPosition(row2, 0);
+
+        // We need to set mTopPaddingNeedsAnimation = true
+        mStackScroller.setAlphaForLockscreenFadeIn(0.9f);
+
+        // Check that mAnimationEvents is empty initially
+        assertTrue(mStackScroller.getAnimationEvents().isEmpty());
+
+        // WHEN we call generatePositionChangeEvents()
+        mStackScroller.generatePositionChangeEvents();
+
+        // Check that there no ANIMATION_TYPE_CHANGE_POSITION
+        assertTrue(mStackScroller.getAnimationEvents().isEmpty());
+    }
+
+    @Test
+    @EnableSceneContainer
+    @DisableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
     public void testGeneratePositionChangeEvents_created_ifNoTopPaddingAnimation()
             throws Exception {
         mStackScroller.setAnimationsEnabled(true);
@@ -2567,6 +2621,43 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         assertEquals(2, mStackScroller.getAnimationEvents().size());
         for (NotificationStackScrollLayout.AnimationEvent event :
                     mStackScroller.getAnimationEvents()) {
+            assertEquals(
+                    NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION,
+                    event.animationType);
+            // Also check that they are for our rows
+            assertTrue(event.mChangingView == row1 || event.mChangingView == row2);
+        }
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
+    public void testGeneratePositionChangeEvents_created_ifNoShadeToLSAlphaAnimation()
+            throws Exception {
+        mStackScroller.setAnimationsEnabled(true);
+        // GIVEN we have some children in NSSL
+        ExpandableNotificationRow row1 = createRow();
+        ExpandableNotificationRow row2 = createRow();
+
+        // add notification
+        mStackScroller.addContainerView(row1);
+        mStackScroller.addContainerView(row2);
+        mStackScroller.onUpdateRowStates();
+        mStackScroller.changeViewPosition(row1, 1);
+        mStackScroller.changeViewPosition(row2, 0);
+
+        // BUT mShadeToLSNeedsAnimation == false
+
+        // Check that mAnimationEvents is empty initially
+        assertTrue(mStackScroller.getAnimationEvents().isEmpty());
+
+        // WHEN we call generatePositionChangeEvents()
+        mStackScroller.generatePositionChangeEvents();
+
+        // Check that there are 2 events of type ANIMATION_TYPE_CHANGE_POSITION
+        assertEquals(2, mStackScroller.getAnimationEvents().size());
+        for (NotificationStackScrollLayout.AnimationEvent event :
+                mStackScroller.getAnimationEvents()) {
             assertEquals(
                     NotificationStackScrollLayout.AnimationEvent.ANIMATION_TYPE_CHANGE_POSITION,
                     event.animationType);

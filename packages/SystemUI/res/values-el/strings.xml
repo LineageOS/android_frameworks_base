@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Το στιγμιότυπο οθόνης αντιγράφηκε"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Επεξεργασία"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Επεξεργασία στιγμιότυπου οθόνης"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Προεπισκόπηση στιγμιότυπου οθόνης"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Κοινή χρήση"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Κοινοποίηση στιγμιότυπου οθόνης"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Περισσότερα"</string>
@@ -177,6 +176,8 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Εγγραφή μικροφώνου"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Αδύνατη η αλλαγή ρυθμίσεων ήχου"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Εμφάνιση κάμερας selfie"</string>
+    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
+    <skip />
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Εμφάνιση αγγιγμάτων"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Επιλογή εφαρμογής για εγγραφή"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Εμφάνιση επόμενης"</string>
@@ -197,14 +198,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Κατάργηση σίγασης"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> από <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Πλησιάστε τα δάχτυλα, σύρετε και πατήστε τη selfie για προσαρμογή"</string>
-    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
-    <skip />
-    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
-    <skip />
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Σύρετε και πλησιάστε/απομακρύνετε τα δάχτυλά σας για προσαρμογή"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Σύρετε για επανατοποθέτηση και πλησιάστε/απομακρύνετε τα δάχτυλά σας για αλλαγή μεγέθους της selfie."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Πατήστε για αλλαγή σχήματος"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Πατήστε τη selfie για να αλλάξετε το σχήμα του φόντου της."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Η καταγραφή οθόνης έχει αποκλειστεί από τον διαχειριστή IT"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Λήψη στιγμιότυπου οθόνης ολόκληρης της οθόνης"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Εγγραφή ολόκληρης της οθόνης"</string>
@@ -490,9 +487,17 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Βοηθήματα ακοής"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Ενεργοποίηση…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Αυτόματη περιστροφή"</string>
-    <!-- no translation found for quick_settings_wireless_connected_displays_label (6483211943039412666) -->
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Εξωτερικές οθόνες"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Επιλέξτε μια οθόνη για επέκταση της οθόνης σας"</string>
+    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
     <skip />
-    <!-- no translation found for quick_settings_wireless_connected_displays_description (4641197746815627967) -->
+    <!-- no translation found for wireless_display_other (8856981060628327822) -->
+    <skip />
+    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
+    <skip />
+    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
+    <skip />
+    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
     <skip />
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Αυτόματη περιστροφή οθόνης"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Τοποθεσία"</string>
@@ -985,6 +990,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Μόνο κλήσεις έκτακτης ανάγκης ή SOS"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Δορυφορικά δίκτυα"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"δεν υπάρχει σήμα"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"μία γραμμή"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"δύο γραμμές"</string>
@@ -1135,8 +1142,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Περιήγηση προς τα εμπρός σε πρόσφατες εφαρμογές"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Περιήγηση προς τα πίσω σε πρόσφατες εφαρμογές"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Εναλλαγή εστίασης μεταξύ παραθύρων συστήματος"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Εναλλαγή εστίασης μεταξύ παραθύρων συστήματος με αντίστροφη σειρά"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Άνοιγμα λίστας εφαρμογών"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Άνοιγμα ρυθμίσεων"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Άνοιγμα ψηφιακού βοηθού"</string>
@@ -1250,10 +1256,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Εμφάνιση εικονιδίων ειδοποιήσεων χαμηλής προτεραιότητας"</string>
     <string name="other" msgid="429768510980739978">"Άλλο"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"αύξηση του μεγέθους του πλακιδίου <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"μείωση του μεγέθους του πλακιδίου <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Κατάργηση πλακακιού"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Τοποθέτηση πλακιδίου"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"ενεργοποίηση λειτουργίας τοποθέτησης"</string>
@@ -1262,10 +1266,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"αποεπιλογή"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Προσθήκη <xliff:g id="NAME">%1$s</xliff:g> στην τελευταία θέση"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Το πλακίδιο έχει ήδη προστεθεί"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"μικρό"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"μεγάλο"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Το πλακίδιο προστέθηκε"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Το πλακίδιο καταργήθηκε"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Επεξεργασία γρήγορων ρυθμίσεων."</string>

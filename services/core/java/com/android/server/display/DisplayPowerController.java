@@ -2437,9 +2437,12 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         return mDisplayBrightnessController.getScreenBrightnessSettingConstrained();
     }
 
-    @VisibleForTesting
     float getCurrentScreenBrightness() {
         return mTempBrightnessEvent.getBrightness();
+    }
+
+    public float getDozeBrightnessSetting() {
+        return mDisplayBrightnessController.getManualDozeBrightnessSetting();
     }
 
     public float getDozeBrightnessForOffload() {

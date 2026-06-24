@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 public class RavenwoodExperimentalApiChecker {
+    private static final String TAG = RavenwoodDriver.TAG;
     private RavenwoodExperimentalApiChecker() {
     }
 
@@ -159,6 +160,26 @@ public class RavenwoodExperimentalApiChecker {
     }
 
     /**
+     * Check if the given class is a Ravenwood runtime or helper class
+     * that should be filtered out of stack traces.
+     */
+    private static boolean isRavenwoodClass(Class<?> clazz) {
+        if (clazz == null) {
+            return false;
+        }
+        String name = clazz.getName();
+        if (name.startsWith("android.platform.test.ravenwood.")
+                || name.startsWith("com.android.ravenwood.")
+                || name.contains("_ravenwood")) {
+            return true;
+        }
+        if (name.startsWith("android.app.Ravenwood")) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Check if experimental APIs are enabled, and if not, throws
      * {@link RavenwoodUnsupportedApiException}.
      *
@@ -167,10 +188,15 @@ public class RavenwoodExperimentalApiChecker {
      */
     public static void onExperimentalApiCalled(int skipStackTraces) {
         var walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
-        var frame = walker.walk(s -> s.skip(skipStackTraces).findFirst().get());
-        var mi = new MethodInfo(frame);
-        maybeLogExperimentalApiCall(mi);
-        onExperimentalApiCalledInner(mi);
+        var frame = walker.walk(s -> s
+                .skip(skipStackTraces)
+                .filter(f -> !isRavenwoodClass(f.getDeclaringClass()))
+                .findFirst().orElse(null));
+        if (frame != null) {
+            var mi = new MethodInfo(frame);
+            maybeLogExperimentalApiCall(mi);
+            onExperimentalApiCalledInner(mi);
+        }
     }
 
     /**
@@ -193,14 +219,15 @@ public class RavenwoodExperimentalApiChecker {
      * Print all experimental method call stats.
      */
     public static void dumpExperimentalApiUsage() {
-        final String module = RavenwoodEnvironment.getInstance().getTestModuleName();
-        final String file = "/tmp/ravenwood-experimental-api-" + module + "-stats.txt";
+        final String stem = RavenwoodEnvironment.getInstance().getStatFileStem();
+        final String file = "/tmp/ravenwood-experimental-api-" + stem + "-stats.txt";
         try (PrintWriter stats = new PrintWriter(file)) {
             synchronized (sLock) {
                 sStats.entrySet().stream()
                         .sorted((a, b) -> b.getValue().i - a.getValue().i)
                         .forEach(e -> stats.printf("%s %d\n", e.getKey(), e.getValue().i));
             }
+            Log.i(TAG, "Experimental API access stats: file://" + file);
         } catch (IOException e) {
             throw new RuntimeException("Failed to create file=" + file, e);
         }

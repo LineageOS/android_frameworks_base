@@ -25,9 +25,11 @@ class AgentIconViewModelImpl
 @AssistedInject
 constructor(
     private val interactor: AgentIconInteractor,
-    override val iconSceneViewModel: IconSceneViewModel,
+    iconSceneViewModelFactory: IconSceneViewModel.Factory,
     override val whisperSceneViewModel: WhisperSceneViewModel,
 ) : AgentIconViewModel {
+    override val iconSceneViewModel: IconSceneViewModel = iconSceneViewModelFactory.create()
+
     override val stlState: HoistedSceneTransitionLayoutState
         get() = interactor.stlState
 

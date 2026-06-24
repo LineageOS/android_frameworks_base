@@ -38,7 +38,6 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.InsetsController.AnimationType;
 import android.view.SurfaceControl;
@@ -828,9 +827,7 @@ public interface ImeTracker {
             // Update system properties when they change.
             SystemProperties.addChangeCallback(mUpdateSystemPropertiesRunnable);
 
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.registerLogGroupInProcess(IME_TRACKER);
-            }
+            ProtoLog.registerLogGroupInProcess(IME_TRACKER);
         }
 
         @Override
@@ -992,13 +989,7 @@ public interface ImeTracker {
         @SuppressWarnings("ProtoLogNonConstantFormat")
         @VisibleForTesting
         public void log(@NonNull String messageString, @NonNull Object... args) {
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.i(IME_TRACKER, messageString, args);
-            } else {
-                // Log only to logcat
-                final var message = TextUtils.formatSimple(messageString, args);
-                Log.i(TAG, message);
-            }
+            ProtoLog.i(IME_TRACKER, messageString, args);
         }
 
         /**

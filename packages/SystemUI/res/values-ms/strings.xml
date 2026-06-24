@@ -176,6 +176,8 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Rakam mikrofon"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Tidak dapat menukar tetapan audio semasa merakam"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Tunjukkan kamera swafoto"</string>
+    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
+    <skip />
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Tunjukkan sentuhan"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Pilih apl untuk dirakam"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Tunjukkan seterusnya"</string>
@@ -487,6 +489,16 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Autoputar"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Paparan Luaran"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Pilih paparan untuk meluaskan skrin anda"</string>
+    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
+    <skip />
+    <!-- no translation found for wireless_display_other (8856981060628327822) -->
+    <skip />
+    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
+    <skip />
+    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
+    <skip />
+    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
+    <skip />
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Autoputar skrin"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Lokasi"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Akses kamera"</string>
@@ -978,6 +990,8 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Panggilan kecemasan atau SOS sahaja"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Rangkaian satelit"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
+    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
+    <skip />
     <string name="accessibility_no_signal" msgid="7052827511409250167">"tiada isyarat"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"satu bar"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"dua bar"</string>

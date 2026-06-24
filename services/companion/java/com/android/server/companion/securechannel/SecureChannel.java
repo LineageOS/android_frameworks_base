@@ -18,6 +18,7 @@ package com.android.server.companion.securechannel;
 
 import static android.security.attestationverification.AttestationVerificationManager.FLAG_FAILURE_UNKNOWN;
 
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Build;
@@ -37,6 +38,8 @@ import libcore.io.Streams;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -50,9 +53,25 @@ public class SecureChannel {
     private static final String TAG = "CDM_SecureChannel";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
 
-    private static final int VERSION = 1;
+    // V1 is the SecureChannel protocol before Android 26Q4. Despite having a version byte in the
+    // header, the V1 implementation rejects messages with other versions. To keep compatibility,
+    // later protocol always start as V1, and upgrade once it detects the peer version. The
+    // detection is through the role byte the HANDSHAKE_INIT message from the responder to the
+    // initiator.
+    public static final int V1 = 1;
+    // V2 handles the version byte in the header correctly. Otherwise it's the same as V1.
+    public static final int V2 = 2;
+
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef({V1, V2})
+    public @interface ProtocolVersion {}
+
     private static final int HEADER_LENGTH = 6;
 
+    @ProtocolVersion
+    private final int mVersion;
+    @ProtocolVersion
+    private int mPeerVersion = V1;
     private final InputStream mInput;
     private final OutputStream mOutput;
     private final Callback mCallback;
@@ -85,18 +104,20 @@ public class SecureChannel {
      * @param preSharedKey pre-shared key to authenticate unattested participant
      */
     public SecureChannel(
+            @ProtocolVersion int version,
             @NonNull final InputStream in,
             @NonNull final OutputStream out,
             @NonNull Callback callback,
             @NonNull byte[] preSharedKey
     ) {
-        this(in, out, callback, preSharedKey, null, 0);
+        this(version, in, out, callback, preSharedKey, null, 0);
     }
 
     /**
      * Create a new secure channel object. This secure channel allows secure messages to be
      * exchanged with Android devices that were authenticated and verified with an attestation key.
      *
+     * @param version secure channel version
      * @param in input stream from which data is received
      * @param out output stream from which data is sent out
      * @param callback subscription to received messages from the channel
@@ -104,16 +125,18 @@ public class SecureChannel {
      * @param flags flags for custom security settings on the channel
      */
     public SecureChannel(
+            @ProtocolVersion int version,
             @NonNull final InputStream in,
             @NonNull final OutputStream out,
             @NonNull Callback callback,
             @NonNull Context context,
             int flags
     ) {
-        this(in, out, callback, null, new AttestationVerifier(context, flags), flags);
+        this(version, in, out, callback, null, new AttestationVerifier(context, flags), flags);
     }
 
     public SecureChannel(
+            @ProtocolVersion int version,
             final InputStream in,
             final OutputStream out,
             Callback callback,
@@ -121,6 +144,7 @@ public class SecureChannel {
             AttestationVerifier verifier,
             int flags
     ) {
+        this.mVersion = version;
         this.mInput = in;
         this.mOutput = out;
         this.mCallback = callback;
@@ -161,11 +185,21 @@ public class SecureChannel {
     }
 
     /**
+     * Return the peer protocol version.
+     *
+     * @return the peer protocol version.
+     */
+    @ProtocolVersion
+    int getPeerVersion() {
+        return mPeerVersion;
+    }
+
+    /**
      * Start listening for incoming messages.
      */
     public void start() {
         if (DEBUG) {
-            Slog.d(TAG, "Starting secure channel.");
+            Slog.d(TAG, "Starting secure channel. Version: " + mVersion);
         }
         mStopped = false;
         new Thread(() -> {
@@ -315,10 +349,25 @@ public class SecureChannel {
             final int version = header.getInt();
             final short type = header.getShort();
 
-            if (version != VERSION) {
-                Streams.skipByReading(mInput, Long.MAX_VALUE);
-                throw new SecureChannelException("Secure channel version mismatch. "
-                        + "Currently on version " + VERSION + ". Skipping rest of data.");
+            if (mVersion == V1) {
+                if (version != V1) {
+                    Streams.skipByReading(mInput, Long.MAX_VALUE);
+                    throw new SecureChannelException(
+                            "Secure channel version mismatch. "
+                                    + "Currently on version "
+                                    + V1
+                                    + ". Skipping rest of data.");
+                }
+            } else {
+                // After the HANDSHAKE_INIT from the responder to the initiator, the initiator sends
+                // its
+                // actual version in the header, if it's V2 and later.
+                if (version > mPeerVersion) {
+                    mPeerVersion = version;
+                    if (DEBUG) {
+                        Slog.d(TAG, "Upgrade peer version to " + mPeerVersion);
+                    }
+                }
             }
 
             if (type != expected.mValue) {
@@ -355,8 +404,14 @@ public class SecureChannel {
     private void sendMessage(MessageType messageType, final byte[] payload)
             throws IOException, BadHandleException {
         synchronized (mOutput) {
+            int versionToSend = V1;
+            if (mVersion >= V2) {
+                // To maintain compatibility, always send version 1 unless the peer is known to
+                // support higher versions.
+                versionToSend = (mPeerVersion >= V2) ? mVersion : V1;
+            }
             final byte[] header = ByteBuffer.allocate(HEADER_LENGTH)
-                    .putInt(VERSION)
+                    .putInt(versionToSend)
                     .putShort(messageType.mValue)
                     .array();
             final byte[] data = MessageType.shouldEncrypt(messageType)
@@ -396,9 +451,11 @@ public class SecureChannel {
     private byte[] handleHandshakeCollision(byte[] handshakeInitMessage)
             throws IOException, HandshakeException, BadHandleException, CryptoException {
 
-        // First byte indicates message type; 0 = CLIENT INIT, 1 = SERVER INIT
+        // First byte indicates message type; 0 = CLIENT INIT, others = SERVER INIT
         ByteBuffer buffer = ByteBuffer.wrap(handshakeInitMessage);
-        boolean isClientInit = buffer.get() == 0;
+        byte roleByte = buffer.get();
+        detectPeerVersionFromRoleByte(roleByte);
+        boolean isClientInit = roleByte == 0;
         byte[] handshakeMessage = new byte[buffer.remaining()];
         buffer.get(handshakeMessage);
 
@@ -421,11 +478,13 @@ public class SecureChannel {
             // Wait for another init message after discarding the client init
             ByteBuffer nextInitMessage = ByteBuffer.wrap(readMessage(MessageType.HANDSHAKE_INIT));
 
-            // Throw if this message is a Client Init again; 0 = CLIENT INIT, 1 = SERVER INIT
-            if (nextInitMessage.get() == 0) {
+            // Throw if this message is a Client Init again; 0 = CLIENT INIT, others = SERVER INIT
+            roleByte = nextInitMessage.get();
+            if (roleByte == 0) {
                 // This should never happen!
                 throw new HandshakeException("Failed to resolve Ukey2 handshake role collision.");
             }
+            detectPeerVersionFromRoleByte(roleByte);
             byte[] nextHandshakeMessage = new byte[nextInitMessage.remaining()];
             nextInitMessage.get(nextHandshakeMessage);
 
@@ -449,6 +508,21 @@ public class SecureChannel {
         // Complete a series of handshake exchange and processing
         synchronized (mHandshakeLock) {
             completeHandshake(handshakeInitMessage);
+        }
+    }
+
+    private void detectPeerVersionFromRoleByte(byte role) {
+        if (role == 0) {
+            // The peer is the initiator. The role byte doesn't carry the version.
+            return;
+        }
+        // This byte is 1 for the responder in V1. Later versions use this byte to send the
+        // responder's actual version.
+        if (mVersion >= V2) {
+            if (DEBUG) {
+                Slog.d(TAG, "Using the peer version from the role byte: " + (int) role);
+            }
+            mPeerVersion = role;
         }
     }
 
@@ -600,13 +674,21 @@ public class SecureChannel {
         return mPskVerified || mVerificationResult;
     }
 
-    // First byte indicates message type; 0 = CLIENT INIT, 1 = SERVER INIT
+    // First byte indicates message type:
+    //   0 = CLIENT INIT
+    //   1 = SERVER INIT (V1)
+    //   [SERVER VERSION] = SERVER INIT (V2)
     // This information is needed to help resolve potential role collision.
     private byte[] constructHandshakeInitMessage(byte[] message) {
-        return ByteBuffer.allocate(1 + message.length)
-                .put((byte) (Role.INITIATOR.equals(mRole) ? 0 : 1))
-                .put(message)
-                .array();
+        // The initiator only checks if the role byte is 0, so we can piggyback the responder's
+        // version on this byte.
+        byte roleByte;
+        if (mVersion == V1) {
+            roleByte = (byte) (Role.INITIATOR.equals(mRole) ? 0 : 1);
+        } else {
+            roleByte = (byte) (Role.INITIATOR.equals(mRole) ? 0 : mVersion);
+        }
+        return ByteBuffer.allocate(1 + message.length).put(roleByte).put(message).array();
     }
 
     private byte[] constructToken(D2DHandshakeContext.Role role, byte[] authValue)

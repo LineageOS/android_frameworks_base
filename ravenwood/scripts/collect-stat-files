@@ -1,0 +1,71 @@
+#!/bin/bash
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Used by "run-ravenwood-tests.sh" and collect stats files from sharded run.
+
+set -e
+shopt -s nullglob
+
+marker="$1"
+shift
+
+# If marker is empty, it's not a sharded run, nothing to collect.
+if [[ -z "$marker" ]]; then
+    echo "No marker specified!" 1>&2
+    exit 1
+fi
+
+# If there are no modules, nothing to collect.
+if (( $# == 0 )); then
+    echo "No test modules specified!" 1>&2
+    exit 1
+fi
+
+modules=("$@")
+
+for m in "${modules[@]}"; do
+    echo "Processing $m..."
+
+    # Test stats files. Just combine all the files, but keep the header line.
+    out=/tmp/Ravenwood-stats_${m}_latest.csv
+    files=(/tmp/Ravenwood-stats_${m}-${marker}*.csv)
+    if (( ${#files[@]} > 0 )); then
+        rm -f "$out"
+        {
+            first=1
+            for f in "${files[@]}"; do
+                if (( first )) ; then
+                    cat "$f"
+                    first=0
+                else
+                    sed -e '1d' "$f"
+                fi
+            done
+        } > $out
+        echo "  Generated $out" 1>&2
+        ls -l "$out"
+    fi
+
+    # Exp-api call stas. We sum up all the lines.
+    out=/tmp/ravenwood-experimental-api-${m}-stats.csv
+    files=(/tmp/ravenwood-experimental-api-${m}-${marker}*.txt)
+    if (( ${#files[@]} > 0 )); then
+        rm -f "$out"
+        awk '{stats[$1] += $2} END {for (k in stats) print k, stats[k]}' "${files[@]}" | sort > $out
+        echo "  Generated $out" 1>&2
+        ls -l "$out"
+    fi
+
+done

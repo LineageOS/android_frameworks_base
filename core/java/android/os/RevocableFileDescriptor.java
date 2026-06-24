@@ -79,12 +79,12 @@ public class RevocableFileDescriptor {
     }
 
     @Hide
-    public void init(Context context, FileDescriptor fd) throws IOException {
+    public final void init(Context context, FileDescriptor fd) throws IOException {
         init(context, fd, null);
     }
 
     @Hide
-    public void init(Context context, FileDescriptor fd, Handler handler) throws IOException {
+    public final void init(Context context, FileDescriptor fd, Handler handler) throws IOException {
         mInner = fd;
         StorageManager sm = context.getSystemService(StorageManager.class);
         if (handler != null) {

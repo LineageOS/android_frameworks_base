@@ -18,7 +18,6 @@ package android.hardware.serial;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -35,7 +34,6 @@ import java.util.concurrent.Executor;
 /**
  * A class representing a Serial port.
  */
-@FlaggedApi(android.hardware.serial.flags.Flags.FLAG_ENABLE_WIRED_SERIAL_API)
 public final class SerialPort {
     /**
      * Value returned by {@link #getVendorId()} and {@link #getProductId()} if this

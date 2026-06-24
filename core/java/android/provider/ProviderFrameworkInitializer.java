@@ -16,7 +16,6 @@
 
 package android.provider;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
@@ -35,8 +34,6 @@ public class ProviderFrameworkInitializer {
      * @throws IllegalStateException if this is called from anywhere besides
      * {@link SystemServiceRegistry}
      */
-    @FlaggedApi(
-            com.android.server.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_BLOCKED_NUMBERS_MANAGER)
     public static void registerServiceWrappers() {
         SystemServiceRegistry.registerContextAwareService(
                 Context.BLOCKED_NUMBERS_SERVICE,

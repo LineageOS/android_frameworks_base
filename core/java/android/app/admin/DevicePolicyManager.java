@@ -6896,7 +6896,9 @@ public class DevicePolicyManager {
      *                           {@link android.Manifest.permission#MASTER_CLEAR} or
      *                           {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_WIPE_DATA}
      *                            permissions.
-     * @throws IllegalStateException if called on last full-user or system-user
+     * @throws IllegalStateException if called on last full-user or system-user and the calling app
+     *                               targets SDK level {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}
+     *                               or above.
      * @see #wipeDevice(int)
      * @see #wipeData(int, CharSequence)
      */
@@ -6915,6 +6917,8 @@ public class DevicePolicyManager {
      * data will be wiped. In particular, If the caller is a profile owner of an
      * organization-owned managed profile, calling this method will relinquish the device for
      * personal use, removing the managed profile and all policies set by the profile owner.
+     * In this case, the flags {@link #WIPE_EXTERNAL_STORAGE} and
+     * {@link #WIPE_RESET_PROTECTION_DATA} are ignored.
      * </p>
      *
      * <p> Calling this method from the primary user will only work if the calling app is
@@ -6937,7 +6941,9 @@ public class DevicePolicyManager {
      *            {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_WIPE_DATA} permissions.
      * @throws IllegalArgumentException if the input reason string is null or empty, or if
      *            {@link #WIPE_SILENTLY} is set.
-     * @throws IllegalStateException if called on last full-user or system-user
+     * @throws IllegalStateException if called on last full-user or system-user and the calling app
+     *                               targets SDK level {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}
+     *                               or above.
      * @see #wipeDevice(int)
      * @see #wipeData(int)
      */
@@ -6956,6 +6962,23 @@ public class DevicePolicyManager {
      * The calling Device Owner or Organization Owned Profile Owner must have requested
      * {@link DeviceAdminInfo#USES_POLICY_WIPE_DATA} to be able to call this method; if it has
      * not, a security exception will be thrown.
+     *
+     * <p>
+     * For calling apps targeting SDK level {@link Build.VERSION_CODES#TIRAMISU} or below, if the
+     * calling app is running in a non-system user (e.g., a Profile Owner), this method falls
+     * back to a user wipe (only the calling user and its data are wiped, and the device is not
+     * factory reset). In this case, the flags {@link #WIPE_EXTERNAL_STORAGE},
+     * {@link #WIPE_RESET_PROTECTION_DATA}, and {@link #WIPE_EUICC} are ignored. An
+     * organization-owned profile owner can still wipe the device by calling this method on the
+     * parent instance returned by {@link #getParentProfileInstance}.
+     * </p>
+     *
+     * <p>
+     * For calling apps targeting SDK level {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE} and above,
+     * this method explicitly requests a device wipe (factory reset). It will always attempt to
+     * factory reset the device, and all supported flags will be respected, regardless of which
+     * user the calling app is running in.
+     * </p>
      *
      * @param flags Bit mask of additional options: currently supported flags are
      *              {@link #WIPE_EXTERNAL_STORAGE}, {@link #WIPE_RESET_PROTECTION_DATA},

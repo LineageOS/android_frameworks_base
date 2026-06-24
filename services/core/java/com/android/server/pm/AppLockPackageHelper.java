@@ -27,7 +27,6 @@ import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
@@ -285,7 +284,19 @@ public final class AppLockPackageHelper {
     }
 
     /**
-     * Checks if the package has App Lock enabled. This can only be called by the system.
+     * Returns whether the given UID is signed with the platform certificate.
+     *
+     * @param snapshot The package manager snapshot
+     * @param uid      The UID to check
+     * @return {@code true} if the UID is platform-signed, {@code false} otherwise
+     */
+    private boolean isPlatformSigned(@NonNull Computer snapshot, int uid) {
+        return snapshot.checkUidSignatures(uid, Process.SYSTEM_UID)
+                == android.content.pm.PackageManager.SIGNATURE_MATCH;
+    }
+
+    /**
+     * Checks if the package has App Lock enabled.
      *
      * @param snapshot    Computer snapshot
      * @param packageName Name of the package to set the App Lock enablement state for
@@ -296,8 +307,10 @@ public final class AppLockPackageHelper {
     public boolean isPackageAppLockEnabled(@NonNull Computer snapshot, String packageName,
             int userId, int callingUid) {
         if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
-                && !UserHandle.isSameApp(callingUid, Process.ROOT_UID)) {
-            throw new SecurityException("isPackageAppLockEnabled can only be called by the system");
+                && !UserHandle.isSameApp(callingUid, Process.ROOT_UID)
+                && !isPlatformSigned(snapshot, callingUid)) {
+            throw new SecurityException("isPackageAppLockEnabled can only be called by the system"
+                    + " or platform-signed apps");
         }
         return isPackageAppLockEnabled(snapshot, packageName, userId);
     }

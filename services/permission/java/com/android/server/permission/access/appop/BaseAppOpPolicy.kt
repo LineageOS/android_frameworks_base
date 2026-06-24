@@ -19,14 +19,10 @@ package com.android.server.permission.access.appop
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.permission.access.AccessState
-import com.android.server.permission.access.AppOpUri
 import com.android.server.permission.access.MutableAccessState
-import com.android.server.permission.access.SchemePolicy
+import com.android.server.permission.access.Policy
 
-abstract class BaseAppOpPolicy(private val persistence: BaseAppOpPersistence) : SchemePolicy() {
-    override val objectScheme: String
-        get() = AppOpUri.SCHEME
-
+abstract class BaseAppOpPolicy(private val persistence: BaseAppOpPersistence) : Policy() {
     override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
         // call the persistence's member extension function
         with(persistence) { this@parseUserState.parseUserState(state, userId) }

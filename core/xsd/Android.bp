@@ -24,3 +24,13 @@ xsd_config {
         "vibration-select",
     ],
 }
+
+xsd_config {
+    name: "xsd-vibrator-persistence-v2",
+    srcs: ["vibrator/vibration/vibration-v2.xsd"],
+    api_dir: "vibrator/vibration/schema-v2",
+    package_name: "com.android.internal.vibrator.persistencev2",
+    root_elements: [
+        "hapticPattern",
+    ],
+}

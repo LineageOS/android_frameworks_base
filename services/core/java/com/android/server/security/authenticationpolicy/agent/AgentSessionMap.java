@@ -207,6 +207,11 @@ public class AgentSessionMap {
             return mSourceType;
         }
 
+        /** Returns true if this key represents a remote agent connection. */
+        public boolean isRemote() {
+            return mSourceType == SOURCE_TYPE_CDM_ASSOCIATION_ID;
+        }
+
         /**
          * Creates a key for remote agent associated with an
          * {@link android.companion.CompanionDeviceManager} association to a remote device.

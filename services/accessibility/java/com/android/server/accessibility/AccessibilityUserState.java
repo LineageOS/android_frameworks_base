@@ -71,6 +71,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -626,6 +627,29 @@ public class AccessibilityUserState {
         dumpShortcutTargets(pw, TOP_ROW_KEY, "top row key");
         dumpShortcutTargets(pw, QUICK_ACCESS, "quick access dialog");
         dumpShortcutTargets(pw, KEY_GESTURE, "keyboard shortcuts targets");
+        pw.append("     Installed services:{");
+        if (!mInstalledServicesMap.isEmpty()) {
+            pw.println();
+            List<AccessibilityServiceInfo> services =
+                    new ArrayList<>(mInstalledServicesMap.values());
+            // Sort services by ComponentName for consistent output order
+            Collections.sort(
+                    services,
+                    Comparator.comparing(
+                            info -> info.getComponentName().flattenToString()));
+
+            int index = 0;
+            for (AccessibilityServiceInfo info : services) {
+                pw.append("      ").append(String.valueOf(index++)).append(" : ")
+                        .append(info.getComponentName().toShortString());
+                if (info.isAccessibilityTool()) {
+                    pw.append(" (A11yTool)");
+                }
+                pw.println();
+            }
+            pw.append("     ");
+        }
+        pw.println("}");
         pw.append("     Bound services:{");
         final int serviceCount = mBoundServices.size();
         for (int j = 0; j < serviceCount; j++) {

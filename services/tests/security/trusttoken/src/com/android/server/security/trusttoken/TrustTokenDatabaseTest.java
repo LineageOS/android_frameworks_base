@@ -272,9 +272,10 @@ public final class TrustTokenDatabaseTest {
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token1, token2));
         var verifier =
-                new Predicate<TrustTokenSet>() {
-                    public boolean test(TrustTokenSet tokenSet) {
-                        return Arrays.equals(tokenSet.getTokenSet(), "otherToken".getBytes());
+                new Predicate<TrustTokenSetWithKey>() {
+                    public boolean test(TrustTokenSetWithKey tokenSet) {
+                        return Arrays.equals(
+                                tokenSet.getTokenSet().getTokenSet(), "otherToken".getBytes());
                     }
                 };
         assertThat(

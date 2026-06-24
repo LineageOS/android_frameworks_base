@@ -21,8 +21,6 @@ import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_DEBUG;
 import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_WITH_LOGCAT;
 import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
-import static android.view.inputmethod.InputConnection.CURSOR_UPDATE_IMMEDIATE;
-import static android.view.inputmethod.InputConnection.CURSOR_UPDATE_MONITOR;
 
 import static com.android.internal.inputmethod.StartInputReason.BOUND_TO_IMMS;
 import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.DISPLAY_ID;
@@ -694,16 +692,6 @@ public final class InputMethodManager {
     @GuardedBy("mH")
     private ImeInputEventSender mCurSender;
 
-    private static final int REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE = 0x0;
-
-    /**
-     * The monitor mode for {@link #updateCursorAnchorInfo(View, CursorAnchorInfo)}.
-     * @deprecated This is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     */
-    @Deprecated
-    @GuardedBy("mH")
-    private int mRequestUpdateCursorAnchorInfoMonitorMode = REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE;
-
     @GuardedBy("mH")
     private final Pool<PendingEvent> mPendingEventPool = new SimplePool<>(20);
     @GuardedBy("mH")
@@ -796,26 +784,21 @@ public final class InputMethodManager {
         final InputMethodManager fallbackImm =
                 viewRootImpl.mContext.getSystemService(InputMethodManager.class);
         if (fallbackImm == null) {
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                        "b/117267690: Failed to get non-null fallback IMM. view=%s", view);
-            } else {
-                Log.v(TAG, "b/117267690: Failed to get non-null fallback IMM. view=" + view);
-            }
+            ProtoLog.v(
+                    INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                    "b/117267690: Failed to get non-null fallback IMM. view=%s",
+                    view);
             return null;
 
         }
         if (fallbackImm.mDisplayId != viewRootDisplayId) {
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                        "b/117267690: Failed to get fallback IMM with expected displayId=%d actual "
-                                + "IMM#displayId=%d view=%s", viewRootDisplayId,
-                        fallbackImm.mDisplayId, view);
-            } else {
-                Log.v(TAG, "b/117267690: Failed to get fallback IMM with expected displayId="
-                        + viewRootDisplayId + " actual IMM#displayId=" + fallbackImm.mDisplayId
-                        + " view=" + view);
-            }
+            ProtoLog.v(
+                    INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                    "b/117267690: Failed to get fallback IMM with expected displayId=%d actual "
+                            + "IMM#displayId=%d view=%s",
+                    viewRootDisplayId,
+                    fallbackImm.mDisplayId,
+                    view);
             return null;
         }
         Log.v(TAG, "b/117267690: Display ID mismatch found. ViewRootImpl displayId="
@@ -917,12 +900,9 @@ public final class InputMethodManager {
                     return;
                 }
                 if (mRestartOnNextWindowFocus) {
-                    if (android.tracing.Flags.imetrackerProtolog()) {
-                        ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                                "Restarting due to mRestartOnNextWindowFocus as true");
-                    } else if (DEBUG) {
-                        Log.v(TAG, "Restarting due to mRestartOnNextWindowFocus as true");
-                    }
+                    ProtoLog.v(
+                            INPUT_METHOD_MANAGER_DEBUG,
+                            "Restarting due to mRestartOnNextWindowFocus as true");
                     mRestartOnNextWindowFocus = false;
                     forceFocus = true;
                 }
@@ -943,12 +923,7 @@ public final class InputMethodManager {
             synchronized (mH) {
                 // For some reason we didn't do a startInput + windowFocusGain, so
                 // we'll just do a window focus gain and call it a day.
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                            "Reporting focus gain, without startInput");
-                } else if (DEBUG) {
-                    Log.v(TAG, "Reporting focus gain, without startInput");
-                }
+                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Reporting focus gain, without startInput");
 
                 final boolean imeRequestedVisible = hasViewImeRequestedVisible(
                         mCurRootView.getView());
@@ -1047,13 +1022,9 @@ public final class InputMethodManager {
                     ImeTracker.TYPE_HIDE, ImeTracker.ORIGIN_CLIENT,
                     SoftInputShowHideReason.HIDE_WINDOW_LOST_FOCUS,
                     false /* fromUser */, UserHandle.myUserId(), mDisplayId);
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG,
-                        "onImeFocusLost, hiding IME because of STATE_ALWAYS_HIDDEN");
-            } else if (DEBUG) {
-                Log.d(TAG, "onImeFocusLost, hiding IME because of STATE_ALWAYS_HIDDEN");
-
-            }
+            ProtoLog.d(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "onImeFocusLost, hiding IME because of STATE_ALWAYS_HIDDEN");
             previousRootView.getInsetsController().hide(WindowInsets.Type.ime(), statsToken);
         }
     }
@@ -1167,22 +1138,16 @@ public final class InputMethodManager {
                     synchronized (mH) {
                         final int curBindSequence = getBindSequenceLocked();
                         if (curBindSequence < 0 || curBindSequence != res.sequence) {
-                            if (android.tracing.Flags.imetrackerProtolog()) {
-                                ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                                        "Ignoring onBind: cur seq=%d, given seq=%d",
-                                        curBindSequence, res.sequence);
-                            } else {
-                                Log.w(TAG, "Ignoring onBind: cur seq=" + curBindSequence
-                                        + ", given seq=" + res.sequence);
-                            }
+                            ProtoLog.w(
+                                    INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                                    "Ignoring onBind: cur seq=%d, given seq=%d",
+                                    curBindSequence,
+                                    res.sequence);
                             if (res.channel != null) {
                                 res.channel.dispose();
                             }
                             return;
                         }
-
-                        mRequestUpdateCursorAnchorInfoMonitorMode =
-                                REQUEST_UPDATE_CURSOR_ANCHOR_INFO_NONE;
 
                         updateInputChannelLocked(res.channel);
                         mCurBindState = new BindState(res);
@@ -1205,12 +1170,10 @@ public final class InputMethodManager {
                             return;
                         }
 
-                        if (android.tracing.Flags.imetrackerProtolog()) {
-                            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Starting input: Bind result=%s",
-                                    res);
-                        } else if (DEBUG) {
-                            Log.v(TAG, "Starting input: Bind result=" + res);
-                        }
+                        ProtoLog.v(
+                                INPUT_METHOD_MANAGER_DEBUG,
+                                "Starting input: Bind result=%s",
+                                res);
                         if (res.id != null) {
                             updateInputChannelLocked(res.channel);
                             mCurBindState = new BindState(res);
@@ -1295,14 +1258,11 @@ public final class InputMethodManager {
                     synchronized (mH) {
                         final int curBindSequence = getBindSequenceLocked();
                         if (curBindSequence < 0 || curBindSequence != res.sequence) {
-                            if (android.tracing.Flags.imetrackerProtolog()) {
-                                ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                                        "Ignoring onBind: cur seq=%d, given seq=%d",
-                                        curBindSequence, res.sequence);
-                            } else {
-                                Log.w(TAG, "Ignoring onBind: cur seq=" + curBindSequence
-                                        + ", given seq=" + res.sequence);
-                            }
+                            ProtoLog.w(
+                                    INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                                    "Ignoring onBind: cur seq=%d, given seq=%d",
+                                    curBindSequence,
+                                    res.sequence);
                             if (res.channel != null) {
                                 res.channel.dispose();
                             }
@@ -1346,14 +1306,12 @@ public final class InputMethodManager {
                     }
                     synchronized (mH) {
                         if (getBindSequenceLocked() != sequence) {
-                            if (android.tracing.Flags.imetrackerProtolog()) {
-                                ProtoLog.i(INPUT_METHOD_MANAGER_DEBUG,
-                                        "current BindSequence=%d sequence=%d id=%d",
-                                        getBindSequenceLocked(), sequence, id);
-                            } else if (DEBUG) {
-                                Log.i(TAG, "current BindSequence =" + getBindSequenceLocked()
-                                        + " sequence =" + sequence + " id=" + id);
-                            }
+                            ProtoLog.i(
+                                    INPUT_METHOD_MANAGER_DEBUG,
+                                    "current BindSequence=%d sequence=%d id=%d",
+                                    getBindSequenceLocked(),
+                                    sequence,
+                                    id);
                             return;
                         }
                         clearAccessibilityBindingLocked(id);
@@ -2199,11 +2157,7 @@ public final class InputMethodManager {
      */
     @GuardedBy("mH")
     private void clearBindingLocked() {
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing binding!");
-        } else if (DEBUG) {
-            Log.v(TAG, "Clearing binding!");
-        }
+        ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing binding!");
         clearConnectionLocked();
         updateInputChannelLocked(null);
         // We only reset sequence number for input method, but not accessibility.
@@ -2216,11 +2170,7 @@ public final class InputMethodManager {
      */
     @GuardedBy("mH")
     private void clearAccessibilityBindingLocked(int id) {
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing accessibility binding %d", id);
-        } else if (DEBUG) {
-            Log.v(TAG, "Clearing accessibility binding " + id);
-        }
+        ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing accessibility binding %d", id);
         mAccessibilityInputMethodSession.remove(id);
     }
 
@@ -2229,11 +2179,7 @@ public final class InputMethodManager {
      */
     @GuardedBy("mH")
     private void clearAllAccessibilityBindingLocked() {
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing all accessibility bindings");
-        } else if (DEBUG) {
-            Log.v(TAG, "Clearing all accessibility bindings");
-        }
+        ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing all accessibility bindings");
         mAccessibilityInputMethodSession.clear();
     }
 
@@ -2292,13 +2238,9 @@ public final class InputMethodManager {
             }
         }
         if (clearedView != null) {
-            if (android.tracing.Flags.imetrackerProtolog()
-                        && ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
+            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
                 ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "FINISH INPUT: mServedView=%s",
                         InputMethodDebug.dumpViewInfo(clearedView));
-            } else if (DEBUG) {
-                Log.v(TAG, "FINISH INPUT: mServedView="
-                        + InputMethodDebug.dumpViewInfo(clearedView));
             }
 
             mCompletions = null;
@@ -2532,12 +2474,10 @@ public final class InputMethodManager {
                 ImeTracker.forLogging().onFailed(statsToken, ImeTracker.PHASE_CLIENT_VIEW_SERVED);
                 ImeTracker.forLatency().onShowFailed(statsToken,
                         ImeTracker.PHASE_CLIENT_VIEW_SERVED, ActivityThread::currentApplication);
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Ignoring showSoftInput() as view=%s is not served.", view);
-                } else {
-                    Log.w(TAG, "Ignoring showSoftInput() as view=" + view + " is not served.");
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Ignoring showSoftInput() as view=%s is not served.",
+                        view);
                 return false;
             }
 
@@ -2767,13 +2707,10 @@ public final class InputMethodManager {
                 ImeTracker.forLogging().onFailed(statsToken, ImeTracker.PHASE_CLIENT_VIEW_SERVED);
                 ImeTracker.forLatency().onShowFailed(statsToken,
                         ImeTracker.PHASE_CLIENT_VIEW_SERVED, ActivityThread::currentApplication);
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Ignoring hideSoftInputFromView() as view=%s is not served.", view);
-                } else {
-                    Log.w(TAG,
-                            "Ignoring hideSoftInputFromView() as view=" + view + " is not served.");
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Ignoring hideSoftInputFromView() as view=%s is not served.",
+                        view);
                 return false;
             }
 
@@ -2822,14 +2759,10 @@ public final class InputMethodManager {
             boolean visible, @NonNull ImeTracker.Token statsToken) {
         final View view = viewRootImpl.getView();
         if (view == null) {
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                        "Cannot set IME visibility: no view available for %s",
-                        (visible ? "show" : "hide"));
-            } else {
-                Log.w(TAG, "Cannot set IME visibility: no view available for " + (visible ? "show"
-                        : "hide"));
-            }
+            ProtoLog.w(
+                    INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                    "Cannot set IME visibility: no view available for %s",
+                    (visible ? "show" : "hide"));
             ImeTracker.forLogging().onFailed(statsToken,
                     ImeTracker.PHASE_CLIENT_VIEW_HANDLER_AVAILABLE);
             return;
@@ -2857,14 +2790,10 @@ public final class InputMethodManager {
         if (vh.getLooper() != Looper.myLooper()) {
             // The view is running on a different thread than our own, so we need to reschedule
             // our work for over there.
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                        "Rescheduling %s IME visibility to view thread",
-                        (visible ? "show" : "hide"));
-            } else if (DEBUG) {
-                Log.v(TAG, "Rescheduling " + (visible ? "show" : "hide")
-                        + " IME visibility to view thread");
-            }
+            ProtoLog.v(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "Rescheduling %s IME visibility to view thread",
+                    (visible ? "show" : "hide"));
             vh.post(() -> {
                 if (visible) {
                     insetsController.show(WindowInsets.Type.ime(), statsToken);
@@ -2916,24 +2845,17 @@ public final class InputMethodManager {
         checkFocus();
         synchronized (mH) {
             if (!hasServedByInputMethodLocked(view)) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Ignoring startStylusHandwriting as view=%s is not served.", view);
-                } else {
-                    Log.w(TAG,
-                            "Ignoring startStylusHandwriting as view=" + view + " is not served.");
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Ignoring startStylusHandwriting as view=%s is not served.",
+                        view);
                 sendFailureCallback(executor, callback);
                 return false;
             }
             if (view.getViewRootImpl() != mCurRootView) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Ignoring startStylusHandwriting: View's window does not have focus.");
-                } else {
-                    Log.w(TAG,
-                            "Ignoring startStylusHandwriting: View's window does not have focus.");
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Ignoring startStylusHandwriting: View's window does not have focus.");
                 sendFailureCallback(executor, callback);
                 return false;
             }
@@ -3079,14 +3001,10 @@ public final class InputMethodManager {
         checkFocus();
         synchronized (mH) {
             if (view.getViewRootImpl() != mCurRootView) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Ignoring startConnectionlessStylusHandwriting: View's window does not "
-                                    + "have focus.");
-                } else {
-                    Log.w(TAG, "Ignoring startConnectionlessStylusHandwriting: "
-                            + "View's window does not have focus.");
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Ignoring startConnectionlessStylusHandwriting: View's window does not "
+                                + "have focus.");
                 return;
             }
             IInputMethodManagerGlobalInvoker.startConnectionlessStylusHandwriting(
@@ -3489,22 +3407,13 @@ public final class InputMethodManager {
             view = getServedViewLocked();
 
             // Make sure we have a window token for the served view.
-            if (android.tracing.Flags.imetrackerProtolog()
-                        && ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
+            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
                 ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Starting input: view=%s reason=%s",
                         InputMethodDebug.dumpViewInfo(view),
                         InputMethodDebug.startInputReasonToString(startInputReason));
-            } else if (DEBUG) {
-                Log.v(TAG,
-                        "Starting input: view=" + InputMethodDebug.dumpViewInfo(view) + " reason="
-                                + InputMethodDebug.startInputReasonToString(startInputReason));
             }
             if (view == null) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "ABORT input: no served view!");
-                } else if (DEBUG) {
-                    Log.v(TAG, "ABORT input: no served view!");
-                }
+                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "ABORT input: no served view!");
                 return false;
             }
         }
@@ -3519,23 +3428,16 @@ public final class InputMethodManager {
             // from under us, so just close the current input.
             // If we don't close the current input, the current input method can remain on the
             // screen without a connection.
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                        "ABORT input: no handler for view! Close current input.");
-            } else if (DEBUG) {
-                Log.v(TAG, "ABORT input: no handler for view! Close current input.");
-            }
+            ProtoLog.v(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "ABORT input: no handler for view! Close current input.");
             closeCurrentInput();
             return false;
         }
         if (vh.getLooper() != Looper.myLooper()) {
             // The view is running on a different thread than our own, so
             // we need to reschedule our work for over there.
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Starting input: reschedule to view thread");
-            } else if (DEBUG) {
-                Log.v(TAG, "Starting input: reschedule to view thread");
-            }
+            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Starting input: reschedule to view thread");
             vh.post(() -> startInputOnWindowFocusGainInternal(startInputReason, null, 0, 0, 0));
             return false;
         }
@@ -3543,12 +3445,9 @@ public final class InputMethodManager {
         if (windowGainingFocus == null) {
             windowGainingFocus = view.getWindowToken();
             if (windowGainingFocus == null) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.e(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "ABORT input: ServedView must be attached to a Window");
-                } else {
-                    Log.e(TAG, "ABORT input: ServedView must be attached to a Window");
-                }
+                ProtoLog.e(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "ABORT input: ServedView must be attached to a Window");
                 return false;
             }
             startInputFlags = getStartInputFlags(view, startInputFlags);
@@ -3570,18 +3469,12 @@ public final class InputMethodManager {
             final View servedView = getServedViewLocked();
             if (servedView != view || !mServedConnecting) {
                 // Something else happened, so abort.
-                if (android.tracing.Flags.imetrackerProtolog()
-                        && ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
+                if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
                     ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
                             "Starting input: finished by someone else. view=%s servedView=%s "
                                     + "mServedConnecting=%b",
                             InputMethodDebug.dumpViewInfo(view),
                             InputMethodDebug.dumpViewInfo(servedView), mServedConnecting);
-                } else if (DEBUG) {
-                    Log.v(TAG, "Starting input: finished by someone else."
-                            + " view=" + InputMethodDebug.dumpViewInfo(view)
-                            + " servedView=" + InputMethodDebug.dumpViewInfo(servedView)
-                            + " mServedConnecting=" + mServedConnecting);
                 }
                 if (mServedInputConnection != null && startInputReason == BOUND_TO_IMMS) {
                     // This is not an error. Once IME binds (MSG_BIND), InputConnection is fully
@@ -3642,19 +3535,13 @@ public final class InputMethodManager {
 
             imeRequestedVisible = hasViewImeRequestedVisible(servedView);
 
-            if (android.tracing.Flags.imetrackerProtolog()
-                        && ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
+            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
                 ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
                         "START INPUT: view=%s ic=%s editorInfo=%s startInputFlags=%s "
                                 + "imeRequestedVisible=%b",
                         InputMethodDebug.dumpViewInfo(view), ic, editorInfo,
                         InputMethodDebug.startInputFlagsToString(startInputFlags),
                         imeRequestedVisible);
-            } else if (DEBUG) {
-                Log.v(TAG, "START INPUT: view=" + InputMethodDebug.dumpViewInfo(view) + " ic=" + ic
-                        + " editorInfo=" + editorInfo + " startInputFlags="
-                        + InputMethodDebug.startInputFlagsToString(startInputFlags)
-                        + " imeRequestedVisible=" + imeRequestedVisible);
             }
 
             // When we switch between non-editable views, do not call into the IMMS.
@@ -3667,12 +3554,9 @@ public final class InputMethodManager {
             mPreviousViewFocusParameters = new ViewFocusParameterInfo(mCurrentEditorInfo,
                     startInputFlags, startInputReason, softInputMode, windowFlags);
             if (canSkip) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG,
-                            "Not calling IMMS due to switching between non-editable views.");
-                } else if (DEBUG) {
-                    Log.d(TAG, "Not calling IMMS due to switching between non-editable views.");
-                }
+                ProtoLog.d(
+                        INPUT_METHOD_MANAGER_DEBUG,
+                        "Not calling IMMS due to switching between non-editable views.");
                 return false;
             }
             final int targetUserId = editorInfo.targetInputMethodUser != null
@@ -3703,18 +3587,15 @@ public final class InputMethodManager {
                         new ReportInputConnectionOpenedRunner(startInputSeq) {
                             @Override
                             public void run() {
-                                if (android.tracing.Flags.imetrackerProtolog()) {
-                                    ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                                            "Calling View.onInputConnectionOpened: view=%s, ic=%s, "
-                                                    + "editorInfo=%s, handler=%s, startInputSeq=%d",
-                                            view, ic, editorInfo, icHandler, startInputSeq);
-                                } else if (DEBUG) {
-                                    Log.v(TAG, "Calling View.onInputConnectionOpened: view= "
-                                            + view
-                                            + ", ic=" + ic + ", editorInfo=" + editorInfo
-                                            + ", handler="
-                                            + icHandler + ", startInputSeq=" + startInputSeq);
-                                }
+                                ProtoLog.v(
+                                        INPUT_METHOD_MANAGER_DEBUG,
+                                        "Calling View.onInputConnectionOpened: view=%s, ic=%s, "
+                                                + "editorInfo=%s, handler=%s, startInputSeq=%d",
+                                        view,
+                                        ic,
+                                        editorInfo,
+                                        icHandler,
+                                        startInputSeq);
                                 reportInputConnectionOpened(ic, editorInfo, icHandler, view);
                             }
                         };
@@ -3807,38 +3688,6 @@ public final class InputMethodManager {
         }
     }
 
-    /**
-     * An empty method only to avoid crashes of apps that call this method via reflection and do not
-     * handle {@link NoSuchMethodException} in a graceful manner.
-     *
-     * @deprecated This is an empty method.  No framework method must call this method.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(trackingBug = 37122102, maxTargetSdk = Build.VERSION_CODES.Q,
-            publicAlternatives = "{@code androidx.activity.ComponentActivity}")
-    public void windowDismissed(IBinder appWindowToken) {
-        // Intentionally empty.
-        //
-        // It seems that some applications call this method via reflection to null clear the
-        // following fields that used to exist in InputMethodManager:
-        //  * InputMethodManager#mCurRootView
-        //  * InputMethodManager#mServedView
-        //  * InputMethodManager#mNextServedView
-        // so that these objects can be garbage-collected when an Activity gets dismissed.
-        //
-        // It is indeed true that older versions of InputMethodManager had issues that prevented
-        // these fields from being null-cleared when it should have been, but the understanding of
-        // the engineering team is that all known issues have already been fixed as of Android 10.
-        //
-        // For older devices, developers can work around the object leaks by using
-        // androidx.activity.ComponentActivity.
-        // See https://issuetracker.google.com/u/1/issues/37122102 for details.
-        //
-        // If you believe InputMethodManager is leaking objects in API 24 or any later version,
-        // please file a bug at https://issuetracker.google.com/issues/new?component=192705.
-    }
-
     private int getStartInputFlags(View focusedView, int startInputFlags) {
         startInputFlags |= StartInputFlags.VIEW_HAS_FOCUS;
         if (focusedView.onCheckIsTextEditor()) {
@@ -3886,19 +3735,13 @@ public final class InputMethodManager {
         if (mServedView == mNextServedView && !forceNewFocus) {
             return false;
         }
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                    "checkFocus: view=%s next=%s force=%b package=%s",
-                    mServedView, mNextServedView, forceNewFocus,
-                    (mServedView != null ? mServedView.getContext().getPackageName() : "<none>"));
-        } else if (DEBUG) {
-            Log.v(TAG, "checkFocus: view=" + mServedView
-                    + " next=" + mNextServedView
-                    + " force=" + forceNewFocus
-                    + " package="
-                    + (mServedView != null ? mServedView.getContext().getPackageName()
-                    : "<none>"));
-        }
+        ProtoLog.v(
+                INPUT_METHOD_MANAGER_DEBUG,
+                "checkFocus: view=%s next=%s force=%b package=%s",
+                mServedView,
+                mNextServedView,
+                forceNewFocus,
+                (mServedView != null ? mServedView.getContext().getPackageName() : "<none>"));
         // Close the connection when no next served view coming.
         if (mNextServedView == null) {
             finishInputLocked();
@@ -3925,13 +3768,9 @@ public final class InputMethodManager {
             if (!view.hasImeFocus() || !view.hasWindowFocus()) {
                 return;
             }
-            if (android.tracing.Flags.imetrackerProtolog()
-                        && ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.DEBUG)) {
+            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.DEBUG)) {
                 ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "onViewFocusChangedInternal, view=%s",
                         InputMethodDebug.dumpViewInfo(view));
-            } else if (DEBUG) {
-                Log.d(TAG, "onViewFocusChangedInternal, view="
-                        + InputMethodDebug.dumpViewInfo(view));
             }
 
             // We don't need to track the next served view when the view lost focus here
@@ -3965,12 +3804,9 @@ public final class InputMethodManager {
                 ImeTracker.forLogging().onFailed(statsToken, ImeTracker.PHASE_CLIENT_VIEW_SERVED);
                 ImeTracker.forLatency().onHideFailed(statsToken,
                         ImeTracker.PHASE_CLIENT_VIEW_SERVED, ActivityThread::currentApplication);
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "No current root view, ignoring closeCurrentInput()");
-                } else {
-                    Log.w(TAG, "No current root view, ignoring closeCurrentInput()");
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "No current root view, ignoring closeCurrentInput()");
                 return;
             }
             ImeTracker.forLogging().onProgress(statsToken, ImeTracker.PHASE_CLIENT_VIEW_SERVED);
@@ -4052,15 +3888,12 @@ public final class InputMethodManager {
             if (mCursorSelStart != selStart || mCursorSelEnd != selEnd
                     || mCursorCandStart != candidatesStart
                     || mCursorCandEnd != candidatesEnd) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "updateSelection");
+                ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "updateSelection");
 
-                    ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                            "SELECTION CHANGE: %s", mCurBindState.mImeSession);
-                } else if (DEBUG) {
-                    Log.d(TAG, "updateSelection");
-                    Log.v(TAG, "SELECTION CHANGE: " + mCurBindState.mImeSession);
-                }
+                ProtoLog.v(
+                        INPUT_METHOD_MANAGER_DEBUG,
+                        "SELECTION CHANGE: %s",
+                        mCurBindState.mImeSession);
                 mCurBindState.mImeSession.updateSelection(mCursorSelStart, mCursorSelEnd, selStart,
                         selEnd, candidatesStart, candidatesEnd);
                 forAccessibilitySessionsLocked(wrapper -> wrapper.updateSelection(mCursorSelStart,
@@ -4105,11 +3938,7 @@ public final class InputMethodManager {
                     || !isImeSessionAvailableLocked()) {
                 return;
             }
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "onViewClicked: %b", focusChanged);
-            } else if (DEBUG) {
-                Log.v(TAG, "onViewClicked: " + focusChanged);
-            }
+            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "onViewClicked: %b", focusChanged);
             mCurBindState.mImeSession.viewClicked(focusChanged);
         }
     }
@@ -4123,39 +3952,6 @@ public final class InputMethodManager {
     @Deprecated
     public boolean isWatchingCursor(View view) {
         return false;
-    }
-
-    /**
-     * Return true if the current input method wants to be notified when cursor/anchor location
-     * is changed.
-     *
-     * @deprecated This method is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public boolean isCursorAnchorInfoEnabled() {
-        synchronized (mH) {
-            final boolean isImmediate = (mRequestUpdateCursorAnchorInfoMonitorMode &
-                    CURSOR_UPDATE_IMMEDIATE) != 0;
-            final boolean isMonitoring = (mRequestUpdateCursorAnchorInfoMonitorMode &
-                    CURSOR_UPDATE_MONITOR) != 0;
-            return isImmediate || isMonitoring;
-        }
-    }
-
-    /**
-     * Set the requested mode for {@link #updateCursorAnchorInfo(View, CursorAnchorInfo)}.
-     *
-     * @deprecated This method is kept for {@link UnsupportedAppUsage}.  Must not be used.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public void setUpdateCursorAnchorInfoMode(int flags) {
-        synchronized (mH) {
-            mRequestUpdateCursorAnchorInfoMonitorMode = flags;
-        }
     }
 
     /**
@@ -4181,12 +3977,8 @@ public final class InputMethodManager {
 
             mTmpCursorRect.set(left, top, right, bottom);
             if (!mCursorRect.equals(mTmpCursorRect)) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "updateCursor: %s",
-                            mCurBindState.mImeSession);
-                } else if (DEBUG) {
-                    Log.d(TAG, "updateCursor: " + mCurBindState.mImeSession);
-                }
+                ProtoLog.d(
+                        INPUT_METHOD_MANAGER_DEBUG, "updateCursor: %s", mCurBindState.mImeSession);
 
                 mCurBindState.mImeSession.updateCursor(mTmpCursorRect);
                 mCursorRect.set(mTmpCursorRect);
@@ -4259,11 +4051,7 @@ public final class InputMethodManager {
                     || !isImeSessionAvailableLocked()) {
                 return;
             }
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "APP PRIVATE COMMAND %s: %s", action, data);
-            } else if (DEBUG) {
-                Log.v(TAG, "APP PRIVATE COMMAND " + action + ": " + data);
-            }
+            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "APP PRIVATE COMMAND %s: %s", action, data);
             mCurBindState.mImeSession.appPrivateCommand(action, data);
         }
     }
@@ -4323,14 +4111,11 @@ public final class InputMethodManager {
                 }
             }
             if (!found) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.e(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Ignoring setInputMethod(null, %s) because the specified id not found"
-                                    + " in enabled IMEs.", id);
-                } else {
-                    Log.e(TAG, "Ignoring setInputMethod(null, " + id + ") because the specified "
-                            + "id not found in enabled IMEs.");
-                }
+                ProtoLog.e(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Ignoring setInputMethod(null, %s) because the specified id not found"
+                                + " in enabled IMEs.",
+                        id);
                 return;
             }
             Log.w(TAG, "The undocumented behavior that setInputMethod() accepts null token "
@@ -4446,12 +4231,10 @@ public final class InputMethodManager {
                     }
                 }
 
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "DISPATCH INPUT EVENT: %s",
-                            mCurBindState.mImeSession);
-                } else if (DEBUG) {
-                    Log.v(TAG, "DISPATCH INPUT EVENT: " + mCurBindState.mImeSession);
-                }
+                ProtoLog.v(
+                        INPUT_METHOD_MANAGER_DEBUG,
+                        "DISPATCH INPUT EVENT: %s",
+                        mCurBindState.mImeSession);
 
                 PendingEvent p = obtainPendingEventLocked(
                         event, token, mCurBindState.mImeId, callback, handler);
@@ -4539,21 +4322,16 @@ public final class InputMethodManager {
             }
 
             if (sPreventImeStartupUnlessTextEditor) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.d(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Dropping event because IME is evicted: %s", event);
-                } else {
-                    Log.d(TAG, "Dropping event because IME is evicted: " + event);
-                }
+                ProtoLog.d(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Dropping event because IME is evicted: %s",
+                        event);
             } else {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Unable to send input event to IME: %s dropping: %s", getImeIdLocked(),
-                            event);
-                } else {
-                    Log.w(TAG, "Unable to send input event to IME: " + getImeIdLocked()
-                            + " dropping: " + event);
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Unable to send input event to IME: %s dropping: %s",
+                        getImeIdLocked(),
+                        event);
             }
         }
         return DISPATCH_NOT_HANDLED;
@@ -4572,15 +4350,12 @@ public final class InputMethodManager {
             Trace.traceCounter(Trace.TRACE_TAG_INPUT, PENDING_EVENT_COUNTER, mPendingEvents.size());
 
             if (timeout) {
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "Timeout waiting for IME to handle input event after "
-                                    + INPUT_METHOD_NOT_RESPONDING_TIMEOUT + " ms: %s",
-                            p.mInputMethodId);
-                } else {
-                    Log.w(TAG, "Timeout waiting for IME to handle input event after "
-                            + INPUT_METHOD_NOT_RESPONDING_TIMEOUT + " ms: " + p.mInputMethodId);
-                }
+                ProtoLog.w(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "Timeout waiting for IME to handle input event after "
+                                + INPUT_METHOD_NOT_RESPONDING_TIMEOUT
+                                + " ms: %s",
+                        p.mInputMethodId);
             } else {
                 mH.removeMessages(MSG_TIMEOUT_INPUT_EVENT, p);
             }
@@ -4897,20 +4672,6 @@ public final class InputMethodManager {
             }
         }
         return false;
-    }
-
-    /**
-     * Notify that a user took some action with this input method.
-     *
-     * @deprecated Just kept to avoid possible app compat issue.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(trackingBug = 114740982, maxTargetSdk = Build.VERSION_CODES.P)
-    public void notifyUserAction() {
-        Log.w(TAG, "notifyUserAction() is a hidden method, which is now just a stub method"
-                + " that does nothing.  Leave comments in b.android.com/114740982 if your "
-                + " application still depends on the previous behavior of this method.");
     }
 
     /**
@@ -5397,12 +5158,8 @@ public final class InputMethodManager {
         editorInfo.setAutofillId(servedView.getAutofillId());
         editorInfo.fieldId = servedView.getId();
         final InputConnection ic = servedView.onCreateInputConnection(editorInfo);
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.w(INPUT_METHOD_MANAGER_DEBUG, "Starting input: editorInfo=%s ic=%s",
-                    editorInfo, ic);
-        } else if (DEBUG) {
-            Log.v(TAG, "Starting input: editorInfo=" + editorInfo + " ic=" + ic);
-        }
+        ProtoLog.w(
+                INPUT_METHOD_MANAGER_DEBUG, "Starting input: editorInfo=%s ic=%s", editorInfo, ic);
 
         // Clear autofill and field ids if a connection could not be established.
         // This ensures that even disconnected EditorInfos have well-defined attributes,

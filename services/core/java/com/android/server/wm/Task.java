@@ -2021,7 +2021,7 @@ class Task extends TaskFragment {
      *         secondary display.
      */
     boolean canBeLaunchedOnDisplay(int displayId) {
-        return mTaskSupervisor.canPlaceEntityOnDisplay(displayId,
+        return mAtmService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(displayId,
                 -1 /* don't check PID */, -1 /* don't check UID */, this);
     }
 
@@ -4981,7 +4981,7 @@ class Task extends TaskFragment {
 
         mAtmService.deferWindowLayout();
         try {
-            if (topActivity != null) {
+            if (topActivity != null && currentMode != likelyResolvedMode) {
                 mTaskSupervisor.mNoAnimActivities.add(topActivity);
             }
 

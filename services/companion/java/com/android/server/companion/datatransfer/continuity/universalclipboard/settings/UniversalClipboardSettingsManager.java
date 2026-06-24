@@ -18,7 +18,7 @@ package com.android.server.companion.datatransfer.continuity.universalclipboard.
 
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
-import android.app.admin.PolicyIdentifier;
+import android.app.admin.policy.DataLeakPrevention;
 import android.content.Context;
 import android.os.UserHandle;
 
@@ -43,9 +43,9 @@ public class UniversalClipboardSettingsManager {
 
         if (dpm != null) {
             Integer policyValue =
-                    dpm.getResolvedPerUserPolicy(PolicyIdentifier.UNIVERSAL_CLIPBOARD);
+                    dpm.getResolvedPerUserPolicy(DataLeakPrevention.UNIVERSAL_CLIPBOARD);
             return policyValue == null
-                    || policyValue != PolicyIdentifier.UNIVERSAL_CLIPBOARD_DISALLOWED;
+                    || policyValue != DataLeakPrevention.UNIVERSAL_CLIPBOARD_DISALLOWED;
         }
         return true;
     }

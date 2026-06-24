@@ -70,7 +70,7 @@ public final class ProviderRequestUnbundled {
      * provider request.
      */
     @RequiresApi(Build.VERSION_CODES.S)
-    public @LocationRequest.Quality int getQuality() {
+    public int getQuality() {
         return mRequest.getQuality();
     }
 

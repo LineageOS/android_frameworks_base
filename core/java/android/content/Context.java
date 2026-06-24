@@ -4714,6 +4714,7 @@ public abstract class Context {
                 WEB_APP_SERVICE,
                 HID_SERVICE,
                 D2D_CONNECTIVITY_SERVICE,
+                // @hide: CLOCK_SERVICE,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ServiceName {}
@@ -7227,8 +7228,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      * @see android.provider.BlockedNumbersManager
      */
-    @FlaggedApi(
-            com.android.server.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_BLOCKED_NUMBERS_MANAGER)
     @SystemApi
     public static final String BLOCKED_NUMBERS_SERVICE = "blocked_numbers";
 
@@ -7345,6 +7344,17 @@ public abstract class Context {
     @SystemApi
     @FlaggedApi(android.bettertogether.flags.Flags.FLAG_ENABLE_D2D_CONNECTIVITY_SERVICE)
     public static final String D2D_CONNECTIVITY_SERVICE = "d2d_connectivity";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.app.customization.clock.ClockManager} for accessing clocks.
+     *
+     * @see #getSystemService(String)
+     * @see android.app.customization.clock.ClockManager
+     */
+    @Hide
+    @FlaggedApi(android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE)
+    public static final String CLOCK_MANAGER_SERVICE = "clock_manager";
 
     /**
      * Determine whether the given permission is allowed for a particular

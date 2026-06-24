@@ -9319,7 +9319,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     @Nullable
-    public Intent getOriginalIntent() {
+    public final Intent getOriginalIntent() {
         return mOriginalIntent;
     }
 
@@ -9327,7 +9327,7 @@ public class Intent implements Parcelable, Cloneable {
      * For the experimental component alias feature. Do not use, unless you know what it is.
      */
     @Hide
-    public void setOriginalIntent(@Nullable Intent originalIntent) {
+    public final void setOriginalIntent(@Nullable Intent originalIntent) {
         mOriginalIntent = originalIntent;
     }
 
@@ -9459,12 +9459,12 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public String getLaunchToken() {
+    public final String getLaunchToken() {
         return mLaunchToken;
     }
 
     @Hide
-    public void setLaunchToken(String launchToken) {
+    public final void setLaunchToken(String launchToken) {
         mLaunchToken = launchToken;
     }
 
@@ -10107,7 +10107,7 @@ public class Intent implements Parcelable, Cloneable {
      * return itself as-is.
      */
     @Hide
-    public boolean canStripForHistory() {
+    public final boolean canStripForHistory() {
         return ((mExtras != null) && mExtras.isParcelled()) || (mClipData != null);
     }
 
@@ -10116,7 +10116,7 @@ public class Intent implements Parcelable, Cloneable {
      * that are not needed for logging.
      */
     @Hide
-    public Intent maybeStripForHistory() {
+    public final Intent maybeStripForHistory() {
         // TODO Scan and remove possibly heavy instances like Bitmaps from unparcelled extras?
 
         if (!canStripForHistory()) {
@@ -12499,12 +12499,12 @@ public class Intent implements Parcelable, Cloneable {
     private @Nullable CreatorTokenInfo mCreatorTokenInfo;
 
     @Hide
-    public void removeCreatorTokenInfo() {
+    public final void removeCreatorTokenInfo() {
         mCreatorTokenInfo = null;
     }
 
     @Hide
-    public void removeCreatorToken() {
+    public final void removeCreatorToken() {
         if (mCreatorTokenInfo != null) {
             mCreatorTokenInfo.mCreatorToken = null;
         }
@@ -12516,12 +12516,12 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public Set<NestedIntentKey> getExtraIntentKeys() {
+    public final Set<NestedIntentKey> getExtraIntentKeys() {
         return mCreatorTokenInfo == null ? null : mCreatorTokenInfo.mNestedIntentKeys;
     }
 
     @Hide
-    public void setCreatorToken(@NonNull IBinder creatorToken) {
+    public final void setCreatorToken(@NonNull IBinder creatorToken) {
         if (mCreatorTokenInfo == null) {
             mCreatorTokenInfo = new CreatorTokenInfo();
         }
@@ -12663,7 +12663,7 @@ public class Intent implements Parcelable, Cloneable {
     };
 
     @Hide
-    public void checkCreatorToken() {
+    public final void checkCreatorToken() {
         forEachNestedCreatorToken(MARK_TRUSTED_TOKEN_PRESENT_ACTION, ENABLE_TOKEN_VERIFY_ACTION);
         if (mExtras != null) {
             // mark the bundle as intent extras after calls to getParcelable.
@@ -12677,7 +12677,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public void forEachNestedCreatorToken(Consumer<? super Intent> action) {
+    public final void forEachNestedCreatorToken(Consumer<? super Intent> action) {
         forEachNestedCreatorToken(action, null);
     }
 
@@ -13128,7 +13128,7 @@ public class Intent implements Parcelable, Cloneable {
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public void prepareToLeaveProcess(Context context) {
+    public final void prepareToLeaveProcess(Context context) {
         final boolean leavingPackage;
         if (mComponent != null) {
             leavingPackage = !Objects.equals(mComponent.getPackageName(), context.getPackageName());
@@ -13148,7 +13148,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public void prepareToLeaveProcess(boolean leavingPackage) {
+    public final void prepareToLeaveProcess(boolean leavingPackage) {
         prepareToLeaveProcess(leavingPackage, true);
     }
 
@@ -13251,7 +13251,8 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public void prepareToEnterProcess(boolean fromProtectedComponent, AttributionSource source) {
+    public final void prepareToEnterProcess(boolean fromProtectedComponent,
+            AttributionSource source) {
         if (fromProtectedComponent) {
             prepareToEnterProcess(LOCAL_FLAG_FROM_PROTECTED_COMPONENT, source);
         } else {
@@ -13261,7 +13262,7 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public void prepareToEnterProcess(int localFlags, AttributionSource source) {
+    public final void prepareToEnterProcess(int localFlags, AttributionSource source) {
         // We just entered destination process, so we should be able to read all
         // parcelables inside.
         setDefusable(true);
@@ -13404,7 +13405,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public boolean migrateExtraStreamToClipData() {
+    public final boolean migrateExtraStreamToClipData() {
         return migrateExtraStreamToClipData(AppGlobals.getInitialApplication());
     }
 
@@ -13685,7 +13686,7 @@ public class Intent implements Parcelable, Cloneable {
     }
 
     @Hide
-    public boolean isDocument() {
+    public final boolean isDocument() {
         return (mFlags & FLAG_ACTIVITY_NEW_DOCUMENT) == FLAG_ACTIVITY_NEW_DOCUMENT;
     }
 }

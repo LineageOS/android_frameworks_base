@@ -900,7 +900,7 @@ public class Canvas extends BaseCanvas {
      * depend on this behavior.
      */
     @Hide
-    public boolean clipRectUnion(@NonNull Rect rect) {
+    public final boolean clipRectUnion(@NonNull Rect rect) {
         return nClipRect(mNativeCanvasWrapper, rect.left, rect.top, rect.right, rect.bottom,
                 Region.Op.UNION.nativeInt);
     }

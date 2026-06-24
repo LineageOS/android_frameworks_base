@@ -21,11 +21,13 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.hardware.biometrics.BiometricFingerprintConstants
 import android.hardware.biometrics.BiometricPrompt
+import android.hardware.biometrics.Flags.embeddedBpApi
 import android.hardware.biometrics.PromptContentView
 import android.text.TextPaint
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.SurfaceControlViewHost.SurfacePackage
 import android.view.accessibility.AccessibilityManager
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.AuthInteractionProperties
@@ -60,23 +62,27 @@ import com.android.systemui.util.kotlin.combine
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.android.msdl.domain.InteractionProperties
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 /** ViewModel for BiometricPrompt. */
 class PromptViewModel
 @Inject
 constructor(
+    @Application applicationScope: CoroutineScope,
     displayStateInteractor: DisplayStateInteractor,
     private val promptSelectorInteractor: PromptSelectorInteractor,
     @Application internal val context: Context,
@@ -131,8 +137,29 @@ constructor(
     /** The kind of prompt to use (biometric, pin, pattern, etc.). */
     val promptKind: StateFlow<PromptKind> = promptSelectorInteractor.promptKind
 
+    private val _isAuthenticationDelayedOverride = MutableStateFlow<Boolean?>(null)
+
+    /** Whether the delayed authentication is initially enabled by the client. */
+    val isDelayedAuthEnabled: Flow<Boolean> =
+        promptSelectorInteractor.prompt
+            .map { it?.isDelayedAuthEnabled ?: false }
+            .distinctUntilChanged()
+
+    /** Whether authentication is currently delayed. */
+    val isAuthenticationDelayed: Flow<Boolean> =
+        combine(isDelayedAuthEnabled, _isAuthenticationDelayedOverride) { initial, override ->
+                override ?: initial
+            }
+            .distinctUntilChanged()
+
     /** Whether the sensor icon on biometric prompt ui should be hidden. */
-    val hideSensorIcon: Flow<Boolean> = modalities.map { it.isEmpty }.distinctUntilChanged()
+    val hideSensorIcon: Flow<Boolean> =
+        combine(modalities.map { it.isEmpty }, isAuthenticationDelayed) {
+                isEmpty,
+                isAuthenticationDelayed ->
+                isEmpty || isAuthenticationDelayed
+            }
+            .distinctUntilChanged()
 
     /** If one fallback option set, use as the negative button */
     val usingFallbackAsNegative: Flow<Boolean> =
@@ -255,6 +282,15 @@ constructor(
             }
             .distinctUntilChanged()
 
+    private val _surfacePackage = MutableStateFlow<SurfacePackage?>(null)
+    val surfacePackage: StateFlow<SurfacePackage?> = _surfacePackage.asStateFlow()
+
+    /** Called when SystemUI receives the SurfacePackage from the framework. */
+    fun onSurfacePackageAvailable(pkg: SurfacePackage?, width: Int, height: Int) {
+        _surfacePackage.value = pkg
+        // TODO (b/492291599): Use provided width and height to constrain SurfaceView dimensions
+    }
+
     /** Prompt panel size padding */
     private val smallHorizontalGuidelinePadding =
         context.resources.getDimensionPixelSize(
@@ -324,9 +360,27 @@ constructor(
         _isIconViewLoaded.value = iconViewLoaded
     }
 
+    /** Whether this is an instance of embedded BiometricPrompt */
+    val isEmbeddedPrompt: StateFlow<Boolean> =
+        promptSelectorInteractor.isEmbeddedPrompt.stateIn(
+            scope = applicationScope,
+            started = SharingStarted.Eagerly,
+            initialValue = false,
+        )
+
+    /** The content to show in the prompt. */
+    private val promptContent =
+        combine(promptSelectorInteractor.prompt, isEmbeddedPrompt) { prompt, isEmbedded ->
+            if (embeddedBpApi() && isEmbedded) {
+                null
+            } else {
+                prompt
+            }
+        }
+
     /** (logoIcon, logoDescription) for the prompt. */
     val logoInfo: Flow<Pair<Drawable?, String>> =
-        promptSelectorInteractor.prompt
+        promptContent
             .map {
                 when {
                     it == null -> Pair(null, "")
@@ -336,16 +390,14 @@ constructor(
             .distinctUntilChanged()
 
     /** Title for the prompt. */
-    val title: Flow<String> =
-        promptSelectorInteractor.prompt.map { it?.title ?: "" }.distinctUntilChanged()
+    val title: Flow<String> = promptContent.map { it?.title ?: "" }.distinctUntilChanged()
 
     /** Subtitle for the prompt. */
-    val subtitle: Flow<String> =
-        promptSelectorInteractor.prompt.map { it?.subtitle ?: "" }.distinctUntilChanged()
+    val subtitle: Flow<String> = promptContent.map { it?.subtitle ?: "" }.distinctUntilChanged()
 
     /** Custom content view for the prompt. */
     val contentView: Flow<PromptContentView?> =
-        promptSelectorInteractor.prompt.map { it?.contentView }.distinctUntilChanged()
+        promptContent.map { it?.contentView }.distinctUntilChanged()
 
     /** ViewModel for the biometric icon in the prompt. */
     val iconViewModel: PromptIconViewModel by lazy {
@@ -356,7 +408,8 @@ constructor(
     }
 
     private val originalDescription =
-        promptSelectorInteractor.prompt.map { it?.description ?: "" }.distinctUntilChanged()
+        promptContent.map { it?.description ?: "" }.distinctUntilChanged()
+
     /**
      * Description for the prompt. Description view and contentView is mutually exclusive. Pass
      * description down only when contentView is null.
@@ -413,6 +466,7 @@ constructor(
                 promptSelectorInteractor.prompt,
                 credentialKind,
                 positiveButtonState,
+                isAuthenticationDelayed,
             ) {
                 size,
                 authState,
@@ -420,13 +474,14 @@ constructor(
                 isIdentityCheck,
                 prompt,
                 credential,
-                positiveState ->
+                positiveState,
+                isAuthenticationDelayed ->
                 val fallbackOptionsCount = prompt?.fallbackOptions?.size ?: 0
                 val hasMultipleFallbackOptions =
                     (if (isCredentialAllowed && isIdentityCheck) 2
                     else (if (isCredentialAllowed) 1 else 0)) + fallbackOptionsCount >= 2
 
-                if (size.isSmall) {
+                if (isAuthenticationDelayed || size.isSmall) {
                     NegativeButtonState.Gone
                 } else if (authState.isAuthenticated) {
                     // Hide negative button if authed and confirmation not needed
@@ -912,6 +967,25 @@ constructor(
     /** Clears the [hapticsToPlay] variable by setting its constant to the NO_HAPTICS default. */
     fun clearHaptics() {
         _hapticsToPlay.update { HapticsToPlay.None }
+    }
+
+    /** Transitions the prompt visually back to the delayed/paused state. */
+    fun pauseAuthentication() {
+        _isAuthenticationDelayedOverride.value = true
+    }
+
+    /** Transitions the prompt visually from delayed/paused state to active authentication. */
+    fun resumeAuthentication() {
+        _isAuthenticationDelayedOverride.value = false
+    }
+
+    /**
+     * Used to override the initial start mode of the prompt, such as when the measured embedded
+     * content exceeds the available space, and the collapsed prompt with delayed authentication
+     * should be used.
+     */
+    fun setIsAuthenticationDelayed(isDelayed: Boolean) {
+        _isAuthenticationDelayedOverride.value = isDelayed
     }
 
     /** The state of haptic feedback to play. */

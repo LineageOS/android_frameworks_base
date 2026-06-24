@@ -22,7 +22,8 @@
     android:minHeight="?android:attr/listPreferredItemHeight"
     android:paddingVertical="@dimen/settingslib_expressive_space_small1"
     android:orientation="vertical"
-    android:background="@color/settingslib_materialColorSurfaceContainer">
+    android:background="@color/settingslib_materialColorSurfaceContainer"
+    android:duplicateParentState="true">
 
     <LinearLayout
         android:id="@+id/frame"
@@ -31,7 +32,57 @@
         android:layout_width="match_parent"
         android:paddingStart="@dimen/settingslib_expressive_space_medium1"
         android:paddingEnd="@dimen/settingslib_expressive_space_small3"
-        android:background="@drawable/settingslib_expressive_switch_bar_bg">
+        android:background="@drawable/settingslib_expressive_switch_bar_bg"
+        android:duplicateParentState="true"
+        android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
+
+        <RelativeLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="@dimen/settingslib_expressive_space_extrasmall4"
+            android:layout_marginVertical="@dimen/settingslib_expressive_space_small1"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/switch_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:ellipsize="end"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.SettingsLib.TitleMedium.Emphasized"
+                android:textColor="@color/settingslib_expressive_color_main_switch_text" />
+
+            <TextView
+                android:id="@+id/switch_summary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignLeft="@id/switch_text"
+                android:layout_alignStart="@id/switch_text"
+                android:layout_below="@id/switch_text"
+                android:layout_gravity="start"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.SettingsLib.LabelMedium"
+                android:textColor="@color/settingslib_expressive_color_main_switch_text"
+                android:visibility="gone" />
+        </RelativeLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
+            android:id="@android:id/switch_widget"
+            style="@style/SettingslibMainSwitchStyle.Expressive" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/frame"
+        android:minHeight="@dimen/settingslib_expressive_space_large3"
+        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:paddingStart="@dimen/settingslib_expressive_space_medium1"
+        android:paddingEnd="@dimen/settingslib_expressive_space_small3"
+        android:background="@drawable/settingslib_expressive_switch_bar_bg"
+        android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only">
 
         <RelativeLayout
             android:layout_width="0dp"

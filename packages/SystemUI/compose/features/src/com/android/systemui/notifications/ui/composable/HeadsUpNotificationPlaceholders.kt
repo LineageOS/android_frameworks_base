@@ -57,8 +57,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.modifiers.width
 import com.android.systemui.Flags
 import com.android.systemui.media.remedia.ui.compose.Media
-import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
-import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
+import com.android.systemui.media.remedia.ui.compose.MediaCard
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
@@ -77,6 +76,7 @@ import kotlin.math.roundToInt
  * @param onMediaHunPlaced A callback invoked when the Media HUN (`Media` composable) is placed on
  *   the screen, providing its exact measured height (in pixels) to dynamically calculate off-screen
  *   gesture boundaries.
+ * @param extraContent Optional extra content (like [MediaCard]) to be composed only when necessary.
  */
 @Composable
 fun ContentScope.HeadsUpPlaceholder(
@@ -85,8 +85,8 @@ fun ContentScope.HeadsUpPlaceholder(
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
     onMediaHunPlaced: ((Float) -> Unit)? = null,
+    extraContent: @Composable () -> Unit = {},
 ) {
-    val contentScope = this
     val mediaAlertVm = viewModel.headsUpMediaAlertViewModel
     if (Flags.umoHeadsUp()) {
         // TODO(b/516870353) Rename elementKey and composable to HeadsUpContent
@@ -108,34 +108,8 @@ fun ContentScope.HeadsUpPlaceholder(
                         viewModel.resetHeadsUpBounds()
                     }
         ) {
-            if (mediaAlertVm != null) {
-                contentScope.Media(
-                    viewModelFactory = mediaAlertVm.mediaViewModelFactory,
-                    presentationStyle = MediaPresentationStyle.Default,
-                    behavior =
-                        MediaUiBehavior(
-                            isCarouselDismissible = false,
-                            isCarouselScrollingEnabled = false,
-                        ),
-                    onDismissed = { /* TODO(449675584): Support dismissal */ },
-                    location = Media.Location.STATUS_BAR_POPUP,
-                    expansion = { 1f },
-                    // TODO(b/515404864) Use generalized padding once available.
-                    modifier =
-                        Modifier.padding(
-                                horizontal =
-                                    dimensionResource(
-                                        id = R.dimen.notification_side_paddings_single
-                                    )
-                            )
-                            .onPlaced { coords: LayoutCoordinates ->
-                                val rawBounds = coords.rawBoundsInWindow()
-                                mediaAlertVm.setBounds(rawBounds)
-                                onMediaHunPlaced?.invoke(coords.size.height.toFloat())
-                            }
-                            .onUnplaced { mediaAlertVm.setBounds(null) },
-                )
-            }
+            extraContent()
+            // TODO(b/526678846) Remove Box if unneeded for Media transitions.
             Box(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -315,7 +289,27 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                 .thenIf(isSnoozable) { Modifier.nestedScroll(snoozeScrollConnection) }
                 .scrollable(orientation = Orientation.Vertical, state = scrollableState),
         onMediaHunPlaced = { height -> mediaHunPlacedHeight = height },
-    )
+    ) {
+        if (mediaAlertVm != null) {
+            MediaCard(
+                viewModelFactory = mediaAlertVm.mediaViewModelFactory,
+                location = Media.Location.STATUS_BAR_POPUP,
+                modifier =
+                    Modifier.padding(
+                            horizontal =
+                                dimensionResource(
+                                    id = R.dimen.notification_side_paddings_single
+                                )
+                        )
+                        .onPlaced { coords: LayoutCoordinates ->
+                            val rawBounds = coords.rawBoundsInWindow()
+                            mediaAlertVm.setBounds(rawBounds)
+                            mediaHunPlacedHeight = coords.size.height.toFloat()
+                        }
+                        .onUnplaced { mediaAlertVm.setBounds(null) },
+            )
+        }
+    }
 }
 
 /** Y position of the HUNs at rest, when the shade is closed. */

@@ -51,6 +51,9 @@ import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 
 import androidx.annotation.NonNull;
@@ -65,6 +68,7 @@ import com.android.server.accessibility.test.MessageCapturingHandler;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -96,6 +100,9 @@ public class AccessibilityManagerTest {
             DESCRIPTION,
             TEST_PENDING_INTENT);
     private static final int DISPLAY_ID = 22;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private IAccessibilityManager mMockService;
     private MessageCapturingHandler mHandler;
@@ -397,5 +404,39 @@ public class AccessibilityManagerTest {
         public void interrupt() {
 
         }
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_FILTER_ACCESSIBILITY_EVENTS)
+    public void testIsEventTypeRelevant_FlagEnabled() throws Exception {
+        AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
+        // Default relevant event types is TYPES_ALL_MASK
+        assertThat(manager.isEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_CLICKED)).isTrue();
+
+        // Update relevant event types to only TYPE_VIEW_CLICKED
+        manager.getClient().setRelevantEventTypes(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        mHandler.sendAllMessages();
+
+        assertThat(manager.isEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_CLICKED)).isTrue();
+        assertThat(manager.isEventTypeRelevant(
+                AccessibilityEvent.TYPE_VIEW_LONG_CLICKED)).isFalse();
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_FILTER_ACCESSIBILITY_EVENTS)
+    public void testIsEventTypeRelevant_FlagDisabled() throws Exception {
+        AccessibilityManager manager = createManager(WITH_A11Y_ENABLED);
+        // Default relevant event types is TYPES_ALL_MASK
+        assertThat(manager.isEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_CLICKED)).isTrue();
+
+        // Update relevant event types to only TYPE_VIEW_CLICKED
+        manager.getClient().setRelevantEventTypes(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        mHandler.sendAllMessages();
+
+        // Should return true for ALL event types because it behaves like isEnabled()
+        // when flag is disabled
+        assertThat(manager.isEventTypeRelevant(AccessibilityEvent.TYPE_VIEW_CLICKED)).isTrue();
+        assertThat(manager.isEventTypeRelevant(
+                AccessibilityEvent.TYPE_VIEW_LONG_CLICKED)).isTrue();
     }
 }

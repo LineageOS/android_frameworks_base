@@ -465,50 +465,52 @@ public final class AccessibilityManager {
 
     private final IAccessibilityManagerClient.Stub mClient =
             new IAccessibilityManagerClient.Stub() {
-        @Override
-        public void setState(int state) {
-            // We do not want to change this immediately as the application may
-            // have already checked that accessibility is on and fired an event,
-            // that is now propagating up the view tree, Hence, if accessibility
-            // is now off an exception will be thrown. We want to have the exception
-            // enforcement to guard against apps that fire unnecessary accessibility
-            // events when accessibility is off.
-            mHandler.obtainMessage(MyCallback.MSG_SET_STATE, state, 0).sendToTarget();
-        }
-
-        @Override
-        public void notifyServicesStateChanged(long updatedUiTimeout) {
-            updateUiTimeout(updatedUiTimeout);
-
-            final ArrayMap<AccessibilityServicesStateChangeListener, Executor> listeners;
-            synchronized (mLock) {
-                if (mServicesStateChangeListeners.isEmpty()) {
-                    return;
+                @Override
+                public void setState(int state) {
+                    // We do not want to change this immediately as the application may
+                    // have already checked that accessibility is on and fired an event,
+                    // that is now propagating up the view tree, Hence, if accessibility
+                    // is now off an exception will be thrown. We want to have the exception
+                    // enforcement to guard against apps that fire unnecessary accessibility
+                    // events when accessibility is off.
+                    mHandler.obtainMessage(MyCallback.MSG_SET_STATE, state, 0).sendToTarget();
                 }
-                listeners = new ArrayMap<>(mServicesStateChangeListeners);
-            }
 
-            int numListeners = listeners.size();
-            for (int i = 0; i < numListeners; i++) {
-                final AccessibilityServicesStateChangeListener listener =
-                        mServicesStateChangeListeners.keyAt(i);
-                mServicesStateChangeListeners.valueAt(i).execute(() -> listener
-                        .onAccessibilityServicesStateChanged(AccessibilityManager.this));
-            }
-        }
+                @Override
+                public void notifyServicesStateChanged(long updatedUiTimeout) {
+                    updateUiTimeout(updatedUiTimeout);
 
-        @Override
-        public void setRelevantEventTypes(int eventTypes) {
-            mRelevantEventTypes = eventTypes;
-        }
+                    final ArrayMap<AccessibilityServicesStateChangeListener, Executor> listeners;
+                    synchronized (mLock) {
+                        if (mServicesStateChangeListeners.isEmpty()) {
+                            return;
+                        }
+                        listeners = new ArrayMap<>(mServicesStateChangeListeners);
+                    }
 
-        @Override
-        public void setFocusAppearance(int strokeWidth, int color) {
-            synchronized (mLock) {
-                updateFocusAppearanceLocked(strokeWidth, color);
-            }
-        }
-    };
+                    int numListeners = listeners.size();
+                    for (int i = 0; i < numListeners; i++) {
+                        final AccessibilityServicesStateChangeListener listener =
+                                mServicesStateChangeListeners.keyAt(i);
+                        mServicesStateChangeListeners.valueAt(i).execute(() -> listener
+                                .onAccessibilityServicesStateChanged(AccessibilityManager.this));
+                    }
+                }
+
+                @Override
+                public void setRelevantEventTypes(int eventTypes) {
+                    synchronized (mLock) {
+                        mRelevantEventTypes = eventTypes;
+                    }
+                }
+
+                @Override
+                public void setFocusAppearance(int strokeWidth, int color) {
+                    synchronized (mLock) {
+                        updateFocusAppearanceLocked(strokeWidth, color);
+                    }
+                }
+            };
 
     /**
      * Get an AccessibilityManager instance (create one if necessary).
@@ -750,6 +752,23 @@ public final class AccessibilityManager {
                 return false;
             }
             return mIsHighContrastTextEnabled;
+        }
+    }
+
+    /**
+     * Checks if the given event type is relevant (i.e., if any active
+     * accessibility service is listening for it).
+     *
+     * @param eventType The event type to check.
+     * @return True if the event type is relevant, false otherwise.
+     */
+    @Hide
+    public boolean isEventTypeRelevant(@AccessibilityEvent.EventType int eventType) {
+        if (!android.view.accessibility.Flags.filterAccessibilityEvents()) {
+            return isEnabled();
+        }
+        synchronized (mLock) {
+            return isEnabled() && (eventType & mRelevantEventTypes) != 0;
         }
     }
 

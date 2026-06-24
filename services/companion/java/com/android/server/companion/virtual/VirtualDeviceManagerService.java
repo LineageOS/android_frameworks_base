@@ -189,6 +189,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     private class StrongAuthTracker extends LockPatternUtils.StrongAuthTracker {
         final Set<Integer> mUsersInLockdown = new ArraySet<>();
 
+        synchronized boolean isLockdownActive() {
+            return !mUsersInLockdown.isEmpty();
+        }
+
         StrongAuthTracker(Context context) {
             super(context);
         }
@@ -744,6 +748,13 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
             synchronized (mVirtualDeviceManagerLock) {
                 mVirtualDevices.put(deviceId, virtualDevice);
+            }
+
+            // Seed the per-device lockdown cache from current global state. Must run
+            // AFTER mVirtualDevices.put() so a concurrent onStrongAuthRequiredChanged()
+            // edge cannot fall between the snapshot and the insertion.
+            if (mStrongAuthTracker != null && mStrongAuthTracker.isLockdownActive()) {
+                virtualDevice.onLockdownChanged(true);
             }
 
             if (Flags.virtualDeviceOwnerSelfPermissions()) {

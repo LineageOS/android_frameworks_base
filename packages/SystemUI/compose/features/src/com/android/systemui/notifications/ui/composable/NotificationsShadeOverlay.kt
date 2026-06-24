@@ -43,7 +43,6 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
-import com.android.systemui.Flags
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.animateContentSizeNoClip
@@ -52,6 +51,7 @@ import com.android.compose.ui.graphics.ContainerState
 import com.android.compose.ui.graphics.container
 import com.android.compose.ui.graphics.drawInContainer
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
@@ -311,8 +311,6 @@ constructor(
                             )
                         }
                     },
-                    isEmptySpaceClickable = false,
-                    onEmptySpaceClick = {},
                 )
             }
         }

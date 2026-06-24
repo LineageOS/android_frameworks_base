@@ -31,6 +31,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
@@ -67,6 +68,7 @@ import android.hardware.fingerprint.IFingerprintService;
 import android.hardware.iris.IIrisService;
 import android.os.Binder;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
@@ -93,8 +95,10 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 import org.mockito.stubbing.Stubber;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Presubmit
 @SmallTest
@@ -663,6 +667,65 @@ public class AuthServiceTest {
 
         assertThrows(SecurityException.class, () -> {
             mAuthService.mImpl.getBiometricSensorStrengths(TEST_OP_PACKAGE_NAME);
+        });
+    }
+
+    @Test
+    public void testOnSurfacePackageAvailable_enforcesCallingUidOwnership() throws Exception {
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        when(mBiometricService.authenticate(any(), anyLong(), anyInt(), any(), anyString(), any()))
+                .thenReturn(42L);
+
+        PromptInfo promptInfo = new PromptInfo();
+        promptInfo.setAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+
+        IBinder token = mock(IBinder.class);
+        long requestId = mAuthService.mImpl.authenticate(token, 0L,
+                mUserId, mReceiver, TEST_OP_PACKAGE_NAME, promptInfo);
+        assertEquals(42L, requestId);
+
+        mAuthService.mImpl.onSurfacePackageAvailable(token, 42L, null, 100, 100);
+        verify(mBiometricService).onSurfacePackageAvailable(token, 42L, null, 100, 100);
+
+        // Calling with an unknown requestId throws SecurityException
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.onSurfacePackageAvailable(token, 999L, null, 100, 100);
+        });
+    }
+
+    @Test
+    public void testCancelAuthentication_enforcesCallingUidOwnership() throws Exception {
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        when(mBiometricService.authenticate(any(), anyLong(), anyInt(), any(), anyString(), any()))
+                .thenReturn(42L);
+
+        PromptInfo promptInfo = new PromptInfo();
+        promptInfo.setAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
+
+        IBinder token = mock(IBinder.class);
+        long requestId = mAuthService.mImpl.authenticate(token, 0L, mUserId, mReceiver,
+                TEST_OP_PACKAGE_NAME, promptInfo);
+        assertEquals(42L, requestId);
+
+        // Verify normal cancellation succeeds when called by session owner
+        mAuthService.mImpl.cancelAuthentication(token, TEST_OP_PACKAGE_NAME, 42L);
+        verify(mBiometricService).cancelAuthentication(token, TEST_OP_PACKAGE_NAME, 42L);
+
+        // Simulate another authentication session owned by a different UID using reflection
+        long newRequestId = 100L;
+        Field field = AuthService.class.getDeclaredField("mAuthRequestUids");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        Map<Long, Integer> map = (Map<Long, Integer>) field.get(mAuthService);
+        map.put(newRequestId, 12345); // Set owner UID to be different from test UID
+
+        // Cancellation attempt by non-matching caller throws SecurityException
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.cancelAuthentication(token, TEST_OP_PACKAGE_NAME, newRequestId);
         });
     }
 

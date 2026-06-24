@@ -31,6 +31,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
+import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
 import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
@@ -38,6 +39,7 @@ import com.android.systemui.mediaprojection.taskswitcher.FakeActivityTaskManager
 import com.android.systemui.mediarouter.data.repository.fakeMediaRouterRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.screenRecordRepository
@@ -55,6 +57,7 @@ import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.headsup.headsUpManager
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
+import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
@@ -62,6 +65,7 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Correspondence
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import kotlinx.coroutines.flow.first
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -134,7 +138,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
-    fun chips_mediaChipClicked_invokesHeadsUpManager() =
+    fun chips_mediaChipClicked_invokesHeadsUpRepository() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
 
@@ -143,10 +147,21 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
             assertThat(latest).hasSize(1)
             val mediaChip = latest!![0]
 
+            assertThat(headsUpNotificationRepository.removedAlerts)
+                .doesNotContain(fakeActiveMediaData.instanceId.toString())
+
             // Trigger click
             val clickBehavior =
                 mediaChip.clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction
             clickBehavior.onClick(null)
+
+            assertThat(headsUpNotificationRepository.orderedHeadsUpRows.value).hasSize(1)
+
+            val row =
+                headsUpNotificationRepository.orderedHeadsUpRows.value.first()
+                    as FakeHeadsUpRowRepository
+            row.pinnedStatus.value = PinnedStatus.PinnedByUser
+            row.pinnedStatus.value = PinnedStatus.NotPinned
 
             assertWithMessage(
                     "Failed to show media alert with key=${fakeActiveMediaData.instanceId}"
@@ -175,6 +190,56 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
             assertThat(actualModel.startContents).hasSize(1)
             assertThat(actualModel.endContents).hasSize(1)
             assertThat(actualModel.expandable).isNotNull()
+        }
+
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME)
+    fun chips_mediaSessionRemoved_chipRemoved() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+
+            // Add active session
+            setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+
+            // Verify chip is present
+            assertThat(latest).hasSize(1)
+            val actualModel = latest!![0]
+            assertThat(actualModel.key.key).isEqualTo(fakeActiveMediaData.instanceId)
+
+            // Remove the session
+            mediaRepository.clearCurrentUserMedia()
+
+            // Verify chip is removed
+            assertThat(latest).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
+    fun chips_mediaSessionRemoved_cancelsOngoingHeadsUpAlert() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chips)
+
+            // Add active session
+            setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+
+            // Click chip to trigger HUN
+            val mediaChip = latest!!.first()
+            val clickBehavior =
+                mediaChip.clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction
+            clickBehavior.onClick(null)
+
+            // Verify HUN is shown
+            val row =
+                headsUpNotificationRepository.orderedHeadsUpRows.value.first()
+                    as FakeHeadsUpRowRepository
+            assertThat(row.key).isEqualTo(fakeActiveMediaData.instanceId.toString())
+
+            // Remove the session
+            mediaRepository.clearCurrentUserMedia()
+
+            // Verify HUN is dismissed
+            assertThat(headsUpNotificationRepository.removedAlerts)
+                .contains(fakeActiveMediaData.instanceId.toString())
         }
 
     @Test

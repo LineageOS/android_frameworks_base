@@ -150,6 +150,7 @@ flag {
 flag {
     namespace: "haptics"
     name: "vibration_xml_apis_v2"
+    is_exported: true
     description: "Enables vibration XML APIs v2."
     bug: "506752517"
     metadata {

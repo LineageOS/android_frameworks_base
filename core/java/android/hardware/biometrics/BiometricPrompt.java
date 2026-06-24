@@ -25,6 +25,7 @@ import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
 import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
 import static android.hardware.biometrics.Flags.FLAG_CLEAR_FALLBACK_OPTION;
 import static android.hardware.biometrics.Flags.FLAG_GET_OP_ID_CRYPTO_OBJECT;
+import static android.hardware.biometrics.Flags.embeddedBpApi;
 import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
 
 import android.annotation.CallbackExecutor;
@@ -78,6 +79,30 @@ import javax.crypto.Mac;
 public class BiometricPrompt implements BiometricAuthenticator, BiometricConstants {
 
     private static final String TAG = "BiometricPrompt";
+
+    /**
+     * Delegate for communicating with {@link EmbeddedBiometricPrompt}.
+     */
+    @Hide
+    @VisibleForTesting
+    public interface EmbeddedPromptDelegate {
+        /**
+         * Called from SystemUI to notify framework that the host token is available and provide the
+         * constraints for the SurfaceView dimensions.
+         *
+         * @param hostDisplayId The host display id.
+         * @param hostToken The host token.
+         * @param maxWidth Maximum available width for the SurfaceView.
+         * @param maxHeight Maximum available height for the SurfaceView.
+         */
+        void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
+                int maxHeight);
+        /**
+         * Called from {@link BiometricPrompt} when authentication is finished and the embedded
+         * content should be hidden.
+         */
+        void onAuthenticationFinished();
+    }
 
     @VisibleForTesting
     static final int MAX_FALLBACK_OPTIONS = 4;
@@ -208,13 +233,13 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      * A builder that collects arguments to be shown on the system-provided biometric dialog.
      */
     public static class Builder {
-        private final PromptInfo mPromptInfo;
-        private ButtonInfo mNegativeButtonInfo;
-        private ButtonInfo mContentViewMoreOptionsButtonInfo;
-        private final ButtonInfo[] mFallbackOptions = new ButtonInfo[MAX_FALLBACK_OPTIONS];
-        private int mFallbackOptionCount = 0;
-        private final Context mContext;
-        private IAuthService mService;
+        final PromptInfo mPromptInfo;
+        ButtonInfo mNegativeButtonInfo;
+        ButtonInfo mContentViewMoreOptionsButtonInfo;
+        final ButtonInfo[] mFallbackOptions = new ButtonInfo[MAX_FALLBACK_OPTIONS];
+        int mFallbackOptionCount = 0;
+        final Context mContext;
+        IAuthService mService;
 
         // LINT.IfChange
         /**
@@ -850,13 +875,32 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     private final Context mContext;
     private final IAuthService mService;
     private final PromptInfo mPromptInfo;
-    private final ButtonInfo mNegativeButtonInfo;
     private final ButtonInfo[] mFallbackOptions;
-    private final ButtonInfo mContentViewMoreOptionsButtonInfo;
 
+    private AuthenticationCallback mAuthenticationCallback;
+    @Nullable
+    private EmbeddedBiometricPrompt.AuthenticationCallback mEmbeddedPromptCallback;
     private CryptoObject mCryptoObject;
     private Executor mExecutor;
-    private AuthenticationCallback mAuthenticationCallback;
+    private long mExistingAuthSessionId = BIOMETRIC_REQUEST_ID_UNSET;
+    @Nullable
+    private EmbeddedPromptDelegate mEmbeddedPromptDelegate;
+
+    /**
+     * Called internally to set a delegate used to forward callbacks from BiometricPrompt to
+     * {@link EmbeddedBiometricPrompt}.
+     * @param delegate The delegate to set.
+     */
+    @Hide
+    @VisibleForTesting
+    public void setEmbeddedPromptDelegate(@Nullable EmbeddedPromptDelegate delegate) {
+        mEmbeddedPromptDelegate = delegate;
+    }
+
+    @Nullable
+    private final ButtonInfo mNegativeButtonInfo;
+    @Nullable
+    private final ButtonInfo mContentViewMoreOptionsButtonInfo;
 
     private final IBiometricServiceReceiver mBiometricServiceReceiver =
             new IBiometricServiceReceiver.Stub() {
@@ -866,7 +910,11 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             mExecutor.execute(() -> {
                 final AuthenticationResult result =
                         new AuthenticationResult(mCryptoObject, authenticationType);
-                mAuthenticationCallback.onAuthenticationSucceeded(result);
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onAuthenticationSucceeded(result);
+                } else {
+                    mAuthenticationCallback.onAuthenticationSucceeded(result);
+                }
                 mIsPromptShowing = false;
             });
         }
@@ -874,7 +922,11 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         @Override
         public void onAuthenticationFailed() {
             mExecutor.execute(() -> {
-                mAuthenticationCallback.onAuthenticationFailed();
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onAuthenticationFailed();
+                } else {
+                    mAuthenticationCallback.onAuthenticationFailed();
+                }
             });
         }
 
@@ -921,7 +973,14 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
             final String stringToSend = errorMessage;
             mExecutor.execute(() -> {
-                mAuthenticationCallback.onAuthenticationError(error, stringToSend);
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onAuthenticationError(error, stringToSend);
+                    if (mEmbeddedPromptDelegate != null) {
+                        mEmbeddedPromptDelegate.onAuthenticationFinished();
+                    }
+                } else {
+                    mAuthenticationCallback.onAuthenticationError(error, stringToSend);
+                }
                 mIsPromptShowing = false;
             });
         }
@@ -929,13 +988,23 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         @Override
         public void onAcquired(int acquireInfo, String message) {
             mExecutor.execute(() -> {
-                mAuthenticationCallback.onAuthenticationHelp(acquireInfo, message);
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onAuthenticationHelp(acquireInfo, message);
+                } else {
+                    mAuthenticationCallback.onAuthenticationHelp(acquireInfo, message);
+                }
             });
         }
 
         @Override
         public void onDialogDismissed(int reason) {
             mIsPromptShowing = false;
+            mExecutor.execute(() -> {
+                if (embeddedBpApi() && mEmbeddedPromptDelegate != null) {
+                    mEmbeddedPromptDelegate.onAuthenticationFinished();
+                }
+            });
+
             // Check the reason and invoke OnClickListener(s) if necessary
             if (reason >= DISMISSED_REASON_FALLBACK_OPTION_BASE
                     && reason < DISMISSED_REASON_FALLBACK_OPTION_MAX) {
@@ -947,8 +1016,13 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     });
                 } else {
                     mExecutor.execute(() -> {
-                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
-                                null /* errString */);
+                        if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                            mEmbeddedPromptCallback.onAuthenticationError(
+                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                        } else {
+                            mAuthenticationCallback.onAuthenticationError(
+                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                        }
                     });
                 }
             } else if (reason == DISMISSED_REASON_NEGATIVE) {
@@ -958,8 +1032,13 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     });
                 } else {
                     mExecutor.execute(() -> {
-                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
-                                null /* errString */);
+                        if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                            mEmbeddedPromptCallback.onAuthenticationError(
+                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                        } else {
+                            mAuthenticationCallback.onAuthenticationError(
+                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                        }
                     });
                 }
             } else if (reason == DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS) {
@@ -977,13 +1056,44 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         @Override
         public void onSystemEvent(int event) {
             mExecutor.execute(() -> {
-                mAuthenticationCallback.onSystemEvent(event);
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_PAUSED) {
+                        mEmbeddedPromptCallback.onAuthenticationPaused();
+                    } else if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED) {
+                        mEmbeddedPromptCallback.onAuthenticationResumed();
+                    }
+                } else {
+                    mAuthenticationCallback.onSystemEvent(event);
+                }
+            });
+        }
+
+        @Override
+        public void onSessionStarted(long sessionId) {
+            mExecutor.execute(() -> {
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onSessionStarted(sessionId);
+                }
+            });
+        }
+
+        @Override
+        public void onHostTokenAvailable(int hostDisplayId, IBinder hostToken, int maxWidth,
+                int maxHeight) {
+            mExecutor.execute(() -> {
+                if (mEmbeddedPromptDelegate != null) {
+                    mEmbeddedPromptDelegate.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth,
+                            maxHeight);
+                }
             });
         }
     };
 
     private boolean mIsPromptShowing;
 
+    /**
+     * Constructor for standard BiometricPrompt.
+     */
     private BiometricPrompt(Context context, PromptInfo promptInfo, ButtonInfo negativeButtonInfo,
             ButtonInfo contentViewMoreOptionsButtonInfo, ButtonInfo[] fallbackOptions,
             IAuthService service) {
@@ -994,6 +1104,21 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         mContentViewMoreOptionsButtonInfo = contentViewMoreOptionsButtonInfo;
         mService = service;
         mIsPromptShowing = false;
+    }
+
+    /**
+     * Constructor for embedded BiometricPrompt.
+     */
+    BiometricPrompt(Context context, long existingAuthSessionId, PromptInfo promptInfo,
+            @Nullable ButtonInfo negativeButtonInfo,
+            @Nullable ButtonInfo contentViewMoreOptionsButtonInfo, ButtonInfo[] fallbackOptions,
+            IAuthService service, @Nullable Executor executor,
+            @NonNull EmbeddedBiometricPrompt.AuthenticationCallback callback) {
+        this(context, promptInfo, negativeButtonInfo, contentViewMoreOptionsButtonInfo,
+                fallbackOptions, service);
+        mExistingAuthSessionId = existingAuthSessionId;
+        mExecutor = executor;
+        mEmbeddedPromptCallback = callback;
     }
 
     /**
@@ -1103,6 +1228,16 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     }
 
     /**
+     * Gets the negative button info for the prompt, as set by
+     * {@link Builder#setNegativeButton(CharSequence, Executor, DialogInterface.OnClickListener)}.
+     * @return The negative button info, or null if no negative button info was set.
+     */
+    @Nullable
+    ButtonInfo getNegativeButtonInfoInternal() {
+        return mNegativeButtonInfo;
+    }
+
+    /**
      * Gets the fallback options for the prompt, as set by
      * {@link Builder#addFallbackOption(CharSequence, int, Executor, DialogInterface.OnClickListener)}.
      * @return The fallback options for the prompt.
@@ -1111,6 +1246,32 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     @FlaggedApi(FLAG_ADD_FALLBACK)
     public List<FallbackOption> getFallbackOptions() {
         return mPromptInfo.getFallbackOptions();
+    }
+
+    /**
+     * Returns the executor used for the authentication callback.
+     * @return The executor used for the authentication callback.
+     */
+    @Nullable
+    Executor getAuthenticationExecutorInternal() {
+        return mExecutor;
+    }
+
+    /**
+     * Returns the authentication session ID for the prompt.
+     * @return The authentication session ID for the prompt.
+     */
+    long getExistingAuthSessionIdInternal() {
+        return mExistingAuthSessionId;
+    }
+
+    /**
+     * Returns the Binder token identifying this prompt instance.
+     * @return The Binder token.
+     */
+    @NonNull
+    IBinder getTokenInternal() {
+        return mToken;
     }
 
     /**
@@ -1452,7 +1613,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             throw new IllegalArgumentException("Must supply a callback");
         }
 
-        authenticateInternal(0 /* operationId */, cancel, executor, callback, userId);
+        mAuthenticationCallback = callback;
+        authenticateInternal(0 /* operationId */, cancel, executor, userId);
     }
 
     /**
@@ -1482,7 +1644,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             throw new IllegalArgumentException("Must supply a callback");
         }
 
-        return authenticateInternal(operationId, cancel, executor, callback, mContext.getUserId());
+        mAuthenticationCallback = callback;
+        return authenticateInternal(operationId, cancel, executor, mContext.getUserId());
     }
 
     /**
@@ -1560,7 +1723,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             throw new IllegalArgumentException("Only Strong biometrics supported with crypto");
         }
 
-        authenticateInternal(crypto, cancel, executor, callback, mContext.getUserId());
+        mAuthenticationCallback = callback;
+        authenticateInternal(crypto, cancel, executor, mContext.getUserId());
     }
 
     /**
@@ -1612,7 +1776,68 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         if (callback == null) {
             throw new IllegalArgumentException("Must supply a callback");
         }
-        authenticateInternal(null /* crypto */, cancel, executor, callback, mContext.getUserId());
+        mAuthenticationCallback = callback;
+        authenticateInternal(null /* crypto */, cancel, executor, mContext.getUserId());
+    }
+
+    /**
+     * Starts an authentication session for embedded BiometricPrompt, and returns the session id
+     * for the authentication session.
+     *
+     * This call warms up the biometric hardware, displays a system-provided dialog, and starts
+     * scanning for a biometric. It terminates when {@link
+     * AuthenticationCallback#onAuthenticationError(int, CharSequence)} is called, when {@link
+     * AuthenticationCallback#onAuthenticationSucceeded(AuthenticationResult)} is called, or when
+     * the user dismisses the system-provided dialog.  This operation can be canceled by using the
+     * provided cancel object. The application will receive authentication errors through {@link
+     * AuthenticationCallback}, and button events through the corresponding callback set in {@link
+     * Builder#setNegativeButton(CharSequence, Executor, DialogInterface.OnClickListener)} or
+     * {@link Builder#addFallbackOption(CharSequence, int, Executor,
+     * DialogInterface.OnClickListener)}.
+     * It is safe to reuse the {@link BiometricPrompt} object, and calling {@link
+     * BiometricPrompt#authenticate(CancellationSignal, Executor, AuthenticationCallback)} while
+     * an existing authentication attempt is occurring will stop the previous client and start a
+     * new authentication. The interrupted client will receive a cancelled notification through
+     * {@link AuthenticationCallback#onAuthenticationError(int, CharSequence)}.
+     *
+     * <p>Note: Applications generally should not cancel and start authentication in quick
+     * succession. For example, to properly handle authentication across configuration changes,
+     * it's recommended to use BiometricPrompt in a fragment with setRetainInstance(true). By doing
+     * so, the application will not need to cancel/restart authentication during the configuration
+     * change.
+     *
+     * @param cancel   An object that can be used to cancel authentication.
+     * @param executor An executor to handle callback events.
+     * @param callback An object to receive authentication events.
+     * @return The session id for this authentication operation.
+     * @throws IllegalArgumentException If any of the arguments are null.
+     */
+    @Hide
+    @VisibleForTesting
+    public void startAuthenticationSessionInternal(@NonNull CancellationSignal cancel,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull EmbeddedBiometricPrompt.AuthenticationCallback callback,
+            int startMode) {
+        FrameworkStatsLog.write(FrameworkStatsLog.AUTH_PROMPT_AUTHENTICATE_INVOKED,
+                false /* isCrypto */,
+                mPromptInfo.isConfirmationRequested(),
+                mPromptInfo.isDeviceCredentialAllowed(),
+                mPromptInfo.getAuthenticators() != Authenticators.EMPTY_SET,
+                mPromptInfo.getAuthenticators());
+
+        if (cancel == null) {
+            throw new IllegalArgumentException("Must supply a cancellation signal");
+        }
+        if (executor == null) {
+            throw new IllegalArgumentException("Must supply an executor");
+        }
+        if (callback == null) {
+            throw new IllegalArgumentException("Must supply a callback");
+        }
+
+        mPromptInfo.setEmbeddedPromptStartMode(startMode);
+        mEmbeddedPromptCallback = callback;
+        authenticateInternal(null /* crypto */, cancel, executor, mContext.getUserId());
     }
 
     private void cancelAuthentication(long requestId) {
@@ -1629,19 +1854,17 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             @Nullable CryptoObject crypto,
             @NonNull CancellationSignal cancel,
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull AuthenticationCallback callback,
             int userId) {
 
         mCryptoObject = crypto;
         final long operationId = crypto != null ? crypto.getOpId() : 0L;
-        authenticateInternal(operationId, cancel, executor, callback, userId);
+        authenticateInternal(operationId, cancel, executor, userId);
     }
 
     private long authenticateInternal(
             long operationId,
             @NonNull CancellationSignal cancel,
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull AuthenticationCallback callback,
             int userId) {
         // Ensure we don't return the wrong crypto object as an auth result.
         if (mCryptoObject != null && mCryptoObject.getOpId() != operationId) {
@@ -1656,12 +1879,20 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             }
 
             mExecutor = executor;
-            mAuthenticationCallback = callback;
+
+            // TODO(b/492293171): If mExistingAuthSessionId != BIOMETRIC_REQUEST_ID_UNSET, then
+            // resume the existing session and return the existing auth session id here.
+
             if (mIsPromptShowing) {
                 final String stringToSend = mContext.getString(R.string.biometric_error_canceled);
                 mExecutor.execute(() -> {
-                    mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_CANCELED,
-                            stringToSend);
+                    if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                        mEmbeddedPromptCallback.onAuthenticationError(BIOMETRIC_ERROR_CANCELED,
+                                stringToSend);
+                    } else {
+                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_CANCELED,
+                                stringToSend);
+                    }
                 });
                 return -1;
             }
@@ -1685,15 +1916,23 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
             final long authId = mService.authenticate(mToken, operationId, userId,
                     mBiometricServiceReceiver, mContext.getPackageName(), promptInfo);
+            mExistingAuthSessionId = authId;
             cancel.setOnCancelListener(new OnAuthenticationCancelListener(authId));
             mIsPromptShowing = true;
-
             return authId;
         } catch (RemoteException e) {
             Log.e(TAG, "Remote exception while authenticating", e);
-            mExecutor.execute(() -> callback.onAuthenticationError(
-                    BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE,
-                    mContext.getString(R.string.biometric_error_hw_unavailable)));
+            mExecutor.execute(() -> {
+                if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    mEmbeddedPromptCallback.onAuthenticationError(
+                            BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE,
+                            mContext.getString(R.string.biometric_error_hw_unavailable));
+                } else {
+                    mAuthenticationCallback.onAuthenticationError(
+                            BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE,
+                            mContext.getString(R.string.biometric_error_hw_unavailable));
+                }
+            });
             return -1;
         }
     }

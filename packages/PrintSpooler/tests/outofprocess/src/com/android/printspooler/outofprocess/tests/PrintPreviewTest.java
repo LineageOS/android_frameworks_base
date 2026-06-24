@@ -43,7 +43,6 @@ import androidx.test.uiautomator.UiObject2Ext;
 import androidx.test.uiautomator.UiObjectNotFoundException;
 import androidx.test.uiautomator.Until;
 
-
 import com.android.printspooler.flags.Flags;
 
 import org.junit.Rule;
@@ -220,21 +219,19 @@ public class PrintPreviewTest extends PrintSpoolerBaseTest {
 
         // The requested mode is B&W, so preview should be some shade of gray even though the source
         // app still supplies color.
-        if (Flags.grayscalePreview()) {
-            Log.i(LOG_TAG, "Checking B&W preview");
-            setColorMode("Black & White");
-            preview =
-                    getUiDevice()
-                            .wait(
-                                    Until.findObject(
-                                            By.res("com.android.printspooler:id/preview_page")),
-                                    OPERATION_TIMEOUT_MILLIS);
-            assertNotNull(preview);
-            b = UiObject2Ext.takeScreenshot(preview);
-            testPixel = b.getColor(b.getWidth() / 2, b.getHeight() * 9 / 10);
-            rgb = testPixel.toArgb();
-            assertTrue(Color.red(rgb) == Color.blue(rgb) && Color.blue(rgb) == Color.green(rgb));
-        }
+        Log.i(LOG_TAG, "Checking B&W preview");
+        setColorMode("Black & White");
+        preview =
+                getUiDevice()
+                        .wait(
+                                Until.findObject(
+                                        By.res("com.android.printspooler:id/preview_page")),
+                                OPERATION_TIMEOUT_MILLIS);
+        assertNotNull(preview);
+        b = UiObject2Ext.takeScreenshot(preview);
+        testPixel = b.getColor(b.getWidth() / 2, b.getHeight() * 9 / 10);
+        rgb = testPixel.toArgb();
+        assertTrue(Color.red(rgb) == Color.blue(rgb) && Color.blue(rgb) == Color.green(rgb));
 
         mPrintHelper.cancelPrinting();
 

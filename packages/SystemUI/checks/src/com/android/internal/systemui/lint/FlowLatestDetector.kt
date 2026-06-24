@@ -26,101 +26,134 @@ import com.android.tools.lint.detector.api.Scope
 import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
+import kotlinx.coroutines.flow.FlowCollector
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UCallableReferenceExpression
+import org.jetbrains.uast.UExpression
 import org.jetbrains.uast.ULambdaExpression
 import org.jetbrains.uast.visitor.AbstractUastVisitor
 
 /**
- * Detects usages of `mapLatest` where the lambda does not call any suspending functions, and
- * suggests replacing it with `map` or `mapDirect`.
+ * Detects usages of `mapLatest`, `collectLatest`, and `transformLatest` where the lambda does not
+ * call any suspending functions, and suggests replacing them with their non-latest equivalents.
  */
 @Suppress("UnstableApiUsage")
 class FlowLatestDetector : Detector(), SourceCodeScanner {
 
-    override fun getApplicableMethodNames(): List<String> = listOf("mapLatest")
+    override fun getApplicableMethodNames(): List<String> =
+        listOf(METHOD_MAP_LATEST, METHOD_COLLECT_LATEST, METHOD_TRANSFORM_LATEST)
 
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
         val packageName = context.evaluator.getPackage(method)?.qualifiedName
-        if (packageName != "kotlinx.coroutines.flow") return
+        if (packageName != KOTLINX_COROUTINES_FLOW_PACKAGE) return
 
         val firstArg = node.valueArguments.firstOrNull() ?: return
-        val hasSuspend =
-            when (firstArg) {
-                is ULambdaExpression -> {
-                    var hasSuspendCall = false
-                    firstArg.body.accept(
-                        object : AbstractUastVisitor() {
-                            override fun visitCallExpression(node: UCallExpression): Boolean {
-                                val resolved = node.resolve()
-                                if (resolved != null && context.evaluator.isSuspend(resolved)) {
-                                    hasSuspendCall = true
-                                }
-                                return super.visitCallExpression(node)
-                            }
-                        }
-                    )
-                    hasSuspendCall
-                }
-                is UCallableReferenceExpression -> {
-                    val resolved = firstArg.resolve()
-                    if (resolved is PsiMethod) {
-                        context.evaluator.isSuspend(resolved)
-                    } else {
-                        true
-                    }
-                }
-                else -> true
+        if (hasSuspendCall(firstArg, context)) return
+
+        reportIssue(context, node, method.name)
+    }
+
+    private fun hasSuspendCall(arg: UExpression, context: JavaContext): Boolean {
+        if (arg is UCallableReferenceExpression) {
+            val resolved = arg.resolve()
+            return if (resolved is PsiMethod) {
+                context.evaluator.isSuspend(resolved)
+            } else {
+                true
             }
-
-        if (!hasSuspend) {
-            val fixMapDirect =
-                LintFix.create()
-                    .replace()
-                    .name("Replace with mapDirect")
-                    .text("mapLatest")
-                    .with("mapDirect")
-                    .imports("com.android.systemui.util.kotlin.mapDirect")
-                    .shortenNames()
-                    .build()
-
-            val fixMap =
-                LintFix.create()
-                    .replace()
-                    .name("Replace with map")
-                    .text("mapLatest")
-                    .with("map")
-                    .build()
-
-            val compositeFix = LintFix.create().alternatives(fixMapDirect, fixMap)
-
-            context.report(
-                issue = ISSUE,
-                location = context.getNameLocation(node),
-                message = EXPLANATION,
-                quickfixData = compositeFix,
-            )
         }
+
+        if (arg !is ULambdaExpression) {
+            return true
+        }
+
+        var hasSuspend = false
+        arg.body.accept(
+            object : AbstractUastVisitor() {
+                override fun visitCallExpression(node: UCallExpression): Boolean {
+                    if (hasSuspend) return true
+
+                    val resolved = node.resolve() ?: return super.visitCallExpression(node)
+                    if (!context.evaluator.isSuspend(resolved))
+                        return super.visitCallExpression(node)
+
+                    val isEmitCall =
+                        resolved.name == METHOD_EMIT &&
+                            resolved.containingClass?.qualifiedName == FLOW_COLLECTOR_CLASS
+                    if (!isEmitCall) {
+                        hasSuspend = true
+                    }
+                    return super.visitCallExpression(node)
+                }
+            }
+        )
+        return hasSuspend
+    }
+
+    private fun reportIssue(context: JavaContext, node: UCallExpression, methodName: String) {
+        val directName = methodName.replace(SUFFIX_LATEST, SUFFIX_DIRECT)
+        val standardName = methodName.replace(SUFFIX_LATEST, "")
+
+        val fixDirect =
+            LintFix.create()
+                .replace()
+                .name("Replace with $directName")
+                .text(methodName)
+                .with(directName)
+                .imports("$DIRECT_IMPORTS_PREFIX$directName")
+                .shortenNames()
+                .build()
+
+        val fixStandard =
+            LintFix.create()
+                .replace()
+                .name("Replace with $standardName")
+                .text(methodName)
+                .with(standardName)
+                .build()
+
+        val compositeFix = LintFix.create().alternatives(fixDirect, fixStandard)
+
+        val message =
+            """
+            This `${methodName}` lambda does not call any suspending functions, so starting and canceling
+            coroutines for each emission is unnecessary overhead. Use `${directName}` if you need conflation
+            (e.g. rapidly emitting values are dropped if your collector is too slow in handling them), or
+            `${standardName}` otherwise.
+            """
+                .trimIndent()
+
+        context.report(
+            issue = ISSUE,
+            location = context.getNameLocation(node),
+            message = message,
+            quickfixData = compositeFix,
+        )
     }
 
     companion object {
-        private val EXPLANATION =
-            """
-            This `mapLatest` lambda does not call any suspending functions, so starting and canceling
-            coroutines for each emission is unnecessary overhead. Use `mapDirect` if you need conflation
-            (e.g. rapidly emitting values are dropped if your collector is too slow in handling them),
-            or `map` otherwise.
-            """
-                .trimIndent()
-                .replace(Regex("\\s+"), " ")
-                .trim()
+        private const val KOTLINX_COROUTINES_FLOW_PACKAGE = "kotlinx.coroutines.flow"
+        private val FLOW_COLLECTOR_CLASS = FlowCollector::class.java.name
+        private const val METHOD_EMIT = "emit"
+        private const val SUFFIX_LATEST = "Latest"
+        private const val SUFFIX_DIRECT = "Direct"
+        private const val METHOD_MAP_LATEST = "mapLatest"
+        private const val METHOD_COLLECT_LATEST = "collectLatest"
+        private const val METHOD_TRANSFORM_LATEST = "transformLatest"
+        private const val DIRECT_IMPORTS_PREFIX = "com.android.systemui.util.kotlin."
 
         @JvmField
         val ISSUE =
             Issue.create(
-                id = "MapLatestUsage",
-                briefDescription = "mapLatest lambda does not suspend",
-                explanation = EXPLANATION,
+                id = "FlowLatestUsage",
+                briefDescription = "Flow *Latest lambda does not suspend",
+                explanation =
+                    """
+                    This `*Latest` lambda does not call any suspending functions, so starting and canceling
+                    coroutines for each emission is unnecessary overhead. Use the `*Direct` equivalent if you
+                    need conflation, or the standard Flow operator otherwise.
+                    """
+                        .trimIndent(),
                 category = Category.PERFORMANCE,
                 priority = 8,
                 severity = Severity.WARNING,

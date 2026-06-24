@@ -467,4 +467,42 @@ public class AccountsDbTest {
         assertEquals(0, insertionPoint);
         assertEquals(1, insertionPoint2);
     }
+
+    @Test
+    public void testCeWipeRecoveryLazy() {
+        mAccountsDb.attachCeDatabase(ceDb);
+        Account account = new Account("name", "example.com");
+        long accId = mAccountsDb.insertCeAccount(account, "old_password");
+        mAccountsDb.insertDeAccount(account, accId);
+
+        mAccountsDb.insertOrReplaceAuthToken(accId, "type", "token1");
+        mAccountsDb.insertOrReplaceExtra(accId, "key", "value1");
+
+        assertEquals(accId, mAccountsDb.findCeAccountId(account));
+        assertEquals(accId, mAccountsDb.findDeAccountId(account));
+
+        mAccountsDb.close();
+        assertTrue(ceDb.delete());
+
+        Context context = InstrumentationRegistry.getContext();
+        mAccountsDb = AccountsDb.create(context, 0, preNDb, deDb);
+        mAccountsDb.attachCeDatabase(ceDb);
+
+        assertEquals(accId, mAccountsDb.findDeAccountId(account));
+        assertEquals(-1, mAccountsDb.findCeAccountId(account));
+
+        mAccountsDb.updateCeAccountPassword(accId, "new_password");
+
+        assertEquals(accId, mAccountsDb.findCeAccountId(account));
+        assertEquals("new_password", mAccountsDb.findAccountPasswordByNameAndType(account.name, account.type));
+
+        assertTrue(mAccountsDb.insertOrReplaceAuthToken(accId, "type", "new_token") >= 0);
+        assertTrue(mAccountsDb.insertOrReplaceExtra(accId, "key", "new_value") >= 0);
+
+        Map<String, String> tokens = mAccountsDb.findAuthTokensByAccount(account);
+        assertEquals("new_token", tokens.get("type"));
+
+        Map<String, String> extras = mAccountsDb.findUserExtrasForAccount(account);
+        assertEquals("new_value", extras.get("key"));
+    }
 }

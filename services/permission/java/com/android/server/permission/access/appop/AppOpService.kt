@@ -34,31 +34,22 @@ import com.android.internal.util.IntPair
 import com.android.server.appop.AppOpsCheckingServiceInterface
 import com.android.server.appop.AppOpsCheckingServiceInterface.AppOpsModeChangedListener
 import com.android.server.permission.access.AccessCheckingService
-import com.android.server.permission.access.AppOpUri
-import com.android.server.permission.access.DevicePermissionUri
 import com.android.server.permission.access.GetStateScope
-import com.android.server.permission.access.PackageUri
-import com.android.server.permission.access.PermissionUri
-import com.android.server.permission.access.UidUri
 import com.android.server.permission.access.appop.AppOpModes.MODE_ALLOWED
 import com.android.server.permission.access.appop.AppOpModes.MODE_FOREGROUND
 import com.android.server.permission.access.appop.AppOpModes.MODE_IGNORED
 import com.android.server.permission.access.collection.forEachIndexed
 import com.android.server.permission.access.collection.set
-import com.android.server.permission.access.permission.AppIdPermissionPolicy
 import com.android.server.permission.access.permission.DevicePermissionPolicy
 import com.android.server.permission.access.permission.PermissionFlags
+import com.android.server.permission.access.permission.PermissionPolicy
 import com.android.server.permission.access.permission.PermissionService
 
 class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingServiceInterface {
-    private val packagePolicy =
-        service.getSchemePolicy(PackageUri.SCHEME, AppOpUri.SCHEME) as PackageAppOpPolicy
-    private val appIdPolicy =
-        service.getSchemePolicy(UidUri.SCHEME, AppOpUri.SCHEME) as AppIdAppOpPolicy
-    private val permissionPolicy =
-        service.getSchemePolicy(UidUri.SCHEME, PermissionUri.SCHEME) as AppIdPermissionPolicy
-    private val devicePermissionPolicy =
-        service.getSchemePolicy(UidUri.SCHEME, DevicePermissionUri.SCHEME) as DevicePermissionPolicy
+    private val packagePolicy = service.getPolicy(PackageAppOpPolicy::class.java)
+    private val appIdPolicy = service.getPolicy(AppIdAppOpPolicy::class.java)
+    private val permissionPolicy = service.getPolicy(PermissionPolicy::class.java)
+    private val devicePermissionPolicy = service.getPolicy(DevicePermissionPolicy::class.java)
 
     private val context = service.context
 
@@ -462,7 +453,7 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
     }
 
     private inner class OnPermissionFlagsChangedListener :
-        AppIdPermissionPolicy.OnPermissionFlagsChangedListener,
+        PermissionPolicy.OnPermissionFlagsChangedListener,
         DevicePermissionPolicy.OnDevicePermissionFlagsChangedListener {
         // (uid, deviceId, appOpCode) -> newMode
         private val pendingChanges = ArrayMap<Triple<Int, String, Int>, Int>()

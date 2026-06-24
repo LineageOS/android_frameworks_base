@@ -213,7 +213,7 @@ public final class ContextImplTest {
                 () -> mSpiedContext.getSharedPreferences("whatsoever", Context.MODE_PRIVATE));
 
         assertWithMessage("exception msg").that(thrown).hasMessageThat()
-                .contains("user (id 42)");
+                .contains("context user (id 42; process userId is " + myUserId() + ")");
         verifyExceptionNotLogged(thrown);
     }
 
@@ -229,7 +229,7 @@ public final class ContextImplTest {
                 () -> mSpiedContext.getSharedPreferences("whatsoever", Context.MODE_PRIVATE));
 
         assertWithMessage("exception msg").that(thrown).hasMessageThat()
-                .contains("user (id " + myUserId() + ")");
+                .contains("user (id:" + myUserId() + ")");
         verifyExceptionNotLogged(thrown);
     }
 

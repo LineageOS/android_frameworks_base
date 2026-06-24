@@ -18,11 +18,11 @@
 use activitymanager_structured_aidl::aidl::android::app::IActivityManagerStructured::IActivityManagerStructured;
 use anyhow::{Context, Result};
 use binder::{BinderFeatures, ProcessState, Strong};
-use log::{error, info, warn, LevelFilter};
+use log::{LevelFilter, error, info, warn};
 use native_activity_thread_bindgen::android_set_application_target_sdk_version;
 use native_application_thread_aidl::aidl::android::app::INativeApplicationThread::BnNativeApplicationThread;
-use nix::sys::signal::{pthread_sigmask, SigSet, SigmaskHow, Signal};
-use rustutils::android::process::{android_mallopt, MalloptOpcode};
+use nix::sys::signal::{SigSet, SigmaskHow, Signal, pthread_sigmask};
+use rustutils::android::process::{MalloptOpcode, android_mallopt};
 
 use utils::{apply_runtime_flags, setup_process_dumpability};
 
@@ -38,19 +38,43 @@ pub use library_loader::RelroInfo;
 pub use preload::preload_lib;
 pub use utils::get_or_init_debuggable;
 
+use crate::library_loader::{
+    initialize_native_bridge, load_native_bridge_library, pre_initialize_native_bridge,
+    prefork_native_bridge,
+};
 use crate::native_activity_thread::NativeActivityThread;
 use crate::native_application_thread::NativeApplicationThread;
-use crate::task::{run_thread_loop, Handler};
+use crate::task::{Handler, run_thread_loop};
 
 static ACTIVITY_MANAGER_SERVICE_NAME: &str = "activity_structured";
 
 // Must be the same value as `SdkVersion::kUnset` in art/libartbase/base/sdk_version.h.
 const SDK_VERSION_UNSET: i32 = 0;
 
+/// Preload system libraries for android applications to the Native Zygote.
+pub fn preload_system_libraries() {
+    load_native_bridge_library();
+}
+
+/// Prepare for forking a new child process. Called by the Native Zygote.
+///
+/// # Safety
+///
+/// Users must call this function in a single-threaded process.
+pub unsafe fn prefork() {
+    // SAFETY: Users ensured that the process is single-threaded.
+    unsafe { prefork_native_bridge() };
+}
+
 /// Initialize a process for usage with an Android native application. Used when
 /// Zygote forks and transition directly into an app process, or when starting
 /// an App Zygote.
-pub fn app_process_init(target_sdk_version: i32, runtime_flags: u32) {
+pub fn app_process_init(
+    target_sdk_version: i32,
+    runtime_flags: u32,
+    instruction_set: Option<&str>,
+    app_data_dir: Option<&str>,
+) {
     setup_process_dumpability().expect("Failed to set up process dumpability");
 
     // SAFETY: This opcode takes no arguments so a nullptr is passed
@@ -69,6 +93,9 @@ pub fn app_process_init(target_sdk_version: i32, runtime_flags: u32) {
     unsafe {
         android_set_application_target_sdk_version(target);
     }
+
+    pre_initialize_native_bridge(instruction_set, app_data_dir);
+    initialize_native_bridge(instruction_set);
 }
 
 /// Start NativeActivityThread to manage the process.
@@ -127,28 +154,30 @@ fn run_signal_catcher_thread() -> Result<()> {
 
     std::thread::Builder::new()
         .name("signal_catcher".to_string())
-        .spawn(move || loop {
-            // At 50% of the ANR timeout, AMS triggers long method tracing using SIGUSR1.
-            // Since we don't support this, we catch the signal and ignore it.
-            // (SIGUSR1 is also used to invoke GC explicitly, which is not supported as well.)
-            //
-            // At 100% of the ANR timeout, AMS executes the following sequence in appNotResponding():
-            // 1. debuggerd_trigger_dump(kDebuggerdJavaBacktrace): debuggerd sends SIGQUIT. We must ignore this to allow the native stack trace to proceed.
-            // 2. debuggerd_trigger_dump(kDebuggerdNativeBacktrace): debuggerd sends BIONIC_SIGNAL_DEBUGGER which is handled transparently by the signal handler set up by bionic.
-            // 3. AMS kills the app.
-            match sigset.wait() {
-                Ok(Signal::SIGUSR1) => {
-                    info!("Received SIGUSR1");
-                }
-                Ok(Signal::SIGQUIT) => {
-                    info!("Received SIGQUIT");
-                }
-                Ok(signum) => {
-                    warn!("Signal catcher thread received unexpected signal: {signum:?}");
-                }
-                Err(e) => {
-                    error!("Error waiting for signal: {e}");
-                    break;
+        .spawn(move || {
+            loop {
+                // At 50% of the ANR timeout, AMS triggers long method tracing using SIGUSR1.
+                // Since we don't support this, we catch the signal and ignore it.
+                // (SIGUSR1 is also used to invoke GC explicitly, which is not supported as well.)
+                //
+                // At 100% of the ANR timeout, AMS executes the following sequence in appNotResponding():
+                // 1. debuggerd_trigger_dump(kDebuggerdJavaBacktrace): debuggerd sends SIGQUIT. We must ignore this to allow the native stack trace to proceed.
+                // 2. debuggerd_trigger_dump(kDebuggerdNativeBacktrace): debuggerd sends BIONIC_SIGNAL_DEBUGGER which is handled transparently by the signal handler set up by bionic.
+                // 3. AMS kills the app.
+                match sigset.wait() {
+                    Ok(Signal::SIGUSR1) => {
+                        info!("Received SIGUSR1");
+                    }
+                    Ok(Signal::SIGQUIT) => {
+                        info!("Received SIGQUIT");
+                    }
+                    Ok(signum) => {
+                        warn!("Signal catcher thread received unexpected signal: {signum:?}");
+                    }
+                    Err(e) => {
+                        error!("Error waiting for signal: {e}");
+                        break;
+                    }
                 }
             }
         })

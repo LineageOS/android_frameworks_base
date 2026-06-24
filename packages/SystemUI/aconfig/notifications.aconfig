@@ -84,13 +84,6 @@ flag {
 }
 
 flag {
-    name: "notification_expand_bundle_header_size"
-    namespace: "notifications"
-    description: "Fixes expansion of notification bundle headers."
-    bug: "467266483"
-}
-
-flag {
     name: "notification_panel_animate_size"
     namespace: "notifications"
     description: "Enables smooth size transitions for the notification panel."
@@ -129,6 +122,16 @@ flag {
     namespace: "notifications"
     description: "[TESTING ONLY] If the app has not specified a preference, use the app's icon in headline instead of the small icon."
     bug: "519579144"
+}
+
+flag {
+    name: "preload_dedupe_notification_icons"
+    namespace: "notifications"
+    description: "Preload and deduplicate notification icons to avoid redundant loads and allocations."
+    bug: "513624778"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

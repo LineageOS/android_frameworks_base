@@ -16,6 +16,7 @@
 
 package com.android.systemui.kairos
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.systemui.kairos.util.MapPatch
 import com.android.systemui.kairos.util.These
 import com.android.systemui.kairos.util.maybeOf
@@ -29,7 +30,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class KairosSamples {
 

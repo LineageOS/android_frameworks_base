@@ -38,15 +38,6 @@ flag {
   bug: "375624570"
   is_fixed_read_only: true
 } # ignore_corner_radius_and_shadows
-
-flag {
-  name: "enable_box_shadow_settings"
-  namespace: "window_surfaces"
-  description: "Enable SurfaceControl box shadow settings."
-  bug: "367464660"
-  is_fixed_read_only: true
-}
-
 flag {
     name: "jank_api"
     namespace: "window_surfaces"
@@ -60,7 +51,6 @@ flag {
     name: "extended_jank_api"
     namespace: "window_surfaces"
     description: "Extends the jank data listener API with desired and actual present time, adds registration APIs to SurfaceControl and SurfaceView, and extends SF to report jank data for PTS frames"
-    is_exported: true
     bug: "521428167"
 }
 
@@ -89,16 +79,6 @@ flag {
     namespace: "window_surfaces"
     description: "Use input-reported focus state when composing accessibility window info"
     bug: "424253885"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "deprecate_surface_animation_frame_callback"
-    namespace: "window_surfaces"
-    description: "Utilize postVsyncCallback from Choreographer for SurfaceAnimationRunner allowing more precise scheduling via vsyncId."
-    bug: "443142083"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

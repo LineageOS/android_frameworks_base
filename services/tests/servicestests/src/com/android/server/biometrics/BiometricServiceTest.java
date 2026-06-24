@@ -74,7 +74,6 @@ import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricStateListener;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricAuthenticator;
 import android.hardware.biometrics.IBiometricEnabledOnKeyguardCallback;
 import android.hardware.biometrics.IBiometricSensorReceiver;
@@ -1489,7 +1488,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testAuthenticateForIdentityCheck_startWatchRanging_cancelOnSuccess()
             throws Exception {
         final ArgumentCaptor<IProximityResultCallback> proximityResultCallbackArgumentCaptor =
@@ -1520,7 +1518,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testAuthenticateForIdentityCheck_startWatchRanging_cancelOnError()
             throws Exception {
         final ArgumentCaptor<IProximityResultCallback> proximityResultCallbackArgumentCaptor =
@@ -1709,7 +1706,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testCanAuthenticate_whenMandatoryBiometricsRequested()
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
@@ -1731,7 +1727,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testCanAuthenticate_whenMandatoryBiometricsAndStrongAuthenticatorsRequested()
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
@@ -1755,7 +1750,6 @@ public class BiometricServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_TEST_API)
     public void testCanAuthenticate_whenMandatoryBiometricsRequestedAndDeviceCredentialAvailable()
             throws Exception {
         mBiometricService = new BiometricService(mContext, mInjector, mBiometricHandlerProvider);
@@ -2536,6 +2530,56 @@ public class BiometricServiceTest {
         waitForIdle();
 
         verify(mVirtualDeviceManagerInternal).onAuthenticationPrompt(anyInt(), anyString());
+    }
+
+    @Test
+    public void testOnSurfacePackageAvailable_withMatchingAuthSessionToken() throws Exception {
+        setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);
+
+        final long requestId = invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
+                true /* requireConfirmation */, null /* authenticators */);
+        waitForIdle();
+
+        mBiometricService.mImpl.onSurfacePackageAvailable(
+                mBiometricService.mAuthSession.mToken /* token */,
+                requestId,
+                null /* surfacePackage */,
+                0 /* width */,
+                0 /* height */
+        );
+        waitForIdle();
+
+        verify(mBiometricService.mStatusBarService).onSurfacePackageAvailable(
+                eq(requestId),
+                any(),
+                anyInt(),
+                anyInt()
+        );
+    }
+
+    @Test
+    public void testOnSurfacePackageAvailable_withNonMatchingAuthSessionToken() throws Exception {
+        setupAuthForOnly(TYPE_FINGERPRINT, Authenticators.BIOMETRIC_STRONG);
+
+        final long requestId = invokeAuthenticateAndStart(mBiometricService.mImpl, mReceiver1,
+                true /* requireConfirmation */, null /* authenticators */);
+        waitForIdle();
+
+        mBiometricService.mImpl.onSurfacePackageAvailable(
+                new Binder() /* token */,
+                requestId,
+                null /* surfacePackage */,
+                0 /* width */,
+                0 /* height */
+        );
+        waitForIdle();
+
+        verify(mBiometricService.mStatusBarService, never()).onSurfacePackageAvailable(
+                anyLong(),
+                any(),
+                anyInt(),
+                anyInt()
+        );
     }
 
     // Helper methods

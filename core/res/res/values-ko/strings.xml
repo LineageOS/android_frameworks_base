@@ -126,6 +126,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"음성사서함 메시지"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Wi-Fi 통화"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"SIM 상태"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"우선순위가 높은 SIM 상태"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"피어가 TTY 모드 FULL을 요청했습니다."</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"피어가 TTY 모드 HCO를 요청했습니다."</string>
@@ -246,6 +250,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"조직에서 이 기기를 관리하며 네트워크 트래픽을 모니터링할 수도 있습니다. 자세한 내용을 보려면 탭하세요."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"앱에서 위치 정보에 액세스할 수 있음"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"자세한 내용은 IT 관리자에게 문의하세요."</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"지오펜싱 서비스"</string>
     <string name="country_detector" msgid="7023275114706088854">"국가 감지기"</string>
     <string name="location_service" msgid="2439187616018455546">"위치 서비스"</string>
@@ -813,8 +821,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"기기를 오른쪽으로 이동하세요"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"카메라를 좀 더 똑바로 바라보세요."</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"얼굴이 보이지 않습니다. 눈높이에 맞춰 휴대전화를 들어 주세요"</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"얼굴이 감지되지 않았습니다."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"너무 많이 움직였습니다. 휴대전화를 흔들리지 않게 잡으세요."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"너무 많이 움직였습니다. 기기가 흔들리지 않게 잘 잡으세요."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"얼굴을 다시 등록해 주세요."</string>
@@ -1305,8 +1312,7 @@
     <string name="undo" msgid="3175318090002654673">"실행취소"</string>
     <string name="redo" msgid="7231448494008532233">"다시 실행"</string>
     <string name="autofill" msgid="511224882647795296">"자동완성"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"빠른 검색"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"텍스트 선택"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"사전에 추가"</string>
     <string name="deleteText" msgid="4200807474529938112">"삭제"</string>
@@ -1366,6 +1372,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"이 작업에 대해 기본값으로 사용"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"다른 앱 사용"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"시스템 설정 &gt; 앱 &gt; 다운로드로 이동하여 기본 설정을 지웁니다."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"작업 선택"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"USB 기기에 대한 앱 선택"</string>
     <string name="noApplications" msgid="1186909265235544019">"작업을 수행할 수 있는 앱이 없습니다."</string>
@@ -1496,6 +1504,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"허용 안함"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"SIM 제거됨"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"유효한 SIM을 삽입하여 다시 시작할 때까지 모바일 네트워크를 사용할 수 없습니다."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"완료"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM 추가됨"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"모바일 네트워크에 액세스하려면 기기를 다시 시작하세요."</string>
@@ -1930,6 +1946,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"전환"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"설정"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g>로 전환하는 중…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"로그아웃 중…"</string>
     <string name="owner_name" msgid="8713560351570795743">"소유자"</string>
     <string name="guest_name" msgid="8502103277839834324">"게스트"</string>

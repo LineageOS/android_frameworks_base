@@ -155,8 +155,9 @@ public class AdbdServicesManager implements AdbdIServicesManager {
              * "2.0" : [advertise mdns using NsdManager]
              * "2.1" : [Wireless Debugging screen displays the .local hostname and IPv6
              * addresses]
+             * "2.2" : Support for APF offloading (no multicastlock), detect adbd state via init
              */
-            serviceInfo.setAttribute("v", "2.1");
+            serviceInfo.setAttribute("v", "2.2");
             serviceInfo.setAttribute("name", SystemProperties.get("ro.product.model", ""));
             serviceInfo.setAttribute("api", SystemProperties.get("ro.build.version.sdk_full", ""));
             serviceInfo.setAttribute(

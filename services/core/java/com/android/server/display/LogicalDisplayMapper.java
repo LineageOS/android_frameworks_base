@@ -88,9 +88,9 @@ import com.android.server.utils.FoldSettingProvider;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 /**
  * Responsible for creating {@link LogicalDisplay}s and associating them to the
@@ -198,9 +198,12 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private final Context mContext;
     private final DisplayGroupAllocator mDisplayGroupAllocator;
     private final Predicate<DisplayInfo> mIsDisplayAllowedInTopology;
-    // Returns the display that was marked as the default seconday display in the topology. Used
-    // when entering the docked device state.
-    private final Supplier<String> mUniqueIdOfDefaultSecondayDisplaySupplier;
+    // Returns the unique ID of the display that was marked as the default display in the
+    // topology that will be restored after the given display events.
+    // 1st argument: list of displays to add
+    // 2nd argument: list of displays to remove
+    private final BiFunction<List<DisplayInfo>, List<DisplayInfo>, String>
+            mUniqueIdOfNewDefaultDisplaySupplier;
     private final CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> mDisplayInfoCache;
 
     LogicalDisplayMapper(@NonNull Context context, FoldSettingProvider foldSettingProvider,
@@ -209,7 +212,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                          @NonNull DisplayManagerService.SyncRoot syncRoot,
                          @NonNull Handler handler, DisplayManagerFlags flags,
                          Predicate<DisplayInfo> isDisplayAllowedInTopology,
-                         Supplier<String> uniqueIdOfDefaultSecondayDisplaySupplier,
+                         BiFunction<List<DisplayInfo>, List<DisplayInfo>, String>
+                                 uniqueIdOfNewDefaultDisplaySupplier,
                          CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
                          ModeRequestManager modeRequestManager) {
         this(context, foldSettingProvider, repo, listener, syncRoot, handler,
@@ -217,7 +221,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         (isDefault) -> isDefault ? DEFAULT_DISPLAY
                                 : sNextNonDefaultDisplayId++),
                 flags, new DisplayGroupAllocator(context),
-                isDisplayAllowedInTopology, uniqueIdOfDefaultSecondayDisplaySupplier,
+                isDisplayAllowedInTopology, uniqueIdOfNewDefaultDisplaySupplier,
                 displayInfoCache, modeRequestManager);
     }
 
@@ -228,7 +232,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                          @NonNull DeviceStateToLayoutMap deviceStateToLayoutMap,
                          DisplayManagerFlags flags, DisplayGroupAllocator displayGroupAllocator,
                          Predicate<DisplayInfo> isDisplayAllowedInTopology,
-                         Supplier<String> uniqueIdOfDefaultSecondayDisplaySupplier,
+                         BiFunction<List<DisplayInfo>, List<DisplayInfo>, String>
+                                 uniqueIdOfNewDefaultDisplaySupplier,
                          CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
                          ModeRequestManager modeRequestManager) {
         mSyncRoot = syncRoot;
@@ -253,7 +258,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         mFlags = flags;
         mDisplayGroupAllocator = displayGroupAllocator;
         mIsDisplayAllowedInTopology = isDisplayAllowedInTopology;
-        mUniqueIdOfDefaultSecondayDisplaySupplier = uniqueIdOfDefaultSecondayDisplaySupplier;
+        mUniqueIdOfNewDefaultDisplaySupplier = uniqueIdOfNewDefaultDisplaySupplier;
         mDisplayInfoCache = displayInfoCache;
         mModeRequestManager = modeRequestManager;
         mModeRequestManager.setLogicalDisplayGetter(this::getDisplayLocked);
@@ -563,7 +568,10 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             prepareForTransitionOutOfDockedStateLocked();
         } else if (!mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
                 && state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
-            createLayoutWithDefaultSecondaryDisplayLocked(state.getIdentifier());
+            createLayoutWithDefaultSecondaryDisplayLocked(
+                    getNewDefaultDisplayFromTopology(List.of(),
+                            List.of(getDisplayLocked(DEFAULT_DISPLAY).getDisplayInfoLocked())),
+                    state.getIdentifier());
         }
 
         // As part of a state transition, we may need to turn off some displays temporarily so that
@@ -830,7 +838,15 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // Create a logical display for the new display device
         createNewLogicalDisplayLocked(device, mIdProducer.getId(/* isDefault= */ false));
 
-        //TODO(b/517095173): Update the default secondary display using the restored topology.
+        if (mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            LogicalDisplay newDefaultDisplay = getNewDefaultDisplayFromTopology(
+                    List.of(getDisplayLocked(device).getDisplayInfoLocked()), List.of());
+            if (newDefaultDisplay != null
+                    && newDefaultDisplay.getDisplayIdLocked() != DEFAULT_DISPLAY) {
+                createLayoutWithDefaultSecondaryDisplayLocked(newDefaultDisplay,
+                        mDeviceState.getIdentifier());
+            }
+        }
         applyLayoutLocked();
         updateLogicalDisplaysLocked();
 
@@ -855,9 +871,23 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // Remove any virtual device mapping which exists for the display.
         mVirtualDeviceDisplayMapping.remove(device.getUniqueId());
 
-        //TODO(b/517095173): Update the default secondary display using the restored topology.
-        if (findNewDefaultSecondaryDisplayIfNeededLocked(device)
-                || findNewDefaultDisplayIfNeededLocked(device)) {
+        boolean layoutUpdated = false;
+        if (mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            LogicalDisplay newDefaultDisplay = getNewDefaultDisplayFromTopology(List.of(),
+                    List.of(getDisplayLocked(device).getDisplayInfoLocked()));
+            if (newDefaultDisplay != null
+                    && newDefaultDisplay.getDisplayIdLocked() != DEFAULT_DISPLAY
+                    && newDefaultDisplay.getPrimaryDisplayDeviceLocked() != device) {
+                createLayoutWithDefaultSecondaryDisplayLocked(newDefaultDisplay,
+                        mDeviceState.getIdentifier());
+                layoutUpdated = true;
+            }
+        }
+        if (!layoutUpdated) {
+            layoutUpdated = findNewDefaultSecondaryDisplayIfNeededLocked(device)
+                    || findNewDefaultDisplayIfNeededLocked(device);
+        }
+        if (layoutUpdated) {
             applyLayoutLocked();
         }
     }
@@ -1645,39 +1675,56 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     }
 
     /**
+     * Get the display that will be marked as the default display in the restored topology after
+     * the given display events.
+     */
+    @Nullable
+    private LogicalDisplay getNewDefaultDisplayFromTopology(List<DisplayInfo> displaysToAdd,
+            List<DisplayInfo> displaysToRemove) {
+        String uniqueId = mUniqueIdOfNewDefaultDisplaySupplier.apply(displaysToAdd,
+                displaysToRemove);
+        if (uniqueId == null) {
+            return null;
+        }
+        DisplayDevice displayDevice = mDisplayDeviceRepo.getByUniqueIdLocked(uniqueId);
+        if (displayDevice == null) {
+            return null;
+        }
+        return getDisplayLocked(displayDevice);
+    }
+
+    /**
      * Create a layout where the internal display is disabled and there is a secondary display that
      * is the default display and is enabled.
      *
-     * @param identifier The identifier of the layout
+     * @param newDefaultDisplayFromTopology The display marked as the default display in the
+     *                                      topology. If null, the new default display is picked
+     *                                      from the list of available displays.
+     * @param identifier                    The identifier of the layout
      */
-    private void createLayoutWithDefaultSecondaryDisplayLocked(int identifier) {
-        LogicalDisplay defaultSecondaryDisplay = null;
-        // Use the default secondary display from the restored topology
-        String uniqueIdOfDefaultSecondayDisplay = mUniqueIdOfDefaultSecondayDisplaySupplier.get();
-        if (uniqueIdOfDefaultSecondayDisplay != null) {
-            DisplayDevice defaultSecondaryDisplayDevice = mDisplayDeviceRepo.getByUniqueIdLocked(
-                    uniqueIdOfDefaultSecondayDisplay);
-            if (defaultSecondaryDisplayDevice != null) {
-                defaultSecondaryDisplay = getDisplayLocked(defaultSecondaryDisplayDevice);
-                Slog.i(TAG, "Restoring the default secondary display from the topology: "
-                        + uniqueIdOfDefaultSecondayDisplay);
-            }
+    private void createLayoutWithDefaultSecondaryDisplayLocked(
+            @Nullable LogicalDisplay newDefaultDisplayFromTopology, int identifier) {
+        LogicalDisplay defaultDisplay = null;
+        if (newDefaultDisplayFromTopology != null) {
+            defaultDisplay = newDefaultDisplayFromTopology;
+            Slog.i(TAG, "Restoring the default secondary display from the topology: "
+                    + newDefaultDisplayFromTopology.getDisplayInfoLocked().uniqueId);
         } else {
             for (int i = 0; i < mLogicalDisplays.size(); i++) {
                 LogicalDisplay display = mLogicalDisplays.valueAt(i);
                 if (isDisplayAllowedToBeDefaultSecondaryLocked(display)) {
-                    defaultSecondaryDisplay = display;
+                    defaultDisplay = display;
                     break;
                 }
             }
         }
-        if (defaultSecondaryDisplay == null) {
+        if (defaultDisplay == null) {
             return;
         }
         Layout layout = new Layout();
 
         // Default, enabled secondary display
-        layout.createDefaultDisplayLocked(defaultSecondaryDisplay.getPrimaryDisplayDeviceLocked()
+        layout.createDefaultDisplayLocked(defaultDisplay.getPrimaryDisplayDeviceLocked()
                 .getDisplayDeviceInfoLocked().address, mIdProducer);
 
         // Disabled internal display

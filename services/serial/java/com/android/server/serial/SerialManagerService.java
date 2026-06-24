@@ -23,7 +23,6 @@ import static android.hardware.serial.SerialPort.OPEN_FLAG_READ_ONLY;
 import static android.hardware.serial.SerialPort.OPEN_FLAG_READ_WRITE;
 import static android.hardware.serial.SerialPort.OPEN_FLAG_SYNC;
 import static android.hardware.serial.SerialPort.OPEN_FLAG_WRITE_ONLY;
-import static android.hardware.serial.flags.Flags.enableWiredSerialApi;
 import static android.hardware.serial.flags.Flags.persistentAccess;
 
 import android.Manifest;
@@ -581,12 +580,10 @@ public class SerialManagerService extends ISerialManager.Stub implements
 
         @Override
         public void onStart() {
-            if (enableWiredSerialApi()) {
-                traceBegin("createSerialManager", 0);
-                mService = new SerialManagerService(mContext);
-                publishBinderService(Context.SERIAL_SERVICE, mService);
-                traceEnd(0);
-            }
+            traceBegin("createSerialManager", 0);
+            mService = new SerialManagerService(mContext);
+            publishBinderService(Context.SERIAL_SERVICE, mService);
+            traceEnd(0);
         }
 
         @Override

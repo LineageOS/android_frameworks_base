@@ -19,9 +19,9 @@ package com.android.internal.app;
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -63,13 +63,17 @@ import java.util.concurrent.Executors;
  * cancel. This result is then handled by
  * {@link AppLockActivity#onActivityResult(int, int, Intent)}.
  */
+@Hide
 public class AppLockPermissionReviewActivity extends Activity {
 
     private static final String TAG = "AppLockPermissionReview";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG);
+    private static final String SYSTEM_PACKAGE_NAME = "android";
 
     public static final String EXTRA_PERMISSION_REVIEW_TYPE =
             "android.intent.extra.app_lock_permission_review_type";
+    public static final String EXTRA_SHOULD_FINISH_WITH_AFFINITY =
+            "android.intent.extra.app_lock_should_finish_with_affinity";
     public static final int REVIEW_TYPE_INVALID = -1;
     public static final int REVIEW_TYPE_PHOTOS = 0;
     public static final int REVIEW_TYPE_FILES = 1;
@@ -106,18 +110,42 @@ public class AppLockPermissionReviewActivity extends Activity {
     private ScrollView mScrollView;
 
     /**
+     * Creates an {@link Intent} to launch {@link AppLockPermissionReviewActivity} with
+     * {@code shouldFinishWithAffinity} defaulting to {@code true}, see
+     * {@link #createIntent(String, int, boolean)} for more details.
+     *
+     * @param packageName The package name of the application the user intends to lock.
+     * @param reviewType  The category of data access to review.
+     */
+    @Hide
+    public static Intent createIntent(String packageName, @ReviewType int reviewType) {
+        return createIntent(packageName, reviewType, /* shouldFinishWithAffinity = */ true);
+    }
+
+    /**
      * Creates an {@link Intent} to launch {@link AppLockPermissionReviewActivity} to show a
      * permission review sheet that lists applications which can access the data within the target
      * app before the user confirms enabling App Lock for the provided package.
      *
-     * @param packageName The package name of the application the user intends to lock.
-     * @param reviewType The category of data access to review.
+     * @param packageName              The package name of the application the user intends to lock.
+     * @param reviewType               The category of data access to review.
+     * @param shouldFinishWithAffinity Whether the activity should be finished with affinity upon
+     *                                 back press or cancellation. Set to {@code true} when launched
+     *                                 as part of the App Lock setup activity stack, or
+     *                                 {@code false} when launched from within the Settings app.
      */
-    static Intent createIntent(Context context, String packageName, @ReviewType int reviewType) {
-        final Intent appLockPermissionReviewIntent = new Intent(context,
-                AppLockPermissionReviewActivity.class);
+    @Hide
+    public static Intent createIntent(String packageName, @ReviewType int reviewType,
+            boolean shouldFinishWithAffinity) {
+        AppLockActivity.enforceSystemOrRootUid();
+
+        final Intent appLockPermissionReviewIntent = new Intent();
+        appLockPermissionReviewIntent.setClassName(SYSTEM_PACKAGE_NAME,
+                AppLockPermissionReviewActivity.class.getName());
         appLockPermissionReviewIntent.putExtra(Intent.EXTRA_PACKAGE_NAME, packageName);
         appLockPermissionReviewIntent.putExtra(EXTRA_PERMISSION_REVIEW_TYPE, reviewType);
+        appLockPermissionReviewIntent.putExtra(
+                EXTRA_SHOULD_FINISH_WITH_AFFINITY, shouldFinishWithAffinity);
         return appLockPermissionReviewIntent;
     }
 
@@ -208,10 +236,14 @@ public class AppLockPermissionReviewActivity extends Activity {
     public void onBackPressed() {
         setResult(Activity.RESULT_CANCELED);
 
-        // Use finishAffinity() to dismiss the entire AppLockActivity stack as a single unit.
-        // This ensures a clean task-level exit transition and prevents the parent
-        // activity from momentarily appearing (flickering) during dismissal.
-        finishAffinity();
+        if (getIntent().getBooleanExtra(EXTRA_SHOULD_FINISH_WITH_AFFINITY, /* defValue= */ true)) {
+            // Use finishAffinity() to dismiss the entire AppLockActivity stack as a single unit.
+            // This ensures a clean task-level exit transition and prevents the parent
+            // activity from momentarily appearing (flickering) during dismissal.
+            finishAffinity();
+        } else {
+            finish();
+        }
     }
 
     @Override

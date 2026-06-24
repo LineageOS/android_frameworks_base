@@ -90,6 +90,7 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.util.proto.ProtoOutputStream;
+import android.view.SurfaceControlViewHost;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -917,6 +918,13 @@ public class BiometricService extends SystemService {
             public void onResumeAuthentication() {
                 mHandler.post(() -> handleOnResumeAuthentication(requestId));
             }
+
+            @Override
+            public void onHostTokenAvailable(int hostDisplayId, IBinder hostToken,
+                    int maxWidth, int maxHeight) {
+                mHandler.post(() -> handleOnHostTokenAvailable(requestId, hostDisplayId, hostToken,
+                        maxWidth, maxHeight));
+            }
         };
     }
 
@@ -1018,7 +1026,6 @@ public class BiometricService extends SystemService {
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
         public void cancelAuthentication(IBinder token, String opPackageName, long requestId) {
-
             super.cancelAuthentication_enforcePermission();
 
             SomeArgs args = SomeArgs.obtain();
@@ -1027,6 +1034,36 @@ public class BiometricService extends SystemService {
             args.arg3 = requestId;
 
             mHandler.post(() -> handleCancelAuthentication(requestId));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void onSurfacePackageAvailable(IBinder token, long requestId,
+                SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+            super.onSurfacePackageAvailable_enforcePermission();
+            mHandler.post(() -> handleOnSurfacePackageAvailable(token, requestId, surfacePackage,
+                    width, height));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+            super.setIsAuthenticationDelayed_enforcePermission();
+            mHandler.post(() -> handleSetIsAuthenticationDelayed(sessionId, isDelayed));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void resumeAuthentication(long sessionId) {
+            super.resumeAuthentication_enforcePermission();
+            mHandler.post(() -> handleResumeAuthentication(sessionId));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
+        public void pauseAuthentication(long sessionId) {
+            super.pauseAuthentication_enforcePermission();
+            mHandler.post(() -> handlePauseAuthentication(sessionId));
         }
 
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
@@ -1841,6 +1878,78 @@ public class BiometricService extends SystemService {
         session.onResumeAuthentication();
     }
 
+    private void handlePauseAuthentication(long sessionId) {
+        Slog.d(TAG, "handlePauseAuthentication");
+
+        final AuthSession session = getAuthSessionIfCurrent(sessionId);
+        if (session == null) {
+            Slog.w(TAG, "handlePauseAuthentication: AuthSession is not current");
+            return;
+        }
+
+        session.pauseAuthentication();
+    }
+
+    private void handleResumeAuthentication(long sessionId) {
+        Slog.d(TAG, "handleResumeAuthentication");
+
+        final AuthSession session = getAuthSessionIfCurrent(sessionId);
+        if (session == null) {
+            Slog.w(TAG, "handleResumeAuthentication: AuthSession is not current");
+            return;
+        }
+
+        session.resumeAuthentication();
+    }
+
+    private void handleSetIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
+        Slog.d(TAG, "handleSetIsAuthenticationDelayed: isDelayed=" + isDelayed);
+
+        final AuthSession session = getAuthSessionIfCurrent(sessionId);
+        if (session == null) {
+            Slog.w(TAG, "handleSetIsAuthenticationDelayed: AuthSession is not current");
+            return;
+        }
+
+        session.setIsAuthenticationDelayed(isDelayed);
+    }
+
+    private void handleOnSurfacePackageAvailable(IBinder token, long requestId,
+            SurfaceControlViewHost.SurfacePackage surfacePackage, int width, int height) {
+        Slog.d(TAG, "handleOnSurfacePackageAvailable");
+        final AuthSession session = getAuthSessionIfCurrent(requestId);
+        if (session == null) {
+            Slog.w(TAG, "handleOnSurfacePackageAvailable: AuthSession is not current");
+            return;
+        }
+
+        if (!session.isValidToken(token)) {
+            Slog.e(TAG, "handleOnSurfacePackageAvailable: Provided token does not match "
+                    + "current AuthSession token");
+            return;
+        }
+
+        try {
+            mStatusBarService.onSurfacePackageAvailable(requestId, surfacePackage, width,
+                    height);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException handleOnSurfacePackageAvailable", e);
+        }
+    }
+
+    private void handleOnHostTokenAvailable(long requestId, int hostDisplayId, IBinder hostToken,
+            int maxWidth, int maxHeight) {
+        Slog.d(TAG, "handleOnHostTokenAvailable");
+
+        final AuthSession session = getAuthSessionIfCurrent(requestId);
+        if (session == null) {
+            Slog.w(TAG, "handleOnHostTokenAvailable: AuthSession is not current");
+            return;
+        }
+
+        session.onHostTokenAvailable(hostDisplayId, hostToken, maxWidth, maxHeight);
+    }
+
     /**
      * Invoked when each service has notified that its client is ready to be started. When
      * all biometrics are ready, this invokes the SystemUI dialog through StatusBar.
@@ -1987,6 +2096,7 @@ public class BiometricService extends SystemService {
 
         try {
             mAuthSession.goToInitialState();
+            receiver.onSessionStarted(requestId);
         } catch (RemoteException e) {
             Slog.e(TAG, "RemoteException", e);
         }

@@ -562,7 +562,7 @@ package android {
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final int suggestionCornerRadius = 16844473; // 0x10106b9
     field public static final int supportsAmbientMode = 16844173; // 0x101058d
     field public static final int userRestriction = 16844164; // 0x1010584
-    field @FlaggedApi("android.service.dreams.user_selectable_metadata") public static final int userSelectable = 16844461; // 0x10106ad
+    field public static final int userSelectable = 16844461; // 0x10106ad
     field public static final int visualQueryDetectionService = 16844410; // 0x101067a
   }
 
@@ -1879,10 +1879,6 @@ package android.app.admin {
     method @NonNull public String getPackageName();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.PackagePolicyKey> CREATOR;
-  }
-
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
-    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public static final android.app.admin.PolicyIdentifier<java.util.List<android.app.admin.PackageIdentifier>> CONTENT_SAFETY_APPS;
   }
 
   public abstract class PolicyKey implements android.os.Parcelable {
@@ -4806,7 +4802,7 @@ package android.content {
     field public static final String BATTERY_STATS_SERVICE = "batterystats";
     field public static final int BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS = 1048576; // 0x100000
     field @Deprecated public static final int BIND_ALLOW_FOREGROUND_SERVICE_STARTS_FROM_BACKGROUND = 262144; // 0x40000
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String BLOCKED_NUMBERS_SERVICE = "blocked_numbers";
+    field public static final String BLOCKED_NUMBERS_SERVICE = "blocked_numbers";
     field public static final String CLOUDSEARCH_SERVICE = "cloudsearch";
     field @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public static final String CONTENT_SAFETY_SERVICE = "content_safety";
     field public static final String CONTENT_SUGGESTIONS_SERVICE = "content_suggestions";
@@ -5152,6 +5148,7 @@ package android.content.pm {
   }
 
   public static class LauncherApps.ShortcutQuery {
+    method @FlaggedApi("android.content.pm.shortcut_prefix_matching") @NonNull public android.content.pm.LauncherApps.ShortcutQuery setPrefix(@Nullable String);
     field public static final int FLAG_GET_PERSISTED_DATA = 4096; // 0x1000
     field @RequiresPermission(android.Manifest.permission.ACCESS_SHORTCUTS) public static final int FLAG_GET_PERSONS_DATA = 2048; // 0x800
   }
@@ -6226,6 +6223,10 @@ package android.hardware.camera2 {
     ctor public CameraSharedCaptureSession();
     method public abstract int startStreaming(@NonNull java.util.List<android.view.Surface>, @NonNull java.util.concurrent.Executor, @NonNull android.hardware.camera2.CameraCaptureSession.CaptureCallback) throws android.hardware.camera2.CameraAccessException;
     method public abstract void stopStreaming() throws android.hardware.camera2.CameraAccessException;
+  }
+
+  public class CaptureResult extends android.hardware.camera2.CameraMetadata<android.hardware.camera2.CaptureResult.Key<?>> {
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.graphics.Path> EXTENSION_SELFIE_SEGMENTATION_PATH;
   }
 
   public static final class CaptureResult.Builder {
@@ -12673,6 +12674,7 @@ package android.os {
 
   public final class ConfigUpdate {
     field public static final String ACTION_UPDATE_CARRIER_ID_DB = "android.os.action.UPDATE_CARRIER_ID_DB";
+    field @FlaggedApi("android.security.sim_pin_auto_management_additions") public static final String ACTION_UPDATE_CARRIER_PRESET_SIM_PIN_DB = "android.os.action.UPDATE_CARRIER_PRESET_SIM_PIN_DB";
     field public static final String ACTION_UPDATE_CARRIER_PROVISIONING_URLS = "android.intent.action.UPDATE_CARRIER_PROVISIONING_URLS";
     field public static final String ACTION_UPDATE_CONFIG = "android.os.action.UPDATE_CONFIG";
     field public static final String ACTION_UPDATE_CONVERSATION_ACTIONS = "android.intent.action.UPDATE_CONVERSATION_ACTIONS";
@@ -13878,24 +13880,24 @@ package android.printservice.recommendation {
 
 package android.provider {
 
-  @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public final class BlockedNumbersManager {
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public void endBlockSuppression();
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @NonNull @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public android.provider.BlockedNumbersManager.BlockSuppressionStatus getBlockSuppressionStatus();
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public boolean getBlockedNumberSetting(@NonNull String);
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public void notifyEmergencyContact();
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public void setBlockedNumberSetting(@NonNull String, boolean);
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public boolean shouldShowEmergencyCallNotification();
-    method @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public int shouldSystemBlockNumber(@NonNull String, int, boolean);
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ACTION_BLOCK_SUPPRESSION_STATE_CHANGED = "android.provider.action.BLOCK_SUPPRESSION_STATE_CHANGED";
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ENHANCED_SETTING_KEY_BLOCK_PAYPHONE = "block_payphone_calls_setting";
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ENHANCED_SETTING_KEY_BLOCK_PRIVATE = "block_private_number_calls_setting";
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ENHANCED_SETTING_KEY_BLOCK_UNAVAILABLE = "block_unavailable_calls_setting";
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ENHANCED_SETTING_KEY_BLOCK_UNKNOWN = "block_unknown_calls_setting";
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ENHANCED_SETTING_KEY_BLOCK_UNREGISTERED = "block_numbers_not_in_contacts_setting";
-    field @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final String ENHANCED_SETTING_KEY_SHOW_EMERGENCY_CALL_NOTIFICATION = "show_emergency_call_notification";
+  public final class BlockedNumbersManager {
+    method @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public void endBlockSuppression();
+    method @NonNull @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public android.provider.BlockedNumbersManager.BlockSuppressionStatus getBlockSuppressionStatus();
+    method @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public boolean getBlockedNumberSetting(@NonNull String);
+    method @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public void notifyEmergencyContact();
+    method @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public void setBlockedNumberSetting(@NonNull String, boolean);
+    method @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public boolean shouldShowEmergencyCallNotification();
+    method @RequiresPermission(allOf={android.Manifest.permission.READ_BLOCKED_NUMBERS, android.Manifest.permission.WRITE_BLOCKED_NUMBERS}) public int shouldSystemBlockNumber(@NonNull String, int, boolean);
+    field public static final String ACTION_BLOCK_SUPPRESSION_STATE_CHANGED = "android.provider.action.BLOCK_SUPPRESSION_STATE_CHANGED";
+    field public static final String ENHANCED_SETTING_KEY_BLOCK_PAYPHONE = "block_payphone_calls_setting";
+    field public static final String ENHANCED_SETTING_KEY_BLOCK_PRIVATE = "block_private_number_calls_setting";
+    field public static final String ENHANCED_SETTING_KEY_BLOCK_UNAVAILABLE = "block_unavailable_calls_setting";
+    field public static final String ENHANCED_SETTING_KEY_BLOCK_UNKNOWN = "block_unknown_calls_setting";
+    field public static final String ENHANCED_SETTING_KEY_BLOCK_UNREGISTERED = "block_numbers_not_in_contacts_setting";
+    field public static final String ENHANCED_SETTING_KEY_SHOW_EMERGENCY_CALL_NOTIFICATION = "show_emergency_call_notification";
   }
 
-  @FlaggedApi("com.android.server.telecom.flags.telecom_mainline_blocked_numbers_manager") public static final class BlockedNumbersManager.BlockSuppressionStatus {
+  public static final class BlockedNumbersManager.BlockSuppressionStatus {
     method public boolean getIsSuppressed();
     method public long getUntilTimestampMillis();
   }
@@ -14384,6 +14386,7 @@ package android.security.authenticationpolicy {
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticatedMessage implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
+    method @NonNull public android.companion.DeviceId getDeviceId();
     method @NonNull public java.time.Instant getTimestamp();
     method public boolean getWasCallingPackageInForeground();
     method public boolean isDeviceLocked();
@@ -14393,7 +14396,7 @@ package android.security.authenticationpolicy {
   }
 
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.Builder {
-    ctor public CrossDeviceAuthenticatedMessage.Builder();
+    ctor public CrossDeviceAuthenticatedMessage.Builder(@NonNull android.companion.DeviceId);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage build();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackage(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceLocked(boolean);
@@ -16070,8 +16073,10 @@ package android.service.personalcontext.insight {
     method public int getActionTypes();
     method @Nullable public android.app.PendingIntent getPendingIntent();
     method @Nullable public android.app.RemoteAction getRemoteAction();
+    method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @Nullable public android.service.personalcontext.insight.RemoteAppFunctionAction getRemoteAppFunctionAction();
     method public boolean hasActionType(int);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final int ACTION_TYPE_APP_FUNCTION = 4; // 0x4
     field public static final int ACTION_TYPE_PENDING_INTENT = 1; // 0x1
     field public static final int ACTION_TYPE_REMOTE_ACTION = 2; // 0x2
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.InsightActionDetails> CREATOR;
@@ -16082,6 +16087,7 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails build();
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setPendingIntent(@NonNull android.app.PendingIntent);
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setRemoteAction(@NonNull android.app.RemoteAction);
+    method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setRemoteAppFunctionAction(@NonNull android.service.personalcontext.insight.RemoteAppFunctionAction);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class InsightCollection extends android.service.personalcontext.insight.ContextInsight implements Iterable<android.service.personalcontext.insight.ContextInsight> {
@@ -16133,6 +16139,18 @@ package android.service.personalcontext.insight {
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextInsight {
     method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
     method @NonNull public java.util.UUID getPublisherComponentId();
+  }
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public final class RemoteAppFunctionAction implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest getRequest();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.RemoteAppFunctionAction> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") public static final class RemoteAppFunctionAction.Builder {
+    ctor public RemoteAppFunctionAction.Builder(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest);
+    method @NonNull public android.service.personalcontext.insight.RemoteAppFunctionAction build();
   }
 
 }
@@ -18461,6 +18479,7 @@ package android.telephony {
     field public static final int CELL_BROADCAST_RESULT_SUCCESS = 0; // 0x0
     field public static final int CELL_BROADCAST_RESULT_UNKNOWN = -1; // 0xffffffff
     field public static final int CELL_BROADCAST_RESULT_UNSUPPORTED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int DATA_ENABLED_REASON_DEVICE_POLICY = 5; // 0x5
     field public static final int EMERGENCY_CALLBACK_MODE_CALL = 1; // 0x1
     field public static final int EMERGENCY_CALLBACK_MODE_SMS = 2; // 0x2
     field public static final int ENABLE_NR_DUAL_CONNECTIVITY_INVALID_STATE = 4; // 0x4

@@ -1,0 +1,433 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.customization.clock;
+
+import static android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.nullable;
+
+import android.app.ActivityManager;
+import android.app.customization.clock.ClockDescription;
+import android.app.customization.clock.ClockInstance;
+import android.content.ComponentName;
+import android.content.Context;
+import android.os.Environment;
+import android.os.ParcelFileDescriptor;
+import android.os.PersistableBundle;
+import android.platform.test.flag.junit.SetFlagsRule;
+
+import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.AndroidJUnit4;
+
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Tests for {@link ClockManagerService}.
+ *
+ * <p>Build/Install/Run: atest FrameworksMockingServicesTests:ClockManagerServiceTest
+ */
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class ClockManagerServiceTest {
+
+    private static final int USER_ID = 10;
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private MockitoSession mMockingSession;
+    private ClockManagerService mService;
+    private File mTestSystemDeDir;
+
+    @Before
+    public void setUp() throws Exception {
+        mSetFlagsRule.enableFlags(FLAG_CLOCK_MANAGER_SERVICE);
+
+        // Prepare an isolated cache directory for the mocked file system interactions
+        Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        mTestSystemDeDir = new File(context.getCacheDir(), "clock_manager_test_system_de");
+        if (mTestSystemDeDir.exists()) {
+            deleteRecursively(mTestSystemDeDir);
+        }
+        mTestSystemDeDir.mkdirs();
+
+        mMockingSession =
+                ExtendedMockito.mockitoSession()
+                        .spyStatic(Environment.class)
+                        .spyStatic(ActivityManager.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
+
+        ExtendedMockito.doReturn(mTestSystemDeDir)
+                .when(() -> Environment.getDataSystemDeDirectory(anyInt()));
+
+        // Mock ActivityManager IPC checks.
+        ExtendedMockito.doReturn(USER_ID)
+                .when(
+                        () ->
+                                ActivityManager.handleIncomingUser(
+                                        anyInt(),
+                                        anyInt(),
+                                        anyInt(),
+                                        anyBoolean(),
+                                        anyBoolean(),
+                                        nullable(String.class),
+                                        nullable(String.class)));
+
+        mService = new ClockManagerService();
+    }
+
+    @After
+    public void tearDown() {
+        try {
+            if (mMockingSession != null) {
+                mMockingSession.finishMocking();
+            }
+        } finally {
+            if (mTestSystemDeDir != null && mTestSystemDeDir.exists()) {
+                deleteRecursively(mTestSystemDeDir);
+            }
+        }
+    }
+
+    @Test
+    public void testGetClockInstance_returnsNullOnFirstBoot() {
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertNull(instance);
+    }
+
+    @Test
+    public void testGetClockInstance_returnsNullOnInvalidFile() throws Exception {
+        File clockDescFile = new File(mTestSystemDeDir, "clock_description.xml");
+        try (FileOutputStream out = new FileOutputStream(clockDescFile)) {
+            out.write("invalid xml sequence".getBytes());
+        }
+
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+
+        assertNull(instance);
+    }
+
+    @Test
+    public void testSetClockWithAssets_noAssets_success() {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock1",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ null,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        assertTrue(pipes.isEmpty());
+
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertNotNull(instance);
+        assertEquals("clock1", instance.getClockDescription().getId());
+        assertEquals(componentName, instance.getClockDescription().getComponentName());
+        assertTrue(instance.getAssets() == null || instance.getAssets().isEmpty());
+    }
+
+    @Test
+    public void testSetClockWithAssets_withAssetsAndBundle_success() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        List<String> assetNames = Arrays.asList("asset1.png", "asset2.png");
+        PersistableBundle content = new PersistableBundle();
+        content.putString("key", "value");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock2",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ 12345,
+                        /* assetNames= */ assetNames,
+                        /* content= */ content);
+
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ null,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        assertEquals(2, pipes.size());
+        assertTrue(pipes.containsKey("asset1.png"));
+        assertTrue(pipes.containsKey("asset2.png"));
+
+        // Simulate client writing data into the reliable pipes
+        byte[] data1 = "image_data1".getBytes();
+        byte[] data2 = "image_data2".getBytes();
+
+        writeToPfdAndClose(pipes.get("asset1.png"), data1);
+        writeToPfdAndClose(pipes.get("asset2.png"), data2);
+
+        // Wait for the service's asynchronous background threads to finish writing the files
+        File clockDir = new File(mTestSystemDeDir, "clock");
+        waitForFile(new File(clockDir, "asset1.png"), data1.length);
+        waitForFile(new File(clockDir, "asset2.png"), data2.length);
+
+        // Verify the ClockInstance details
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertNotNull(instance);
+        assertEquals("clock2", instance.getClockDescription().getId());
+        assertEquals(Integer.valueOf(12345), instance.getClockDescription().getSeedColor());
+        assertEquals("value", instance.getClockDescription().getContent().getString("key"));
+
+        Map<String, ParcelFileDescriptor> retrievedAssets = instance.getAssets();
+        assertNotNull(retrievedAssets);
+        assertEquals(2, retrievedAssets.size());
+
+        // Verify the contents of the physical assets fetched back match perfectly
+        byte[] read1 = readFromPfdAndClose(retrievedAssets.get("asset1.png"));
+        byte[] read2 = readFromPfdAndClose(retrievedAssets.get("asset2.png"));
+
+        assertArrayEquals(data1, read1);
+        assertArrayEquals(data2, read2);
+
+        closeClockInstance(instance);
+    }
+
+    @Test
+    public void testSetClockWithAssets_updatesExistingAssetsSafely() throws Exception {
+        // Setup Initial Assets
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        List<String> assetNames = Arrays.asList("asset1.png");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock3",
+                        /* title= */ "Old Clock",
+                        /* description= */ "An old clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ assetNames,
+                        /* content= */ null);
+
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ null,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        byte[] oldData = "old_data".getBytes();
+        writeToPfdAndClose(pipes.get("asset1.png"), oldData);
+
+        File clockDir = new File(mTestSystemDeDir, "clock");
+        File file1 = new File(clockDir, "asset1.png");
+        waitForFile(file1, oldData.length);
+
+        // Overwrite with New Clock details with different assets
+        List<String> newAssetNames = Arrays.asList("asset2.png");
+        ClockDescription newDescription =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock4",
+                        /* title= */ "New Clock",
+                        /* description= */ "A new clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ newAssetNames,
+                        /* content= */ null);
+
+        Map<String, ParcelFileDescriptor> newPipes =
+                mService.setClockWithAssets(
+                        /* description= */ newDescription,
+                        /* extras= */ null,
+                        /* completion= */ null,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(newPipes);
+
+        byte[] newData = "new_data".getBytes();
+        writeToPfdAndClose(newPipes.get("asset2.png"), newData);
+
+        File file2 = new File(clockDir, "asset2.png");
+        waitForFile(file2, newData.length);
+
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertNotNull(instance);
+        assertEquals("clock4", instance.getClockDescription().getId());
+        assertEquals(1, instance.getAssets().size());
+        assertTrue(instance.getAssets().containsKey("asset2.png"));
+        // Assert that the old asset file is deleted
+        assertFalse("Old asset file must be deleted", file1.exists());
+        closeClockInstance(instance);
+    }
+
+    @Test
+    public void testSetClockWithAssets_noAssetsClearsOldAssets() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        List<String> assetNames = Arrays.asList("asset1.png");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_old",
+                        /* title= */ "Old Clock",
+                        /* description= */ "An old clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ assetNames,
+                        /* content= */ null);
+
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ null,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        byte[] oldData = "old_data".getBytes();
+        writeToPfdAndClose(pipes.get("asset1.png"), oldData);
+
+        File clockDir = new File(mTestSystemDeDir, "clock");
+        File file1 = new File(clockDir, "asset1.png");
+        waitForFile(file1, oldData.length);
+
+        // Overwrite with empty assets list
+        ClockDescription newDescription =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_new",
+                        /* title= */ "New Clock",
+                        /* description= */ "A new clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        Map<String, ParcelFileDescriptor> newPipes =
+                mService.setClockWithAssets(
+                        /* description= */ newDescription,
+                        /* extras= */ null,
+                        /* completion= */ null,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(newPipes);
+        assertTrue(newPipes.isEmpty());
+        assertFalse("Old asset file must be deleted", file1.exists());
+
+        ClockInstance instance = mService.getClockInstance(USER_ID);
+        assertNotNull(instance);
+        assertEquals("clock_new", instance.getClockDescription().getId());
+        assertTrue(instance.getAssets() == null || instance.getAssets().isEmpty());
+
+        closeClockInstance(instance);
+    }
+
+    private void deleteRecursively(File file) {
+        if (file == null || !file.exists()) {
+            return;
+        }
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteRecursively(child);
+                }
+            }
+        }
+        file.delete();
+    }
+
+    private void closeClockInstance(ClockInstance instance) {
+        if (instance != null && instance.getAssets() != null) {
+            for (ParcelFileDescriptor pfd : instance.getAssets().values()) {
+                try {
+                    if (pfd != null) {
+                        pfd.close();
+                    }
+                } catch (IOException e) {
+                    // Do nothing here
+                }
+            }
+        }
+    }
+
+    private void writeToPfdAndClose(ParcelFileDescriptor pfd, byte[] data) throws IOException {
+        assertNotNull("Failed to open pipe for writing", pfd);
+        try (FileOutputStream fos = new ParcelFileDescriptor.AutoCloseOutputStream(pfd)) {
+            fos.write(data);
+            fos.flush();
+        }
+    }
+
+    private byte[] readFromPfdAndClose(ParcelFileDescriptor pfd) throws IOException {
+        assertNotNull("Failed to open pipe for reading", pfd);
+        try (FileInputStream fis = new ParcelFileDescriptor.AutoCloseInputStream(pfd);
+                ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[1024];
+            int len;
+            while ((len = fis.read(buffer)) != -1) {
+                bos.write(buffer, 0, len);
+            }
+            return bos.toByteArray();
+        }
+    }
+
+    private void waitForFile(File file, long expectedSize) throws InterruptedException {
+        long timeoutMs = 5000;
+        long endTime = System.currentTimeMillis() + timeoutMs;
+        final Object lock = new Object();
+
+        synchronized (lock) {
+            while ((!file.exists() || file.length() < expectedSize)
+                    && System.currentTimeMillis() < endTime) {
+                lock.wait(100);
+            }
+        }
+
+        assertTrue(
+                "File " + file.getName() + " was not created or fully written in time.",
+                file.exists() && file.length() == expectedSize);
+    }
+}

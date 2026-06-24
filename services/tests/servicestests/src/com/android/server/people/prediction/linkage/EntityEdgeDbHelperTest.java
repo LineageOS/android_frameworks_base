@@ -592,6 +592,51 @@ public final class EntityEdgeDbHelperTest {
     }
 
     @Test
+    public void testGetShortcutAppEdges() {
+        LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+        contacts.put(
+                CONTACT_ID1,
+                Set.of(
+                        new EntityField(EntityId.TYPE_NAME, NAME1),
+                        new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1)));
+        contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
+
+        Map<String, Map<String, Set<String>>> shortcuts =
+                Map.of(
+                        APP_PKG_NAME1,
+                        Map.of(
+                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
+                                SHORTCUT_ID2, Set.of(EMAIL1)),
+                        APP_PKG_NAME2,
+                        Map.of(
+                                SHORTCUT_ID3, Set.of(PHONE1),
+                                SHORTCUT_ID4, Set.of(PHONE2)));
+
+        mDbHelper.onCreate(mDb.get());
+        EntityEdgeDbHelper.insertContacts(mDb.get(), contacts);
+        EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
+
+        // Query by app package name only (expecting contact fields to be null)
+        Set<CoupledEdge> actual =
+                EntityEdgeDbHelper.getShortcutAppEdges(mDb.get(), Set.of(APP_PKG_NAME1));
+
+        assertThat(actual)
+                .containsExactly(
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                /* fieldId= */ null,
+                                SHORTCUT_ID1,
+                                APP_PKG_NAME1),
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                /* fieldId= */ null,
+                                SHORTCUT_ID2,
+                                APP_PKG_NAME1));
+    }
+
+    @Test
     public void testWritableTransaction() {
         EntityEdgeDbHelper helper = new EntityEdgeDbHelper(mSystemContext, /* dbPath= */ null);
 

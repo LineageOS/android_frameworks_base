@@ -5,6 +5,7 @@
 #include <cutils/ashmem.h>
 #include <link.h>
 #include <native_service_private.h>
+#include <nativebridge/native_bridge.h>
 #include <time.h>
 
 /* Note: Do not use bindgen for dlfcn.h, use it with only the dlext extensions.

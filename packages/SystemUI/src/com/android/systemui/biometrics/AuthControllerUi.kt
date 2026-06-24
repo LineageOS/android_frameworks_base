@@ -19,6 +19,7 @@ package com.android.systemui.biometrics
 import android.content.Context
 import android.hardware.biometrics.BiometricAuthenticator.Modality
 import android.hardware.biometrics.PromptInfo
+import android.view.SurfaceControlViewHost
 import android.view.WindowManager
 import java.io.PrintWriter
 
@@ -82,4 +83,36 @@ public interface AuthControllerUi {
 
     /** Dismisses the dialog. */
     fun dismiss(animate: Boolean)
+
+    /**
+     * Transitions the prompt from the paused authentication state to the active authentication
+     * state.
+     */
+    fun resumeAuthentication()
+
+    /**
+     * Transitions the prompt from the active authentication to state to the collapsed prompt in the
+     * paused authentication state.
+     */
+    fun pauseAuthentication()
+
+    /**
+     * Sets whether the prompt should delay authentication when initially launched.
+     *
+     * @param isDelayed whether the prompt should delay authentication when initially launched
+     */
+    fun setIsAuthenticationDelayed(isDelayed: Boolean)
+
+    /**
+     * Called when the surface package is available.
+     *
+     * @param surfacePackage surface package provided by the client
+     * @param width width of the surface view
+     * @param height height of the surface view
+     */
+    fun onSurfacePackageAvailable(
+        surfacePackage: SurfaceControlViewHost.SurfacePackage?,
+        width: Int,
+        height: Int,
+    )
 }

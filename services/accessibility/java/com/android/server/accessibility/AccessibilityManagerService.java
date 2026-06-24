@@ -7196,14 +7196,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                             parsedAccessibilityShortcutInfos,
                             userId
                     );
-            mManagerService.scheduleUpdatePermittedServices(userId);
             synchronized (mManagerService.getLock()) {
-                // Only the profile parent can install accessibility services.
-                // Therefore we ignore packages from linked profiles.
-                if (userId != mManagerService.getCurrentUserIdLocked()) {
-                    return;
-                }
-
                 // Only continue setting up the packages if the service has been initialized.
                 // See: b/340927041
                 if (!mManagerService.isServiceInitializedLocked()) {
@@ -7211,6 +7204,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                             "onSomePackagesChanged: service not initialized, skip the callback.");
                     return;
                 }
+
+                // Only the profile parent can install accessibility services.
+                // Therefore we ignore packages from linked profiles.
+                if (userId != mManagerService.getCurrentUserIdLocked()) {
+                    return;
+                }
+                mManagerService.scheduleUpdatePermittedServices(userId);
                 mManagerService.onSomePackagesChangedLocked(parsedAccessibilityServiceInfos,
                         parsedAccessibilityShortcutInfos, validA11yTileServices);
             }
@@ -7242,11 +7242,20 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                             parsedAccessibilityShortcutInfos,
                             userId
                     );
-            mManagerService.scheduleUpdatePermittedServices(userId);
             synchronized (mManagerService.getLock()) {
+                // Only continue setting up the packages if the service has been initialized.
+                // See: b/340927041
+                if (Flags.guardPackageMonitorBootCallbacks()
+                        && !mManagerService.isServiceInitializedLocked()) {
+                    Slog.w(LOG_TAG,
+                            "onPackageUpdateFinished: service not initialized, skip the callback.");
+                    return;
+                }
+
                 if (userId != mManagerService.getCurrentUserIdLocked()) {
                     return;
                 }
+                mManagerService.scheduleUpdatePermittedServices(userId);
                 final AccessibilityUserState userState = mManagerService.getUserStateLocked(userId);
                 final boolean reboundAService = userState.getBindingServicesLocked().removeIf(
                         component -> component != null
@@ -7283,13 +7292,22 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
 
             final int userId = getChangingUserId();
-            mManagerService.scheduleUpdatePermittedServices(userId);
             synchronized (mManagerService.getLock()) {
+                // Only continue setting up the packages if the service has been initialized.
+                // See: b/340927041
+                if (Flags.guardPackageMonitorBootCallbacks()
+                        && !mManagerService.isServiceInitializedLocked()) {
+                    Slog.w(LOG_TAG,
+                            "onPackageRemoved: service not initialized, skip the callback.");
+                    return;
+                }
+
                 // Only the profile parent can install accessibility services.
                 // Therefore we ignore packages from linked profiles.
                 if (userId != mManagerService.getCurrentUserIdLocked()) {
                     return;
                 }
+                mManagerService.scheduleUpdatePermittedServices(userId);
                 mManagerService.onPackageRemovedLocked(packageName);
             }
         }
@@ -7319,6 +7337,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
             synchronized (mManagerService.getLock()) {
                 final int userId = getChangingUserId();
+                // Only continue setting up the packages if the service has been initialized.
+                // See: b/340927041
+                if (Flags.guardPackageMonitorBootCallbacks()
+                        && !mManagerService.isServiceInitializedLocked()) {
+                    Slog.w(LOG_TAG,
+                            "onHandleForceStop: service not initialized, skip the callback.");
+                    return false;
+                }
+
                 // Only the profile parent can install accessibility services.
                 // Therefore we ignore packages from linked profiles.
                 if (userId != mManagerService.getCurrentUserIdLocked()) {

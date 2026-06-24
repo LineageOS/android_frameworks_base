@@ -42,6 +42,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
@@ -316,6 +317,19 @@ public final class TrustTokenManagerServiceTest {
 
     @Test
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
+    public void acquireVerifiedDeviceToken_invalidTokenKey() throws Exception {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        doThrow(new IllegalArgumentException()).when(mMasterKey).sign(any(), any());
+        var e =
+                assertThrows(
+                        TrustTokenUnavailableException.class,
+                        () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+        assertEquals(e.getErrorCode(), TrustTokenUnavailableException.ERROR_INVALID_TOKENS);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void verifyTrustTokenAndChallenge_success() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
@@ -556,6 +570,39 @@ public final class TrustTokenManagerServiceTest {
                 .generatePerTokenKeys(anyInt(), any());
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(TrustTokenUnavailableException.class));
+    }
+
+    @Test
+    public void cleanUpDatabase_allValid() {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+        doReturn(CHALLENGE_RESPONSE).when(mMasterKey).sign(any(), any());
+        mInternal.cleanUpDatabase();
+        assertEquals(2, mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+    }
+
+    @Test
+    public void cleanUpDatabase_invalidToken() {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+        reset(mCallback);
+        setProviderResult(TRUST_CONFIGURATION_2, List.of());
+        mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+        mInternal.cleanUpDatabase();
+        assertEquals(0, mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+    }
+
+    @Test
+    public void cleanUpDatabase_invalidKey() {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+        doThrow(new IllegalArgumentException()).when(mMasterKey).sign(any(), any());
+        mInternal.cleanUpDatabase();
+        assertEquals(0, mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
     }
 
     @Test

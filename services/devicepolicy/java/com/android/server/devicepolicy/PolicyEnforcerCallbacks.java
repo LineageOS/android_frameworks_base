@@ -21,6 +21,7 @@ import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
@@ -55,6 +56,7 @@ import android.os.UserHandle;
 import android.permission.AdminPermissionControlParams;
 import android.permission.PermissionControllerManager;
 import android.provider.Settings;
+import android.telephony.TelephonyManager;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.view.IWindowManager;
@@ -189,17 +191,15 @@ public final class PolicyEnforcerCallbacks {
         return AndroidFuture.completedFuture(true);
     }
 
-    /**
-     * Enforces the network logging policy.
-     */
+    /** Enforces the network logging policy. */
     public static CompletableFuture<Boolean> enforceNetworkLogging(
-            @Nullable Integer value, @NonNull Context context, int userId,
+            @Nullable Integer value,
+            @NonNull Context context,
+            int userId,
             @NonNull PolicyKey policyKey) {
         final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
         dpmi.enforceNetworkLoggingPolicy(
-                userId,
-                value != null
-                        && value == Reporting.NETWORK_LOGGING_ENABLED);
+                userId, value != null && value == Reporting.NETWORK_LOGGING_ENABLED);
         return AndroidFuture.completedFuture(true);
     }
 
@@ -614,6 +614,41 @@ public final class PolicyEnforcerCallbacks {
                     Objects.requireNonNull(context);
                     LockPatternUtils lockPatternUtils = new LockPatternUtils(context);
                     lockPatternUtils.setDeviceOwnerInfo(info);
+                    return AndroidFuture.completedFuture(true);
+                });
+    }
+
+    /**
+     * Enforces the cellular data usage policy by enabling or disabling mobile data via
+     * TelephonyManager.
+     */
+    @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
+    public static CompletableFuture<Boolean> setCellularDataUsagePolicy(
+            Integer policy, Context context, Integer userId, PolicyKey policyKey) {
+        if (!Flags.policyStreamliningCellularDataUsage()) {
+            return AndroidFuture.completedFuture(false);
+        }
+        if (!context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY_DATA)) {
+            return AndroidFuture.completedFuture(false);
+        }
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    TelephonyManager telephonyManager =
+                            context.getSystemService(TelephonyManager.class);
+                    if (telephonyManager != null) {
+                        boolean restricted =
+                                Objects.equals(
+                                        policy,
+                                        DeviceConnectivityManagement.CELLULAR_DATA_USAGE_DISABLED);
+                        try {
+                            telephonyManager.setDataEnabledForReason(
+                                    TelephonyManager.DATA_ENABLED_REASON_DEVICE_POLICY,
+                                    !restricted);
+                        } catch (IllegalStateException | UnsupportedOperationException e) {
+                            Slogf.w(LOG_TAG, "Failed to set cellular data usage policy", e);
+                            return AndroidFuture.completedFuture(false);
+                        }
+                    }
                     return AndroidFuture.completedFuture(true);
                 });
     }

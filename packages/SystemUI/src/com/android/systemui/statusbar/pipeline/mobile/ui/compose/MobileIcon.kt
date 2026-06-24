@@ -177,12 +177,13 @@ private fun MobileSignalIcon(
             val horizontalPaddingPx = dimensions.barsHorizontalPadding.roundToPx()
             val totalPaddingWidthPx = horizontalPaddingPx * (numberOfBars - 1)
             val barWidthPx = (size.width - totalPaddingWidthPx) / numberOfBars
-            val baseBarHeightPx = dimensions.barBaseHeight.toPx()
-            val levelIncrementPx = dimensions.barsLevelIncrement.toPx()
+            val barHeightsByIndex = dimensions.barHeightsByIndex
 
             var xOffsetPx = 0f
-            for (bar in 1..numberOfBars) {
-                val barHeightPx = baseBarHeightPx + (levelIncrementPx * (bar - 1))
+            // Iterate specifically over the `numberOfBars` defined in the dimension here so it's
+            // safer to use the `!!` operator when iterating the map of per-bar heights
+            for (bar in 1..dimensions.numberOfBars) {
+                val barHeightPx = barHeightsByIndex[bar]!!.toPx()
                 val barYOffsetPx = size.height - barHeightPx
 
                 drawMobileSignalBar(
@@ -263,24 +264,25 @@ private fun DrawScope.drawSignalExclamationCutout(color: Color) {
 private data class MobileSignalBarsDimensions(
     val totalWidth: TextUnit,
     val barsHorizontalPadding: TextUnit,
-    val barBaseHeight: TextUnit,
-    val barsLevelIncrement: TextUnit,
+    /** 1-based index of the bar, so a level of N means N bars are highlighted */
+    val numberOfBars: Int,
+    val barHeightsByIndex: Map<Int, TextUnit>,
 )
 
 private val mobileSignalFourBarsDimensions =
     MobileSignalBarsDimensions(
-        totalWidth = 17.sp,
+        totalWidth = 16.sp,
         barsHorizontalPadding = 2.sp,
-        barBaseHeight = 6.sp,
-        barsLevelIncrement = 2.sp,
+        numberOfBars = 4,
+        barHeightsByIndex = mapOf(1 to 5.sp, 2 to 7.5.sp, 3 to 10.sp, 4 to 12.sp),
     )
 
 private val mobileSignalFiveBarsDimensions =
     MobileSignalBarsDimensions(
-        totalWidth = 18.5.sp,
-        barsHorizontalPadding = 1.5.sp,
-        barBaseHeight = 4.5.sp,
-        barsLevelIncrement = 1.75.sp,
+        totalWidth = 20.5.sp,
+        barsHorizontalPadding = 2.sp,
+        numberOfBars = 5,
+        barHeightsByIndex = mapOf(1 to 5.sp, 2 to 7.sp, 3 to 9.sp, 4 to 10.5.sp, 5 to 12.sp),
     )
 
 private object MobileSignalDimensions {

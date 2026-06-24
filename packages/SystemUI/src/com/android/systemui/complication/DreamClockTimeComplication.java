@@ -16,8 +16,6 @@
 
 package com.android.systemui.complication;
 
-import static android.text.format.DateFormat.getBestDateTimePattern;
-
 import static com.android.systemui.complication.dagger.DreamClockTimeComplicationComponent.DreamClockTimeComplicationModule.DREAM_CLOCK_TIME_COMPLICATION_VIEW;
 import static com.android.systemui.complication.dagger.RegisteredComplicationsModule.DREAM_CLOCK_TIME_COMPLICATION_LAYOUT_PARAMS;
 
@@ -108,12 +106,6 @@ public class DreamClockTimeComplication implements Complication {
             mView = view;
             mLayoutParamsProvider = layoutParamsProvider;
             viewController.init();
-
-            // Support localized AM/PM marker for 12h mode in content description.
-            String formatSkeleton = view.is24HourModeEnabled() ? "Hm" : "hm";
-            String pattern = getBestDateTimePattern(view.getTextLocale(), formatSkeleton);
-            view.setContentDescriptionFormat12Hour(pattern);
-            view.setContentDescriptionFormat24Hour(pattern);
         }
 
         @Override
@@ -127,7 +119,7 @@ public class DreamClockTimeComplication implements Complication {
         }
     }
 
-    static class DreamClockTimeViewController extends ViewController<View> {
+    static class DreamClockTimeViewController extends ViewController<TextClock> {
         private final UiEventLogger mUiEventLogger;
 
         @Inject
@@ -140,7 +132,9 @@ public class DreamClockTimeComplication implements Complication {
         }
 
         @Override
-        protected void onViewAttached() {}
+        protected void onViewAttached() {
+            // Rely on TextClock defaults and standard Configuration propagation
+        }
 
         @Override
         protected void onViewDetached() {}

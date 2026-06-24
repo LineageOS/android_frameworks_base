@@ -55,6 +55,8 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"ಕರೆ ಮಾಡುವವರ ಮಾಹಿತಿ ಮತ್ತು ನಿಮ್ಮ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ನಿಂದ ಸ್ಮಾರ್ಟ್ ಆ್ಯಕ್ಷನ್‌ಗಳನ್ನು ರನ್ ಮಾಡುವಂತಹ ಮಾಹಿತಿಯನ್ನು ಸಿಂಕ್ ಮಾಡಲು &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ಗೆ ಅನುಮತಿಸಿ"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"ಕರೆ ಮಾಡುವವರ ಮಾಹಿತಿಯಂತಹ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ಮಾಹಿತಿಯನ್ನು ಸಿಂಕ್ ಮಾಡಲು ಮತ್ತು ಸ್ಮಾರ್ಟ್ ಆ್ಯಕ್ಷನ್‌ಗಳನ್ನು ರನ್ ಮಾಡಲು &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ಗೆ ಅನುಮತಿಗಳನ್ನು ನೀಡಿ"</string>
     <string name="consent_yes" msgid="8344487259618762872">"ಅನುಮತಿಸಿ"</string>
+    <!-- no translation found for consent_confirm (6864700274115125956) -->
+    <skip />
     <string name="consent_no" msgid="2640796915611404382">"ಅನುಮತಿಸಬೇಡಿ"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"ರದ್ದುಮಾಡಿ"</string>
     <string name="consent_back" msgid="2560683030046918882">"ಹಿಂದೆ"</string>
@@ -103,16 +105,18 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ಟ್ಯಾಬ್ಲೆಟ್"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"ಟಿವಿ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ಸಾಧನ"</string>
-    <!-- no translation found for trust_pairing_title (5017268220381886400) -->
+    <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ಜೊತೆ ಜೋಡಿಸಬೇಕೇ?"</string>
+    <string name="trust_pairing_summary" msgid="4959513089263523138">"ಕೆಳಗಿನ ಪಿನ್ ಕೋಡ್ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ನಲ್ಲಿ ತೋರಿಸಿರುವ ಪಿನ್‌ಗೆ ಹೊಂದಾಣಿಕೆಯಾಗುತ್ತದೆ ಎಂಬುದನ್ನು ದೃಢೀಕರಿಸಿ."</string>
+    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
     <skip />
-    <!-- no translation found for trust_pairing_summary (4959513089263523138) -->
+    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_title (3162987013628863592) -->
+    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_summary (8756737679142486373) -->
+    <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ಸ್ಕ್ರೀನ್ ಆಟೋಮೇಷನ್"</string>
+    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
     <skip />
-    <!-- no translation found for trust_type_proactive_assistance_title (8411930040857806225) -->
-    <skip />
-    <!-- no translation found for trust_type_proactive_assistance_summary (1112595373336044776) -->
+    <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್"</string>
+    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
     <skip />
 </resources>

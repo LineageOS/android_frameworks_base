@@ -35,6 +35,7 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.UserHandle;
 import android.view.KeyEvent;
+import android.view.SurfaceControlViewHost.SurfacePackage;
 import android.service.notification.StatusBarNotification;
 
 import com.android.internal.statusbar.DisableStates;
@@ -223,6 +224,19 @@ oneway interface IStatusBar
     * Used to hide the authentication dialog, e.g. when the application cancels authentication.
     */
     void hideAuthenticationDialog(long requestId);
+
+    // Used to notify the authentication dialog that a surface package is available.
+    void onSurfacePackageAvailable(long requestId, in SurfacePackage surfacePackage, int width, int height);
+
+    // Used to notify the authentication dialog to activate and start biometric auth scanning.
+    void resumeAuthentication(long sessionId);
+
+    // Used to notify the authentication dialog to put back in delayed state.
+    void pauseAuthentication(long sessionId);
+
+    // Used to notify the authentication dialog to delay authentication.
+    void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
+
     /* Used to notify the biometric service of events that occur outside of an operation. */
     void setBiometicContextListener(in IBiometricContextListener listener);
 

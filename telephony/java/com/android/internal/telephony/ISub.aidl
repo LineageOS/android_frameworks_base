@@ -20,6 +20,7 @@ import android.telephony.SubscriptionInfo;
 import android.os.ParcelUuid;
 import android.os.UserHandle;
 import android.telephony.SubscriptionPlan;
+import com.android.internal.telephony.ICarrierPresetSimPinCallback;
 import com.android.internal.telephony.ISetOpportunisticDataCallback;
 
 interface ISub {
@@ -473,4 +474,19 @@ interface ISub {
      */
     @EnforcePermission("CONTROL_SIM_AUTO_PIN_MANAGEMENT")
     void restorePlatformManagedSimPins(in byte[] data);
+
+    /**
+     * Returns the initial SIM PIN value set by a carrier for the SIM card denoted by the given
+     * subscription, if available.
+     * Note that the value returned is what the carrier advertises as the SIM PIN value initially
+     * set for its SIM cards, when SIM cards are supplied to end-users. It may not be the current
+     * SIM card's PIN if the user has changed it.
+     *
+     * @param subId The Subscription ID.
+     * @param callback A callback to receive the carrier-preset SIM PIN, or null if not found.
+     *
+     * @throws SecurityException if the caller doesn't have READ_PRIVILEGED_PHONE_STATE permission.
+     */
+    @EnforcePermission("READ_PRIVILEGED_PHONE_STATE")
+    void getCarrierPresetSimPin(in int subId, ICarrierPresetSimPinCallback callback);
 }

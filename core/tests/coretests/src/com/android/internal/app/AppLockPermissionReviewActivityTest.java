@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.when;
 
 import android.app.Activity;
@@ -43,6 +44,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.Flags;
@@ -50,10 +52,12 @@ import android.security.Flags;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.compatibility.common.util.DisableAnimationRule;
 import com.android.internal.R;
+
+import com.google.testing.junit.testparameterinjector.TestParameter;
+import com.google.testing.junit.testparameterinjector.TestParameterInjector;
 
 import org.junit.After;
 import org.junit.Before;
@@ -77,7 +81,7 @@ import java.util.List;
  * we're using {@link AppLockPermissionReviewActivityTest} that extends
  * {@link AppLockPermissionReviewActivity} for testing.
  */
-@RunWith(AndroidJUnit4.class)
+@RunWith(TestParameterInjector.class)
 @EnableFlags({Flags.FLAG_APP_LOCK_CORE})
 public class AppLockPermissionReviewActivityTest {
 
@@ -91,6 +95,7 @@ public class AppLockPermissionReviewActivityTest {
     private static final String TEST_PACKAGE_NAME = "com.android.test";
     private static final String TEST_APP_LABEL = "Test App";
     private static final String PACKAGE_TO_LOCK = "com.android.target_package";
+    private static final String SYSTEM_PACKAGE_NAME = "android";
 
     private static final String[] PHOTO_PERMISSIONS = new String[] {
         android.Manifest.permission.READ_MEDIA_IMAGES,
@@ -110,9 +115,14 @@ public class AppLockPermissionReviewActivityTest {
     private PackageManager mPackageManager;
     @Mock
     private ApplicationInfo mApplicationInfo;
+    @Mock
+    private AppLockActivity.Injector mInjector;
 
     @Before
     public void setUp() throws Exception {
+        AppLockActivity.setInjectorForTesting(mInjector);
+        when(mInjector.getCallingUid()).thenReturn(Process.SYSTEM_UID);
+
         TestAppLockPermissionReviewActivity.sPackageManager = mPackageManager;
 
         when(mApplicationInfo.loadLabel(any(PackageManager.class))).thenReturn(TEST_APP_LABEL);
@@ -125,7 +135,64 @@ public class AppLockPermissionReviewActivityTest {
 
     @After
     public void tearDown() {
+        AppLockActivity.setInjectorForTesting(null);
         TestAppLockPermissionReviewActivity.sPackageManager = null;
+    }
+
+    @Test
+    public void createIntent_returnsCorrectIntent() {
+        Intent intent = AppLockPermissionReviewActivity.createIntent(PACKAGE_TO_LOCK,
+                AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+
+        assertThat(intent).isNotNull();
+        assertThat(intent.getComponent().getPackageName()).isEqualTo(SYSTEM_PACKAGE_NAME);
+        assertThat(intent.getComponent().getClassName())
+                .isEqualTo(AppLockPermissionReviewActivity.class.getName());
+        assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo(PACKAGE_TO_LOCK);
+        assertThat(intent.getIntExtra(AppLockPermissionReviewActivity.EXTRA_PERMISSION_REVIEW_TYPE,
+                AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID))
+                .isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+        assertThat(intent.getBooleanExtra(
+                AppLockPermissionReviewActivity.EXTRA_SHOULD_FINISH_WITH_AFFINITY, false)).isTrue();
+    }
+
+    @Test
+    public void createIntent_withCustomFinishWithAffinity_returnsCorrectIntent() {
+        Intent intent = AppLockPermissionReviewActivity.createIntent(PACKAGE_TO_LOCK,
+                AppLockPermissionReviewActivity.REVIEW_TYPE_FILES,
+                /* shouldFinishWithAffinity= */ false);
+
+        assertThat(intent).isNotNull();
+        assertThat(intent.getComponent().getPackageName()).isEqualTo(SYSTEM_PACKAGE_NAME);
+        assertThat(intent.getComponent().getClassName())
+                .isEqualTo(AppLockPermissionReviewActivity.class.getName());
+        assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo(PACKAGE_TO_LOCK);
+        assertThat(intent.getIntExtra(AppLockPermissionReviewActivity.EXTRA_PERMISSION_REVIEW_TYPE,
+                AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID))
+                .isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_FILES);
+        assertThat(intent.getBooleanExtra(
+                AppLockPermissionReviewActivity.EXTRA_SHOULD_FINISH_WITH_AFFINITY, true)).isFalse();
+    }
+
+    @Test
+    public void createIntent_calledByUnauthorizedUid_throwsSecurityException(
+            @TestParameter(valuesProvider = AppLockActivityTest.UnauthorizedUidProvider.class)
+            int callingUid) {
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+
+        assertThrows(SecurityException.class, () ->
+                AppLockPermissionReviewActivity.createIntent(PACKAGE_TO_LOCK,
+                        AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS));
+    }
+
+    @Test
+    public void createIntent_calledByAuthorizedUid_doesNotThrowSecurityException(
+            @TestParameter(valuesProvider = AppLockActivityTest.AuthorizedUidProvider.class)
+            int callingUid) {
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+
+        AppLockPermissionReviewActivity.createIntent(PACKAGE_TO_LOCK,
+                AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
     }
 
     @Test
@@ -143,7 +210,7 @@ public class AppLockPermissionReviewActivityTest {
     public void launchActivity_withInvalidReviewType_finishesActivity() {
         setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
         final Intent invalidReviewTypeIntent = createTestAppLockPermissionReviewIntent(
-                PACKAGE_TO_LOCK, /* reviewType= */ -1);
+                PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
 
         try (ActivityScenario<AppLockPermissionReviewActivity> scenario =
                 ActivityScenario.launch(invalidReviewTypeIntent)) {

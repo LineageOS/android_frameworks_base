@@ -20,6 +20,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.app.PendingIntent;
 import android.app.RemoteAction;
+import android.app.appfunctions.ExecuteAppFunctionRequest;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
@@ -79,5 +80,35 @@ public class InsightActionDetailsTest {
         assertThat(parcelRemoteAction.getTitle()).isEqualTo(title);
         assertThat(parcelRemoteAction.getContentDescription()).isEqualTo(description);
         assertThat(parcelRemoteAction.getActionIntent()).isEqualTo(action);
+    }
+
+    @Test
+    public void testRemoteAppFunctionAction_ParcelUnparcel() {
+        final ExecuteAppFunctionRequest request =
+                new ExecuteAppFunctionRequest.Builder("target.package", "function_id")
+                        .build();
+        final RemoteAppFunctionAction remoteAppFunctionAction =
+                new RemoteAppFunctionAction.Builder(request)
+                        .build();
+
+        final InsightActionDetails originalActionDetails =
+                new InsightActionDetails.Builder()
+                        .setRemoteAppFunctionAction(remoteAppFunctionAction)
+                        .build();
+
+        final Parcel parcel = Parcel.obtain();
+        parcel.writeParcelable(originalActionDetails, 0);
+
+        parcel.setDataPosition(0);
+        final InsightActionDetails fromParcel =
+                parcel.readParcelable(null, InsightActionDetails.class);
+
+        final RemoteAppFunctionAction parcelRemoteAppFunctionAction =
+                fromParcel.getRemoteAppFunctionAction();
+
+        assertThat(parcelRemoteAppFunctionAction.getRequest().getTargetPackageName())
+                .isEqualTo("target.package");
+        assertThat(parcelRemoteAppFunctionAction.getRequest().getFunctionIdentifier())
+                .isEqualTo("function_id");
     }
 }

@@ -30,6 +30,16 @@ flag {
 }
 
 flag {
+    name: "animate_shade_ls_alpha"
+    namespace: "systemui"
+    description: "Add new NSSL animation event for shade->ls notification alpha."
+    bug: "507860461"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "animation_library_dynamic_target_resolution"
     namespace: "systemui"
     description: "Enabling new robust animation system for ensuring accurate transition to the optimal target. This allows launch and return animations to intelligently adapt to changes in the underlying UI (e.g., scrolling, rotation, new views)"
@@ -947,16 +957,6 @@ flag {
     namespace: "systemui"
     description: "Enables pausing the HUN dismissal timer when the mouse cursor is hovering over the notification"
     bug: "456554989"
-}
-
-flag {
-    name: "indication_text_a11y_fix"
-    namespace: "systemui"
-    description: "add double shadow to the indication text at the bottom of the lock screen"
-    bug: "349297241"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {

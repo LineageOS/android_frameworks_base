@@ -381,14 +381,21 @@ public class SliderPreference extends Preference {
         } else {
             mSlider.setStateDescription(null);
         }
-        mSlider.setValueFrom(mMin);
-        mSlider.setValueTo(mMax);
-        mSlider.setValue(mSliderValue);
+        if (mMax <= mMin) {
+            mSlider.setValueFrom(mMin);
+            mSlider.setValueTo(mMin + 1);
+            mSlider.setValue(mMin);
+            mSlider.setEnabled(false);
+        } else {
+            mSlider.setValueFrom(mMin);
+            mSlider.setValueTo(mMax);
+            mSlider.setValue(mSliderValue);
+            mSlider.setEnabled(isEnabled());
+        }
         mSlider.clearOnSliderTouchListeners();
         mSlider.addOnSliderTouchListener(mTouchListener);
         mSlider.clearOnChangeListeners();
         mSlider.addOnChangeListener(mChangeListener);
-        mSlider.setEnabled(isEnabled());
         mSlider.setClickable(isSelectable());
 
         // Set up slider size

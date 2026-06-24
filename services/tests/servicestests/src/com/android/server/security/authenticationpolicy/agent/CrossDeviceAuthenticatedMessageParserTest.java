@@ -27,6 +27,7 @@ import org.mockito.Mockito;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.pm.PackageInfo;
+import android.companion.DeviceId;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningInfo;
 import android.content.pm.Signature;
@@ -121,13 +122,17 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 .setDeviceLocked(false)
                 .build();
 
-        final CrossDeviceAuthenticatedMessage publicMsg = mParser.toMessage(info);
+        final DeviceId deviceId = new DeviceId.Builder()
+                .setCustomId("test_device")
+                .build();
+        final CrossDeviceAuthenticatedMessage publicMsg = mParser.toMessage(info, deviceId);
         assertThat(publicMsg).isNotNull();
         assertThat(publicMsg.getCallingPackage().getPackageName()).isEqualTo(TEST_PACKAGE);
         assertThat(publicMsg.isDeviceSecure()).isTrue();
         assertThat(publicMsg.isDeviceLocked()).isFalse();
         assertThat(publicMsg.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(publicMsg.getWasCallingPackageInForeground()).isTrue();
+        assertThat(publicMsg.getDeviceId()).isEqualTo(deviceId);
     }
 
     @Test

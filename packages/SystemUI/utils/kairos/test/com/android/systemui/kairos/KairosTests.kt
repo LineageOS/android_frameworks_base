@@ -1,5 +1,6 @@
 package com.android.systemui.kairos
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.systemui.kairos.util.Either
 import com.android.systemui.kairos.util.Either.First
 import com.android.systemui.kairos.util.Either.Second
@@ -7,7 +8,8 @@ import com.android.systemui.kairos.util.Maybe
 import com.android.systemui.kairos.util.isAbsent
 import com.android.systemui.kairos.util.map
 import com.android.systemui.kairos.util.maybe
-import kotlinx.coroutines.CompletableDeferred
+import kotlin.time.DurationUnit
+import kotlin.time.measureTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -24,18 +26,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.toCollection
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.DurationUnit
-import kotlin.time.measureTime
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class KairosTests {
 
@@ -1320,7 +1318,11 @@ class KairosTests {
         val input = MutableEvents<Unit>()
         var observedCount: Int? = null
         activateSpec(network) {
-            val (c, j) = asyncScope { input.foldState(0) { _, x -> x + 1 } }
+            val (c, j) =
+                asyncScope {
+                    launchEffect { awaitCancellation() }
+                    input.foldState(0) { _, x -> x + 1 }
+                }
             deferredBuildScopeAction { c.value.observeSync { observedCount = it } }
         }
         runCurrent()
@@ -1440,28 +1442,6 @@ class KairosTests {
         runCurrent()
         assertEquals(0, runningCount)
     }
-
-    private fun kairosTest(
-        timeout: Duration = 3.seconds,
-        block: suspend TestScope.(KairosNetwork) -> Unit,
-    ) {
-        runTest(timeout = timeout) {
-            val network = backgroundScope.launchKairosNetwork()
-            runCurrent()
-            block(network)
-        }
-    }
-
-    private fun TestScope.activateSpec(network: KairosNetwork, spec: BuildSpec<*>) =
-        backgroundScope.launch { network.activateSpec(spec = spec) }
-
-    private suspend fun <R> TestScope.activateSpecWithResult(
-        network: KairosNetwork,
-        spec: BuildSpec<R>,
-    ): R =
-        CompletableDeferred<R>()
-            .apply { activateSpec(network) { complete(spec.applySpec()) } }
-            .await()
 }
 
 private fun <T> assertEquals(expected: T, actual: T) =

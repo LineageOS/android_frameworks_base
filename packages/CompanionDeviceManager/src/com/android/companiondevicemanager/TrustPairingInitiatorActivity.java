@@ -75,7 +75,7 @@ public class TrustPairingInitiatorActivity extends Activity {
 
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
 
-        setContentView(R.layout.activity_trust_pairing);
+        setContentView(R.layout.activity_trust_pairing_initiator);
 
         TextView titleView = findViewById(R.id.title);
         TextView summaryView = findViewById(R.id.summary);
@@ -87,6 +87,9 @@ public class TrustPairingInitiatorActivity extends Activity {
         mPinCode = intent.getStringExtra(EXTRA_PIN_CODE);
         mAssociationId = intent.getIntExtra(EXTRA_ASSOCIATION_ID, -1);
         mCompanionDeviceName = intent.getCharSequenceExtra(EXTRA_REMOTE_DEVICE_NAME);
+        String packageName = intent.getStringExtra(
+                android.companion.CompanionResources.EXTRA_PACKAGE_NAME);
+        int userId = intent.getIntExtra(android.companion.CompanionResources.EXTRA_USER_ID, 0);
         mAppCallback = ITrustPairingCallback.Stub.asInterface(
                 intent.getExtras().getBinder(EXTRA_APPLICATION_CALLBACK));
         mCdmServiceReceiver = intent.getParcelableExtra(EXTRA_RESULT_RECEIVER,
@@ -96,27 +99,45 @@ public class TrustPairingInitiatorActivity extends Activity {
         requireNonNull(mAppCallback);
         requireNonNull(mCdmServiceReceiver);
 
+        CharSequence appLabel = packageName;
+        try {
+            if (packageName != null) {
+                appLabel = Utils.getApplicationLabel(this, packageName, userId);
+            }
+        } catch (Exception e) {
+            Log.e(LOG_TAG, "Failed to get application label for " + packageName, e);
+        }
+        if (appLabel == null) {
+            appLabel = "";
+        }
+
         titleView.setText(getHtmlFromResources(this,
-                R.string.trust_pairing_title, mCompanionDeviceName));
-        summaryView.setText(getHtmlFromResources(this, R.string.trust_pairing_summary,
-                mCompanionDeviceName));
+                R.string.trust_pairing_initiator_title, appLabel, mCompanionDeviceName));
+        summaryView.setText(getHtmlFromResources(this, R.string.trust_pairing_initiator_summary));
         pinCodeView.setText(mPinCode);
 
-        RecyclerView featureList = findViewById(R.id.feature_list);
+        RecyclerView trustTypeListRecyclerView = findViewById(R.id.trust_type_list);
+        View borderBottom = findViewById(R.id.border_bottom);
         int[] trustTypes = intent.getIntArrayExtra(
                 android.companion.CompanionResources.EXTRA_TRUST_TYPES);
         if (trustTypes != null && trustTypes.length > 0) {
-            List<Integer> features = new ArrayList<>();
+            List<Integer> trustTypeList = new ArrayList<>();
             for (int t : trustTypes) {
-                features.add(t);
+                trustTypeList.add(t);
             }
-            featureList.setLayoutManager(new LinearLayoutManager(this));
-            FeatureListAdapter adapter = new FeatureListAdapter(this);
-            adapter.setFeatureType(features);
-            featureList.setAdapter(adapter);
-            featureList.setVisibility(View.VISIBLE);
+            trustTypeListRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+            TrustTypeListAdapter adapter = new TrustTypeListAdapter(this);
+            adapter.setTrustTypes(trustTypeList);
+            trustTypeListRecyclerView.setAdapter(adapter);
+            trustTypeListRecyclerView.setVisibility(View.VISIBLE);
+            if (borderBottom != null) {
+                borderBottom.setVisibility(View.VISIBLE);
+            }
         } else {
-            featureList.setVisibility(View.GONE);
+            trustTypeListRecyclerView.setVisibility(View.GONE);
+            if (borderBottom != null) {
+                borderBottom.setVisibility(View.GONE);
+            }
         }
 
         allowButton.setOnClickListener(v -> allow());

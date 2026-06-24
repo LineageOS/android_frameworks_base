@@ -16,10 +16,7 @@
 
 package android.service.dreams;
 
-import static android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-
-import static android.service.dreams.Flags.userSelectableMetadata;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -2002,7 +1999,6 @@ public class DreamService extends Service implements Window.Callback {
         /**
          * Indicates whether the dream is user-selectable.
          */
-        @FlaggedApi(FLAG_USER_SELECTABLE_METADATA)
         public final boolean userSelectable;
 
         @Hide
@@ -2023,11 +2019,7 @@ public class DreamService extends Service implements Window.Callback {
             } else {
                 this.dreamCategory = DREAM_CATEGORY_DEFAULT;
             }
-            if (userSelectableMetadata()) {
-                this.userSelectable = userSelectable;
-            } else {
-                this.userSelectable = DEFAULT_USER_SELECTABLE;
-            }
+            this.userSelectable = userSelectable;
         }
     }
 

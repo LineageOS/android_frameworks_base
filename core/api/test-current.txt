@@ -1243,6 +1243,7 @@ package android.content.pm {
     method public boolean isSystemApp();
     method public void setEnableOnBackInvokedCallback(boolean);
     field public static final int PRIVATE_FLAG_PRIVILEGED = 8; // 0x8
+    field @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public int pccUid;
     field public int privateFlags;
   }
 
@@ -1739,7 +1740,7 @@ package android.hardware.biometrics {
     method @NonNull @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public android.hardware.biometrics.BiometricTestSession createTestSession(int);
     method @NonNull @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public java.util.List<android.hardware.biometrics.SensorProperties> getSensorProperties();
     method @NonNull @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public String getUiPackage();
-    method @FlaggedApi("android.hardware.biometrics.identity_check_test_api") @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setIdentityCheckTestStatus(@NonNull android.hardware.biometrics.IdentityCheckStatus);
+    method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setIdentityCheckTestStatus(@NonNull android.hardware.biometrics.IdentityCheckStatus);
     method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setLastAuthenticationTimeForTest(long);
   }
 
@@ -1765,7 +1766,7 @@ package android.hardware.biometrics {
     method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void startEnroll(int);
   }
 
-  @FlaggedApi("android.hardware.biometrics.identity_check_test_api") public final class IdentityCheckStatus implements android.os.Parcelable {
+  public final class IdentityCheckStatus implements android.os.Parcelable {
     method public int describeContents();
     method public boolean isIdentityCheckActive();
     method public boolean isIdentityCheckValueForTestAvailable();
@@ -1773,7 +1774,7 @@ package android.hardware.biometrics {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.biometrics.IdentityCheckStatus> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.biometrics.identity_check_test_api") public static final class IdentityCheckStatus.Builder {
+  public static final class IdentityCheckStatus.Builder {
     ctor public IdentityCheckStatus.Builder();
     method @NonNull public android.hardware.biometrics.IdentityCheckStatus build();
     method @NonNull public android.hardware.biometrics.IdentityCheckStatus.Builder setIdentityCheckActive(boolean);
@@ -2084,7 +2085,7 @@ package android.hardware.location {
 
 package android.hardware.serial {
 
-  @FlaggedApi("android.hardware.serial.flags.enable_wired_serial_api") public final class SerialManager {
+  public final class SerialManager {
     method @RequiresPermission("android.permission.MANAGE_SERIAL_PORTS") public void grantSerialPortAccess(@NonNull String, int, boolean, @Nullable android.os.IBinder);
     method @RequiresPermission("android.permission.MANAGE_SERIAL_PORTS") public void revokeSerialPortAccess(@NonNull String, int, boolean, @Nullable android.os.IBinder);
   }
@@ -3078,9 +3079,9 @@ package android.os.vibrator {
     method public int describeContents();
     method public float getBeatsPerSecond();
     method public long getDuration();
-    method public float getEndIntensity();
+    method public float getEndAmplitudeScale();
     method public float getSharpness();
-    method public float getStartIntensity();
+    method public float getStartAmplitudeScale();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.BeatingSegment> CREATOR;
   }
@@ -3230,10 +3231,6 @@ package android.provider {
 
   public static final class ContactsContract.RawContactsEntity implements android.provider.BaseColumns android.provider.ContactsContract.DataColumns android.provider.ContactsContract.RawContactsColumns {
     field public static final android.net.Uri CORP_CONTENT_URI;
-  }
-
-  public interface InputMethodManagerDeviceConfig {
-    field public static final String KEY_HIDE_IME_WHEN_NO_EDITOR_FOCUS = "hide_ime_when_no_editor_focus";
   }
 
   public final class Settings {
@@ -3589,7 +3586,7 @@ package android.service.dreams {
     field @Nullable public final android.graphics.drawable.Drawable previewImage;
     field @Nullable public final android.content.ComponentName settingsActivity;
     field @NonNull public final boolean showComplications;
-    field @FlaggedApi("android.service.dreams.user_selectable_metadata") public final boolean userSelectable;
+    field public final boolean userSelectable;
   }
 
 }
