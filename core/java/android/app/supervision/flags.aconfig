@@ -183,13 +183,6 @@ flag {
   description: "Enables usage of lock task feature to enable Quick Settings on LockTask mode"
   bug: "401576820"
 }
-flag {
-    name: "enable_app_store_filters_screen"
-    is_exported: false
-    namespace: "supervision"
-    description: "Flag that enables app store filters screen with Supervision settings entry point"
-    bug: "438298503"
-}
 
 flag {
   name: "enable_supervision_pin_metrics"
