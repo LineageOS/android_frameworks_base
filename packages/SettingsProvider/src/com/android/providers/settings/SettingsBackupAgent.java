@@ -980,6 +980,8 @@ public class SettingsBackupAgent extends BackupAgentHelper {
 
         int restoredSettingsCount = 0;
         boolean selectedSpellCheckerRestored = false;
+        boolean isRestoreAnytime = Flags.enableRestoringPreservedSettingsInRestoreAnytime()
+                && (Settings.Global.getInt(cr, Settings.Global.DEVICE_PROVISIONED, 0) == 1);
         for (String key : allowlist.mSettingsAllowlist) {
             boolean isBlockedBySystem = blockedSettings != null && blockedSettings.contains(key);
             if (isBlockedBySystem || isBlockedByDynamicList(dynamicBlockList, contentUri,  key)) {
@@ -1002,7 +1004,8 @@ public class SettingsBackupAgent extends BackupAgentHelper {
             boolean isSettingPreserved = settingsToPreserve.contains(
                     getQualifiedKeyForSetting(key, contentUri));
             //TODO: b/526574186 -  Fix preserved check for moved settings.
-            if (isSettingPreserved && !Settings.Secure.NAVIGATION_MODE.equals(key)) {
+            if (isSettingPreserved  && !isRestoreAnytime
+                    && !Settings.Secure.NAVIGATION_MODE.equals(key)) {
                 String fullKey = contentUri + "/" + key;
                 Log.w(TAG, "Skipping restore for setting " + fullKey + " as it is marked as "
                         + "preserved");
@@ -1085,8 +1088,9 @@ public class SettingsBackupAgent extends BackupAgentHelper {
                         Settings.Secure.NAVIGATION_MODE_RESTORE);
                 contentValues.put(Settings.NameValueTable.VALUE, value);
                 cr.insert(destination, contentValues);
-                // Avoid restore original setting if it has been preserved.
-                if (isSettingPreserved) {
+                // Avoid restoring original setting if it has been preserved, unless
+                // this is a Restore Anytime.
+                if (isSettingPreserved && !isRestoreAnytime) {
                     Log.i(TAG, "Skipping restore for setting navigation_mode "
                         + "as it is marked as preserved");
                     mBackupRestoreEventLogger.logItemsRestoreFailed(
