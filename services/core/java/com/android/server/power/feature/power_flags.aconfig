@@ -102,6 +102,16 @@ flag {
 }
 
 flag {
+    name: "dream_skip_to_doze_fallback_enabled"
+    namespace: "power"
+    description: "Enable fallback behaviour when dream is not allowed to start after it was requested"
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "face_down_detector_wakelock_bugfix"
     namespace: "power"
     description: "Disable FaceDownDetector sensor registration when screen is kept awake by wake locks or stay-on settings."
