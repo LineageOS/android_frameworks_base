@@ -83,6 +83,7 @@ import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
+import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
@@ -188,6 +189,7 @@ public class PersonalContextManagerService extends SystemService {
             @NonNull ContextComponentManager componentManager,
             @NonNull ContextComponentMonitor monitor,
             @NonNull HintInvalidationUnderstander hintInvalidationUnderstander,
+            @NonNull HintInvalidationUnderstanderLegacy hintInvalidationUnderstanderLegacy,
             @NonNull NotificationActionRenderer notificationActionRenderer,
             @NonNull NotificationActionRendererWithSurface notificationSurfaceRenderer,
             @NonNull EmbeddedInsightRenderer embeddedInsightRenderer,
@@ -345,6 +347,9 @@ public class PersonalContextManagerService extends SystemService {
             final HintInvalidationUnderstander hintInvalidationUnderstander =
                     new HintInvalidationUnderstander((insight, componentId) ->
                             startPublishedInsightWorkflow(userId, componentId, Set.of(insight)));
+            final HintInvalidationUnderstanderLegacy hintInvalidationUnderstanderLegacy =
+                    new HintInvalidationUnderstanderLegacy((insight, componentId) ->
+                            startPublishedInsightWorkflow(userId, componentId, Set.of(insight)));
             final SettingObserver observer = new SettingObserver(userContext, mExecutor,
                     () -> handleIsEnabledSettingChanged(userId), 0);
             final NotificationActionRenderer notificationActionRenderer =
@@ -391,6 +396,7 @@ public class PersonalContextManagerService extends SystemService {
                             componentManager,
                             monitor,
                             hintInvalidationUnderstander,
+                            hintInvalidationUnderstanderLegacy,
                             notificationActionRenderer,
                             notificationSurfaceRenderer,
                             embeddedInsightRenderer,
@@ -492,9 +498,11 @@ public class PersonalContextManagerService extends SystemService {
         final ContextComponentManager componentManager = userState.componentManager();
 
         // Always register critical components.
-        componentManager.register(userState.hintInvalidationUnderstander());
         if (Flags.surfaceBasedWorkflows()) {
+            componentManager.register(userState.hintInvalidationUnderstander());
             componentManager.register(userState.catchAllRenderer());
+        } else {
+            componentManager.register(userState.hintInvalidationUnderstanderLegacy());
         }
 
         if (areOperatingModePropertyFlagsPresentForUser(userId,
