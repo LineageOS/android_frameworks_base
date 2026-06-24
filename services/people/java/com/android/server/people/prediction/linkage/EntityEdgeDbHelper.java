@@ -333,6 +333,13 @@ import java.util.function.Function;
         return queryCoupledEdges(db, query, selectionArgs.toArray(new String[0]));
     }
 
+    /* package */ static Set<CoupledEdge> getShortcutAppEdges(
+            @NonNull SQLiteDatabase db, @NonNull Set<String> appPackages) {
+        String query =
+                CoupledEdge.SHORTCUT_TO_APP_TABLE + " WHERE " + AppPackage.NAME + isIn(appPackages);
+        return queryCoupledEdges(db, query, appPackages.toArray(new String[0]));
+    }
+
     private static Set<CoupledEdge> queryCoupledEdges(
             @NonNull SQLiteDatabase db, @NonNull String query, @NonNull String[] selectionArgs) {
         Set<CoupledEdge> edges = new ArraySet<>();

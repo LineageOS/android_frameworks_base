@@ -439,4 +439,54 @@ public final class EntityEdgeContractTest {
                                 SHORTCUT_ID4,
                                 APP_PKG_NAME2));
     }
+
+    @Test
+    public void testShortcutToAppLinkageTable() {
+        // Create tables and insert edges.
+        testDb.get().execSQL(AppPackage.SQL_CREATE_TABLE);
+        testDb.get().execSQL(ContactEdge.SQL_CREATE_TABLE);
+        testDb.get().execSQL(ShortcutEdge.SQL_CREATE_TABLE);
+        insertAllEdges();
+
+        // Query SHORTCUT_TO_APP_TABLE
+        Set<CoupledEdge> edges = new HashSet<>();
+        try (Cursor cursor = testDb.get().rawQuery(CoupledEdge.SHORTCUT_TO_APP_TABLE, null)) {
+            while (cursor.moveToNext()) {
+                Long contactId = getLongOrNull(cursor, ContactEdge.CONTACT_ID);
+                Integer fieldType = getIntOrNull(cursor, ContactEdge.FIELD_TYPE);
+                String fieldId = getStringOrNull(cursor, ContactEdge.FIELD_ID);
+                String shortcutId = getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID);
+                String appPkgName = getStringOrNull(cursor, AppPackage.NAME);
+                edges.add(new CoupledEdge(contactId, fieldType, fieldId, shortcutId, appPkgName));
+            }
+        }
+
+        // Verify edges (expecting all contact details and field IDs to be null)
+        assertThat(edges)
+                .containsExactly(
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                /* fieldId= */ null,
+                                SHORTCUT_ID1,
+                                APP_PKG_NAME1),
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                /* fieldId= */ null,
+                                SHORTCUT_ID2,
+                                APP_PKG_NAME1),
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                /* fieldId= */ null,
+                                SHORTCUT_ID3,
+                                APP_PKG_NAME2),
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                /* fieldId= */ null,
+                                SHORTCUT_ID4,
+                                APP_PKG_NAME2));
+    }
 }
