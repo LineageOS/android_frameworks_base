@@ -3365,6 +3365,25 @@ public class BubbleController implements ConfigurationChangeListener,
                 mLayerView.onImeTopChanged(imeTop);
             }
         }
+
+        @Override
+        public void onImeEndPositioning(int displayId, boolean cancel,
+                SurfaceControl.Transaction t) {
+            if (mContext.getDisplayId() != displayId) {
+                return;
+            }
+            if (Flags.bubbleImeInsetAfterRotation() && cancel) {
+                // If the transition to show the IME was canceled, we may be left in a state where
+                // the positioner knows the IME is not visible but the expanded view has not been
+                // updated, so still has insets calculated as if the IME is visible.
+                if (!mBubblePositioner.isImeVisible() && mLayerView != null) {
+                    BubbleLog.d(
+                            "BubbleController.BubblesImeListener.onImeEndPositioning reset bubble"
+                                    + " ime top, layerView=%s", mLayerView);
+                    mLayerView.onImeTopChanged(0);
+                }
+            }
+        }
     }
 
     /**

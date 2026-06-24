@@ -31,6 +31,7 @@ class FakeBubbleViewInfoTaskFactory(
     private val mainExecutor: Executor,
     private val backgroundExecutor: Executor,
     private val userResolver: BubbleUserResolver,
+    private val taskViewFactory: BubbleTaskViewFactory? = null,
 ) : BubbleViewInfoTask.Factory {
 
     override fun create(
@@ -48,7 +49,7 @@ class FakeBubbleViewInfoTaskFactory(
             b,
             context,
             expandedViewManager,
-            taskViewFactory,
+            this.taskViewFactory ?: taskViewFactory,
             stackView,
             layerView,
             iconFactory,
