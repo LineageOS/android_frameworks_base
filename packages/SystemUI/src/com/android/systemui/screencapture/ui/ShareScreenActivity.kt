@@ -25,6 +25,7 @@ import android.media.projection.MediaProjectionManager.EXTRA_MEDIA_PROJECTION_CO
 import android.os.Bundle
 import android.os.UserHandle
 import android.util.Log
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
@@ -39,10 +40,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.android.compose.theme.PlatformTheme
@@ -58,6 +61,12 @@ import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEv
 import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+
+/**
+ * A [CompositionLocal] providing the host [ShareScreenActivity] instance down the Compose tree.
+ * Uses [staticCompositionLocalOf] as the activity reference remains constant during composition.
+ */
+val LocalShareScreenActivity = staticCompositionLocalOf<ShareScreenActivity?> { null }
 
 /**
  * An activity that hosts the pre screen share UI, started from MediaProjectionPermissionActivity.
@@ -76,6 +85,8 @@ constructor(
     private var interactor: ShareScreenUiInteractor? = null
     private var hasAnnouncedCancel = false
     private var sessionId: Long = -1
+    // Optional key listener to handle global shortcuts from the active Compose content.
+    private var keyListener: ActivityKeyListener? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,88 +124,93 @@ constructor(
         val component = builder.setScope(lifecycleScope).setParameters(parameters).build()
 
         setContent {
-            PlatformTheme {
-                val scope = rememberCoroutineScope()
-                val transition = rememberTransition(visibleState, label = "ShareScreenActivity")
-                val uiComponent: ScreenCaptureShareScreenUiComponent =
-                    remember(scope, parameters) {
-                        val ui =
-                            (component
-                                    .uiComponentBuilders()[ScreenCaptureType.SHARE_SCREEN]
-                                    ?.setScope(scope)
-                                    ?.setDisplay(display)
-                                    ?.setWindow(window)
-                                    ?.setVisibilityTransition(transition)
-                                    ?.build() as ScreenCaptureShareScreenUiComponent)
-                                .apply {
-                                    shareScreenUiInteractor.initialize(
-                                        projection,
-                                        reviewGrantedConsentRequired,
-                                        hostUserHandle,
-                                        uid,
-                                        packageName,
-                                        hostTaskId,
-                                        display!!.displayId,
-                                        config,
-                                    )
-                                }
-                        ui
-                    }
-
-                val shareScreenUiInteractor = uiComponent.shareScreenUiInteractor
-                interactor = shareScreenUiInteractor
-                BackHandler {
-                    shareScreenUiInteractor.onClose(
-                        ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION
-                    )
-                }
-
-                LaunchedEffect(Unit) {
-                    sessionManager.activeSessionId.collect { activeId ->
-                        if (activeId != null && activeId != sessionId) {
-                            Log.d(TAG, "Newer session ($activeId) started. Evicting ($sessionId).")
-                            // Notify interactor to clean up MediaProjection tokens
-                            shareScreenUiInteractor.onClose(
-                                ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_NEW_SESSION_START
-                            )
-                            // Trigger exit animation and finish
-                            hide()
+            CompositionLocalProvider(LocalShareScreenActivity provides this@ShareScreenActivity) {
+                PlatformTheme {
+                    val scope = rememberCoroutineScope()
+                    val transition = rememberTransition(visibleState, label = "ShareScreenActivity")
+                    val uiComponent: ScreenCaptureShareScreenUiComponent =
+                        remember(scope, parameters) {
+                            val ui =
+                                (component
+                                        .uiComponentBuilders()[ScreenCaptureType.SHARE_SCREEN]
+                                        ?.setScope(scope)
+                                        ?.setDisplay(display)
+                                        ?.setWindow(window)
+                                        ?.setVisibilityTransition(transition)
+                                        ?.build() as ScreenCaptureShareScreenUiComponent)
+                                    .apply {
+                                        shareScreenUiInteractor.initialize(
+                                            projection,
+                                            reviewGrantedConsentRequired,
+                                            hostUserHandle,
+                                            uid,
+                                            packageName,
+                                            hostTaskId,
+                                            display!!.displayId,
+                                            config,
+                                        )
+                                    }
+                            ui
                         }
-                    }
-                }
 
-                LaunchedEffect(shareScreenUiInteractor) {
-                    shareScreenUiInteractor.sharingState
-                        .onEach { state ->
-                            when (state) {
-                                is ShareScreenUiInteractor.SharingState.Approved -> {
-                                    setResult(RESULT_OK, createSuccessIntent(state.projection))
-                                    setForceSendResultForMediaProjection()
-                                    hide()
-                                }
-                                is ShareScreenUiInteractor.SharingState.Denied -> {
-                                    setResult(RESULT_CANCELED)
-                                    mediaProjectionMetricsLogger.notifyProjectionRequestCancelled(
-                                        uid
-                                    )
-                                    announceCancellationIfNeeded()
-                                    hide()
-                                }
-                                is ShareScreenUiInteractor.SharingState.NotStarted -> {
-                                    // Do nothing
-                                }
+                    val shareScreenUiInteractor = uiComponent.shareScreenUiInteractor
+                    interactor = shareScreenUiInteractor
+                    BackHandler {
+                        shareScreenUiInteractor.onClose(
+                            ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION
+                        )
+                    }
+
+                    LaunchedEffect(Unit) {
+                        sessionManager.activeSessionId.collect { activeId ->
+                            if (activeId != null && activeId != sessionId) {
+                                Log.d(
+                                    TAG,
+                                    "Newer session ($activeId) started. Evicting ($sessionId).",
+                                )
+                                // Notify interactor to clean up MediaProjection tokens
+                                shareScreenUiInteractor.onClose(
+                                    ShareScreenEvent
+                                        .LARGE_SCREEN_SHARING_CANCEL_BY_NEW_SESSION_START
+                                )
+                                // Trigger exit animation and finish
+                                hide()
                             }
                         }
-                        .launchIn(this)
-                }
+                    }
 
-                if (!visibleState.targetState && transition.isIdle) {
-                    // Dismiss the activity only after the exit animation has completed.
-                    SideEffect { finishAndRemoveTask() }
-                }
+                    LaunchedEffect(shareScreenUiInteractor) {
+                        shareScreenUiInteractor.sharingState
+                            .onEach { state ->
+                                when (state) {
+                                    is ShareScreenUiInteractor.SharingState.Approved -> {
+                                        setResult(RESULT_OK, createSuccessIntent(state.projection))
+                                        setForceSendResultForMediaProjection()
+                                        hide()
+                                    }
+                                    is ShareScreenUiInteractor.SharingState.Denied -> {
+                                        setResult(RESULT_CANCELED)
+                                        mediaProjectionMetricsLogger
+                                            .notifyProjectionRequestCancelled(uid)
+                                        announceCancellationIfNeeded()
+                                        hide()
+                                    }
+                                    is ShareScreenUiInteractor.SharingState.NotStarted -> {
+                                        // Do nothing
+                                    }
+                                }
+                            }
+                            .launchIn(this)
+                    }
 
-                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    uiComponent.screenCaptureContent.Content()
+                    if (!visibleState.targetState && transition.isIdle) {
+                        // Dismiss the activity only after the exit animation has completed.
+                        SideEffect { finishAndRemoveTask() }
+                    }
+
+                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                        uiComponent.screenCaptureContent.Content()
+                    }
                 }
             }
         }
@@ -260,6 +276,29 @@ constructor(
             // By not setting a type, it will remain a standard application window.
             setWindowAnimations(-1)
         }
+    }
+
+    /**
+     * Registers a key listener to receive global window key events from the active Compose content.
+     */
+    fun setKeyListener(listener: ActivityKeyListener?) {
+        this.keyListener = listener
+    }
+
+    /** Interface to listen to key events dispatch to the ShareScreenActivity window. */
+    interface ActivityKeyListener {
+        /**
+         * Invoked when a key event is received by the activity. Return true if the event was
+         * consumed, false otherwise.
+         */
+        fun onKeyEvent(event: KeyEvent): Boolean
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (keyListener?.onKeyEvent(event) == true) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun hide() {

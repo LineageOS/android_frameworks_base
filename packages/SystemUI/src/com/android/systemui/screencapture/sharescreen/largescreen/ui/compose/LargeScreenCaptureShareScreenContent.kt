@@ -16,6 +16,7 @@
 
 package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
+import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Transition
@@ -25,12 +26,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.screencapture.common.ScreenCaptureUi
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
+import com.android.systemui.screencapture.ui.LocalShareScreenActivity
+import com.android.systemui.screencapture.ui.ShareScreenActivity
 import javax.inject.Inject
 
 // Dimensions for system bitmap capture.
@@ -66,6 +72,48 @@ constructor(
                     iconSizePx,
                 )
             }
+
+        val activity = LocalShareScreenActivity.current
+        val inputModeManager = LocalInputModeManager.current
+
+        // Enable keyboard events to start sharing, when a share item is selected (by
+        // mouse/touch/keyboard). By default, compose handles keyboard and mouse/touch
+        // focus separately, hence we need to explicitly handle keyboard events here.
+        //
+        // Also we use a DisposableEffect to manage the lifecycle of the global key listener.
+        // It registers the key listener once when this screen is composed, and cleans it up
+        // when this screen leaves the composition. Otherwise this will run on every compose (e.g.
+        // visibility changes, orientation changes).
+        DisposableEffect(screenCaptureShareScreenViewModel) {
+            activity?.setKeyListener(
+                object : ShareScreenActivity.ActivityKeyListener {
+                    override fun onKeyEvent(event: KeyEvent): Boolean {
+                        // Only intercept hardware ENTER key events globally if we are in Touch Mode
+                        // (when keyboard focus is not active on other elements like the Close
+                        // button).
+                        // This covers the UX where user selects an item by mouse or touch and then
+                        // presses the hardware ENTER key.
+                        if (inputModeManager.inputMode != InputMode.Touch) {
+                            return false
+                        }
+                        val isEnter =
+                            event.keyCode == KeyEvent.KEYCODE_ENTER ||
+                                event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                                event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                        if (event.action == KeyEvent.ACTION_UP && isEnter && !event.isCanceled) {
+                            val targetsViewModel =
+                                screenCaptureShareScreenViewModel.currentTargetsModel
+                            if (targetsViewModel.selectedTarget.value != null) {
+                                screenCaptureShareScreenViewModel.onShareClicked()
+                                return true
+                            }
+                        }
+                        return false
+                    }
+                }
+            )
+            onDispose { activity?.setKeyListener(null) }
+        }
 
         val initialOffsetPx = with(density) { 40.dp.roundToPx() }
         val targetOffsetPx = with(density) { 20.dp.roundToPx() }
