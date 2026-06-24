@@ -9526,6 +9526,13 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final class DeviceConnectivityManagement.Wifi {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3; // 0x3
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1; // 0x1
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_DISABLED = 2; // 0x2
