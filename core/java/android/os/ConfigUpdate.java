@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.FlaggedApi;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SystemApi;
@@ -115,6 +116,22 @@ public final class ConfigUpdate {
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_UPDATE_EMERGENCY_NUMBER_DB =
             "android.os.action.UPDATE_EMERGENCY_NUMBER_DB";
+
+    /**
+     * Update the carrier factory-preset SIM PIN database. This database is used during enrollment
+     * into automatic SIM PIN management to simplify the enrollment flow for the user in case the
+     * PIN preset by the carrier for the SIM card is known.
+     *
+     * <p>Extra: {@link #EXTRA_VERSION} the numeric version of the database.
+     * <p>Extra: {@link #EXTRA_REQUIRED_HASH} hash of the database, which is encoded by base-16
+     * SHA512
+     * <p>Input: {@link android.content.Intent#getData} the data to install.
+     */
+    @SystemApi
+    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+    @FlaggedApi(android.security.Flags.FLAG_SIM_PIN_AUTO_MANAGEMENT_ADDITIONS)
+    public static final String ACTION_UPDATE_CARRIER_PRESET_SIM_PIN_DB =
+            "android.os.action.UPDATE_CARRIER_PRESET_SIM_PIN_DB";
 
     /**
      * Broadcast intent action indicating that the updated config data is available.
