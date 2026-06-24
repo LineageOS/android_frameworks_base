@@ -43,8 +43,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -207,20 +205,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
-    public void bindToAgentSynchronous_restrictedModeChangesFlagOff_shouldUseRestrictedMode()
-            throws Exception {
-        mConnectionManager.bindToAgentSynchronous(mTestApplicationInfo,
-                ApplicationThreadConstants.BACKUP_MODE_FULL, BackupDestination.CLOUD);
-
-        verify(mActivityManager).bindBackupAgent(eq(TEST_PACKAGE), anyInt(), anyInt(), anyInt(),
-                /* useRestrictedMode= */ eq(true));
-        // Make sure we never hit the code that checks the property.
-        verify(mPackageManager, never()).getPropertyAsUser(any(), any(), any(), anyInt());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     public void bindToAgentSynchronous_keyValueBackup_shouldNotUseRestrictedMode()
             throws Exception {
         mConnectionManager.bindToAgentSynchronous(mTestApplicationInfo,
@@ -233,7 +217,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     public void bindToAgentSynchronous_keyValueRestore_shouldNotUseRestrictedMode()
             throws Exception {
         mConnectionManager.bindToAgentSynchronous(mTestApplicationInfo,
@@ -246,7 +229,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     public void bindToAgentSynchronous_packageOptedIn_shouldUseRestrictedMode() throws Exception {
         reset(mPackageManager);
         when(mPackageManager.getPropertyAsUser(
@@ -263,7 +245,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     public void bindToAgentSynchronous_packageOptedOut_shouldNotUseRestrictedMode()
             throws Exception {
         reset(mPackageManager);
@@ -281,7 +262,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     @DisableCompatChanges({BackupAgentConnectionManager.OS_DECIDES_BACKUP_RESTRICTED_MODE})
     public void bindToAgentSynchronous_targetSdkBelowB_shouldUseRestrictedMode() throws Exception {
         reset(mPackageManager);
@@ -298,7 +278,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     @EnableCompatChanges({BackupAgentConnectionManager.OS_DECIDES_BACKUP_RESTRICTED_MODE})
     public void bindToAgentSynchronous_targetSdkB_notInList_shouldUseRestrictedMode()
             throws Exception {
@@ -317,7 +296,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     @EnableCompatChanges({BackupAgentConnectionManager.OS_DECIDES_BACKUP_RESTRICTED_MODE})
     public void bindToAgentSynchronous_forRestore_targetSdkB_inList_shouldNotUseRestrictedMode()
             throws Exception {
@@ -336,7 +314,6 @@ public class BackupAgentConnectionManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_RESTRICTED_MODE_CHANGES)
     @EnableCompatChanges({BackupAgentConnectionManager.OS_DECIDES_BACKUP_RESTRICTED_MODE})
     public void bindToAgentSynchronous_forBackup_targetSdkB_inList_shouldNotUseRestrictedMode()
             throws Exception {
