@@ -3221,4 +3221,57 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         // Verify focus remains on freeform window
         assertEquals(freeformWin, display.mCurrentFocus);
     }
+
+    @Test
+    public void testOnRectangleOnScreenRequested_withEmbeddedWindow_taskAssociationResolved() {
+        final AccessibilityController.AccessibilityControllerInternalImpl a11yController =
+                mock(AccessibilityController.AccessibilityControllerInternalImpl.class);
+        when(a11yController.hasWindowManagerEventDispatcher()).thenReturn(true);
+
+        MockitoSession mockitoSession = mockitoSession()
+                .mockStatic(AccessibilityController.class)
+                .strictness(org.mockito.quality.Strictness.LENIENT)
+                .initMocks(this)
+                .startMocking();
+        try {
+            doReturn(a11yController).when(() ->
+                    AccessibilityController.getAccessibilityControllerInternal(any()));
+
+            final Task task;
+            final IBinder clientToken = new Binder();
+            synchronized (mWm.mGlobalLock) {
+                task = createTask(mDisplayContent);
+                // Set task bounds for offset calculation
+                spyOn(task);
+                doReturn(new Rect(50, 60, 200, 300)).when(task).getBounds();
+                doReturn(true).when(task).isFocused();
+
+                final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                        new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm,
+                                clientToken, null /* hostWindow */, 0 /* callingUid */,
+                                0 /* callingPid */, "" /* callingPackage */, TYPE_APPLICATION,
+                                mDisplayContent.getDisplayId(), mock(InputTransferToken.class),
+                                "inputHandleName", true /* isFocusable */);
+                embeddedWindow.setAttachedToWindowContainer(
+                        task.getOrCreateRemoteToken().toWindowContainerToken());
+
+                mWm.mEmbeddedWindowController.add(clientToken, embeddedWindow);
+            }
+
+            final Rect localRect = new Rect(10, 20, 50, 60);
+            final Rect expectedScreenRect = new Rect(localRect);
+            expectedScreenRect.offset(50, 60); // Offset by task bounds left=50, top=60
+
+            mWm.onRectangleOnScreenRequested(clientToken, localRect, 0 /* source */);
+
+            verify(a11yController).onRectangleOnScreenRequested(
+                    eq(mDisplayContent.getDisplayId()), eq(expectedScreenRect), eq(0));
+
+            synchronized (mWm.mGlobalLock) {
+                mWm.mEmbeddedWindowController.remove(clientToken);
+            }
+        } finally {
+            mockitoSession.finishMocking();
+        }
+    }
 }

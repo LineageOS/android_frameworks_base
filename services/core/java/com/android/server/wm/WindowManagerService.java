@@ -2523,9 +2523,24 @@ public class WindowManagerService extends IWindowManager.Stub
         synchronized (mGlobalLock) {
             if (a11yControllerInternal.hasWindowManagerEventDispatcher()) {
                 WindowState window = mWindowMap.get(token);
-                if (window != null && window.isFocused()) {
-                    a11yControllerInternal.onRectangleOnScreenRequested(
-                            window.getDisplayId(), rectangle, source);
+                Rect screenRectangle = new Rect(rectangle);
+
+                if (window != null) {
+                    if (window.isFocused()) {
+                        a11yControllerInternal.onRectangleOnScreenRequested(
+                                window.getDisplayId(), screenRectangle, source);
+                    }
+                } else {
+                    final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                            mEmbeddedWindowController.getByWindowToken(token);
+                    if (embeddedWindow != null) {
+                        final Task task = embeddedWindow.getAttachedToTask();
+                        if (task != null && task.isFocused()) {
+                            screenRectangle.offset(task.getBounds().left, task.getBounds().top);
+                            a11yControllerInternal.onRectangleOnScreenRequested(
+                                    embeddedWindow.mDisplayId, screenRectangle, source);
+                        }
+                    }
                 }
             }
         }

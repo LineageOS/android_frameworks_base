@@ -21,13 +21,16 @@ import static android.server.wm.CtsWindowInfoUtils.waitForWindowFocus;
 import static android.server.wm.CtsWindowInfoUtils.waitForWindowVisible;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.server.wm.BuildUtils;
@@ -170,6 +173,84 @@ public class SurfaceControlViewHostTests {
         assertNotNull(sc1);
         assertTrue("ViewRootImpl must use the surface provided by WindowlessWindowManager",
                 mView1.getViewRootImpl().getSurfaceControl().isSameSurface(sc1));
+    }
+
+    @Test
+    public void testRequestRectangleOnScreen() throws Throwable {
+        final Rect requestedRect = new Rect(10, 20, 30, 40);
+        final int source = 1; // RECTANGLE_ON_SCREEN_REQUEST_SOURCE_TEXT_CURSOR
+        final CountDownLatch svReadyLatch = new CountDownLatch(1);
+        final CountDownLatch requestLatch = new CountDownLatch(1);
+        final TestSurfaceView[] svHolder = new TestSurfaceView[1];
+
+        mActivity.runOnUiThread(() -> {
+            final FrameLayout content = mActivity.getParentLayout();
+            TestSurfaceView sv = new TestSurfaceView(mActivity, requestLatch);
+            sv.setZOrderOnTop(true);
+            svHolder[0] = sv;
+
+            final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(500, 500,
+                    Gravity.LEFT | Gravity.TOP);
+            sv.getHolder().addCallback(new SurfaceHolder.Callback() {
+                @Override
+                public void surfaceCreated(@NonNull SurfaceHolder holder) {
+                    svReadyLatch.countDown();
+                }
+                @Override
+                public void surfaceChanged(@NonNull SurfaceHolder holder, int format, int width,
+                        int height) {}
+                @Override
+                public void surfaceDestroyed(@NonNull SurfaceHolder holder) {}
+            });
+            content.addView(sv, lp);
+        });
+
+        assertTrue("Failed to wait for SV to get created",
+                svReadyLatch.await(WAIT_TIME_S, TimeUnit.SECONDS));
+
+        final TestSurfaceView sv = svHolder[0];
+
+        mInstrumentation.runOnMainSync(() -> {
+            mView1 = new View(mActivity);
+            mScvh1 = new SurfaceControlViewHost(mActivity, mActivity.getDisplay(),
+                    sv.getViewRootImpl().getInputTransferToken());
+            mScvh1.setView(mView1, 100, 100);
+            sv.setChildSurfacePackage(mScvh1.getSurfacePackage());
+        });
+        mInstrumentation.waitForIdleSync();
+
+        mInstrumentation.runOnMainSync(() -> {
+            mView1.requestRectangleOnScreen(requestedRect, false, source);
+        });
+        mInstrumentation.waitForIdleSync();
+
+        assertTrue("Failed to wait for requestRectangleOnScreen",
+                requestLatch.await(WAIT_TIME_S, TimeUnit.SECONDS));
+
+        assertEquals(requestedRect, sv.mReceivedRect);
+        assertEquals(source, sv.mReceivedSource);
+        assertEquals(false, sv.mReceivedImmediate);
+    }
+
+    private static class TestSurfaceView extends SurfaceView {
+        private final CountDownLatch mRequestLatch;
+        private Rect mReceivedRect;
+        private int mReceivedSource;
+        private boolean mReceivedImmediate;
+
+        TestSurfaceView(Context context, CountDownLatch latch) {
+            super(context);
+            mRequestLatch = latch;
+        }
+
+        @Override
+        public boolean requestRectangleOnScreen(Rect rectangle, boolean immediate, int source) {
+            mReceivedRect = new Rect(rectangle);
+            mReceivedImmediate = immediate;
+            mReceivedSource = source;
+            mRequestLatch.countDown();
+            return super.requestRectangleOnScreen(rectangle, immediate, source);
+        }
     }
 
     private static class TestWindowlessWindowManager extends WindowlessWindowManager {

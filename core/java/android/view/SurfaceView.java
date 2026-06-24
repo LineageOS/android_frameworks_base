@@ -489,6 +489,23 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                 }
             });
         }
+
+        @Override
+        public void requestRectangleOnScreen(Rect rectangle, int source) {
+            SurfaceView sv;
+            synchronized (this) {
+                sv = mSurfaceView;
+            }
+            if (sv == null) {
+                return;
+            }
+            sv.runOnUiThread(() -> {
+                if (!sv.isAttachedToWindow()) {
+                    return;
+                }
+                sv.requestRectangleOnScreen(rectangle, false /* immediate */, source);
+            });
+        }
     }
 
     private final SurfaceControlViewHostParent mSurfaceControlViewHostParent =

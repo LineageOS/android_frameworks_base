@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.graphics.Rect;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 
@@ -29,4 +30,12 @@ oneway interface ISurfaceControlViewHostParent {
     void forwardBackKeyToParent(in KeyEvent keyEvent);
     // To transfer the focus from embedded to host app.
     void transferFocusToParent(int direction);
+    /**
+     * Request that the parent host view position itself to make the specified rectangle visible on
+     * screen.
+     *
+     * @param rectangle The rectangle in the child's coordinate space (local to the embedded window).
+     * @param source The source of the request (e.g., text cursor, focus change).
+     */
+    void requestRectangleOnScreen(in Rect rectangle, int source);
 }
