@@ -3157,8 +3157,11 @@ class PackageManagerShellCommand extends ShellCommand {
             } else if ("--for-testing".equals(opt)) {
                 flags |= UserInfo.FLAG_FOR_TESTING;
             } else if ("--pre-create-only".equals(opt)) {
-                // TODO(b/282987119): preCreated users is deprecated, we should remove this option
-                // and/or explicitly throw when passed on
+                if (android.multiuser.Flags.disablePrecreatedUsers()) {
+                    // TODO(b/282987119) Remove preCreateOnly when the flag is fully enabled.
+                    getErrPrintWriter().println("Error: --pre-create-only is no longer supported");
+                    return 1;
+                }
                 preCreateOnly = true;
             } else if ("--user-type".equals(opt)) {
                 newUserType = getNextArgRequired();
@@ -5267,7 +5270,9 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("");
         pw.println("  create-user [--profileOf USER_ID] [--managed] [--restricted] [--guest] "
                 + "[--demo]");
-        pw.println("       [--user-type USER_TYPE] [--ephemeral] [--for-testing] [--pre-create-only]   USER_NAME");
+        pw.println("       [--user-type USER_TYPE] [--ephemeral] [--for-testing]"
+                + (android.multiuser.Flags.disablePrecreatedUsers() ? "" : " [--pre-create-only]")
+                +  "   USER_NAME");
         pw.println("    Create a new user with the given USER_NAME, printing the new user identifier");
         pw.println("    of the user.");
         // TODO(b/142482943): Consider fetching the list of user types from UMS.

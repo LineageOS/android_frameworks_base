@@ -6553,6 +6553,10 @@ public class UserManagerService extends IUserManager.Stub {
     public @NonNull UserInfo preCreateUserWithThrow(
             @NonNull String userType)
             throws ServiceSpecificException {
+        if (Flags.disablePrecreatedUsers()) {
+            // TODO(b/282987119) Remove this entire method when the flag is fully enabled.
+            throw new UnsupportedOperationException("Precreated users are no longer supported");
+        }
 
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
         final int flags = userTypeDetails != null ? userTypeDetails.getDefaultUserInfoFlags() : 0;
@@ -6719,7 +6723,11 @@ public class UserManagerService extends IUserManager.Stub {
         }
 
         // Try to use a pre-created user (if available).
-        if (!preCreate && parentId < 0 && isUserTypeEligibleForPreCreation(userTypeDetails)) {
+        if (!Flags.disablePrecreatedUsers() && !preCreate && parentId < 0
+                && isUserTypeEligibleForPreCreation(userTypeDetails)) {
+            // TODO(b/282987119) Remove this entire if-block when the flag is fully enabled.
+            // Also delete the preCreate parameter from this method and its callers when the flag is
+            // fully rolled out.
             final UserInfo preCreatedUser = convertPreCreatedUserIfPossible(userType, flags,
                     truncatedName, token);
             if (preCreatedUser != null) {
@@ -6798,7 +6806,8 @@ public class UserManagerService extends IUserManager.Stub {
                     // Always clear EPHEMERAL for pre-created users, otherwise the storage key
                     // won't be persisted. The flag will be re-added (if needed) when the
                     // pre-created user is "converted" to a normal user.
-                    if (preCreate) {
+                    if (!Flags.disablePrecreatedUsers() && preCreate) {
+                        // TODO(b/282987119) Remove this if-block when the flag is fully enabled.
                         flags &= ~UserInfo.FLAG_EPHEMERAL;
                     }
 
@@ -6811,7 +6820,10 @@ public class UserManagerService extends IUserManager.Stub {
                     userInfo.serialNumber = mNextSerialNumber++;
                     userInfo.creationTime = getCreationTime();
                     userInfo.partial = true;
-                    userInfo.preCreated = preCreate;
+                    if (!Flags.disablePrecreatedUsers()) {
+                        // TODO(b/282987119) Remove this if-block when the flag is fully enabled.
+                        userInfo.preCreated = preCreate;
+                    }
                     userInfo.lastLoggedInFingerprint = PackagePartitions.FINGERPRINT;
                     if (userTypeDetails.hasBadge() && parentId != UserHandle.USER_NULL) {
                         userInfo.profileBadge = getFreeProfileBadgeLU(parentId, userType);
@@ -6907,7 +6919,8 @@ public class UserManagerService extends IUserManager.Stub {
             applyDefaultUserSettings(userTypeDetails, userId);
             setDefaultCrossProfileIntentFilters(userId, userTypeDetails, restrictions, parentId);
 
-            if (preCreate) {
+            if (!Flags.disablePrecreatedUsers() && preCreate) {
+                // TODO(b/282987119) Remove this if-block when the flag is fully enabled.
                 // Must start user (which will be stopped right away, through
                 // UserController.finishUserUnlockedCompleted) so services can properly
                 // intialize it.
@@ -7021,6 +7034,10 @@ public class UserManagerService extends IUserManager.Stub {
      */
     private @Nullable UserInfo convertPreCreatedUserIfPossible(String userType,
             @UserInfoFlag int flags, @Nullable String name, @Nullable Object token) {
+        if (Flags.disablePrecreatedUsers()) {
+            // TODO(b/282987119) Remove this entire method when the flag is fully enabled.
+            throw new UnsupportedOperationException("Precreated users are no longer supported");
+        }
         final UserData preCreatedUserData;
         synchronized (mUsersLock) {
             preCreatedUserData = getPreCreatedUserLU(userType);
@@ -7176,7 +7193,12 @@ public class UserManagerService extends IUserManager.Stub {
      * Returns whether a user with the given userTypeDetails is eligible to be
      * {@link UserInfo#preCreated}.
      */
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private static boolean isUserTypeEligibleForPreCreation(UserTypeDetails userTypeDetails) {
+        if (Flags.disablePrecreatedUsers()) {
+            // TODO(b/282987119) Remove this entire method when the flag is fully enabled.
+            throw new UnsupportedOperationException("Precreated users are no longer supported");
+        }
         if (userTypeDetails == null) {
             return false;
         }

@@ -389,6 +389,13 @@ flag {
 }
 
 flag {
+    name: "disable_precreated_users"
+    namespace: "aaos_core_contrib"
+    description: "Remove the deprecated code for creating and converting pre-created users"
+    bug: "282987119"
+}
+
+flag {
     name: "check_permission_cmd_is_user_visible"
     namespace: "multiuser"
     description: "Checks caller has proper permission when caller cmd user is-user-visible"
