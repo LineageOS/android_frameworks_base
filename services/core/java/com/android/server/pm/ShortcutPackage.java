@@ -821,17 +821,25 @@ class ShortcutPackage extends ShortcutPackageItem {
             }
         }
 
-        // If the package has app lock enabled, we should not return any shortcuts.
-        if (android.content.pm.Flags.appLockShortcutRemoval()
-                && mShortcutUser.mService.isPackageAppLockEnabled(
-                    si.getPackage(), getPackageUserId())) {
-            return;
-        }
-
         // Clone once with the final cloneFlag.
         // Note: This assumes cloneFlag does not remove fields needed by the query filter
         // (which is true for launcher queries as they preserve labels/titles).
         final ShortcutInfo clone = si.clone(cloneFlag);
+
+        // If the package has app lock enabled, we should not return any shortcuts
+        // to hide them from the launcher. The exception is cached shortcuts,
+        // which are used by Bubbles. We allow them to be returned but clear their
+        // DYNAMIC, PINNED, and MANIFEST flags to ensure they do not show up in the Launcher.
+        if (android.content.pm.Flags.appLockShortcutRemoval()
+                && mShortcutUser.mService.isPackageAppLockEnabled(
+                si.getPackage(), getPackageUserId())) {
+            if (!si.isCached()) {
+                return;
+            }
+            clone.clearFlags(ShortcutInfo.FLAG_DYNAMIC
+                    | ShortcutInfo.FLAG_PINNED
+                    | ShortcutInfo.FLAG_MANIFEST);
+        }
 
         final boolean shouldClearPinned = !isPinnedByCaller;
 
