@@ -18,7 +18,13 @@ package com.android.server.locksettings;
 
 import java.security.SecureRandom;
 
-/** Utilities using a static SecureRandom */
+/**
+ * Utilities using a static SecureRandom.
+ *
+ * <p>TODO(b/528035761): Android 15 introduced unnecessary serialization of SecureRandom instances,
+ * so using the static instance is no longer necessarily beneficial. However, once that is fixed,
+ * all remaining uses of temporary SecureRandom instances should start using this.
+ */
 public class SecureRandomUtils {
     private static final SecureRandom RNG = new SecureRandom();
 
