@@ -54,6 +54,19 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         }
     }
 
+    override fun onItemLongClicked(item: HeadlineItemViewModel) {
+        when (val longClickBehavior = item.longClickBehavior) {
+            is OngoingActivityChipModel.ClickBehavior.ExpandAction -> {
+                longClickBehavior.onClick(null)
+            }
+            OngoingActivityChipModel.ClickBehavior.None -> {}
+            is OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification,
+            is OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification -> {
+                error("Unsupported long click behavior: $longClickBehavior")
+            }
+        }
+    }
+
     override fun iconView(key: String): ImageView? {
         // Unsupported for this implementation
         return null

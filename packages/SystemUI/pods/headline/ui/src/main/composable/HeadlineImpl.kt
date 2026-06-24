@@ -31,6 +31,7 @@ import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -219,6 +220,7 @@ fun Headline(
                                 previousItem = previousItem,
                                 nextItem = nextItem,
                                 onItemClicked = viewModel::onItemClicked,
+                                onItemLongClicked = viewModel::onItemLongClicked,
                                 onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
                                 iconViewStore = viewModel::iconView,
                                 onNewBounds = onNewBounds,
@@ -358,6 +360,7 @@ private fun ContentScope.HeadlinePill(
     modifier: Modifier = Modifier,
     leftSpacingPx: Float = 0f,
     rightSpacingPx: Float = 0f,
+    onItemLongClicked: ((HeadlineItemViewModel) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val priority =
@@ -381,16 +384,17 @@ private fun ContentScope.HeadlinePill(
             color = Color.Black,
             shape = RoundedCornerShape(percent = 50),
             modifier =
-                Modifier.element(item.key.toPillElementKey()).sysuiResTag(item.key.key.toString()),
+                Modifier.element(item.key.toPillElementKey())
+                    .sysuiResTag(item.key.key.toString())
+                    .combinedClickable(
+                        enabled = isClickable,
+                        onClickLabel = clickLabel,
+                        onClick = { onItemClicked(item, item.expandable) },
+                        onLongClick = { onItemLongClicked?.invoke(item) },
+                    ),
             borderStroke = BorderStroke(OutlineWidth, MaterialTheme.colorScheme.outline),
             expandable = item.expandable,
             priority = priority,
-            onClick =
-                if (isClickable) {
-                    { expandable -> onItemClicked(item, expandable) }
-                } else {
-                    null
-                },
             onClickLabel = clickLabel,
         ) {
             content()
@@ -404,6 +408,7 @@ private fun ContentScope.HeadlineItemScene(
     previousItem: HeadlineItemViewModel?,
     nextItem: HeadlineItemViewModel?,
     onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
+    onItemLongClicked: (HeadlineItemViewModel) -> Unit,
     onDotClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     onNewBounds: (Rect) -> Unit,
@@ -473,6 +478,7 @@ private fun ContentScope.HeadlineItemScene(
                 stlPositionInRoot = stlPositionInRoot,
                 leftSpacingPx = leftSpacingPx,
                 rightSpacingPx = rightSpacingPx,
+                onItemLongClicked = onItemLongClicked,
                 modifier = Modifier.widthIn(max = MaxHeadlineChipWidth).align(Alignment.Center),
             ) {
                 HeadlinePillContentsLayout(
