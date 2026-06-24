@@ -318,6 +318,20 @@ public class WallpaperDescriptionTest {
     }
 
     @Test
+    // Regression test for b/527188648.
+    public void contentChange_leavesSourceUnchanged() {
+        PersistableBundle content = new PersistableBundle();
+        content.putString("key", "value1");
+        WallpaperDescription source = new WallpaperDescription.Builder().setContent(
+                content).build();
+
+        PersistableBundle content2 = source.getContent();
+        content2.putString("key", "value2");
+
+        assertThat(source.getContent().getString("key")).isEqualTo("value1");
+    }
+
+    @Test
     public void toBuilder_succeeds() {
         final String sourceId = "sourceId";
         final Uri thumbnail = Uri.parse("http://www.bogus.com/thumbnail");
