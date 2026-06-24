@@ -600,7 +600,7 @@ public class Spinner extends AbsSpinner implements OnClickListener {
      */
     @Hide
     @UnsupportedAppUsage
-    public void setOnItemClickListenerInt(OnItemClickListener l) {
+    public final void setOnItemClickListenerInt(OnItemClickListener l) {
         super.setOnItemClickListener(l);
     }
 
