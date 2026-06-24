@@ -285,6 +285,44 @@ public class AppLockPermissionReviewActivityTest {
     }
 
     @Test
+    public void onBackPressed_withFinishWithAffinityTrue_callsFinishAffinity() {
+        setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
+        final Intent intent = createTestAppLockPermissionReviewIntent(
+                PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+        intent.putExtra(AppLockPermissionReviewActivity.EXTRA_SHOULD_FINISH_WITH_AFFINITY, true);
+
+        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
+                ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onBackPressed();
+
+                // Verify that finishAffinity() is called when the extra is true.
+                assertThat(activity.mFinishAffinityCalled).isTrue();
+                assertThat(activity.mFinishCalled).isFalse();
+            });
+        }
+    }
+
+    @Test
+    public void onBackPressed_withFinishWithAffinityFalse_callsFinishOnly() {
+        setupMockPackages(/* count= */ 1, /* extraPackageName= */ null);
+        final Intent intent = createTestAppLockPermissionReviewIntent(
+                PACKAGE_TO_LOCK, AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+        intent.putExtra(AppLockPermissionReviewActivity.EXTRA_SHOULD_FINISH_WITH_AFFINITY, false);
+
+        try (ActivityScenario<TestAppLockPermissionReviewActivity> scenario =
+                ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onBackPressed();
+
+                // Verify that only finish() is called when the extra is false.
+                assertThat(activity.mFinishCalled).isTrue();
+                assertThat(activity.mFinishAffinityCalled).isFalse();
+            });
+        }
+    }
+
+    @Test
     public void withMoreThanThreeApps_showsViewAllButtonAndExpands() {
         setupMockPackages(/* count= */ 5, /* extraPackageName= */ null);
 
@@ -399,10 +437,24 @@ public class AppLockPermissionReviewActivityTest {
     public static class TestAppLockPermissionReviewActivity
             extends AppLockPermissionReviewActivity {
         static PackageManager sPackageManager;
+        boolean mFinishAffinityCalled = false;
+        boolean mFinishCalled = false;
 
         @Override
         public PackageManager getPackageManager() {
             return sPackageManager;
+        }
+
+        @Override
+        public void finishAffinity() {
+            mFinishAffinityCalled = true;
+            super.finishAffinity();
+        }
+
+        @Override
+        public void finish() {
+            mFinishCalled = true;
+            super.finish();
         }
 
         @Override
