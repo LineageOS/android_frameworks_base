@@ -63,6 +63,7 @@ import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Job
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -352,6 +353,27 @@ class LowLightBehaviorCoreStartableTest() : SysuiTestCase() {
 
             start()
             assertThat(ambientLightModeMonitor.fake.started).isFalse()
+        }
+
+    @Test
+    fun testMonitorSwapDoesNotLeakCoroutines() =
+        kosmos.runTest {
+            start()
+            setDisplayOn(true)
+
+            // Capture initial child jobs launched on backgroundScope
+            val initialActiveJobs = backgroundScope.coroutineContext[Job]?.children?.count() ?: 0
+
+            // Swap monitors multiple times
+            repeat(10) {
+                val anotherMonitor: AmbientLightModeMonitor = mock()
+                ambientLightModeMonitorRepository.setMonitor(anotherMonitor)
+                runCurrent()
+            }
+
+            // Check that the number of active child jobs has not leaked/increased
+            val finalActiveJobs = backgroundScope.coroutineContext[Job]?.children?.count() ?: 0
+            assertThat(finalActiveJobs).isEqualTo(initialActiveJobs)
         }
 
     private fun testLowLightDream_activationConditionNotMet(
