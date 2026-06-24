@@ -49,9 +49,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +84,7 @@ import com.android.systemui.volume.panel.ui.composable.VolumePanelComposeScope
 import com.google.common.annotations.VisibleForTesting
 import java.util.Objects
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
 
@@ -94,6 +98,20 @@ class MediaOutputComponent @Inject constructor(private val viewModel: MediaOutpu
             viewModel.connectedDeviceViewModel.collectAsStateWithLifecycle()
         val deviceIconViewModel: DeviceIconViewModel? by
             viewModel.deviceIconViewModel.collectAsStateWithLifecycle()
+
+        // The live region is intentionally disabled during the initial grace period to avoid
+        // unnecessarily verbose screen reader announcements upon panel opening.
+        // After the grace period, the live region is permanently enabled starting from
+        // the moment a genuine device change occurs, which naturally triggers screen
+        // readers to announce the newly connected device.
+        var isA11yInitialMutePeriodOver by remember { mutableStateOf(false) }
+        val shouldEnableLiveRegion = remember(connectedDeviceViewModel) { isA11yInitialMutePeriodOver }
+
+        LaunchedEffect(Unit) {
+            delay(A11Y_INITIAL_STATE_MUTE_DURATION_MS)
+            isA11yInitialMutePeriodOver = true
+        }
+
         val clickLabel = stringResource(R.string.volume_panel_enter_media_output_settings)
         val enabled: Boolean by viewModel.enabled.collectAsStateWithLifecycle()
         val style = MediaStreamStyle.style(isExpandedAudioTileDetailsView)
@@ -116,7 +134,9 @@ class MediaOutputComponent @Inject constructor(private val viewModel: MediaOutpu
                         .indication(interactionSource, ripple(focusRingShape = shape))
                         .semantics {
                             role = Role.Button
-                            liveRegion = LiveRegionMode.Polite
+                            if (shouldEnableLiveRegion) {
+                                liveRegion = LiveRegionMode.Polite
+                            }
                             this.onClick(label = clickLabel) {
                                 viewModel.onBarClick(null)
                                 true
@@ -286,3 +306,6 @@ object MediaOutputComponentMotionTestKeys {
     val isIconTransitionIdle: MotionTestValueKey<Boolean> =
         MotionTestValueKey("is_icon_transition_idle")
 }
+
+private const val A11Y_INITIAL_STATE_MUTE_DURATION_MS = 300L
+
