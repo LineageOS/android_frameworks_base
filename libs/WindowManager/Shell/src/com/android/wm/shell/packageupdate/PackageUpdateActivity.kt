@@ -26,7 +26,7 @@ import android.widget.ImageView
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import com.android.wm.shell.R
-import com.google.android.material.progressindicator.CircularProgressIndicator
+import com.google.android.material.progressindicator.BaseProgressIndicator
 
 /**
  * Placeholder activity used during package updates. This activity will get launched in a task going
@@ -49,7 +49,7 @@ class PackageUpdateActivity : FragmentActivity() {
         if (animatorScale != 0f) return
 
         val progressIndicator =
-            requireViewById<CircularProgressIndicator>(R.id.circular_progress_indicator)
+            requireViewById<BaseProgressIndicator<*>>(R.id.circular_progress_indicator)
         progressIndicator.isIndeterminate = false
         progressIndicator.progress = 70
     }
