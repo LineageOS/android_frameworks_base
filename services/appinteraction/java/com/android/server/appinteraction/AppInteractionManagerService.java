@@ -91,12 +91,6 @@ public class AppInteractionManagerService extends SystemService {
         }
 
         @Override
-        @RequiresNoPermission
-        public void revokeSelfAccess(String targetPackageName) throws RemoteException {
-            mAppInteractionAccessService.revokeSelfAccess(targetPackageName);
-        }
-
-        @Override
         @PermissionManuallyEnforced
         public int getAccessRequestState(String agentPackageName, int agentUserId,
                 String targetPackageName, int targetUserId) throws RemoteException {

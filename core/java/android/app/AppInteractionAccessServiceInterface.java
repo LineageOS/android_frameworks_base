@@ -44,9 +44,6 @@ public interface AppInteractionAccessServiceInterface {
             @AppInteractionManager.AppInteractionAccessFlags int flags)
             throws IllegalArgumentException;
 
-    /** @see AppInteractionManager#revokeSelfAccess(String) */
-    void revokeSelfAccess(@NonNull String targetPackageName);
-
     /** Set the agent allowlist */
     void setAgentAllowlist(@Nullable Set<SignedPackage> agentAllowlist);
 

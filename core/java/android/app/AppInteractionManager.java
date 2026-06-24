@@ -360,22 +360,6 @@ public final class AppInteractionManager {
     }
 
     /**
-     * Revokes the App Interaction access for the calling app and the given target
-     *
-     * @param targetPackageName The app whose {@link android.app.appfunctions.AppFunctionService}
-     *     the calling app should lose access to.
-     */
-    // TODO(b/522833097): Reintroduce revokeSelfAccess once planning finalized
-    @TestApi
-    public void revokeSelfAccess(@NonNull String targetPackageName) {
-        try {
-            mService.revokeSelfAccess(targetPackageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
      * Gets all {@link #getAccessRequestState(String) valid} agents.
      *
      * @return A list of all valid agent package names

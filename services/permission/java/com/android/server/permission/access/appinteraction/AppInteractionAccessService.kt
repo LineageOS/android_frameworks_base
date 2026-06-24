@@ -20,9 +20,6 @@ package com.android.server.permission.access.appinteraction
 
 import android.Manifest
 import android.app.AppInteractionAccessServiceInterface
-import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
-import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
-import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_DENIED
 import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
 import android.app.IOnAppInteractionAccessChangeListener
 import android.content.pm.SignedPackage
@@ -194,39 +191,6 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             }
         }
         return changed
-    }
-
-    override fun revokeSelfAccess(targetPackageName: String) {
-        val methodName = "revokeSelfAppInteractionAccess"
-        val userId = UserHandle.getUserId(Binder.getCallingUid())
-        val targetPackageState =
-            getFilteredPackageState(targetPackageName, userId, methodName) ?: return
-        val agentAppId = UserHandle.getAppId(Binder.getCallingUid())
-
-        service.getState {
-            with(policy) {
-                if (getAccessFlags(agentAppId, userId, targetPackageState.appId, userId) == 0) {
-                    // We have no state, so don't set any
-                    return
-                }
-            }
-        }
-
-        service.mutateState {
-            with(policy) {
-                // Set the OTHER_DENIED flag, so that, if this package had the PREGRANTED flag set,
-                // This flag will override, and the PREGRANT flag won't be re-added on next
-                // fingerprint change.
-                updateAccessFlags(
-                    agentAppId,
-                    userId,
-                    targetPackageState.appId,
-                    userId,
-                    ACCESS_FLAG_MASK_USER or ACCESS_FLAG_MASK_OTHER,
-                    ACCESS_FLAG_OTHER_DENIED,
-                )
-            }
-        }
     }
 
     override fun getValidAgents(userId: Int): List<String> {
