@@ -21,6 +21,7 @@ import android.view.Choreographer
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import androidx.dynamicanimation.animation.FloatPropertyCompat
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.DeskAlphaProperty
 import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.DeskOpacityChange
 import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.FADE_IN_SPRING_CONFIG
@@ -232,4 +233,26 @@ object SlideInFromDeskToFullscreenAnimator {
                 logDebug("fade in animation starting")
                 start()
             }
+}
+
+/**
+ * Ends the relevant instrumentation marker at the end of the animation, if [interactionJankMonitor]
+ * is non-null.
+ */
+fun PhysicsAnimator<SlideInFromDeskToFullscreenAnimator.SlideInConfig>.start(
+    interactionJankMonitor: InteractionJankMonitor? = null,
+    cuj: Int = com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
+) {
+    if (interactionJankMonitor != null) {
+        addEndListener { _, _, _, canceled, _, _, allRelevantPropertyAnimsEnded ->
+            if (allRelevantPropertyAnimsEnded) {
+                if (canceled) {
+                    interactionJankMonitor.cancel(cuj)
+                } else {
+                    interactionJankMonitor.end(cuj)
+                }
+            }
+        }
+    }
+    start()
 }
