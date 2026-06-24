@@ -64,10 +64,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.LooperMode
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
 @SystemUiIntegrationTest

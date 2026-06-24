@@ -44,10 +44,12 @@ import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.LooperMode
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @EnableFlags(Flags.FLAG_DUAL_SHADE)
 @SystemUiIntegrationTest
