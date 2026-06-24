@@ -738,8 +738,7 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
         //  the HSU is no longer an Admin. Currently, that breaks stuff on HSUM, so - for now -
         //  treat the SYSTEM user as if it were an Admin regardless in these otherwise-broken areas.
         //  However, this Admin requirement is likely inappropriate anyway and should be revisited.
-        return android.multiuser.Flags.hsuNotAdmin()
-                && !android.multiuser.Flags.hsuNotAdminNoExemptions()
+        return !android.multiuser.Flags.hsuNotAdminNoExemptions()
                 && user.isSystem();
     }
 

@@ -243,23 +243,9 @@ flag {
 }
 
 flag {
-     name: "hsu_not_admin"
-     namespace: "multiuser"
-     description: "The Headless System User is not an Admin user"
-     bug: "419105275"
-}
-
-flag {
      name: "hsu_not_admin_no_exemptions"
      namespace: "multiuser"
      description: "If the Headless System User is not an Admin user, also don't hackingly treat it as one either."
-     bug: "419105275"
-}
-
-flag {
-     name: "hsu_not_admin_for_bugreports"
-     namespace: "multiuser"
-     description: "If the Headless System User is not an Admin user, also don't hackingly treat it as one either for bugreports."
      bug: "419105275"
 }
 

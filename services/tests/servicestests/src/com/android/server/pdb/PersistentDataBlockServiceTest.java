@@ -528,16 +528,6 @@ public class PersistentDataBlockServiceTest {
     }
 
     @Test
-    @DisableFlags(android.multiuser.Flags.FLAG_HSU_NOT_ADMIN)
-    public void oemUnlockNotAdmin_hsuNotAdminDisabled_throwsSecurityException() throws Exception {
-        grantOemUnlockPermission();
-        makeUserAdmin(false);
-
-        assertThrows(SecurityException.class, () -> mInterface.setOemUnlockEnabled(true));
-    }
-
-    @Test
-    @EnableFlags(android.multiuser.Flags.FLAG_HSU_NOT_ADMIN)
     public void oemUnlockNotAdmin_neitherUserSystemHsuNorAdmin_throwsSecurityException()
             throws Exception {
         mPdbService.setCallingUserId(UserHandle.USER_SYSTEM + 1);
@@ -549,7 +539,6 @@ public class PersistentDataBlockServiceTest {
     }
 
     @Test
-    @EnableFlags(android.multiuser.Flags.FLAG_HSU_NOT_ADMIN)
     public void oemUnlockNotAdmin_userSystemHsuNotAdmin_oemUnlockEnabled() throws Exception {
         mPdbService.setCallingUserId(UserHandle.USER_SYSTEM);
 

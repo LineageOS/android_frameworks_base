@@ -28,7 +28,6 @@ import static android.content.pm.UserInfo.FLAG_FULL;
 import static android.content.pm.UserInfo.FLAG_MAIN;
 import static android.multiuser.Flags.FLAG_BLOCK_PRIVATE_SPACE_CREATION;
 import static android.multiuser.Flags.FLAG_HSU_ALLOWLIST_ACTIVITIES;
-import static android.multiuser.Flags.FLAG_HSU_NOT_ADMIN;
 import static android.multiuser.Flags.FLAG_REFACTOR_ACTIVITIES_ALLOWLIST_INITIALIZATION;
 import static android.multiuser.Flags.FLAG_RESTRICTED_PROFILES_FOR_ADMINS;
 import static android.multiuser.Flags.FLAG_USER_FILTER_REFACTORING;
@@ -1872,13 +1871,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HSU_NOT_ADMIN)
-    public void testIsLastFullAdminUser_nonHsum_targetNotSystemUser_returnsFalse_hsuNotAdmin() {
-        testIsLastFullAdminUser_nonHsum_targetNotSystemUser_returnsFalse();
-    }
-
-    @Test
-    @DisableFlags(FLAG_HSU_NOT_ADMIN)
     public void testIsLastFullAdminUser_nonHsum_targetNotSystemUser_returnsFalse() {
         setSystemUserHeadless(false);
         addAdminUser(USER_ID);
@@ -1959,14 +1951,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HSU_NOT_ADMIN)
-    public void
-            testIsLastFullAdminUser_systemUserIsFullAdmin_targetIsOtherFullAdmin_returnsFalse_fl() {
-        testIsLastFullAdminUser_systemUserIsFullAdmin_targetIsOtherFullAdmin_returnsFalse();
-    }
-
-    @Test
-    @DisableFlags(FLAG_HSU_NOT_ADMIN)
     public void
             testIsLastFullAdminUser_systemUserIsFullAdmin_targetIsOtherFullAdmin_returnsFalse() {
         // Ensure system user (0) is full admin
@@ -1978,13 +1962,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HSU_NOT_ADMIN)
-    public void testIsLastFullAdminUser_systemUserIsFullAdmin_targetIsSystemUser_returnsTrue_fl() {
-        testIsLastFullAdminUser_systemUserIsFullAdmin_targetIsSystemUser_returnsTrue();
-    }
-
-    @Test
-    @DisableFlags(FLAG_HSU_NOT_ADMIN)
     public void testIsLastFullAdminUser_systemUserIsFullAdmin_targetIsSystemUser_returnsTrue() {
         // Ensure system user (0) is full admin
         setSystemUserHeadless(false);
@@ -1996,13 +1973,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HSU_NOT_ADMIN)
-    public void testIsLastFullAdminUser_targetAdmin_otherFullAdminIsSystemUser_returnsFalse_fl() {
-        testIsLastFullAdminUser_targetAdmin_otherFullAdminIsSystemUser_returnsFalse();
-    }
-
-    @Test
-    @DisableFlags(FLAG_HSU_NOT_ADMIN)
     public void testIsLastFullAdminUser_targetAdmin_otherFullAdminIsSystemUser_returnsFalse() {
         // Ensure system user (0) is full admin
         setSystemUserHeadless(false);
@@ -2135,31 +2105,15 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_HSU_NOT_ADMIN)
-    public void testRevokeUserAdminFailsForSystemUser_nonHsum_hsuNotAdmin() {
-        setSystemUserHeadless(false);
-        testRevokeAdminFromSystemUser(/* allowed= */ false);
-    }
-
-    @Test
-    @DisableFlags(FLAG_HSU_NOT_ADMIN)
     public void testRevokeUserAdminFailsForSystemUser_nonHsum() {
         setSystemUserHeadless(false);
         testRevokeAdminFromSystemUser(/* allowed= */ false);
     }
 
     @Test
-    @EnableFlags(FLAG_HSU_NOT_ADMIN)
-    public void testRevokeUserAdminSucceedsForSystemUser_hsum_hsuNotAdmin() {
+    public void testRevokeUserAdminSucceedsForSystemUser_hsum() {
         setSystemUserHeadless(true);
         testRevokeAdminFromSystemUser(/* allowed= */ true);
-    }
-
-    @Test
-    @DisableFlags(FLAG_HSU_NOT_ADMIN)
-    public void testRevokeUserAdminFailsForSystemUser_hsum() {
-        setSystemUserHeadless(true);
-        testRevokeAdminFromSystemUser(/* allowed= */ false);
     }
 
     private void testRevokeAdminFromSystemUser(boolean allowed) {
@@ -2896,16 +2850,12 @@ public final class UserManagerServiceMockedTest {
     }
 
     private void setSystemUserHeadless(boolean headless) {
-        // Whether system user has FLAG_ADMIN is determined before test is run, based on
-        // FLAG_HSU_NOT_ADMIN. If individual test sets this feature flag on/off, we must explicitly
-        // set the FLAG_ADMIN for system user accordingly.
-        int extraFlags = android.multiuser.Flags.hsuNotAdmin() ? FLAG_ADMIN : 0;
         UserData systemUser = mUsers.get(USER_SYSTEM);
         if (headless) {
-            systemUser.info.flags &= ~(UserInfo.FLAG_FULL | extraFlags);
+            systemUser.info.flags &= ~(UserInfo.FLAG_FULL | FLAG_ADMIN);
             systemUser.info.userType = UserManager.USER_TYPE_SYSTEM_HEADLESS;
         } else {
-            systemUser.info.flags |= UserInfo.FLAG_FULL | extraFlags;
+            systemUser.info.flags |= UserInfo.FLAG_FULL | FLAG_ADMIN;
             systemUser.info.userType = UserManager.USER_TYPE_FULL_SYSTEM;
         }
         doReturn(headless).when(() -> UserManager.isHeadlessSystemUserMode());

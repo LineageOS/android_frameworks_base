@@ -464,8 +464,7 @@ class BugreportManagerServiceImpl extends IDumpstate.Stub {
             //  devices, the HSU is no longer an Admin. Currently, that breaks stuff on HSUM,
             //  so - for now - treat the SYSTEM user as if it were an Admin regardless in these
             //  otherwise-broken areas. See b/457559134.
-            return android.multiuser.Flags.hsuNotAdmin()
-                    && !android.multiuser.Flags.hsuNotAdminNoExemptions()
+            return !android.multiuser.Flags.hsuNotAdminNoExemptions()
                     && userId == UserHandle.USER_SYSTEM;
         }
 
@@ -780,12 +779,7 @@ class BugreportManagerServiceImpl extends IDumpstate.Stub {
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-        if (!android.multiuser.Flags.hsuNotAdminForBugreports() && !isAdminUser
-                && mInjector.treatAsAdminAnyway(effectiveCallingUserId)) {
-            // If the hsuNotAdminForBugreports flag is false, simply treat user 0 as an Admin;
-            // but if the flag is true, only do so for REMOTE bugreports, below.
-            isAdminUser = true;
-        }
+
         if (!isAdminUser) {
             if (bugreportMode == BugreportParams.BUGREPORT_MODE_REMOTE
                     && (mInjector.treatAsAdminAnyway(effectiveCallingUserId)

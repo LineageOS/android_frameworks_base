@@ -355,7 +355,7 @@ public class UserManagerService extends IUserManager.Stub {
     @VisibleForTesting
     static final int MAX_RECENTLY_REMOVED_IDS_SIZE = 100;
 
-    private static final int USER_VERSION = 11;
+    private static final int USER_VERSION = 12;
 
     private static final long EPOCH_PLUS_30_YEARS = 30L * 365 * 24 * 60 * 60 * 1000L; // ms
 
@@ -5138,11 +5138,11 @@ public class UserManagerService extends IUserManager.Stub {
                 if (newHeadlessSystemUserMode) {
                     newUserType = USER_TYPE_SYSTEM_HEADLESS;
                     newSysFlags = oldSysFlags & ~UserInfo.FLAG_FULL & ~UserInfo.FLAG_MAIN
-                            & (android.multiuser.Flags.hsuNotAdmin() ? ~UserInfo.FLAG_ADMIN : ~0);
+                            & ~UserInfo.FLAG_ADMIN;
                 } else {
                     newUserType = USER_TYPE_FULL_SYSTEM;
                     newSysFlags = oldSysFlags | UserInfo.FLAG_FULL | UserInfo.FLAG_MAIN
-                            | (android.multiuser.Flags.hsuNotAdmin() ? UserInfo.FLAG_ADMIN : 0);
+                            | UserInfo.FLAG_ADMIN;
                 }
 
                 if (systemUserData.info.userType.equals(newUserType)) {
@@ -5660,22 +5660,15 @@ public class UserManagerService extends IUserManager.Stub {
             userVersion = 11;
         }
 
-        // 2025Q4 userVersion pathway.
-        // TODO(b/419105275): Because trunk stable flags need to be reversible, and because the
-        //  upgrades here actually are reversible, we temporarily "cheat" by triggering the upgrade
-        //  path even if we don't increment the version (by temporarily introducing forceWrite).
-        //  Once the flags have fully progressed, we can do this properly instead:
-        //  check for userVersion < 11, set userVersion = 12, and set USER_VERSION = 12.
-        // if (userVersion < 12) {
-        Slog.i(LOG_TAG, "Forcing an upgrade due to flagged changes");
-        boolean forceWrite = false; // treat as an upgrade no matter what to handle flagging?
-        if (android.multiuser.Flags.userRestrictionConfigWifiSharedPrivate()) {
+        if (userVersion < 12) {
             // DISALLOW_CONFIG_WIFI_SHARED replaced DISALLOW_CONFIG_WIFI as the guest restriction.
             if (mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI) &&
                     !mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED)) {
                 mGuestRestrictions.remove(UserManager.DISALLOW_CONFIG_WIFI);
                 mGuestRestrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED, true);
-                forceWrite = true;
+                // For whatever reason, mGuestRestrictions is currently persisted only when writing
+                // the system user to disk, so make sure to write the system user to disk.
+                userIdsToWrite.add(UserHandle.USER_SYSTEM);
             }
             final List<UserInfo> guestUsers = getGuestUsers();
             for (int i = 0; i < guestUsers.size(); i++) {
@@ -5685,30 +5678,9 @@ public class UserManagerService extends IUserManager.Stub {
                         && !hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, guest.id)) {
                     setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, false, guest.id);
                     setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, true, guest.id);
-                    forceWrite = true;
+                    userIdsToWrite.add(guest.id);
                 }
             }
-        } else {
-            // Flag turned off. Undo Wifi restriction change.
-            if (!mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI) &&
-                    mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED)) {
-                mGuestRestrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI, true);
-                mGuestRestrictions.remove(UserManager.DISALLOW_CONFIG_WIFI_SHARED);
-                forceWrite = true;
-            }
-            final List<UserInfo> guestUsers = getGuestUsers();
-            for (int i = 0; i < guestUsers.size(); i++) {
-                final UserInfo guest = guestUsers.get(i);
-                if (guest != null
-                        && !hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, guest.id)
-                        && hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, guest.id)) {
-                    setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, true, guest.id);
-                    setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, false, guest.id);
-                    forceWrite = true;
-                }
-            }
-        }
-        if (android.multiuser.Flags.hsuNotAdmin()) {
             // The HSU should never have been an Admin.
             synchronized (mUsersLock) {
                 final UserData sysData = mUsers.get(UserHandle.USER_SYSTEM);
@@ -5716,23 +5688,19 @@ public class UserManagerService extends IUserManager.Stub {
                         && (sysData.info.flags & UserInfo.FLAG_ADMIN) != 0) {
                     sysData.info.flags &= ~UserInfo.FLAG_ADMIN;
                     userIdsToWrite.add(sysData.info.id);
-                    forceWrite = true;
                 }
             }
-        } else {
-            // Flag turned off. Undo HSU Admin change.
-            synchronized (mUsersLock) {
-                final UserData sysData = mUsers.get(UserHandle.USER_SYSTEM);
-                if ((sysData.info.flags & UserInfo.FLAG_FULL) == 0
-                        && (sysData.info.flags & UserInfo.FLAG_ADMIN) == 0) {
-                    sysData.info.flags ^= UserInfo.FLAG_ADMIN;
-                    userIdsToWrite.add(sysData.info.id);
-                    forceWrite = true;
-                }
-            }
+            userVersion = 12;
         }
-        //     userVersion = 12;  // Also set USER_VERSION = 12!
-        // }
+
+        // How to handle trunkstable flagging:
+        // Because trunk stable flags need to be reversible, then provided the
+        //  upgrades actually are reversible, we can temporarily "cheat" by triggering the
+        //  upgrade path even if we don't increment the version (by temporarily introducing
+        //  forceWrite which we toggle to true if we make any actual state changes).
+        //  Once the flags have fully progressed, we can then clean it up and use versions instead.
+        //  See b/419105275 and its related cls for how this can be accomplished.
+        boolean forceWrite = false; // treat as an upgrade no matter what to handle flagging
 
         // Reminder: If you add another upgrade, make sure to increment USER_VERSION too.
 
