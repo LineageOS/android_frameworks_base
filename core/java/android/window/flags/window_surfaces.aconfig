@@ -130,6 +130,16 @@ flag {
 }
 
 flag {
+  name: "delegate_embedded_window_focus_to_host"
+  namespace: "window_surfaces"
+  description: "Delegate embedded window focus to host window focus transfer"
+  bug: "438610161"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "verified_transparent_region_for_tpl"
     namespace: "window_surfaces"
     description: "Allows embedded windows to receive trusted presentation callbacks for both Z-above and Z-below rendering modes."
