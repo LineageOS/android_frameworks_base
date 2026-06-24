@@ -18,6 +18,7 @@ package com.android.systemui.camera
 
 import android.app.ActivityManager
 import android.app.IActivityTaskManager
+import android.app.StatusBarManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.ContentResolver
@@ -26,6 +27,8 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Bundle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.ActivityIntentHelper
@@ -38,26 +41,31 @@ import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
-import com.android.systemui.util.mockito.KotlinArgumentCaptor
-import com.android.systemui.util.mockito.any
-import com.android.systemui.util.mockito.eq
-import com.android.systemui.util.mockito.mock
-import com.android.systemui.util.mockito.whenever
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.isNull
 import org.mockito.Mock
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.verify
-import org.mockito.MockitoAnnotations
+import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.junit.MockitoJUnit
+import org.mockito.junit.MockitoRule
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class CameraGestureHelperTest : SysuiTestCase() {
+
+    @get:Rule val mockito: MockitoRule = MockitoJUnit.rule()
 
     @Mock lateinit var statusBarKeyguardViewManager: StatusBarKeyguardViewManager
     @Mock lateinit var keyguardStateController: KeyguardStateController
@@ -80,7 +88,6 @@ class CameraGestureHelperTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        MockitoAnnotations.initMocks(this)
         whenever(cameraIntents.getSecureCameraIntent(any()))
             .thenReturn(Intent(CameraIntents.DEFAULT_SECURE_CAMERA_INTENT_ACTION))
         whenever(cameraIntents.getInsecureCameraIntent(any()))
@@ -305,13 +312,47 @@ class CameraGestureHelperTest : SysuiTestCase() {
         )
     }
 
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAMERA_TILE)
+    fun launchCamera_sourceQsTile_flagEnabled_startsActivityDismissingKeyguard() {
+        prepare(isUsingSecureScreenLockOption = false)
+        val source = StatusBarManager.CAMERA_LAUNCH_SOURCE_QS_TILE
+
+        underTest.launchCamera(source)
+
+        assertActivityStarting(isSecure = false, source = source)
+    }
+
+    @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAMERA_TILE)
+    fun launchCamera_sourceQsTile_flagDisabled_startsActivityWithoutDismissingKeyguard() {
+        prepare(isUsingSecureScreenLockOption = false)
+        val source = StatusBarManager.CAMERA_LAUNCH_SOURCE_QS_TILE
+
+        underTest.launchCamera(source)
+
+        assertActivityStarting(isSecure = false, source = source)
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAMERA_TILE)
+    fun launchCamera_sourceQsTile_secure_flagEnabled_startsSecureCamera() {
+        prepare(isUsingSecureScreenLockOption = true)
+        val source = StatusBarManager.CAMERA_LAUNCH_SOURCE_QS_TILE
+
+        underTest.launchCamera(source)
+
+        assertActivityStarting(isSecure = true, source = source)
+    }
+
     private fun assertActivityStarting(
         isSecure: Boolean,
         source: Int,
         moreThanOneCameraAppInstalled: Boolean = false,
+        expectActivityStarted: Boolean = true,
     ) {
-        val intentCaptor = KotlinArgumentCaptor(Intent::class.java)
-        val bundleCaptor = KotlinArgumentCaptor(Bundle::class.java)
+        val intentCaptor = argumentCaptor<Intent>()
+        val bundleCaptor = argumentCaptor<Bundle>()
         if (isSecure && !moreThanOneCameraAppInstalled) {
             verify(activityTaskManager)
                 .startActivityAsUser(
@@ -328,12 +369,24 @@ class CameraGestureHelperTest : SysuiTestCase() {
                     bundleCaptor.capture(),
                     anyInt(),
                 )
-            assertThat(bundleCaptor.value.getInt("android.activity.launchDisplayId", -100))
+            assertThat(bundleCaptor.lastValue.getInt("android.activity.launchDisplayId", -100))
                 .isEqualTo(DISPLAY_ID)
         } else {
-            verify(activityStarter).startActivity(intentCaptor.capture(), eq(false))
+            if (expectActivityStarted) {
+                if (source == StatusBarManager.CAMERA_LAUNCH_SOURCE_QS_TILE &&
+                    com.android.systemui.Flags.qsCameraTile()
+                ) {
+                    verify(activityStarter)
+                        .postStartActivityDismissingKeyguard(intentCaptor.capture(), eq(0))
+                } else {
+                    verify(activityStarter).startActivity(intentCaptor.capture(), eq(false))
+                }
+            } else {
+                verifyNoInteractions(activityStarter)
+                return
+            }
         }
-        val intent = intentCaptor.value
+        val intent = intentCaptor.lastValue
 
         assertThat(CameraIntents.isSecureCameraIntent(intent)).isEqualTo(isSecure)
         assertThat(intent.getIntExtra(CameraIntents.EXTRA_LAUNCH_SOURCE, -1)).isEqualTo(source)

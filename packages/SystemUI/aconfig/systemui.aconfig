@@ -1423,6 +1423,13 @@ flag {
 }
 
 flag {
+   name: "qs_camera_tile"
+   namespace: "systemui"
+   description: "Enables the Quick Settings Camera tile."
+   bug: "508318798"
+}
+
+flag {
     name: "qs_cast_tile_filter_media_projection"
     namespace: "systemui"
     description: "Fix Cast Tile being enabled incorrectly on any MediaProjection session."
