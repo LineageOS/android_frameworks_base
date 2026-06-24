@@ -34,6 +34,7 @@ import com.android.server.display.feature.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
@@ -375,15 +376,24 @@ class DisplayTopologyCoordinator {
     }
 
     /**
-     * Get the unique ID of the display that would become the default display, if the current
-     * default display was to be removed.
+     * Get the unique ID of the display that would become the default display, if the topology was
+     * restored after the given display events.
      * The topology preserves the information which display is the default (it is always the root).
      */
     @Nullable
-    String lookUpUniqueIdOfDefaultSecondaryDisplay() {
+    String lookUpUniqueIdOfDefaultSecondaryDisplay(List<DisplayInfo> displaysToAdd,
+            List<DisplayInfo> displaysToRemove) {
         synchronized (mSyncRoot) {
             DisplayTopology topology = mTopology.copy();
-            topology.removeDisplay(Display.DEFAULT_DISPLAY);
+            for (DisplayInfo info : displaysToAdd) {
+                // Make sure the display is in the mapping
+                addDisplayIdMappingLocked(info);
+                topology.addDisplay(info.displayId, info.logicalWidth, info.logicalHeight,
+                        info.logicalDensityDpi);
+            }
+            for (DisplayInfo info : displaysToRemove) {
+                topology.removeDisplay(info.displayId);
+            }
             DisplayTopology restoredTopology = mTopologyStore.restoreTopology(topology);
             if (restoredTopology == null || restoredTopology.getRoot() == null) {
                 return null;
