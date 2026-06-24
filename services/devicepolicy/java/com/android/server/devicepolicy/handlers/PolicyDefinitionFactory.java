@@ -272,13 +272,13 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
-                DeviceConnectivityManagement.USB_DATA_SIGNALING,
+                DeviceConnectivityManagement.Usb.USB_DATA_SIGNALING,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
         addFactory(
-                DeviceConnectivityManagement.USB_FILE_TRANSFER,
+                DeviceConnectivityManagement.Usb.USB_FILE_TRANSFER,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
