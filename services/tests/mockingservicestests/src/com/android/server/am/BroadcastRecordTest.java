@@ -22,7 +22,6 @@ import static android.app.AppProtoEnums.BROADCAST_TYPE_DEFERRABLE_UNTIL_ACTIVE;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_MANIFEST_RECEIVER;
 import static android.app.AppProtoEnums.BROADCAST_TYPE_REGISTERED_RECEIVER_ONLY;
 
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.am.BroadcastRecord.DELIVERY_DEFERRED;
 import static com.android.server.am.BroadcastRecord.DELIVERY_DELIVERED;
 import static com.android.server.am.BroadcastRecord.DELIVERY_PENDING;
@@ -46,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -64,7 +64,6 @@ import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.UserHandle;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.SubscriptionManager;
 import android.util.DebugUtils;
 import android.util.SparseArray;
@@ -74,7 +73,6 @@ import androidx.test.filters.SmallTest;
 import com.android.server.compat.PlatformCompat;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentMatcher;
@@ -98,9 +96,6 @@ import java.util.function.BiFunction;
 @RunWith(MockitoJUnitRunner.class)
 public class BroadcastRecordTest {
     private static final String TAG = "BroadcastRecordTest";
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final int USER0 = UserHandle.USER_SYSTEM;
     private static final String PACKAGE1 = "pkg1";
@@ -978,6 +973,7 @@ public class BroadcastRecordTest {
         appInfo.uid = uid;
         activityInfo.applicationInfo = appInfo;
         activityInfo.packageName = packageName;
+        activityInfo.processName = packageName;
         activityInfo.name = packageName + ".MyReceiver";
         resolveInfo.activityInfo = activityInfo;
         resolveInfo.priority = priority;
@@ -1150,13 +1146,19 @@ public class BroadcastRecordTest {
                 mPlatformCompat);
     }
 
+    private ProcessRecord createMockProcessRecord(String processName) {
+        final ProcessRecord app = Mockito.mock(ProcessRecord.class);
+        doReturn(processName).when(app).getProcessName();
+        return app;
+    }
+
     @Test
     public void testIsSelfBroadcast_samePackage() {
         final List<Object> receivers = List.of(
                 createResolveInfo(PACKAGE1, getAppId(1)),
                 createResolveInfo(PACKAGE1, getAppId(1))
         );
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
         assertThat(r.isSelfBroadcast(null)).isTrue();
@@ -1165,7 +1167,7 @@ public class BroadcastRecordTest {
     @Test
     public void testIsSelfBroadcast_callingUidMismatch() {
         final List<Object> receivers = List.of(createResolveInfo(PACKAGE1, getAppId(1)));
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID + 1, PACKAGE1, callerApp, null, receivers);
         assertThat(r.isSelfBroadcast(null)).isFalse();
@@ -1174,7 +1176,7 @@ public class BroadcastRecordTest {
     @Test
     public void testIsSelfBroadcast_callerPackageNull() {
         final List<Object> receivers = List.of(createResolveInfo(PACKAGE1, getAppId(1)));
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, null /* callerPackage */, callerApp, null, receivers);
         assertThat(r.isSelfBroadcast(null)).isFalse();
@@ -1190,7 +1192,7 @@ public class BroadcastRecordTest {
 
     @Test
     public void testIsSelfBroadcast_receiversEmpty() {
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, null, List.of());
         assertThat(r.isSelfBroadcast(null)).isFalse();
@@ -1199,7 +1201,7 @@ public class BroadcastRecordTest {
     @Test
     public void testIsSelfBroadcast_explicit_samePackage() {
         final ComponentName targetComp = new ComponentName(PACKAGE1, RECEIVER);
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, targetComp,
                 List.of(createResolveInfo(PACKAGE1, getAppId(1))));
@@ -1209,7 +1211,7 @@ public class BroadcastRecordTest {
     @Test
     public void testIsSelfBroadcast_explicit_differentPackage() {
         final ComponentName targetComp = new ComponentName(PACKAGE2, RECEIVER);
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, targetComp,
                 List.of(createResolveInfo(PACKAGE1, getAppId(1))));
@@ -1222,7 +1224,7 @@ public class BroadcastRecordTest {
                 createResolveInfo(PACKAGE1, getAppId(1)),
                 createResolveInfo(PACKAGE2, getAppId(2))
         );
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, null, receivers);
         assertThat(r.isSelfBroadcast(null)).isFalse();
@@ -1234,7 +1236,7 @@ public class BroadcastRecordTest {
                 createResolveInfo(PACKAGE1, getAppId(1)),
                 createResolveInfo(PACKAGE2, getAppId(2)) // Different package
         );
-        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
         final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
                 APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
 

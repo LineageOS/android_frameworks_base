@@ -75,7 +75,6 @@ import com.android.server.am.psc.OomAdjusterImpl.ProcessRecordNode;
 import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
-import com.android.server.am.Flags;
 import com.android.server.wm.WindowProcessController;
 import com.android.server.wm.WindowProcessListener;
 
@@ -1976,5 +1975,10 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy({"mService", "mProcLock"})
     void setLastStateTime(long lastStateTime) {
         mLastStateTime = lastStateTime;
+    }
+
+    @NonNull
+    public String getProcessName() {
+        return processName;
     }
 }
