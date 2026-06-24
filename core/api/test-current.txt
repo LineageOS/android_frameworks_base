@@ -3078,9 +3078,9 @@ package android.os.vibrator {
     method public int describeContents();
     method public float getBeatsPerSecond();
     method public long getDuration();
-    method public float getEndIntensity();
+    method public float getEndAmplitudeScale();
     method public float getSharpness();
-    method public float getStartIntensity();
+    method public float getStartAmplitudeScale();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.vibrator.BeatingSegment> CREATOR;
   }

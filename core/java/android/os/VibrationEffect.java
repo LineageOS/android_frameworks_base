@@ -3083,32 +3083,33 @@ public abstract class VibrationEffect implements Parcelable {
 
         /**
          * A builder to help users create rich and expressive beating vibrations, taking beats per
-         * second, vibration sharpness, and an intensity envelope as input. Beats per second is the
-         * frequency of the beats, i.e., the number of beats per second. The intensity envelope
-         * defines the overall strength of the beats, which transitions from a starting intensity to
-         * an ending intensity over the specified duration. The sharpness defines the crispness of
-         * the vibration.
-         *
-         * <p><b>Intensity:</b> Defines the overall strength of the vibration, ranging from 0 (off)
-         * to 1 (maximum achievable strength). The envelope always starts at 0 intensity, and must
-         * end with 0 intensity.
-         *
-         * <p><b>DurationMillis:</b> Defines the transition time (in milliseconds) from the previous
-         * control point to this new one. It must be strictly positive (greater than zero).
-         *
-         * <p><b>Sharpness:</b> Defines the crispness of the vibration, maps to the carrier
-         * frequency of the vibration, ranging from 0 (smoothest) to 1 (sharpest), inclusive.
-         * A value of {@link #RESONANT_FREQUENCY_SHARPNESS} is mapped to the device's resonant
-         * frequency.
+         * second, vibration sharpness, and an amplitude scale envelope as input. Beats per second
+         * is the frequency of the beats, i.e., the number of beats per second. The sharpness
+         * defines the crispness of the vibration. The amplitude scale envelope defines the overall
+         * strength of the beats, which transitions from a starting amplitude scale to an ending
+         * amplitude scale over the specified duration.
          *
          * <p><b>Beats Per Second:</b> The beating frequency in Hz, i.e., how many beats per second.
          * It must be greater than zero. It is recommended to keep this value within the range of
          * (0, 25] Hz. This ensures that the beating effect will have a more aligned and consistent
          * behavior across different Android devices with basic envelope support.
          *
+         * <p><b>Sharpness:</b> Defines the crispness of the vibration, maps to the carrier
+         * frequency of the vibration, ranging from 0 (smoothest) to 1 (sharpest), inclusive.
+         * A value of {@link #RESONANT_FREQUENCY_SHARPNESS} is mapped to the device's resonant
+         * frequency.
+         *
+         * <p><b>AmplitudeScale:</b> Defines the overall strength of the vibration, ranging from 0
+         * (off) to 1 (maximum achievable strength). The scale control points draw the envelope of
+         * the beats' peak amplitude. The envelope always starts at 0 scale, and must
+         * end with 0 scale.
+         *
+         * <p><b>DurationMillis:</b> Defines the transition time (in milliseconds) from the previous
+         * control point to this new one. It must be strictly positive (greater than zero).
+         *
          * <p>For example, the following code creates a beating vibration effect with a snappy
-         * sharpness and 8 beats per second. The intensity ramps up to 0.8 over 500ms, stays at 0.8
-         * for 500ms, and then ramps down to 0 (off) over 500ms:
+         * sharpness and 8 beats per second. The amplitude scale ramps up to 0.8 over 500ms, stays
+         * at 0.8 for 500ms, and then ramps down to 0 (off) over 500ms:
          *
          * <pre>{@code
          * VibrationEffect.Envelope envelope =
@@ -3127,18 +3128,18 @@ public abstract class VibrationEffect implements Parcelable {
         public static final class BeatingEnvelopeBuilder {
 
             public static final class ControlPoint {
-                private final float mIntensity;
+                private final float mAmplitudeScale;
                 private final long mDurationMillis;
 
                 @Hide
-                ControlPoint(float intensity, long durationMillis) {
-                    mIntensity = intensity;
+                ControlPoint(float amplitudeScale, long durationMillis) {
+                    mAmplitudeScale = amplitudeScale;
                     mDurationMillis = durationMillis;
                 }
 
                 @Hide
-                public float getIntensity() {
-                    return mIntensity;
+                public float getAmplitudeScale() {
+                    return mAmplitudeScale;
                 }
 
                 @Hide
@@ -3171,15 +3172,15 @@ public abstract class VibrationEffect implements Parcelable {
             /**
              * Adds a new control point to the end of this beating envelope.
              *
-             * <p>Intensity defines the overall strength of the vibration, ranging from 0 (off) to 1
-             * (maximum achievable strength).
+             * <p>Amplitude scale defines the overall strength of the vibration, ranging from 0
+             * (off) to 1 (maximum achievable strength).
              *
              * <p>Time specifies the duration (in milliseconds) for the vibrator to smoothly
              * transition from the previous control point to this new one. It must be strictly
              * positive (greater than zero).
              *
-             * @param intensity The target vibration intensity, ranging from 0 (off) to 1 (maximum
-             *     strength), inclusive.
+             * @param amplitudeScale The target vibration amplitude scale, ranging from 0 (off) to 1
+             * (maximum strength), inclusive.
              * @param durationMillis The transition time in milliseconds. Must be strictly positive.
              * @return This {@link BeatingEnvelopeBuilder} object.
              */
@@ -3187,13 +3188,13 @@ public abstract class VibrationEffect implements Parcelable {
                     "MissingGetterMatchingBuilder") // No getters to segments once created.
             @NonNull
             public BeatingEnvelopeBuilder addControlPoint(
-                    @FloatRange(from = 0f, to = 1f) float intensity,
+                    @FloatRange(from = 0f, to = 1f) float amplitudeScale,
                     @IntRange(from = 1) @DurationMillisLong long durationMillis) {
-                Preconditions.checkArgumentInRange(intensity, 0f, 1f,
-                    "intensity must be between 0 and 1 (inclusive)");
+                Preconditions.checkArgumentInRange(amplitudeScale, 0f, 1f,
+                    "amplitudeScale must be between 0 and 1 (inclusive)");
                 Preconditions.checkArgumentPositive(durationMillis,
                     "durationMillis must be > 0");
-                mControlPoints.add(new ControlPoint(intensity, durationMillis));
+                mControlPoints.add(new ControlPoint(amplitudeScale, durationMillis));
                 return this;
             }
 
@@ -3202,7 +3203,7 @@ public abstract class VibrationEffect implements Parcelable {
              *
              * @return The {@link Envelope} resulting from the list of control points.
              * @throws IllegalStateException if no control points were added to the builder, or if
-             *     the last control point does not end at zero intensity.
+             *     the last control point does not end at zero amplitude scale.
              */
             @NonNull
             public Envelope build() {
@@ -3211,23 +3212,24 @@ public abstract class VibrationEffect implements Parcelable {
                             "BeatingEnvelopeBuilder must have at least one control point "
                                     + "to build.");
                 }
-                if (mControlPoints.get(mControlPoints.size() - 1).getIntensity() != 0) {
+                if (mControlPoints.get(mControlPoints.size() - 1).getAmplitudeScale() != 0) {
                     throw new IllegalStateException(
-                            "Beating envelope effects must end at a zero intensity control point.");
+                            "Beating envelope effects must end at a zero amplitude scale control"
+                                + " point.");
                 }
 
                 ArrayList<BeatingSegment> finalSegments = new ArrayList<>(mControlPoints.size());
-                float startIntensity = 0f;
+                float startAmplitudeScale = 0f;
                 for (int i = 0; i < mControlPoints.size(); i++) {
                     ControlPoint cp = mControlPoints.get(i);
                     finalSegments.add(
                             new BeatingSegment(
-                                    startIntensity,
-                                    cp.getIntensity(),
+                                    startAmplitudeScale,
+                                    cp.getAmplitudeScale(),
                                     cp.getDurationMillis(),
                                     mBeatsPerSecond,
                                     mSharpness));
-                    startIntensity = cp.getIntensity();
+                    startAmplitudeScale = cp.getAmplitudeScale();
                 }
 
                 VibrationEffect effect = new Composed(finalSegments, /* repeatIndex= */ -1);
