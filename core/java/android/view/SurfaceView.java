@@ -18,7 +18,6 @@ package android.view;
 
 import static android.view.flags.Flags.FLAG_DEPRECATE_SURFACE_VIEW_Z_ORDER_APIS;
 import static android.view.flags.Flags.FLAG_SURFACE_VIEW_GET_SURFACE_PACKAGE;
-import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_BLUR_REGIONS;
 import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_COMPOSITION_ORDER;
 import static android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
 import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_OVERLAY_SUBLAYER;
@@ -650,7 +649,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @see BlurRegion
      * @see #getBlurRegions()
      */
-    @FlaggedApi(FLAG_SURFACE_VIEW_SET_BLUR_REGIONS)
     public void setBlurRegions(@Nullable Collection<BlurRegion> blurRegions) {
         mBlurRegions = new ArrayList<>();
         if (blurRegions != null) {
@@ -677,7 +675,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @see BlurRegion
      * @see #setBlurRegions(Collection)
      */
-    @FlaggedApi(FLAG_SURFACE_VIEW_SET_BLUR_REGIONS)
     @NonNull
     public List<BlurRegion> getBlurRegions() {
         return mBlurRegions;

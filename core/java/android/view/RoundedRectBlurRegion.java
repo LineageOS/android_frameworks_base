@@ -16,9 +16,6 @@
 
 package android.view;
 
-import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_BLUR_REGIONS;
-
-import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -29,7 +26,6 @@ import java.util.Arrays;
 /**
  * Defines a rounded rectangular blur region on the SurfaceView.
  */
-@FlaggedApi(FLAG_SURFACE_VIEW_SET_BLUR_REGIONS)
 public final class RoundedRectBlurRegion extends BlurRegion {
     @NonNull
     private RectF mRect;

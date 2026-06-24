@@ -16,9 +16,6 @@
 
 package android.view;
 
-import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_BLUR_REGIONS;
-
-import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -28,7 +25,6 @@ import java.util.Objects;
 /**
  * The abstract base class defining a region on the SurfaceView that should have a blur applied.
  */
-@FlaggedApi(FLAG_SURFACE_VIEW_SET_BLUR_REGIONS)
 public abstract class BlurRegion {
 
     private float mBlurRadius;
