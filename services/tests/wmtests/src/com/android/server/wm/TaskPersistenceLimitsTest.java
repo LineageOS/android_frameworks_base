@@ -44,7 +44,6 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.Arrays;
 
-
 /**
  * Tests for {@link TaskPersister} size limits on save and load.
  *
@@ -239,7 +238,7 @@ public class TaskPersistenceLimitsTest extends WindowTestsBase {
     @Test
     public void testTaskPersister_saveXmlDataToFile_activityNotPersistable() throws Exception {
         PersistableBundle hugeBundle = createLargeBundle(400000);
-        final ActivityRecord activity = new ActivityBuilder(mAtm)
+        new ActivityBuilder(mAtm)
                 .setTask(mTask)
                 .setPersistentState(makeParcelledBundle(hugeBundle))
                 .build();
