@@ -2,6 +2,10 @@ set noparent
 
 # Bug component: 78010
 
+# If you're unsure who to assign a review to, please use the
+# android-notifications-reviews@google.com GwsQ as the reviewer. It will
+# automatically assign the review to an appropriate team member.
+
 jeffdq@google.com
 juliacr@google.com
 
@@ -15,6 +19,9 @@ lynhan@google.com
 matiashe@google.com
 valiiftime@google.com
 yurilin@google.com
+
+# Adding the queue as a reviewer so that Gerrit can suggest it as an option.
+android-notifications-reviews@google.com
 
 per-file MediaNotificationProcessor.java = ethibodeau@google.com
 per-file AnimatedActionBackgroundDrawable.kt = dupin@google.com
