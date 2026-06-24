@@ -4981,7 +4981,7 @@ class Task extends TaskFragment {
 
         mAtmService.deferWindowLayout();
         try {
-            if (topActivity != null) {
+            if (topActivity != null && currentMode != likelyResolvedMode) {
                 mTaskSupervisor.mNoAnimActivities.add(topActivity);
             }
 

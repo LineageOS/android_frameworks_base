@@ -607,18 +607,27 @@ public class WindowOrganizerTests extends WindowTestsBase {
     public void testSetWindowingMode() {
         final Task rootTask = new TaskBuilder(mSupervisor)
                 .setWindowingMode(WINDOWING_MODE_FREEFORM).build();
-        testSetWindowingMode(rootTask);
+        testSetWindowingMode(rootTask, WINDOWING_MODE_FULLSCREEN);
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setTask(rootTask).build();
+        testSetWindowingMode(rootTask, WINDOWING_MODE_UNDEFINED);
+        // The resolved windowing mode remains fullscreen (no-op), so Task#setWindowingModeInner
+        // should not add the activity to the no-animation list.
+        assertFalse(mAtm.mTaskSupervisor.mNoAnimActivities.contains(activity));
+        verify(activity, never()).abortAndClearOptionsAnimation();
 
         final DisplayArea displayArea = mDisplayContent.getDefaultTaskDisplayArea();
         displayArea.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        testSetWindowingMode(displayArea);
+        testSetWindowingMode(displayArea, WINDOWING_MODE_FULLSCREEN);
     }
 
-    private void testSetWindowingMode(WindowContainer wc) {
+    private void testSetWindowingMode(WindowContainer wc, int windowingMode) {
         final WindowContainerTransaction t = new WindowContainerTransaction();
-        t.setWindowingMode(wc.mRemoteToken.toWindowContainerToken(), WINDOWING_MODE_FULLSCREEN);
+        t.setWindowingMode(wc.mRemoteToken.toWindowContainerToken(), windowingMode);
         mWm.mAtmService.mWindowOrganizerController.applyTransaction(t);
-        assertEquals(WINDOWING_MODE_FULLSCREEN, wc.getWindowingMode());
+        if (windowingMode != WINDOWING_MODE_UNDEFINED) {
+            assertEquals(windowingMode, wc.getWindowingMode());
+        }
     }
 
     @Test
