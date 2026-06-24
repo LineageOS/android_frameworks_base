@@ -31,17 +31,26 @@ import android.annotation.RequiresPermission;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
+import android.hardware.display.DisplayManager;
 import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.util.Log;
+import android.view.Display;
+import android.view.Gravity;
+import android.view.Surface;
+import android.view.SurfaceControlViewHost;
 import android.view.View;
+import android.view.WindowManager;
 
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
@@ -104,6 +113,14 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     private final IAuthService mService;
     private AuthenticationCallback mAuthenticationCallback;
     private EmbeddedContentFactory mEmbeddedContentFactory;
+    private IBinder mCurrentHostToken = null;
+    private SurfaceControlViewHost mSurfaceControlViewHost;
+    private View mEmbeddedContent;
+    private View.OnLayoutChangeListener mEmbeddedContentLayoutChangeListener;
+    private boolean mHasReportedSurfacePackage = false;
+    private int mCurrentRotation = -1;
+    private int mEmbeddedContentWidth;
+    private int mEmbeddedContentHeight;
 
     private EmbeddedBiometricPrompt(BiometricPrompt biometricPrompt, Context context,
             IAuthService service, AuthenticationCallback callback) {
@@ -552,6 +569,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             throw new IllegalStateException("Authentication session has not been started.");
         } else if (mService != null) {
             try {
+                mHasReportedSurfacePackage = false;
                 mService.pauseAuthentication(
                         mBiometricPrompt.getExistingAuthSessionIdInternal());
             } catch (RemoteException e) {
@@ -743,7 +761,215 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @Override
     public void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
             int maxHeight) {
-        // TODO (b/492290814, b/492291599): Implement showing embedded content
+        showEmbeddedContent(hostDisplayId, hostToken, maxWidth, maxHeight);
+    }
+
+    /**
+     * Called from {@link BiometricPrompt} when authentication is finished and the embedded content
+     * should be hidden.
+     */
+    @Hide
+    @Override
+    public void onAuthenticationFinished() {
+        removeEmbeddedContentIfNeeded();
+    }
+
+    private void showEmbeddedContent(int hostDisplayId, IBinder hostToken, int maxWidth,
+            int maxHeight) {
+        mContext.getMainExecutor().execute(() -> {
+            DisplayManager dm = mContext.getSystemService(DisplayManager.class);
+            Display targetDisplay = dm != null ? dm.getDisplay(hostDisplayId) : null;
+            int rotation = targetDisplay != null ? targetDisplay.getRotation() : -1;
+            boolean rotationChanged = mCurrentRotation != -1 && mCurrentRotation != rotation;
+
+            Log.d(TAG, "showEmbeddedContent: hostDisplayId=" + hostDisplayId + ", maxWidth="
+                    + maxWidth + ", maxHeight=" + maxHeight + ", rotation=" + rotation);
+
+            // If the hostToken or rotation has changed, release the previous host and reset the
+            // content view.
+            if (mSurfaceControlViewHost != null
+                    && (!Objects.equals(mCurrentHostToken, hostToken) || rotationChanged)) {
+                Log.d(TAG, "Releasing previous SurfaceControlViewHost due to host token or"
+                        + " rotation change");
+                mSurfaceControlViewHost.release();
+                mSurfaceControlViewHost = null;
+                mEmbeddedContent = null;
+                mEmbeddedContentWidth = 0;
+                mEmbeddedContentHeight = 0;
+                mHasReportedSurfacePackage = false;
+            }
+
+            mCurrentHostToken = hostToken;
+            mCurrentRotation = rotation;
+
+            if (mEmbeddedContent == null && mEmbeddedContentFactory != null) {
+                if (targetDisplay == null) {
+                    Log.e(TAG, "Target display is null, cannot create display context for "
+                            + "embedded content.");
+                    return;
+                }
+                Context windowContext = mContext.createDisplayContext(targetDisplay)
+                        .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION, null);
+
+                mEmbeddedContent = mEmbeddedContentFactory.createView(windowContext);
+            }
+
+            if (mEmbeddedContent == null) {
+                Log.e(TAG, "Failed to create embedded content view from provided "
+                        + "EmbeddedContentFactory.");
+                return;
+            }
+
+            boolean hostChanged = false;
+
+            if (mSurfaceControlViewHost == null) {
+                Log.d(TAG, "Creating new SurfaceControlViewHost with initial maxWidth="
+                        + maxWidth + ", maxHeight=" + maxHeight);
+                mSurfaceControlViewHost = new SurfaceControlViewHost(mEmbeddedContent.getContext(),
+                        targetDisplay, hostToken);
+                hostChanged = true;
+
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                        maxWidth, maxHeight,
+                        WindowManager.LayoutParams.TYPE_APPLICATION,
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR,
+                        PixelFormat.TRANSPARENT);
+
+                if (rotation == Surface.ROTATION_90) {
+                    lp.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL;
+                } else if (rotation == Surface.ROTATION_270) {
+                    lp.gravity = Gravity.LEFT | Gravity.CENTER_VERTICAL;
+                } else {
+                    lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+                }
+
+                mSurfaceControlViewHost.setView(mEmbeddedContent, lp);
+            }
+
+            int widthMeasureSpec;
+            int heightMeasureSpec;
+
+            if (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180) {
+                widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
+                        View.MeasureSpec.EXACTLY);
+                heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
+                        View.MeasureSpec.AT_MOST);
+            } else {
+                widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
+                        View.MeasureSpec.AT_MOST);
+                heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
+                        View.MeasureSpec.EXACTLY);
+            }
+
+            mEmbeddedContent.measure(widthMeasureSpec, heightMeasureSpec);
+            int measuredWidth = mEmbeddedContent.getMeasuredWidth();
+            int measuredHeight = mEmbeddedContent.getMeasuredHeight();
+
+            boolean isContentMeasured = measuredWidth > 0 && measuredHeight > 0;
+            int layoutWidth;
+            int layoutHeight;
+
+            if (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180) {
+                layoutWidth = maxWidth;
+                layoutHeight = measuredHeight > 0 ? measuredHeight : maxHeight;
+            } else {
+                layoutWidth = measuredWidth > 0 ? measuredWidth : maxWidth;
+                layoutHeight = maxHeight;
+            }
+
+            boolean dimensionsChanged =
+                    mEmbeddedContentWidth != layoutWidth || mEmbeddedContentHeight != layoutHeight;
+
+            if (dimensionsChanged) {
+                mEmbeddedContentWidth = layoutWidth;
+                mEmbeddedContentHeight = layoutHeight;
+            }
+
+            if (dimensionsChanged || hostChanged) {
+                Log.d(TAG, "Relayouting SurfaceControlViewHost with mEmbeddedContentWidth="
+                        + mEmbeddedContentWidth + ", mEmbeddedContentHeight="
+                        + mEmbeddedContentHeight);
+                mSurfaceControlViewHost.relayout(mEmbeddedContentWidth, mEmbeddedContentHeight);
+                mEmbeddedContent.forceLayout();
+                mEmbeddedContent.invalidate();
+            }
+
+            if (isContentMeasured && layoutWidth > 0 && layoutHeight > 0
+                    && (!mHasReportedSurfacePackage || dimensionsChanged || hostChanged)) {
+                try {
+                    long sessionId = mBiometricPrompt.getExistingAuthSessionIdInternal();
+                    Log.d(TAG, "Calling onSurfacePackageAvailable with sessionId=" + sessionId
+                            + ", width=" + layoutWidth + ", height=" + layoutHeight);
+                    mService.onSurfacePackageAvailable(mBiometricPrompt.getTokenInternal(),
+                            sessionId, mSurfaceControlViewHost.getSurfacePackage(), layoutWidth,
+                            layoutHeight);
+                    mHasReportedSurfacePackage = true;
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Exception in onSurfacePackageAvailable: ", e);
+                }
+            }
+
+            if (mEmbeddedContentLayoutChangeListener != null && mEmbeddedContent != null) {
+                mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+            }
+
+            mEmbeddedContentLayoutChangeListener =
+                    (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                        int currentWidth = right - left;
+                        int currentHeight = bottom - top;
+                        boolean isPortrait = (rotation == Surface.ROTATION_0
+                                || rotation == Surface.ROTATION_180);
+                        int targetWidth = isPortrait ? maxWidth : currentWidth;
+
+                        boolean isMeasured = targetWidth > 0 && currentHeight > 0;
+                        boolean widthChanged = mEmbeddedContentWidth != targetWidth;
+                        boolean heightChanged = mEmbeddedContentHeight != currentHeight;
+                        if (isMeasured
+                                && (widthChanged || heightChanged || !mHasReportedSurfacePackage)) {
+                            mEmbeddedContentWidth = targetWidth;
+                            mEmbeddedContentHeight = currentHeight;
+                            if (mSurfaceControlViewHost != null) {
+                                mSurfaceControlViewHost.relayout(mEmbeddedContentWidth,
+                                        mEmbeddedContentHeight);
+                                try {
+                                    mService.onSurfacePackageAvailable(
+                                            mBiometricPrompt.getTokenInternal(),
+                                            mBiometricPrompt.getExistingAuthSessionIdInternal(),
+                                            mSurfaceControlViewHost.getSurfacePackage(),
+                                            mEmbeddedContentWidth,
+                                            mEmbeddedContentHeight
+                                    );
+                                    mHasReportedSurfacePackage = true;
+                                } catch (RemoteException e) {
+                                    Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
+                                }
+                            } else {
+                                Log.w(TAG, "SurfaceControlViewHost is null, cannot "
+                                        + "relayout/report surface package");
+                            }
+                        }
+                    };
+            if (mEmbeddedContent != null) {
+                mEmbeddedContent.addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+            }
+        });
+    }
+
+    private void removeEmbeddedContentIfNeeded() {
+        mContext.getMainExecutor().execute(() -> {
+            if (mEmbeddedContent != null && mEmbeddedContentLayoutChangeListener != null) {
+                mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+                mEmbeddedContentLayoutChangeListener = null;
+                mEmbeddedContent = null;
+            }
+
+            if (mSurfaceControlViewHost != null) {
+                mSurfaceControlViewHost.release();
+                mSurfaceControlViewHost = null;
+                mHasReportedSurfacePackage = false;
+            }
+        });
     }
 
     /**

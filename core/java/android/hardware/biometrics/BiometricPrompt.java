@@ -97,6 +97,11 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          */
         void onHostTokenAvailable(int hostDisplayId, @NonNull IBinder hostToken, int maxWidth,
                 int maxHeight);
+        /**
+         * Called from {@link BiometricPrompt} when authentication is finished and the embedded
+         * content should be hidden.
+         */
+        void onAuthenticationFinished();
     }
 
     @VisibleForTesting
@@ -970,6 +975,9 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             mExecutor.execute(() -> {
                 if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
                     mEmbeddedPromptCallback.onAuthenticationError(error, stringToSend);
+                    if (mEmbeddedPromptDelegate != null) {
+                        mEmbeddedPromptDelegate.onAuthenticationFinished();
+                    }
                 } else {
                     mAuthenticationCallback.onAuthenticationError(error, stringToSend);
                 }
@@ -991,6 +999,12 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         @Override
         public void onDialogDismissed(int reason) {
             mIsPromptShowing = false;
+            mExecutor.execute(() -> {
+                if (embeddedBpApi() && mEmbeddedPromptDelegate != null) {
+                    mEmbeddedPromptDelegate.onAuthenticationFinished();
+                }
+            });
+
             // Check the reason and invoke OnClickListener(s) if necessary
             if (reason >= DISMISSED_REASON_FALLBACK_OPTION_BASE
                     && reason < DISMISSED_REASON_FALLBACK_OPTION_MAX) {
@@ -1249,6 +1263,15 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      */
     long getExistingAuthSessionIdInternal() {
         return mExistingAuthSessionId;
+    }
+
+    /**
+     * Returns the Binder token identifying this prompt instance.
+     * @return The Binder token.
+     */
+    @NonNull
+    IBinder getTokenInternal() {
+        return mToken;
     }
 
     /**
