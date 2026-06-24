@@ -8630,7 +8630,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SET_PERMISSION_GRANT_STATE_COEXISTENCE)
     public void testSetPermissionGrantState_coexistence_invalidState_throwsException()
             throws Exception {
         setDeviceOwner();
