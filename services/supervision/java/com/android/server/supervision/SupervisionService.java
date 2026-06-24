@@ -935,7 +935,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
         executeOnServiceThread(
                 () -> {
                     updateSupervisionRoleHolders(user.getUserIdentifier());
-                    if (Flags.enableSyncWithDpm() && !user.isPreCreated()) {
+                    if (!user.isPreCreated()) {
                         syncStateWithDevicePolicyManager(user.getUserIdentifier());
                     }
                     maybeApplyUserRestrictionsFor(user.getUserHandle());
@@ -1004,9 +1004,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 UserHandle.ALL,
                 /* externalStorage= */ false);
 
-        if (Flags.enableSyncWithDpm()) {
-            registerProfileOwnerListener();
-        }
+        registerProfileOwnerListener();
         if (Flags.enableSupervisionPackageUsageApis()) {
             mUsageStatsManagerInternal.registerAppUsageLimitListener(
                     SupervisionManager.SUPERVISION_SYSTEM_ENTITY, mAppUsageLimitListener);
