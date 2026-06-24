@@ -160,10 +160,13 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         private CallingPackage mCallingPackage;
         private boolean mCallingPackageWasInForeground;
 
+        /**
+         * Creates a new {@link CrossDeviceAuthenticatedMessage.Builder} with the given
+         * {@link DeviceId} where the request will be processed.
+         */
         public Builder(@NonNull DeviceId deviceId) {
             mDeviceId = Objects.requireNonNull(deviceId);
         }
-
 
         /**
          * Sets whether the source device has a secure lockscreen.
