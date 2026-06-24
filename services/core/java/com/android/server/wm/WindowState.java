@@ -154,6 +154,9 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.VIEW_VISIBILITY;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WINDOW_CONTAINER;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WINDOW_FRAMES;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WALLPAPER_OFFSET_X;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WALLPAPER_OFFSET_Y;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateProto.WALLPAPER_ZOOM_OUT;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_LAYOUT;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.policy.WindowManagerPolicy.TRANSIT_ENTER;
@@ -4465,6 +4468,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         } else {
             proto.write(BUFFER_SEQ_ID, mPrepareSyncSeqId);
         }
+        proto.write(WALLPAPER_OFFSET_X, mWallpaperX);
+        proto.write(WALLPAPER_OFFSET_Y, mWallpaperY);
+        proto.write(WALLPAPER_ZOOM_OUT, mWallpaperZoomOut);
         proto.end(token);
     }
 
