@@ -2076,6 +2076,93 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_GUARD_PACKAGE_MONITOR_BOOT_CALLBACKS)
+    public void onPackageUpdateFinished_serviceNotInitialized_returnsEarly() throws Exception {
+        setupShortcutTargetServices();
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        assertFalse(userState.mInstalledServicesMap.isEmpty());
+
+        PackageMonitor monitor = setupPackageMonitorForBootCallbackTesting();
+
+        monitor.onPackageUpdateFinished(
+                TARGET_STANDARD_A11Y_SERVICE.getPackageName(), 123);
+
+        // If it returned early, mInstalledServicesMap is not cleared.
+        assertFalse(userState.mInstalledServicesMap.isEmpty());
+
+        // Verify that the background task didn't run and initialize the service prematurely
+        mTestableLooper.processAllMessages();
+        assertServiceInitialized(false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GUARD_PACKAGE_MONITOR_BOOT_CALLBACKS)
+    public void onPackageRemoved_serviceNotInitialized_returnsEarly() throws Exception {
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        userState.mEnabledServices.add(TARGET_STANDARD_A11Y_SERVICE);
+
+        PackageMonitor monitor = setupPackageMonitorForBootCallbackTesting();
+
+        monitor.onPackageRemoved(
+                TARGET_STANDARD_A11Y_SERVICE.getPackageName(), 123);
+
+        // If it returned early, the service is not removed from enabled list.
+        assertTrue(userState.mEnabledServices.contains(TARGET_STANDARD_A11Y_SERVICE));
+
+        // Verify that the background task didn't run and initialize the service prematurely
+        mTestableLooper.processAllMessages();
+        assertServiceInitialized(false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GUARD_PACKAGE_MONITOR_BOOT_CALLBACKS)
+    public void onHandleForceStop_serviceNotInitialized_returnsFalse() throws Exception {
+        setupShortcutTargetServices();
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        userState.mEnabledServices.addAll(
+                userState.getInstalledServices().stream().map(
+                        (AccessibilityServiceInfo::getComponentName)).toList());
+        String[] packages = userState.mEnabledServices.stream().map(
+                ComponentName::getPackageName).toList().toArray(new String[0]);
+
+        PackageMonitor monitor = setupPackageMonitorForBootCallbackTesting();
+
+        // Normally returns true when an enabled continuous service is stopped,
+        // but should return false if service is not initialized.
+        assertFalse(monitor.onHandleForceStop(
+                new Intent(),
+                packages,
+                userState.mUserId,
+                false
+        ));
+
+        // Verify that the background task didn't run and initialize the service prematurely
+        mTestableLooper.processAllMessages();
+        assertServiceInitialized(false);
+    }
+
+    private PackageMonitor setupPackageMonitorForBootCallbackTesting() throws Exception {
+        // Simulate early boot by setting service to uninitialized state
+        java.lang.reflect.Field field =
+                AccessibilityManagerService.class.getDeclaredField("mInitialized");
+        field.setAccessible(true);
+        field.set(mA11yms, false);
+        // Spy the package monitor to mock getChangingUserId
+        PackageMonitor monitor = spy(mA11yms.getPackageMonitor());
+        when(monitor.getChangingUserId()).thenReturn(mA11yms.getCurrentUserState().mUserId);
+        mA11yms.setPackageMonitor(monitor);
+        return monitor;
+    }
+
+    private void assertServiceInitialized(boolean expected) throws Exception {
+        java.lang.reflect.Field field =
+                AccessibilityManagerService.class.getDeclaredField("mInitialized");
+        field.setAccessible(true);
+        boolean actual = (boolean) field.get(mA11yms);
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
     public void restoreShortcutTargets_hardware_targetsMerged() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         final String servicePrevious = TARGET_ALWAYS_ON_A11Y_SERVICE.flattenToString();
