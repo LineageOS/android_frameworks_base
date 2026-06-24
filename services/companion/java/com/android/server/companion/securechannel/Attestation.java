@@ -19,7 +19,12 @@ package com.android.server.companion.securechannel;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.companion.AttestationProto;
+import android.util.proto.ProtoInputStream;
+import android.util.proto.ProtoOutputStream;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Arrays;
@@ -109,6 +114,72 @@ public final class Attestation {
         result = 31 * result + Arrays.hashCode(mTrustToken);
         result = 31 * result + Arrays.hashCode(mChallengeResponse);
         return result;
+    }
+
+    /** Serializes this {@link Attestation} into a byte array. */
+    @NonNull
+    public byte[] toByteArray() {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ProtoOutputStream proto = new ProtoOutputStream(baos);
+
+        int protoType = AttestationProto.TYPE_UNKNOWN;
+        if (mType == TYPE_AVF) {
+            protoType = AttestationProto.TYPE_AVF;
+        } else if (mType == TYPE_TRUST_TOKEN) {
+            protoType = AttestationProto.TYPE_TRUST_TOKEN;
+        }
+        proto.write(AttestationProto.TYPE, protoType);
+
+        byte[] tokenBytes = mType == TYPE_AVF ? mAvfCertificateChain : mTrustToken;
+        if (tokenBytes != null) {
+            proto.write(AttestationProto.ATTESTATION, tokenBytes);
+        }
+        if (mChallengeResponse != null) {
+            proto.write(AttestationProto.CHALLENGE_RESPONSE, mChallengeResponse);
+        }
+        proto.flush();
+        return baos.toByteArray();
+    }
+
+    /** Deserializes an {@link Attestation} from a byte array. */
+    @NonNull
+    public static Attestation parseFrom(@NonNull byte[] data) throws IOException {
+        ProtoInputStream proto = new ProtoInputStream(data);
+        int protoType = AttestationProto.TYPE_UNKNOWN;
+        byte[] tokenBytes = null;
+        byte[] challengeResponse = null;
+
+        try {
+            while (proto.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
+                switch (proto.getFieldNumber()) {
+                    case (int) AttestationProto.TYPE ->
+                            protoType = proto.readInt(AttestationProto.TYPE);
+                    case (int) AttestationProto.ATTESTATION ->
+                            tokenBytes = proto.readBytes(AttestationProto.ATTESTATION);
+                    case (int) AttestationProto.CHALLENGE_RESPONSE ->
+                            challengeResponse =
+                                    proto.readBytes(AttestationProto.CHALLENGE_RESPONSE);
+                }
+            }
+        } catch (Exception e) {
+            throw new IOException("Failed to parse Attestation from proto", e);
+        }
+
+        int type;
+        byte[] avfCertificateChain = null;
+        byte[] trustToken = null;
+
+        if (protoType == AttestationProto.TYPE_AVF) {
+            type = TYPE_AVF;
+            avfCertificateChain = tokenBytes;
+        } else if (protoType == AttestationProto.TYPE_TRUST_TOKEN) {
+            type = TYPE_TRUST_TOKEN;
+            trustToken = tokenBytes;
+        } else {
+            throw new IOException("Unknown or invalid attestation type: " + protoType);
+        }
+
+        return new Attestation(type, avfCertificateChain, trustToken, challengeResponse);
     }
 
     @Override
