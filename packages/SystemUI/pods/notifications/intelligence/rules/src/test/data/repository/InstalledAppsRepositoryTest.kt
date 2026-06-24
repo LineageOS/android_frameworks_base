@@ -19,15 +19,14 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 import android.content.applicationContext
 import android.content.packageManager
 import android.content.pm.ApplicationInfo
-import android.content.pm.LauncherActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.UserInfo
 import android.os.userManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.apps.data.repository.FakeUserVisibleAppsRepository.Companion.toLauncherActivityInfo
 import com.android.systemui.apps.data.repository.fakeUserVisibleAppsRepository
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
@@ -57,8 +56,9 @@ class InstalledAppsRepositoryTest : SysuiTestCase() {
             SelectedUserModel(SELECTED_USER_INFO, SelectionStatus.SELECTION_COMPLETE)
         kosmos.fakeUserVisibleAppsRepository.appsByUserId.value =
             mapOf(
-                SELECTED_USER_ID to listOf(kosmos.createAppInfo1(), kosmos.createAppInfo2()),
-                OTHER_USER_ID to listOf(kosmos.createAppInfo3()),
+                SELECTED_USER_ID to
+                    listOf(createUserVisibleAppModel(1), createUserVisibleAppModel(2)),
+                OTHER_USER_ID to listOf(createUserVisibleAppModel(3)),
             )
     }
 
@@ -228,34 +228,14 @@ class InstalledAppsRepositoryTest : SysuiTestCase() {
             assertThat(result.personalApps).isEmpty()
         }
 
-    private fun Kosmos.createAppInfo1(): LauncherActivityInfo {
-        return mock<ApplicationInfo>()
-            .apply {
-                this.uid = 1
-                whenever(this.loadLabel(eq(packageManager))).thenReturn("App 1")
-                this.packageName = "app.1"
-            }
-            .toLauncherActivityInfo()
-    }
-
-    private fun Kosmos.createAppInfo2(): LauncherActivityInfo {
-        return mock<ApplicationInfo>()
-            .apply {
-                this.uid = 2
-                whenever(this.loadLabel(eq(packageManager))).thenReturn("App 2")
-                this.packageName = "app.2"
-            }
-            .toLauncherActivityInfo()
-    }
-
-    private fun Kosmos.createAppInfo3(): LauncherActivityInfo {
-        return mock<ApplicationInfo>()
-            .apply {
-                this.uid = 3
-                whenever(this.loadLabel(eq(packageManager))).thenReturn("App 3")
-                this.packageName = "app.3"
-            }
-            .toLauncherActivityInfo()
+    private fun createUserVisibleAppModel(tag: Int = 0): UserVisibleAppModel {
+        return UserVisibleAppModel(
+            uid = tag,
+            packageName = "app.$tag",
+            className = "class.$tag",
+            launcherLabel = "App $tag",
+            applicationIconRes = 0,
+        )
     }
 
     companion object {

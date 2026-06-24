@@ -16,10 +16,9 @@
 
 package com.android.systemui.apps.data.repository
 
-import android.content.pm.ApplicationInfo
-import android.content.pm.LauncherActivityInfo
 import android.os.UserHandle
 import android.os.fakeExecutorHandler
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.keyboard.shortcut.fakeLauncherApps
 import com.android.systemui.kosmos.Kosmos
@@ -27,8 +26,6 @@ import com.android.systemui.settings.userTracker
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
 val Kosmos.realUserVisibleAppsRepository: UserVisibleAppsRepository by
     Kosmos.Fixture {
@@ -43,23 +40,14 @@ val Kosmos.realUserVisibleAppsRepository: UserVisibleAppsRepository by
 val Kosmos.fakeUserVisibleAppsRepository by Kosmos.Fixture { FakeUserVisibleAppsRepository() }
 
 class FakeUserVisibleAppsRepository : UserVisibleAppsRepository {
-    val appsByUserId: MutableStateFlow<Map<Int, List<LauncherActivityInfo>>> =
+    val appsByUserId: MutableStateFlow<Map<Int, List<UserVisibleAppModel>>> =
         MutableStateFlow(emptyMap())
     val currentUserId = MutableStateFlow(0)
 
-    override val userVisibleApps: Flow<List<LauncherActivityInfo>> =
+    override val userVisibleApps: Flow<List<UserVisibleAppModel>> =
         combine(appsByUserId, currentUserId) { apps, userId -> apps[userId] ?: emptyList() }
 
-    override fun retrieveUserVisibleApps(userHandle: UserHandle): List<LauncherActivityInfo> {
+    override fun retrieveUserVisibleApps(userHandle: UserHandle): List<UserVisibleAppModel> {
         return appsByUserId.value[userHandle.identifier] ?: emptyList()
-    }
-
-    companion object {
-        fun ApplicationInfo.toLauncherActivityInfo(): LauncherActivityInfo {
-            val appInfo = this
-            return mock<LauncherActivityInfo>().apply {
-                whenever(this.applicationInfo).thenReturn(appInfo)
-            }
-        }
     }
 }

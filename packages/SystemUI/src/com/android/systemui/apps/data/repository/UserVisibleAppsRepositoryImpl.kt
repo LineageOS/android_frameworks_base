@@ -17,11 +17,11 @@
 package com.android.systemui.apps.data.repository
 
 import android.content.Context
-import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Handler
 import android.os.UserHandle
 import androidx.annotation.WorkerThread
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -42,7 +42,7 @@ constructor(
     private val launcherApps: LauncherApps,
 ) : UserVisibleAppsRepository {
 
-    override val userVisibleApps: Flow<List<LauncherActivityInfo>>
+    override val userVisibleApps: Flow<List<UserVisibleAppModel>>
         get() = conflatedCallbackFlow {
             val packageChangeCallback: LauncherApps.Callback =
                 object : LauncherApps.Callback() {
@@ -122,13 +122,22 @@ constructor(
         }
 
     @WorkerThread
-    private fun retrieveUserVisibleApps(): List<LauncherActivityInfo> {
+    private fun retrieveUserVisibleApps(): List<UserVisibleAppModel> {
         return retrieveUserVisibleApps(userTracker.userHandle)
     }
 
     @WorkerThread
-    override fun retrieveUserVisibleApps(userHandle: UserHandle): List<LauncherActivityInfo> {
-        return launcherApps.getActivityList(/* packageName= */ null, userHandle)
+    override fun retrieveUserVisibleApps(userHandle: UserHandle): List<UserVisibleAppModel> {
+        return launcherApps.getActivityList(/* packageName= */ null, userHandle).map {
+            launcherActivityInfo ->
+            UserVisibleAppModel(
+                uid = launcherActivityInfo.applicationInfo.uid,
+                packageName = launcherActivityInfo.applicationInfo.packageName,
+                className = launcherActivityInfo.componentName.className,
+                launcherLabel = launcherActivityInfo.label,
+                applicationIconRes = launcherActivityInfo.applicationInfo.iconRes,
+            )
+        }
     }
 
     private companion object {

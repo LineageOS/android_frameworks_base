@@ -58,8 +58,8 @@ class FakeLauncherApps {
         packageName: String,
         className: String,
         userHandle: UserHandle,
-        iconRes: Int? = null,
-        label: String? = null,
+        iconRes: Int = 0,
+        label: String = "",
     ) {
         val launcherActivityInfo: LauncherActivityInfo =
             buildLauncherActivityInfo(packageName, className, label, iconRes ?: 0)
