@@ -109,6 +109,10 @@ public final class DataLeakPreventionService {
             int destUserId,
             @NonNull String destPkg,
             @TransferAction.ActionType int actionType) {
+        if (userId == destUserId && sourcePkg.equals(destPkg)) {
+            return null;
+        }
+
         List<FastRule> activeRules;
         synchronized (getLockObject()) {
             if (userId != mCurrentUserId) {
