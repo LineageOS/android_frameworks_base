@@ -128,6 +128,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Správy hlasovej schránky"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Volanie cez Wi‑Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Stav SIM karty"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Stav SIM karty: vysoká priorita"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"Používateľ, s ktorým komunikujete, požiadal o režim FULL textového telefónu"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"Používateľ, s ktorým komunikujete, požiadal o režim HCO textového telefónu"</string>
@@ -248,6 +252,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Vaša organizácia spravuje toto zariadenie a môže sledovať sieťovú premávku. Klepnutím zobrazíte podrobnosti."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Aplikácie majú prístup k vašej polohe"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Viac sa dozviete od svojho správcu IT"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"Služba geozón"</string>
     <string name="country_detector" msgid="7023275114706088854">"Detektor krajiny"</string>
     <string name="location_service" msgid="2439187616018455546">"Služba určovania polohy"</string>
@@ -815,8 +823,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Posuňte zariadenie doprava"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Pozerajte sa do kamery priamejšie"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Nie je vidieť vašu tvár. Držte telefón na úrovni očí."</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Tvár nebola rozpoznaná."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Priveľa pohybu. Nehýbte telefónom."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Priveľa pohybu. Nehýbte zariadením."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Znova zaregistrujte svoju tvár."</string>
@@ -1367,6 +1374,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Použiť ako predvolené nastavenie pre túto akciu."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Použiť inú aplikáciu"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Vymazať predvolené nastavenia v sekcii Nastavenia systému &gt; Aplikácie &gt; Stiahnuté položky."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"Zvoľte akciu"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Zvoľte aplikáciu pre zariadenie USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"Túto akciu nemôžu vykonávať žiadne aplikácie."</string>
@@ -1497,6 +1506,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Nikdy nepovoliť"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"SIM karta bola odstránená"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Mobilná sieť bude nedostupná, kým nepoužijete platnú SIM kartu."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"Hotovo"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Bola pridaná SIM karta"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Ak chcete získať prístup k mobilnej sieti, reštartujte svoje zariadenie."</string>
@@ -1931,6 +1948,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Prepnúť"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Nastavenia"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Prepína sa na: <xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"Prebieha odhlasovanie..."</string>
     <string name="owner_name" msgid="8713560351570795743">"Vlastník"</string>
     <string name="guest_name" msgid="8502103277839834324">"Hosť"</string>

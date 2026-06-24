@@ -127,6 +127,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Mensajes del buzón de voz"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Llamada con Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Estado de SIM"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Notificaciones de prioridad alta sobre el estado de la SIM"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"El dispositivo del mismo nivel solicitó el modo TTY FULL."</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"El dispositivo del mismo nivel solicitó el modo TTY HCO."</string>
@@ -247,6 +251,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Tu organización administra este dispositivo y es posible que controle el tráfico de red. Presiona para obtener más información."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Las apps pueden acceder a tu ubicación"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Comunícate con el administrador por más información"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"Servicio de geovallado"</string>
     <string name="country_detector" msgid="7023275114706088854">"Detector de país"</string>
     <string name="location_service" msgid="2439187616018455546">"Servicio de ubicación"</string>
@@ -1306,8 +1314,7 @@
     <string name="undo" msgid="3175318090002654673">"Deshacer"</string>
     <string name="redo" msgid="7231448494008532233">"Rehacer"</string>
     <string name="autofill" msgid="511224882647795296">"Autocompletar"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"Buscar"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Selección de texto"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Agregar al diccionario"</string>
     <string name="deleteText" msgid="4200807474529938112">"Eliminar"</string>
@@ -1367,6 +1374,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Utilizar de manera predeterminada en esta acción."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Utilizar una aplicación diferente"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Eliminar valores predeterminados en Configuración del sistema &gt; Aplicaciones &gt; Descargas."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"Seleccionar una acción"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Selecciona una aplicación para el dispositivo USB."</string>
     <string name="noApplications" msgid="1186909265235544019">"Ninguna aplicación puede realizar esta acción."</string>
@@ -1497,6 +1506,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"No permitir nunca"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"Se quitó la tarjeta SIM"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"La red móvil no estará disponible hasta que reinicies, luego de insertar una tarjeta SIM válida."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"Listo"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Se introdujo la tarjeta SIM"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Reinicia el dispositivo para acceder a la red móvil."</string>
@@ -1931,6 +1948,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Cambiar"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Configuración"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Cambiando a <xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"Saliendo…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Propietario"</string>
     <string name="guest_name" msgid="8502103277839834324">"Invitado"</string>

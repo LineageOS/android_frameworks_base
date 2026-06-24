@@ -126,6 +126,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"پیام‌های پست صوتی"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"‏تماس ازطریق Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"وضعیت سیم‌کارت"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"وضعیت سیم با اولویت بالا"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"‏دستگاه مرتبط درخواست TTY حالت FULL کرد"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"‏دستگاه مرتبط درخواست TTY حالت HCO کرد"</string>
@@ -246,6 +250,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"سازمانتان این دستگاه را مدیریت می‌کند و ممکن است ترافیک شبکه را پایش کند. برای اطلاع از جزئیات، تک‌ضرب بزنید."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"برنامه‌ها می‌توانند به مکانتان دسترسی پیدا کنند"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"برای کسب اطلاعات بیشتر با سرپرست فناوری اطلاعات تماس بگیرید"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"سرویس حصارکشی جغرافیایی"</string>
     <string name="country_detector" msgid="7023275114706088854">"کشوریاب"</string>
     <string name="location_service" msgid="2439187616018455546">"خدمات مکان"</string>
@@ -813,8 +821,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"دستگاه را به‌سمت راست ببرید"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"مستقیم‌تر به دوربین نگاه کنید"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"چهره دیده نمی‌شود. تلفن را هم‌سطح چشمانتان نگه دارید."</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"چهره تشخیص داده نشد."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"حرکت خیلی زیاد است. تلفن را ثابت نگه‌دارید."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"حرکت خیلی زیاد است. دستگاه را ثابت نگه دارید."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"لطفاً چهره‌تان را مجدداً ثبت کنید."</string>
@@ -1365,6 +1372,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"استفاده به‌صورت پیش‌فرض برای این عملکرد."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"استتفاده از یک برنامه دیگر"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"‏پیش‌فرض را در تنظیمات سیستم&gt; برنامه‎ها&gt; مورد بارگیری شده پاک کنید."</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"انتخاب عملکرد"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"‏انتخاب برنامه برای دستگاه USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"‏هیچ برنامه‌ای نمی‌‎تواند این کار را انجام دهد."</string>
@@ -1495,6 +1504,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"همیشه غیرمجاز"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"سیم‌کارت برداشته شد"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"تاوقتی‌که با سیم‌کارت معتبر بازراه‌اندازی نکنید، شبکه تلفن همراه دردسترس نخواهد بود."</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"تمام"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"سیم‌کارت اضافه شد"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"برای دسترسی به شبکهٔ تلفن همراه، دستگاه خود را مجدداً راه‌اندازی کنید."</string>
@@ -1929,6 +1946,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"عوض کردن"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"تنظیمات"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"درحال رفتن به <xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"درحال خروج از سیستم…"</string>
     <string name="owner_name" msgid="8713560351570795743">"مالک"</string>
     <string name="guest_name" msgid="8502103277839834324">"مهمان"</string>
@@ -2208,7 +2227,7 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"برنامه‌های دارای دسترسی به عکس‌هایتان"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"شاید فایل‌هایتان هنوز در برنامه‌های دیگر نمایش داده شوند."</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"برنامه‌های دارای دسترسی به فایل‌هایتان"</string>
-    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"مشاهده همه."</string>
+    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"مشاهده همه"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ادامه"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"اکنون در «تنظیمات» می‌توانید قفل برنامه را هم‌زمان برای چندین برنامه اضافه کنید"</string>
     <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"همیشه می‌توانید قفل برنامه را به‌سرعت اضافه و مدیریت کنید. برای امنیت بیشتر، می‌توانید دست یافتن به برنامه‌هایتان را تنها به استفاده از داده‌های زیست‌سنجشی محدود کنید."</string>

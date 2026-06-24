@@ -77,8 +77,8 @@
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"មិន​បាន​ដាក់​កម្រិត​លេខ​សម្គាល់​អ្នក​ហៅ​លំនាំ​ដើម។ ការ​ហៅ​បន្ទាប់៖​ បាន​ដាក់កម្រិត"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"មិន​បាន​ដាក់កម្រិត​លំនាំដើម​លេខ​សម្គាល់​អ្នក​ហៅ។ ការ​ហៅ​បន្ទាប់៖ មិន​បាន​ដាក់​កម្រិត។"</string>
     <string name="page_size_compat_prefix" msgid="1999553663223109323">"កម្មវិធីនេះមិនត្រូវគ្នានឹង 16 KB ទេ។\n"</string>
-    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"កម្មវិធីនេះនឹងត្រូវបានដំណើរការដោយប្រើមុខងារដែលត្រូវគ្នានឹងទំហំទំព័រ។ ដើម្បីទទួលបានភាពត្រូវគ្នាល្អបំផុត សូមចងក្រងកម្មវិធីឡើងវិញដោយប្រើជំនួយ 16 KB។ ដើម្បីទទួលបានព័ត៌មានបន្ថែម សូមមើល &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; បណ្ណាល័យខាងក្រោមមិនត្រូវគ្នានឹងទំហំទំព័រ 16 KB ទេ៖ &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"ការព្រមាននេះកំពុងបង្ហាញ ដោយសារនេះជាកម្មវិធីដែលអាចជួសជុលបាន ដែលកំពុងត្រូវបានធ្វើតេស្តនាពេលបច្ចុប្បន្ន។ ប្រសិនបើអ្នកមិនមែនជាអ្នកអភិវឌ្ឍន៍ទេ សូមរាយការណ៍អំពីបញ្ហានេះទៅអ្នក​អភិវឌ្ឍន៍ និងស្នើសុំកម្មវិធីដែលមិនអាចជួសជុលបាន។ &lt;br&gt;&lt;br&gt; កម្មវិធីនេះមិនត្រូវគ្នានឹងទំហំទំព័រ 16 KB ទេ។ សូមធ្វើតាមជំហាននៅលើ &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;។ &lt;br&gt;&lt;br&gt; បណ្ណាល័យខាងក្រោមមិនត្រូវគ្នានឹងទំហំទំព័រ 16 KB ទេ៖ &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"កម្មវិធីនេះនឹងត្រូវបានដំណើរការដោយប្រើមុខងារដែលត្រូវគ្នានឹងទំហំទំព័រ។ ដើម្បីទទួលបានភាពត្រូវគ្នាល្អបំផុត សូមចងក្រងកម្មវិធីនេះឡើងវិញដោយអាចប្រើជាមួយ 16 KB។ ដើម្បីទទួលបានព័ត៌មានបន្ថែម សូមមើល &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; បណ្ណាល័យខាងក្រោមមិនត្រូវគ្នានឹង 16 KB ទេ៖ &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"ការព្រមាននេះកំពុងបង្ហាញ ដោយសារនេះជាកម្មវិធីដែលអាចជួសជុលបាន ដែលកំពុងត្រូវបានធ្វើតេស្តនាពេលបច្ចុប្បន្ន។ ប្រសិនបើអ្នកមិនមែនជាអ្នកអភិវឌ្ឍន៍ទេ សូមរាយការណ៍អំពីបញ្ហានេះទៅអ្នក​អភិវឌ្ឍន៍ និងស្នើសុំកម្មវិធីដែលមិនអាចជួសជុលបាន។ &lt;br&gt;&lt;br&gt; កម្មវិធីនេះមិនត្រូវគ្នានឹង 16 KB ទេ។ សូមធ្វើតាមជំហាននៅលើ &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;។ &lt;br&gt;&lt;br&gt; បណ្ណាល័យខាងក្រោមមិនត្រូវគ្នានឹង 16 KB ទេ៖ &lt;br&gt;&lt;br&gt;"</string>
     <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"ការត្រួតពិនិត្យភាពត្រូវគ្នានៃ APK មិនបានសម្រេចទេ។\n\n"</string>
     <string name="page_size_compat_load_warning" msgid="1235582717794947281">"ការត្រួតពិនិត្យភាពត្រូវគ្នានៃផ្នែក LOAD មិនបានសម្រេចទេ។\n\n"</string>
     <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"ការត្រួតពិនិត្យភាពត្រូវគ្នានៃ APK និងផ្នែក LOAD មិនបានសម្រេចទេ។\n\n"</string>
@@ -98,10 +98,10 @@
     <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s៖ ផ្នែក LOAD មិនត្រូវគ្នាទេ&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s៖ បណ្ណាល័យដែលបានពន្លាមិនត្រូវគ្នាទេ&lt;br&gt;"</string>
     <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s៖ ផ្នែក RELRO មិនត្រូវគ្នាទេ&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s៖ ផ្នែក LOAD និងបណ្ណាល័យដែលបានពន្លាមិនត្រូវគ្នាទេ&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s៖ ផ្នែក RELRO និងបណ្ណាល័យដែលបានពន្លាមិនត្រូវគ្នាទេ&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s៖ ផ្នែក LOAD និងបណ្ណាល័យដែលមិនបានបង្ហាប់មិនត្រូវគ្នាទេ&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s៖ ផ្នែក RELRO និងបណ្ណាល័យដែលមិនបានបង្ហាប់មិនត្រូវគ្នាទេ&lt;br&gt;"</string>
     <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s៖ ផ្នែក LOAD និងផ្នែក RELRO មិនត្រូវគ្នាទេ&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s៖ ផ្នែក LOAD, ផ្នែក RELRO និងបណ្ណាល័យដែលបានពន្លាមិនត្រូវគ្នាទេ&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s៖ ផ្នែក LOAD, ផ្នែក RELRO និងបណ្ណាល័យដែលមិនបានបង្ហាប់មិនត្រូវគ្នាទេ&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s៖ បញ្ហាមិនស្គាល់&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"មិន​បាន​ផ្ដល់​សេវាកម្ម។"</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"អ្នក​មិន​អាច​ប្ដូរ​ការ​កំណត់​លេខ​សម្គាល់​អ្នក​ហៅ​បានទេ។"</string>
@@ -126,6 +126,10 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"សារ​ជា​សំឡេង"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"ការហៅ​ទូរសព្ទ​តាម Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"ស្ថានភាព​ស៊ីម"</string>
+    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
+    <skip />
+    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
+    <skip />
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"ស្ថានភាពស៊ីម​ដែលមាន​អាទិភាព​ខ្ពស់"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"ម៉ាស៊ីនកូនបានស្នើ TTY Mode FULL"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"ម៉ាស៊ីនកូនបានស្នើ TTY Mode HCO"</string>
@@ -246,6 +250,10 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"ស្ថាប័នរបស់អ្នកគ្រប់គ្រងឧបករណ៍នេះ ហើយអាចនឹងតាមដានចរាចរណ៍បណ្តាញ។ ចុចដើម្បីទទួលបានព័ត៌មានលម្អិត។"</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"កម្មវិធី​អាច​ចូលប្រើ​ទីតាំង​របស់អ្នក​បាន"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"ទាក់ទង​អ្នក​គ្រប់គ្រងផ្នែកព័ត៌មានវិទ្យា​របស់អ្នក​ដើម្បីស្វែងយល់​បន្ថែម"</string>
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
+    <skip />
+    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
+    <skip />
     <string name="geofencing_service" msgid="3826902410740315456">"សេវាកម្ម​បង្កើតដែនភូមិសាស្ត្រ"</string>
     <string name="country_detector" msgid="7023275114706088854">"ឧបករណ៍​សម្គាល់​ប្រទេស"</string>
     <string name="location_service" msgid="2439187616018455546">"សេវាកម្ម​ទីតាំង"</string>
@@ -813,8 +821,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ផ្លាស់ទីឧបករណ៍ទៅខាងស្ដាំរបស់អ្នក"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"មើលឱ្យចំកាមេរ៉ារបស់អ្នកជាងនេះ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"មើលមិនឃើញ​មុខរបស់អ្នកទេ។ កាន់ទូរសព្ទរបស់អ្នក​ដាក់ត្រឹមភ្នែក។"</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"រកមិនឃើញមុខទេ។"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"មាន​ចលនា​ខ្លាំងពេក។ សូមកាន់​ទូរសព្ទ​ឱ្យនឹង។"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"មាន​ចលនា​ខ្លាំងពេក។ កាន់ឧបករណ៍ឱ្យនឹង។"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"សូម​​ស្កេន​បញ្ចូល​មុខរបស់អ្នក​ម្ដងទៀត។"</string>
@@ -1305,8 +1312,7 @@
     <string name="undo" msgid="3175318090002654673">"មិនធ្វើវិញ"</string>
     <string name="redo" msgid="7231448494008532233">"ធ្វើវិញ"</string>
     <string name="autofill" msgid="511224882647795296">"បំពេញ​ដោយស្វ័យ​ប្រវត្តិ"</string>
-    <!-- no translation found for look_up (8408830447823037446) -->
-    <skip />
+    <string name="look_up" msgid="8408830447823037446">"រកមើល"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"ការ​ជ្រើស​អត្ថបទ"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"បន្ថែម​ទៅ​វចនានុក្រម"</string>
     <string name="deleteText" msgid="4200807474529938112">"លុប"</string>
@@ -1366,6 +1372,8 @@
     <string name="alwaysUse" msgid="3153558199076112903">"ប្រើ​តាម​លំនាំដើម​សម្រាប់​សកម្មភាព​នេះ។"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"ប្រើ​កម្មវិធី​ផ្សេង"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"សម្អាត​លំនាំដើម​ក្នុង​ការកំណត់​ប្រព័ន្ធ &gt; កម្មវិធី &gt; ទាញ​យក។"</string>
+    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
+    <skip />
     <string name="chooseActivity" msgid="8563390197659779956">"ជ្រើស​សកម្មភាព​​"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"ជ្រើស​កម្មវិធី​សម្រាប់​ឧបករណ៍​យូអេសប៊ី"</string>
     <string name="noApplications" msgid="1186909265235544019">"មិន​មាន​​កម្មវិធី​ដែលអាចធ្វើ​សកម្មភាពនេះ​បាន​ទេ។"</string>
@@ -1496,6 +1504,14 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"កុំ​អនុញ្ញាត"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"បានដកស៊ីមចេញ"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"មិនអាចប្រើបណ្ដាញទូរសព្ទចល័តបានទេ រហូតទាល់តែអ្នកចាប់ផ្ដើមឡើងវិញដោយប្រើស៊ីមដែលមានសុពលភាព។"</string>
+    <!-- no translation found for sim_protection_title (1157118234001018076) -->
+    <skip />
+    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
+    <skip />
+    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
+    <skip />
+    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
+    <skip />
     <string name="sim_done_button" msgid="6464250841528410598">"រួចរាល់"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"បានបញ្ចូលស៊ីម"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"ចាប់ផ្ដើម​ឧបករណ៍​របស់​អ្នក​ឡើង​វិញ ដើម្បី​ចូល​ដំណើរការ​បណ្ដាញ​ចល័ត។"</string>
@@ -1930,6 +1946,8 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"ប្ដូរ"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ការកំណត់"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"កំពុង​ប្ដូរ​ទៅ<xliff:g id="NAME">%1$s</xliff:g>…"</string>
+    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"កំពុងចេញពីគណនី…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ម្ចាស់"</string>
     <string name="guest_name" msgid="8502103277839834324">"ភ្ញៀវ"</string>
