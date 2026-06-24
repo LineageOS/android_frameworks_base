@@ -1243,6 +1243,7 @@ package android.content.pm {
     method public boolean isSystemApp();
     method public void setEnableOnBackInvokedCallback(boolean);
     field public static final int PRIVATE_FLAG_PRIVILEGED = 8; // 0x8
+    field @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public int pccUid;
     field public int privateFlags;
   }
 
