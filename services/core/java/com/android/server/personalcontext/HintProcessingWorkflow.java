@@ -196,6 +196,7 @@ public final class HintProcessingWorkflow {
                 // If we don't have any new hints, then there's no point in doing a bunch of work.
                 if (newHints == null || newHints.isEmpty()) {
                     runPassOnAllComponents(emptySet());
+                    return;
                 }
 
                 // Mark the hints as published.
@@ -338,16 +339,40 @@ public final class HintProcessingWorkflow {
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
             understander.understand(
-                    interestedHints, mSurfaces.keySet(), this::forwardInsightsToSurfaces);
+                    interestedHints, mSurfaces.keySet(), (componentId, insights) -> {
+                        forwardInsightsToSurfaces(componentId, insights);
+                        callback.accept(Set.of());
+                    });
         }
     }
 
     private void forwardInsightsToSurfaces(
             UUID componentId, Map<ContextDestination, ContextInsight> insights) {
         final Map<ContextSurface, ContextInsight> surfaceToInsight = new HashMap<>();
-        for (Map.Entry<ContextDestination, ContextInsight> insight : insights.entrySet()) {
-            surfaceToInsight.put(mSurfaces.get(insight.getKey()), insight.getValue());
+        for (Map.Entry<ContextDestination, ContextInsight> entry : insights.entrySet()) {
+            final ContextDestination destination = entry.getKey();
+            final ContextInsight insight = entry.getValue();
+            final ContextSurface surface = mSurfaces.get(destination);
+
+            if (surface == null) {
+                Log.e(TAG, TextUtils.formatSimple(
+                        "Destination %s could not be found", destination));
+
+            } else if (!destination.getDestinationSpec().validate(insight)) {
+                final String message = TextUtils.formatSimple(
+                        "Insight %s does not conform to %s spec, ignored",
+                        insight.getInsightId(),
+                        destination.getDestinationSpec());
+
+                Log.e(TAG, message);
+                mEventListener.onHintProcessingWorkflowError(
+                        mFlowId, new RuntimeException(message));
+
+            } else {
+                surfaceToInsight.put(surface, insight);
+            }
         }
+
         mInsightConsumer.accept(componentId, surfaceToInsight);
     }
 
