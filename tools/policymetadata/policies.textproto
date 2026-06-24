@@ -366,12 +366,12 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data\nusage is disabled on the device and the user cannot turn it on or off. This policy\napplies immediately upon enablement and will interrupt any active cellular data\nconnections."
+  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is\ndisabled on the device and the user cannot turn it on or off. This policy applies immediately\nupon enablement and will interrupt any active cellular data connections."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.CellularDataUsageValue"
-      documentation: "Possible values {@link #CELLULAR_DATA_USAGE}\n\n@hide"
+      documentation: "Possible values {@link #CELLULAR_DATA_USAGE} "
       values {
         field_name {
           field_name: "CELLULAR_DATA_USAGE_USER_CHOICE"
@@ -449,7 +449,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.DeveloperOptionsValue"
-      documentation: "Possible values {@link #DEVELOPER_OPTIONS}\n\n@hide"
+      documentation: "Possible values {@link #DEVELOPER_OPTIONS} "
       values {
         field_name {
           field_name: "DEVELOPER_OPTIONS_DISALLOWED"
@@ -1092,7 +1092,7 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "USB_DATA_SIGNALING"
-    class_name: "DeviceConnectivityManagement"
+    class_name: "DeviceConnectivityManagement.Usb"
     package_name: "android.app.admin.policy"
   }
   type {
@@ -1103,12 +1103,12 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbDataSignalingValue"
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.Usb.UsbDataSignalingValue"
       documentation: "Possible values of {@link USB_DATA_SIGNALING} "
       values {
         field_name {
           field_name: "USB_DATA_SIGNALING_ALLOWED"
-          class_name: "DeviceConnectivityManagement"
+          class_name: "DeviceConnectivityManagement.Usb"
           package_name: "android.app.admin.policy"
         }
         int_value: 1
@@ -1117,7 +1117,7 @@ policy_metadata {
       values {
         field_name {
           field_name: "USB_DATA_SIGNALING_DISALLOWED"
-          class_name: "DeviceConnectivityManagement"
+          class_name: "DeviceConnectivityManagement.Usb"
           package_name: "android.app.admin.policy"
         }
         int_value: 2
@@ -1147,7 +1147,7 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "USB_FILE_TRANSFER"
-    class_name: "DeviceConnectivityManagement"
+    class_name: "DeviceConnectivityManagement.Usb"
     package_name: "android.app.admin.policy"
   }
   type {
@@ -1158,12 +1158,12 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.UsbFileTransferValue"
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.Usb.UsbFileTransferValue"
       documentation: "Possible values of {@link USB_FILE_TRANSFER} "
       values {
         field_name {
           field_name: "USB_FILE_TRANSFER_ALLOWED"
-          class_name: "DeviceConnectivityManagement"
+          class_name: "DeviceConnectivityManagement.Usb"
           package_name: "android.app.admin.policy"
         }
         int_value: 1
@@ -1172,7 +1172,7 @@ policy_metadata {
       values {
         field_name {
           field_name: "USB_FILE_TRANSFER_DISALLOWED"
-          class_name: "DeviceConnectivityManagement"
+          class_name: "DeviceConnectivityManagement.Usb"
           package_name: "android.app.admin.policy"
         }
         int_value: 2
@@ -1379,7 +1379,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls the minimum security level required for Wi-Fi tethering.\n\n<p>This policy applies to the device\'s Wi-Fi hotspot (SoftAp) configuration. When set, the\nWi-Fi tethering configuration is immediately checked for compliance. If the existing\nconfiguration is less secure than the required minimum level, the configuration will be\nupdated to meet the minimum security requirement. If Wi-Fi tethering is currently active when\na more restrictive policy is enacted, it will be stopped immediately (disconnecting any\nconnected clients) before the configuration is automatically updated to the new minimum\nsecurity level. A system notification will also be shown to the user to inform them of the\nsecurity level change.\n\n<p>The available security levels get progressively more restrictive in the following order\n(from least to most restrictive):\n<ul>\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2\n      personal security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL}: Requires at least\n      WPA2/WPA3 personal transition mode security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL}: Requires WPA3 personal\n      security.\n</ul>"
+  documentation: "Policy that controls the minimum security level required for Wi-Fi tethering.\n\n<p>This policy applies to the device\'s Wi-Fi hotspot (SoftAp) configuration. When set, the\nWi-Fi tethering configuration is immediately checked for compliance. If the existing\nconfiguration is less secure than the required minimum level, the configuration will be\nupdated to meet the minimum security requirement. If Wi-Fi tethering is currently active when\na more restrictive policy is enacted, it will be stopped immediately (disconnecting any\nconnected clients) before the configuration is automatically updated to the new minimum\nsecurity level. A system notification will also be shown to the user to inform them of the\nsecurity level change.\n\n<p>The available security levels get progressively more restrictive in the following order\n(from least to most restrictive):\n\n<ul>\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY}: Allows any security level.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL}: Requires at least WPA2\n      personal security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL}: Requires at least\n      WPA2/WPA3 personal transition mode security.\n  <li>{@link #WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL}: Requires WPA3 personal\n      security.\n</ul>"
   type_specific_metadata {
     enum_metadata {
       default_value: 1
@@ -1488,6 +1488,13 @@ policy_groups {
     package_name: "android.app.admin.policy"
   }
   documentation: "Covers controls for device connectivity such as Wi-Fi, USB data access, keyboard/mouse\nconnections, and more."
+}
+policy_groups {
+  class_name {
+    class_name: "DeviceConnectivityManagement.Usb"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Covers controls for USB connectivity."
 }
 policy_groups {
   class_name {
