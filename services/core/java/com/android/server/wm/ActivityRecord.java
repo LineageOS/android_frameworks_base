@@ -2942,7 +2942,9 @@ final class ActivityRecord extends WindowToken {
     }
 
     StartingWindowRemovalInfo getStartingWindowInfo() {
-        if (mStartingData == null || mStartingWindow == null) {
+        if (mStartingData == null || mStartingWindow == null
+                || (Flags.useInitialTaskWhenRemoveStartingWindow()
+                &&  mStartingSurface == null)) {
             return null;
         }
         final boolean animate = mStartingData.mPrepareRemoveAnimation
@@ -2950,7 +2952,8 @@ final class ActivityRecord extends WindowToken {
                 && mStartingWindow.isVisibleByPolicy();
         final boolean hasImeSurface = mStartingData.hasImeSurface();
         return mAtmService.mTaskOrganizerController.getStartingWindowRemovalInfo(
-                task, animate, hasImeSurface);
+                Flags.useInitialTaskWhenRemoveStartingWindow() ? mStartingSurface.mTask
+                        : task, animate, hasImeSurface);
     }
 
     void cleanUpStartingInfo() {

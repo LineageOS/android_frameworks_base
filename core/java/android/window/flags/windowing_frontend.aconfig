@@ -665,6 +665,16 @@ flag {
 }
 
 flag {
+    name: "use_initial_task_when_remove_starting_window"
+    namespace: "windowing_frontend"
+    description: "Fill starting window removal info with initial task to ensure taskId alignment."
+    bug: "524532264"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "focus_launcher_behind"
     namespace: "windowing_frontend"
     description: "Allows focusing the launcher when it is behind other windows when tapped, without bringing it to front."
