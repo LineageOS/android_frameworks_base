@@ -277,13 +277,7 @@ private fun InternalSceneContainer(
     if (DepthControllerCleanupFlag.isEnabled) {
         WindowBackgroundBlur(viewModel.blurViewModel, state)
     } else {
-        ObserveReads {
-            val transitionState = state.transitionState
-            viewModel.blurViewModel.requestWindowBackgroundBlur(
-                transitionState,
-                (transitionState as? TransitionState.Transition)?.progress ?: 1f,
-            )
-        }
+        ObserveReads { viewModel.blurViewModel.requestWindowBackgroundBlur(state.transitionState) }
     }
 
     val shadeAuthRequest by

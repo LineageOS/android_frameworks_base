@@ -21,7 +21,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.content.state.TransitionState.Idle
 import com.android.compose.animation.scene.testing.VisibleForTestingStlApi
 import com.android.systemui.Flags.FLAG_CHECK_DESKTOP_MODE_FOR_SPACIAL_MODEL_APP_PUSHBACK
 import com.android.systemui.Flags.FLAG_DEPTH_CONTROLLER_CLEANUP
@@ -89,7 +89,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun idleOnLockscreen_mapsToMinBlur() =
         kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Lockscreen), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Lockscreen))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -104,7 +104,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 testScope = testScope,
             )
             runCurrent()
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Lockscreen), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Lockscreen))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -123,7 +123,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             runCurrent()
             assertThat(keyguardTransitionInteractor.currentKeyguardState.value)
                 .isEqualTo(KeyguardState.AOD)
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Lockscreen), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Lockscreen))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx / 2, 1f))
@@ -133,8 +133,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnBouncerOnCommunal_mapsToCorrectBlurValue() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(Scenes.Communal, currentOverlays = setOf(Overlays.Bouncer)),
-                1f,
+                Idle(Scenes.Communal, currentOverlays = setOf(Overlays.Bouncer))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
@@ -145,8 +144,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnBouncerOnLockscreen_correctBlurValue() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer)),
-                1f,
+                Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
@@ -157,8 +155,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnBouncerOnOccluded_mapsToCorrectBlurValue() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(Scenes.Occluded, currentOverlays = setOf(Overlays.Bouncer)),
-                1f,
+                Idle(Scenes.Occluded, currentOverlays = setOf(Overlays.Bouncer))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
@@ -170,11 +167,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnBouncerOnQuickSettings_isIgnored() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(
-                    Scenes.QuickSettings,
-                    currentOverlays = setOf(Overlays.Bouncer),
-                ),
-                1f,
+                Idle(Scenes.QuickSettings, currentOverlays = setOf(Overlays.Bouncer))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect).isNull()
@@ -185,8 +178,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnBouncerOnShade_isIgnored() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(Scenes.Shade, currentOverlays = setOf(Overlays.Bouncer)),
-                1f,
+                Idle(Scenes.Shade, currentOverlays = setOf(Overlays.Bouncer))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect).isNull()
@@ -197,11 +189,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnQuickSettingsOnGone_isIgnored() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(
-                    Scenes.Gone,
-                    currentOverlays = setOf(Overlays.QuickSettingsShade),
-                ),
-                1f,
+                Idle(Scenes.Gone, currentOverlays = setOf(Overlays.QuickSettingsShade))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect).isNull()
@@ -212,11 +200,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnNotificationShadeOnGone_isIgnored() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(
-                    Scenes.Gone,
-                    currentOverlays = setOf(Overlays.NotificationsShade),
-                ),
-                1f,
+                Idle(Scenes.Gone, currentOverlays = setOf(Overlays.NotificationsShade))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect).isNull()
@@ -225,7 +209,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun idleOnCommunal_mapsToMaxBlur() =
         kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Communal), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Communal))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.95f))
@@ -236,11 +220,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnQuickSettingsScene_isIgnored() =
         kosmos.runTest {
             underTest.requestWindowBackgroundBlur(
-                TransitionState.Idle(
-                    Scenes.QuickSettings,
-                    currentOverlays = setOf(Overlays.Bouncer),
-                ),
-                1f,
+                Idle(Scenes.QuickSettings, currentOverlays = setOf(Overlays.Bouncer))
             )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect).isNull()
@@ -250,7 +230,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @DisableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
     fun idleOnNotificationShadeScene_isIgnored() =
         kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Shade), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Shade))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect).isNull()
         }
@@ -258,7 +238,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun idleOnDreamScene_mapsToMinBlur() =
         kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Dream), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Dream))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -267,7 +247,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun idleOnOccludedScene_mapsToMinBlur() =
         kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Occluded), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Occluded))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -276,7 +256,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun idleOnGoneScene_mapsToMinBlur() =
         kosmos.runTest {
-            underTest.requestWindowBackgroundBlur(TransitionState.Idle(Scenes.Gone), 1f)
+            underTest.requestWindowBackgroundBlur(Idle(Scenes.Gone))
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -313,8 +293,9 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
 
             val shadeExpansionProgress = MutableStateFlow(0.0f)
             val userInputOngoing = MutableStateFlow(true)
-            val transitionState =
-                MutableStateFlow(
+
+            sceneInteractor.setTransitionState(
+                flowOf(
                     ObservableTransitionState.Transition.ChangeScene(
                         fromScene = Scenes.Gone,
                         toScene = Scenes.Shade,
@@ -327,8 +308,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                         isInPreviewStage = flowOf(false),
                     )
                 )
-
-            sceneInteractor.setTransitionState(transitionState)
+            )
             runCurrent()
 
             assertThat(fakeBlurChoreographer.persistentEarlyWakeup).isFalse()
@@ -349,15 +329,13 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun lockscreen_bouncerOpen_correctBlurScale() =
         kosmos.runTest {
-            val transitionProgress = 1f
-            val transition =
+            underTest.requestWindowBackgroundBlur(
                 sceneToOverlayTransition(
                     fromScene = Scenes.Lockscreen,
                     overlay = Overlays.Bouncer,
-                    progress = transitionProgress,
+                    progress = 1f,
                 )
-
-            underTest.requestWindowBackgroundBlur(transition, transitionProgress)
+            )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.95f))
@@ -366,15 +344,13 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun lockscreen_bouncerClosed_startHasCorrectBlurScale() =
         kosmos.runTest {
-            val transitionProgress = 0f
-            val transition =
+            underTest.requestWindowBackgroundBlur(
                 overlayToSceneTransition(
                     toScene = Scenes.Lockscreen,
                     overlay = Overlays.Bouncer,
-                    progress = transitionProgress,
+                    progress = 0f,
                 )
-
-            underTest.requestWindowBackgroundBlur(transition, transitionProgress)
+            )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.95f))
@@ -383,15 +359,13 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun lockscreen_bouncerClosed_endHasCorrectBlurScale() =
         kosmos.runTest {
-            val transitionProgress = 1f
-            val transition =
+            underTest.requestWindowBackgroundBlur(
                 overlayToSceneTransition(
                     toScene = Scenes.Lockscreen,
                     overlay = Overlays.Bouncer,
-                    progress = transitionProgress,
+                    progress = 1f,
                 )
-
-            underTest.requestWindowBackgroundBlur(transition, transitionProgress)
+            )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -400,15 +374,13 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun bouncerClosed_unlocked_startHasCorrectBlurScale() =
         kosmos.runTest {
-            val transitionProgress = 0f
-            val transition =
+            underTest.requestWindowBackgroundBlur(
                 overlayToSceneTransition(
                     toScene = Scenes.Gone,
                     overlay = Overlays.Bouncer,
-                    progress = transitionProgress,
+                    progress = 0f,
                 )
-
-            underTest.requestWindowBackgroundBlur(transition, transitionProgress)
+            )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.95f))
@@ -417,15 +389,13 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @Test
     fun bouncerClosed_unlocked_endHasCorrectBlurScale() =
         kosmos.runTest {
-            val transitionProgress = 1f
-            val transition =
+            underTest.requestWindowBackgroundBlur(
                 overlayToSceneTransition(
                     toScene = Scenes.Gone,
                     overlay = Overlays.Bouncer,
-                    progress = transitionProgress,
+                    progress = 1f,
                 )
-
-            underTest.requestWindowBackgroundBlur(transition, transitionProgress)
+            )
 
             assertThat(fakeBlurChoreographer.lastAppliedBlurEffect)
                 .isEqualTo(BlurEffect(blurConfig.minBlurRadiusPx, 1f))
@@ -435,12 +405,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
     fun idleOnNotificationShadeScene_flagEnabled_mapsToMaxBlur() =
         kosmos.runTest {
-            val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Shade),
-                    1f,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(Idle(Scenes.Shade), aodBlurRadius = 0f)
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
         }
 
@@ -449,11 +414,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun idleOnQuickSettingsScene_flagEnabled_mapsToMaxBlur() =
         kosmos.runTest {
             val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.QuickSettings),
-                    1f,
-                    aodBlurRadius = 0f,
-                )
+                underTest.calculateBackgroundBlur(Idle(Scenes.QuickSettings), aodBlurRadius = 0f)
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
         }
 
@@ -463,11 +424,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             val result =
                 underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(
-                        Scenes.Lockscreen,
-                        currentOverlays = setOf(Overlays.NotificationsShade),
-                    ),
-                    1f,
+                    Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.NotificationsShade)),
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
@@ -480,11 +437,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             enableSingleShade()
             val result =
                 underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(
-                        Scenes.Lockscreen,
-                        currentOverlays = setOf(Overlays.QuickSettingsShade),
-                    ),
-                    1f,
+                    Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.QuickSettingsShade)),
                     aodBlurRadius = 0f,
                 )
             assertThat(result).isEqualTo(BlurEffect(blurConfig.maxBlurRadiusPx, 0.975f))
@@ -499,17 +452,18 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                 mock<android.app.ActivityManager.RunningTaskInfo> {
                     on { activityType } doReturn android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
                 }
-            kosmos.fakeFocusedDisplayRepository.setGlobalTask(homeTask)
+            fakeFocusedDisplayRepository.setGlobalTask(homeTask)
             runCurrent()
 
-            val transition =
-                changeSceneTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progressValue = 1f,
+            val result =
+                underTest.calculateBackgroundBlur(
+                    changeSceneTransition(
+                        fromScene = Scenes.Lockscreen,
+                        toScene = Scenes.Shade,
+                        progressValue = 1f,
+                    ),
+                    aodBlurRadius = 0f,
                 )
-
-            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(0.95f)
         }
 
@@ -524,17 +478,18 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
                     on { activityType } doReturn
                         android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
                 }
-            kosmos.fakeFocusedDisplayRepository.setGlobalTask(appTask)
+            fakeFocusedDisplayRepository.setGlobalTask(appTask)
             runCurrent()
 
-            val transition =
-                changeSceneTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progressValue = 1f,
+            val result =
+                underTest.calculateBackgroundBlur(
+                    changeSceneTransition(
+                        fromScene = Scenes.Lockscreen,
+                        toScene = Scenes.Shade,
+                        progressValue = 1f,
+                    ),
+                    aodBlurRadius = 0f,
                 )
-
-            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(0.975f)
         }
 
@@ -545,14 +500,15 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             enableSplitShade()
             runCurrent()
 
-            val transition =
-                changeSceneTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progressValue = 1f,
+            val result =
+                underTest.calculateBackgroundBlur(
+                    changeSceneTransition(
+                        fromScene = Scenes.Lockscreen,
+                        toScene = Scenes.Shade,
+                        progressValue = 1f,
+                    ),
+                    aodBlurRadius = 0f,
                 )
-
-            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(1f)
         }
 
@@ -564,18 +520,19 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun scale_shadeExpansion_desktopModeEnabled_mapsToZeroZoom() =
         kosmos.runTest {
             enableSingleShade()
-            kosmos.fakeDesktopModeRepository.setDesktopMode(0, true)
-            kosmos.fakeShadeDisplaysRepository.setDisplayId(0)
+            fakeDesktopModeRepository.setDesktopMode(0, true)
+            fakeShadeDisplaysRepository.setDisplayId(0)
             runCurrent()
 
-            val transition =
-                changeSceneTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progressValue = 1f,
+            val result =
+                underTest.calculateBackgroundBlur(
+                    changeSceneTransition(
+                        fromScene = Scenes.Lockscreen,
+                        toScene = Scenes.Shade,
+                        progressValue = 1f,
+                    ),
+                    aodBlurRadius = 0f,
                 )
-
-            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(1f)
         }
 
@@ -584,17 +541,18 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun scale_shadeExpansion_nonDefaultDisplay_mapsToZeroZoom() =
         kosmos.runTest {
             enableSingleShade()
-            kosmos.fakeShadeDisplaysRepository.setDisplayId(123)
+            fakeShadeDisplaysRepository.setDisplayId(123)
             runCurrent()
 
-            val transition =
-                changeSceneTransition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    progressValue = 1f,
+            val result =
+                underTest.calculateBackgroundBlur(
+                    changeSceneTransition(
+                        fromScene = Scenes.Lockscreen,
+                        toScene = Scenes.Shade,
+                        progressValue = 1f,
+                    ),
+                    aodBlurRadius = 0f,
                 )
-
-            val result = underTest.calculateBackgroundBlur(transition, 1f, aodBlurRadius = 0f)
             assertThat(result?.scale).isEqualTo(1f)
         }
 
@@ -603,15 +561,10 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
     fun calculateBlur_batterySaverEnabled_mapsToZeroBlurAndScale() =
         kosmos.runTest {
             enableSingleShade()
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
             runCurrent()
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Shade),
-                    1f,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(Idle(Scenes.Shade), aodBlurRadius = 0f)
             assertThat(result).isEqualTo(BlurEffect(0f, 1f))
         }
 
@@ -625,11 +578,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
 
             val aodBlur = blurConfig.maxBlurRadiusPx / 4
             val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Lockscreen),
-                    1f,
-                    aodBlurRadius = aodBlur,
-                )
+                underTest.calculateBackgroundBlur(Idle(Scenes.Lockscreen), aodBlurRadius = aodBlur)
             assertThat(result?.radius).isEqualTo(aodBlur)
         }
 
@@ -642,11 +591,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             runCurrent()
 
             val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Lockscreen),
-                    1f,
-                    aodBlurRadius = 0f,
-                )
+                underTest.calculateBackgroundBlur(Idle(Scenes.Lockscreen), aodBlurRadius = 0f)
             assertThat(result?.radius).isEqualTo(blurConfig.minBlurRadiusPx)
         }
 
@@ -661,12 +606,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             )
             runCurrent()
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Shade),
-                    1f,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(Idle(Scenes.Shade), aodBlurRadius = 0f)
             assertThat(result?.radius).isEqualTo(blurConfig.maxBlurRadiusPx)
         }
 
@@ -681,12 +621,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             )
             runCurrent()
 
-            val result =
-                underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(Scenes.Shade),
-                    1f,
-                    aodBlurRadius = 0f,
-                )
+            val result = underTest.calculateBackgroundBlur(Idle(Scenes.Shade), aodBlurRadius = 0f)
             assertThat(result?.radius).isEqualTo(0f)
         }
 
@@ -703,11 +638,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
 
             val result =
                 underTest.calculateBackgroundBlur(
-                    TransitionState.Idle(
-                        Scenes.Lockscreen,
-                        currentOverlays = setOf(Overlays.Bouncer),
-                    ),
-                    1f,
+                    Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer)),
                     aodBlurRadius = 0f,
                 )
             assertThat(result?.radius).isEqualTo(blurConfig.maxBlurRadiusPx)

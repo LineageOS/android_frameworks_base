@@ -184,14 +184,13 @@ constructor(
         "Use the overload that takes BlurEffect instead, as part of the " +
             "depth_controller_cleanup flag"
     )
-    fun requestWindowBackgroundBlur(transitionState: TransitionState, transitionProgress: Float) {
-        enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, transitionProgress) }
+    fun requestWindowBackgroundBlur(transitionState: TransitionState) {
+        enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState) }
     }
 
     /** Calculates the combined transition and AOD doze blur effect. */
     fun calculateBackgroundBlur(
         transitionState: TransitionState,
-        transitionProgress: Float,
         aodBlurRadius: Float,
     ): BlurEffect? {
         DepthControllerCleanupFlag.isUnexpectedlyInLegacyMode()
@@ -200,7 +199,7 @@ constructor(
             return BlurEffect(0f, 1f)
         }
 
-        val blurRadius = computeBlurRadius(transitionState, transitionProgress)
+        val blurRadius = computeBlurRadius(transitionState)
         return blurRadius?.let {
             val scale = transitionState.computeBackgroundBlurScale(blurRadius = it)
 
@@ -228,12 +227,9 @@ constructor(
         "Use the overload that takes BlurEffect instead, as part of the " +
             "depth_controller_cleanup flag"
     )
-    private fun applyWindowBackgroundBlur(
-        transitionState: TransitionState,
-        transitionProgress: Float,
-    ) {
+    private fun applyWindowBackgroundBlur(transitionState: TransitionState) {
         updateEarlyWakeup(transitionState)
-        val blurRadius = computeBlurRadius(transitionState, transitionProgress)
+        val blurRadius = computeBlurRadius(transitionState)
         blurRadius?.let {
             val scale = transitionState.computeBackgroundBlurScale()
             logAndApplyBlur(transitionState, BlurEffect(it, scale))
@@ -278,15 +274,12 @@ constructor(
         applyBlur(blurEffect)
     }
 
-    private fun computeBlurRadius(
-        transitionState: TransitionState,
-        transitionProgress: Float,
-    ): Float? {
+    private fun computeBlurRadius(transitionState: TransitionState): Float? {
         return when (transitionState) {
             is Idle -> transitionState.toBlurRadius()
-            is ChangeScene -> transitionState.toBlurRadius(transitionProgress)
-            is ReplaceOverlay -> transitionState.toBlurRadius(transitionProgress)
-            is ShowOrHideOverlay -> transitionState.toBlurRadius(transitionProgress)
+            is ChangeScene -> transitionState.toBlurRadius()
+            is ReplaceOverlay -> transitionState.toBlurRadius()
+            is ShowOrHideOverlay -> transitionState.toBlurRadius()
         }
     }
 
@@ -400,7 +393,7 @@ constructor(
         )
     }
 
-    private fun ShowOrHideOverlay.toBlurRadius(transitionProgress: Float): Float? {
+    private fun ShowOrHideOverlay.toBlurRadius(): Float? {
         return if (
             overlay in ignoredOverlayChanges ||
                 toContent in ignoredOverlayChanges ||
@@ -411,31 +404,31 @@ constructor(
             transitionProgressToBlurRadius(
                 startBlurRadius = max(currentScene.blurRadius(), fromContent.blurRadius()),
                 endBlurRadius = max(currentScene.blurRadius(), toContent.blurRadius()),
-                transitionProgress,
+                transitionProgress = progress,
             )
         }
     }
 
-    private fun ReplaceOverlay.toBlurRadius(transitionProgress: Float): Float? {
+    private fun ReplaceOverlay.toBlurRadius(): Float? {
         return if (fromOverlay in ignoredOverlayChanges && toOverlay in ignoredOverlayChanges) {
             null
         } else {
             transitionProgressToBlurRadius(
                 startBlurRadius = fromOverlay.blurRadius(),
                 endBlurRadius = toOverlay.blurRadius(),
-                transitionProgress,
+                transitionProgress = progress,
             )
         }
     }
 
-    private fun ChangeScene.toBlurRadius(transitionProgress: Float): Float? {
+    private fun ChangeScene.toBlurRadius(): Float? {
         return if (toScene in ignoredSceneChanges || fromScene in ignoredSceneChanges) {
             null
         } else {
             transitionProgressToBlurRadius(
                 startBlurRadius = fromScene.blurRadius(),
                 endBlurRadius = toScene.blurRadius(),
-                transitionProgress,
+                transitionProgress = progress,
             )
         }
     }
