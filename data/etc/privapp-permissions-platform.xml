@@ -371,6 +371,8 @@ applications that come with the platform
         <permission name="android.permission.MANAGE_USB"/>
         <!-- Permission required to test Launcher Apps APIs for hidden profiles -->
         <permission name="android.permission.ACCESS_HIDDEN_PROFILES_FULL" />
+        <!-- Permission required to test Launcher Apps APIs for basic shortcut info -->
+        <permission name="android.permission.ACCESS_BASIC_SHORTCUT_INFO" />
         <!-- Needed for tests only -->
         <permission name="android.permission.MANAGE_CLOUDSEARCH" />
         <permission name="android.permission.MANAGE_WALLPAPER_EFFECTS_GENERATION" />
