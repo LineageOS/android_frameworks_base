@@ -157,7 +157,6 @@ public class ContextTest {
     }
 
     @Test(expected = RuntimeException.class)
-    @DisabledOnRavenwood(blockedBy = Context.class)
     public void testStartActivityAsUserNonNullIntentNonNullUser() {
         final Context testContext =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -172,7 +171,6 @@ public class ContextTest {
     }
 
     @Test
-    @DisabledOnRavenwood(blockedBy = Context.class)
     public void testIsUiContext_systemContext_returnsTrue() {
         final Context systemContext =
                 ActivityThread.currentActivityThread().getSystemContext();
@@ -265,7 +263,6 @@ public class ContextTest {
     }
 
     @Test
-    @DisabledOnRavenwood(blockedBy = Context.class)
     public void testDeviceIdForSystemContext() {
         final Context systemContext =
                 ActivityThread.currentActivityThread().getSystemContext();
@@ -283,7 +280,6 @@ public class ContextTest {
     }
 
     @Test
-    @DisabledOnRavenwood(blockedBy = Context.class)
     public void testDeviceIdForTestContext() {
         final Context testContext =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -408,7 +404,6 @@ public class ContextTest {
     }
 
     @Test
-    @DisabledOnRavenwood(blockedBy = Context.class)
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testGetCacheDirNoCheck_flagDisabled() {
         Context testContext =

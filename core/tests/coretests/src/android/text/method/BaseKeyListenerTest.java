@@ -19,7 +19,6 @@ package android.text.method;
 import static org.junit.Assert.assertEquals;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.Editable;
 import android.text.InputType;
@@ -45,7 +44,6 @@ import org.junit.runner.RunWith;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-@DisabledOnRavenwood(blockedBy = KeyEvent.class, reason = "android.view.KeyEvent.<init> is missing")
 public class BaseKeyListenerTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
