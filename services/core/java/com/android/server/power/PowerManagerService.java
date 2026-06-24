@@ -8126,6 +8126,39 @@ public final class PowerManagerService extends SystemService
             return mAmbientDisplaySuppressionController.isSuppressed();
         }
 
+        @Override
+        public boolean hasWakeLock(int groupId, int... wakeLockLevels) {
+            if (wakeLockLevels == null || wakeLockLevels.length == 0) {
+                return false;
+            }
+
+            synchronized (mLock) {
+                final int numWakeLocks = mWakeLocks.size();
+                for (int i = 0; i < numWakeLocks; i++) {
+                    final WakeLock wakeLock = mWakeLocks.get(i);
+                    if (wakeLock.mDisabled) {
+                        continue;
+                    }
+                    final Integer wakeLockGroupId = wakeLock.getPowerGroupId();
+                    if (wakeLockGroupId == null) {
+                        continue;
+                    }
+                    // Note that a wakelock with an invalid group ID affects all groups,
+                    // so we allow INVALID_DISPLAY_GROUP here as well as a match.
+                    if (wakeLockGroupId == groupId
+                            || wakeLockGroupId == Display.INVALID_DISPLAY_GROUP) {
+                        final int level = wakeLock.mFlags & PowerManager.WAKE_LOCK_LEVEL_MASK;
+                        for (int targetLevel : wakeLockLevels) {
+                            if (level == targetLevel) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+        }
+
         // TODO(b/458631623): remove this once dream_policy_enabled flag is removed.
         @Override
         public void setDevicePostured(boolean isPostured) {

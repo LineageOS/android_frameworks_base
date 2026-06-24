@@ -6746,4 +6746,44 @@ public class PowerManagerServiceTest {
         advanceTime(30000);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
     }
+
+    @Test
+    public void testHasWakeLock() {
+        createService();
+        startSystem();
+
+        // 1. Acquire a screen wake lock
+        final String pkg = "test.app";
+        final String tag = "testTag";
+        final IBinder token = new Binder();
+        final int flags = PowerManager.SCREEN_BRIGHT_WAKE_LOCK;
+        mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, pkg,
+                null /* workSource */, null /* historyTag */, Display.DEFAULT_DISPLAY, null);
+
+        // 2. Set wakefulness to DOZING (to ensure DOZE filtering does not affect our API)
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, 0);
+
+        // 3. Verify hasWakeLock returns true
+        assertThat(mService.getLocalServiceInstance().hasWakeLock(
+                Display.DEFAULT_DISPLAY_GROUP, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isTrue();
+        assertThat(mService.getLocalServiceInstance().hasWakeLock(
+                Display.DEFAULT_DISPLAY_GROUP, new int[0])).isFalse();
+        assertThat(mService.getLocalServiceInstance().hasWakeLock(
+                Display.INVALID_DISPLAY, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isFalse();
+
+        // 4. Release the wake lock and verify it returns false
+        mService.getBinderServiceInstance().releaseWakeLock(token, 0);
+        assertThat(mService.getLocalServiceInstance().hasWakeLock(
+                Display.DEFAULT_DISPLAY_GROUP, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isFalse();
+
+        IBinder token2 = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token2, flags, tag, pkg,
+                null /* workSource */, null /* historyTag */, Display.INVALID_DISPLAY, null);
+        assertThat(mService.getLocalServiceInstance().hasWakeLock(
+                Display.INVALID_DISPLAY, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isTrue();
+        assertThat(mService.getLocalServiceInstance().hasWakeLock(
+                Display.DEFAULT_DISPLAY_GROUP, PowerManager.SCREEN_BRIGHT_WAKE_LOCK)).isTrue();
+
+    }
 }
