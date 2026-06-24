@@ -486,7 +486,6 @@ public class CarrierConfigManager {
      * If {@code false}, these calls will not be added to the call log.
      * The default value is {@code true}.
      */
-    @FlaggedApi(Flags.FLAG_LOG_CALLS_ANSWERED_ELSEWHERE)
     public static final String KEY_LOG_CALLS_ANSWERED_ELSEWHERE_BOOL =
             "log_calls_answered_elsewhere_bool";
 
