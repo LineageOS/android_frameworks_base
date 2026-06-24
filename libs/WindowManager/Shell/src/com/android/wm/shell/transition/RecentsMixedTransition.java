@@ -245,8 +245,7 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
         switch (mType) {
             case TYPE_RECENTS_DURING_DESKTOP:
                 boolean isBubbleTransition = false;
-                if (enableRecentsDuringBubblesMixedTransition()
-                        && mBubbleFeatureConfig.isPinningEnabled(mDisplayId)) {
+                if (enableRecentsDuringBubblesMixedTransition()) {
                     for (TransitionInfo.Change change : info.getChanges()) {
                         if (change.getTaskInfo() != null
                                 && mBubbleHelper.isBubbleTask(change.getTaskInfo())) {
