@@ -574,4 +574,5 @@ internal data class MeasureResult(
 @Stable
 internal class IconLayoutState {
     var previousOverflowCount = 0
+    val previousPositions = mutableMapOf<Any, Float>()
 }

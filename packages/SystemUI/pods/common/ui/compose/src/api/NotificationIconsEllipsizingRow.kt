@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastMap
 import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.FADE_THROUGH_THRESHOLD
@@ -106,9 +105,11 @@ fun NotificationIconsEllipsizingRow(
                 }
 
             scopeImpl.content()
-            scopeImpl.items.fastForEach { itemData ->
-                key(itemData.key) {
-                    Box(Modifier.animateOverflow(overflowColor, overflowDotSize)) {
+            scopeImpl.items.fastForEachIndexed { index, itemData ->
+                // The key defaults to the index if not provided
+                val key = itemData.key ?: index
+                key(key) {
+                    Box(Modifier.animateOverflow(key, overflowColor, overflowDotSize)) {
                         itemData.content()
                     }
                 }
@@ -194,28 +195,17 @@ fun NotificationIconsEllipsizingRow(
                     measureResult.visibleIconIndices
                 }
 
-            val getCanvasX: (width: Int, offset: Int) -> Int =
-                if (isReversed) {
-                    { width, offset -> layoutWidth - width - offset }
-                } else {
-                    { _, offset -> offset }
-                }
-
+            // Map of keys to offset. We pre-calculate positions to detect which animations to use.
+            // Keys that cross paths will crossfades, others will slide into position
+            val keyToOffset = mutableMapOf<Any, Float>()
             var accumulatedOffset = 0f
 
-            // Place the visible icons.
             visibleIndices.forEachIndexed { listIndex, childIndex ->
-                val placeable = allPlaceables[childIndex]
-                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
                 val animationNode =
                     measurablesToMeasure[childIndex].parentData
                         as NotificationsOverflowAnimationNode
-
-                val animatedOffset =
-                    animationNode.getAnimatedOffset(targetOffset = accumulatedOffset)
-                val canvasX = getCanvasX(placeable.width, animatedOffset)
-                placeable.placeRelative(x = canvasX, y = y)
-
+                keyToOffset[animationNode.key] = accumulatedOffset
+                val placeable = allPlaceables[childIndex]
                 val itemSpace =
                     placeable.width +
                         if (
@@ -227,17 +217,55 @@ fun NotificationIconsEllipsizingRow(
                 accumulatedOffset += itemSpace
             }
 
-            // Place dot if needed.
             measureResult.overflowTargetIndex?.let { index ->
                 val placeable = allPlaceables[index]
-                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
                 val dotOffset = accumulatedOffset + (dotLayoutSpacePx - placeable.width) / 2f
                 val animationNode =
                     measurablesToMeasure[index].parentData as NotificationsOverflowAnimationNode
-                val animatedOffset = animationNode.getAnimatedOffset(targetOffset = dotOffset)
-                val canvasX = getCanvasX(placeable.width, animatedOffset)
-                placeable.placeRelative(x = canvasX, y = y)
+                keyToOffset[animationNode.key] = dotOffset
             }
+
+            // Detect crossings
+            val crossedKeys =
+                detectCrossings(
+                    currentPositions = keyToOffset,
+                    previousPositions = layoutState.previousPositions,
+                )
+
+            // Update stored positions
+            layoutState.previousPositions.clear()
+            layoutState.previousPositions.putAll(keyToOffset)
+
+            fun placeItem(index: Int) {
+                val placeable = allPlaceables[index]
+                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+                val animationNode =
+                    measurablesToMeasure[index].parentData as NotificationsOverflowAnimationNode
+                val key = animationNode.key
+
+                if (crossedKeys.contains(key)) {
+                    animationNode.skipNextOffsetAnimation()
+                    animationNode.triggerFadeIn()
+                }
+
+                val targetOffset = keyToOffset[key]
+                if (targetOffset != null) {
+                    val animatedOffset = animationNode.getAnimatedOffset(targetOffset)
+                    val canvasX =
+                        if (isReversed) {
+                            layoutWidth - placeable.width - animatedOffset
+                        } else {
+                            animatedOffset
+                        }
+                    placeable.placeRelative(x = canvasX, y = y)
+                }
+            }
+
+            // Place the visible icons.
+            visibleIndices.forEach(::placeItem)
+
+            // Place dot if needed.
+            measureResult.overflowTargetIndex?.let(::placeItem)
         }
     }
 }
@@ -408,25 +436,29 @@ private fun calculateDimensions(
  * This modifier **must** be applied to every direct child of [EllipsizingRow].
  */
 private fun Modifier.animateOverflow(
+    key: Any,
     overflowIndicatorColor: Color,
     overflowDotSize: TextUnit,
 ): Modifier =
     this.then(
         NotificationsOverflowAnimationElement(
+            key = key,
             overflowIndicatorColor = overflowIndicatorColor,
             overflowDotSize = overflowDotSize,
         )
     )
 
 private data class NotificationsOverflowAnimationElement(
+    val key: Any,
     val overflowIndicatorColor: Color,
     val overflowDotSize: TextUnit,
 ) : ModifierNodeElement<NotificationsOverflowAnimationNode>() {
 
     override fun create() =
-        NotificationsOverflowAnimationNode(overflowIndicatorColor, overflowDotSize)
+        NotificationsOverflowAnimationNode(key, overflowIndicatorColor, overflowDotSize)
 
     override fun update(node: NotificationsOverflowAnimationNode) {
+        node.key = key
         node.overflowIndicatorColor = overflowIndicatorColor
         node.overflowDotSize = overflowDotSize
     }
@@ -434,6 +466,7 @@ private data class NotificationsOverflowAnimationElement(
     /** For better tooling support in the Layout Inspector. */
     override fun InspectorInfo.inspectableProperties() {
         name = "animateOverflow"
+        properties["key"] = key
         properties["overflowIndicatorColor"] = overflowIndicatorColor
         properties["overflowDotSize"] = overflowDotSize
     }
@@ -447,6 +480,7 @@ private data class NotificationsOverflowAnimationElement(
  * layout can locate and update this specific node instance during the layout phase.
  */
 private class NotificationsOverflowAnimationNode(
+    var key: Any,
     var overflowIndicatorColor: Color,
     var overflowDotSize: TextUnit,
 ) : Modifier.Node(), DrawModifierNode, ParentDataModifierNode, SemanticsModifierNode {
@@ -497,8 +531,23 @@ private class NotificationsOverflowAnimationNode(
     /** Paint used for applying alpha during the fade-out of the original content. */
     private val contentPaint = Paint()
 
+    private var skipNextOffsetAnimation = false
+
     override fun onAttach() {
         coroutineScope.launch { enterAlphaAnimation.animateTo(1f, tween(durationMillis = 300)) }
+    }
+
+    fun skipNextOffsetAnimation() {
+        skipNextOffsetAnimation = true
+    }
+
+    fun triggerFadeIn() {
+        immediateEnterAlphaOverride = 0f
+        coroutineScope.launch {
+            enterAlphaAnimation.snapTo(0f)
+            immediateEnterAlphaOverride = null
+            enterAlphaAnimation.animateTo(1f, tween(durationMillis = 300))
+        }
     }
 
     /**
@@ -508,8 +557,14 @@ private class NotificationsOverflowAnimationNode(
     fun getAnimatedOffset(targetOffset: Float): Int {
         if (offsetAnimatable == null) {
             offsetAnimatable = Animatable(targetOffset)
+            skipNextOffsetAnimation = false
         } else if (offsetAnimatable!!.targetValue != targetOffset) {
-            coroutineScope.launch { offsetAnimatable!!.animateTo(targetOffset, spring()) }
+            if (skipNextOffsetAnimation) {
+                coroutineScope.launch { offsetAnimatable!!.snapTo(targetOffset) }
+                skipNextOffsetAnimation = false
+            } else {
+                coroutineScope.launch { offsetAnimatable!!.animateTo(targetOffset, spring()) }
+            }
         }
         return offsetAnimatable!!.value.roundToInt()
     }
@@ -522,6 +577,7 @@ private class NotificationsOverflowAnimationNode(
         if (shouldPulse) triggerPulse()
 
         val isNewlyPlaced = isPlaced && !this.isPlaced
+        val wasOverflowing = this.isOverflowing
         val stateUnchanged = this.isOverflowing == isOverflowing && this.isPlaced == isPlaced
         if (stateUnchanged && hasInitializedOverflow) return
 
@@ -530,6 +586,12 @@ private class NotificationsOverflowAnimationNode(
         invalidateSemantics()
         val targetValue =
             if (isOverflowing) VISIBILITY_TARGET_OVERFLOW else VISIBILITY_TARGET_CONTENT
+
+        val isUncollapsing = wasOverflowing && !isOverflowing
+
+        if (isNewlyPlaced || isUncollapsing) {
+            skipNextOffsetAnimation()
+        }
 
         if (!hasInitializedOverflow || isNewlyPlaced) {
             hasInitializedOverflow = true
@@ -577,7 +639,9 @@ private class NotificationsOverflowAnimationNode(
             } else {
                 contentPaint.alpha = enterAlpha
                 drawContext.canvas.saveLayer(Rect(Offset.Zero, size), contentPaint)
-                drawContent()
+                withTransform({ scale(scaleX = enterAlpha, scaleY = enterAlpha, pivot = center) }) {
+                    this@draw.drawContent()
+                }
                 drawContext.canvas.restore()
             }
             return
@@ -644,5 +708,36 @@ private class NotificationsOverflowAnimationNode(
 
     override fun SemanticsPropertyReceiver.applySemantics() {
         isOverflowing = this@NotificationsOverflowAnimationNode.isOverflowing
+    }
+}
+
+/**
+ * Returns the set of items that crossed paths between [currentPositions] and [previousPositions]
+ *
+ * You can confirm two items crossed paths by checking if the product of the relative distances
+ * between them is negative.
+ */
+private fun detectCrossings(
+    currentPositions: Map<Any, Float>,
+    previousPositions: Map<Any, Float>,
+): Set<Any> {
+    return buildSet {
+        currentPositions.forEach { (key, newPos) ->
+            // Skip if item was not placed or did not move
+            val previousPosition = previousPositions[key] ?: return@forEach
+            if (newPos == previousPosition) return@forEach
+
+            currentPositions.forEach { (otherKey, otherNewPos) ->
+                if (key == otherKey) return@forEach
+                val otherPreviousPosition = previousPositions[otherKey] ?: return@forEach
+                val isOtherMoving = otherNewPos != otherPreviousPosition
+
+                // Check sign of the product of the relative distances
+                if ((previousPosition - otherPreviousPosition) * (newPos - otherNewPos) < 0) {
+                    add(key)
+                    if (isOtherMoving) add(otherKey)
+                }
+            }
+        }
     }
 }
