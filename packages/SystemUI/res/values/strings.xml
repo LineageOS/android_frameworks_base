@@ -3399,7 +3399,6 @@
     <!-- Text for showing inside the dialog. [CHAR LIMIT=NONE] -->
     <string name="accessibility_key_gesture_dialog_content"><xliff:g name="meta_key" example="Action">^1</xliff:g> <annotation id="action_key_icon">icon</annotation> + <xliff:g name="secondary_key" example="Alt">^2</xliff:g> + <xliff:g name="key_code" example="M">^3</xliff:g> is the keyboard shortcut to use <xliff:g name="feature_name" example="TalkBack">^4</xliff:g>. <xliff:g name="feature_intro" example="TalkBack intro">^5</xliff:g></string>
     <!-- The text for the TalkBack TextToSpeech announcement. [CHAR LIMIT=NONE] -->
-    <!-- TODO: b/447609974 Update the TTS announced string to final one. -->
     <string name="accessibility_key_gesture_dialog_screen_reader_tts">Press <xliff:g name="meta_key" example="Action">%1$s</xliff:g> + <xliff:g name="secondary_key" example="Alt">%2$s</xliff:g> + <xliff:g name="key_code" example="T">%3$s</xliff:g> again to enable <xliff:g name="feature_name" example="TalkBack">%4$s</xliff:g></string>
 
     <!-- Text for the dialog title when keyboard shortcut has not yet been enabled. [CHAR LIMIT=NONE] -->
