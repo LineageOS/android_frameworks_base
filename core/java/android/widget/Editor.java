@@ -3338,11 +3338,20 @@ public class Editor {
                     .setOnMenuItemClickListener(mOnContextMenuItemClickListener);
         }
 
-        if (mTextView.canLookUpText()) {
-            menu.add(CONTEXT_MENU_GROUP_MISC, TextView.ID_LOOK_UP, menuItemOrderLookUp,
+        ResolveInfo resolveInfo = mTextView.getResolveInfoForLookUpText();
+        if (resolveInfo != null) {
+            MenuItem item = menu.add(
+                            CONTEXT_MENU_GROUP_MISC,
+                            TextView.ID_LOOK_UP,
+                            menuItemOrderLookUp,
                             com.android.internal.R.string.look_up)
-                    .setIcon(a.getDrawable(7))
                     .setOnMenuItemClickListener(mOnContextMenuItemClickListener);
+            Drawable icon = mTextView.getLookUpTextIcon(resolveInfo);
+            if (icon != null) {
+                item.setIcon(icon);
+            } else {
+                item.setIcon(a.getDrawable(7));
+            }
         }
 
         final String selected = mTextView.getSelectedText();

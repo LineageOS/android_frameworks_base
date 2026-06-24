@@ -74,6 +74,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.UndoManager;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.content.res.CompatibilityInfo;
 import android.content.res.Configuration;
@@ -15782,22 +15783,40 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return canCopy();
     }
 
-    boolean canLookUpText() {
+    @Nullable
+    ResolveInfo getResolveInfoForLookUpText() {
         // Check prerequisite conditions for showing the Look Up item.
         // `canCopy` covers basic checks, such as presence of selection and passwords.
         if (!enableContextMenuLookUp()
                 || !canCopy()
                 || !getContext().canStartActivityForResult()
                 || !isDeviceProvisioned()) {
-            return false;
+            return null;
         }
 
         String selectedText = getSelectedText();
         if (selectedText.isBlank()) {
-            return false;
+            return null;
         }
         Intent intent = createLookUpTextIntent(selectedText);
-        return intent.resolveActivity(getContext().getPackageManager()) != null;
+        return getContext().getPackageManager().resolveActivity(intent, 0);
+    }
+
+    boolean canLookUpText() {
+        return getResolveInfoForLookUpText() != null;
+    }
+
+    @Nullable
+    Drawable getLookUpTextIcon(@Nullable ResolveInfo resolveInfo) {
+        if (resolveInfo == null || resolveInfo.activityInfo == null) {
+            return null;
+        }
+        // "android" package name indicates ResolverActivity (multiple intent handlers).
+        // Return null to use the default fallback icon.
+        if ("android".equals(resolveInfo.activityInfo.packageName)) {
+            return null;
+        }
+        return resolveInfo.loadIcon(getContext().getPackageManager());
     }
 
     boolean isDeviceProvisioned() {
