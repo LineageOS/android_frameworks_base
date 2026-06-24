@@ -207,6 +207,7 @@ class DisplayUpdater implements MultiDisplayListener {
         if (!ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) return;
         mRootWindowContainer.forAllDisplays(displayContent -> {
             final boolean displayContentInReparentTransition = transition != null
+                    && ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue()
                     && (transition.isDestinationForDisconnectDisplay(displayContent.mDisplayId)
                     || transition.isDisconnectDisplaySource(displayContent.mDisplayId));
 
