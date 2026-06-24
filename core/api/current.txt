@@ -37200,6 +37200,7 @@ package android.os {
     method public static android.os.VibrationEffect createWaveform(long[], int[], int);
     method public int describeContents();
     method @FlaggedApi("android.os.vibrator.composition_api") @NonNull public abstract java.util.List<android.os.VibrationEffect.Event> getEvents();
+    method @FlaggedApi("android.os.vibrator.vibration_xml_apis_v2") @NonNull public static android.os.VibrationEffect parseFromXml(@NonNull java.io.InputStream) throws java.io.IOException;
     method @NonNull public static android.os.VibrationEffect.Composition startComposition();
     field @NonNull public static final android.os.Parcelable.Creator<android.os.VibrationEffect> CREATOR;
     field public static final int DEFAULT_AMPLITUDE = -1; // 0xffffffff
@@ -55492,6 +55493,11 @@ package android.view {
     method public float getRawX();
     method public float getRawY();
     field @NonNull public static final android.os.Parcelable.Creator<android.view.VerifiedMotionEvent> CREATOR;
+  }
+
+  @FlaggedApi("android.os.vibrator.vibration_xml_apis_v2") public final class VibrationEffectInflater {
+    method @FlaggedApi("android.os.vibrator.vibration_xml_apis_v2") @NonNull public static android.view.VibrationEffectInflater from(@NonNull android.content.Context);
+    method @FlaggedApi("android.os.vibrator.vibration_xml_apis_v2") @NonNull public android.os.VibrationEffect inflate(@XmlRes int) throws java.io.IOException;
   }
 
   @UiThread public class View implements android.view.accessibility.AccessibilityEventSource android.graphics.drawable.Drawable.Callback android.view.KeyEvent.Callback {

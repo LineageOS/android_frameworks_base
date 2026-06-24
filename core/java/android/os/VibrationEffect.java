@@ -27,9 +27,11 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.annotation.XmlRes;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.res.XmlResourceParser;
 import android.hardware.vibrator.IVibrator;
 import android.net.Uri;
 import android.text.TextUtils;
@@ -43,11 +45,15 @@ import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.os.vibrator.VibratorEnvelopeEffectInfo;
+import android.os.vibrator.persistence.VibrationXmlParser;
 import android.util.Log;
 import android.util.MathUtils;
 
 import com.android.internal.util.Preconditions;
+import com.android.internal.util.XmlUtils;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -352,6 +358,29 @@ public abstract class VibrationEffect implements Parcelable {
         vendorEffect.validate();
         return vendorEffect;
     }
+
+    /**
+     * Parses a {@link VibrationEffect} from an XML input stream.
+     *
+     * <p>This method is suitable for dynamic or real-time use cases, such as loading vibration
+     * patterns from a network download, external storage, or strings generated on the fly in
+     * memory.
+     *
+     * <p>For static vibration patterns bundled inside the application package, see
+     * {@link android.view.VibrationEffectInflater#from(Context)}.
+     *
+     * @param inputStream The input stream containing the XML.
+     * @return Parsed {@link VibrationEffect}.
+     * @throws java.io.IOException If there's an I/O error or parser error.
+     */
+    @NonNull
+    @FlaggedApi(android.os.vibrator.Flags.FLAG_VIBRATION_XML_APIS_V2)
+    public static VibrationEffect parseFromXml(@NonNull InputStream inputStream)
+            throws IOException {
+        Objects.requireNonNull(inputStream);
+        return VibrationXmlParser.parseVibrationEffect(inputStream);
+    }
+
 
     /**
      * Get a predefined vibration effect.
