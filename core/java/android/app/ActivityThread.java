@@ -9459,7 +9459,18 @@ public final class ActivityThread extends ClientTransactionHandler
         return bundle;
     }
 
+    /**
+     * Returns the core settings for the given device ID.
+     *
+     * @param deviceId The ID of the device.
+     * @return the core settings bundle, or {@code null} if the core settings are not yet available
+     *         (e.g. during early app binding before they are populated from the system process).
+     */
+    @Nullable
     private Bundle getCoreSettingsForDeviceLocked(int deviceId) {
+        if (mCoreSettings == null) {
+            return null;
+        }
         Bundle bundle = mCoreSettings.getBundle(String.valueOf(deviceId));
         if (deviceId != Context.DEVICE_ID_DEFAULT && bundle == null) {
             // There hasn't been any overridden settings for the virtual device, so just return
