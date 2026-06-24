@@ -143,6 +143,8 @@ constructor(
 
     private val _reorderingWidgets = MutableStateFlow(false)
 
+    private var programmaticScrollCount = 0
+
     override val reorderingWidgets: StateFlow<Boolean>
         get() = _reorderingWidgets
 
@@ -201,11 +203,21 @@ constructor(
         uiEventLogger.log(CommunalUiEvent.COMMUNAL_HUB_REORDER_WIDGET_CANCEL)
     }
 
+    override fun enableProgrammaticScroll() {
+        programmaticScrollCount++
+    }
+
+    override fun disableProgrammaticScroll() {
+        programmaticScrollCount = maxOf(0, programmaticScrollCount - 1)
+    }
+
     override fun onScrollPositionUpdated(firstVisibleItemIndex: Int, firstVisibleItemScroll: Int) {
         super.onScrollPositionUpdated(firstVisibleItemIndex, firstVisibleItemScroll)
-        if (!_reorderingWidgets.value && firstVisibleItemScroll != savedFirstScrollOffset) {
-            setSelectedKey(null)
-        }
+        if (programmaticScrollCount > 0) return
+        if (_reorderingWidgets.value) return
+        if (firstVisibleItemScroll == savedFirstScrollOffset) return
+
+        setSelectedKey(null)
     }
 
     override fun onAddWidgetDragAndDropStart() {
