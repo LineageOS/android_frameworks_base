@@ -308,6 +308,12 @@ public class TrustTokenManagerService extends SystemService {
                         scheduleRepair(mContext);
                     }
                     throw e;
+                } catch (IllegalArgumentException e) {
+                    Slog.e(TAG, "Invalid token key: " + e.toString());
+                    throw new TrustTokenUnavailableException(
+                            TrustTokenUnavailableException.ERROR_INVALID_TOKENS,
+                            "Cannot acquire valid tokens. Consider the service unavailable.",
+                            e);
                 } finally {
                     mMasterKeyReadLock.unlock();
                 }
@@ -477,24 +483,37 @@ public class TrustTokenManagerService extends SystemService {
         }
 
         void cleanUpDatabase() {
+            mMasterKeyReadLock.lock();
             mTrustAnchorReadLock.lock();
             try {
                 TrustAnchor anchor = getTrustAnchor();
+                TrustTokenMasterKey masterKey = getMasterKey();
                 mDatabase.cleanUpTrustTokenSets(
                         TrustTokenSet.TYPE_VERIFIED_DEVICE,
                         MAX_TOKEN_NUM_PER_TYPE,
-                        (tokenSet) -> {
+                        (tokenSetWithKey) -> {
+                            // Verify the token.
                             try (var token =
                                     new com.google.android.security.trusttoken.TrustToken(
-                                            anchor, tokenSet.getTokenSet())) {
-
-                                return true;
+                                            anchor, tokenSetWithKey.getTokenSet().getTokenSet())) {
+                                // No exception is good.
                             } catch (IllegalArgumentException e) {
                                 return false;
                             }
+                            // Verify the key. In the rare case when the master key is invalidated
+                            // and the repair job is interrupted, the master key may mismatch the
+                            // one that was used to wrap the per token key.
+                            try {
+                                masterKey.sign(
+                                        tokenSetWithKey.getKey(), "dummy-challenge".getBytes());
+                            } catch (IllegalArgumentException e) {
+                                return false;
+                            }
+                            return true;
                         });
             } finally {
                 mTrustAnchorReadLock.unlock();
+                mMasterKeyReadLock.unlock();
             }
         }
 
