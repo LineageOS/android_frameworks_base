@@ -10386,11 +10386,12 @@ public abstract class PackageManager {
     /**
      * Check whether App Lock is enabled for a given package.
      *
-     * Only called by the system. This will do UID checks to verify the caller.
+     * <p>Only called by the system or platform-signed applications. This will do UID checks to
+     * verify the caller.
      *
      * @param packageName the package being queried for the App Lock state
      * @return True if App Lock is enabled for the given package and user, false otherwise
-     * @throws SecurityException if the caller isn't system.
+     * @throws SecurityException if the caller isn't the system or a platform-signed application.
      */
     @Hide
     public boolean isPackageAppLockEnabled(@NonNull String packageName) {
