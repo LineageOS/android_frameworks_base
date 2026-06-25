@@ -3295,6 +3295,16 @@ public class NotificationStackScrollLayout
             mAddedHeadsUpChildren.remove(child);
             return false;
         }
+
+        // If the shared container animation is running or waiting to start, keep the transient
+        // view so it doesn't flicker out if it needs to fall back to the default animation.
+        if (child instanceof ExpandableNotificationRow row) {
+            if (row.isSharedContainerAnimationRunning()) {
+                mClearTransientViewsWhenFinished.add(child);
+                return true;
+            }
+        }
+
         // Skip adding animation for clicked heads up notifications when the
         // Shade is closed, because the animation event is generated in
         // generateHeadsUpAnimationEvents. Only report that an animation was
@@ -3645,7 +3655,8 @@ public class NotificationStackScrollLayout
             } else if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR
                     || event.animationType
                             == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR) {
-                mController.removeActiveHun((ExpandableNotificationRow) event.mChangingView);
+                mController.removeActiveHun(
+                        ((ExpandableNotificationRow) event.mChangingView).getKey());
             }
         }
     }
@@ -3680,7 +3691,7 @@ public class NotificationStackScrollLayout
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
                 // Remove the HUN from the active list now since no event will be created.
                 if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
-                    mController.removeActiveHun(row);
+                    mController.removeActiveHun(row.getKey());
                 }
                 continue;
             }
@@ -3695,33 +3706,35 @@ public class NotificationStackScrollLayout
             if (performDisappearAnimation && !isHeadsUp) {
                 if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
                     // Need to keep the view around for the origin animation, and only move to the
-                    // new state once that's done.
-                    mController.performOriginDisappearAnimation(row, () -> {
-                        int originDisappearType =
-                                AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR;
-                        AnimationEvent event = new AnimationEvent(row, originDisappearType);
-                        event.headsUpFromBottom = false;
-                        event.headsUpHasStatusBarChip = true;
-                        mAnimationEvents.add(event);
-                        logHunAnimationEventAdded(row, originDisappearType);
-                        startAnimationToState();
+                    // new state once that's done. If it fails, fall back to the default disappear
+                    // animation.
+                    mController.performOriginDisappearAnimation(row, (success) -> {
+                        if (success) {
+                            int originDisappearType =
+                                    AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR;
+                            AnimationEvent event = new AnimationEvent(row, originDisappearType);
+                            event.headsUpFromBottom = false;
+                            event.headsUpHasStatusBarChip = true;
+                            mAnimationEvents.add(event);
+                            logHunAnimationEventAdded(row, originDisappearType);
+                            startAnimationToState();
+                        } else {
+                            int disappearType = resolveDisappearAnimationType(row);
+                            if (disappearType == AnimationEvent.ANIMATION_TYPE_NONE) {
+                                return;
+                            }
+                            generateAnimationEventFromHeadsUpEvent(
+                                    headsUpEvent, row, disappearType, /* onBottom */ false,
+                                    /* isHeadsUp */ false);
+                            startAnimationToState();
+                        }
                     });
+
                     continue;
                 }
-                type = row.wasJustClicked()
-                        ? AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK
-                        : AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
-                if (mStackScrollAlgorithm.isCyclingOut(row, mAmbientState)) {
-                    type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT;
-                }
-                if (row.isChildInGroup()) {
-                    // We can otherwise get stuck in there if it was just isolated
-                    row.setHeadsUpAnimatingAway(false);
-                    logHunAnimationSkipped(row, "row is child in group");
-                    // Remove the HUN from the active list now since no event will be created.
-                    if (HeadlineHunAnimation.isEnabled()) {
-                        mController.removeActiveHun(row);
-                    }
+
+                type = resolveDisappearAnimationType(row);
+                if (type == AnimationEvent.ANIMATION_TYPE_NONE) {
                     continue;
                 }
             } else {
@@ -3753,25 +3766,57 @@ public class NotificationStackScrollLayout
                     onBottom = !pinnedAndClosed;
                 }
             }
-            AnimationEvent event = new AnimationEvent(row, type);
-            event.headsUpFromBottom = onBottom;
-
-            boolean hasStatusBarChip = headsUpEvent.getHasStatusBarChip();
-            event.headsUpHasStatusBarChip = hasStatusBarChip;
-            // TODO(b/283084712) remove this and update the HUN filters at creation
-            event.filter.animateHeight = false;
-            mAnimationEvents.add(event);
-            if (SPEW) {
-                Log.v(TAG, "Generating HUN animation event: "
-                        + " isHeadsUp=" + isHeadsUp
-                        + " type=" + type
-                        + " onBottom=" + onBottom
-                        + " row=" + row.getKey());
-            }
-            logHunAnimationEventAdded(row, type);
+            generateAnimationEventFromHeadsUpEvent(headsUpEvent, row, type, onBottom, isHeadsUp);
         }
         mHeadsUpChangeAnimations.clear();
         mAddedHeadsUpChildren.clear();
+    }
+
+    /** Decides which type of animation to run based on the row state within the NSSL. */
+    private int resolveDisappearAnimationType(ExpandableNotificationRow row) {
+        if (row.isChildInGroup()) {
+            // We can otherwise get stuck in there if it was just isolated
+            row.setHeadsUpAnimatingAway(false);
+            logHunAnimationSkipped(row, "row is child in group");
+            // Remove the HUN from the active list now since no event will be created.
+            if (HeadlineHunAnimation.isEnabled()) {
+                mController.removeActiveHun(row.getKey());
+            }
+            return AnimationEvent.ANIMATION_TYPE_NONE;
+        }
+
+        if (mStackScrollAlgorithm.isCyclingOut(row, mAmbientState)) {
+            return AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT;
+        } else if (row.wasJustClicked()) {
+            return AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK;
+        } else {
+            return AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
+        }
+    }
+
+    /**
+     * Creates an animation event from a heads up animation event and its associated row, and adds
+     * it to the list of events to process.
+     */
+    private void generateAnimationEventFromHeadsUpEvent(
+            HeadsUpAnimationEvent headsUpEvent, ExpandableNotificationRow row, int type,
+            boolean onBottom, boolean isHeadsUp) {
+        AnimationEvent event = new AnimationEvent(row, type);
+        event.headsUpFromBottom = onBottom;
+
+        boolean hasStatusBarChip = headsUpEvent.getHasStatusBarChip();
+        event.headsUpHasStatusBarChip = hasStatusBarChip;
+        // TODO(b/283084712) remove this and update the HUN filters at creation
+        event.filter.animateHeight = false;
+        mAnimationEvents.add(event);
+        if (SPEW) {
+            Log.v(TAG, "Generating HUN animation event: "
+                    + " isHeadsUp=" + isHeadsUp
+                    + " type=" + type
+                    + " onBottom=" + onBottom
+                    + " row=" + row.getKey());
+        }
+        logHunAnimationEventAdded(row, type);
     }
 
     private void generateGroupExpansionEvent() {
@@ -5814,6 +5859,15 @@ public class NotificationStackScrollLayout
                     + " hasStatusBarChip=" + hasStatusBarChip);
         }
 
+        if (HeadlineHunAnimation.isEnabled() && hasStatusBarChip && !isHeadsUp) {
+            // The actual start of the animation comes later, and requires waiting for both sources
+            // (origin and target) to become available. Meanwhile, the internal view state of the
+            // row has already been updated. For this reason, it needs to be marked as animation in
+            // progress now to avoid visual updates unrelated to the animation that would cause
+            // flickers.
+            row.setSharedContainerAnimationRunning(true);
+        }
+
         if (addAnimation) {
             // If we're hiding a HUN we just started showing THIS FRAME, then remove that event,
             // and do not add the disappear event either.
@@ -5841,14 +5895,14 @@ public class NotificationStackScrollLayout
             requestChildrenUpdate();
         } else if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
             // Remove the HUN from the active list now since no event will be created.
-            mController.removeActiveHun(row);
+            mController.removeActiveHun(row.getKey());
         }
     }
 
-    /** Update the row's heads up state without performing a disappear animation. */
-    public void removeHeadsUpWithoutAnimation(ExpandableNotificationRow row) {
+    /** Update a heads up notification's state without performing a disappear animation. */
+    public void removeHeadsUpWithoutAnimation(String key) {
         HeadlineHunAnimation.expectInNewMode();
-        mController.removeActiveHun(row);
+        mController.removeActiveHun(key);
     }
 
     /**
@@ -7504,6 +7558,7 @@ public class NotificationStackScrollLayout
                 StackStateAnimator.ANIMATION_DURATION_STANDARD,
         };
 
+        static final int ANIMATION_TYPE_NONE = -1;
         static final int ANIMATION_TYPE_ADD = 0;
         static final int ANIMATION_TYPE_REMOVE = 1;
         static final int ANIMATION_TYPE_REMOVE_SWIPED_OUT = 2;

@@ -423,6 +423,9 @@ constructor(
 
     fun elementKeyFor(key: HeadsUpRowKey): Any = headsUpNotificationInteractor.elementKeyFor(key)
 
+    fun notificationKey(key: HeadsUpRowKey): Any =
+        headsUpNotificationInteractor.notificationKey(key)
+
     fun setHeadsUpAnimatingAway(animatingAway: Boolean) {
         headsUpNotificationInteractor.setHeadsUpAnimatingAway(animatingAway)
     }
