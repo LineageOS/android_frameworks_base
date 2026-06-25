@@ -37,6 +37,7 @@ android_library {
         "com.android.systemui.common.ui.icons_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.shared_api",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
     static_libs: [
@@ -107,6 +108,7 @@ android_library {
         "com.android.systemui.qs.panels.shared_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
     visibility: ["//vendor:__subpackages__"],

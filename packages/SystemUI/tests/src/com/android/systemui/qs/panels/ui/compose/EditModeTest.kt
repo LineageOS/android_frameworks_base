@@ -110,7 +110,12 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
         val snapshotViewModel = remember { snapshotViewModelFactory.create() }
-        val layoutTabViewModel = remember { kosmos.editModeLayoutTabViewModelFactory.create(false) }
+        val layoutTabViewModel = remember {
+            kosmos.editModeLayoutTabViewModelFactory.create(
+                isDualShade = false,
+                hideMedia = kotlinx.coroutines.flow.MutableStateFlow(false),
+            )
+        }
 
         PlatformTheme {
             DefaultEditTileGrid(

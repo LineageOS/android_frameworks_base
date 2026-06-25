@@ -158,7 +158,8 @@ constructor(
         val layoutTabViewModel =
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModel.editModeLayoutTabViewModelFactory.create(
-                    isDualShade = shadeModeInteractor.isDualShade
+                    isDualShade = shadeModeInteractor.isDualShade,
+                    hideMedia = viewModel.useDesktopStatusBar,
                 )
             }
         val columnsViewModel =

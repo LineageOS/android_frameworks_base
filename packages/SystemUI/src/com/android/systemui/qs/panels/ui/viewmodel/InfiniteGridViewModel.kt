@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
+import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.Hydrator
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager.Companion.LOCATION_QS
@@ -44,8 +45,11 @@ constructor(
     val editModeLayoutTabViewModelFactory: EditModeLayoutTabViewModel.Factory,
     val editModeLayoutTabComposer: EditModeLayoutTab,
     val editModeTabsComposer: EditModeTabs,
+    private val desktopInteractor: DesktopInteractor,
 ) : ExclusiveActivatable(), PaginatableViewModel {
     private val hydrator = Hydrator("InfiniteGridViewModel.hydrator")
+
+    val useDesktopStatusBar = desktopInteractor.useDesktopStatusBar
 
     val iconTilesViewModel = dynamicIconTilesViewModelFactory.create()
     val columnsWithMediaViewModel =

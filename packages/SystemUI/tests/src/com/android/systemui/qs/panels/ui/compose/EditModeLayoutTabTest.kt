@@ -45,6 +45,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.haptics.msdl.fakeMSDLPlayer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -299,6 +300,55 @@ class EditModeLayoutTabTest : SysuiTestCase() {
 
             // Assert event was not logged
             assertNoUiEventsLogs()
+        }
+
+    @Test
+    fun mediaComponent_whenDesktopStatusBarEnabled_isHidden() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            // Enable desktop status bar
+            enableUsingDesktopStatusBar()
+
+            composeRule.setLayoutTabContent()
+
+            // Verify BRIGHTNESS and TILES_GRID are visible in UI
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).assertExists()
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(TILES_GRID)).assertExists()
+
+            // Verify MEDIA is hidden from UI
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).assertDoesNotExist()
+        }
+
+    @Test
+    fun reorderComponents_whenDesktopStatusBarEnabled_preservesHiddenMedia() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            // Enable desktop status bar
+            enableUsingDesktopStatusBar()
+
+            composeRule.setLayoutTabContent()
+
+            // Focus BRIGHTNESS and move it after TILES_GRID
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).requestFocus()
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performKeyInput {
+                pressKey(Key.M)
+            }
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(TILES_GRID)).requestFocus()
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(TILES_GRID)).performKeyInput {
+                pressKey(Key.Enter)
+            }
+
+            // Verify that in the underlying preferences, BRIGHTNESS is moved after TILES_GRID,
+            // but MEDIA is preserved at its original relative index (reconstructed is [TILES_GRID,
+            // MEDIA, BRIGHTNESS])
+            val expectedOrdering = QsShadeComponentOrdering(listOf(TILES_GRID, MEDIA, BRIGHTNESS))
+            kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
         }
 
     private fun Kosmos.dragBrightnessOneBelowAndAssert(
