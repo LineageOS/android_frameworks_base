@@ -240,6 +240,34 @@ public class BiometricManager {
      */
     public static final int ICON_TYPE_SUPERVISED = 7;
 
+    /**
+     * An {@link IntDef} representing the different authentication purposes that can be used in the
+     * biometric prompt to display custom sensor guidance messages.
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"AUTHENTICATION_PURPOSE_"},
+            value = {
+                AUTHENTICATION_PURPOSE_UNKNOWN,
+                AUTHENTICATION_PURPOSE_PAYMENT,
+                AUTHENTICATION_PURPOSE_LOGIN,
+            })
+    @FlaggedApi(Flags.FLAG_PROMPT_AUTH_PURPOSE)
+    public @interface AuthenticationPurpose {}
+
+    /** Unknown authentication purpose. */
+    @FlaggedApi(Flags.FLAG_PROMPT_AUTH_PURPOSE)
+    public static final int AUTHENTICATION_PURPOSE_UNKNOWN = 0;
+
+    /** Authentication purpose representing a payment use case. */
+    @FlaggedApi(Flags.FLAG_PROMPT_AUTH_PURPOSE)
+    public static final int AUTHENTICATION_PURPOSE_PAYMENT = 1;
+
+    /** Authentication purpose representing a login use case. */
+    @FlaggedApi(Flags.FLAG_PROMPT_AUTH_PURPOSE)
+    public static final int AUTHENTICATION_PURPOSE_LOGIN = 2;
+
     // LINT.IfChange
 
     /**

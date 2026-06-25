@@ -74,7 +74,13 @@ flag {
   }
 }
 
-
+flag {
+    name: "prompt_auth_purpose"
+    namespace: "biometrics_framework"
+    description: "Feature flag for allowing apps to set authentication purpose in BiometricPrompt"
+    is_exported: true
+    bug: "524316578"
+}
 
 flag {
   name: "move_fm_api_to_bm"

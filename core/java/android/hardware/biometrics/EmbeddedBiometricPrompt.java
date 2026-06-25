@@ -19,6 +19,7 @@ package android.hardware.biometrics;
 import static android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_REQUEST_ID_UNSET;
 import static android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API;
+import static android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
@@ -399,6 +400,27 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         }
 
         /**
+         * Optional: Sets the authentication purpose for the prompt.
+         *
+         * <p>Provides a hint to customize the {@link BiometricPrompt} appearance to clarify what
+         * the user is authorizing. This is cosmetic only, can vary by device, and does not change
+         * security guarantees (see {@link #setAllowedAuthenticators(int)}).
+         *
+         * <p>For example, this may inform the user to click or tap "to pay" instead of "to
+         * authenticate".
+         *
+         * @param purpose The authentication purpose to set.
+         * @return This builder.
+         */
+        @NonNull
+        @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+        public Builder setAuthenticationPurpose(
+                @BiometricManager.AuthenticationPurpose int purpose) {
+            mPromptBuilder.setAuthenticationPurpose(purpose);
+            return this;
+        }
+
+        /**
          * Optional: Sets the id for an existing authentication session.
          *
          * @param authSessionId The id for an existing authentication session.
@@ -625,6 +647,17 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
     public int getAllowedAuthenticators() {
         return mBiometricPrompt.getAllowedAuthenticators();
+    }
+
+    /**
+     * Gets the authentication purpose for the prompt.
+     *
+     * @return The authentication purpose.
+     */
+    @BiometricManager.AuthenticationPurpose
+    @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+    public int getAuthenticationPurpose() {
+        return mBiometricPrompt.getAuthenticationPurpose();
     }
 
     /**

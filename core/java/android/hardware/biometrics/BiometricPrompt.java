@@ -25,6 +25,7 @@ import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
 import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
 import static android.hardware.biometrics.Flags.FLAG_CLEAR_FALLBACK_OPTION;
 import static android.hardware.biometrics.Flags.FLAG_GET_OP_ID_CRYPTO_OBJECT;
+import static android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE;
 import static android.hardware.biometrics.Flags.embeddedBpApi;
 import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
 
@@ -415,6 +416,30 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         }
 
         /**
+         * Optional: Sets the authentication purpose for the prompt.
+         *
+         * <p>Provides a hint to customize the {@link BiometricPrompt} appearance to clarify what
+         * the user is authorizing. This is cosmetic only, can vary by device, and does not change
+         * security guarantees (see {@link #setAllowedAuthenticators(int)}).
+         *
+         * <p>For example, this may inform the user to click or tap "to pay" instead of "to
+         * authenticate".
+         *
+         * @param purpose The authentication purpose to set.
+         * @return This builder.
+         */
+        @NonNull
+        @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+        public Builder setAuthenticationPurpose(
+                @BiometricManager.AuthenticationPurpose int purpose) {
+            if (!isValidAuthenticationPurpose(purpose)) {
+                throw new IllegalArgumentException("Invalid authentication purpose");
+            }
+            mPromptInfo.setAuthenticationPurpose(purpose);
+            return this;
+        }
+
+        /**
          * @param service
          * @return This builder.
          */
@@ -589,6 +614,18 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                         BiometricManager.ICON_TYPE_RESET,
                         BiometricManager.ICON_TYPE_MESSAGE,
                         BiometricManager.ICON_TYPE_SUPERVISED ->
+                        true;
+                default -> false;
+            };
+        }
+
+        @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+        private static boolean isValidAuthenticationPurpose(
+                @BiometricManager.AuthenticationPurpose int purpose) {
+            return switch (purpose) {
+                case BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
+                        BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT,
+                        BiometricManager.AUTHENTICATION_PURPOSE_LOGIN ->
                         true;
                 default -> false;
             };
@@ -1286,6 +1323,17 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     @NonNull
     IBinder getTokenInternal() {
         return mToken;
+    }
+
+    /**
+     * Gets the authentication purpose for the prompt.
+     *
+     * @return The authentication purpose.
+     */
+    @BiometricManager.AuthenticationPurpose
+    @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+    public int getAuthenticationPurpose() {
+        return mPromptInfo.getAuthenticationPurpose();
     }
 
     /**

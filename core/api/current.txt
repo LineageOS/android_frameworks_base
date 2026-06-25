@@ -20648,6 +20648,9 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.get_biometric_sensor_strengths") @NonNull @RequiresPermission(allOf={android.Manifest.permission.USE_BIOMETRIC, android.Manifest.permission.ACCESS_BIOMETRIC_SENSOR_STRENGTHS}) public java.util.Map<Integer, Integer> getBiometricSensorStrengths();
     method @RequiresPermission(android.Manifest.permission.USE_BIOMETRIC) public long getLastAuthenticationTime(int);
     method @NonNull @RequiresPermission(android.Manifest.permission.USE_BIOMETRIC) public android.hardware.biometrics.BiometricManager.Strings getStrings(int);
+    field @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") public static final int AUTHENTICATION_PURPOSE_LOGIN = 2; // 0x2
+    field @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") public static final int AUTHENTICATION_PURPOSE_PAYMENT = 1; // 0x1
+    field @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") public static final int AUTHENTICATION_PURPOSE_UNKNOWN = 0; // 0x0
     field public static final int BIOMETRIC_ERROR_HW_UNAVAILABLE = 1; // 0x1
     field @FlaggedApi("android.hardware.biometrics.identity_check_api") public static final int BIOMETRIC_ERROR_IDENTITY_CHECK_NOT_ACTIVE = 20; // 0x14
     field public static final int BIOMETRIC_ERROR_NONE_ENROLLED = 11; // 0xb
@@ -20684,6 +20687,7 @@ package android.hardware.biometrics {
     method @RequiresPermission(android.Manifest.permission.USE_BIOMETRIC) public void authenticate(@NonNull android.hardware.biometrics.BiometricPrompt.CryptoObject, @NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.hardware.biometrics.BiometricPrompt.AuthenticationCallback);
     method @RequiresPermission(android.Manifest.permission.USE_BIOMETRIC) public void authenticate(@NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.hardware.biometrics.BiometricPrompt.AuthenticationCallback);
     method @Nullable public int getAllowedAuthenticators();
+    method @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") public int getAuthenticationPurpose();
     method @Nullable public android.hardware.biometrics.PromptContentView getContentView();
     method @Nullable public CharSequence getDescription();
     method @FlaggedApi("android.hardware.biometrics.add_fallback") @NonNull public java.util.List<android.hardware.biometrics.FallbackOption> getFallbackOptions();
@@ -20739,6 +20743,7 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.add_fallback") @NonNull public android.hardware.biometrics.BiometricPrompt.Builder addFallbackOption(@NonNull CharSequence, int, @NonNull java.util.concurrent.Executor, @NonNull android.content.DialogInterface.OnClickListener);
     method @NonNull public android.hardware.biometrics.BiometricPrompt build();
     method @NonNull public android.hardware.biometrics.BiometricPrompt.Builder setAllowedAuthenticators(int);
+    method @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") @NonNull public android.hardware.biometrics.BiometricPrompt.Builder setAuthenticationPurpose(int);
     method @NonNull public android.hardware.biometrics.BiometricPrompt.Builder setConfirmationRequired(boolean);
     method @NonNull public android.hardware.biometrics.BiometricPrompt.Builder setContentView(@NonNull android.hardware.biometrics.PromptContentView);
     method @NonNull public android.hardware.biometrics.BiometricPrompt.Builder setDescription(@NonNull CharSequence);
@@ -20772,6 +20777,7 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getAllowedAuthenticators();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback getAuthenticationCallback();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public java.util.concurrent.Executor getAuthenticationExecutor();
+    method @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") public int getAuthenticationPurpose();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.hardware.biometrics.PromptContentView getContentView();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getDescription();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.EmbeddedContentFactory getEmbeddedContentFactory();
@@ -20811,6 +20817,7 @@ package android.hardware.biometrics {
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt build();
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setAllowedAuthenticators(int);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setAuthenticationCallback(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
+    method @FlaggedApi("android.hardware.biometrics.prompt_auth_purpose") @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setAuthenticationPurpose(int);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setConfirmationRequired(boolean);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setContentView(@NonNull android.hardware.biometrics.PromptContentView);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setDescription(@NonNull CharSequence);

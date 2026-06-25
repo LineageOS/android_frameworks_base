@@ -69,6 +69,9 @@ public class PromptInfo implements Parcelable {
     private boolean mNotifyVdmAuthenticationRequested = false;
     private int mEmbeddedPromptStartMode = 0;
 
+    @BiometricManager.AuthenticationPurpose
+    private int mAuthenticationPurpose = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN;
+
     public PromptInfo() {
     }
 
@@ -112,6 +115,7 @@ public class PromptInfo implements Parcelable {
         mNotifyVdmAuthenticationRequested = in.readBoolean();
         mIsEmbeddedPrompt = in.readBoolean();
         mEmbeddedPromptStartMode = in.readInt();
+        mAuthenticationPurpose = in.readInt();
     }
 
     public static final Creator<PromptInfo> CREATOR = new Creator<PromptInfo>() {
@@ -166,6 +170,7 @@ public class PromptInfo implements Parcelable {
         dest.writeBoolean(mNotifyVdmAuthenticationRequested);
         dest.writeBoolean(mIsEmbeddedPrompt);
         dest.writeInt(mEmbeddedPromptStartMode);
+        dest.writeInt(mAuthenticationPurpose);
     }
 
     // LINT.IfChange
@@ -417,6 +422,10 @@ public class PromptInfo implements Parcelable {
         return mEmbeddedPromptStartMode;
     }
 
+    public void setAuthenticationPurpose(@BiometricManager.AuthenticationPurpose int purpose) {
+        mAuthenticationPurpose = purpose;
+    }
+
     public void setDisplayId(int displayId) {
         mDisplayId = displayId;
     }
@@ -598,6 +607,11 @@ public class PromptInfo implements Parcelable {
      */
     public boolean isDelayedAuthEnabled() {
         return mEmbeddedPromptStartMode == 2 /* DEFERRED */;
+    }
+
+    @BiometricManager.AuthenticationPurpose
+    public int getAuthenticationPurpose() {
+        return mAuthenticationPurpose;
     }
 
     public List<FallbackOption> getFallbackOptions() {
