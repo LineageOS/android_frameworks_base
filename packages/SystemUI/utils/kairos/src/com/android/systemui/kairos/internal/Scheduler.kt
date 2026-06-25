@@ -31,6 +31,7 @@ internal sealed class SchedulerBase : Scheduler {
         PriorityQueue<MuxNode<*, *, *, *>> { a, b ->
             Integer.compare(a.scheduledDepth, b.scheduledDepth)
         }
+    private val toVisit = ArrayList<MuxNode<*, *, *, *>>()
 
     abstract var MuxNode<*, *, *, *>.scheduledDepth: Int
     abstract var MuxNode<*, *, *, *>.isEnqueued: Boolean
@@ -103,7 +104,7 @@ internal sealed class SchedulerBase : Scheduler {
         crossinline visit: (MuxNode<*, *, *, *>) -> Unit,
     ): Int {
         var total = 0
-        val toVisit = mutableListOf<MuxNode<*, *, *, *>>()
+        toVisit.clear()
         while (scheduledQ.peek()?.scheduledDepth?.let { it <= maxDepth } == true) {
             val node = scheduledQ.remove()
             val d = node.scheduledDepth
@@ -119,6 +120,7 @@ internal sealed class SchedulerBase : Scheduler {
             }
         }
         toVisit.fastForEach(visit)
+        toVisit.clear()
         return total
     }
 }
