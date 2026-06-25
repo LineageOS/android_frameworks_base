@@ -61,7 +61,18 @@ public final class XmlReader {
             checkArgument(
                     type == XmlPullParser.START_DOCUMENT,
                     "Unexpected type, expected %d", type);
-            parser.nextTag(); // skips comments, instruction tokens and whitespace only
+            type = parser.next();
+            if (type == XmlPullParser.START_DOCUMENT) {
+                // Some parser implementations (like XmlBlock$Parser) return START_DOCUMENT
+                // on the first next() call. Advance again to get to the first content tag.
+                type = parser.next();
+            }
+            while (type == XmlPullParser.TEXT && parser.isWhitespace()) {
+                type = parser.next();
+            }
+            XmlValidator.checkParserCondition(
+                    type == XmlPullParser.START_TAG || type == XmlPullParser.END_TAG,
+                    "Unexpected event type %d, expected start or end tag", type);
         } catch (XmlPullParserException e) {
             throw XmlParserException.createFromPullParserException("document start tag", e);
         }
