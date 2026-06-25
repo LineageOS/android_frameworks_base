@@ -24,7 +24,11 @@ internal interface Scheduler {
     fun schedule(depth: Int, node: MuxNode<*, *, *, *>)
 
     fun scheduleIndirect(indirectDepth: Int, node: MuxNode<*, *, *, *>)
+
+    fun isEmpty(): Boolean
 }
+
+@Suppress("NOTHING_TO_INLINE") internal inline fun Scheduler.isNotEmpty(): Boolean = !isEmpty()
 
 internal sealed class SchedulerBase : Scheduler {
     private val scheduledQ =
@@ -55,6 +59,8 @@ internal sealed class SchedulerBase : Scheduler {
     override fun scheduleIndirect(indirectDepth: Int, node: MuxNode<*, *, *, *>) {
         schedule(Int.MIN_VALUE + indirectDepth, node)
     }
+
+    override fun isEmpty(): Boolean = scheduledQ.isEmpty()
 
     internal fun drainEval(logIndent: Int, network: Network, evalScope: EvalScope): Int =
         drain(logIndent) { runStep ->
