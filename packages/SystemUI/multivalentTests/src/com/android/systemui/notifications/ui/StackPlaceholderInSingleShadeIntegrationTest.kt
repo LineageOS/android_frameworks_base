@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
-import com.android.compose.animation.scene.isElement
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
@@ -43,6 +42,7 @@ import com.android.systemui.media.remedia.data.repository.fakeMediaRepository
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.motion.createSysUiComposeMotionTestRule
 import com.android.systemui.notifications.ui.composable.Notifications.Elements.NotificationScrim
+import com.android.systemui.notifications.ui.viewmodel.notificationScrimViewModel
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.qs.footer.domain.interactor.FakeFooterActionInteractor
 import com.android.systemui.qs.footerActionsInteractor
@@ -70,7 +70,6 @@ import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.test.Ignore
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.cancelChildren
@@ -79,9 +78,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import platform.test.motion.compose.ComposeFeatureCaptures
 import platform.test.motion.compose.ComposeRecordingSpec
 import platform.test.motion.compose.MotionControl
+import platform.test.motion.compose.asDataPoint
 import platform.test.motion.compose.feature
 import platform.test.motion.compose.recordMotion
 import platform.test.motion.compose.runTest
@@ -101,7 +100,6 @@ import platform.test.screenshot.Displays.Phone
 @MotionTest
 @LargeTest
 @EnableSceneContainer
-@Ignore("b/527127200")
 class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
     private val kosmos =
         testKosmos().apply {
@@ -191,12 +189,12 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
                     stackScrollTop = value
                 }
             )
-
             disposableHandles.add(
                 kosmos.notificationScrollViewModel.stackBounds.observe { value ->
                     stackBounds = value
                 }
             )
+            val scrimViewModel = kosmos.notificationScrimViewModel
 
             // 2. Record motion.
             val motion =
@@ -219,16 +217,12 @@ class StackPlaceholderInSingleShadeIntegrationTest : SysuiTestCase() {
                             recordBefore = false,
                             recordAfter = false,
                         ) {
-                            feature(
-                                isElement(NotificationScrim),
-                                ComposeFeatureCaptures.positionInRoot,
-                                "scrim_position",
-                            )
-                            feature(
-                                isElement(NotificationScrim),
-                                ComposeFeatureCaptures.size,
-                                "scrim_size",
-                            )
+                            feature("scrim_position") {
+                                scrimViewModel.scrimBoundsInWindow?.topLeft.asDataPoint()
+                            }
+                            feature("scrim_size") {
+                                scrimViewModel.scrimBoundsInWindow?.size.asDataPoint()
+                            }
                             feature(name = "stack_scroll_top") { stackScrollTop.asDataPoint() }
                             feature(name = "stack_bounds") { stackBounds.asDataPoint() }
                         },
