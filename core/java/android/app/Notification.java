@@ -15330,7 +15330,6 @@ public class Notification implements Parcelable
         private final @SemanticStyle int mSemanticStyle;
 
         @Hide
-        @VisibleForTesting
         public ResolvedBasicCompactContent(@NonNull ResolvedCompactIcon icon,
                 @Nullable Metric.MetricValue text, @SemanticStyle int semanticStyle) {
             mIcon = icon;

@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.promoted.shared.model
 
+import android.app.Notification
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 
@@ -30,6 +31,20 @@ class PromotedNotificationContentBuilder(val key: String) {
     }
 
     fun build(): PromotedNotificationContentModels {
+        if (sharedBuilder.compactContent == null) {
+            // PromotedNotificationContentModel MUST have a CompactContent, but many tests aren't
+            // interested in that path, so provide a default here if nothing was specified.
+            sharedBuilder.compactContent =
+                Notification.ResolvedBasicCompactContent(
+                    Notification.ResolvedCompactIcon(
+                        Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                        null,
+                    ),
+                    /* text= */ null,
+                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                )
+        }
+
         val sharedModel = sharedBuilder.build()
         return PromotedNotificationContentModels(sharedModel, sharedModel)
     }
