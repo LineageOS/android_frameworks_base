@@ -75,6 +75,7 @@ import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PresetSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
@@ -3415,6 +3416,18 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 }
                 return sb.toString().trim();
             }
+            if (first instanceof BeatingSegment) {
+                StringBuilder sb = new StringBuilder("beating ");
+                BeatingSegment firstBeating = (BeatingSegment) first;
+                sb.append("-s ").append(firstBeating.getSharpness()).append(" ");
+                sb.append("-b ").append(firstBeating.getBeatsPerSecond()).append(" ");
+                for (VibrationEffectSegment s : segments) {
+                    BeatingSegment beating = (BeatingSegment) s;
+                    sb.append(beating.getDuration()).append(" ")
+                            .append(beating.getEndAmplitudeScale()).append(" ");
+                }
+                return sb.toString().trim();
+            }
             return "unknown";
         }
 
@@ -3482,7 +3495,8 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         private static boolean isEffectName(String name) {
             return "oneshot".equals(name) || "waveform".equals(name)
-                    || "prebaked".equals(name) || "envelope".equals(name);
+                    || "prebaked".equals(name) || "envelope".equals(name)
+                    || "beating".equals(name);
         }
 
         private VibrationEffect parseEffect(String eventType) {
@@ -3491,6 +3505,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 case "waveform" -> parseWaveform();
                 case "prebaked" -> parsePrebaked();
                 case "envelope" -> parseEnvelope();
+                case "beating" -> parseBeating();
                 default -> null;
             };
         }
@@ -3724,6 +3739,83 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return builder.build();
         }
 
+        private VibrationEffect parseBeating() {
+            float sharpness = Float.NaN;
+            float beatsPerSecond = Float.NaN;
+            String nextOption;
+            while ((nextOption = getNextOption()) != null) {
+                switch (nextOption) {
+                    case "-s" ->
+                            sharpness =
+                                    parseFloat(getNextArgRequired(), "Expected sharpness after -s");
+                    case "-b" ->
+                            beatsPerSecond =
+                                    parseFloat(
+                                            getNextArgRequired(),
+                                            "Expected beats per second after -b");
+                }
+            }
+
+            if (Float.isNaN(sharpness)) {
+                throw new IllegalArgumentException("Expected sharpness after -s");
+            }
+            if (Float.isNaN(beatsPerSecond)) {
+                throw new IllegalArgumentException("Expected beats per second after -b");
+            }
+
+            int duration;
+            float amplitudeScale;
+            String nextArg;
+            boolean shouldBreak = false;
+
+            ArrayList<BeatingSegment> finalSegments = new ArrayList<>();
+            float startAmplitudeScale = 0f;
+
+            while ((nextArg = peekNextArg()) != null) {
+                try {
+                    if (nextArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    duration = parseInt(nextArg, "Expected beating duration");
+                    getNextArgRequired(); // consume the duration
+                } catch (IllegalArgumentException e) {
+                    // nextArg is not a duration, finish reading.
+                    break;
+                }
+
+                String amplitudeScaleArg = getNextArgRequired();
+                if (amplitudeScaleArg.endsWith(EVENT_SEPARATOR)) {
+                    shouldBreak = true;
+                }
+                amplitudeScale = parseFloat(amplitudeScaleArg, "Expected beating amplitude scale");
+
+                finalSegments.add(
+                        new BeatingSegment(
+                                startAmplitudeScale, amplitudeScale, duration, beatsPerSecond,
+                                sharpness));
+                startAmplitudeScale = amplitudeScale;
+
+                if (shouldBreak) {
+                    break;
+                }
+            }
+
+            if (finalSegments.isEmpty()) {
+                throw new IllegalStateException(
+                        "Beating effect must have at least one control point to build.");
+            }
+            if (startAmplitudeScale != 0) {
+                throw new IllegalStateException(
+                        "Beating envelope effects must end at a zero amplitude scale control"
+                                + " point.");
+            }
+
+            VibrationEffect effect =
+                    new VibrationEffect.Composed(finalSegments, /* repeatIndex= */ -1);
+            effect.validate();
+            return effect;
+        }
+
         private void addPrimitivesToComposition(VibrationEffect.Composition composition) {
             while (peekNextArg() != null) {
                 int delay = 0;
@@ -3892,6 +3984,15 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("    it will start from.");
                 pw.println("    If -r is provided, the waveform loops back to the specified index");
                 pw.println("    (e.g. 0 loops from the beginning).");
+                pw.print("  beating -s <sharpness> -b <beatsPerSecond> ");
+                pw.println("[<duration1> <amplitudeScale1>]...");
+                pw.println(
+                        "    Generates a beating vibration pattern with the specified sharpness");
+                pw.println("    (between 0 and 1) and beats per second (> 0).");
+                pw.println(
+                        "    The pattern goes through a series of duration and amplitude scale"
+                                + " points.");
+                pw.println("    Example: beating -s 0.8 -b 8.0 200 1.0 500 0.0");
                 pw.println("  prebaked [-b] <effect-id>");
                 pw.println("    Vibrates with prebaked effect.");
                 pw.println("    If -b is provided, the prebaked fallback effect will be played if");
