@@ -48,12 +48,15 @@ import static org.mockito.Mockito.when;
 
 import android.app.StatsManager;
 import android.app.job.JobScheduler;
+import android.content.ComponentName;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.PermissionEnforcer;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.trusttoken.ITrustTokenManager;
 import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustToken;
@@ -148,6 +151,8 @@ public final class TrustTokenManagerServiceTest {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Captor ArgumentCaptor<StatsEvent> mStatsEventCaptor;
 
@@ -285,6 +290,15 @@ public final class TrustTokenManagerServiceTest {
         doAnswer(answer).when(mProvider).requestVerifiedDeviceTokens(any(), any(), any());
     }
 
+    private void verifyJobScheduled(ComponentName componentName, int jobId) {
+        verify(mJobScheduler)
+                .schedule(
+                        argThat(
+                                (jobInfo) ->
+                                        jobInfo.getId() == jobId
+                                                && jobInfo.getService().equals(componentName)));
+    }
+
     @Test
     @RequiresFlagsEnabled(android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE)
     public void acquireVerifiedDeviceToken_success() throws Exception {
@@ -394,6 +408,21 @@ public final class TrustTokenManagerServiceTest {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({android.security.Flags.FLAG_ENABLE_TALISMAN_SERVICE})
+    @EnableFlags({android.security.Flags.FLAG_TALISMAN_REFILL_ON_LOW_INVENTORY})
+    public void acquireVerifiedDeviceToken_triggersLowInventoryRefresh() throws Exception {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+
+        mManager.acquireVerifiedDeviceToken(CHALLENGE);
+
+        verifyJobScheduled(
+                TrustTokenRefreshService.REFRESH_SERVICE_COMPONENT,
+                TrustTokenRefreshService.LOW_INVENTORY_REFRESH_JOB_ID);
     }
 
     @Test
@@ -639,14 +668,9 @@ public final class TrustTokenManagerServiceTest {
         service = new TrustTokenManagerService(mContext, /* masterKey= */ null, mDatabase, mClock);
         var internal = service.getInternal();
         service.impl();
-        verify(mJobScheduler)
-                .schedule(
-                        argThat(
-                                (jobInfo) ->
-                                        jobInfo.getService()
-                                                .equals(
-                                                        TrustTokenRepairService
-                                                                .REPAIR_SERVICE_COMPONENT)));
+        verifyJobScheduled(
+                TrustTokenRepairService.REPAIR_SERVICE_COMPONENT,
+                TrustTokenRepairService.REPAIR_JOB_ID);
         internal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
         verify(mCallback).onError(any(TrustTokenUnavailableException.class));
         internal.repair();
@@ -677,14 +701,9 @@ public final class TrustTokenManagerServiceTest {
                 .when(mMasterKey)
                 .generatePerTokenKeys(anyInt(), any());
         mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
-        verify(mJobScheduler)
-                .schedule(
-                        argThat(
-                                (jobInfo) ->
-                                        jobInfo.getService()
-                                                .equals(
-                                                        TrustTokenRepairService
-                                                                .REPAIR_SERVICE_COMPONENT)));
+        verifyJobScheduled(
+                TrustTokenRepairService.REPAIR_SERVICE_COMPONENT,
+                TrustTokenRepairService.REPAIR_JOB_ID);
     }
 
     @Test
@@ -700,13 +719,8 @@ public final class TrustTokenManagerServiceTest {
         assertThrows(
                 TrustTokenUnavailableException.class,
                 () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
-        verify(mJobScheduler)
-                .schedule(
-                        argThat(
-                                (jobInfo) ->
-                                        jobInfo.getService()
-                                                .equals(
-                                                        TrustTokenRepairService
-                                                                .REPAIR_SERVICE_COMPONENT)));
+        verifyJobScheduled(
+                TrustTokenRepairService.REPAIR_SERVICE_COMPONENT,
+                TrustTokenRepairService.REPAIR_JOB_ID);
     }
 }
