@@ -164,7 +164,6 @@ public class Build {
      * should be set to "unsupported".
      */
     @NonNull
-    @FlaggedApi(android.os.Flags.FLAG_STRONGBOX_PROPERTIES_API)
     public static final String STRONGBOX_MANUFACTURER =
             SystemProperties.get("ro.strongbox.manufacturer", "unsupported");
 
@@ -173,7 +172,6 @@ public class Build {
      * should be set to "unsupported".
      */
     @NonNull
-    @FlaggedApi(android.os.Flags.FLAG_STRONGBOX_PROPERTIES_API)
     public static final String STRONGBOX_MODEL =
             SystemProperties.get("ro.strongbox.model", "unsupported");
 
