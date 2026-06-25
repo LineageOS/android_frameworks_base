@@ -29,6 +29,7 @@ import static com.android.settingslib.bluetooth.hearingdevices.ui.ExpandableCont
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -79,6 +80,10 @@ public class AmbientVolumeUiController implements
     private CachedBluetoothDevice mCachedDevice;
     private boolean mShowUiWhenLocalDataExist = true;
     private boolean mStarted = false;
+
+    private static final long TOAST_INTERVAL_MS = 2000L;
+    private static final long NEVER_SHOWN = -1L;
+    private long mLastToastTime = NEVER_SHOWN;
 
     public AmbientVolumeUiController(@NonNull Context context,
             @NonNull LocalBluetoothManager bluetoothManager,
@@ -656,6 +661,10 @@ public class AmbientVolumeUiController implements
     }
 
     private void showErrorToast(int stringResId) {
-        Toast.makeText(mContext, stringResId, Toast.LENGTH_SHORT).show();
+        long currentTime = SystemClock.elapsedRealtime();
+        if (mLastToastTime == NEVER_SHOWN || currentTime - mLastToastTime > TOAST_INTERVAL_MS) {
+            Toast.makeText(mContext, stringResId, Toast.LENGTH_SHORT).show();
+            mLastToastTime = currentTime;
+        }
     }
 }
