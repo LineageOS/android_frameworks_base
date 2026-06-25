@@ -332,10 +332,10 @@ public class CompanionTransportManager {
             return new SecureTransport(associationId, fd, mContext, flags);
         }
 
-        // If transport type is overridden to raw, create a raw transport.
+        // If transport type is overridden to raw (or test), create a TestTransport.
         if (mOverriddenTransportType == 1) {
-            Slog.i(TAG, "Creating raw transport by override");
-            return new RawTransport(associationId, fd, mContext);
+            Slog.i(TAG, "Creating TestTransport by override");
+            return new TestTransport(associationId, fd, mContext);
         }
 
         // If device is debug build, use hardcoded test key for authentication
