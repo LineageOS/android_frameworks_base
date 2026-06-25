@@ -17,7 +17,6 @@
 package android.service.personalcontext.embedded;
 
 import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
-import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
@@ -33,33 +32,22 @@ import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.OutcomeReceiver;
-import android.os.RemoteException;
-import android.os.ResultReceiver;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.util.BinderRequestProcessor;
 import android.util.Log;
 import android.view.Display;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
-import android.window.InputTransferToken;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.Executor;
 
 /**
@@ -124,22 +112,39 @@ public abstract class InsightSurfaceVisualizerService extends Service {
     private final Injector mInjector;
 
     private Executor mBinderExecutor;
-    private BinderService mBinder;
+    private InsightSurfaceVisualizerBinder mBinder;
 
-    /**
-     * A helper object to create {@link SurfaceControlViewHost}s.
-     */
-    @Hide
-    @VisibleForTesting
-    public interface SurfaceControlViewHostFactory {
-        /**
-         * Create a {@link SurfaceControlViewHost}.
-         */
-        SurfaceControlViewHost createSurfaceControlViewHost(
+    private final InsightSurfaceVisualizerHost mHost = new InsightSurfaceVisualizerHost() {
+        @Override
+        public View onCreateEmbeddedView(
                 @NonNull Context context,
-                @NonNull Display display,
-                @Nullable InputTransferToken inputTransferToken);
-    }
+                @NonNull PublishedContextInsight publishedContextInsight,
+                @Nullable RenderToken renderToken,
+                @NonNull InsightSurfaceClientInfo info) {
+            return InsightSurfaceVisualizerService.this.onCreateEmbeddedView(
+                    context, publishedContextInsight, renderToken, info);
+        }
+
+        @Override
+        public void onClientConnected(@NonNull InsightSurfaceClientInfo client) {
+            InsightSurfaceVisualizerService.this.onClientConnected(client);
+        }
+
+        @Override
+        public void onClientDisconnected(@NonNull InsightSurfaceClientInfo client) {
+            InsightSurfaceVisualizerService.this.onClientDisconnected(client);
+        }
+
+        @Override
+        public boolean onClientUpdated(
+                @NonNull InsightSurfaceClientInfo oldClientInfo,
+                @NonNull InsightSurfaceClientInfo newClientInfo) {
+            return InsightSurfaceVisualizerService.this.onClientUpdated(
+                    oldClientInfo, newClientInfo);
+        }
+    };
+
+
 
     /**
      * A helper object to inject dependencies into {@link InsightSurfaceVisualizerService}.
@@ -162,22 +167,18 @@ public abstract class InsightSurfaceVisualizerService extends Service {
         Display getDisplay();
 
         /**
-         * Return the SurfaceControlViewHostFactory used to create a new
-         * {@link SurfaceControlViewHost}.
+         * Get the factory for instantiating the {@link SurfaceControlViewHost}.
+         *
+         * @return the {@link InsightSurfaceVisualizerBinder.SurfaceControlViewHostFactory}
          */
-        SurfaceControlViewHostFactory getSurfaceControlViewHostFactory();
-
-        /**
-         * Create a new root view to hold the surface view.
-         */
-        RootView createRootView(
-                Context context, InsightSurfaceClientInfo clientInfo, SurfaceControlViewHost host);
+        default InsightSurfaceVisualizerBinder.SurfaceControlViewHostFactory
+                getSurfaceControlViewHostFactory() {
+            return SurfaceControlViewHost::new;
+        }
     }
 
     private static final class DefaultInjector implements Injector {
         private final Context mContext;
-        private final SurfaceControlViewHostFactory mSurfaceControlViewHostFactory =
-                SurfaceControlViewHost::new;
 
         DefaultInjector(Context context) {
             mContext = context;
@@ -196,17 +197,6 @@ public abstract class InsightSurfaceVisualizerService extends Service {
                     .getApplicationContext()
                     .getSystemService((DisplayManager.class))
                     .getDisplay(Display.DEFAULT_DISPLAY);
-        }
-
-        @Override
-        public SurfaceControlViewHostFactory getSurfaceControlViewHostFactory() {
-            return mSurfaceControlViewHostFactory;
-        }
-
-        @Override
-        public RootView createRootView(
-                Context context, InsightSurfaceClientInfo clientInfo, SurfaceControlViewHost host) {
-            return new RootView(context, clientInfo, host);
         }
     }
 
@@ -246,8 +236,8 @@ public abstract class InsightSurfaceVisualizerService extends Service {
         if (intent != null && SERVICE_INTERFACE.equals(intent.getAction())) {
             if (mBinder == null) {
                 mBinder =
-                        new BinderService(
-                                this,
+                        new InsightSurfaceVisualizerBinder(
+                                mHost,
                                 mInjector.getDisplayContext(),
                                 mInjector.getDisplay(),
                                 mBinderExecutor != null
@@ -313,308 +303,4 @@ public abstract class InsightSurfaceVisualizerService extends Service {
         return false;
     }
 
-    private void onClientUpdated(
-            InsightSurfaceClientInfo oldClientInfo,
-            InsightSurfaceClientInfo newClientInfo,
-            ResultReceiver receiver) {
-        final boolean success = onClientUpdated(oldClientInfo, newClientInfo);
-        if (receiver != null) {
-            receiver.send(
-                    success
-                            ? IInsightSurfaceSession.UPDATE_OK
-                            : IInsightSurfaceSession.UPDATE_DECLINED,
-                    null);
-        }
-    }
-
-    private static final class BinderService extends IInsightSurfaceVisualizer.Stub {
-        private final Context mContext;
-        private final Display mDisplay;
-        private final SurfaceControlViewHostFactory mSurfaceControlViewHostFactory;
-        private final Map<UUID, SurfaceInfo> mSurfacesByClient = new HashMap<>();
-        private final BinderRequestProcessor<InsightSurfaceVisualizerService> mRequestProcessor;
-
-        BinderService(
-                InsightSurfaceVisualizerService service,
-                Context context,
-                Display display,
-                Executor executor,
-                SurfaceControlViewHostFactory surfaceControlViewHostFactory) {
-            mContext = context;
-            mDisplay = display;
-            mSurfaceControlViewHostFactory = surfaceControlViewHostFactory;
-            mRequestProcessor = new BinderRequestProcessor.Builder<>(service, executor)
-                    .build();
-        }
-
-        @Override
-        public void createVisualizationForClient(
-                ContextInsightWrapper insightWrapper,
-                InsightSurfaceClientInfo clientInfo,
-                RenderToken renderToken,
-                IVisualizationResult result,
-                IOpCallback callback) {
-            final PublishedContextInsight publishedInsight = new PublishedContextInsight(
-                    insightWrapper.getContextInsight(), UUID.randomUUID());
-
-            mRequestProcessor.execute(new BinderRequestProcessor.ExecutionParams
-                    .Builder<InsightSurfaceVisualizerService>(callback, serviceInstance -> {
-                        final View view = serviceInstance.onCreateEmbeddedView(
-                                mContext,
-                                publishedInsight,
-                                renderToken,
-                                clientInfo);
-
-                        final SurfaceInfo existingSurface =
-                                mSurfacesByClient.get(clientInfo.getId());
-
-                        if (view == null) {
-                            Log.e(TAG, "onCreateEmbeddedView returned null for client: "
-                                    + clientInfo);
-                            disconnectClient(
-                                    clientInfo, serviceInstance, /* notifyClient= */ true);
-                            sendResult(/*visualizationCreated= */ false, result);
-                            return;
-                        }
-
-                        if (existingSurface == null) {
-                            final SurfaceControlViewHost newSurfaceHost =
-                                    mSurfaceControlViewHostFactory.createSurfaceControlViewHost(
-                                            mContext, mDisplay, null);
-
-                            final RootView rootView =
-                                    serviceInstance.mInjector.createRootView(
-                                            mContext, clientInfo, newSurfaceHost);
-                            // Set the SCVH to not focusable in order to avoid the keyboard being
-                            // incorrectly dismissed in certain situations (e.g. when users
-                            // long-press on the embedded view).
-                            newSurfaceHost.setView(
-                                    rootView,
-                                    new SurfaceControlViewHost.LayoutParams(
-                                            /* width= */ 0,
-                                            /* height= */ 0,
-                                            /* focusable= */ false));
-                            rootView.setContentView(view);
-
-                            final SurfaceInfo newSurface =
-                                    new SurfaceInfo(
-                                            rootView,
-                                            newSurfaceHost,
-                                            newSurfaceHost.getSurfacePackage());
-                            mSurfacesByClient.put(clientInfo.getId(), newSurface);
-                            scheduleOnSurfaceCreated(
-                                    rootView, clientInfo, newSurface.surfacePackage);
-
-                            // Tell the visualizer that a new client is now connected.
-                            serviceInstance.onClientConnected(clientInfo);
-                        } else {
-                            existingSurface.rootView().setContentView(view);
-                            clientInfo.onSurfaceUpdated(existingSurface.surfacePackage());
-                        }
-
-                        sendResult(/*visualizationCreated= */ true, result);
-                    }).build());
-        }
-
-        private void scheduleOnSurfaceCreated(
-                RootView rootView,
-                InsightSurfaceClientInfo clientInfo,
-                SurfaceControlViewHost.SurfacePackage surfacePackage) {
-            rootView.getViewTreeObserver().addOnPreDrawListener(
-                    new ViewTreeObserver.OnPreDrawListener() {
-                        @Override
-                        public boolean onPreDraw() {
-                            clientInfo.onSurfaceCreated(
-                                    surfacePackage,
-                                    new IInsightSurfaceSession.Stub() {
-                                        @Override
-                                        public void onClientUpdated(
-                                                InsightSurfaceClientInfo oldInfo,
-                                                InsightSurfaceClientInfo newInfo,
-                                                ResultReceiver receiver,
-                                                IOpCallback opCallback) {
-                                            handleClientUpdate(
-                                                    oldInfo,
-                                                    newInfo,
-                                                    receiver,
-                                                    opCallback);
-                                        }
-                                    });
-                            rootView.getViewTreeObserver()
-                                    .removeOnPreDrawListener(this);
-                            return true;
-                        }
-                    });
-        }
-
-        private void handleClientUpdate(
-                InsightSurfaceClientInfo oldClientInfo,
-                InsightSurfaceClientInfo newClientInfo,
-                ResultReceiver receiver,
-                IOpCallback opCallback) {
-            mRequestProcessor.execute(new BinderRequestProcessor
-                    .ExecutionParams.Builder<InsightSurfaceVisualizerService>(
-                            opCallback,
-                            serviceInstance -> {
-                                final SurfaceInfo surface =
-                                        mSurfacesByClient.get(oldClientInfo.getId());
-                                if (surface != null) {
-                                    surface.rootView().updateClientInfo(newClientInfo);
-                                }
-                                serviceInstance.onClientUpdated(
-                                        oldClientInfo, newClientInfo, receiver);
-                            }).build());
-        }
-
-        @Override
-        public void onClientDisconnected(InsightSurfaceClientInfo client, IOpCallback callback) {
-            mRequestProcessor.execute(new BinderRequestProcessor
-                    .ExecutionParams.Builder<InsightSurfaceVisualizerService>(
-                            callback,
-                            serviceInstance -> disconnectClient(
-                                    client, serviceInstance, /* notifyClient= */ false)
-                    ).build());
-        }
-
-        // This method must be called on the executor thread.
-        private void disconnectClient(
-                InsightSurfaceClientInfo client,
-                InsightSurfaceVisualizerService service,
-                boolean notifyClient) {
-            if (releaseSurfaceForClient(client, notifyClient)) {
-                service.onClientDisconnected(client);
-            }
-        }
-
-        private boolean releaseSurfaceForClient(
-                InsightSurfaceClientInfo client, boolean notifyClient) {
-            final SurfaceInfo surface = mSurfacesByClient.remove(client.getId());
-            if (surface == null) {
-                return false;
-            }
-
-            if (notifyClient) {
-                client.onSurfaceReleased(surface.surfacePackage());
-            }
-
-            surface.rootView().onDestroy();
-            surface.host().release();
-            return true;
-        }
-
-        private void sendResult(
-                boolean visualizationCreated, IVisualizationResult result) {
-            try {
-                result.onResult(visualizationCreated);
-            } catch (RemoteException e) {
-                Log.e(TAG, "Error sending result", e);
-            }
-        }
-    }
-
-    private record SurfaceInfo(
-            RootView rootView,
-            SurfaceControlViewHost host,
-            SurfaceControlViewHost.SurfacePackage surfacePackage) {}
-
-    @Hide
-    @VisibleForTesting
-    public static class RootView extends FrameLayout {
-        private InsightSurfaceClientInfo mClientInfo;
-        private final SurfaceControlViewHost mHost;
-
-        private Runnable mOnRequestLayoutAction = null;
-        private final Runnable mOnRequestLayoutRunnable = () -> {
-            if (mOnRequestLayoutAction != null) {
-                mOnRequestLayoutAction.run();
-            }
-        };
-
-        public RootView(
-                @NonNull Context context,
-                @NonNull InsightSurfaceClientInfo clientInfo,
-                @NonNull SurfaceControlViewHost host) {
-            super(context);
-            mClientInfo = clientInfo;
-            mHost = host;
-        }
-
-        @Override
-        public void requestLayout() {
-            removeCallbacks(mOnRequestLayoutRunnable);
-            if (mOnRequestLayoutAction != null) {
-                post(mOnRequestLayoutRunnable);
-            }
-
-            super.requestLayout();
-        }
-
-        /**
-         * Update the root view's {@link InsightSurfaceClientInfo} reference.
-         *
-         * @param clientInfo the new {@link InsightSurfaceClientInfo}
-         */
-        public void updateClientInfo(@NonNull InsightSurfaceClientInfo clientInfo) {
-            mClientInfo = clientInfo;
-            requestLayout();
-        }
-
-        /**
-         * Set the root view's content view.
-         *
-         * @param view the {@link View} to be set as the content view
-         */
-        public void setContentView(View view) {
-            mOnRequestLayoutAction = null;
-
-            removeAllViews();
-            addView(view);
-
-            mOnRequestLayoutAction = this::remeasure;
-            requestLayout();
-        }
-
-        /**
-         * Called when the root view is being destroyed.
-         */
-        public void onDestroy() {
-            mOnRequestLayoutAction = null;
-            removeCallbacks(mOnRequestLayoutRunnable);
-        }
-
-        /**
-         * Execute the on request layout action, if there is one. The is only intended to be called
-         * by tests.
-         */
-        @VisibleForTesting
-        public void executeOnRequestLayoutAction() {
-            if (mOnRequestLayoutAction != null) {
-                mOnRequestLayoutAction.run();
-            }
-        }
-
-        private void remeasure() {
-            final int prevMeasuredWidth = getMeasuredWidth();
-            final int prevMeasuredHeight = getMeasuredHeight();
-
-            try {
-                measure(mClientInfo.getMeasureSpecWidth(), mClientInfo.getMeasureSpecHeight());
-            } catch (Exception e) {
-                // TODO(b/485873401): Create and use a better error code.
-                mClientInfo.onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
-                throw e;
-            }
-
-            final int newMeasuredWidth = getMeasuredWidth();
-            final int newMeasuredHeight = getMeasuredHeight();
-
-            if (newMeasuredWidth != prevMeasuredWidth || newMeasuredHeight != prevMeasuredHeight) {
-                mHost.relayout(new SurfaceControlViewHost.LayoutParams(
-                                newMeasuredWidth,
-                                newMeasuredHeight,
-                                /* focusable= */ false));
-                mClientInfo.onSizeChanged(newMeasuredWidth, newMeasuredHeight);
-            }
-        }
-    }
 }
