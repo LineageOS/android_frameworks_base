@@ -455,6 +455,21 @@ class ScreenRecordTileTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(status).isEqualTo(ScreenRecordingStatus.Stopped(STOP_QS_TILE))
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
+    fun testLabel_largeScreen() =
+        kosmos.runTest {
+            fakeScreenCaptureDeviceStateRepository.setLargeScreen(true)
+
+            // Trigger initialization and process the refreshState() call from the constructor
+            underTest.state
+            testableLooper.processAllMessages()
+
+            assertThat(underTest.state.label)
+                .isEqualTo(mContext.getString(R.string.quick_settings_screen_capture_label))
+            assertThat(underTest.state.secondaryLabel).isNull()
+        }
+
     private fun createExpectedIcon(resId: Int): QSTile.Icon =
         DrawableIconWithRes(mContext.getDrawable(resId), resId)
 
