@@ -71,7 +71,7 @@ private class TouchHandler(
 
     override fun onTouch(v: View, ev: MotionEvent): Boolean {
         if (ev.action == MotionEvent.ACTION_UP) {
-            view.setLastActionUpTime(ev.eventTime)
+            view.setLastActionUpTimeNs(ev.eventTimeNanos)
         }
         // With a11y, just do nothing.
         if (!isTouchEnabled) {
