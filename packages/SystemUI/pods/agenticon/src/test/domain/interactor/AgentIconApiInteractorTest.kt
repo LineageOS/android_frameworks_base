@@ -28,6 +28,7 @@ import com.android.systemui.agenticon.data.repository.createAgentTaskUpdate
 import com.android.systemui.agenticon.data.repository.createIcon
 import com.android.systemui.agenticon.data.repository.createPendingIntent
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
@@ -96,6 +97,46 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             )
 
             assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
+            assertThat(whisperSceneRepository.text).isNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isFalse()
+            assertThat(callback.outcome!!.isEventShown).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_nullStateAndEvent_afterStateSet_noChanges() =
+        kosmos.runTest {
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val icon = createIcon(context)
+            val pendingIntent = createPendingIntent(context)
+            val state =
+                createAgentTaskState(
+                    context,
+                    icon = icon,
+                    contentDescription = "desc",
+                    clickAction = pendingIntent,
+                )
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = createAgentTaskUpdate(state = state, event = null),
+                callback = FakeAgentTaskCallback(),
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            val update = createAgentTaskUpdate(state = null, event = null)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.icon).isEqualTo(UntrustedIconModel(icon, "desc", "pkg"))
             assertThat(whisperSceneRepository.text).isNull()
 
             assertThat(callback.outcome).isNotNull()
@@ -296,5 +337,42 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
             assertThat(callback.error).isNotNull()
             assertThat(callback.outcome).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_null_revertsToDefault() =
+        kosmos.runTest {
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            // First set up with a non-default state
+            val state = createAgentTaskState(context)
+            val update = createAgentTaskUpdate(state = state)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = FakeAgentTaskCallback(),
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.icon).isNotNull()
+            assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+            val receivedIcon = iconSceneRepository.icon!!
+            assertThat(receivedIcon.icon).isEqualTo(state.icon)
+
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = null,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isTrue()
+            assertThat(callback.outcome!!.isEventShown).isFalse()
         }
 }

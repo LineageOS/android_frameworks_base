@@ -28,7 +28,7 @@ import com.android.internal.statusbar.IAgentTaskCallback
 interface CommandQueuePodCallback {
     /** @see [com.android.internal.statusbar.IStatusBar.setAgentTask]. */
     fun setAgentTask(
-        request: AgentTaskUpdate,
+        request: AgentTaskUpdate?,
         callback: IAgentTaskCallback,
         packageName: String,
         userId: Int,

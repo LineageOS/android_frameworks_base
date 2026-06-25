@@ -49,6 +49,7 @@ import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,6 +60,7 @@ import android.agenticon.AgentTaskEvent;
 import android.agenticon.AgentTaskState;
 import android.agenticon.AgentTaskUpdate;
 import android.app.ActivityManagerInternal;
+import android.app.Flags;
 import android.app.PendingIntent;
 import android.app.StatusBarManager;
 import android.app.role.RoleManager;
@@ -1747,6 +1749,19 @@ public class StatusBarManagerServiceTest {
         );
 
         assertFalse(mStatusBarManagerService.isAgentTaskFeatureSupported());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testNullAgentTask_ok() throws RemoteException {
+        int userId = 0;
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+        mockUidCheck();
+
+        mStatusBarManagerService.setAgentTask(TEST_PACKAGE, null, mMockAgentTaskCallback, userId);
+
+        verify(mMockStatusBar)
+                .setAgentTask(isNull(), eq(mMockAgentTaskCallback), eq(TEST_PACKAGE), eq(userId));
     }
 
     private void mockUidCheck() {

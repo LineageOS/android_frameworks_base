@@ -3033,8 +3033,11 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         }
     }
 
-    private void checkAgentTaskUpdateUriPermissions(@NonNull AgentTaskUpdate update,
+    private void checkAgentTaskUpdateUriPermissions(@Nullable AgentTaskUpdate update,
             int sourceUid, int resolvedUserId) {
+        if (update == null) {
+            return;
+        }
         AgentTaskState state = update.getAgentTaskState();
         if (state != null) {
             checkIconUriPermission(state.getIcon(), sourceUid, resolvedUserId);

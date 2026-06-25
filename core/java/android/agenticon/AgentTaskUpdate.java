@@ -125,6 +125,11 @@ public final class AgentTaskUpdate implements Parcelable {
 
         /**
          * Sets the agent task state.
+         *
+         * <p>If {@code null} is set, the state will not change with this request. In order to
+         * reset to the default state, call {@link android.app.StatusBarManager#setAgentTask} with a
+         * {@code null} request.
+         *
          */
         @NonNull
         public Builder setAgentTaskState(@Nullable AgentTaskState agentTaskState) {
@@ -134,6 +139,8 @@ public final class AgentTaskUpdate implements Parcelable {
 
         /**
          * Sets the agent task event.
+         *
+         * <p>If {@code null} is set, no new event will be shown.
          */
         @NonNull
         public Builder setAgentTaskEvent(@Nullable AgentTaskEvent agentTaskEvent) {
