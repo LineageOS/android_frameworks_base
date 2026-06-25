@@ -10,7 +10,6 @@ import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.WindowConfiguration.WindowingMode
 import android.content.Intent
 import android.graphics.PointF
-import android.graphics.Rect
 import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -1124,50 +1123,6 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun getAnimationFraction_returnsFraction() {
-        val fraction =
-            SpringDragToDesktopTransitionHandler.getAnimationFraction(
-                startBounds = Rect(0, 0, 0, 0),
-                endBounds = Rect(0, 0, 10, 10),
-                animBounds = Rect(0, 0, 5, 5),
-            )
-        assertThat(fraction).isWithin(TOLERANCE).of(0.5f)
-    }
-
-    @Test
-    fun getAnimationFraction_animBoundsSameAsEnd_returnsOne() {
-        val fraction =
-            SpringDragToDesktopTransitionHandler.getAnimationFraction(
-                startBounds = Rect(0, 0, 0, 0),
-                endBounds = Rect(0, 0, 10, 10),
-                animBounds = Rect(0, 0, 10, 10),
-            )
-        assertThat(fraction).isWithin(TOLERANCE).of(1f)
-    }
-
-    @Test
-    fun getAnimationFraction_startAndEndBoundsSameWidth_usesHeight() {
-        val fraction =
-            SpringDragToDesktopTransitionHandler.getAnimationFraction(
-                startBounds = Rect(0, 0, 10, 10),
-                endBounds = Rect(0, 0, 10, 30),
-                animBounds = Rect(0, 0, 10, 25),
-            )
-        assertThat(fraction).isWithin(TOLERANCE).of(0.75f)
-    }
-
-    @Test
-    fun getAnimationFraction_startAndEndBoundsSame_returnsZero() {
-        val fraction =
-            SpringDragToDesktopTransitionHandler.getAnimationFraction(
-                startBounds = Rect(0, 0, 10, 10),
-                endBounds = Rect(0, 0, 10, 10),
-                animBounds = Rect(0, 0, 10, 25),
-            )
-        assertThat(fraction).isWithin(TOLERANCE).of(0f)
-    }
-
-    @Test
     fun startDrag_indicatorFlagEnabled_attachesIndicatorToTransitionRoot() {
         val task = createTask()
         val rootLeash = mock<SurfaceControl>()
@@ -1432,7 +1387,6 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
         }
 
     private companion object {
-        private const val TOLERANCE = 1e-5f
         const val SECONDARY_DISPLAY = 2
     }
 }

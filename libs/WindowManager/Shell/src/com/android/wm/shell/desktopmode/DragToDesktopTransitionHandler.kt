@@ -43,7 +43,7 @@ import com.android.internal.protolog.ProtoLog
 import com.android.internal.util.LatencyTracker
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
-import com.android.wm.shell.animation.FloatProperties
+import com.android.wm.shell.animation.SpringBoundsChangeAnimation
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.common.DisplayController
@@ -173,8 +173,10 @@ sealed class DragToDesktopTransitionHandler(
                 context.createContextAsUser(userToLaunchWith, /* flags= */ 0),
                 /* requestCode= */ 0,
                 launchHomeIntent,
-                FLAG_MUTABLE or FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT or FILL_IN_COMPONENT
-                    or PendingIntent.FLAG_CANCEL_CURRENT,
+                FLAG_MUTABLE or
+                    FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT or
+                    FILL_IN_COMPONENT or
+                    PendingIntent.FLAG_CANCEL_CURRENT,
                 options.toBundle(),
                 userToLaunchWith,
             )
@@ -1482,105 +1484,63 @@ constructor(
         val state = requireTransitionState()
         val draggedTaskChange =
             state.draggedTaskChange ?: error("Expected non-null change of dragged task")
-        val draggedTaskLeash = draggedTaskChange.leash
         val freeformTaskChanges = state.freeformTaskChanges
-        val startBounds = draggedTaskChange.startAbsBounds
         val endBounds = draggedTaskChange.endAbsBounds
         val currentVelocity = state.dragAnimator.computeCurrentVelocity()
 
         // Cancel any animation that may be currently playing; we will use the relevant
         // details of that animation here.
         state.dragAnimator.cancelAnimator()
+        val startState =
+            TransitionUtil.getStartAnimState(draggedTaskChange, System.currentTimeMillis())
+        // state's velocity is px/ms while dragAnimator's is px/s
+        startState.velocityPxPerMs.set(currentVelocity.x / 1000.0f, currentVelocity.y / 1000.0f)
         // We still apply scale to task bounds; as we animate the bounds to their
         // end value, animate scale to 1.
-        val startScale = state.dragAnimator.scale
-        val startPosition = state.dragAnimator.position
-        val startBoundsWithOffset =
-            Rect(startBounds).apply { offsetTo(startPosition.x.toInt(), startPosition.y.toInt()) }
+        startState.scale = state.dragAnimator.scale
+        startState.bounds.offsetTo(state.dragAnimator.position.x, state.dragAnimator.position.y)
 
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "animateEndDragToDesktop: startBounds=%s, endBounds=%s, startScale=%f, " +
-                "startPosition=%s, startBoundsWithOffset=%s",
-            startBounds,
+                "startBoundsWithOffset=%s",
+            draggedTaskChange.startAbsBounds,
             endBounds,
-            startScale,
-            startPosition,
-            startBoundsWithOffset,
+            startState.scale,
+            startState.bounds,
         )
 
         dragToDesktopStateListener?.onCommitToDesktopAnimationStart()
-        val surfaceControlPropertyValueHolder =
-            onTaskResizeAnimationListener.onAnimationCreate(
-                state.draggedTaskId,
-                startBoundsWithOffset,
-                endBounds,
-            )
-        val valueAnimator =
-            surfaceControlPropertyValueHolder?.let {
-                ValueAnimator.ofPropertyValuesHolder(
-                    surfaceControlPropertyValueHolder.propertyValuesHolder
-                )
-            }
-        // Accept the merge by applying the merging transaction (applied by #showResizeVeil)
-        // and finish callback. Show the veil and position the task at the first frame before
-        // starting the final animation.
-        onTaskResizeAnimationListener.onAnimationStart(
-            state.draggedTaskId,
-            startTransaction,
-            startBoundsWithOffset,
-        )
-        startTransaction.apply()
-        val tx: SurfaceControl.Transaction = transactionSupplier.get()
-        PhysicsAnimator.getInstance(startBoundsWithOffset)
-            .spring(
-                FloatProperties.RECT_X,
-                endBounds.left.toFloat(),
-                currentVelocity.x,
+
+        SpringBoundsChangeAnimation(
+                draggedTaskChange,
+                startState,
+                { transactionSupplier.get() },
+                onTaskResizeAnimationListener,
                 positionSpringConfig,
-            )
-            .spring(
-                FloatProperties.RECT_Y,
-                endBounds.top.toFloat(),
-                currentVelocity.y,
-                positionSpringConfig,
-            )
-            .spring(FloatProperties.RECT_WIDTH, endBounds.width().toFloat(), sizeSpringConfig)
-            .spring(FloatProperties.RECT_HEIGHT, endBounds.height().toFloat(), sizeSpringConfig)
-            .addUpdateListener { animBounds, _ ->
-                val animFraction =
-                    getAnimationFraction(
-                        startBounds = startBounds,
-                        endBounds = endBounds,
-                        animBounds = animBounds,
-                    )
-                val animScale = startScale + animFraction * (1 - startScale)
-                // Freeform animation starts with freeform animation offset relative to the commit
-                // animation and plays until the commit animation ends. For instance:
-                // - if the freeform animation offset is `0.0` the freeform tasks animate alongside
-                // - if the freeform animation offset is `0.6` the freeform tasks will
-                //   start animating at 60% fraction of the commit animation and will complete when
-                //   the commit animation fraction is 100%.
-                // - if the freeform animation offset is `1.0` then freeform tasks will appear
-                //   without animation after commit animation finishes.
-                val freeformAnimFraction =
-                    if (FREEFORM_TASKS_ANIM_OFFSET != 1f) {
-                        max(animFraction - FREEFORM_TASKS_ANIM_OFFSET, 0f) /
-                            (1f - FREEFORM_TASKS_ANIM_OFFSET)
-                    } else {
-                        0f
-                    }
-                val freeformStartScale = FREEFORM_TASKS_INITIAL_SCALE
-                val freeformAnimScale =
-                    freeformStartScale + freeformAnimFraction * (1 - freeformStartScale)
-                tx.apply {
-                    // Update dragged task
-                    setScale(draggedTaskLeash, animScale, animScale)
-                    setPosition(
-                        draggedTaskLeash,
-                        animBounds.left.toFloat(),
-                        animBounds.top.toFloat(),
-                    )
+                sizeSpringConfig,
+                { animFraction, tx ->
+                    // Freeform animation starts with freeform animation offset relative to the
+                    // commit
+                    // animation and plays until the commit animation ends. For instance:
+                    // - if the freeform animation offset is `0.0` the freeform tasks animate
+                    // alongside
+                    // - if the freeform animation offset is `0.6` the freeform tasks will
+                    //   start animating at 60% fraction of the commit animation and will complete
+                    // when
+                    //   the commit animation fraction is 100%.
+                    // - if the freeform animation offset is `1.0` then freeform tasks will appear
+                    //   without animation after commit animation finishes.
+                    val freeformAnimFraction =
+                        if (FREEFORM_TASKS_ANIM_OFFSET != 1f) {
+                            max(animFraction - FREEFORM_TASKS_ANIM_OFFSET, 0f) /
+                                (1f - FREEFORM_TASKS_ANIM_OFFSET)
+                        } else {
+                            0f
+                        }
+                    val freeformStartScale = FREEFORM_TASKS_INITIAL_SCALE
+                    val freeformAnimScale =
+                        freeformStartScale + freeformAnimFraction * (1 - freeformStartScale)
                     // Update freeform tasks
                     freeformTaskChanges.forEach {
                         val startX =
@@ -1589,57 +1549,22 @@ constructor(
                         val startY =
                             it.endAbsBounds.top +
                                 it.endAbsBounds.height() * (1 - freeformAnimScale) / 2
-                        setPosition(it.leash, startX, startY)
-                        setScale(it.leash, freeformAnimScale, freeformAnimScale)
-                        setAlpha(it.leash, freeformAnimFraction)
+                        tx.setPosition(it.leash, startX, startY)
+                        tx.setScale(it.leash, freeformAnimScale, freeformAnimScale)
+                        tx.setAlpha(it.leash, freeformAnimFraction)
                     }
-                    valueAnimator?.let {
-                        valueAnimator.setCurrentFraction(animFraction)
-                        val propertyName =
-                            surfaceControlPropertyValueHolder.propertyValuesHolder.propertyName
-                        val value = valueAnimator.getAnimatedValue(propertyName)
-                        surfaceControlPropertyValueHolder.propertyUpdater.invoke(
-                            tx,
-                            propertyName,
-                            value,
-                        )
-                    }
-                }
-                onTaskResizeAnimationListener.onBoundsChange(state.draggedTaskId, tx, animBounds)
-                tx.apply()
-            }
-            .withEndActions({
-                onTaskResizeAnimationListener.onAnimationEnd(state.draggedTaskId)
+                },
+            ) {
                 startTransitionFinishCb.onTransitionFinished(/* wct= */ null)
                 clearState()
                 interactionJankMonitor.end(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE)
                 interactionJankMonitor.end(CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN)
-            })
-            .start()
+            }
+            .start(startTransaction)
     }
 
     companion object {
         private const val TAG = "SpringDragToDesktopTransitionHandler"
-
-        fun getAnimationFraction(startBounds: Rect, endBounds: Rect, animBounds: Rect): Float {
-            if (startBounds.width() != endBounds.width()) {
-                return (animBounds.width() - startBounds.width()).toFloat() /
-                    (endBounds.width() - startBounds.width())
-            }
-            if (startBounds.height() != endBounds.height()) {
-                return (animBounds.height() - startBounds.height()).toFloat() /
-                    (endBounds.height() - startBounds.height())
-            }
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "same start and end sizes, returning 0: startBounds=%s, endBounds=%s, " +
-                    "animBounds=%s",
-                startBounds,
-                endBounds,
-                animBounds,
-            )
-            return 0f
-        }
 
         /** The freeform tasks initial scale when committing the drag-to-desktop gesture. */
         private val FREEFORM_TASKS_INITIAL_SCALE =
