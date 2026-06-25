@@ -152,8 +152,14 @@ constructor(
                 // the stack early.
                 isTransitioning(from = Scenes.Gone, to = Scenes.Lockscreen) -> flowOf(0f)
 
+                // Special case: keep collapsed when transitioning between Lockscreen and Occluded
+                // to avoid showing the stack when pressing the power button twice in quick
+                // succession when already occluded (which goes from Occluded to Lockscreen and
+                // back).
+                isTransitioningBetween(Scenes.Lockscreen, Scenes.Occluded) -> flowOf(0f)
+
                 // Stay fully expanded if Lockscreen is involved or both scenes show notifications
-                // (Covers: Lockscreen <-> Occluded|Communal|Dream, Shade <-> QuickSettings, etc.)
+                // (Covers: Lockscreen <-> Communal|Dream, Shade <-> QuickSettings, etc.)
                 isTransitioningFromOrTo(Scenes.Lockscreen) ||
                     (fromScene.showsNotifications() && toScene.showsNotifications()) -> flowOf(1f)
 
