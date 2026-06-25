@@ -1307,7 +1307,6 @@ public class TelecomManager {
      * Permission required by the TelecomUi to access telecom info.
      */
     @SystemApi
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public static final String PERMISSION_TELECOM_UI_ACCESS =
             "com.android.telephonycore.permission.TELECOM_UI_ACCESS";
 

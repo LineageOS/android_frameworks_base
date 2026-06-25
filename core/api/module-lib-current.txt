@@ -543,11 +543,11 @@ package android.os {
     method @FlaggedApi("android.permission.flags.enhanced_confirmation_mode_apis_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ENHANCED_CONFIRMATION_STATES) public java.util.Set<android.content.pm.SignedPackage> getEnhancedConfirmationTrustedPackages();
   }
 
-  @FlaggedApi("android.telecom.flags.telecom_mainline_api") public class TelecomServiceManager {
+  public class TelecomServiceManager {
     method @NonNull public static android.os.TelecomServiceManager.ServiceRegisterer getTelecomServiceRegisterer();
   }
 
-  @FlaggedApi("android.telecom.flags.telecom_mainline_api") public static final class TelecomServiceManager.ServiceRegisterer {
+  public static final class TelecomServiceManager.ServiceRegisterer {
     method @Nullable public android.os.IBinder get();
   }
 
