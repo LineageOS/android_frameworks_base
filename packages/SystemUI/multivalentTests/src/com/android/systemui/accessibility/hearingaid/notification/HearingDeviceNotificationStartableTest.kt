@@ -19,6 +19,7 @@ package com.android.systemui.accessibility.hearingaid.notification
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.notificationManager
+import android.bluetooth.AudioInputControl
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHapPresetInfo
 import android.bluetooth.BluetoothProfile
@@ -989,6 +990,137 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             verify(ambientVolumeController).unregisterCallback(eq(leftDevice))
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_supportsAmbient_deviceMuted_setsProgressBarToZero() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            stubAmbient(
+                leftDevice,
+                ambient = 30,
+                ambientMin = 10,
+                ambientMax = 50,
+                mute = AudioInputControl.MUTE_MUTED,
+            )
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun ambientAdjustment_clicksAmbientUp_deviceMuted_unmutesAndAdjustsAfterDelay() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 50, mute = AudioInputControl.MUTE_MUTED)
+            stubAmbient(rightDevice, ambient = 50, mute = AudioInputControl.MUTE_MUTED)
+            var mutableVolume = 50
+            ambientVolumeController.stub {
+                on { getAmbient(leftDevice) } doAnswer { mutableVolume }
+                on { setAmbient(eq(leftDevice), any()) } doAnswer
+                    { invocation ->
+                        mutableVolume = invocation.getArgument(1)
+                        null
+                    }
+            }
+
+            underTest.start()
+            runAllReady()
+
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientUpIntent())
+            runCurrent()
+
+            verify(ambientVolumeController).setMuted(leftDevice, false)
+            verify(ambientVolumeController, never()).setAmbient(eq(leftDevice), anyInt())
+
+            advanceTimeBy(1000)
+            runAllReady()
+
+            verify(ambientVolumeController).setAmbient(leftDevice, 55)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onMuteChangedFromRemote_updatesNotification() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 30)
+
+            underTest.start()
+            runAllReady()
+
+            var notification = verifyAndCaptureNotification(1)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
+
+            stubAmbient(leftDevice, ambient = 30, mute = AudioInputControl.MUTE_MUTED)
+
+            underTest.onMuteChanged(leftDevice, AudioInputControl.MUTE_MUTED)
+            advanceToRefresh()
+
+            notification = verifyAndCaptureNotification(2)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(0)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceReconnects_clearsLocalCaches_displaysNewRemoteValues() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 50)
+
+            underTest.start()
+            runAllReady()
+
+            // 1. Initial notification shows 50%
+            var notification = verifyAndCaptureNotification(1)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(50)
+
+            // 2. Adjust volume to 55% (caches 55 locally)
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientUpIntent())
+            runCurrent()
+            advanceTimeBy(1000)
+            runAllReady()
+
+            // 3. Disconnect device -> clearTrackedDevices() is called
+            bluetoothRepository.setConnectedDevices(emptyList())
+            runAllReady()
+
+            // 4. Reconnect the same device, but remote now reports volume = 30%
+            stubAmbient(leftDevice, ambient = 30)
+            bluetoothRepository.setConnectedDevices(listOf(leftCachedDevice))
+            runAllReady()
+
+            // 5. The new notification should show 30% (proving the cached 55% was cleared)
+            notification = verifyAndCaptureNotification(3)
+            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_binaural_differentMuteStates_showsAmbientToggleButton() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, ambient = 50, mute = AudioInputControl.MUTE_NOT_MUTED)
+            stubAmbient(rightDevice, ambient = 50, mute = AudioInputControl.MUTE_MUTED)
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.actions).hasLength(3)
+            assertThat(notification.actions[0].title.toString())
+                .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_left))
+            assertThat(notification.actions[1].title.toString())
+                .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_down))
+            assertThat(notification.actions[2].title.toString())
+                .isEqualTo(context.getString(R.string.accessibility_hearing_device_ambient_up))
+        }
+
     private fun getDismissIntent(): Intent {
         return Intent("com.android.systemui.accessibility.hearingaid.DISMISS_NOTIFICATION").apply {
             putExtra("device_address", TEST_DEVICE_ADDRESS)
@@ -1002,6 +1134,11 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     private fun getAmbientDownIntent(): Intent {
         return Intent("com.android.systemui.accessibility.hearingaid.notification.AMBIENT_DOWN")
+            .apply { putExtra("device_address", TEST_DEVICE_ADDRESS) }
+    }
+
+    private fun getAmbientUpIntent(): Intent {
+        return Intent("com.android.systemui.accessibility.hearingaid.notification.AMBIENT_UP")
             .apply { putExtra("device_address", TEST_DEVICE_ADDRESS) }
     }
 
@@ -1049,11 +1186,13 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
         ambient: Int,
         ambientMin: Int = 0,
         ambientMax: Int = 100,
+        mute: Int = AudioInputControl.MUTE_NOT_MUTED,
     ) {
         ambientVolumeController.stub {
             on { getAmbientMin(device) } doReturn ambientMin
             on { getAmbientMax(device) } doReturn ambientMax
             on { getAmbient(device) } doReturn ambient
+            on { getMute(device) } doReturn mute
         }
     }
 
