@@ -93,7 +93,6 @@ class WindowExtensionsImpl implements WindowExtensions {
         return logBuilder.toString();
     }
 
-    // TODO(b/241126279) Introduce constants to better version functionality
     @Override
     public int getVendorApiLevel() {
         final int levelOverride = getLevelOverride();
