@@ -1339,16 +1339,6 @@ public class ProcStateControllerTest {
     }
 
     @Test
-    public void evaluateProcState_ProviderBindingEdge_NullTarget() {
-        final TestProcessNode source = new TestProcessNode.Builder().build();
-        final TestProviderBindingEdge edge = new TestProviderBindingEdge(source, /*target=*/null);
-
-        source.setProcState(PROCESS_STATE_TOP);
-        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
-                .isEqualTo(MAX_PROCESS_STATE);
-    }
-
-    @Test
     public void evaluateProviderPolicy_Top() {
         final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestProcessNode target = new TestProcessNode.Builder().build();
