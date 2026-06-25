@@ -17,6 +17,7 @@
 package android.app.admin;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
@@ -315,6 +316,49 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> FACTORY_RESET =
             new PolicyIdentifier<>("FACTORY_RESET");
 
+    /** Bluetooth sharing is disallowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
+    public static final int BLUETOOTH_SHARING_DISALLOWED = 1;
+
+    /** Bluetooth sharing is allowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
+    public static final int BLUETOOTH_SHARING_ALLOWED = 2;
+
+    /** Possible values {@link BLUETOOTH_SHARING} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"BLUETOOTH_SHARING_"},
+            value = {
+                BLUETOOTH_SHARING_DISALLOWED,
+                BLUETOOTH_SHARING_ALLOWED,
+            })
+    public @interface BluetoothSharingValue {}
+
+    /** Policy that controls whether Bluetooth sharing is allowed or disallowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_BLUETOOTH,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
+            intDef = BluetoothSharingValue.class,
+            defaultValue = BLUETOOTH_SHARING_ALLOWED,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
+            new PolicyIdentifier<>("BLUETOOTH_SHARING");
+
     /** Configuring VPN is disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
     public static final int USER_CONFIGURED_VPN_DISALLOWED = 1;
@@ -410,29 +454,4 @@ public final class PolicyIdentifier<T> {
     @NonNull
     public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
             new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
-    public static final int BLUETOOTH_SHARING_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
-    public static final int BLUETOOTH_SHARING_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"BLUETOOTH_SHARING_"},
-            value = {
-                BLUETOOTH_SHARING_DISALLOWED,
-                BLUETOOTH_SHARING_ALLOWED,
-            })
-    public @interface BluetoothSharingValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
-    @NonNull
-    public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
-            new PolicyIdentifier<>("BLUETOOTH_SHARING");
 }
