@@ -152,9 +152,7 @@ fun ContentScope.QuickActionsPanel(
                             .coerceIn(edgePaddingPx, maxOf(edgePaddingPx, maxBottom - popupHeight))
                 }
 
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    placeable.placeRelative(x, y)
-                }
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y) }
             }
             .onPlaced { coordinates ->
                 val bounds = coordinates.boundsInWindow()
