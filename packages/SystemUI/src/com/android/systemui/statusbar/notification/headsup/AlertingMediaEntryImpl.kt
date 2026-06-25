@@ -18,17 +18,18 @@ package com.android.systemui.statusbar.notification.headsup
 
 import android.graphics.Region
 import androidx.compose.ui.geometry.Rect
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 
 /** An alert for media controls, backed by a [MediaSessionModel]. */
-class AlertingMediaEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
+class AlertingMediaEntryImpl(val sessionId: InstanceId) : AlertingAdapter {
 
     private var bounds: Rect? = null
 
-    override val key: String = "${this::class.simpleName}(${session.key})"
+    override val key: String = "${this::class.simpleName}($sessionId)"
 
     override val logKey: String
         get() = key
@@ -70,7 +71,7 @@ class AlertingMediaEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
     override fun getSnoozeKey(userId: Int): String? = null
 
     override fun hasMismatchedEntry(other: AlertingAdapter): Boolean =
-        other !is AlertingMediaEntryImpl || other.session.key != session.key
+        other !is AlertingMediaEntryImpl || other.sessionId != sessionId
 
     override fun hasMismatchedEntry(entry: NotificationEntry): Boolean = true
 

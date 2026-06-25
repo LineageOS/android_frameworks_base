@@ -56,7 +56,7 @@ class AssociateIncrementallyTest : SysuiTestCase() {
                     sourceList
                         .associateIncrementally(
                             extractKey = { it.id },
-                            initializeValue = { stateT -> stateT.map { it.value } },
+                            initializeValue = { _, stateT -> stateT.map { it.value } },
                         )
                         .applyStateful()
             }

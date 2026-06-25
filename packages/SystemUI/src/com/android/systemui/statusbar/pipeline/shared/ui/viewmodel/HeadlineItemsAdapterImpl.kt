@@ -29,6 +29,7 @@ import com.android.systemui.kairos.ConflatedMutableEvents
 import com.android.systemui.kairos.EventsLoop
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
+import com.android.systemui.kairos.asyncEvent
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.emptyEvents
@@ -118,7 +119,7 @@ private fun ongoingActivityChip(
     )
 
 private fun BuildScope.mediaChip(
-    interactor: MediaChipInteractor
+    interactor: State<MediaChipInteractor>
 ): State<HeadlineChipItemViewModel> {
     // Emits when the chip is clicked.
     val clickEvents = ConflatedMutableEvents<Unit>()
@@ -135,22 +136,23 @@ private fun BuildScope.mediaChip(
             .mapLatestBuild { visible ->
                 // when the heads-up alert is visible, show the media alert and return its
                 // completion event.
-                if (visible) interactor.showMediaAlert().applySpec() else emptyEvents
+                if (visible) interactor.sample().let { asyncEvent { it.showMediaAlert() } }
+                else emptyEvents
             }
             // switch-in the completion event for the current alert, if present
             .switchEvents()
     val expandable = Expandable.empty()
-    // Construct a media chip based from the current [session]
-    return interactor.session.map { session ->
+    // Construct a media chip that tracks [interactor]
+    return interactor.map { interactor ->
         mediaChip(
-            session,
+            interactor,
             expandable,
             clickBehavior =
                 ClickBehavior.ExpandAction { expandable ->
                     if (UmoHeadsUp.isEnabled) {
                         clickEvents.emit(Unit)
                     } else {
-                        session.onClick(expandable)
+                        interactor.showApplication(expandable)
                     }
                 },
         )
@@ -158,23 +160,23 @@ private fun BuildScope.mediaChip(
 }
 
 private fun mediaChip(
-    session: MediaSessionModel,
+    interactor: MediaChipInteractor,
     expandable: Expandable,
     clickBehavior: ClickBehavior,
 ): HeadlineChipItemViewModel {
     val startContent =
-        session.background?.let { artwork -> HeadlineItemContent.ClippedIconItem(icon = artwork) }
-            ?: HeadlineItemContent.IconItem(session.appIconModel.appIcon)
+        interactor.background?.let { artwork -> HeadlineItemContent.ClippedIconItem(icon = artwork) }
+            ?: HeadlineItemContent.IconItem(interactor.appIconModel.appIcon)
     val endContent =
         HeadlineItemContent.AnimatedIconItem(
             playingRes = R.raw.audio_bars_playing_small,
             inRes = R.raw.audio_bars_in_small,
             outRes = R.raw.audio_bars_out_small,
             idleRes = R.drawable.audio_bars_idle,
-            isPlaying = session.state == MediaSessionState.Playing,
+            isPlaying = interactor.state == MediaSessionState.Playing,
         )
     return HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(session.key),
+        key = HeadlineItemKey.HeadlineChipItemKey(interactor.sessionId),
         startContents = listOf(startContent),
         endContents = listOf(endContent),
         expandable = expandable,

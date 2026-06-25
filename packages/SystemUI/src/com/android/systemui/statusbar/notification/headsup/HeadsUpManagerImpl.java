@@ -29,6 +29,7 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.logging.InstanceId;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEvent;
 import com.android.internal.logging.UiEventLogger;
@@ -38,7 +39,6 @@ import com.android.systemui.animation.Expandable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.headline.shared.HeadlineHunAnimation;
-import com.android.systemui.media.remedia.domain.model.MediaSessionModel;
 import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository;
@@ -330,8 +330,8 @@ public class HeadsUpManagerImpl
 
     @Override
     @NonNull
-    public HeadsUpRowRepository showMediaAlert(@NonNull MediaSessionModel session) {
-        final AlertingAdapter adapter = new AlertingMediaEntryImpl(session);
+    public HeadsUpRowRepository showMediaAlert(@NonNull InstanceId sessionId) {
+        final AlertingAdapter adapter = new AlertingMediaEntryImpl(sessionId);
         return addAlert(adapter, /* isFromUserOpenAction= */ true);
     }
 

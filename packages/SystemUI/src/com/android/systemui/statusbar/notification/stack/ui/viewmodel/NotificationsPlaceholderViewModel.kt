@@ -111,7 +111,7 @@ constructor(
 
     private val mediaHuns: List<HeadsUpMediaAlertInteractor> by
         headsUpNotificationInteractor.activeHeadsUpRowKeys
-            .map { keys -> keys.mapNotNull { headsUpNotificationInteractor.headsUpUmo(it) } }
+            .map { keys -> keys.mapNotNull { headsUpNotificationInteractor.headsUpMedia(it) } }
             .distinctUntilChanged()
             .hydratedStateOf(initialValue = emptyList())
 
