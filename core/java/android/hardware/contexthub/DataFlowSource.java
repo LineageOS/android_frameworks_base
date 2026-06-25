@@ -67,7 +67,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <p>The user shares access to the data flow with offload sinks by calling {@link
  * DataFlowSource#shareDataFlow(HubEndpointInfo, DataFlowNewDataAlertPolicy, boolean)}. If
  * confirmation that the sink received the data flow is required, the user may use {@link
- * DataFlowSource#shareDataFlowOverSession(HubEndpointInfo, DataFlowNewAlertDataPolicy, boolean,
+ * DataFlowSource#shareDataFlowOverSession(HubEndpointInfo, DataFlowNewDataAlertPolicy, boolean,
  * HubEndpointSession, HubMessage)}.
  *
  * <p>Once a data flow has been successfully shared with a sink, the user can be notified when the
@@ -172,10 +172,11 @@ public final class DataFlowSource implements AutoCloseable {
      * implementation will ensure that once the sink starts to read, it will receive new data alerts
      * per {@code newDataAlertPolicy}.
      *
-     * <p>If the framework detects that a sink is no longer reading from a data flow, it will notify
-     * the user via a {@link DataFlowCallback#onDataFlowSourceEvent(DataFlowSource, int,
-     * SourceEventData)} event of type {@link DataFlowCallback#SOURCE_EVENT_SINK_GONE}. If desired,
-     * the user can reshare the data flow with the sink using this method.
+     * <p>If the framework detects that a sink is no longer reading from a data flow, it will
+     * notify the user via a {@link DataFlowCallback#onDataFlowSourceEvent(DataFlowSource, int,
+     * DataFlowCallback.SourceEventData)} event of type {@link
+     * DataFlowCallback#SOURCE_EVENT_SINK_GONE}. If desired, the user can reshare the data
+     * flow with the sink using this method.
      *
      * <p>This class safely handles the case that a sink crashes, automatically releasing resources
      * associated with the sink. If the user wants to respond to the sink crashing, they can
