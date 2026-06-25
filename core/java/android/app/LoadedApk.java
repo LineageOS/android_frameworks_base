@@ -1789,15 +1789,9 @@ public final class LoadedApk {
             //Slog.i(TAG, "Service registrations: " + mServices);
         }
 
-        if (android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-            AppFunctionManager appFunctionManager = context.getSystemService(
-                AppFunctionManager.class
-            );
-            if (appFunctionManager != null) {
-                appFunctionManager.unregisterAllAppFunctions(
-                    /* callerDescription= */ what + " " + who
-                );
-            }
+        AppFunctionManager appFunctionManager = context.getSystemService(AppFunctionManager.class);
+        if (appFunctionManager != null) {
+            appFunctionManager.unregisterAllAppFunctions(/* callerDescription= */ what + " " + who);
         }
     }
 
