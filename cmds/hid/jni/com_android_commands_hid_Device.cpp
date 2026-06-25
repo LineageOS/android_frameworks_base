@@ -65,6 +65,7 @@ static int handleLooperEvents(int /* fd */, int events, void* data) {
 static void checkAndClearException(JNIEnv* env, const char* methodName) {
     if (env->ExceptionCheck()) {
         ALOGE("An exception was thrown by callback '%s'.", methodName);
+        env->ExceptionDescribe();
         env->ExceptionClear();
     }
 }
