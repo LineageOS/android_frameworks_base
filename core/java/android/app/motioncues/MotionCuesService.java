@@ -17,14 +17,12 @@
 package android.app.motioncues;
 
 import android.Manifest;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
-import android.app.Flags;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Binder;
@@ -56,7 +54,6 @@ import android.util.Log;
  * }</pre>
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
 public abstract class MotionCuesService extends Service {
     private static final String TAG = "MotionCuesService";
 
@@ -65,7 +62,6 @@ public abstract class MotionCuesService extends Service {
      * SystemUI component binding to this service must include this extra in the Intent's extras.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public static final String EXTRA_API_CALLBACK = "android.app.motioncues.extra.API_CALLBACK";
 
     /**
@@ -98,7 +94,6 @@ public abstract class MotionCuesService extends Service {
     @Hide
     @Override
     @RequiresPermission(Manifest.permission.BIND_MOTION_CUES_SERVICE)
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Nullable
     public final IBinder onBind(@Nullable Intent intent) {
         Log.i(TAG, "onBind called");
@@ -136,7 +131,6 @@ public abstract class MotionCuesService extends Service {
      * Called when the SystemUI client unbinds from this service.
     */
     @Hide
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public final boolean onUnbind(@Nullable Intent intent) {
         Log.i(TAG, "Client unbound");
@@ -153,7 +147,6 @@ public abstract class MotionCuesService extends Service {
      * implementation should start any necessary operations here.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public abstract void onClientConnected();
 
     /**
@@ -161,7 +154,6 @@ public abstract class MotionCuesService extends Service {
      * stop any ongoing operations here.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public abstract void onClientDisconnected();
 
     /**
@@ -175,7 +167,6 @@ public abstract class MotionCuesService extends Service {
      * Sends bubble position updates to SystemUI.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public final void updateBubblePixelPos(float dx, float dy) {
         if (mCallback != null) {
             try {
@@ -190,7 +181,6 @@ public abstract class MotionCuesService extends Service {
      * Sends updates for bubble visual properties (e.g., color, shape) to SystemUI.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public final void updateMotionCuesVisualStyle(@NonNull MotionCuesVisualStyle style) {
         if (mCallback != null) {
             try {
