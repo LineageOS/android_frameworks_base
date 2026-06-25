@@ -25,6 +25,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.util.ArraySet;
 
 import com.android.internal.protolog.ProtoLog;
 
@@ -203,11 +204,17 @@ class AppCompatCameraStateStrategyForTask {
     }
 
     // TODO(b/336474959): try to decouple `cameraId` from the listeners.
+
     /** Returns whether a given activity holds a specific camera opened. */
     public boolean isCameraWithIdRunningForActivity(@NonNull ActivityRecord activity,
             @NonNull String cameraId) {
         return activity.getTask() != null && mCameraAppInfoSet
                 .containsCameraIdAndTask(cameraId, activity.getTask().mTaskId);
+    }
+
+    @NonNull
+    ArraySet<CameraAppInfo> getActiveCameraAppInfos() {
+        return mCameraAppInfoSet.getActiveCameraAppInfos();
     }
 
     @NonNull
@@ -225,6 +232,7 @@ class AppCompatCameraStateStrategyForTask {
     }
 
     // TODO(b/335165310): verify that this works in multi instance and permission dialogs.
+
     /**
      * Finds a visible activity with the given package name.
      *

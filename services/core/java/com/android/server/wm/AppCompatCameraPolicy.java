@@ -131,7 +131,10 @@ class AppCompatCameraPolicy {
 
     static void onCameraRotatedForExternalDisplay(@NonNull WindowManagerService wmService,
             @Surface.Rotation int rotation) {
-        // Handle in CL 2
+        final AppCompatCameraPolicy cameraPolicy = wmService.mAppCompatCameraPolicy;
+        if (cameraPolicy.mSimReqOrientationPolicy != null) {
+            cameraPolicy.mSimReqOrientationPolicy.onCameraRotatedForExternalDisplay(rotation);
+        }
     }
 
     /**
@@ -143,7 +146,7 @@ class AppCompatCameraPolicy {
     static void onActivityConfigurationChanging(@NonNull ActivityRecord activity,
             @NonNull Configuration newConfig, @NonNull Configuration lastReportedConfig) {
         final AppCompatCameraPolicy cameraPolicy = activity.mWmService.mAppCompatCameraPolicy;
-        if (cameraPolicy != null && cameraPolicy.mActivityRefresher != null) {
+        if (cameraPolicy.mActivityRefresher != null) {
             cameraPolicy.mActivityRefresher.onActivityConfigurationChanging(activity, newConfig,
                     lastReportedConfig);
         }

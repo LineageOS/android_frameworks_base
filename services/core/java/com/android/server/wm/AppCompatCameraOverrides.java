@@ -259,6 +259,22 @@ class AppCompatCameraOverrides {
         return false;
     }
 
+    boolean isCameraCompatSimulateRequestedOrientationAllowed() {
+        if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()) {
+            return false;
+        }
+        if (mCameraCompatAllowOrientationTreatmentOptProp
+                .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
+                        OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION))) {
+            return !Flags.cameraCompatUnifyCameraPolicies()
+                    || mCameraCompatAllowOrientationTreatmentLegacyOptProp
+                    .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(
+                            mActivityRecord,
+                            OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION));
+        }
+        return false;
+    }
+
     boolean shouldApplyCameraCompatSimReqOrientationOptIn() {
         if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()) {
             return false;

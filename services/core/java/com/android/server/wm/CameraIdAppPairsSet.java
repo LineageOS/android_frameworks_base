@@ -72,6 +72,11 @@ final class CameraIdAppPairsSet {
         return false;
     }
 
+    @NonNull
+    ArraySet<CameraAppInfo> getActiveCameraAppInfos() {
+        return new ArraySet<>(mCameraAppInfoSet);
+    }
+
     boolean remove(@NonNull CameraAppInfo cameraAppInfo) {
         return mCameraAppInfoSet.remove(cameraAppInfo);
     }
