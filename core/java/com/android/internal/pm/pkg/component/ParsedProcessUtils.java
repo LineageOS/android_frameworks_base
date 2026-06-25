@@ -52,8 +52,15 @@ public class ParsedProcessUtils {
         try {
             String perm = sa.getNonConfigurationString(
                     R.styleable.AndroidManifestDenyPermission_name, 0);
-            if (perm != null && perm.equals(android.Manifest.permission.INTERNET)) {
-                perms = CollectionUtils.add(perms, perm);
+            if (perm != null) {
+                if (perm.equals(Manifest.permission.INTERNET)) {
+                    perms = CollectionUtils.add(perms, perm);
+                } else if (android.multiuser.Flags.singletonProcessPermissionFeature()
+                        && perm.equals(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)) {
+                    return input.error(
+                            "Permission '" + perm + "' not allowed in deny-permission. "
+                                    + perm + " is always denied for non-singleUser processes.");
+                }
             }
         } finally {
             sa.recycle();
@@ -70,8 +77,15 @@ public class ParsedProcessUtils {
         try {
             String perm = sa.getNonConfigurationString(
                     R.styleable.AndroidManifestAllowPermission_name, 0);
-            if (perm != null && perm.equals(android.Manifest.permission.INTERNET)) {
-                perms = CollectionUtils.remove(perms, perm);
+            if (perm != null) {
+                if (perm.equals(android.Manifest.permission.INTERNET)) {
+                    perms = CollectionUtils.remove(perms, perm);
+                } else if (android.multiuser.Flags.singletonProcessPermissionFeature()
+                    && perm.equals(android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)) {
+                    return input.error(
+                            "Permission '" + perm + "' not allowed in allow-permission. "
+                                    + perm + " is always allowed for singleUser processes.");
+                }
             }
         } finally {
             sa.recycle();
@@ -123,6 +137,14 @@ public class ParsedProcessUtils {
             if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
                 proc.setSingleUser(
                         sa.getBoolean(R.styleable.AndroidManifestProcess_singleUser, false));
+                if (proc.isSingleUser()) {
+                    Set<String> permsCopy = new ArraySet<>(proc.getDeniedPermissions());
+                    if (permsCopy.contains(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)) {
+                        permsCopy = CollectionUtils.remove(permsCopy,
+                                        Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+                        proc.setDeniedPermissions(permsCopy);
+                    }
+                }
             }
         } finally {
             sa.recycle();
@@ -190,8 +212,13 @@ public class ParsedProcessUtils {
             XmlResourceParser parser, int flags, ParseInput input)
             throws IOException, XmlPullParserException {
         Set<String> deniedPerms = null;
+        if (android.multiuser.Flags.singletonProcessPermissionFeature()
+                && pkg.getUsesPermissionMapping()
+                        .containsKey(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)) {
+            deniedPerms =
+                    new ArraySet<>(Set.of(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON));
+        }
         ArrayMap<String, ParsedProcess> processes = new ArrayMap<>();
-
         int type;
         final int innerDepth = parser.getDepth();
         while ((type = parser.next()) != XmlPullParser.END_DOCUMENT

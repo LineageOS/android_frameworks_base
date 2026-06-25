@@ -1938,6 +1938,321 @@ public class PackageParserTest {
             testFile.delete();
         }
     }
+    // Test: IAU_SINGLETON must not be in <allow-permission> within <process>
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_processAllowPermission_throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonProcessAllowErrorApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for allow-permission");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                    .contains(
+                            "Permission 'android.permission.INTERACT_ACROSS_USERS_SINGLETON' not"
+                                + " allowed in allow-permission."
+                                + " android.permission.INTERACT_ACROSS_USERS_SINGLETON is always"
+                                + " allowed for singleUser processes.");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON must not be in <deny-permission> within <process>
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_processDenyPermission_throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonProcessDenyErrorApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for deny-permission");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                .contains("Permission 'android.permission.INTERACT_ACROSS_USERS_SINGLETON'"
+                        + " not allowed in deny-permission. "
+                        + "android.permission.INTERACT_ACROSS_USERS_SINGLETON is always denied for"
+                        + " non-singleUser processes.");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON must not be in <allow-permission> at top level of <processes>
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_topLevelAllowPermission_throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonTopAllowErrorApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for top level allow-permission");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                .contains("Permission 'android.permission.INTERACT_ACROSS_USERS_SINGLETON'"
+                        + " not allowed in allow-permission."
+                        + " android.permission.INTERACT_ACROSS_USERS_SINGLETON"
+                        + " is always allowed for singleUser processes.");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON must not be in <deny-permission> at top level of <processes>
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_topLevelDenyPermission_throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonTopDenyErrorApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for top level deny-permission");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                    .contains(" Permission 'android.permission.INTERACT_ACROSS_USERS_SINGLETON'"
+                            + " not allowed in deny-permission. "
+                            + "android.permission.INTERACT_ACROSS_USERS_SINGLETON"
+                            + " is always denied for non-singleUser processes");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON is GRANTED for singleUser="true" process
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_singleUserTrue_Granted() throws Exception {
+        final File testFile = extractFile("IAUSingletonSUTrueApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            ParsedProcess process = pkg.getProcesses()
+                .get("com.android.servicestests.apps.packageparserapp:su_true");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isTrue();
+
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+
+            // Verify default process
+            process = pkg.getProcesses().get("com.android.servicestests.apps.packageparserapp");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .contains(android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON is GRANTED for singleUser="true" unnamed process
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_unnamedSingleUserTrue_Granted() throws Exception {
+        final File testFile = extractFile("IAUSingletonUnnamedSUTrueApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            ParsedProcess process = pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isTrue();
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON is GRANTED for singleUser="true" package custom process name
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_namedSingleUserTrue_Granted() throws Exception {
+        final File testFile = extractFile("IAUSingletonNamedSUTrueApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(1);
+            ParsedProcess process = pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:singleUser");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isTrue();
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON is DENIED for singleUser="false" process
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_singleUserFalse_Throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonSUFalseApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for singleton process validation");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                    .contains("Application declares "
+                            + "android.permission.INTERACT_ACROSS_USERS_SINGLETON"
+                            + " permission but single user process is not defined.");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: IAU_SINGLETON is DENIED for process with singleUser attribute unset
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUSingleton_singleUserUnset_Throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonSUUnsetApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for singleton process validation");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                    .contains("Application declares "
+                                    + "android.permission.INTERACT_ACROSS_USERS_SINGLETON"
+                                    + " permission but single user process is not defined.");
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: INTERACT_ACROSS_USERS_FULL is not affected by singleUser status
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUFull_singleUserTrue_NotDenied() throws Exception {
+        final File testFile = extractFile("IAUFullSUTrueApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            ParsedProcess process = pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:su_true");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isTrue();
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+
+            // Verify default process
+            process = pkg.getProcesses().get("com.android.servicestests.apps.packageparserapp");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: INTERACT_ACROSS_USERS_FULL is not affected by singleUser status
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAUFull_singleUserFalse_NotDenied() throws Exception {
+        final File testFile = extractFile("IAUFullSUFalseApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            ParsedProcess process = pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:su_false");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+
+            // Verify default process
+            process = pkg.getProcesses().get("com.android.servicestests.apps.packageparserapp");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: INTERACT_ACROSS_USERS is not affected by singleUser status
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAU_singleUserTrue_NotDenied() throws Exception {
+        final File testFile = extractFile("IAUSUTrueApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            ParsedProcess process = pkg.getProcesses()
+                    .get("com.android.servicestests.apps.packageparserapp:su_true");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isTrue();
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS);
+
+            // Verify default process
+            process = pkg.getProcesses().get("com.android.servicestests.apps.packageparserapp");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            // The default process should be denied, so INTERACT_ACROSS_USERS_SINGLETON should be
+            // in denied permission list
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: INTERACT_ACROSS_USERS is not affected by singleUser status
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAU_singleUserFalse_NotDenied() throws Exception {
+        final File testFile = extractFile("IAUSUFalseApp.apk");
+        try {
+            final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
+            assertThat(pkg).isNotNull();
+            assertThat(pkg.getProcesses().size()).isEqualTo(2);
+            ParsedProcess process = pkg.getProcesses()
+                .get("com.android.servicestests.apps.packageparserapp:su_false");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS);
+
+            // Verify default process
+            process = pkg.getProcesses().get("com.android.servicestests.apps.packageparserapp");
+            assertThat(process).isNotNull();
+            assertThat(process.isSingleUser()).isFalse();
+            // Effectively granted means NOT in the denied set for this process
+            assertThat(process.getDeniedPermissions())
+                    .doesNotContain(android.Manifest.permission.INTERACT_ACROSS_USERS);
+        } finally {
+            testFile.delete();
+        }
+    }
+
+    // Test: Throw an exception when processes tag is missing with INTERACT_ACROSS_USERS_SINGLETON
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testIAU_missingProcessesTag_Throws() throws Exception {
+        final File testFile = extractFile("IAUSingletonMissingProcessesTagApp.apk");
+        try {
+            new TestPackageParser2().parsePackage(testFile, 0, false);
+            fail("Expected PackageParserException for deny-permission");
+        } catch (PackageParserException e) {
+            assertThat(e.getMessage())
+                    .contains("Application declares"
+                            + " android.permission.INTERACT_ACROSS_USERS_SINGLETON"
+                            + " permission but has no processes defined.");
+        } finally {
+            testFile.delete();
+        }
+    }
 
     /**
      * A subclass of package parser that adds a "cache_" prefix to the package name for the cached
