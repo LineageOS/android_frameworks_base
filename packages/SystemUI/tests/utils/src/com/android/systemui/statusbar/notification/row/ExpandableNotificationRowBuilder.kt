@@ -399,9 +399,6 @@ class ExpandableNotificationRowBuilder(
                 NotificationManager.IMPORTANCE_DEFAULT,
             )
         channel.isBlockable = true
-        if (notification.isImportantConversation) {
-            channel.setImportantConversation(true)
-        }
 
         val promoted = notification.isOngoingEvent && notification.isRequestPromotedOngoing
         val packageName = fakePackage?.packageName ?: PKG
@@ -491,11 +488,7 @@ class ExpandableNotificationRowBuilder(
         // NOTE: This flag is read when the ExpandableNotificationRow is inflated, so it needs to be
         //  set, but we do not want to override an existing value that is needed by a specific test.
 
-        if (entry.sbn.notification.isConversationStyleNotification) {
-            val rb = RankingBuilder(entry.ranking)
-            rb.setIsConversation(true)
-            entry.ranking = rb.build()
-        }
+        applyRankingFakes(entry)
 
         if (!entry.summarization.isNullOrEmpty()) {
             kosmos.kosmosSummarizationDecorator.decorateSummarization(entry, null)
@@ -512,9 +505,8 @@ class ExpandableNotificationRowBuilder(
         mBindStage.getStageParams(entry).requireContentViews(extraInflationFlags)
         inflateAndWait(entry)
 
-        if (entry.sbn.notification.isRecentlyAudiblyAlerted) {
-            row.setLastAudiblyAlertedMs(System.currentTimeMillis())
-        }
+        applyRowFakes(entry, row)
+        cleanupTestFakes(entry)
         return row
     }
 
@@ -531,45 +523,74 @@ class ExpandableNotificationRowBuilder(
         assertTrue(countDownLatch.await(500, TimeUnit.MILLISECONDS))
     }
 
+    private fun applyRankingFakes(entry: NotificationEntry) {
+        val notification = entry.sbn.notification
+        if (notification.isConversationStyleNotification) {
+            val channel =
+                entry.ranking.channel
+                    ?: NotificationChannel("id", "name", NotificationManager.IMPORTANCE_DEFAULT)
+            channel.apply {
+                setConversationId(parentChannelId ?: "parent", conversationId ?: "convo")
+                setImportantConversation(notification.isImportantConversation)
+            }
+            entry.ranking =
+                RankingBuilder(entry.ranking).setIsConversation(true).setChannel(channel).build()
+        }
+    }
+
+    private fun applyRowFakes(entry: NotificationEntry, row: ExpandableNotificationRow) {
+        if (entry.sbn.notification.isRecentlyAudiblyAlerted) {
+            row.setLastAudiblyAlertedMs(System.currentTimeMillis())
+        }
+    }
+
+    private fun cleanupTestFakes(entry: NotificationEntry) {
+        // Clean up all test-only fake extras
+        entry.sbn.notification.extras?.keySet()?.removeAll { it.startsWith("test.fake.") }
+    }
+
     companion object {
         private const val APP_NAME = "appName"
         private const val PKG = "com.android.systemui"
         private const val UID = 1000
         private val USER_HANDLE = UserHandle.of(ActivityManager.getCurrentUser())
+
         private const val INFLATION_FLAGS = FLAG_CONTENT_VIEW_ALL
-        private const val IS_CONVERSATION_FLAG = "test.isConversation"
-        private const val IS_IMPORTANT_CONVERSATION_FLAG = "test.isImportantConversation"
-        private const val IS_RECENTLY_AUDIBLY_ALERTED_FLAG = "test.isRecentlyAudiblyAlerted"
+
+        private const val FAKE_CONVERSATION = "test.fake.ranking.is_conversation"
+        private const val FAKE_IMPORTANT_CONVERSATION =
+            "test.fake.ranking.is_important_conversation"
+        private const val FAKE_RECENTLY_AUDIBLY_ALERTED = "test.fake.row.last_audibly_alerted"
+
+        private const val EXTRA_APP_SUMMARIZATION = "android.app.extra.app_summarization"
+        private const val EXTRA_CONTAINS_SUMMARIZATION = "android.app.extra.contains_summarization"
 
         private val Notification.isConversationStyleNotification
-            get() = extras.getBoolean(IS_CONVERSATION_FLAG, false)
+            get() = extras.getBoolean(FAKE_CONVERSATION, false)
 
         private val Notification.isImportantConversation
-            get() = extras.getBoolean(IS_IMPORTANT_CONVERSATION_FLAG, false)
+            get() = extras.getBoolean(FAKE_IMPORTANT_CONVERSATION, false)
 
         private val Notification.isRecentlyAudiblyAlerted
-            get() = extras.getBoolean(IS_RECENTLY_AUDIBLY_ALERTED_FLAG, false)
+            get() = extras.getBoolean(FAKE_RECENTLY_AUDIBLY_ALERTED, false)
 
         private val STUB_ONLY = Mockito.withSettings().stubOnly()
 
         fun markAsRecentlyAudiblyAlerted(builder: Notification.Builder) {
-            builder.addExtras(bundleOf(IS_RECENTLY_AUDIBLY_ALERTED_FLAG to true))
+            builder.addExtras(bundleOf(FAKE_RECENTLY_AUDIBLY_ALERTED to true))
         }
 
         fun markAsConversation(builder: Notification.Builder, isImportant: Boolean = false) {
             builder.addExtras(
-                bundleOf(
-                    IS_CONVERSATION_FLAG to true,
-                    IS_IMPORTANT_CONVERSATION_FLAG to isImportant,
-                )
+                bundleOf(FAKE_CONVERSATION to true, FAKE_IMPORTANT_CONVERSATION to isImportant)
             )
         }
 
-        fun markAsSummarized(builder: Notification.Builder, summaryText: CharSequence) {
+        fun markAsSummarizedByApp(builder: Notification.Builder, summaryText: CharSequence) {
             builder.addExtras(
                 bundleOf(
-                    "android.app.extra.app_summarization" to summaryText,
-                    "android.app.extra.contains_summarization" to true,
+                    EXTRA_APP_SUMMARIZATION to summaryText,
+                    EXTRA_CONTAINS_SUMMARIZATION to true,
                 )
             )
         }
