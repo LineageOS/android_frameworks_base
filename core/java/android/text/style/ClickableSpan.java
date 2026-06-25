@@ -63,7 +63,7 @@ public abstract class ClickableSpan extends CharacterStyle implements UpdateAppe
      * @return The unique ID.
      */
     @Hide
-    public final int getId() {
+    public int getId() {
         return mId;
     }
 
