@@ -98,7 +98,12 @@ public class DataLeakPrevention {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = ScreenCaptureValue.class,
             defaultValue = SCREEN_CAPTURE_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                SCREEN_CAPTURE_DISALLOWED,
+                                SCREEN_CAPTURE_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
             new PolicyIdentifier<>("SCREEN_CAPTURE");
 

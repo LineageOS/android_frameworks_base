@@ -264,7 +264,12 @@ public final class PolicyIdentifier<T> {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = EasterEggsValue.class,
             defaultValue = EASTER_EGGS_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                EASTER_EGGS_DISALLOWED,
+                                EASTER_EGGS_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> EASTER_EGGS =
             new PolicyIdentifier<>("EASTER_EGGS");
 
@@ -311,7 +316,12 @@ public final class PolicyIdentifier<T> {
                             allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
             intDef = FactoryResetValue.class,
             defaultValue = FACTORY_RESET_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                FACTORY_RESET_DISALLOWED,
+                                FACTORY_RESET_ALLOWED,
+                            }))
     public static final PolicyIdentifier<Integer> FACTORY_RESET =
             new PolicyIdentifier<>("FACTORY_RESET");
 
