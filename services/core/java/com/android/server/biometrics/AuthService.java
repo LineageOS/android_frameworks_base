@@ -418,7 +418,7 @@ public class AuthService extends SystemService {
 
         @Override
         public long getCurrentAuthenticationRequestId() throws RemoteException {
-            checkInternalPermission();
+            checkPermission();
 
             final long identity = Binder.clearCallingIdentity();
             try {
