@@ -1248,13 +1248,19 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
         int userId = user.getIdentifier();
         boolean isSupervised = isSupervisionEnabledForUser(userId);
-        boolean restrictFactoryReset = isSupervised && hasValidRecoveryMethod(userId);
+        UserInfo userInfo = mUserManagerInternal.getUserInfo(userId);
+        boolean isAdmin = userInfo != null && userInfo.isAdmin();
 
         for (String restriction : UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS) {
-            boolean enabled =
-                    UserManager.DISALLOW_FACTORY_RESET.equals(restriction)
-                            ? restrictFactoryReset
-                            : isSupervised;
+            boolean enabled = isSupervised;
+
+            if (UserManager.DISALLOW_FACTORY_RESET.equals(restriction)) {
+                enabled = enabled && hasValidRecoveryMethod(userId);
+            }
+
+            if (UserRestrictionsUtils.isMainUserOnly(restriction) && !isAdmin) {
+                continue;
+            }
 
             setUserRestrictionInternal(userId, restriction, enabled);
         }
