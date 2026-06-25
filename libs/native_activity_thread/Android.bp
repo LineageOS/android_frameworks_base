@@ -94,6 +94,7 @@ rust_defaults {
         "librustutils",
         "native_application_thread_aidl-rust",
         "libactivity_manager_procstate_aidl-rust",
+        "libnative_activity_thread_statslog",
     ],
     rlibs: [
         "libnative_activity_thread_bindgen",
@@ -122,4 +123,29 @@ rust_test {
     defaults: ["libnative_activity_thread_defaults"],
     test_suites: ["general-tests"],
     team: "trendy_team_system_performance",
+}
+
+genrule {
+    name: "native_activity_thread_statslog.rs",
+    tools: ["stats-log-api-gen"],
+    cmd: "$(location stats-log-api-gen) --module framework --rustHeaderCrate statslog_rust_header --rust $(genDir)/native_activity_thread_statslog.rs",
+    out: [
+        "native_activity_thread_statslog.rs",
+    ],
+}
+
+rust_library {
+    name: "libnative_activity_thread_statslog",
+    crate_name: "native_activity_thread_statslog",
+    srcs: [
+        "src/statslog_wrapper.rs",
+        ":native_activity_thread_statslog.rs",
+    ],
+    rustlibs: [
+        "libstatslog_rust_header",
+        "libstatspull_bindgen",
+    ],
+    flags: [
+        "-A clippy::needless-lifetimes",
+    ],
 }

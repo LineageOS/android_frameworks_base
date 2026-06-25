@@ -15,11 +15,12 @@
 
 use anyhow::{Context, Result, bail};
 use libc::{RTLD_GLOBAL, RTLD_LOCAL, RTLD_NOW, dlopen};
-use log::debug;
+use log::{debug, warn};
 use native_activity_thread_bindgen::{
     ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED, ANDROID_NAMESPACE_TYPE_ISOLATED,
     ANDROID_NAMESPACE_TYPE_SHARED, NativeBridgeLoadLibraryExt,
 };
+use native_activity_thread_statslog::native_relro_reservation_reported::NativeRelroReservationReported;
 use nix::{
     fcntl::{OFlag, open},
     sys::{mman, stat::Mode},
@@ -70,10 +71,8 @@ impl RelroInfo {
         let fd = open(relro_path, OFlag::O_RDONLY, Mode::empty())
             .with_context(|| format!("Failed to open relro file {}", relro_path))?;
 
-        // TODO(b/502814908): Emit an Atom to report whether the following mmap(2) with
-        // MAP_FIXED_NOREPLACE succeeded or not.
         // SAFETY: mmap is safe to call with valid parameters.
-        let addr = unsafe {
+        let mmap_result = unsafe {
             mman::mmap_anonymous(
                 Some(reserved_addr),
                 reserved_size,
@@ -83,13 +82,30 @@ impl RelroInfo {
                 // https://docs.rs/libc/0.2.185/src/libc/unix/linux_like/linux_l4re_shared.rs.html
                 mman::MapFlags::MAP_PRIVATE | mman::MapFlags::from_bits_retain(0x100000),
             )
-            .with_context(|| {
-                format!(
-                    "Failed to reserve address space at {:#x} with size {}",
-                    reserved_addr, reserved_size
-                )
-            })?
         };
+
+        let success = mmap_result.is_ok();
+        let errno_value = match &mmap_result {
+            Ok(_) => 0,
+            Err(e) => *e as i32,
+        };
+
+        let atom = NativeRelroReservationReported {
+            success,
+            errno_value,
+            reserved_size: reserved_size.get() as i64,
+        };
+        if let Err(err) = atom.stats_write() {
+            warn!("Failed to log NativeRelroReservationReported: {}", err);
+        }
+
+        let addr = mmap_result.with_context(|| {
+            format!(
+                "Failed to reserve address space at {:#x} with size {}",
+                reserved_addr, reserved_size
+            )
+        })?;
+
         Ok(Self { reserved_addr: addr.as_ptr(), reserved_size: reserved_size.get(), fd })
     }
 }
