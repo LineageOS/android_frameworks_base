@@ -282,6 +282,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock lateinit var desktopMixedTransitionHandler: DesktopMixedTransitionHandler
     @Mock lateinit var exitDesktopTransitionHandler: ExitDesktopTaskTransitionHandler
     @Mock lateinit var enterDesktopTransitionHandler: EnterDesktopTaskTransitionHandler
+    @Mock
+    lateinit var moveTaskFromDeskToDeskTransitionHandler: MoveTaskFromDeskToDeskTransitionHandler
     @Mock lateinit var dragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler
     @Mock
     lateinit var toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler
@@ -438,14 +440,16 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         snapController = SnapController()
         desktopTasksLimiter =
-            DesktopTasksLimiter(
-                transitions,
-                userRepositories,
-                shellTaskOrganizer,
-                desksOrganizer,
-                desktopMixedTransitionHandler,
-                snapController,
-                MAX_TASK_LIMIT,
+            spy(
+                DesktopTasksLimiter(
+                    transitions,
+                    userRepositories,
+                    shellTaskOrganizer,
+                    desksOrganizer,
+                    desktopMixedTransitionHandler,
+                    snapController,
+                    MAX_TASK_LIMIT,
+                )
             )
         desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
         doReturn(false).whenever(desktopModeCompatPolicy).isPackageLaunchInFullscreen(any())
@@ -464,6 +468,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(transitions.leashManager).thenReturn(transitionsLeashManager)
         whenever(transitions.startTransition(anyInt(), any(), anyOrNull())).thenAnswer { Binder() }
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenAnswer { Binder() }
+        whenever(moveTaskFromDeskToDeskTransitionHandler.startTransition(any())).thenAnswer {
+            Binder()
+        }
         whenever(
                 exitDesktopTransitionHandler.startTransition(
                     any(),
@@ -600,6 +607,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             mReturnToDragStartAnimator,
             desktopMixedTransitionHandler,
             enterDesktopTransitionHandler,
+            moveTaskFromDeskToDeskTransitionHandler,
             exitDesktopTransitionHandler,
             dragAndDropTransitionHandler,
             toggleResizeDesktopTaskTransitionHandler,
@@ -2356,6 +2364,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer, never()).activateDesk(any(), anyInt(), anyBoolean())
+        verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
     }
 
     @Test
@@ -2371,6 +2380,49 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
+        verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
+    }
+
+    @Test
+    fun moveTaskToDesk_activateDeskFalse_minimizesTask() {
+        val transition = Binder()
+        whenever(moveTaskFromDeskToDeskTransitionHandler.startTransition(any()))
+            .thenReturn(transition)
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        task.isVisible = true
+
+        // Set up a task to minimize
+        val taskToMinimizeId = 999
+        Mockito.doReturn(taskToMinimizeId)
+            .`when`(desktopTasksLimiter)
+            .getTaskIdToMinimize(anyOrNull(), anyOrNull(), any())
+
+        val callback = mock<IMoveToDeskCallback>()
+
+        controller.moveTaskToDesk(
+            taskId = task.taskId,
+            deskId = deskId,
+            transitionSource = UNKNOWN,
+            activateDesk = false,
+            moveToDeskCallback = callback,
+        )
+
+        verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
+
+        val transitionCaptor = argumentCaptor<IBinder>()
+        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
+        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
+        verify(overviewToDesktopTransitionObserver)
+            .addPendingMoveToDeskTransition(
+                transitionCaptor.capture(),
+                callbackCaptor.capture(),
+                minimizedTaskIdsCaptor.capture(),
+            )
+        assertThat(transitionCaptor.firstValue).isEqualTo(transition)
+        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
+        assertThat(minimizedTaskIdsCaptor.firstValue).asList().containsExactly(taskToMinimizeId)
     }
 
     @Test
@@ -9193,7 +9245,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 .thenReturn(
                     ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit)
                 )
-            whenever(enterDesktopTransitionHandler.moveToDesktop(wct, UNKNOWN))
+            whenever(enterDesktopTransitionHandler.moveToDesktop(eq(wct), eq(UNKNOWN)))
                 .thenReturn(transition)
 
             controller.moveTaskToDefaultDeskAndActivate(
@@ -9227,7 +9279,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 .thenReturn(
                     ExitResult.Exit(exitingTask = 5, runOnTransitionStart = runOnStartTransit)
                 )
-            whenever(enterDesktopTransitionHandler.moveToDesktop(wct, UNKNOWN))
+            whenever(enterDesktopTransitionHandler.moveToDesktop(eq(wct), eq(UNKNOWN)))
                 .thenReturn(transition)
 
             controller.moveTaskToDefaultDeskAndActivate(
@@ -13122,12 +13174,17 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
         shellExecutor.flushAll()
-        verify(callback)
-            .onMoveToDeskResult(
-                argThat {
-                    this.type == MoveToDeskResultType.SUCCESS && this.minimizedTaskIds == null
-                }
+        val transitionCaptor = argumentCaptor<IBinder>()
+        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
+        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
+        verify(overviewToDesktopTransitionObserver)
+            .addPendingMoveToDeskTransition(
+                transitionCaptor.capture(),
+                callbackCaptor.capture(),
+                minimizedTaskIdsCaptor.capture(),
             )
+        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
+        assertThat(minimizedTaskIdsCaptor.firstValue).isEmpty()
     }
 
     @Test
@@ -13141,12 +13198,17 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
         shellExecutor.flushAll()
-        verify(callback)
-            .onMoveToDeskResult(
-                argThat {
-                    this.type == MoveToDeskResultType.SUCCESS && this.minimizedTaskIds == null
-                }
+        val transitionCaptor = argumentCaptor<IBinder>()
+        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
+        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
+        verify(overviewToDesktopTransitionObserver)
+            .addPendingMoveToDeskTransition(
+                transitionCaptor.capture(),
+                callbackCaptor.capture(),
+                minimizedTaskIdsCaptor.capture(),
             )
+        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
+        assertThat(minimizedTaskIdsCaptor.firstValue).isEmpty()
     }
 
     @Test
@@ -13162,12 +13224,48 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, null, callback)
         shellExecutor.flushAll()
-        verify(callback)
-            .onMoveToDeskResult(
-                argThat {
-                    this.type == MoveToDeskResultType.SUCCESS && this.minimizedTaskIds == null
-                }
+        val transitionCaptor = argumentCaptor<IBinder>()
+        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
+        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
+        verify(overviewToDesktopTransitionObserver)
+            .addPendingMoveToDeskTransition(
+                transitionCaptor.capture(),
+                callbackCaptor.capture(),
+                minimizedTaskIdsCaptor.capture(),
             )
+        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
+        assertThat(minimizedTaskIdsCaptor.firstValue).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagEnabled_overviewVisible_noRemoteTransition_minimizedTask_returnsSuccess() {
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+
+        // Set up a task to minimize
+        val taskToMinimizeId = 999
+        Mockito.doReturn(taskToMinimizeId)
+            .`when`(desktopTasksLimiter)
+            .getTaskIdToMinimize(anyOrNull(), anyOrNull(), any())
+
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+
+        val transitionCaptor = argumentCaptor<IBinder>()
+        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
+        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
+        verify(overviewToDesktopTransitionObserver)
+            .addPendingMoveToDeskTransition(
+                transitionCaptor.capture(),
+                callbackCaptor.capture(),
+                minimizedTaskIdsCaptor.capture(),
+            )
+        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
+        assertThat(minimizedTaskIdsCaptor.firstValue).asList().containsExactly(taskToMinimizeId)
     }
 
     @Test
