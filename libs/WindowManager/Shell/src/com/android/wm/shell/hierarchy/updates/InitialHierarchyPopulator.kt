@@ -36,7 +36,7 @@ import com.android.wm.shell.sysui.ShellInit
 
 /**
  * Wrapper class to populate the initial state of the hierarchy. NOTE: This entire class can be
- * removed once b/463244413 is fixed
+ * removed once b/484367158 is fixed
  */
 class InitialHierarchyPopulator(
     private val shellTaskOrganizer: ShellTaskOrganizer,
@@ -69,7 +69,8 @@ class InitialHierarchyPopulator(
             val properties = DisplayContainerProperties(daInfo.displayId)
             properties.config = daInfo.configuration
             val container = Container(token = daInfo.token, props = properties)
-            container.leash = da.second
+            container.leash =
+                SurfaceControl(da.second, "InitialHierarchyPopulator.addInitialRootDisplayAreas")
             container.parent = hierarchy.root
         }
     }
@@ -81,7 +82,8 @@ class InitialHierarchyPopulator(
             val properties = DisplayAreaContainerProperties(daInfo.featureId)
             properties.config = daInfo.configuration
             val container = Container(token = daInfo.token, props = properties)
-            container.leash = da.second
+            container.leash =
+                SurfaceControl(da.second, "InitialHierarchyPopulator.addInitialTaskDisplayAreas")
             container.parent = hierarchy.getDisplay(daInfo.displayId)
             container.parent?.reorderChild(container, true)
         }
@@ -96,7 +98,8 @@ class InitialHierarchyPopulator(
             val properties = TaskContainerProperties(taskInfo)
             properties.config = taskInfo.configuration
             val container = Container(token = taskInfo.token, props = properties)
-            container.leash = task.second
+            container.leash =
+                SurfaceControl(task.second, "InitialHierarchyPopulator.addInitialTasks")
             tasks.add(container)
         }
 
