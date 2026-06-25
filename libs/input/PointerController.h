@@ -97,8 +97,6 @@ private:
     friend PointerControllerContext::LooperCallback;
     friend PointerControllerContext::MessageHandler;
 
-    std::mutex& getLock() const;
-
     PointerControllerContext mContext;
 
     MouseCursorController mCursorController;
@@ -116,12 +114,12 @@ private:
         // touch spots) should be hidden when the display is mirrored to an unsecure
         // display.
         std::flat_set<ui::LogicalDisplayId> displaysToSkipOnUnsecureMirrored;
-    } mLocked GUARDED_BY(getLock());
+    } mLocked GUARDED_BY(mLock);
 
     const ui::Transform& getTransformForDisplayLocked(ui::LogicalDisplayId displayId) const
-            REQUIRES(getLock());
+            REQUIRES(mLock);
 
-    void clearSpotsLocked() REQUIRES(getLock());
+    void clearSpotsLocked() REQUIRES(mLock);
 };
 
 class MousePointerController : public PointerController {
