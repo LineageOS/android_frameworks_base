@@ -629,6 +629,20 @@ public final class TrustTokenManagerServiceTest {
         setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         verify(mCallback).onResult(any());
+        doThrow(
+                        new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_MASTER_KEY, ""))
+                .when(mMasterKey)
+                .sign(any(), any());
+        mInternal.cleanUpDatabase();
+        assertEquals(0, mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
+    }
+
+    @Test
+    public void cleanUpDatabase_invalidMasterKey() {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1, TRUST_TOKEN_2));
+        mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
         doThrow(new IllegalArgumentException()).when(mMasterKey).sign(any(), any());
         mInternal.cleanUpDatabase();
         assertEquals(0, mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
