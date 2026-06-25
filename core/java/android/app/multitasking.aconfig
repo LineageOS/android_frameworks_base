@@ -18,6 +18,14 @@ flag {
 }
 
 flag {
+    name: "enable_pip_overlay_actions"
+    is_exported: true
+    namespace: "multitasking"
+    description: "Enables always on overlay actions in PiP menu"
+    bug: "510461970"
+}
+
+flag {
     name: "enable_tv_implicit_enter_pip_restriction"
     is_exported: true
     namespace: "tv_system_ui"
