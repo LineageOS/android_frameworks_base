@@ -202,6 +202,7 @@ constructor(
     private fun VolumeDialogEventModel.toVisibilityModel(): VolumeDialogVisibilityModel? {
         return when (this) {
             is VolumeDialogEventModel.DismissRequested -> Dismissed(reason)
+            is VolumeDialogEventModel.ScreenOff -> Dismissed(Events.DISMISS_REASON_SCREEN_OFF)
             is VolumeDialogEventModel.ShowRequested ->
                 Visible(reason, keyguardLocked, lockTaskModeState)
 
