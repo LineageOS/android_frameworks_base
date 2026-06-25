@@ -68,7 +68,7 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
 
     @After
     fun teardown() {
-        calculatorApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        calculatorApp.exit()
+        testApp.exit()
     }
 }

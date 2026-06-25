@@ -89,7 +89,7 @@ abstract class PipInDesktopWindowing(val rotation: Rotation = Rotation.ROTATION_
 
     @After
     fun teardown() {
-        pipApp.exit(wmHelper)
-        simpleApp.exit(wmHelper)
+        pipApp.exit()
+        simpleApp.exit()
     }
 }

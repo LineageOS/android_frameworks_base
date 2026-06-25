@@ -54,6 +54,6 @@ abstract class EnterDesktopFromKeyboardShortcut(val rotation: Rotation = Rotatio
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

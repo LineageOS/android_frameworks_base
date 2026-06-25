@@ -70,8 +70,8 @@ constructor(
 
     @After
     fun teardown() {
-        testApp1.exit(wmHelper)
-        testApp2.exit(wmHelper)
-        testApp3.exit(wmHelper)
+        testApp1.exit()
+        testApp2.exit()
+        testApp3.exit()
     }
 }

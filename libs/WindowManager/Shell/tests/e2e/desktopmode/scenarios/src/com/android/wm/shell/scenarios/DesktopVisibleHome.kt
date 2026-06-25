@@ -57,7 +57,7 @@ abstract class DesktopVisibleHome : TestScenarioBase(Rotation.ROTATION_0) {
 
     @After
     fun teardown() {
-        app.exit(wmHelper)
+        app.exit()
     }
 
     @Test

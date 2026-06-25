@@ -79,6 +79,6 @@ abstract class ClearOpenAppsFromOverview(val rotation: Rotation = Rotation.ROTAT
 
     @After
     fun teardown() {
-        openedApp.reversed().forEach { desktopApp -> desktopApp.exit(wmHelper) }
+        openedApp.reversed().forEach { desktopApp -> desktopApp.exit() }
     }
 }

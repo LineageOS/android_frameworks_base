@@ -56,7 +56,7 @@ abstract class SwitchFocusBetweenApps(val rotation: Rotation = Rotation.ROTATION
 
     @After
     fun teardown() {
-        calculatorApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        calculatorApp.exit()
+        testApp.exit()
     }
 }

@@ -55,6 +55,6 @@ abstract class EnterDesktopViaMenuOfLiveOverviewTask : TestScenarioBase() {
 
     @After
     fun teardown() {
-        mailApp.exit(wmHelper)
+        mailApp.exit()
     }
 }

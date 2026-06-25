@@ -65,10 +65,10 @@ abstract class StartScreenMediaProjectionWithMaxDesktopWindows : TestScenarioBas
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        simpleApp.exit(wmHelper)
-        mailApp.exit(wmHelper)
-        newTasksApp.exit(wmHelper)
-        imeApp.exit(wmHelper)
+        testApp.exit()
+        simpleApp.exit()
+        mailApp.exit()
+        newTasksApp.exit()
+        imeApp.exit()
     }
 }

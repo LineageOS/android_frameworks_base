@@ -69,6 +69,6 @@ abstract class EnterDesktopWithAppHandleMenu(val rotation: Rotation = Rotation.R
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

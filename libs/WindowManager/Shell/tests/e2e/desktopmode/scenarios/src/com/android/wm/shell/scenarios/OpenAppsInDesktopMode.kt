@@ -66,10 +66,10 @@ abstract class OpenAppsInDesktopMode(val rotation: Rotation = Rotation.ROTATION_
 
     @After
     fun teardown() {
-        fifthApp.exit(wmHelper)
-        fourthApp.exit(wmHelper)
-        thirdApp.exit(wmHelper)
-        secondApp.exit(wmHelper)
-        firstApp.exit(wmHelper)
+        fifthApp.exit()
+        fourthApp.exit()
+        thirdApp.exit()
+        secondApp.exit()
+        firstApp.exit()
     }
 }

@@ -58,7 +58,7 @@ abstract class FocusAppFromAllApps(val rotation: Rotation = Rotation.ROTATION_0)
 
     @After
     fun teardown() {
-        calculatorApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        calculatorApp.exit()
+        testApp.exit()
     }
 }

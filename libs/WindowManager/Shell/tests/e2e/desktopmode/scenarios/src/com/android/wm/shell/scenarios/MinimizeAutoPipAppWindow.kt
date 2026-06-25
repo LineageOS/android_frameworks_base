@@ -61,7 +61,7 @@ abstract class MinimizeAutoPipAppWindow(val rotation: Rotation = Rotation.ROTATI
 
     @After
     fun teardown() {
-        pipApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        pipApp.exit()
+        testApp.exit()
     }
 }

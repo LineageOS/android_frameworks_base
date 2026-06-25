@@ -74,6 +74,6 @@ abstract class ResizeAppCornerMultiWindow(
 
     @After
     fun teardown() {
-        mailAppDesktopHelper.exit(wmHelper)
+        mailAppDesktopHelper.exit()
     }
 }

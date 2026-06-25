@@ -60,7 +60,7 @@ abstract class OpenTrampolineAppInDesktopModeTaskPosition(
 
     @After
     fun teardown() {
-        trampolineApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        trampolineApp.exit()
+        testApp.exit()
     }
 }

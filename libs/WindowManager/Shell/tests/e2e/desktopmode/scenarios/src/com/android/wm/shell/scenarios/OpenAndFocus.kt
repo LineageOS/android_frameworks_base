@@ -78,7 +78,7 @@ abstract class OpenAndFocus() : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testAppInMainDisplay.exit(wmHelper)
-        testAppInExternalDisplay.exit(wmHelper)
+        testAppInMainDisplay.exit()
+        testAppInExternalDisplay.exit()
     }
 }

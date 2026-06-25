@@ -92,9 +92,9 @@ abstract class TabTearingDesktopWindowingLimit(val rotation: Rotation = Rotation
         // Tab tearing creates a new window. We want to make sure to clear storage (and remove all
         // opened windows) to prevent hitting the Chrome window limit.
         browserAppHelper.clearStorage()
-        browserDesktopAppHelper.exit(wmHelper)
-        mailAppHelper.exit(wmHelper)
-        calculatorHelper.exit(wmHelper)
-        clockAppHelper.exit(wmHelper)
+        browserDesktopAppHelper.exit()
+        mailAppHelper.exit()
+        calculatorHelper.exit()
+        clockAppHelper.exit()
     }
 }

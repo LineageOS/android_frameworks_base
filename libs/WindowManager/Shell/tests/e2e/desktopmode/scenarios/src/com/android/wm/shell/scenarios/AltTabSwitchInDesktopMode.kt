@@ -65,8 +65,8 @@ abstract class AltTabSwitchInDesktopMode(val rotation: Rotation = Rotation.ROTAT
 
     @After
     fun teardown() {
-        thirdApp.exit(wmHelper)
-        secondApp.exit(wmHelper)
-        firstApp.exit(wmHelper)
+        thirdApp.exit()
+        secondApp.exit()
+        firstApp.exit()
     }
 }

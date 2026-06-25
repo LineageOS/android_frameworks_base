@@ -98,7 +98,7 @@ abstract class ProjectedModeStayOnDevice {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
         connectedDisplayRule.cleanupTestDisplays()
     }
 }

@@ -56,7 +56,7 @@ abstract class CreateDesksUntilLimit : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 
     private companion object {

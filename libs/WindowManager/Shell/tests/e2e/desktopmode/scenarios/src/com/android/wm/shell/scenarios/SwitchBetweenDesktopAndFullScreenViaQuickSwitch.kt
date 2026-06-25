@@ -67,6 +67,6 @@ abstract class SwitchBetweenDesktopAndFullScreenViaQuickSwitch(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

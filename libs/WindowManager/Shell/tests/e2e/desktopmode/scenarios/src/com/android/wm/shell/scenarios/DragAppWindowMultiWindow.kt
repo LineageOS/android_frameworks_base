@@ -67,6 +67,6 @@ abstract class DragAppWindowMultiWindow : DragAppWindowScenarioTestBase() {
 
     @After
     fun teardown() {
-        mailAppDesktopHelper.exit(wmHelper)
+        mailAppDesktopHelper.exit()
     }
 }
