@@ -1,0 +1,169 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.domain.interactor
+
+import android.app.PendingIntent
+import android.app.StatusBarManager
+import android.app.role.OnRoleHoldersChangedListener
+import android.app.role.RoleManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import android.os.UserHandle
+import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
+import com.android.systemui.user.data.repository.UserRepository
+import java.util.concurrent.Executor
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+/**
+ * Interactor that provides updates on the current assistant app's default agent-task icon & intent.
+ */
+@SysUISingleton
+class CurrentAssistantInteractor
+@Inject
+constructor(
+    @Application private val applicationContext: Context,
+    private val roleManager: RoleManager,
+    private val packageManager: PackageManager,
+    private val userRepository: UserRepository,
+    @Background private val backgroundScope: CoroutineScope,
+    @Background private val backgroundExecutor: Executor,
+    private val agentIconInteractor: AgentIconInteractor,
+    @AgentIconLog logBuffer: LogBuffer,
+) : CoreStartable {
+    private val logger = Logger(logBuffer, "CurrentAgent")
+
+    private val assistantRoleChangedListener = OnRoleHoldersChangedListener { roleName, user ->
+        if (roleName == RoleManager.ROLE_ASSISTANT) {
+            logger.d({ " #updateCurrentAgentDefaultState via role holder change" }) {}
+            updateCurrentAgentDefaultState(user)
+        }
+    }
+
+    override fun start() {
+        if (!StatusBarAgentIcon.isEnabled) {
+            return
+        }
+
+        // Listen for role updates
+        roleManager.addOnRoleHoldersChangedListenerAsUser(
+            backgroundExecutor,
+            assistantRoleChangedListener,
+            UserHandle.ALL,
+        )
+
+        // Listen for user changes
+        backgroundScope.launch {
+            userRepository.selectedUserInfo
+                .map { it.userHandle }
+                .distinctUntilChanged()
+                .collect { selectedUserHandle ->
+                    logger.d({ " #updateCurrentAgentDefaultState via user switch" }) {}
+                    updateCurrentAgentDefaultState(selectedUserHandle)
+                }
+        }
+
+        // TODO: b/515407627 - Re-fetch assistant info each time the assistant app updates.
+    }
+
+    private fun updateCurrentAgentDefaultState(user: UserHandle) {
+        val assistantPackage =
+            roleManager.getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, user).firstOrNull()
+        if (assistantPackage == null) {
+            logger.i({ "No assistant package set -> defaultState=null" }) {}
+            agentIconInteractor.setDefaultAgentState(null)
+            return
+        }
+
+        val agentTaskMainIntent =
+            Intent(StatusBarManager.ACTION_AGENT_TASK_MAIN).apply { `package` = assistantPackage }
+        val resolvedActivityInfo =
+            packageManager.resolveActivityAsUser(
+                agentTaskMainIntent,
+                PackageManager.MATCH_DEFAULT_ONLY,
+                user.identifier,
+            )
+
+        if (resolvedActivityInfo?.activityInfo == null) {
+            logger.i({
+                "Assistant package $str1 has no ACTION_AGENT_TASK_MAIN -> defaultState=null"
+            }) {
+                str1 = assistantPackage
+            }
+            agentIconInteractor.setDefaultAgentState(null)
+            return
+        }
+
+        // TODO: b/521971718 - If the activity is disabled, also set the default agent state to null
+
+        val launchActivityIntent =
+            Intent().apply {
+                setClassName(assistantPackage, resolvedActivityInfo.activityInfo.name)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                applicationContext,
+                0,
+                launchActivityIntent,
+                // TODO: b/527133288 - Also pass agent icon UI bounds.
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
+        val defaultIconInfo =
+            AgentDefaultStateModel(
+                packageName = assistantPackage,
+                icon =
+                    UntrustedIconModel(
+                        icon =
+                            Icon.createWithResource(
+                                assistantPackage,
+                                resolvedActivityInfo.activityInfo.icon,
+                            ),
+                        contentDescription =
+                            packageManager
+                                .getApplicationLabel(
+                                    resolvedActivityInfo.activityInfo.applicationInfo
+                                )
+                                .toString(),
+                        appPackageName = assistantPackage,
+                    ),
+                clickAction = pendingIntent,
+            )
+
+        logger.i({
+            "Assistant package $str1 has ACTION_AGENT_TASK_MAIN -> defaultState is valid"
+        }) {
+            str1 = assistantPackage
+        }
+        agentIconInteractor.setDefaultAgentState(defaultIconInfo)
+    }
+}

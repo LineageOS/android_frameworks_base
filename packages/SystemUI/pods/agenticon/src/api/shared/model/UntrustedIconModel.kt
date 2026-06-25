@@ -41,6 +41,8 @@ data class UntrustedIconModel(
                 if (appPackageName.isEmpty()) {
                     null
                 } else {
+                    // TODO: b/514310130 - Use `createPackageContextAsUser` to ensure the icon can
+                    // be loaded for other users.
                     icon.loadDrawable(context.createPackageContext(appPackageName, /* flags= */ 0))
                 }
             } catch (e: PackageManager.NameNotFoundException) {

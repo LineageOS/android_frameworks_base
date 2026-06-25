@@ -11445,6 +11445,18 @@
             android:name="com.android.server.patch.34957421"
             android:value="true" />
 
+        <service android:name="android.graphics.ImageDecoderSandboxService"
+                 android:exported="true"
+                 android:nativeService="true"
+                 android:isolatedProcess="true"
+                 android:externalService="true"
+                 android:process=":image_decoder_sandbox">
+            <property android:name="android.app.PROPERTY_NATIVE_SERVICE_LIBRARY_NAME"
+                      android:value="libimagedecoder_sandbox.so" />
+            <property android:name="android.app.PROPERTY_NATIVE_SERVICE_FUNCTION_NAME"
+                      android:value="native_service_createService" />
+        </service>
+
     </application>
 
 </manifest>

@@ -75,7 +75,7 @@ abstract class FocusAppByDragResize : TestScenarioBase() {
 
     @After
     fun teardown() {
-        simpleApp.exit(wmHelper)
-        mailApp.exit(wmHelper)
+        simpleApp.exit()
+        mailApp.exit()
     }
 }

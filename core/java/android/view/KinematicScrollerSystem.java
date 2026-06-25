@@ -67,7 +67,7 @@ public interface KinematicScrollerSystem {
      *     traversing a large distance.
      * @param velocityAccumulationThreshold The minimum velocity that this model would accept to be
      *     accumulated when initiating velocity accumulation. It is given in units of [U/second] and
-     *     ust be a positive magnitude.
+     *     must be a positive magnitude.
      * @param maximumAccumulatedVelocity The maximum velocity (above the current velocity) of the
      *     system that could be accumulated. It is given in units of [U/second] and must be a
      *     positive magnitude.

@@ -32,6 +32,10 @@ import android.os.Parcelable;
  *       is placed. If this is {@code null}, the last sent state will be maintained.
  *   <li>If {@link #getAgentTaskEvent()} is non {@code null}, the text will be shown for a short
  *       period of time. It is possible that in some circumstances, the text cannot be shown.
+ *   <li>If neither {@link #getAgentTaskState()} or {@link #getAgentTaskEvent()} are {@code null},
+ *       the text in {@link #getAgentTaskEvent()} will be shown if possible, and the state will be
+ *       set to {@link #getAgentTaskState()}. Setting them together will guarantee that after the
+ *       {@link AgentTaskEvent}, the state will be set to the correct value.
  *   <li>If both elements are {@code null}, no changes will be applied.
  * </ul>
  */

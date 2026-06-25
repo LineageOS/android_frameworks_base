@@ -30,6 +30,7 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_PIP;
 import static android.view.WindowManager.TRANSIT_SLEEP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
+import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
@@ -1176,6 +1177,29 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 return;
             }
 
+            if (com.android.window.flags.Flags.fixFocusTopTaskLeak()
+                    && TransitionUtil.isFocusOnlyTransition(info)) {
+                final TransitionInfo.Change change = info.getChanges().getFirst();
+
+                // Consume focus only-change when this is a focus only transition that targets
+                // recents.
+                if (change.getTaskInfo() != null
+                        && change.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
+                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                            "[%d] RecentsController.merge: absorb stationary focus shift",
+                            mInstanceId);
+                    consumeMerge(startT, finishT, finishCallback, null /* action */);
+                    return;
+                }
+
+                ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                        "[%d] RecentsController.merge: refuse merge stationary focus shift",
+                        mInstanceId);
+                // Do not accept when something else has gained focus.
+                refuseMerge(startT, null /* action */);
+                return;
+            }
+
             if (mKeyguardLocked || (info.getFlags() & KEYGUARD_VISIBILITY_TRANSIT_FLAGS) != 0) {
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                         "[%d] RecentsController.merge: keyguard is locked", mInstanceId);
@@ -1320,6 +1344,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         closingTasks.add(change);
                     }
                 } else if (change.getMode() == TRANSIT_CHANGE) {
+
                     // Finish recents animation if the display is changed, so the default
                     // transition handler can play the animation such as rotation effect.
                     if (change.hasFlags(TransitionInfo.FLAG_IS_DISPLAY)
@@ -1684,7 +1709,13 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                             "[%d] RecentsController.setInputConsumerEnabled: set focus to recents",
                             mInstanceId);
-                    ActivityTaskManager.getService().focusTopTask(displayId);
+                    if (com.android.window.flags.Flags.fixFocusTopTaskLeak()) {
+                        final WindowContainerTransaction wct = new WindowContainerTransaction();
+                        wct.focusTopTask(displayId);
+                        mTransitions.startTransition(TRANSIT_TO_FRONT, wct, null);
+                    } else {
+                        ActivityTaskManager.getService().focusTopTask(displayId);
+                    }
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to set focused task", e);
                 }

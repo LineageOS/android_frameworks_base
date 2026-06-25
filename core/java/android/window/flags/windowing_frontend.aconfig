@@ -356,15 +356,6 @@ flag {
     description: "Use a fallback transition-player while sysui is starting or crashed."
     bug: "365884835"
 }
-
-flag {
-    name: "always_seq_id_layout_wear"
-    namespace: "windowing_frontend"
-    description: "Use seq-id for all client config changes (wearOS)"
-    bug: "385976595"
-}
-
-
 flag {
     name: "transit_invisible_existence_change_v2"
     namespace: "windowing_frontend"

@@ -16,9 +16,15 @@
 
 package com.android.server.pm;
 
+import static android.content.pm.UserInfo.FLAG_ADMIN;
+import static android.content.pm.UserInfo.FLAG_EPHEMERAL;
+import static android.content.pm.UserInfo.FLAG_FULL;
+import static android.content.pm.UserInfo.FLAG_GUEST;
 import static android.os.UserManager.DISALLOW_USER_SWITCH;
+import static android.os.UserManager.USER_TYPE_FULL_GUEST;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import android.app.ActivityManager;
 import android.app.PropertyInvalidatedCache;
@@ -200,6 +206,72 @@ public class UserManagerServiceTest {
         mUserManagerService.setUserRestriction(DISALLOW_USER_SWITCH, true, incorrectId);
         assertThat(mUserManagerService.hasUserRestriction(DISALLOW_USER_SWITCH, incorrectId))
                 .isFalse();
+    }
+
+    /** Tests upgrading from mUserVersion 11 to 12. */
+    @Test
+    @SuppressWarnings("GuardedBy") // Skip warning for upgradeIfNecessaryLP's mPackagesLock usage
+    public void testUpgradeIfNecessaryLP_12() {
+        final int versionToTest = 12;
+        final int userTypeVersion = UserTypeFactory.getUserTypeVersion();
+
+        // 1. Setup default guest restrictions: DISALLOW_CONFIG_WIFI = true,
+        // DISALLOW_CONFIG_WIFI_SHARED = false
+        Bundle defaultGuestRestrictions = new Bundle();
+        defaultGuestRestrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI, true);
+        defaultGuestRestrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED, false);
+        mUserManagerService.setDefaultGuestRestrictions(defaultGuestRestrictions);
+
+        // 2. Setup a guest user (ID 101) with DISALLOW_CONFIG_WIFI = true,
+        // DISALLOW_CONFIG_WIFI_SHARED = false
+        UserInfo guest = createUser(101, FLAG_GUEST | FLAG_EPHEMERAL | FLAG_FULL,
+                USER_TYPE_FULL_GUEST);
+        mUserManagerService.putUserInfo(guest);
+        mUserManagerService.setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, true, 101);
+        mUserManagerService.setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, false, 101);
+
+        // 3. Setup system user (ID 0) as Headless (no FLAG_FULL) and Admin (has FLAG_ADMIN)
+        UserInfo systemUser = mUserManagerService.getUserInfo(UserHandle.USER_SYSTEM);
+        UserInfo modifiedSystemUser = new UserInfo(systemUser);
+        modifiedSystemUser.flags = (systemUser.flags & ~FLAG_FULL) | FLAG_ADMIN;
+        mUserManagerService.putUserInfo(modifiedSystemUser);
+
+        // Run upgrade from 11 to 12
+        mUserManagerService.upgradeIfNecessaryLP(versionToTest - 1, userTypeVersion);
+
+        // Verify:
+        // 1. Default guest restrictions: DISALLOW_CONFIG_WIFI is removed,
+        // DISALLOW_CONFIG_WIFI_SHARED is true
+        Bundle upgradedDefaultGuestRestrictions = mUserManagerService.getDefaultGuestRestrictions();
+        assertWithMessage("Default guest restrictions should not contain DISALLOW_CONFIG_WIFI")
+                .that(upgradedDefaultGuestRestrictions
+                        .containsKey(UserManager.DISALLOW_CONFIG_WIFI))
+                .isFalse();
+        assertWithMessage("Default guest restrictions should contain DISALLOW_CONFIG_WIFI_SHARED")
+                .that(upgradedDefaultGuestRestrictions
+                        .getBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED))
+                .isTrue();
+
+        // 2. Guest user (ID 101): DISALLOW_CONFIG_WIFI is false (removed),
+        // DISALLOW_CONFIG_WIFI_SHARED is true
+        assertWithMessage("Guest user 101 should not have DISALLOW_CONFIG_WIFI")
+                .that(mUserManagerService.hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, 101))
+                .isFalse();
+        assertWithMessage("Guest user 101 should have DISALLOW_CONFIG_WIFI_SHARED")
+                .that(mUserManagerService.hasUserRestriction(
+                        UserManager.DISALLOW_CONFIG_WIFI_SHARED, 101))
+                .isTrue();
+
+        // 3. System user (ID 0): FLAG_ADMIN should be removed because it was headless
+        // (not FLAG_FULL)
+        UserInfo upgradedSystemUser = mUserManagerService.getUserInfo(UserHandle.USER_SYSTEM);
+        assertWithMessage("System user should not have FLAG_ADMIN")
+                .that(upgradedSystemUser.flags & FLAG_ADMIN)
+                .isEqualTo(0);
+    }
+
+    private UserInfo createUser(int userId, int flags, String userType) {
+        return new UserInfo(userId, "A Name", "A path", flags, userType);
     }
 
     private static String runShellCommand(String cmd) throws Exception {

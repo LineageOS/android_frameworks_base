@@ -31,6 +31,7 @@ import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
@@ -44,6 +45,8 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.calculateInitialBounds
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.isTaskMaximized
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION_NOISY
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.transition.Transitions
@@ -52,8 +55,6 @@ import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_LEFT
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_RIGHT
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_TOP
-import com.android.wm.shell.windowdecor.logD
-import com.android.wm.shell.windowdecor.motionEventLogD
 import java.util.concurrent.TimeUnit
 
 /**
@@ -150,11 +151,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
         taskBoundsAtDragStart.set(
             windowDecoration.taskInfo.configuration.windowConfiguration.bounds
         )
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onDragPositioningStart: taskId=%d, ctrlType=%d, displayId=%d, " +
+                "x=%f, y=%f, taskBounds=%s",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningStart: taskId=%d, ctrlType=%d, displayId=%d, x=%f, y=%f, " +
-                "taskBounds=%s",
             windowDecoration.taskInfo.taskId,
             ctrlType,
             displayId,
@@ -173,10 +174,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
             desktopRepository.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
                 isMaximized
         if (shouldRestoreBoundsOnMove) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onDragPositioningStart: shouldRestoreBoundsOnMove",
                 windowDecoration.taskInfo.taskId,
-                "onDragPositioningStart: shouldRestoreBoundsOnMove",
             )
         }
 
@@ -228,10 +229,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
         check(Looper.myLooper() == handler.looper) {
             "This method must run on the shell main thread."
         }
-        motionEventLogD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION_NOISY,
+            "(taskId=%d) onDragPositioningMove: displayId=%d, x=%f, y=%f",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningMove: displayId=%d, x=%f, y=%f",
             displayId,
             x,
             y,
@@ -239,10 +240,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
         // If the window needs to be resized to its bounds before snap or maximize, then wait until
         // resizing is complete before moving it.
         if (pendingResizeTransition != null) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onDragPositioningMove: " +
+                    "deferring move due to ongoing bounds restore transition",
                 windowDecoration.taskInfo.taskId,
-                "onDragPositioningMove: deferring move due to ongoing bounds restore transition",
             )
             return DragPositioningCallback.OnDragPositioningResult(
                 taskBoundsAtDragStart,
@@ -292,11 +294,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
             val currentDisplayLayout = displayController.getDisplayLayout(displayId)
 
             if (startDisplayLayout == null || currentDisplayLayout == null) {
-                logD(
-                    TAG,
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "(taskId=%d) onDragPositioningMove: falling back to single-display " +
+                        "move (startLayout=%s, currentLayout=%s)",
                     windowDecoration.taskInfo.taskId,
-                    "onDragPositioningMove: falling back to single-display move (startLayout=%s, " +
-                        "currentLayout=%s)",
                     startDisplayLayout,
                     currentDisplayLayout,
                 )
@@ -345,10 +347,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
                             windowDecoration.taskInfo.configuration.windowConfiguration.bounds
                         val restoredBounds =
                             calculateOnMoveRestoredBounds(prevBounds, currentBounds, x)
-                        logD(
-                            TAG,
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "(taskId=%d) onDragPositioningMove: restoredBounds=%s",
                             windowDecoration.taskInfo.taskId,
-                            "onDragPositioningMove: restoredBounds=%s",
                             restoredBounds,
                         )
                         taskBoundsAtDragStart.set(restoredBounds)
@@ -392,10 +394,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
             t.setFrameTimeline(Choreographer.getInstance().vsyncId)
         }
         if (!hasMoved) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onDragPositioningMove: first move event, displayId=%d, " +
+                    "repositionTaskBounds=%s",
                 windowDecoration.taskInfo.taskId,
-                "onDragPositioningMove: first move event, displayId=%d, repositionTaskBounds=%s",
                 displayId,
                 repositionTaskBounds,
             )
@@ -425,10 +428,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
     }
 
     override fun onDragPositioningEnd(displayId: Int, x: Float, y: Float): Rect {
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onDragPositioningEnd: taskId=%d, displayId=%d, x=%f, y=%f",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningEnd: taskId=%d, displayId=%d, x=%f, y=%f",
             windowDecoration.taskInfo.taskId,
             displayId,
             x,
@@ -442,10 +445,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
         val delta = DragPositioningCallbackUtility.calculateDelta(x, y, repositionStartPoint)
         if (isResizing) {
             val boundsChanged = taskBoundsAtDragStart != repositionTaskBounds
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onDragPositioningEnd: boundsChanged=%b",
                 windowDecoration.taskInfo.taskId,
-                "onDragPositioningEnd: boundsChanged=%b",
                 boundsChanged,
             )
             if (boundsChanged) {
@@ -499,11 +502,11 @@ class MultiDisplayVeiledResizeTaskPositioner(
                     startDisplayLayout == null ||
                     currentDisplayLayout == null
             ) {
-                logD(
-                    TAG,
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "(taskId=%d) onDragPositioningEnd: falling back to single-display " +
+                        "move (sameDisplay=%b, startLayout=%s, currentLayout=%s)",
                     windowDecoration.taskInfo.taskId,
-                    "onDragPositioningEnd: falling back to single-display move (sameDisplay=%b, " +
-                        "startLayout=%s, currentLayout=%s)",
                     startDisplayId == displayId,
                     startDisplayLayout,
                     currentDisplayLayout,
@@ -549,10 +552,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
         taskBoundsAtDragStart.setEmpty()
         repositionStartPoint[0f] = 0f
         hasMovedTaskSurfaceOffScreen = false
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onDragPositioningEnd: bounds=%s",
             windowDecoration.taskInfo.taskId,
-            "onDragPositioningEnd: bounds=%s",
             repositionTaskBounds,
         )
         return Rect(repositionTaskBounds)
@@ -687,7 +690,12 @@ class MultiDisplayVeiledResizeTaskPositioner(
         displayIds.clear()
         if (topology == null) return
         displayIds.addAll(topology.allNodesIdMap().keys)
-        logD(TAG, windowDecoration.taskInfo.taskId, "onTopologyChanged: displayIds=%s", displayIds)
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onTopologyChanged: displayIds=%s",
+            windowDecoration.taskInfo.taskId,
+            displayIds,
+        )
     }
 
     companion object {

@@ -806,7 +806,9 @@ class DevicePolicyAnnotationProcessorTest {
             """
 
         assertThat(outputProto.policyGroupsList)
-            .isEqualTo(expectedProtoText.parseProto(PolicyMetadataList::class).policyGroupsList)
+            .containsExactlyElementsIn(
+                expectedProtoText.parseProto(PolicyMetadataList::class).policyGroupsList
+            )
     }
 
     @Test

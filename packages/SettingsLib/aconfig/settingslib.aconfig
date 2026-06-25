@@ -277,12 +277,21 @@ flag {
     }
 }
 
-
 flag {
     name: "ignore_uuids_for_non_bonded"
     namespace: "cross_device_experiences"
     description: "Ignore UUID updates for non-bonded Bluetooth devices"
     bug: "471359461"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_bt_force_disconnect"
+    namespace: "cross_device_experiences"
+    description: "Gates whether to use the new force disconnect API (disconnectAcl) in SettingsLib"
+    bug: "463884376"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

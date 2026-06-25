@@ -32,6 +32,7 @@ import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewOutlineProvider;
+import android.view.ViewPropertyAnimator;
 import android.widget.ImageView;
 
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -82,6 +83,7 @@ public class BadgedImageView extends ConstraintLayout {
     private float mDotScale = 0f;
     private float mAnimatingToDotScale = 0f;
     private boolean mDotIsAnimating = false;
+    private ViewPropertyAnimator mDotAnimator;
 
     private BubbleViewProvider mBubble;
     private BubblePositioner mPositioner;
@@ -228,13 +230,22 @@ public class BadgedImageView extends ConstraintLayout {
         return mDotSuppressionFlags;
     }
 
+    @VisibleForTesting
+    public float getDotScale() {
+        return mDotScale;
+    }
+
+
     /** Updates the visibility of the dot, animating if requested. */
     void updateDotVisibility(boolean animate) {
-        final float targetScale = shouldDrawDot() ? 1f : 0f;
-
+        final float targetScale = shouldShowDot() ? 1f : 0f;
         if (animate) {
             animateDotScale(targetScale, null /* after */);
         } else {
+            if (mDotAnimator != null) {
+                mDotAnimator.cancel();
+            }
+            mDotIsAnimating = false;
             mDotScale = targetScale;
             mAnimatingToDotScale = targetScale;
             invalidate();
@@ -282,12 +293,14 @@ public class BadgedImageView extends ConstraintLayout {
     /** Sets the position of the dot and badge, animating them out and back in if requested. */
     void animateDotBadgePositions(boolean onLeft) {
         if (onLeft != getDotOnLeft()) {
-            if (shouldDrawDot()) {
+            if (shouldShowDot()) {
                 animateDotScale(0f /* showDot */, () -> {
                     mDrawParams.leftAlign = onLeft;
                     invalidate();
-                    animateDotScale(1.0f, null /* after */);
-                });
+                    if (shouldShowDot()) {
+                        animateDotScale(1.0f, null /* after */, true);
+                    }
+                }, true);
             } else {
                 mDrawParams.leftAlign = onLeft;
             }
@@ -305,33 +318,42 @@ public class BadgedImageView extends ConstraintLayout {
         showBadge();
     }
 
-    /** Whether to draw the dot in onDraw(). */
+    /** Whether to draw the dot in onDraw() -- because it's visible or animating out. */
     private boolean shouldDrawDot() {
         // Always render the dot if it's animating, since it could be animating out. Otherwise, show
         // it if the bubble wants to show it, and we aren't suppressing it.
-        return mDotIsAnimating || (mBubble.showDot() && mDotSuppressionFlags.isEmpty());
+        return mDotIsAnimating || shouldShowDot();
+    }
+
+    /** Whether the dot should be visible. */
+    private boolean shouldShowDot() {
+        return mBubble.showDot() && mDotSuppressionFlags.isEmpty();
+    }
+
+    public void animateDotScale(float toScale, @Nullable Runnable after) {
+        animateDotScale(toScale, after, false);
     }
 
     /**
      * Animates the dot to the given scale, running the optional callback when the animation ends.
      */
-    public void animateDotScale(float toScale, @Nullable Runnable after) {
-        mDotIsAnimating = true;
-
-        // Don't restart the animation if we're already animating to the given value.
-        if (mAnimatingToDotScale == toScale || !shouldDrawDot()) {
-            mDotIsAnimating = false;
-            return;
+    public void animateDotScale(float toScale, @Nullable Runnable after, boolean forReposition) {
+        if (!forReposition) {
+            if (mDotIsAnimating ? mAnimatingToDotScale == toScale : mDotScale == toScale) {
+                return;
+            }
         }
-
+        mDotIsAnimating = true;
         mAnimatingToDotScale = toScale;
 
         final boolean showDot = toScale > 0f;
 
         // Do NOT wait until after animation ends to setShowDot
         // to avoid overriding more recent showDot states.
-        clearAnimation();
-        animate()
+        if (mDotAnimator != null) {
+            mDotAnimator.cancel();
+        }
+        mDotAnimator = animate()
                 .setDuration(200)
                 .setInterpolator(Interpolators.FAST_OUT_SLOW_IN)
                 .setUpdateListener((valueAnimator) -> {
@@ -344,7 +366,8 @@ public class BadgedImageView extends ConstraintLayout {
                     if (after != null) {
                         after.run();
                     }
-                }).start();
+                });
+        mDotAnimator.start();
     }
 
     void showBadge() {

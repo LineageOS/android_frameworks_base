@@ -200,7 +200,8 @@ public class AppTaskImplTests extends WindowTestsBase {
         spyOn(mAtm.mDisplayLaunchPermissionChecker);
         doReturn(false)
                 .when(mAtm.mDisplayLaunchPermissionChecker)
-                .canPlaceEntityOnDisplay(eq(dc.mDisplayId), anyInt(), anyInt(), any(Task.class));
+                .canPlaceEntityOnDisplay(eq(dc.mDisplayId), anyInt(), anyInt(),
+                        anyInt(), any(Task.class));
 
         appTask.moveTaskTo(dc.mDisplayId, bounds, mMockCallback, PACKAGE_NAME);
 

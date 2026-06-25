@@ -721,7 +721,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
      * @throws IllegalStateException if the supplied mode is already set.
      * @throws IllegalStateException if the process is not running an instrumentation test.
      */
-    @FlaggedApi(android.os.Flags.FLAG_IPC_DATA_CACHE_TESTMODE_APIS)
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
     public static void setCacheTestMode(boolean mode) {

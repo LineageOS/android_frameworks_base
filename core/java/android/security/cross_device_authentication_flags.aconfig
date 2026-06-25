@@ -7,3 +7,17 @@ flag {
     description: "Enable the Talisman service."
     bug: "477486847"
 }
+
+flag {
+    name: "talisman_refill_on_low_inventory"
+    namespace: "cross_device_authentication"
+    description: "Schedule refills when the token inventory is low."
+    bug: "526786358"
+}
+
+flag {
+    name: "talisman_service_eager_init"
+    namespace: "cross_device_authentication"
+    description: "Initialize the Talisman service eagerly."
+    bug: "477486847"
+}

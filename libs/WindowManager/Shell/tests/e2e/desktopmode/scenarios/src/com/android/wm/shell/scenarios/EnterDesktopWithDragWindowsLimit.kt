@@ -72,9 +72,9 @@ abstract class EnterDesktopWithDragWindowsLimit(val rotation: Rotation = Rotatio
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        mailAppHelper.exit(wmHelper)
-        calculatorHelper.exit(wmHelper)
-        messagingApp.exit(wmHelper)
+        testApp.exit()
+        mailAppHelper.exit()
+        calculatorHelper.exit()
+        messagingApp.exit()
     }
 }

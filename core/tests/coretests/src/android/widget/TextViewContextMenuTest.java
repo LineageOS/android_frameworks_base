@@ -455,7 +455,7 @@ public class TextViewContextMenuTest {
                 android.R.id.lookUpText,
                 times(1));
 
-        verify(mPackageManager).resolveActivity(any(Intent.class), anyInt());
+        verify(mPackageManager, times(1)).resolveActivity(any(Intent.class), anyInt());
         Intent capturedIntent = intentCaptor.getValue();
         assertThat(capturedIntent.getAction()).isEqualTo(Intent.ACTION_LOOK_UP_TEXT);
         assertThat(capturedIntent.getType()).isEqualTo("text/plain");
@@ -656,6 +656,69 @@ public class TextViewContextMenuTest {
         capturedCallback.onCreateActionMode(mode, menu);
 
         verify(menu, never()).add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemUsesDynamicIcon() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+
+        ResolveInfo resolveInfo = spy(createFakeResolveInfo());
+        resolveInfo.activityInfo.packageName = "com.example.fake";
+        Drawable mockIcon = mock(Drawable.class);
+        doReturn(mockIcon).when(resolveInfo).loadIcon(any());
+
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(resolveInfo);
+
+        ContextMenu menu = mock(ContextMenu.class);
+        MenuItem mockDefaultMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(mockDefaultMenuItem);
+
+        MenuItem mockLookUpMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt()))
+                .thenReturn(mockLookUpMenuItem);
+
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test");
+        et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+
+        Editor editor = new Editor(et);
+        editor.setTextContextMenuItems(menu);
+
+        verify(menu, times(1)).add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt());
+        verify(mockLookUpMenuItem).setIcon(mockIcon);
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemUsesFallbackIconWhenResolverActivity() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+
+        ResolveInfo resolveInfo = spy(createFakeResolveInfo());
+        resolveInfo.activityInfo.packageName = "android";
+
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(resolveInfo);
+
+        ContextMenu menu = mock(ContextMenu.class);
+        MenuItem mockDefaultMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(mockDefaultMenuItem);
+
+        MenuItem mockLookUpMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt()))
+                .thenReturn(mockLookUpMenuItem);
+
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test");
+        et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+
+        Editor editor = new Editor(et);
+        editor.setTextContextMenuItems(menu);
+
+        verify(menu, times(1)).add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt());
+        verify(resolveInfo, never()).loadIcon(any());
+        verify(mockLookUpMenuItem).setIcon(any());
     }
 }
 

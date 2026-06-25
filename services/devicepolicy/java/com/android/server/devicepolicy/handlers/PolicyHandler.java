@@ -36,10 +36,12 @@ import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.metadata.PolicyTransportValueConvertor;
 
 import com.android.server.devicepolicy.CallerIdentity;
+import com.android.server.devicepolicy.EnforcingAdmin;
 import com.android.server.devicepolicy.IPermissionChecker;
 import com.android.server.devicepolicy.PolicyDefinition;
 
 import java.util.Collection;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -237,6 +239,12 @@ public class PolicyHandler<T> {
         }
 
         return convertValue(getResolvedDeviceWidePolicyValue());
+    }
+
+    /** Retrieves the enforcing admins for the policy. */
+    @NonNull
+    public Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicyUnchecked(int userId) {
+        return getDelegate().getEnforcingAdminsForResolvedPolicy(getPolicyDefinition(), userId);
     }
 
     private void validateFlag() {
@@ -577,5 +585,14 @@ public class PolicyHandler<T> {
          */
         @Nullable
         <T> T getResolvedDeviceWidePolicy(@NonNull PolicyDefinition<T> key);
+
+        /*
+         * Returns the admins who has contributed to the resolved policy value for the
+         * given policy definition. Doesn't return the admin if the policy value set by the admin is
+         * not included in the resolved policy.
+         */
+        @NonNull
+        <T> Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicy(
+                @NonNull PolicyDefinition<T> definition, int userId);
     }
 }

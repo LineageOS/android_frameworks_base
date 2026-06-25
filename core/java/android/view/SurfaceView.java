@@ -18,13 +18,13 @@ package android.view;
 
 import static android.view.flags.Flags.FLAG_DEPRECATE_SURFACE_VIEW_Z_ORDER_APIS;
 import static android.view.flags.Flags.FLAG_SURFACE_VIEW_GET_SURFACE_PACKAGE;
-import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_BLUR_REGIONS;
 import static android.view.flags.Flags.FLAG_SURFACE_VIEW_SET_COMPOSITION_ORDER;
 import static android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
 import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_OVERLAY_SUBLAYER;
 import static android.view.WindowManagerPolicyConstants.APPLICATION_MEDIA_SUBLAYER;
 import static android.view.WindowManagerPolicyConstants.APPLICATION_PANEL_SUBLAYER;
 
+import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
@@ -76,6 +76,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
@@ -650,7 +651,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @see BlurRegion
      * @see #getBlurRegions()
      */
-    @FlaggedApi(FLAG_SURFACE_VIEW_SET_BLUR_REGIONS)
     public void setBlurRegions(@Nullable Collection<BlurRegion> blurRegions) {
         mBlurRegions = new ArrayList<>();
         if (blurRegions != null) {
@@ -677,7 +677,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      * @see BlurRegion
      * @see #setBlurRegions(Collection)
      */
-    @FlaggedApi(FLAG_SURFACE_VIEW_SET_BLUR_REGIONS)
     @NonNull
     public List<BlurRegion> getBlurRegions() {
         return mBlurRegions;
@@ -2443,6 +2442,35 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
         boolean isTemporary() {
             return mIsTemporary;
         }
+    }
+
+    /**
+     * Registers a {@link SurfaceControl.OnJankDataListener} to receive jank classification data
+     * about rendered frames.
+     * <p>
+     * Use {@link SurfaceControl.OnJankDataListenerRegistration#removeAfter} to unregister the
+     * listener.
+     * <p>
+     * Note that this is <i>not</i> equivalent to calling
+     * {@link SurfaceControl#registerOnJankListener} on the SurfaceControl returned by
+     * {@link #getSurfaceControl()}, because that SurfaceControl is only intended for reparenting
+     * child SurfaceControls.
+     *
+     * @param executor The executor on which the listener will be invoked.
+     * @param listener The listener to add.
+     * @return The {@link SurfaceControl.OnJankDataListenerRegistration} for the listener.
+     */
+    @NonNull
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
+    // Suppressed to match the corresponding AttachedSurfaceControl API
+    @SuppressLint("PairedRegistration")
+    public SurfaceControl.OnJankDataListenerRegistration registerOnJankDataListener(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull SurfaceControl.OnJankDataListener listener) {
+        if (mBlastSurfaceControl == null) {
+            return SurfaceControl.OnJankDataListenerRegistration.NONE;
+        }
+        return mBlastSurfaceControl.registerOnJankDataListener(executor, listener);
     }
 
     /**

@@ -74,8 +74,8 @@ constructor(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        pipApp.exit(wmHelper)
-        mailApp.exit(wmHelper)
+        testApp.exit()
+        pipApp.exit()
+        mailApp.exit()
     }
 }

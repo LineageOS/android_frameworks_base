@@ -66,8 +66,8 @@ abstract class LaunchNewInstanceFromTaskbarMenu(val rotation: Rotation = Rotatio
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        browserApp.exit(wmHelper)
+        testApp.exit()
+        browserApp.exit()
     }
 
     private fun openNewWindowFromTaskbarMenu() {

@@ -94,7 +94,7 @@ abstract class OpenAppInBrowser(val rotation: Rotation = Rotation.ROTATION_0) :
         // The test opens mail website. We want to make sure to clear storage
         // (and remove all opened windows) to prevent affecting other tests.
         browserApp.clearStorage()
-        browserApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        browserApp.exit()
+        testApp.exit()
     }
 }

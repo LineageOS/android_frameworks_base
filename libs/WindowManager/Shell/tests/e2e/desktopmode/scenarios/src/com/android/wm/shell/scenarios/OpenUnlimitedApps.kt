@@ -81,7 +81,7 @@ abstract class OpenUnlimitedApps(val rotation: Rotation = Rotation.ROTATION_0) :
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        appLaunchedInDesktop.forEach { it.exit(wmHelper) }
+        testApp.exit()
+        appLaunchedInDesktop.forEach { it.exit() }
     }
 }

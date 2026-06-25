@@ -465,3 +465,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "bubble_ime_inset_after_rotation"
+    namespace: "multitasking"
+    description: "Bubble expanded view should re-check ime insets after device rotation"
+    bug: "524428920"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

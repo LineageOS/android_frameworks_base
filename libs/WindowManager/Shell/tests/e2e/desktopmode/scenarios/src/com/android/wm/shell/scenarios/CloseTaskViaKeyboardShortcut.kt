@@ -45,6 +45,6 @@ abstract class CloseTaskViaKeyboardShortcut : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

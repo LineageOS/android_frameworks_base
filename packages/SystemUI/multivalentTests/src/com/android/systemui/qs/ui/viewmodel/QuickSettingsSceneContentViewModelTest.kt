@@ -40,7 +40,6 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.domain.interactor.disableDualShade
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
@@ -95,7 +94,7 @@ class QuickSettingsSceneContentViewModelTest : SysuiTestCase() {
                 )
             underTest.activateIn(testScope)
             testScope.backgroundScope.launch { underTest.detectShadeModeChanges() }
-            disableDualShade()
+            enableSingleShade()
         }
     }
 

@@ -67,8 +67,8 @@ public final class AgentTaskState implements Parcelable {
      *
      * <p>The icon can be an animation. In that case, the animation must be finite in duration. This
      * animation will be played to completion before switching to the next {@link AgentTaskState}.
-     * This behavior can be interrupted by {@link #shouldInterruptPreviousAnimation()} being
-     * {@code true}.
+     * This behavior can be interrupted by sending a new {@link AgentTaskState} with
+     * {@link #shouldInterruptPreviousAnimation()} set to {@code true}.
      * <p>
      * Infinite animation behavior is unspecified.
      *
@@ -199,6 +199,15 @@ public final class AgentTaskState implements Parcelable {
         /**
          * Sets the icon and content description.
          *
+         * <p>The icon should be a monochrome icon that will be tinted for contrast purposes.
+         *
+         * <p>The icon can be an animation. In that case, the animation must be finite in duration.
+         * This animation will be played to completion before switching to the next
+         * {@link AgentTaskState}. This behavior can be interrupted by sending a new
+         * {@link AgentTaskState} with {@link #shouldInterruptPreviousAnimation()} set to
+         * {@code true}.
+         *
+         * <p> Infinite animation behavior is unspecified.
          * @param icon representing the next state to show.
          * @param contentDescription associated with the icon
          * @return this {@link Builder}
@@ -217,6 +226,11 @@ public final class AgentTaskState implements Parcelable {
         /**
          * Sets whether this new state should interrupt the animation from the previous state.
          *
+         * <p>If the previous state's icon is an animation, when this is {@code true}, this new
+         * {@link AgentTaskState} will interrupt that animation, immediately moving to the new state
+         * (and icon), without waiting for the previous animation to complete.
+         *
+         * <p>If the previous icon is not animated, this value is ignored.
          * @param shouldInterruptPreviousAnimation {@code true} if this new state's icon should
          *                                         interrupt the animation from the previous state's
          *                                         icon
@@ -232,6 +246,8 @@ public final class AgentTaskState implements Parcelable {
 
         /**
          * Sets the click action.
+         *
+         * <p>The {@link PendingIntent} should target an {@link android.app.Activity}.
          *
          * <p>If the {@link PendingIntent} was created with {@link PendingIntent#FLAG_MUTABLE}, as
          * well as {@link android.content.Intent#FILL_IN_SOURCE_BOUNDS}, then the source bounds will

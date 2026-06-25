@@ -109,7 +109,7 @@ abstract class SettingsConnectedDisplayTestBase(
 
     @After
     fun baseTeardown() {
-        settingsApp.exit(wmHelper)
+        settingsApp.exit()
     }
 
     /**

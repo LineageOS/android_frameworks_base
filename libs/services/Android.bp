@@ -60,7 +60,6 @@ cc_library_shared {
 rust_defaults {
     name: "libdropbox_rs_defaults",
     srcs: ["src/dropboxmanager.rs"],
-    prefer_rlib: true,
     rustlibs: [
         "libanyhow",
         "libbinder_rs",
@@ -77,6 +76,7 @@ rust_library {
     defaults: ["libdropbox_rs_defaults"],
     visibility: [
         "//packages/modules/Virtualization:__subpackages__",
+        "//system/dmesgd",
     ],
     apex_available: [
         "com.android.virt",

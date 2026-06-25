@@ -58,6 +58,7 @@ import android.content.pm.UserInfo.FLAG_FOR_TESTING
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_SYSTEM
+import android.content.pm.UserInfo.FLAG_ADMIN
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Handler
@@ -219,6 +220,19 @@ class SupervisionServiceTest {
         // TODO: b/427453821 Remove after converting SupervisionSettings from being a singleton.
         assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
         service.setSupervisionRecoveryInfo(null)
+
+        whenever(mockUserManagerInternal.getUserInfo(USER_ID))
+            .thenReturn(
+                UserInfo(
+                    USER_ID,
+                    "user_system",
+                    null,
+                    FLAG_SYSTEM or FLAG_MAIN or FLAG_FULL or FLAG_ADMIN,
+                    UserManager.USER_TYPE_FULL_SYSTEM
+                )
+            )
+        whenever(mockUserManagerInternal.getUserInfo(USER_ID_SECONDARY))
+            .thenReturn(UserInfo(USER_ID_SECONDARY, "user_secondary", FLAG_FULL))
     }
 
     @After
@@ -228,7 +242,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun onUserStarting_supervisionAppIsProfileOwner_enablesSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -244,7 +257,6 @@ class SupervisionServiceTest {
 
     @Test
     @Ignore("Failing because supervisionProfileOwnerComponent is returning null")
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun onUserStarting_legacyProfileOwnerComponent_enablesSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -258,7 +270,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun onUserStarting_userPreCreated_doesNotEnableSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -271,7 +282,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun onUserStarting_supervisionAppIsNotProfileOwner_doesNotEnableSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -284,7 +294,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun onUserStarting_supervisionNotEnabled_doesNotApplyRestriction() {
         // Sets supervision not enabled.
         setSupervisionEnabledForUserInternal(USER_ID, false)
@@ -304,7 +313,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun onUserStarting_supervisionEnabled_hasPendingRecoveryInfo_doesNotRestrictFactoryReset() {
         // Sets supervision recovery info to pending.
         setSupervisionRecoveryInfo(state = STATE_PENDING)
@@ -326,7 +334,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     @DisableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     fun onUserStarting_enabled_hasRoleHolders_allowsFactoryReset_flagOff() {
         // Sets supervision recovery info and supervision role holders.
@@ -354,7 +361,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     fun onUserStarting_enabled_hasRoleHolders_restrictsFactoryReset_flagOn() {
         // Sets supervision recovery info and supervision role holders.
@@ -403,7 +409,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun profileOwnerChanged_supervisionAppIsProfileOwner_enablesSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -418,7 +423,6 @@ class SupervisionServiceTest {
 
     @Test
     @Ignore("Failing because supervisionProfileOwnerComponent is returning null")
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun profileOwnerChanged_legacyProfileOwnerComponent_enablesSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -432,7 +436,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun profileOwnerChanged_supervisionAppIsNotProfileOwner_doesNotDisableSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -444,7 +447,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SYNC_WITH_DPM)
     fun profileOwnerChanged_supervisionAppIsNotProfileOwner_doesNotEnableSupervision() {
         setSupervisionEnabledForUserInternal(USER_ID, false)
         whenever(mockDpmInternal.getProfileOwnerAsUser(USER_ID))
@@ -995,6 +997,42 @@ class SupervisionServiceTest {
                 eq(true),
                 eq(USER_ID),
             )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    fun maybeApplyUserRestrictions_flagEnabled_supervisedSecondaryUser_skipsMainUserRestrictions() {
+        addDefaultAndTestUsers()
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID_SECONDARY),
+            listOf("com.google.android.gms.supervision"),
+        )
+
+        clearInvocations(mockDpmInternal)
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+        setSupervisionEnabledForUser(USER_ID_SECONDARY, true)
+        awaitServiceThreadIdle()
+
+        UserRestrictionsUtils.DEFAULT_SUPERVISION_RESTRICTIONS.forEach { restriction ->
+            if (UserRestrictionsUtils.isMainUserOnly(restriction)) {
+                verify(mockDpmInternal, never())
+                    .setUserRestrictionForUser(
+                        eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                        eq(restriction),
+                        any(),
+                        eq(USER_ID_SECONDARY),
+                    )
+            } else {
+                verify(mockDpmInternal)
+                    .setUserRestrictionForUser(
+                        eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                        eq(restriction),
+                        eq(true),
+                        eq(USER_ID_SECONDARY),
+                    )
+            }
+        }
     }
 
     @Test
@@ -2519,7 +2557,7 @@ class SupervisionServiceTest {
         whenever(mockUserManagerInternal.isHeadlessSystemUserMode()).thenReturn(false)
         val userInfos =
             mapOf(
-                    USER_SYSTEM to (FLAG_SYSTEM or FLAG_MAIN or FLAG_FULL),
+                    USER_SYSTEM to (FLAG_SYSTEM or FLAG_MAIN or FLAG_FULL or FLAG_ADMIN),
                     MIN_SECONDARY_USER_ID to (FLAG_FULL or FLAG_FOR_TESTING),
                 )
                 .map { (userId, flags) ->

@@ -55,8 +55,8 @@ abstract class RememberedBounds(val rotation: Rotation = Rotation.ROTATION_0) :
 
     @After
     fun teardown() {
-        otherApp.exit(wmHelper)
-        targetApp.exit(wmHelper)
+        otherApp.exit()
+        targetApp.exit()
     }
 
     /**

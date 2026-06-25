@@ -24,12 +24,13 @@ import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.MultiDisplayDragMoveBoundsCalculator
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.desktopmode.calculateInitialBounds
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.annotations.ShellMainThread
-import com.android.wm.shell.windowdecor.logD
 import java.util.concurrent.TimeUnit
 
 /**
@@ -52,7 +53,7 @@ class MultiDisplayTaskMover(
         displayIds.clear()
         topology ?: return
         displayIds.addAll(topology.allNodesIdMap().keys)
-        logD(TAG, "onTopologyChanged: displayIds=%s", displayIds)
+        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "onTopologyChanged: displayIds=%s", displayIds)
     }
 
     override fun onMoveUpdate(
@@ -75,11 +76,12 @@ class MultiDisplayTaskMover(
         // A transition is in progress to restore the window to its pre-snapped or pre-maximized
         // bounds. Defer the move until the transition is complete to avoid visual glitches.
         if (session.pendingBoundsRestoreTransition != null) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onMoveUpdate: deferring move due to ongoing bounds restore transition",
                 session.windowDecoration.taskInfo.taskId,
-                "onMoveUpdate: deferring move due to ongoing bounds restore transition",
             )
+
             return null
         }
 
@@ -104,10 +106,10 @@ class MultiDisplayTaskMover(
                     val currentBounds =
                         session.windowDecoration.taskInfo.configuration.windowConfiguration.bounds
                     val restoredBounds = calculateOnMoveRestoredBounds(this, currentBounds, x)
-                    logD(
-                        TAG,
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "(taskId=%d) onMoveUpdate: restoredBounds=%s",
                         session.windowDecoration.taskInfo.taskId,
-                        "onMoveUpdate: restoredBounds=%s",
                         restoredBounds,
                     )
                     session.taskBoundsAtDragStart.set(restoredBounds)
@@ -128,11 +130,11 @@ class MultiDisplayTaskMover(
         val currentDisplayLayout = displayController.getDisplayLayout(displayId)
 
         if (startDisplayLayout == null || currentDisplayLayout == null) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onMoveUpdate: falling back to single-display move " +
+                    "(startLayout=%s, currentLayout=%s)",
                 session.windowDecoration.taskInfo.taskId,
-                "onMoveUpdate: falling back to single-display move (startLayout=%s, " +
-                    "currentLayout=%s)",
                 startDisplayLayout,
                 currentDisplayLayout,
             )
@@ -192,10 +194,10 @@ class MultiDisplayTaskMover(
     }
 
     override fun onMoveEnd(session: DragSession, displayId: Int, x: Float, y: Float) {
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onMoveEnd: displayId=%d, x=%f, y=%f",
             session.windowDecoration.taskInfo.taskId,
-            "onMoveEnd: displayId=%d, x=%f, y=%f",
             displayId,
             x,
             y,
@@ -216,11 +218,11 @@ class MultiDisplayTaskMover(
                 startDisplayLayout == null ||
                 currentDisplayLayout == null
         ) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "(taskId=%d) onMoveEnd: falling back to single-display move " +
+                    "(sameDisplay=%b, startLayout=%s, currentLayout=%s)",
                 session.windowDecoration.taskInfo.taskId,
-                "onMoveEnd: falling back to single-display move (sameDisplay=%b, " +
-                    "startLayout=%s, currentLayout=%s)",
                 session.windowDecoration.taskInfo.displayId == displayId,
                 startDisplayLayout,
                 currentDisplayLayout,
@@ -255,10 +257,10 @@ class MultiDisplayTaskMover(
                 )
             )
         }
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onMoveEnd: bounds=%s",
             session.windowDecoration.taskInfo.taskId,
-            "onMoveEnd: bounds=%s",
             session.repositionTaskBounds,
         )
     }

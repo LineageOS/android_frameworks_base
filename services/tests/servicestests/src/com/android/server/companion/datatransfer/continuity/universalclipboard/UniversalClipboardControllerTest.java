@@ -47,7 +47,7 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.m
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -66,7 +66,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     private UniversalClipboardController mUniversalClipboardController;
 
     @Mock private IClipboard mMockIClipboard;
-    @Mock private ClipDataTransferManager mMockClipDataTransferManager;
+    @Mock private IncomingClipDataTransferManager mMockIncomingClipDataTransferManager;
     @Mock private Resources mResources;
     @Mock private ClipDataEncoder mMockClipDataEncoder;
     @Mock private ToastPresenter mMockToastPresenter;
@@ -82,7 +82,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         MAX_CHUNK_COUNT,
                         mMockTaskContinuityMessenger,
                         mMockIClipboard,
-                        mMockClipDataTransferManager,
+                        mMockIncomingClipDataTransferManager,
                         mMockClipDataEncoder,
                         mMockToastPresenter);
     }
@@ -247,7 +247,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setUniversalClipboardClipTransferStartMessage(metadata)
                         .build());
 
-        verify(mMockClipDataTransferManager).startTransfer(transferId, expectedChunkCount);
+        verify(mMockIncomingClipDataTransferManager).startTransfer(transferId, expectedChunkCount);
     }
 
     @Test
@@ -271,17 +271,17 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
                         .setUniversalClipboardClipTransferStartMessage(metadata)
                         .build());
 
-        verify(mMockClipDataTransferManager).startTransfer(transferId, expectedChunkCount);
+        verify(mMockIncomingClipDataTransferManager).startTransfer(transferId, expectedChunkCount);
 
         ClipData mockClipData = ClipData.newPlainText("label", text);
-        when(mMockClipDataTransferManager.processChunk(any(), anyInt(), any()))
+        when(mMockIncomingClipDataTransferManager.processChunk(any(), anyInt(), any()))
                 .thenReturn(mockClipData);
         PersistableBundle extras = new PersistableBundle();
         extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
         extras.putBoolean(ClipDescription.EXTRA_IS_REMOTE_DEVICE, true);
         mockClipData.getDescription().setExtras(extras);
         mockClipData.getDescription().setTimestamp(12345L);
-        when(mMockClipDataTransferManager.processChunk(any(), anyInt(), any()))
+        when(mMockIncomingClipDataTransferManager.processChunk(any(), anyInt(), any()))
                 .thenReturn(mockClipData);
 
         UniversalClipboardClipTransferChunkMessage chunk =
@@ -325,7 +325,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         ClipData mockClipData = ClipData.newPlainText("label", "text");
         mockClipData.getDescription().setTimestamp(receivedTimestamp);
-        when(mMockClipDataTransferManager.processChunk(any(), anyInt(), any()))
+        when(mMockIncomingClipDataTransferManager.processChunk(any(), anyInt(), any()))
                 .thenReturn(mockClipData);
 
         ClipDescription localDescription =

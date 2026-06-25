@@ -82,11 +82,11 @@ public final class AgentTaskEvent implements Parcelable {
     }
 
     /**
-     * Background drawable to use behind the text.
+     * Background icon to use behind the text.
      *
-     * <p>This drawable will be masked to an appropriate shape and size, without changing the
-     * underlying proportions of the drawable. The mask will be centered on the scaled drawable.
-     * It is recommended for the drawable to be "wide", to ensure that top and bottom are not
+     * <p>This icon will be masked to an appropriate shape and size, without changing the
+     * underlying proportions of the icon. The mask will be centered on the scaled icon.
+     * It is recommended for the icon to be "wide", to ensure that top and bottom are not
      * cropped.
      *
      * <p>If {@code null}, the text background will be chosen by the implementation.

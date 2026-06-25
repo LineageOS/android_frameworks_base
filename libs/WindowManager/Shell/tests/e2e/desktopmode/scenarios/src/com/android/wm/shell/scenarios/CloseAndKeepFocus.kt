@@ -79,7 +79,7 @@ abstract class CloseAndKeepFocus() : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testAppInMainDisplay.exit(wmHelper)
-        testAppInExternalDisplay.exit(wmHelper)
+        testAppInMainDisplay.exit()
+        testAppInExternalDisplay.exit()
     }
 }

@@ -25,7 +25,7 @@ import android.os.ServiceManager;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.TimeoutManager;
 
 import java.util.Objects;
@@ -37,22 +37,21 @@ public class UniversalClipboardControllerCache
     private static final int MAX_CHUNK_COUNT = 20; // 20 clips = 10 MB total size limitation
 
     private final Context mContext;
-    private final ClipDataTransferManager mClipDataTransferManager;
     private final ClipDataEncoder mClipDataEncoder;
 
     public UniversalClipboardControllerCache(@NonNull Context context) {
         mContext = Objects.requireNonNull(context);
         mClipDataEncoder = new ClipDataEncoder();
-        mClipDataTransferManager =
-                new ClipDataTransferManager(
-                        mClipDataEncoder,
-                        MAX_CHUNK_SIZE,
-                        MAX_CHUNK_COUNT,
-                        new TimeoutManager(BackgroundThread.getHandler()));
     }
 
     @Override
     protected UniversalClipboardController createResourceForUser(int userId) {
+        IncomingClipDataTransferManager incomingClipDataTransferManager =
+                new IncomingClipDataTransferManager(
+                        mClipDataEncoder,
+                        MAX_CHUNK_SIZE,
+                        MAX_CHUNK_COUNT,
+                        new TimeoutManager(BackgroundThread.getHandler()));
         return new UniversalClipboardController(
                 mContext,
                 userId,
@@ -63,7 +62,7 @@ public class UniversalClipboardControllerCache
                         CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
                         BackgroundThread.getExecutor()),
                 (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
-                mClipDataTransferManager,
+                incomingClipDataTransferManager,
                 mClipDataEncoder,
                 new ToastPresenter(mContext));
     }

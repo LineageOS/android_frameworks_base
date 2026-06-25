@@ -16,15 +16,14 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.Context;
 import android.content.IClipboard;
 import android.os.Binder;
 import android.util.Slog;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.android.internal.R;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
@@ -35,7 +34,7 @@ import com.android.server.companion.datatransfer.continuity.universalclipboard.m
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.ClipDataTransferManager;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.transfer.IncomingClipDataTransferManager;
 
 import java.io.IOException;
 import java.util.List;
@@ -46,7 +45,7 @@ public class UniversalClipboardController extends FeatureController {
 
     private final Context mContext;
 
-    private final ClipDataTransferManager mClipDataTransferManager;
+    private final IncomingClipDataTransferManager mIncomingClipDataTransferManager;
     private final ClipDataEncoder mClipDataEncoder;
 
     private final IClipboard mClipboard;
@@ -61,12 +60,12 @@ public class UniversalClipboardController extends FeatureController {
             int maxChunkCount,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             IClipboard clipboard,
-            @NonNull ClipDataTransferManager clipDataTransferManager,
+            @NonNull IncomingClipDataTransferManager incomingClipDataTransferManager,
             @NonNull ClipDataEncoder clipDataEncoder,
             @NonNull ToastPresenter toastPresenter) {
         super(userId, taskContinuityMessenger);
         mContext = Objects.requireNonNull(context);
-        mClipDataTransferManager = Objects.requireNonNull(clipDataTransferManager);
+        mIncomingClipDataTransferManager = Objects.requireNonNull(incomingClipDataTransferManager);
         mClipDataEncoder = Objects.requireNonNull(clipDataEncoder);
         mClipboard = clipboard;
         mMaxChunkSize = maxChunkSize;
@@ -181,7 +180,7 @@ public class UniversalClipboardController extends FeatureController {
             int associationId, @NonNull UniversalClipboardClipTransferStartMessage metadata) {
 
         Slog.i(getTag(), "Received Universal Clipboard metadata from " + associationId);
-        mClipDataTransferManager.startTransfer(
+        mIncomingClipDataTransferManager.startTransfer(
                 metadata.transferId(), metadata.expectedChunkCount());
     }
 
@@ -190,7 +189,7 @@ public class UniversalClipboardController extends FeatureController {
             int associationId, @NonNull UniversalClipboardClipTransferChunkMessage chunkData) {
 
         ClipData newClipToSet =
-                mClipDataTransferManager.processChunk(
+                mIncomingClipDataTransferManager.processChunk(
                         chunkData.transferId(), chunkData.chunkId(), chunkData.chunkContent());
 
         if (newClipToSet == null) {

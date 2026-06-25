@@ -20,7 +20,6 @@ import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.device.apphelpers.BrowserAppHelper
 import android.tools.device.apphelpers.CalculatorAppHelper
-import android.tools.device.apphelpers.CameraAppHelper
 import android.tools.device.apphelpers.ClockAppHelper
 import android.tools.device.apphelpers.StandardAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -49,12 +48,7 @@ abstract class TaskbarInDesktopMode(val rotation: Rotation = Rotation.ROTATION_0
     private val calculatorAppHelper = CalculatorAppHelper(instrumentation)
 
     private val appHelpers =
-        listOf(
-            simpleAppHelper,
-            browserAppHelper,
-            clockAppHelper,
-            calculatorAppHelper,
-        )
+        listOf(simpleAppHelper, browserAppHelper, clockAppHelper, calculatorAppHelper)
 
     // This is a subset of the list above to test taskbar app icons.
     private val appHelpersToTestTaskbarAppIcons = listOf(simpleAppHelper, browserAppHelper)
@@ -135,7 +129,7 @@ abstract class TaskbarInDesktopMode(val rotation: Rotation = Rotation.ROTATION_0
 
     @After
     fun teardown() {
-        appsMap.keys.reversed().forEach { desktopApp -> desktopApp.exit(wmHelper) }
+        appsMap.keys.reversed().forEach { desktopApp -> desktopApp.exit() }
     }
 
     private companion object {

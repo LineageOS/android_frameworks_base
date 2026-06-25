@@ -2076,7 +2076,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
             synchronized (mGlobalLock) {
                 return mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
-                        displayId, callingPid, callingUid, aInfo);
+                        displayId, callingPid, callingUid, callingUid, aInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(origId);
@@ -2228,6 +2228,12 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         && (!skipAlwaysOnTop || !t.isAlwaysOnTop()),
                         true /*  traverseTopToBottom */);
                 if (task == null) return;
+                if (com.android.window.flags.Flags.fixFocusTopTaskLeak()
+                        && getTransitionController().isCollecting()) {
+                    final Transition transition =
+                            getTransitionController().getCollectingTransition();
+                    transition.collect(task);
+                }
                 setFocusedTask(task.mTaskId, null /* touchedActivity */);
             }
         } finally {

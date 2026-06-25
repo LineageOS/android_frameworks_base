@@ -23,6 +23,7 @@ import android.Manifest;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
+import android.os.Binder;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.textclassifier.ITextClassifierCallback;
 import android.view.textclassifier.TextClassification;
@@ -30,7 +31,6 @@ import android.view.textclassifier.TextClassification;
 import androidx.annotation.RequiresPermission;
 
 import com.android.internal.R;
-import com.android.server.LocalServices;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.textclassifier.TextClassificationManagerService;
 
@@ -71,6 +71,7 @@ public abstract class PersonalContextBridge {
      * PersonalContext service is not enabled, returns the original callback without wrapping.
      */
     public abstract ITextClassifierCallback wrap(
+            @NonNull Context context,
             @NonNull String sessionId,
             @NonNull TextClassification.Request request,
             @NonNull ITextClassifierCallback callback);
@@ -83,14 +84,15 @@ public abstract class PersonalContextBridge {
 
     /** Checks that personal context is enabled. */
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS)
-    public static boolean isPersonalContextEnabled() {
-        PersonalContextManager pcm = LocalServices.getService(PersonalContextManager.class);
-        if (pcm == null) {
+    public static boolean isPersonalContextEnabled(Context context) {
+        if (!enablePersonalContextService() || !enableTextClassifier()) {
             return false;
         }
-        return enablePersonalContextService()
-                && enableTextClassifier()
-                && pcm.isEnabled();
+        // Since classifyText is called from the calling package, clear the calling identity so that
+        // the context is system.
+        PersonalContextManager pcm = context.getSystemService(PersonalContextManager.class);
+        return pcm != null && Boolean.TRUE.equals(
+                Binder.withCleanCallingIdentity(pcm::isEnabled));
     }
 
     public record Config(long mTimeoutInMillis, @MergeStrategy int mMergeStrategy) {

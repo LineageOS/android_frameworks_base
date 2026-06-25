@@ -507,9 +507,9 @@ public class ProcessedPerfettoProtoLogImplTest {
 
         final var messages = getTestMessages(protolog);
         Truth.assertThat(messages).hasSize(1);
-        Truth.assertThat(messages.getFirst().getTimestamp().getElapsedNanos())
+        Truth.assertThat(messages.getFirst().getTimestamp().getBootTimeNanos())
                 .isAtLeast(before);
-        Truth.assertThat(messages.getFirst().getTimestamp().getElapsedNanos())
+        Truth.assertThat(messages.getFirst().getTimestamp().getBootTimeNanos())
                 .isAtMost(after);
         Truth.assertThat(messages.getFirst().getMessage())
                 .isEqualTo(
@@ -544,9 +544,9 @@ public class ProcessedPerfettoProtoLogImplTest {
 
         final var messages = getTestMessages(protolog);
         Truth.assertThat(messages).hasSize(1);
-        Truth.assertThat(messages.getFirst().getTimestamp().getElapsedNanos())
+        Truth.assertThat(messages.getFirst().getTimestamp().getBootTimeNanos())
                 .isAtLeast(before);
-        Truth.assertThat(messages.getFirst().getTimestamp().getElapsedNanos())
+        Truth.assertThat(messages.getFirst().getTimestamp().getBootTimeNanos())
                 .isAtMost(after);
         Truth.assertThat(messages.getFirst().getMessage())
                         .isEqualTo("My test message :: test, 1, 0.400000, true");

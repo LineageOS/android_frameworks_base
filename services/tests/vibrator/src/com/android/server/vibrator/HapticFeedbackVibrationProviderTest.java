@@ -47,6 +47,7 @@ import static android.view.HapticFeedbackConstants.SCROLL_LIMIT;
 import static android.view.HapticFeedbackConstants.SCROLL_TICK;
 import static android.view.HapticFeedbackConstants.TEXT_HANDLE_MOVE;
 import static android.view.HapticFeedbackConstants.TOGGLE_OFF;
+import static android.view.HapticFeedbackConstants.TOGGLE_ON;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -540,6 +541,31 @@ public class HapticFeedbackVibrationProviderTest {
         for (int effectId : BIOMETRIC_FEEDBACK_CONSTANTS) {
             assertThat(provider.isRestrictedHapticFeedback(effectId)).isTrue();
         }
+    }
+
+    @Test
+    public void testGetVibration_compositionApiOn_presetSupported() {
+        mSetFlagsRule.enableFlags(android.os.vibrator.Flags.FLAG_COMPOSITION_API);
+        mockVibratorPrimitiveSupport(PRIMITIVE_TICK);
+
+        HapticFeedbackVibrationProvider provider = createProviderWithoutCustomizations();
+        VibrationEffect effect = provider.getVibration(TOGGLE_ON, USAGE_TOUCH);
+
+        VibrationEffect expected = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(PRIMITIVE_TICK, 0.5f))
+                .build();
+        assertThat(effect).isEqualTo(expected);
+    }
+
+    @Test
+    public void testGetVibration_compositionApiOn_presetUnsupported() {
+        mSetFlagsRule.enableFlags(android.os.vibrator.Flags.FLAG_COMPOSITION_API);
+        mockVibratorPrimitiveSupport();
+
+        HapticFeedbackVibrationProvider provider = createProviderWithoutCustomizations();
+        VibrationEffect effect = provider.getVibration(TOGGLE_ON, USAGE_TOUCH);
+
+        assertThat(effect).isEqualTo(VibrationEffect.get(EFFECT_TICK));
     }
 
     private HapticFeedbackVibrationProvider createProviderWithoutCustomizations() {

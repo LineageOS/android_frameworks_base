@@ -35,8 +35,9 @@ class RemoteDeviceImpl implements NetworkManager.RemoteDevice {
     private final int mUserId;
     @Nullable private final CharSequence mDisplayName;
     @Nullable private final String mDeviceProfile;
-    private int mFlags;
+    private volatile int mFlags;
     private AssociationInfo mAssociationInfoCache;
+    private long mLastTransportConnectedTimestamp = 0;
 
     RemoteDeviceImpl(AssociationInfo associationInfo) {
         mAssociationId = associationInfo.getId();
@@ -84,8 +85,18 @@ class RemoteDeviceImpl implements NetworkManager.RemoteDevice {
     }
 
     /** Sets whether the device has a transport connected. */
-    public boolean setHasTransport(boolean hasTransport) {
-        return setFlag(FLAG_HAS_TRANSPORT, hasTransport);
+    public boolean setHasTransport(boolean hasTransport, long now) {
+        if (setFlag(FLAG_HAS_TRANSPORT, hasTransport)) {
+            if (hasTransport) {
+                mLastTransportConnectedTimestamp = now;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public long getLastTransportConnectedTimestamp() {
+        return mLastTransportConnectedTimestamp;
     }
 
     @Override

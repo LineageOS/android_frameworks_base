@@ -274,9 +274,10 @@ public class SafeActivityOptionsTest {
         spyOn(atm.mDisplayLaunchPermissionChecker);
         // Default behavior for caller allowed checks
         doReturn(false).when(atm.mDisplayLaunchPermissionChecker)
-                .isCallerAllowedToLaunchOnDisplay(anyInt(), anyInt(), anyInt(), any());
+                .isCallerAllowedToLaunchOnDisplay(anyInt(), anyInt(), anyInt(), anyInt(), any());
         doReturn(false).when(atm.mDisplayLaunchPermissionChecker)
-                .isCallerAllowedToLaunchOnTaskDisplayArea(anyInt(), anyInt(), any(), any());
+                .isCallerAllowedToLaunchOnTaskDisplayArea(anyInt(), anyInt(),
+                        anyInt(), any(), any());
 
         final ActivityTaskSupervisor taskSupervisor =
                 new ActivityTaskSupervisor(atm, mock(Looper.class));

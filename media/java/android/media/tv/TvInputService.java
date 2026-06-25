@@ -2443,7 +2443,7 @@ public abstract class TvInputService extends Service {
             }
             if (!mOverlayViewContainer.hasWindowFocus()) {
                 ViewRootImpl viewRoot = mOverlayViewContainer.getViewRootImpl();
-                viewRoot.windowFocusChanged(true);
+                viewRoot.windowFocusChanged(true, View.FOCUS_UNDEFINED);
             }
             if (isNavigationKey && mOverlayViewContainer.hasFocusable()) {
                 // If mOverlayView has focusable views, navigation key events should be always

@@ -60,7 +60,7 @@ constructor(private val rotation: Rotation = Rotation.ROTATION_0) : TestScenario
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
         connectedDisplayRule.cleanupTestDisplays()
     }
 }

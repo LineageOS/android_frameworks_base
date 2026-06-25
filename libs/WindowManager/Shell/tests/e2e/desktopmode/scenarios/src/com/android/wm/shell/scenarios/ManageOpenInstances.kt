@@ -98,7 +98,7 @@ abstract class ManageOpenInstances(val rotation: Rotation = Rotation.ROTATION_0)
         // The test launches new windows. We want to make sure to clear storage (and remove all
         // opened windows) to prevent hitting the Chrome window limit.
         browserAppHelper.clearStorage()
-        browserDesktopAppHelper.exit(wmHelper)
+        browserDesktopAppHelper.exit()
     }
 
     private fun clickFirstWindowFromManageWindows() {

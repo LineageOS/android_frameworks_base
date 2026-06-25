@@ -366,10 +366,13 @@ fun ContentScope.ExpandedShadeHeader(
                                     Box(
                                         modifier =
                                             Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
+                                                .fillMaxWidth()
                                     ) {
                                         ShadeCarrierGroup(
                                             viewModel = viewModel,
-                                            modifier = Modifier.widthIn(max = 180.dp),
+                                            modifier =
+                                                Modifier.align(Alignment.CenterEnd)
+                                                    .widthIn(max = 180.dp),
                                         )
                                     }
                                 }

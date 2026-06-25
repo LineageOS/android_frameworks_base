@@ -21,7 +21,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -30,6 +33,8 @@ import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModelImpl
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,6 +158,78 @@ class HeadlineTest : SysuiTestCase() {
         // In expanded headline, both should be displayed
         composeTestRule.onNodeWithTag(resIdToTestTag(chipKey1)).assertIsDisplayed()
         composeTestRule.onNodeWithTag(resIdToTestTag(chipKey2)).assertIsDisplayed()
+    }
+
+    @Test
+    fun chipClickBehaviors_areInvoked() {
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent {
+            val sceneState = rememberHeadlineCarouselSceneState(viewModel)
+            Box(Modifier.height(HeadlineDefaults.HeadlineHeight)) {
+                Headline(viewModel, sceneState)
+            }
+        }
+
+        var clicked = false
+        var longClicked = false
+
+        // Add a chip
+        val chipKey = "my_test_chip"
+        val chip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+                clickBehavior =
+                    OngoingActivityChipModel.ClickBehavior.ExpandAction { clicked = true },
+                longClickBehavior =
+                    OngoingActivityChipModel.ClickBehavior.ExpandAction { longClicked = true },
+            )
+        viewModel.updateChips(listOf(chip))
+
+        composeTestRule.waitForIdle()
+
+        // On click
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey)).performClick()
+        assertThat(clicked).isTrue()
+        assertThat(longClicked).isFalse()
+
+        // On long click
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey)).performTouchInput { longClick() }
+        assertThat(longClicked).isTrue()
+    }
+
+    @Test
+    fun onItemLongClicked_unsupportedBehavior_throwsError() {
+        val viewModel = MutableHeadlineViewModelImpl()
+        val chip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+                longClickBehavior =
+                    OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification {},
+            )
+
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            viewModel.onItemLongClicked(chip)
+        }
+
+        val chip2 =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey("chip2"),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+                longClickBehavior =
+                    OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification {},
+            )
+
+        org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            viewModel.onItemLongClicked(chip2)
+        }
     }
 
     private companion object {

@@ -19,6 +19,7 @@ package android.hardware.biometrics;
 import static android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_REQUEST_ID_UNSET;
 import static android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API;
+import static android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
@@ -28,16 +29,22 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
+import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.IBinder;
+import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.Surface;
@@ -60,6 +67,7 @@ import java.util.concurrent.Executor;
 @FlaggedApi(FLAG_EMBEDDED_BP_API)
 public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPromptDelegate {
     private static final String TAG = "EmbeddedBiometricPrompt";
+    private static final String KEY_EMBEDDED_CONTENT_VIEW_STATE = "embedded_content_view_state";
 
     /** Start authentication immediately with the full prompt displayed. */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
@@ -103,14 +111,10 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     public @interface StartMode {}
 
     private final BiometricPrompt mBiometricPrompt;
-    // TODO(b/492292269): This field is used for retrieving the executor for showing and hiding
-    // the embedded content, and getting the application context to register activity lifecycle
-    // callbacks
     private final Context mContext;
-    // TODO(b/492293171): This field is used for retrieving the current authentication session id
-    // and restoring an existing authentication session, as well as saving and restoring the
-    // state of the embedded content
     private final IAuthService mService;
+
+    private Application.ActivityLifecycleCallbacks mActivityLifecycleCallbacks;
     private AuthenticationCallback mAuthenticationCallback;
     private EmbeddedContentFactory mEmbeddedContentFactory;
     private IBinder mCurrentHostToken = null;
@@ -128,6 +132,17 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         mContext = context;
         mService = service;
         mAuthenticationCallback = callback;
+    }
+
+    /**
+     * For testing purposes only.
+     */
+    @Hide
+    @VisibleForTesting
+    public void setSurfaceControlViewHost(@Nullable SurfaceControlViewHost host,
+            @Nullable IBinder hostToken) {
+        mSurfaceControlViewHost = host;
+        mCurrentHostToken = hostToken;
     }
 
     /**
@@ -385,6 +400,27 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         }
 
         /**
+         * Optional: Sets the authentication purpose for the prompt.
+         *
+         * <p>Provides a hint to customize the {@link BiometricPrompt} appearance to clarify what
+         * the user is authorizing. This is cosmetic only, can vary by device, and does not change
+         * security guarantees (see {@link #setAllowedAuthenticators(int)}).
+         *
+         * <p>For example, this may inform the user to click or tap "to pay" instead of "to
+         * authenticate".
+         *
+         * @param purpose The authentication purpose to set.
+         * @return This builder.
+         */
+        @NonNull
+        @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+        public Builder setAuthenticationPurpose(
+                @BiometricManager.AuthenticationPurpose int purpose) {
+            mPromptBuilder.setAuthenticationPurpose(purpose);
+            return this;
+        }
+
+        /**
          * Optional: Sets the id for an existing authentication session.
          *
          * @param authSessionId The id for an existing authentication session.
@@ -457,6 +493,9 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             embeddedBiometricPrompt.mEmbeddedContentFactory = mEmbeddedContentFactory;
             bp.setEmbeddedPromptDelegate(embeddedBiometricPrompt);
 
+            if (mExistingAuthSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
+                embeddedBiometricPrompt.restoreEmbeddedContentState(mExistingAuthSessionId);
+            }
             return embeddedBiometricPrompt;
         }
     }
@@ -608,6 +647,17 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
     public int getAllowedAuthenticators() {
         return mBiometricPrompt.getAllowedAuthenticators();
+    }
+
+    /**
+     * Gets the authentication purpose for the prompt.
+     *
+     * @return The authentication purpose.
+     */
+    @BiometricManager.AuthenticationPurpose
+    @FlaggedApi(FLAG_PROMPT_AUTH_PURPOSE)
+    public int getAuthenticationPurpose() {
+        return mBiometricPrompt.getAuthenticationPurpose();
     }
 
     /**
@@ -774,6 +824,102 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         removeEmbeddedContentIfNeeded();
     }
 
+    private void saveEmbeddedContentState() {
+        if (mEmbeddedContent != null && mService != null) {
+            try {
+                long activeAuthSessionId = mService.getCurrentAuthenticationRequestId();
+                if (activeAuthSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
+                    SparseArray<Parcelable> container = new SparseArray<>();
+                    mEmbeddedContent.saveHierarchyState(container);
+                    Bundle state = new Bundle();
+                    state.putSparseParcelableArray(KEY_EMBEDDED_CONTENT_VIEW_STATE, container);
+                    mService.setEmbeddedContentState(activeAuthSessionId, state);
+                }
+            } catch (RemoteException e) {
+                Log.e(TAG, "Unable to save embedded content view state", e);
+            }
+        }
+    }
+
+    /**
+     * Restores the embedded content state for an authentication session.
+     * @param activeAuthSessionId id for the active authentication session
+     */
+    @Hide
+    @VisibleForTesting
+    public void restoreEmbeddedContentState(long activeAuthSessionId) {
+        try {
+            Bundle state = mService.getEmbeddedContentState(activeAuthSessionId);
+            if (state != null && mEmbeddedContent != null) {
+                SparseArray<Parcelable> container = state.getSparseParcelableArray(
+                        KEY_EMBEDDED_CONTENT_VIEW_STATE, Parcelable.class);
+                if (container != null) {
+                    mEmbeddedContent.restoreHierarchyState(container);
+                }
+            }
+        } catch (RemoteException e) {
+            Log.e(TAG, "Unable to restore embedded content state", e);
+        }
+    }
+
+    private void registerActivityLifecycleCallbacks() {
+        if (mActivityLifecycleCallbacks != null) {
+            return;
+        }
+
+        Context appContext = mContext.getApplicationContext();
+        if (appContext instanceof Application application) {
+            mActivityLifecycleCallbacks = new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
+
+                @Override
+                public void onActivityStarted(Activity activity) {}
+
+                @Override
+                public void onActivityResumed(Activity activity) {}
+
+                @Override
+                public void onActivityPaused(Activity activity) {}
+
+                @Override
+                public void onActivityStopped(Activity activity) {}
+
+                @Override
+                public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
+
+                @Override
+                public void onActivityDestroyed(Activity activity) {
+                    if (mEmbeddedContent == null) return;
+
+                    Context viewContext = mEmbeddedContent.getContext();
+                    Activity viewActivity = null;
+                    Context currentContext = viewContext;
+                    while (currentContext instanceof ContextWrapper) {
+                        if (currentContext instanceof Activity) {
+                            viewActivity = (Activity) currentContext;
+                            break;
+                        }
+                        currentContext = ((ContextWrapper) currentContext).getBaseContext();
+                    }
+                    if (activity == viewActivity) {
+                        saveEmbeddedContentState();
+                        unregisterActivityLifecycleCallbacks();
+                    }
+                }
+            };
+            application.registerActivityLifecycleCallbacks(mActivityLifecycleCallbacks);
+        }
+    }
+
+    private void unregisterActivityLifecycleCallbacks() {
+        Context appContext = mContext.getApplicationContext();
+        if (mActivityLifecycleCallbacks != null
+                && (appContext instanceof Application application)) {
+            application.unregisterActivityLifecycleCallbacks(mActivityLifecycleCallbacks);
+        }
+    }
+
     private void showEmbeddedContent(int hostDisplayId, IBinder hostToken, int maxWidth,
             int maxHeight) {
         mContext.getMainExecutor().execute(() -> {
@@ -812,6 +958,11 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                         .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION, null);
 
                 mEmbeddedContent = mEmbeddedContentFactory.createView(windowContext);
+                if (mBiometricPrompt.getExistingAuthSessionIdInternal()
+                        != BIOMETRIC_REQUEST_ID_UNSET) {
+                    restoreEmbeddedContentState(
+                            mBiometricPrompt.getExistingAuthSessionIdInternal());
+                }
             }
 
             if (mEmbeddedContent == null) {
@@ -953,11 +1104,13 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             if (mEmbeddedContent != null) {
                 mEmbeddedContent.addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
             }
+            registerActivityLifecycleCallbacks();
         });
     }
 
     private void removeEmbeddedContentIfNeeded() {
         mContext.getMainExecutor().execute(() -> {
+            unregisterActivityLifecycleCallbacks();
             if (mEmbeddedContent != null && mEmbeddedContentLayoutChangeListener != null) {
                 mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
                 mEmbeddedContentLayoutChangeListener = null;

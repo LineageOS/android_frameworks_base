@@ -61,6 +61,6 @@ abstract class ExitImmersiveToDesktopWithKeyboardShortcut(
 
     @After
     fun teardown() {
-        immersiveApp.exit(wmHelper)
+        immersiveApp.exit()
     }
 }

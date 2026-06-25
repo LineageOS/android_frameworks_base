@@ -24,6 +24,8 @@ import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK;
+import static com.android.window.flags.Flags.FLAG_TRANSIT_MIXPATCHER_BASE;
+import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
@@ -60,6 +62,7 @@ import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.Binder;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -239,6 +242,8 @@ public class BubbleTransitionsTest extends ShellTestCase {
         doReturn(taskViewTaskController).when(taskView).getController();
         doReturn(taskView).when(bubble).getTaskView();
         doReturn(taskInfo).when(taskView).getTaskInfo();
+        final SurfaceControl taskLeash = new SurfaceControl.Builder().setName("taskLeash").build();
+        doReturn(taskLeash).when(taskViewTaskController).getTaskLeash();
         mRepository.add(taskViewTaskController);
         return taskInfo;
     }
@@ -1894,8 +1899,8 @@ public class BubbleTransitionsTest extends ShellTestCase {
             return null;
         }).when(mBubblePositioner).getTaskViewRestBounds(any());
 
-        BarToFloatingConversion bt = mBubbleTransitions.new BarToFloatingConversion(
-                mBubble, mBubblePositioner);
+        BubbleTransitions.BarToFloatingConversion bt =
+                mBubbleTransitions.new BarToFloatingConversion(mBubble, mBubblePositioner);
 
         verify(mTransitions, never()).startTransition(anyInt(), any(), eq(bt));
 
@@ -1923,8 +1928,8 @@ public class BubbleTransitionsTest extends ShellTestCase {
             return null;
         }).when(mBubblePositioner).getTaskViewRestBounds(any());
 
-        BarToFloatingConversion bt = mBubbleTransitions.new BarToFloatingConversion(
-                mBubble, mBubblePositioner);
+        BubbleTransitions.BarToFloatingConversion bt =
+                mBubbleTransitions.new BarToFloatingConversion(mBubble, mBubblePositioner);
 
         verify(mBubble).setCurrentTransition(bt);
 
@@ -1960,5 +1965,150 @@ public class BubbleTransitionsTest extends ShellTestCase {
 
         verify(mBubble).setCurrentTransition(null);
         assertThat(mTaskViewTransitions.hasPending()).isFalse();
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER,
+        FLAG_ENABLE_BUBBLE_ANYTHING,
+        FLAG_ENABLE_CREATE_ANY_BUBBLE,
+        FLAG_TRANSIT_MIXPATCHER_BASE
+    })
+    public void startFloatingToBarConversion_withPlanner() {
+        setupBubble();
+        BubbleTransitions.BubbleTransition bt =
+                mBubbleTransitions.startFloatingToBarConversion(mBubble, mBubblePositioner);
+
+        assertThat(bt).isInstanceOf(FloatingToBarPlanner.class);
+    }
+
+    @Test(expected = NullPointerException.class)
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER, FLAG_ENABLE_BUBBLE_ANYTHING})
+    public void startFloatingToBarConversion_nullTaskView_throws() {
+        when(mBubble.getTaskView()).thenReturn(null);
+
+        mBubbleTransitions.startFloatingToBarConversion(mBubble, mBubblePositioner);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
+    public void startFloatingToBarConversion_withPlanner_mergeWithUnfold() {
+        setupBubble();
+        final BubbleBarExpandedView expandedView = setUpBubbleBarExpandedView(mBubble);
+        final ViewRootImpl viewRoot = expandedView.getViewRootImpl();
+        final SurfaceControl bubblesWindowSurface =
+                new SurfaceControl.Builder().setName("bubblesWindowSurface").build();
+        when(viewRoot.updateAndGetBoundsLayer(any(SurfaceControl.Transaction.class)))
+                .thenReturn(bubblesWindowSurface);
+        when(expandedView.getRestingCornerRadius()).thenReturn(6f);
+
+        final SurfaceControl taskViewSurface =
+                new SurfaceControl.Builder().setName("taskViewSurface").build();
+        when(mTaskView.getSurfaceControl()).thenReturn(taskViewSurface);
+
+        doAnswer(
+                        invocation -> {
+                            Rect r = invocation.getArgument(0);
+                            r.set(0, 0, 50, 100);
+                            return null;
+                        })
+                .when(mBubblePositioner)
+                .getTaskViewRestBounds(any());
+
+        final SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        final BubbleTransitions.TransactionProvider transactionProvider = () -> transaction;
+
+        final SurfaceControl taskLeash = new SurfaceControl.Builder().setName("taskLeash").build();
+        when(mTaskViewTaskController.getTaskLeash()).thenReturn(taskLeash);
+
+        final FloatingToBarPlanner planner =
+                new FloatingToBarPlanner(
+                        mBubbleTransitions, mBubble, mBubblePositioner, transactionProvider);
+
+        when(mTransitions.startTransition(
+                        eq(TRANSIT_BUBBLE_CONVERT_FLOATING_TO_BAR), any(), isNull()))
+                .thenReturn(new Binder());
+
+        planner.continueExpand();
+        planner.continueConvert();
+
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        planner.mergeWithUnfold(taskLeash, finishT);
+
+        verify(transaction).reparent(taskViewSurface, bubblesWindowSurface);
+        verify(transaction).reparent(taskLeash, taskViewSurface);
+        verify(transaction).setPosition(taskLeash, 0, 0);
+        verify(transaction).setCornerRadius(taskLeash, 6f);
+        verify(transaction).setWindowCrop(taskLeash, 50, 100);
+        verify(finishT).reparent(taskLeash, taskViewSurface);
+        verify(finishT).setPosition(taskLeash, 0, 0);
+        verify(finishT).setWindowCrop(taskLeash, 50, 100);
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER,
+        FLAG_ENABLE_BUBBLE_ANYTHING,
+        FLAG_ENABLE_CREATE_ANY_BUBBLE,
+        FLAG_TRANSIT_MIXPATCHER_BASE
+    })
+    public void startBarToFloatingConversion_withPlanner() {
+        setupBubble();
+
+        BubbleTransitions.BubbleTransition bt =
+                mBubbleTransitions.startBarToFloatingConversion(mBubble, mBubblePositioner);
+
+        assertThat(bt).isInstanceOf(BarToFloatingPlanner.class);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
+    public void startBarToFloatingConversion_withPlanner_mergeWithUnfold() {
+        setupBubble();
+        final BubbleExpandedView expandedView = mock(BubbleExpandedView.class);
+        when(mBubble.getExpandedView()).thenReturn(expandedView);
+        when(expandedView.getCornerRadius()).thenReturn(8f);
+
+        final SurfaceControl taskViewSurface =
+                new SurfaceControl.Builder().setName("taskViewSurface").build();
+        when(mTaskView.getSurfaceControl()).thenReturn(taskViewSurface);
+
+        doAnswer(
+                        invocation -> {
+                            Rect r = invocation.getArgument(0);
+                            r.set(0, 0, 50, 100);
+                            return null;
+                        })
+                .when(mBubblePositioner)
+                .getTaskViewRestBounds(any());
+
+        final SurfaceControl.Transaction transaction = mock(SurfaceControl.Transaction.class);
+        final BubbleTransitions.TransactionProvider transactionProvider = () -> transaction;
+
+        final SurfaceControl taskLeash = new SurfaceControl.Builder().setName("taskLeash").build();
+        when(mTaskViewTaskController.getTaskLeash()).thenReturn(taskLeash);
+
+        final BarToFloatingPlanner planner =
+                new BarToFloatingPlanner(
+                        mBubbleTransitions, mBubble, mBubblePositioner, transactionProvider);
+
+        when(mTransitions.startTransition(eq(TRANSIT_CHANGE), any(), isNull()))
+                .thenReturn(new Binder());
+
+        planner.continueExpand();
+        planner.surfaceCreated();
+
+        final SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        planner.mergeWithUnfold(taskLeash, finishT);
+
+        verify(transaction).show(taskLeash);
+        verify(transaction).reparent(taskLeash, taskViewSurface);
+        verify(transaction).setPosition(taskLeash, 0, 0);
+        verify(transaction).setCornerRadius(taskLeash, 8f);
+        verify(transaction).setWindowCrop(taskLeash, 50, 100);
+        verify(finishT).reparent(taskLeash, taskViewSurface);
+        verify(finishT).setPosition(taskLeash, 0, 0);
+        verify(finishT).setWindowCrop(taskLeash, 50, 100);
+        verify(expandedView).setContentVisibility(true);
     }
 }

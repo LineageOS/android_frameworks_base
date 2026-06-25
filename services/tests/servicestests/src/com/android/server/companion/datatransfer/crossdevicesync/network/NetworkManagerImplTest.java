@@ -1102,6 +1102,42 @@ public class NetworkManagerImplTest extends CrossDeviceSyncServiceTestBase {
     }
 
     @Test
+    public void stickyMessageFailed_resendAfterTransportReconnect() {
+        setupDevice(/* id= */ 1, /* present= */ true, /* nearby= */ true);
+        Network network = mNetworkManagerImpl.createNetwork("test", INCLUDE_ALL_DEVICES);
+
+        // Send a sticky message to the first device.
+        network.unicastMessage(/* associationId= */ 1, new byte[] {1}, Network.MESSAGE_FLAG_STICKY);
+        assertThat(mFakeMessenger.getSentMessages()).hasSize(1);
+
+        // Broadcast failed.
+        SentMessage message = mFakeMessenger.getSentMessages().get(0);
+        message.completeWithException(new Exception("Failed to send"));
+
+        // Simulate transport drop. The device is still present.
+        mFakeCompanionDeviceManagerProxy.setTransportAttachedState(
+                /* associationId= */ 1, /* hasTransport= */ false);
+
+        // Still 1 sent message
+        assertThat(mFakeMessenger.getSentMessages()).hasSize(1);
+
+        // Advance time so the reconnect timestamp will be strictly greater than the failure
+        // timestamp.
+        mFakeClock.advanceTime(1000);
+
+        // Simulate transport reconnect.
+        mFakeCompanionDeviceManagerProxy.setTransportAttachedState(
+                /* associationId= */ 1, /* hasTransport= */ true);
+
+        // Message is sent again without the device needing to lose and regain presence.
+        assertThat(mFakeMessenger.getSentMessages()).hasSize(2);
+
+        // Succeed!
+        message = mFakeMessenger.getSentMessages().get(1);
+        message.completeSuccessfully();
+    }
+
+    @Test
     public void stickyBroadcastDeliveredToNewDevices() {
         Network network = mNetworkManagerImpl.createNetwork("test", INCLUDE_ALL_DEVICES);
 

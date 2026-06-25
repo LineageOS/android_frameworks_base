@@ -2456,7 +2456,8 @@ static void nativeRemoveCurrentInputFocus(JNIEnv* env, jclass clazz, jlong trans
 }
 
 static void nativeSetFocusedWindow(JNIEnv* env, jclass clazz, jlong transactionObj,
-                                   jobject toTokenObj, jstring windowNameJstr, jint displayId) {
+                                   jobject toTokenObj, jstring windowNameJstr, jint displayId,
+                                   jint direction) {
     auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
     if (toTokenObj == NULL) return;
 
@@ -2471,6 +2472,7 @@ static void nativeSetFocusedWindow(JNIEnv* env, jclass clazz, jlong transactionO
 
     request.timestamp = systemTime(SYSTEM_TIME_MONOTONIC);
     request.displayId = displayId;
+    request.direction = static_cast<android::os::FocusDirection>(direction);
     transaction->setFocusedWindow(request);
 }
 
@@ -2628,7 +2630,8 @@ public:
                                    javaJankTypeExperimental, jankData[i].frameIntervalNs,
                                    jankData[i].scheduledAppFrameTimeNs,
                                    jankData[i].actualAppFrameTimeNs, jankData[i].presentDelayNs,
-                                   jankData[i].actualPresentDeltaNs, jankData[i].jankScore);
+                                   jankData[i].actualPresentDeltaNs, jankData[i].jankScore,
+                                   jankData[i].desiredPresentTimeNs, jankData[i].presentTimeNs);
             env->SetObjectArrayElement(jJankDataArray, i, jJankData);
             env->DeleteLocalRef(jJankData);
         }
@@ -3140,7 +3143,7 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeGetHandle },
     {"nativeSetFixedTransformHint", "(JJI)V",
             (void*)nativeSetFixedTransformHint},
-    {"nativeSetFocusedWindow", "(JLandroid/os/IBinder;Ljava/lang/String;I)V",
+    {"nativeSetFocusedWindow", "(JLandroid/os/IBinder;Ljava/lang/String;II)V",
             (void*)nativeSetFocusedWindow},
     {"nativeRemoveCurrentInputFocus", "(JI)V",
             (void*)nativeRemoveCurrentInputFocus},
@@ -3465,7 +3468,14 @@ int register_android_view_SurfaceControl(JNIEnv* env)
                 FindClassOrDie(env, "android/view/SurfaceControl$JankData");
     gJankDataClassInfo.clazz = MakeGlobalRefOrDie(env, jankDataClazz);
     gJankDataClassInfo.ctor =
-            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJJD)V");
+            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJJDJJ)V");
+    jfieldID presentationTimeUnknownField =
+            GetStaticFieldIDOrDie(env, jankDataClazz, "PRESENTATION_TIME_UNKNOWN", "J");
+    jlong presentationTimeUnknown =
+            env->GetStaticLongField(jankDataClazz, presentationTimeUnknownField);
+    LOG_ALWAYS_FATAL_IF(presentationTimeUnknown != gui::JankData::PRESENTATION_TIME_UNKNOWN,
+                        "SurfaceControl.JankData.PRESENTATION_TIME_UNKNOWN must be in sync with "
+                        "gui::JankData::PRESENTATION_TIME_UNKNOWN");
     jclass onJankDataListenerClazz =
             FindClassOrDie(env, "android/view/SurfaceControl$OnJankDataListener");
     gJankDataListenerClassInfo.clazz = MakeGlobalRefOrDie(env, onJankDataListenerClazz);

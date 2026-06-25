@@ -154,13 +154,14 @@ public abstract class InputEventReceiver {
     }
 
     /**
-     * Called when a focus event is received.
+     * Called when the window focus has changed.
      *
      * @param hasFocus if true, the window associated with this input channel has just received
      *                 focus
      *                 if false, the window associated with this input channel has just lost focus
+     * @param direction The direction of focus change, if applicable.
      */
-    public void onFocusEvent(boolean hasFocus) {
+    public void onFocusEvent(boolean hasFocus, @View.FocusDirection int direction) {
     }
 
     /**
@@ -275,12 +276,13 @@ public abstract class InputEventReceiver {
 
     // Called from native code.
     private static boolean dispatchFocusEvent(
-            WeakReference<InputEventReceiver> weakReceiver, int seq, boolean hasFocus) {
+            WeakReference<InputEventReceiver> weakReceiver, int seq, boolean hasFocus,
+            int direction) {
         final InputEventReceiver receiver = weakReceiver.get();
         if (receiver == null || receiver.mReceiverPtr == 0) {
             return false;
         }
-        receiver.onFocusEvent(hasFocus);
+        receiver.onFocusEvent(hasFocus, direction);
         nativeFinishInputEvent(receiver.mReceiverPtr, seq, true);
         return true;
     }

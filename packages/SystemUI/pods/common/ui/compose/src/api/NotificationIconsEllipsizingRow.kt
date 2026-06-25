@@ -17,14 +17,21 @@
 package com.android.systemui.common.ui.compose
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
@@ -56,6 +63,7 @@ import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.PULSE_SCALE
 import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.VISIBILITY_TARGET_CONTENT
 import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.VISIBILITY_TARGET_OVERFLOW
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
@@ -164,6 +172,8 @@ fun NotificationIconsEllipsizingRow(
                 }
 
                 val isOverflowTarget = index == measureResult.overflowTargetIndex
+                val isVisibleIcon = index in measureResult.visibleIconIndices
+                val isPlaced = isVisibleIcon || isOverflowTarget
                 val pulseThisItem = isOverflowTarget && shouldPulse
 
                 // Check if the item is transforming into the dot for the first time.
@@ -171,70 +181,62 @@ fun NotificationIconsEllipsizingRow(
 
                 animationNode.updateOverflowState(
                     isOverflowing = isOverflowTarget,
+                    isPlaced = isPlaced,
                     shouldPulse = pulseThisItem && !isNewlyOverflowing,
                 )
             }
 
-            var xPosition = 0
-
-            when (fillDirection) {
-                FillDirection.FromEnd -> {
-                    // Place dot on far left, then visible icons sequentially
-                    measureResult.overflowTargetIndex?.let { index ->
-                        val placeable = allPlaceables[index]
-                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
-
-                        val xOffset = xPosition + (dotLayoutSpacePx - placeable.width) / 2
-                        placeable.placeRelative(x = xOffset, y = y)
-
-                        xPosition += dotLayoutSpacePx
-
-                        if (measureResult.visibleIconIndices.isNotEmpty()) {
-                            xPosition += spacingPx
-                        }
-                    }
-
-                    // Place the visible icons sequentially.
-                    measureResult.visibleIconIndices.forEachIndexed { listIndex, childIndex ->
-                        val placeable = allPlaceables[childIndex]
-                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
-
-                        placeable.placeRelative(x = xPosition, y = y)
-
-                        xPosition += placeable.width
-
-                        if (listIndex < measureResult.visibleIconIndices.size - 1) {
-                            xPosition += spacingPx
-                        }
-                    }
+            val isReversed = fillDirection == FillDirection.FromEnd
+            val visibleIndices =
+                if (isReversed) {
+                    measureResult.visibleIconIndices.reversed()
+                } else {
+                    measureResult.visibleIconIndices
                 }
 
-                FillDirection.FromStart -> {
-                    // Place visible icons starting at x = 0, then dot on far right
-                    measureResult.visibleIconIndices.forEachIndexed { listIndex, childIndex ->
-                        val placeable = allPlaceables[childIndex]
-                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+            val getCanvasX: (width: Int, offset: Int) -> Int =
+                if (isReversed) {
+                    { width, offset -> layoutWidth - width - offset }
+                } else {
+                    { _, offset -> offset }
+                }
 
-                        placeable.placeRelative(x = xPosition, y = y)
+            var accumulatedOffset = 0f
 
-                        xPosition += placeable.width
+            // Place the visible icons.
+            visibleIndices.forEachIndexed { listIndex, childIndex ->
+                val placeable = allPlaceables[childIndex]
+                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+                val animationNode =
+                    measurablesToMeasure[childIndex].parentData
+                        as NotificationsOverflowAnimationNode
 
+                val animatedOffset =
+                    animationNode.getAnimatedOffset(targetOffset = accumulatedOffset)
+                val canvasX = getCanvasX(placeable.width, animatedOffset)
+                placeable.placeRelative(x = canvasX, y = y)
+
+                val itemSpace =
+                    placeable.width +
                         if (
-                            listIndex < measureResult.visibleIconIndices.size - 1 ||
+                            listIndex < measureResult.visibleIconIndices.lastIndex ||
                                 measureResult.overflowTargetIndex != null
-                        ) {
-                            xPosition += spacingPx
-                        }
-                    }
-                    measureResult.overflowTargetIndex?.let { index ->
-                        val placeable = allPlaceables[index]
-                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+                        )
+                            spacingPx
+                        else 0
+                accumulatedOffset += itemSpace
+            }
 
-                        val xOffset = xPosition + (dotLayoutSpacePx - placeable.width) / 2
-
-                        placeable.placeRelative(x = xOffset, y = y)
-                    }
-                }
+            // Place dot if needed.
+            measureResult.overflowTargetIndex?.let { index ->
+                val placeable = allPlaceables[index]
+                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+                val dotOffset = accumulatedOffset + (dotLayoutSpacePx - placeable.width) / 2f
+                val animationNode =
+                    measurablesToMeasure[index].parentData as NotificationsOverflowAnimationNode
+                val animatedOffset = animationNode.getAnimatedOffset(targetOffset = dotOffset)
+                val canvasX = getCanvasX(placeable.width, animatedOffset)
+                placeable.placeRelative(x = canvasX, y = y)
             }
         }
     }
@@ -453,33 +455,99 @@ private class NotificationsOverflowAnimationNode(
     var isOverflowing = false
         private set
 
+    /**
+     * Tracks whether this item is currently placed in the layout (either visible or the overflow
+     * target).
+     */
+    var isPlaced = false
+        private set
+
+    /**
+     * Tracks whether the initial overflow state has been initialized. Used to prevent transition
+     * animations from running during the first layout pass.
+     */
+    private var hasInitializedOverflow = false
+
+    /**
+     * An immediate override for the visibility animation progress. Used to force the target
+     * visibility state to be drawn immediately during initialization or placement, bypassing the
+     * asynchronous nature of [visibilityAnimation] snapping.
+     */
+    private var immediateVisibilityOverride by mutableStateOf<Float?>(null)
+
+    /**
+     * An immediate override for the enter alpha animation. Used to force the alpha to `0f`
+     * immediately on the first frame when an item is newly placed, preventing visual flashes before
+     * the [enterAlphaAnimation] snap takes effect.
+     */
+    private var immediateEnterAlphaOverride by mutableStateOf<Float?>(null)
+
     /** Drives the fade-through animation (1f = content visible, 0f = dot visible). */
     private val visibilityAnimation = Animatable(VISIBILITY_TARGET_CONTENT)
 
     /** Drives the pulsing animation when new items are added to the overflow. */
     private val pulseAnimation = Animatable(PULSE_SCALE_BASE)
 
+    /** Drives the enter animation (fade-in) when this node is first attached. */
+    private val enterAlphaAnimation = Animatable(0f)
+
+    /** Drives the horizontal sliding animation as icons shift positions. */
+    private var offsetAnimatable: Animatable<Float, AnimationVector1D>? = null
+
     /** Paint used for applying alpha during the fade-out of the original content. */
     private val contentPaint = Paint()
+
+    override fun onAttach() {
+        coroutineScope.launch { enterAlphaAnimation.animateTo(1f, tween(durationMillis = 300)) }
+    }
+
+    /**
+     * Returns the animated horizontal offset for this icon. If the target offset has changed,
+     * launches an animation to smoothly glide the icon to its new position.
+     */
+    fun getAnimatedOffset(targetOffset: Float): Int {
+        if (offsetAnimatable == null) {
+            offsetAnimatable = Animatable(targetOffset)
+        } else if (offsetAnimatable!!.targetValue != targetOffset) {
+            coroutineScope.launch { offsetAnimatable!!.animateTo(targetOffset, spring()) }
+        }
+        return offsetAnimatable!!.value.roundToInt()
+    }
 
     /**
      * Updates the overflow state based on the parent layout's decision. This triggers the
      * appropriate animations.
      */
-    fun updateOverflowState(isOverflowing: Boolean, shouldPulse: Boolean) {
-        if (shouldPulse) {
-            triggerPulse()
-        }
+    fun updateOverflowState(isOverflowing: Boolean, isPlaced: Boolean, shouldPulse: Boolean) {
+        if (shouldPulse) triggerPulse()
 
-        if (this.isOverflowing == isOverflowing) return
+        val isNewlyPlaced = isPlaced && !this.isPlaced
+        val stateUnchanged = this.isOverflowing == isOverflowing && this.isPlaced == isPlaced
+        if (stateUnchanged && hasInitializedOverflow) return
 
         this.isOverflowing = isOverflowing
+        this.isPlaced = isPlaced
         invalidateSemantics()
         val targetValue =
             if (isOverflowing) VISIBILITY_TARGET_OVERFLOW else VISIBILITY_TARGET_CONTENT
 
-        coroutineScope.launch {
-            visibilityAnimation.animateTo(targetValue = targetValue, animationSpec = spring())
+        if (!hasInitializedOverflow || isNewlyPlaced) {
+            hasInitializedOverflow = true
+            immediateVisibilityOverride = targetValue
+            coroutineScope.launch {
+                visibilityAnimation.snapTo(targetValue)
+                immediateVisibilityOverride = null
+            }
+            if (isNewlyPlaced) {
+                immediateEnterAlphaOverride = 0f
+                coroutineScope.launch {
+                    enterAlphaAnimation.snapTo(0f)
+                    immediateEnterAlphaOverride = null
+                    enterAlphaAnimation.animateTo(1f, tween(durationMillis = 300))
+                }
+            }
+        } else {
+            coroutineScope.launch { visibilityAnimation.animateTo(targetValue, spring()) }
         }
     }
 
@@ -496,11 +564,22 @@ private class NotificationsOverflowAnimationNode(
     }
 
     override fun ContentDrawScope.draw() {
-        val visibilityProgress = this@NotificationsOverflowAnimationNode.visibilityAnimation.value
+        val animEnter = enterAlphaAnimation.value
+        val animVis = this@NotificationsOverflowAnimationNode.visibilityAnimation.value
+
+        val enterAlpha = immediateEnterAlphaOverride ?: animEnter
+        val visibilityProgress = immediateVisibilityOverride ?: animVis
 
         // If the item is fully visible, draw its content directly.
         if (visibilityProgress == VISIBILITY_TARGET_CONTENT) {
-            drawContent()
+            if (enterAlpha == 1f) {
+                drawContent()
+            } else {
+                contentPaint.alpha = enterAlpha
+                drawContext.canvas.saveLayer(Rect(Offset.Zero, size), contentPaint)
+                drawContent()
+                drawContext.canvas.restore()
+            }
             return
         }
 
@@ -511,11 +590,11 @@ private class NotificationsOverflowAnimationNode(
         // Calculate progress for the content fade-out.
         val contentFadeProgress =
             ((visibilityProgress - FADE_THROUGH_THRESHOLD) / (1f - FADE_THROUGH_THRESHOLD))
-                .fastCoerceIn(0f, 1f)
+                .fastCoerceIn(0f, 1f) * enterAlpha
 
         // Calculate progress for the indicator fade-in.
         val indicatorFadeProgress =
-            (1f - (visibilityProgress / FADE_THROUGH_THRESHOLD)).fastCoerceIn(0f, 1f)
+            (1f - (visibilityProgress / FADE_THROUGH_THRESHOLD)).fastCoerceIn(0f, 1f) * enterAlpha
 
         drawContentWithTransform(contentFadeProgress)
         drawIndicator(indicatorFadeProgress)

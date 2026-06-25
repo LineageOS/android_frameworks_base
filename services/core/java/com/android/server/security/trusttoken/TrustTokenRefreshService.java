@@ -43,10 +43,11 @@ public class TrustTokenRefreshService extends JobService {
     private static final String TAG = "TrustTokenRefreshService";
 
     private static final String NAMESPACE = "trust_token";
-    private static final ComponentName REFRESH_SERVICE_COMPONENT =
+    static final ComponentName REFRESH_SERVICE_COMPONENT =
             new ComponentName("android", TrustTokenRefreshService.class.getName());
     @VisibleForTesting static final int REGULAR_REFRESH_JOB_ID = 1;
     @VisibleForTesting static final int URGENT_REFRESH_JOB_ID = 2;
+    @VisibleForTesting static final int LOW_INVENTORY_REFRESH_JOB_ID = 3;
 
     @NonNull private ExecutorService mExecutorService;
     @NonNull private TrustTokenManagerInternal mInternal;
@@ -96,6 +97,9 @@ public class TrustTokenRefreshService extends JobService {
         } else if (params.getJobId() == REGULAR_REFRESH_JOB_ID) {
             startLogger.setRefreshType(startLogger.REFRESH_TYPE_REGULAR);
             finishLogger.setRefreshType(finishLogger.REFRESH_TYPE_REGULAR);
+        } else if (params.getJobId() == LOW_INVENTORY_REFRESH_JOB_ID) {
+            startLogger.setRefreshType(startLogger.REFRESH_TYPE_LOW_INVENTORY);
+            finishLogger.setRefreshType(finishLogger.REFRESH_TYPE_LOW_INVENTORY);
         }
         startLogger.log();
         if (mProvider == null) {
@@ -110,6 +114,8 @@ public class TrustTokenRefreshService extends JobService {
                         num = 100;
                     } else if (params.getJobId() == REGULAR_REFRESH_JOB_ID) {
                         num = 1500;
+                    } else if (params.getJobId() == LOW_INVENTORY_REFRESH_JOB_ID) {
+                        num = 100;
                     }
                     var cancellation = new CancellationSignal();
                     synchronized (mCancellations) {
@@ -216,6 +222,30 @@ public class TrustTokenRefreshService extends JobService {
                 Slog.i(TAG, "Urgent trust token refresh scheduled.");
             } else {
                 Slog.e(TAG, "Urgent trust token refresh failed to schedule.");
+            }
+        }
+
+        void scheduleLowInventoryRefresh() {
+            if (mJobScheduler.getPendingJob(LOW_INVENTORY_REFRESH_JOB_ID) != null) {
+                // Do nothing if a low inventory refresh job already exists.
+                Slog.i(
+                        TAG,
+                        "An low inventory trust token refresh is already enqueued. Do nothing.");
+                return;
+            }
+            JobInfo.Builder jobInfo =
+                    new JobInfo.Builder(LOW_INVENTORY_REFRESH_JOB_ID, REFRESH_SERVICE_COMPONENT)
+                            .setRequiresDeviceIdle(true)
+                            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                            // The low inventory refresh should run on battery to avoid the need for
+                            // an urgent refresh.
+                            .setRequiresCharging(false)
+                            // Sets a minimum latency as a way of throttling.
+                            .setMinimumLatency(Duration.ofMinutes(5).toMillis());
+            if (mJobScheduler.schedule(jobInfo.build()) == JobScheduler.RESULT_SUCCESS) {
+                Slog.i(TAG, "Low inventory trust token refresh scheduled.");
+            } else {
+                Slog.e(TAG, "Low inventory trust token refresh failed to schedule.");
             }
         }
     }

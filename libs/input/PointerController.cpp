@@ -104,22 +104,18 @@ PointerController::PointerController(const sp<PointerControllerPolicyInterface>&
                                      const sp<Looper>& looper, SpriteController& spriteController,
                                      const std::vector<gui::DisplayInfo>& initialDisplayInfos)
       : mContext(policy, looper, spriteController, *this), mCursorController(mContext) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mLocked.presentation = Presentation::SPOT;
     mLocked.mDisplayInfos = initialDisplayInfos;
 }
 
 PointerController::~PointerController() {}
 
-std::mutex& PointerController::getLock() const {
-    return mLock;
-}
-
 vec2 PointerController::move(float deltaX, float deltaY) {
     const ui::LogicalDisplayId displayId = mCursorController.getDisplayId();
     ui::Transform transform;
     {
-        std::scoped_lock lock(getLock());
+        std::scoped_lock lock(mLock);
         transform = getTransformForDisplayLocked(displayId);
     }
 
@@ -131,7 +127,7 @@ void PointerController::setPosition(float x, float y) {
     const ui::LogicalDisplayId displayId = mCursorController.getDisplayId();
     vec2 transformed;
     {
-        std::scoped_lock lock(getLock());
+        std::scoped_lock lock(mLock);
         const auto& transform = getTransformForDisplayLocked(displayId);
         transformed = transform.transform(x, y);
     }
@@ -142,7 +138,7 @@ vec2 PointerController::getPosition() const {
     const ui::LogicalDisplayId displayId = mCursorController.getDisplayId();
     const auto p = mCursorController.getPosition();
     {
-        std::scoped_lock lock(getLock());
+        std::scoped_lock lock(mLock);
         return getTransformForDisplayLocked(displayId).inverse().transform(p.x, p.y);
     }
 }
@@ -156,17 +152,17 @@ ui::LogicalDisplayId PointerController::getDisplayId() const {
 }
 
 void PointerController::fade(Transition transition) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mCursorController.fade(transition);
 }
 
 void PointerController::unfade(Transition transition) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mCursorController.unfade(transition);
 }
 
 void PointerController::setPresentation(Presentation presentation) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
 
     if (mLocked.presentation == presentation) {
         return;
@@ -181,7 +177,7 @@ void PointerController::setPresentation(Presentation presentation) {
 
 void PointerController::setSpots(const PointerCoords* spotCoords, const uint32_t* spotIdToIndex,
                                  BitSet32 spotIdBits, ui::LogicalDisplayId displayId) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     std::array<PointerCoords, MAX_POINTERS> outSpotCoords{};
     const ui::Transform& transform = getTransformForDisplayLocked(displayId);
 
@@ -209,7 +205,7 @@ void PointerController::setSpots(const PointerCoords* spotCoords, const uint32_t
 }
 
 void PointerController::clearSpots() {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     clearSpotsLocked();
 }
 
@@ -224,7 +220,7 @@ void PointerController::setInactivityTimeout(InactivityTimeout inactivityTimeout
 }
 
 void PointerController::reloadPointerResources() {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
 
     for (auto& [displayId, spotController] : mLocked.spotControllers) {
         spotController.reloadSpotResources();
@@ -242,7 +238,7 @@ void PointerController::reloadPointerResources() {
 
 void PointerController::setDisplayViewport(const DisplayViewport& viewport) {
     { // acquire lock
-        std::scoped_lock lock(getLock());
+        std::scoped_lock lock(mLock);
 
         bool getAdditionalMouseResources = false;
         if (mLocked.presentation == PointerController::Presentation::POINTER ||
@@ -257,23 +253,23 @@ void PointerController::setDisplayViewport(const DisplayViewport& viewport) {
 }
 
 void PointerController::updatePointerIcon(PointerIconStyle iconId) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mCursorController.updatePointerIcon(iconId);
 }
 
 void PointerController::setCustomPointerIcon(const SpriteIcon& icon) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mCursorController.setCustomPointerIcon(icon);
 }
 
 void PointerController::setSkipScreenshotFlagForDisplay(ui::LogicalDisplayId displayId) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mLocked.displaysToSkipScreenshot.insert(displayId);
     mCursorController.setSkipScreenshot(true);
 }
 
 void PointerController::clearSkipScreenshotFlags() {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mLocked.displaysToSkipScreenshot.clear();
     mCursorController.setSkipScreenshot(false);
 }
@@ -289,19 +285,19 @@ void PointerController::clearSkipScreenshotFlags() {
  */
 void PointerController::setSkipOnUnsecureMirroredDisplayFlagForDisplay(
         ui::LogicalDisplayId displayId) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mLocked.displaysToSkipOnUnsecureMirrored.insert(displayId);
     mCursorController.setSkipOnUnsecureMirroredDisplay(true);
 }
 
 void PointerController::clearSkipOnUnsecureMirroredDisplayFlags() {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mLocked.displaysToSkipOnUnsecureMirrored.clear();
     mCursorController.setSkipOnUnsecureMirroredDisplay(false);
 }
 
 ui::Transform PointerController::getDisplayTransform() const {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     return getTransformForDisplayLocked(mLocked.pointerDisplayId);
 }
 
@@ -315,7 +311,7 @@ void PointerController::onDisplayViewportsUpdated(const std::vector<DisplayViewp
         displayIdSet.insert(viewport.displayId);
     }
 
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     for (auto it = mLocked.spotControllers.begin(); it != mLocked.spotControllers.end();) {
         ui::LogicalDisplayId displayId = it->first;
         if (!displayIdSet.count(displayId)) {
@@ -332,7 +328,7 @@ void PointerController::onDisplayViewportsUpdated(const std::vector<DisplayViewp
 }
 
 void PointerController::onDisplayInfosChanged(const std::vector<gui::DisplayInfo>& displayInfos) {
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     mLocked.mDisplayInfos = displayInfos;
 }
 
@@ -347,7 +343,7 @@ const ui::Transform& PointerController::getTransformForDisplayLocked(
 
 std::string PointerController::dump() {
     std::string dump = INDENT "PointerController:\n";
-    std::scoped_lock lock(getLock());
+    std::scoped_lock lock(mLock);
     dump += INDENT2 "Presentation: " + ftl::enum_string(mLocked.presentation) + "\n";
     dump += INDENT2 "Pointer Display ID: " + mLocked.pointerDisplayId.toString() + "\n";
     dump += INDENT2 "Viewports:\n";

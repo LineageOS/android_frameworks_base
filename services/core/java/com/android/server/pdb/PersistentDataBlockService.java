@@ -361,7 +361,7 @@ public class PersistentDataBlockService extends SystemService {
     private void enforceIsAdminOrSystem() {
         final int userId = getCallingUserId();
         final boolean isAdminOrSystem =
-                (android.multiuser.Flags.hsuNotAdmin() && userId == UserHandle.USER_SYSTEM)
+                userId == UserHandle.USER_SYSTEM
                         || UserManager.get(mContext).isUserAdmin(userId);
         if (!isAdminOrSystem) {
             throw new SecurityException(

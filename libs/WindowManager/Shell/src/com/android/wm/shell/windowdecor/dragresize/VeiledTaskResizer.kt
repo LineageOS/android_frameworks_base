@@ -17,9 +17,10 @@
 package com.android.wm.shell.windowdecor.dragresize
 
 import android.window.WindowContainerTransaction
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.desktopmode.DesktopState
-import com.android.wm.shell.windowdecor.logD
 
 /** Implementation of [TaskResizer] for veiled resizing of tasks. */
 class VeiledTaskResizer(
@@ -97,10 +98,10 @@ class VeiledTaskResizer(
 
         session.windowDecoration.updateResizeVeil(session.repositionTaskBounds)
         val boundsChanged = session.taskBoundsAtDragStart != session.repositionTaskBounds
-        logD(
-            TAG,
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onResizeEnd: boundsChanged=%b, bounds=%s",
             session.windowDecoration.taskInfo.taskId,
-            "onResizeEnd: boundsChanged=%b, bounds=%s",
             boundsChanged,
             session.repositionTaskBounds,
         )
@@ -116,7 +117,11 @@ class VeiledTaskResizer(
     }
 
     override fun cleanup(session: DragSession) {
-        logD(TAG, session.windowDecoration.taskInfo.taskId, "cleanup")
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) cleanup",
+            session.windowDecoration.taskInfo.taskId,
+        )
         endDragResizeSession(session)
     }
 

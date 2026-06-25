@@ -1440,6 +1440,47 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
+    public void testOnRecentsInSplitAnimationStart_imeAdjusted_resetsAndUpdatesBounds() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS)
+                .build();
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, DEFAULT_DISPLAY)
+                .addChange(TRANSIT_TO_FRONT, taskInfo)
+                .build();
+
+        when(mSplitLayout.setRecentsAnimating(true)).thenReturn(true);
+        when(mTransactionPool.acquire()).thenReturn(mTransaction);
+
+        mStageCoordinator.onRecentsInSplitAnimationStart(info);
+
+        verify(mSplitLayout).setRecentsAnimating(true);
+        verify(mSplitLayout).applySurfaceChanges(
+                eq(mTransaction), any(), any(), any(), any(), eq(false));
+    }
+
+    @Test
+    public void testOnRecentsInSplitAnimationStart_imeNotAdjusted_doesNotUpdateBounds() {
+        mMainStage.mVisible = true;
+        mSideStage.mVisible = true;
+        ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setActivityType(ACTIVITY_TYPE_RECENTS)
+                .build();
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, DEFAULT_DISPLAY)
+                .addChange(TRANSIT_TO_FRONT, taskInfo)
+                .build();
+
+        when(mSplitLayout.setRecentsAnimating(true)).thenReturn(false);
+
+        mStageCoordinator.onRecentsInSplitAnimationStart(info);
+
+        verify(mSplitLayout).setRecentsAnimating(true);
+        verify(mSplitLayout, never()).applySurfaceChanges(
+                any(), any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
     public void testOnRecentsInSplitAnimationCanceled_differentDisplay_ignored() {
         mMainStage.mVisible = true;
         mSideStage.mVisible = true;

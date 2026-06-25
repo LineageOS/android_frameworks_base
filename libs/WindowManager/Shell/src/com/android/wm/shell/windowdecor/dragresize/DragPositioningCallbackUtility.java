@@ -25,6 +25,7 @@ import static android.view.MotionEvent.TOOL_TYPE_PALM;
 import static android.view.MotionEvent.TOOL_TYPE_STYLUS;
 import static android.view.MotionEvent.TOOL_TYPE_UNKNOWN;
 
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION;
 import static com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_BOTTOM;
 import static com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_LEFT;
 import static com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback.CTRL_TYPE_RIGHT;
@@ -45,13 +46,13 @@ import android.util.DisplayMetrics;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
 
+import com.android.internal.protolog.ProtoLog;
 import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
-import com.android.wm.shell.windowdecor.WdLog;
 import com.android.wm.shell.windowdecor.WindowDecoration;
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper;
 
@@ -261,8 +262,12 @@ public class DragPositioningCallbackUtility {
             result = true;
         }
         if (result) {
-            WdLog.logD(TAG, "snapTaskBoundsIfNecessary: snapping bounds from %s to %s "
-                    + "inside validDragArea %s", originalBounds, repositionTaskBounds,
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "snapTaskBoundsIfNecessary: snapping bounds from %s to %s inside "
+                            + "validDragArea %s",
+                    originalBounds,
+                    repositionTaskBounds,
                     validDragArea);
         }
         return result;

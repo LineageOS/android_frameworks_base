@@ -199,9 +199,9 @@ public class ViewGroupTest {
         final TestView viewGroup = new TestView(context, 200 /* right */);
 
         // viewA and viewC are autofillable. ViewB isn't.
-        final TestView viewA = spy(new AutofillableTestView(context, 100 /* right */));
-        final TestView viewB = spy(new NonAutofillableTestView(context, 200 /* right */));
-        final TestView viewC = spy(new AutofillableTestView(context, 300 /* right */));
+        final View viewA = spy(new AutofillableTestView(context, 100 /* right */));
+        final View viewB = spy(new NonAutofillableTestView(context, 200 /* right */));
+        final View viewC = spy(new AutofillableTestView(context, 300 /* right */));
 
         viewGroup.addView(viewA);
         viewGroup.addView(viewB);
@@ -294,9 +294,10 @@ public class ViewGroupTest {
         }
     }
 
-    public static class AutofillableTestView extends TestView {
+    public static class AutofillableTestView extends View {
         AutofillableTestView(Context context, int right) {
-            super(context, right);
+            super(context);
+            setFrame(0, 0, right, 1);
             setImportantForAutofill(IMPORTANT_FOR_AUTOFILL_YES);
             // Need to set autofill id in such a way that the view is considered part of activity.
             setAutofillId(new AutofillId(LAST_APP_AUTOFILL_ID + 5));
@@ -308,9 +309,10 @@ public class ViewGroupTest {
         }
     }
 
-    public static class NonAutofillableTestView extends TestView {
+    public static class NonAutofillableTestView extends View {
         NonAutofillableTestView(Context context, int right) {
-            super(context, right);
+            super(context);
+            setFrame(0, 0, right, 1);
         }
 
         @Override

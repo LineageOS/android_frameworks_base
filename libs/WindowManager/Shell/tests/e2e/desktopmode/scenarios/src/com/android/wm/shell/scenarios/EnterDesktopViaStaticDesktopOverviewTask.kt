@@ -59,6 +59,6 @@ abstract class EnterDesktopViaStaticDesktopOverviewTask(
 
     @After
     fun teardown() {
-        desktopApp.exit(wmHelper)
+        desktopApp.exit()
     }
 }

@@ -53,19 +53,32 @@ public final class BundleHint extends ContextHint {
     BundleHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(
                 baseParams,
-                requireNonNull(bundle.getBundle(KEY_DATA)),
-                requireNonNull(bundle.getString(KEY_TYPE)));
+                requireNonNull(bundle.getString(KEY_TYPE)),
+                requireNonNull(bundle.getBundle(KEY_DATA)));
     }
 
     private BundleHint(
             @NonNull ConstructorParams baseParams,
-            @NonNull Bundle data,
-            @NonNull String typeName) {
+            @NonNull String typeName,
+            @NonNull Bundle data) {
         super(baseParams);
         mDataBundle = data;
         mHintTypeName = typeName;
     }
 
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    BundleHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readString()),
+                requireNonNull(src.readParcelable(null, Bundle.class)));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeString(mHintTypeName);
+        dest.writeParcelable(mDataBundle, flags);
+    }
     @Override
     @HintType
     int getHintType() {
@@ -166,7 +179,7 @@ public final class BundleHint extends ContextHint {
          */
         @NonNull
         public BundleHint build() {
-            return new BundleHint(mBaseBuilder.build(), mBundle, mHintTypeName);
+            return new BundleHint(mBaseBuilder.build(), mHintTypeName, mBundle);
         }
     }
 }

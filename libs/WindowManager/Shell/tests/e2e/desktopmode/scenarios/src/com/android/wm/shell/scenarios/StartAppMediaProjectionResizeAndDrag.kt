@@ -66,7 +66,7 @@ abstract class StartAppMediaProjectionResizeAndDrag : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        targetApp.exit(wmHelper)
+        testApp.exit()
+        targetApp.exit()
     }
 }

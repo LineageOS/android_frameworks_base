@@ -57,6 +57,6 @@ abstract class EnterDesktopWithAppHandleMenuExistingWindows : TestScenarioBase()
 
     @After
     fun teardown() {
-        mailAppDesktopHelper.exit(wmHelper)
+        mailAppDesktopHelper.exit()
     }
 }

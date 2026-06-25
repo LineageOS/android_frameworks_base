@@ -583,4 +583,89 @@ class TransitionUtilTest {
         change.setDisplayId(endDisplayId, endDisplayId)
         return TransitionInfo(TRANSIT_OPEN, 0).apply { addChange(change) }
     }
+
+    @Test
+    fun testIsFocusOnlyTransition_valid() {
+        val info = TransitionInfo(android.view.WindowManager.TRANSIT_TO_FRONT, 0)
+        val change = TransitionInfo.Change(mock(), mock())
+        change.mode = TRANSIT_CHANGE
+        change.taskInfo = android.app.ActivityManager.RunningTaskInfo()
+        change.setStartAbsBounds(Rect(0, 0, 100, 100))
+        change.setEndAbsBounds(Rect(0, 0, 100, 100))
+        change.setRotation(0, 0)
+        info.addChange(change)
+
+        assertTrue(TransitionUtil.isFocusOnlyTransition(info))
+    }
+
+    @Test
+    fun testIsFocusOnlyTransition_wrongType() {
+        val info = TransitionInfo(TRANSIT_OPEN, 0)
+        val change = TransitionInfo.Change(mock(), mock())
+        change.mode = TRANSIT_CHANGE
+        change.taskInfo = android.app.ActivityManager.RunningTaskInfo()
+        change.setStartAbsBounds(Rect(0, 0, 100, 100))
+        change.setEndAbsBounds(Rect(0, 0, 100, 100))
+        change.setRotation(0, 0)
+        info.addChange(change)
+
+        assertFalse(TransitionUtil.isFocusOnlyTransition(info))
+    }
+
+    @Test
+    fun testIsFocusOnlyTransition_multipleChanges() {
+        val info = TransitionInfo(android.view.WindowManager.TRANSIT_TO_FRONT, 0)
+
+        val change1 = TransitionInfo.Change(mock(), mock())
+        change1.mode = TRANSIT_CHANGE
+        change1.taskInfo = android.app.ActivityManager.RunningTaskInfo()
+        change1.setStartAbsBounds(Rect(0, 0, 100, 100))
+        change1.setEndAbsBounds(Rect(0, 0, 100, 100))
+        change1.setRotation(0, 0)
+        info.addChange(change1)
+
+        val change2 = TransitionInfo.Change(mock(), mock())
+        change2.mode = TRANSIT_CHANGE
+        change2.taskInfo = android.app.ActivityManager.RunningTaskInfo()
+        change2.setStartAbsBounds(Rect(0, 0, 100, 100))
+        change2.setEndAbsBounds(Rect(0, 0, 100, 100))
+        change2.setRotation(0, 0)
+        info.addChange(change2)
+
+        assertFalse(TransitionUtil.isFocusOnlyTransition(info))
+    }
+
+    @Test
+    fun testIsFocusOnlyTransition_emptyChanges() {
+        val info = TransitionInfo(android.view.WindowManager.TRANSIT_TO_FRONT, 0)
+        assertFalse(TransitionUtil.isFocusOnlyTransition(info))
+    }
+
+    @Test
+    fun testIsFocusOnlyTransition_nonTaskChange() {
+        val info = TransitionInfo(android.view.WindowManager.TRANSIT_TO_FRONT, 0)
+        val change = TransitionInfo.Change(mock(), mock())
+        change.mode = TRANSIT_CHANGE
+        // taskInfo is null
+        change.setStartAbsBounds(Rect(0, 0, 100, 100))
+        change.setEndAbsBounds(Rect(0, 0, 100, 100))
+        change.setRotation(0, 0)
+        info.addChange(change)
+
+        assertFalse(TransitionUtil.isFocusOnlyTransition(info))
+    }
+
+    @Test
+    fun testIsFocusOnlyTransition_notStationary() {
+        val info = TransitionInfo(android.view.WindowManager.TRANSIT_TO_FRONT, 0)
+        val change = TransitionInfo.Change(mock(), mock())
+        change.mode = TRANSIT_CHANGE
+        change.taskInfo = android.app.ActivityManager.RunningTaskInfo()
+        change.setStartAbsBounds(Rect(0, 0, 100, 100))
+        change.setEndAbsBounds(Rect(0, 0, 200, 200)) // bounds changed
+        change.setRotation(0, 0)
+        info.addChange(change)
+
+        assertFalse(TransitionUtil.isFocusOnlyTransition(info))
+    }
 }

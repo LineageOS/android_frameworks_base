@@ -59,7 +59,7 @@ abstract class UnminimizeAppFromTaskbar(val rotation: Rotation = Rotation.ROTATI
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        calculatorApp.exit(wmHelper)
+        testApp.exit()
+        calculatorApp.exit()
     }
 }

@@ -86,6 +86,6 @@ abstract class ResizeActivityEmbeddedAppToMinimumWindow(
 
     @After
     fun teardown() {
-        settingsApp.exit(wmHelper)
+        settingsApp.exit()
     }
 }

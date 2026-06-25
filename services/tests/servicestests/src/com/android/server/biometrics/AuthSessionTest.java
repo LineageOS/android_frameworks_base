@@ -44,6 +44,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -69,6 +70,7 @@ import android.hardware.fingerprint.FingerprintManager;
 import android.hardware.fingerprint.FingerprintSensorProperties;
 import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -1022,6 +1024,33 @@ public class AuthSessionTest {
         verify(faceAuthenticator, times(2)).prepareForAuthentication(
                 anyBoolean(), any(), anyLong(), anyInt(), any(), any(), anyLong(), anyInt(),
                 anyBoolean(), anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    public void testUpdateClientReceiver() throws RemoteException {
+        setupFingerprint(0 /* id */, FingerprintSensorProperties.TYPE_REAR);
+        final AuthSession session = createAuthSession(mSensors,
+                false /* checkDevicePolicyManager */,
+                Authenticators.BIOMETRIC_STRONG,
+                TEST_REQUEST_ID,
+                0 /* operationId */,
+                0 /* userId */);
+
+        final IBinder newToken = new Binder();
+        final IBiometricServiceReceiver newReceiver = mock(IBiometricServiceReceiver.class);
+        when(newReceiver.asBinder()).thenReturn(mock(Binder.class));
+
+        // Update the client receiver and token
+        session.updateClientReceiver(newToken, newReceiver);
+
+        // Verify token is updated
+        assertThat(session.isValidToken(newToken)).isTrue();
+        assertThat(session.isValidToken(mToken)).isFalse();
+
+        // Verify receiver is updated by triggering an event and ensuring the new receiver gets it
+        session.onAcquired(0, FingerprintManager.FINGERPRINT_ACQUIRED_PARTIAL, 0);
+        verify(newReceiver).onAcquired(eq(1), eq(ACQUIRED_STRING));
+        verify(mClientReceiver, never()).onAcquired(anyInt(), anyString());
     }
 
     // TODO (b/208484275) : Enable these tests

@@ -95,6 +95,9 @@ cc_defaults {
                 "external/skia/src/gpu",
                 "external/skia/src/shaders",
             ],
+            static_libs: [
+                "imagedecoder_aidl_interface-ndk",
+            ],
         },
         host: {
             include_dirs: [
@@ -829,6 +832,7 @@ cc_test {
         "tests/unit/LayerUpdateQueueTests.cpp",
         "tests/unit/LinearAllocatorTests.cpp",
         "tests/unit/MatrixTests.cpp",
+        "tests/unit/MemfdTests.cpp",
         "tests/unit/MinikinSkiaTests.cpp",
         "tests/unit/OpBufferTests.cpp",
         "tests/unit/PathInterpolatorTests.cpp",

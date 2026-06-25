@@ -60,7 +60,7 @@ abstract class UnminimizeAppFromAllApps(val rotation: Rotation = Rotation.ROTATI
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        mailApp.exit(wmHelper)
+        testApp.exit()
+        mailApp.exit()
     }
 }

@@ -44,7 +44,6 @@ import com.android.systemui.notifications.content.shared.model.PromotedNotificat
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel.When
 import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
-import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
@@ -134,7 +133,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key = key,
                         isScreenShareNotification = true,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -155,7 +154,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key = key,
                         isScreenShareNotification = false,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -175,7 +174,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key = "notif",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -195,7 +194,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key = "notif",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -213,7 +212,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key = "notif",
                         appName = "Fake App Name",
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -240,7 +239,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                         key = notifKey,
                         appName = "Fake App Name",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder(notifKey).build(),
+                        promotedContent = PromotedNotificationContentBuilder(notifKey).build(),
                     )
                 )
             )
@@ -261,7 +260,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.colors =
                         PromotedNotificationContentModel.Colors(
                             backgroundColor = 56,
@@ -288,7 +287,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -328,7 +327,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.colors =
                         PromotedNotificationContentModel.Colors(
                             backgroundColor = 56,
@@ -357,7 +356,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.colors =
                         PromotedNotificationContentModel.Colors(
                             backgroundColor = 56,
@@ -389,12 +388,12 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key = "notif1",
                         packageName = "notif1",
-                        promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                     ),
                     activeNotificationModel(
                         key = "notif2",
                         packageName = "notif2",
-                        promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                     ),
                     activeNotificationModel(key = "notif3", packageName = "notif3"),
                 )
@@ -417,7 +416,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "samePackage",
                     uid = 10,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                 )
             )
 
@@ -428,7 +427,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "samePackage",
                     uid = 20,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
@@ -448,7 +447,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "onePackage",
                     uid = 10,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                 )
             )
 
@@ -459,7 +458,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "anotherPackage",
                     uid = 10,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
@@ -479,7 +478,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "samePackage",
                     uid = 3,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                 )
             )
 
@@ -490,7 +489,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "samePackage",
                     uid = 3,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
@@ -511,8 +510,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "firstPackage",
                     uid = 1,
                     statusBarChipIcon = null,
-                    promotedContent =
-                        newPromotedNotificationContentBuilder("firstPackage.1").build(),
+                    promotedContent = PromotedNotificationContentBuilder("firstPackage.1").build(),
                 )
             )
 
@@ -523,8 +521,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "firstPackage",
                     uid = 1,
                     statusBarChipIcon = null,
-                    promotedContent =
-                        newPromotedNotificationContentBuilder("firstPackage.2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("firstPackage.2").build(),
                 )
             )
 
@@ -536,8 +533,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "secondPackage",
                     uid = 2,
                     statusBarChipIcon = null,
-                    promotedContent =
-                        newPromotedNotificationContentBuilder("secondPackage.1").build(),
+                    promotedContent = PromotedNotificationContentBuilder("secondPackage.1").build(),
                 )
             )
 
@@ -548,8 +544,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "secondPackage",
                     uid = 20,
                     statusBarChipIcon = null,
-                    promotedContent =
-                        newPromotedNotificationContentBuilder("secondPackage.2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("secondPackage.2").build(),
                 )
             )
 
@@ -560,8 +555,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "secondPackage",
                     uid = 200,
                     statusBarChipIcon = null,
-                    promotedContent =
-                        newPromotedNotificationContentBuilder("secondPackage.3").build(),
+                    promotedContent = PromotedNotificationContentBuilder("secondPackage.3").build(),
                 )
             )
 
@@ -580,7 +574,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val oldPromotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentTime)
                 }
             val icon = null
@@ -602,7 +596,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val newTime = currentTime + 2.minutes.inWholeMilliseconds
             fakeSystemClock.setCurrentTimeMillis(newTime)
             val newPromotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(newTime)
                 }
             setNotifs(
@@ -626,7 +620,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val oldPromotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.subText = "Old subtext"
                 }
             val icon = null
@@ -646,7 +640,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             // WHEN promoted content updates with an irrelevant field
             val newPromotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.subText = "New subtext"
                 }
             setNotifs(
@@ -678,7 +672,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                         key = "notif",
                         uid = uid,
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -701,7 +695,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                         key = "notif",
                         uid = uid,
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -724,7 +718,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                         key = "notif",
                         uid = uid,
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -748,7 +742,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     Notification.ResolvedBasicCompactContent(
                         COMPACT_ICON,
                         Notification.Metric.FixedText("Arrived"),
@@ -778,7 +772,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared { this.time = null }
+                PromotedNotificationContentBuilder("notif").applyToShared { this.time = null }
             setNotifs(
                 listOf(
                     activeNotificationModel(
@@ -804,7 +798,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -847,7 +841,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentTime)
                 }
 
@@ -874,7 +868,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentTime - 2.minutes.inWholeMilliseconds)
                 }
 
@@ -909,7 +903,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val whenElapsed = currentElapsed - 1.minutes.inWholeMilliseconds
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -956,7 +950,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val whenElapsed = currentElapsed + 10.minutes.inWholeMilliseconds
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -998,7 +992,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     fakeSystemClock.currentTimeMillis()
             val whenElapsed = currentElapsed + 10.minutes.inWholeMilliseconds
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time =
                         When.Chronometer(elapsedRealtimeMillis = whenElapsed, isCountDown = true)
                 }
@@ -1029,7 +1023,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentSystemTime)
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
@@ -1074,7 +1068,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -1115,7 +1109,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentSystemTime)
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
@@ -1164,7 +1158,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentSystemTime)
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
@@ -1213,7 +1207,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentSystemTime)
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
@@ -1262,7 +1256,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentSystemTime)
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
@@ -1311,7 +1305,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setElapsedRealtime(currentElapsedTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentSystemTime)
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
@@ -1357,7 +1351,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -1394,7 +1388,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -1438,7 +1432,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -1450,7 +1444,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                         )
                 }
             val otherPromotedContentBuilder =
-                newPromotedNotificationContentBuilder("other notif").applyToShared {
+                PromotedNotificationContentBuilder("other notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -1498,7 +1492,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(currentTime)
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
                 }
             setNotifs(
@@ -1539,7 +1533,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         key,
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder(key).build(),
+                        promotedContent = PromotedNotificationContentBuilder(key).build(),
                     )
                 )
             )
@@ -1566,7 +1560,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         "notif",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -1589,7 +1583,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         "notif",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -1617,7 +1611,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         "notif",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -1645,7 +1639,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     activeNotificationModel(
                         "notif",
                         statusBarChipIcon = null,
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -1695,7 +1689,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     uid = uid,
                     statusBarChipIcon = null,
                     contentIntent = pendingIntent,
-                    promotedContent = newPromotedNotificationContentBuilder(notifKey).build(),
+                    promotedContent = PromotedNotificationContentBuilder(notifKey).build(),
                 )
             )
             activityManagerRepository.fake.setIsAppVisible(uid, isAppVisible = true)
@@ -1746,7 +1740,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     uid = uid,
                     statusBarChipIcon = null,
                     contentIntent = pendingIntent,
-                    promotedContent = newPromotedNotificationContentBuilder(notifKey).build(),
+                    promotedContent = PromotedNotificationContentBuilder(notifKey).build(),
                 )
             )
             kosmos.activityManagerRepository.fake.setIsAppVisible(uid, true)
@@ -1783,7 +1777,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     uid = uid,
                     statusBarChipIcon = null,
                     contentIntent = pendingIntent,
-                    promotedContent = newPromotedNotificationContentBuilder(notifKey).build(),
+                    promotedContent = PromotedNotificationContentBuilder(notifKey).build(),
                 )
             )
             activityManagerRepository.fake.setIsAppVisible(uid, isAppVisible = true)
@@ -1822,7 +1816,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "onePackage",
                     uid = 10,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                 )
             activeNotificationListRepository.addNotif(notif1)
 
@@ -1833,7 +1827,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     packageName = "anotherPackage",
                     uid = 10,
                     statusBarChipIcon = null,
-                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 )
             activeNotificationListRepository.addNotif(notif2)
 
@@ -1850,26 +1844,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             ActiveNotificationsStoreImpl.Builder()
                 .apply { notifs.forEach { addIndividualNotif(it) } }
                 .build()
-    }
-
-    private fun newPromotedNotificationContentBuilder(
-        key: String
-    ): PromotedNotificationContentBuilder {
-        val builder = PromotedNotificationContentBuilder(key)
-
-        builder.applyToShared {
-            // PromotedNotificationContentModel must have SOME compactContent, otherwise
-            // toPrunedModel() will throw. We provide a default here. Tests that want to check
-            // chip icon/text should set an explicit one.
-            this.compactContent =
-                Notification.ResolvedBasicCompactContent(
-                    COMPACT_ICON,
-                    null,
-                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                )
-        }
-
-        return builder
     }
 
     private fun ActiveNotificationModel.toNotificationChipModel() =

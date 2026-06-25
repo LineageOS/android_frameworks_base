@@ -39,8 +39,8 @@ import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
 import androidx.annotation.RequiresPermission;
+
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 
@@ -148,7 +148,7 @@ public final class WallpaperDescription implements Parcelable {
     /** @return any additional content required to render this wallpaper */
     @NonNull
     public PersistableBundle getContent() {
-        return mContent;
+        return mContent.deepCopy();
     }
 
     /**
@@ -395,7 +395,7 @@ public final class WallpaperDescription implements Parcelable {
                 .setDescription(mDescription)
                 .setContextUri(mContextUri)
                 .setContextDescription(mContextDescription)
-                .setContent(mContent)
+                .setContent(mContent.deepCopy())
                 .setCropHints(mCropHints)
                 .setSampleSize(mSampleSize)
                 .setOptionsName(mOptionsName);

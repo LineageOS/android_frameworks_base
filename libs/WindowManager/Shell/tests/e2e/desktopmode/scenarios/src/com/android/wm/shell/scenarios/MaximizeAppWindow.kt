@@ -118,6 +118,6 @@ abstract class MaximizeAppWindow(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

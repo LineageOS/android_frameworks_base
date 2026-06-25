@@ -46,6 +46,7 @@ import android.graphics.Canvas;
 import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.display.IDisplayManager;
 import android.media.Image;
+import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
@@ -232,6 +233,13 @@ public class ComputerControlSessionTest {
         Intent intent = new Intent(Intent.ACTION_MAIN).setPackage(TARGET_PACKAGE);
         mSession.startActivity(intent, null);
         verify(mMockSession).startActivity(intent, null);
+    }
+
+    @Test
+    public void startShortcut_startsShortcut() throws RemoteException {
+        Bundle options = new Bundle();
+        mSession.startShortcut(TARGET_PACKAGE, "shortcut_id", options);
+        verify(mMockSession).startShortcut(TARGET_PACKAGE, "shortcut_id", options);
     }
 
     @Test

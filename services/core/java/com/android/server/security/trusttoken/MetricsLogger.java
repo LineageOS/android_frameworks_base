@@ -31,10 +31,12 @@ import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FI
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__OUTCOME__OUTCOME_SERVICE_ERROR;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__OUTCOME__OUTCOME_SUCCESS;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__OUTCOME__OUTCOME_UNKNOWN;
+import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_LOW_INVENTORY;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_REGULAR;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_URGENT;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_STARTED;
+import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_LOW_INVENTORY;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_REGULAR;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_UNKNOWN;
 import static com.android.internal.util.FrameworkStatsLog.REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_URGENT;
@@ -217,7 +219,12 @@ final class MetricsLogger {
     static final class RefreshTokenStarted {
         @IntDef(
                 prefix = {"REFRESH_TYPE_"},
-                value = {REFRESH_TYPE_UNKNOWN, REFRESH_TYPE_REGULAR, REFRESH_TYPE_URGENT})
+                value = {
+                    REFRESH_TYPE_UNKNOWN,
+                    REFRESH_TYPE_REGULAR,
+                    REFRESH_TYPE_URGENT,
+                    REFRESH_TYPE_LOW_INVENTORY
+                })
         @Retention(RetentionPolicy.SOURCE)
         @interface RefreshStartedRefreshType {}
 
@@ -227,6 +234,8 @@ final class MetricsLogger {
                 REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_REGULAR;
         static final int REFRESH_TYPE_URGENT =
                 REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_URGENT;
+        static final int REFRESH_TYPE_LOW_INVENTORY =
+                REFRESH_TRUST_TOKEN_STARTED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_LOW_INVENTORY;
 
         private @RefreshStartedRefreshType int mRefreshType = REFRESH_TYPE_UNKNOWN;
 
@@ -244,7 +253,12 @@ final class MetricsLogger {
     static final class RefreshTokenFinished {
         @IntDef(
                 prefix = {"REFRESH_TYPE_"},
-                value = {REFRESH_TYPE_UNKNOWN, REFRESH_TYPE_REGULAR, REFRESH_TYPE_URGENT})
+                value = {
+                    REFRESH_TYPE_UNKNOWN,
+                    REFRESH_TYPE_REGULAR,
+                    REFRESH_TYPE_URGENT,
+                    REFRESH_TYPE_LOW_INVENTORY
+                })
         @Retention(RetentionPolicy.SOURCE)
         @interface RefreshFinishedRefreshType {}
 
@@ -254,6 +268,8 @@ final class MetricsLogger {
                 REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_REGULAR;
         static final int REFRESH_TYPE_URGENT =
                 REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_URGENT;
+        static final int REFRESH_TYPE_LOW_INVENTORY =
+                REFRESH_TRUST_TOKEN_FINISHED__REFRESH_TYPE__TRUST_TOKEN_REFRESH_TYPE_LOW_INVENTORY;
 
         @IntDef(
                 prefix = {"OUTCOME_"},

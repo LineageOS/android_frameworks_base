@@ -302,10 +302,18 @@ public final class HapticFeedbackVibrationProvider {
     @NonNull
     private VibrationEffect getVibration(int primitiveId, float primitiveScale,
             int predefinedVibrationEffectId) {
-        if (mVibratorInfo.isPrimitiveSupported(primitiveId)) {
-            return VibrationEffect.startComposition()
-                    .addPrimitive(primitiveId, primitiveScale)
-                    .compose();
+        if (android.os.vibrator.Flags.compositionApi()) {
+            if (mVibratorInfo.isPresetSupported(primitiveId)) {
+                return new VibrationEffect.Builder()
+                        .addPreset(0, VibrationEffect.Preset.create(primitiveId, primitiveScale))
+                        .build();
+            }
+        } else {
+            if (mVibratorInfo.isPrimitiveSupported(primitiveId)) {
+                return VibrationEffect.startComposition()
+                        .addPrimitive(primitiveId, primitiveScale)
+                        .compose();
+            }
         }
         return VibrationEffect.get(predefinedVibrationEffectId);
     }

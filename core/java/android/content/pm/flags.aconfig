@@ -297,16 +297,6 @@ flag {
 }
 
 flag {
-    name: "scan_apks_in_updated_apex_as_new_installs"
-    namespace: "package_manager_service"
-    description: "Allow successful install of APEX containing APK, even with the same APK package in system image."
-    bug: "465115937"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "sdk_dependency_installer_deprecation"
     namespace: "package_manager_service"
     description: "Flag guard dependency installer service feature deprecation"
@@ -333,13 +323,6 @@ flag {
     namespace: "package_manager_service"
     description: "Feature flag to enable protecting Emergency packages."
     bug: "461505124"
-}
-
-flag {
-    name: "trust_system_apk_signatures"
-    namespace: "package_manager_service"
-    description: "When enabled, signature verification will be skipped when recollecting signatures from a disabled system package during boot."
-    bug: "477359598"
 }
 
 flag {

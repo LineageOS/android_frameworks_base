@@ -44,7 +44,6 @@ import android.graphics.BitmapCache;
 import android.graphics.BitmapFactory;
 import android.graphics.BlendMode;
 import android.graphics.ImageDecoder;
-import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.RecordingCanvas;
 import android.net.Uri;
@@ -65,7 +64,6 @@ import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
 
-import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -614,7 +612,7 @@ public final class Icon implements Parcelable {
             }
             return decodeBitmapWithPostscaling(source, maxWidth, maxHeight, shouldDownscale,
                     useAllocatorHint, allocatorHint);
-        } catch (IOException e) {
+        } catch (Exception e) {
             Log.w(TAG, "Unable to decode image from URI: " + uri, e);
             return null;
         }

@@ -2316,7 +2316,6 @@ public abstract class ConnectionService extends Service {
      * @param intent The intent that was used to bind to the service.
      */
     @SystemApi
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public void onBindClient(@Nullable Intent intent) {
     }
 
@@ -3686,25 +3685,21 @@ public abstract class ConnectionService extends Service {
     /**
      * Called when a connection is added.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public void onConnectionAdded(@NonNull Connection connection) {}
 
     /**
      * Called when a connection is removed.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public void onConnectionRemoved(@NonNull Connection connection) {}
 
     /**
      * Called when a conference is added.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public void onConferenceAdded(@NonNull Conference conference) {}
 
     /**
      * Called when a conference is removed.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public void onConferenceRemoved(@NonNull Conference conference) {}
 
     /**

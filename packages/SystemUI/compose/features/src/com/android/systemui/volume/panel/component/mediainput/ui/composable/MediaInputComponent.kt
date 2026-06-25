@@ -35,7 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +65,7 @@ import com.android.systemui.volume.panel.component.mediastream.ui.composable.Med
 import com.android.systemui.volume.panel.ui.composable.ComposeVolumePanelUiComponent
 import com.android.systemui.volume.panel.ui.composable.VolumePanelComposeScope
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 
 class MediaInputComponent
 @Inject
@@ -72,12 +77,26 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
         val context = LocalContext.current
         val viewModel =
             rememberViewModel("MediaInputComponent-viewModel") { viewModelFactory.create() }
-        val clickLabel = stringResource(R.string.volume_panel_enter_media_output_settings)
+        val deviceName = viewModel.connectedDeviceName
+
+        // The live region is intentionally disabled during the initial grace period to avoid
+        // unnecessarily verbose screen reader announcements upon panel opening.
+        // After the grace period, the live region is permanently enabled starting from
+        // the moment a genuine device change occurs, which naturally triggers screen
+        // readers to announce the newly connected device.
+        var isA11yInitialMutePeriodOver by remember { mutableStateOf(false) }
+        val shouldEnableLiveRegion = remember(deviceName) { isA11yInitialMutePeriodOver }
+
+        LaunchedEffect(Unit) {
+            delay(A11Y_INITIAL_STATE_MUTE_DURATION_MS)
+            isA11yInitialMutePeriodOver = true
+        }
 
         if (!viewModel.hasInputDevice) {
             return
         }
 
+        val clickLabel = stringResource(R.string.volume_panel_enter_media_output_settings)
         val style = MediaStreamStyle.style(isExpandedAudioTileDetailsView = true)
         val interactionSource = remember { MutableInteractionSource() }
         val shape = RoundedCornerShape(TileDetailsEntryTightCornerRadius)
@@ -98,7 +117,9 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
                         .indication(interactionSource, ripple(focusRingShape = shape))
                         .semantics {
                             role = Role.Button
-                            liveRegion = LiveRegionMode.Polite
+                            if (shouldEnableLiveRegion) {
+                                liveRegion = LiveRegionMode.Polite
+                            }
                             this.onClick(label = clickLabel) {
                                 if (Flags.mediaOutputDialogUseDisplayContext()) {
                                     viewModel.onBarClick(context = context)
@@ -124,9 +145,9 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
                     modifier = Modifier.wrapContentHeight(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    viewModel.connectedDeviceName?.let {
+                    deviceName?.let {
                         ConnectedDeviceText(
-                            checkNotNull(viewModel.connectedDeviceName),
+                            it,
                             Modifier.weight(1f).padding(start = style.paddingStart),
                             style,
                         )
@@ -173,3 +194,6 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
         }
     }
 }
+
+private const val A11Y_INITIAL_STATE_MUTE_DURATION_MS = 300L
+

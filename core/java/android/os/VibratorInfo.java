@@ -332,6 +332,19 @@ public class VibratorInfo implements Parcelable {
     }
 
     /**
+     * Query whether the vibrator supports the given preset.
+     *
+     * @param presetId Which preset to query for.
+     * @return Whether the preset is supported.
+     */
+    @android.annotation.SuppressLint("WrongConstant")
+    @android.annotation.FlaggedApi(Flags.FLAG_COMPOSITION_API)
+    public boolean isPresetSupported(
+            @VibrationEffect.Preset.PresetType int presetId) {
+        return isPrimitiveSupported(presetId);
+    }
+
+    /**
      * Query whether or not the vibrator supports all components of a given {@link VibrationEffect}
      * (i.e. the vibrator can play the given effect as intended).
      *
@@ -356,6 +369,20 @@ public class VibratorInfo implements Parcelable {
      */
     public int getPrimitiveDuration(int primitiveId) {
         return mSupportedPrimitives.get(primitiveId);
+    }
+
+    /**
+     * Query the estimated duration of given preset.
+     *
+     * @param presetId Which preset to query for.
+     * @return The duration in milliseconds estimated for the preset, or zero if preset not
+     * supported.
+     */
+    @android.annotation.SuppressLint("WrongConstant")
+    @android.annotation.FlaggedApi(Flags.FLAG_COMPOSITION_API)
+    public int getPresetDuration(
+            @VibrationEffect.Preset.PresetType int presetId) {
+        return getPrimitiveDuration(presetId);
     }
 
     @Hide

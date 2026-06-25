@@ -71,6 +71,7 @@ import static android.window.TransitionInfo.FLAG_SHOW_WALLPAPER;
 import static android.window.TransitionInfo.FLAG_TASK_LAUNCHING_BEHIND;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 import static android.window.TransitionInfo.FLAG_WILL_IME_SHOWN;
+import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_FOCUS_TOP_TASK;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
 
 import static com.android.graphics.surfaceflinger.flags.Flags.setClientDrawnCornerRadii;
@@ -472,6 +473,13 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
     void calcParallelCollectType(WindowContainerTransaction wct) {
         for (int i = 0; i < wct.getHierarchyOps().size(); ++i) {
             final WindowContainerTransaction.HierarchyOp hop = wct.getHierarchyOps().get(i);
+            if (Flags.fixFocusTopTaskLeak()
+                    && hop.getType() == HIERARCHY_OP_TYPE_FOCUS_TOP_TASK
+                    && wct.getHierarchyOps().size() == 1) {
+                ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
+                        "Starting a focus transition which can be parallel.");
+                mParallelCollectType = PARALLEL_TYPE_RECENTS;
+            }
             if (hop.getType() != HIERARCHY_OP_TYPE_PENDING_INTENT) continue;
             final Bundle b = hop.getLaunchOptions();
             if (b == null || b.isEmpty()) continue;

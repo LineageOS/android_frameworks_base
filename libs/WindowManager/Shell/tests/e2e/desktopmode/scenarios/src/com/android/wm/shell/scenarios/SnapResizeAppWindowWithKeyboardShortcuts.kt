@@ -64,6 +64,6 @@ abstract class SnapResizeAppWindowWithKeyboardShortcuts(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

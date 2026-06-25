@@ -60,7 +60,8 @@
         android:visibility="gone"
     />
     <FrameLayout
-        android:layout_width="wrap_content"
+        android:layout_width="@dimen/qs_header_mobile_icon_size"
+        android:minWidth="@dimen/qs_header_mobile_icon_size"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical">
         <com.android.systemui.statusbar.AnimatedImageView

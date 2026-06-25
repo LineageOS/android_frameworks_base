@@ -18,6 +18,7 @@ package com.android.server.textclassifier.personalcontext;
 
 import android.annotation.NonNull;
 import android.app.RemoteAction;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
@@ -64,10 +65,11 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
 
     @Override
     public ITextClassifierCallback wrap(
+            @NonNull Context context,
             @NonNull String sessionId,
             @NonNull TextClassification.Request request,
             @NonNull ITextClassifierCallback callback) {
-        if (!isPersonalContextEnabled()
+        if (!isPersonalContextEnabled(context)
                 || LocalServices.getService(PersonalContextManagerInternal.class) == null) {
             Slog.w(TAG, "Personal context not enabled. Skipping wrapping callback.");
             return callback;

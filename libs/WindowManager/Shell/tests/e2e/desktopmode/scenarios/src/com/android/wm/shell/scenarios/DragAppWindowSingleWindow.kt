@@ -51,6 +51,6 @@ abstract class DragAppWindowSingleWindow : DragAppWindowScenarioTestBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

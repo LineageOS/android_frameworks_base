@@ -50,7 +50,6 @@ import android.util.IntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.wm.BackgroundActivityStartController.BalVerdict;
-import com.android.window.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -222,8 +221,8 @@ class BackgroundLaunchProcessController {
                     return new BalVerdict(BAL_ALLOW_TOKEN, "process allowed by token")
                             .allowNewTask();
                 }
-                if (!(Flags.balIgnoreCallback() && CompatChanges.isChangeEnabled(CALLBACK_IS_NOOP,
-                        packageName, UserHandle.getUserHandleForUid(uid)))) {
+                if (!CompatChanges.isChangeEnabled(CALLBACK_IS_NOOP,
+                        packageName, UserHandle.getUserHandleForUid(uid))) {
                     binderTokens.add(backgroundStartPrivileges.getOriginatingToken());
                 }
             }

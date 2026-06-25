@@ -21,6 +21,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.text.TextUtils;
@@ -70,6 +71,20 @@ public class TextClassificationHint extends ContextHint {
                         bundle.getParcelable(
                                 KEY_TEXT_CLASSIFICATION_REQUEST, TextClassification.Request.class),
                         "Bundle must contain classification request");
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    TextClassificationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readParcelable(null, TextClassification.Request.class)),
+                requireNonNull(src.readString8()));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeParcelable(mTextClassificationRequest, flags);
+        dest.writeString8(mTextClassificationSessionId);
     }
 
     @Override

@@ -18,6 +18,7 @@ package com.android.server;
 
 import android.annotation.Hide;
 import android.annotation.RequiresPermission;
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.WallpaperInfo;
 import android.app.WallpaperManager;
@@ -43,7 +44,7 @@ public class WallpaperUpdateReceiver extends BroadcastReceiver {
     private static final boolean DEBUG = false;
 
     @Override
-    public void onReceive(final Context context, final Intent intent) {
+    public void onReceive(final Context context, @Nullable final Intent intent) {
         if (DEBUG) Slog.d(TAG, "onReceive: " + intent);
 
         if (intent != null && Intent.ACTION_DEVICE_CUSTOMIZATION_READY.equals(intent.getAction())) {

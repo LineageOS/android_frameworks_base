@@ -328,6 +328,16 @@ flag {
 }
 
 flag {
+    name: "computer_control_default_device_id"
+    namespace: "virtual_devices"
+    description: "Use default device id for ComputerControl"
+    bug: "526974377"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "computer_control_disable_device_config"
     namespace: "virtual_devices"
     description: "Disable DeviceConfig for ComputerControl"
@@ -335,4 +345,11 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "computer_control_start_shortcut"
+    namespace: "virtual_devices"
+    description: "Enable startShortcut API in ComputerControl"
+    bug: "518627748"
 }

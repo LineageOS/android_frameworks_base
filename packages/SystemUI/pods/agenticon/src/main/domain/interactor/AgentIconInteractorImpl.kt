@@ -22,6 +22,7 @@ import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskOutcomeModel
@@ -48,11 +49,19 @@ constructor(
     @Application private val applicationScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
 ) : AgentIconInteractor {
+    private var defaultState by agentIconRepository::defaultState
 
     private var whisperTimeoutJob by agentIconRepository::whisperTimeoutJob
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
+
+    override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
+        StatusBarAgentIcon.expectInNewMode()
+
+        defaultState = newDefaultState
+        // TODO: b/515407627 - Use the defaultState correctly.
+    }
 
     override fun setAgentTask(request: AgentTaskUpdateModel): AgentTaskOutcomeModel {
         StatusBarAgentIcon.expectInNewMode()

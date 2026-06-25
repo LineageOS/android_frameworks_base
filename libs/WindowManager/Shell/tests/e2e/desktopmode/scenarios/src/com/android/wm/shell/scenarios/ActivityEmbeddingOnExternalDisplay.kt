@@ -57,6 +57,6 @@ abstract class ActivityEmbeddingOnExternalDisplay : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

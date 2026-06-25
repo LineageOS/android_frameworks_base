@@ -54,7 +54,7 @@ import java.util.List;
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-public class ClipDataTransferManagerTest {
+public class IncomingClipDataTransferManagerTest {
 
     private static final int MAX_CHUNK_SIZE = 512 * 1024; // 512KB
     private static final int MAX_CHUNK_COUNT = 100;
@@ -63,7 +63,7 @@ public class ClipDataTransferManagerTest {
 
     private TestLooperManager mTestLooperManager;
     private Handler mHandler;
-    private ClipDataTransferManager mClipDataTransferManager;
+    private IncomingClipDataTransferManager mIncomingClipDataTransferManager;
 
     @Before
     public void setUp() {
@@ -73,8 +73,8 @@ public class ClipDataTransferManagerTest {
                         .acquireLooperManager(Looper.getMainLooper());
         mHandler = new Handler(Looper.getMainLooper());
         TimeoutManager timeoutManager = new TimeoutManager(mHandler);
-        mClipDataTransferManager =
-                new ClipDataTransferManager(
+        mIncomingClipDataTransferManager =
+                new IncomingClipDataTransferManager(
                         mClipDataEncoder, MAX_CHUNK_SIZE, MAX_CHUNK_COUNT, timeoutManager);
     }
 
@@ -86,35 +86,36 @@ public class ClipDataTransferManagerTest {
 
     @Test
     public void testStartTransfer_returnsTrueIfNoOtherTransferWithSameIdExists() {
-        assertTrue(mClipDataTransferManager.startTransfer("transfer_id", 1));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer("transfer_id", 1));
     }
 
     @Test
     public void testStartTransfer_returnsFalseIfOtherTransferWithSameIdExists() {
         String transferId = "transfer_id";
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
-        assertFalse(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+        assertFalse(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
     }
 
     @Test
     public void testStartTransfer_returnsFalseIfExpectedChunkCountIsZero() {
-        assertFalse(mClipDataTransferManager.startTransfer("transfer_id", 0));
+        assertFalse(mIncomingClipDataTransferManager.startTransfer("transfer_id", 0));
     }
 
     @Test
     public void testStartTransfer_returnsFalseIfExpectedChunkCountIsNegative() {
-        assertFalse(mClipDataTransferManager.startTransfer("transfer_id", -1));
+        assertFalse(mIncomingClipDataTransferManager.startTransfer("transfer_id", -1));
     }
 
     @Test
     public void testStartTransfer_returnsFalseIfExpectedChunkCountIsTooLarge() {
-        assertFalse(mClipDataTransferManager.startTransfer("transfer_id", MAX_CHUNK_COUNT + 1));
+        assertFalse(
+                mIncomingClipDataTransferManager.startTransfer("transfer_id", MAX_CHUNK_COUNT + 1));
     }
 
     @Test
     public void testStartTransfer_schedulesTimeout() {
         String transferId = "transfer_id";
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
 
         Message msg = mTestLooperManager.poll();
         assertNotNull("Message should be scheduled", msg);
@@ -125,9 +126,9 @@ public class ClipDataTransferManagerTest {
     @Test
     public void testProcessChunk_resetsTimeout() {
         String transferId = "transfer_id";
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 2));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 2));
 
-        assertNull(mClipDataTransferManager.processChunk(transferId, 0, new byte[1]));
+        assertNull(mIncomingClipDataTransferManager.processChunk(transferId, 0, new byte[1]));
 
         Message msg = mTestLooperManager.poll();
         assertNotNull("Message should be scheduled", msg);
@@ -147,13 +148,14 @@ public class ClipDataTransferManagerTest {
 
         List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
 
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, chunks.size()));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, chunks.size()));
 
         for (int i = 0; i < chunks.size() - 1; i++) {
-            mClipDataTransferManager.processChunk(transferId, i, chunks.get(i));
+            mIncomingClipDataTransferManager.processChunk(transferId, i, chunks.get(i));
         }
 
-        mClipDataTransferManager.processChunk(transferId, chunks.size() - 1, chunks.getLast());
+        mIncomingClipDataTransferManager.processChunk(
+                transferId, chunks.size() - 1, chunks.getLast());
 
         assertNull("Timeout should be cancelled on completion", mTestLooperManager.poll());
     }
@@ -161,13 +163,13 @@ public class ClipDataTransferManagerTest {
     @Test
     public void testTimeout_removesTransfer() {
         String transferId = "transfer_id";
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
 
         Message msg = mTestLooperManager.poll();
         assertNotNull("Message should be scheduled", msg);
         mTestLooperManager.execute(msg);
 
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
     }
 
     @Test
@@ -186,52 +188,55 @@ public class ClipDataTransferManagerTest {
         List<byte[]> chunks = Proto.toChunkedBytes(encodedClipData, 1);
 
         // Start a transfer.
-        mClipDataTransferManager.startTransfer(transferId, chunks.size());
+        mIncomingClipDataTransferManager.startTransfer(transferId, chunks.size());
 
         // Confirm all chunks before the last one return null.
         for (int i = 0; i < chunks.size() - 1; i++) {
-            assertNull(mClipDataTransferManager.processChunk(transferId, i, chunks.get(i)));
+            assertNull(mIncomingClipDataTransferManager.processChunk(transferId, i, chunks.get(i)));
         }
 
         // Confirm the last chunk returns the ClipData.
         assertEquals(
                 expectedClipData,
-                mClipDataTransferManager.processChunk(
+                mIncomingClipDataTransferManager.processChunk(
                         transferId, chunks.size() - 1, chunks.get(chunks.size() - 1)));
 
         // Make sure the transfer is removed from the active transfers by starting a new transfer
         // with the same ID.
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
     }
 
     @Test
     public void testProcessChunk_tooLargeChunk_fails() {
         String transferId = "id1";
-        mClipDataTransferManager.startTransfer(transferId, 1);
+        mIncomingClipDataTransferManager.startTransfer(transferId, 1);
 
         assertNull(
-                mClipDataTransferManager.processChunk(transferId, 0, new byte[MAX_CHUNK_SIZE + 1]));
+                mIncomingClipDataTransferManager.processChunk(
+                        transferId, 0, new byte[MAX_CHUNK_SIZE + 1]));
 
         // Transfer should be removed after failure
-        assertNull(mClipDataTransferManager.processChunk(transferId, 1, new byte[MAX_CHUNK_SIZE]));
+        assertNull(
+                mIncomingClipDataTransferManager.processChunk(
+                        transferId, 1, new byte[MAX_CHUNK_SIZE]));
     }
 
     @Test
     public void testProcessChunk_noTransferWithSameId_returnsNull() {
-        assertNull(mClipDataTransferManager.processChunk("transfer_id", 0, new byte[1]));
+        assertNull(mIncomingClipDataTransferManager.processChunk("transfer_id", 0, new byte[1]));
     }
 
     @Test
     public void testProcessChunk_indexLessThanZero_returnsNull() {
         String transferId = "transfer_id";
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
-        assertNull(mClipDataTransferManager.processChunk(transferId, -1, new byte[1]));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+        assertNull(mIncomingClipDataTransferManager.processChunk(transferId, -1, new byte[1]));
     }
 
     @Test
     public void testProcessChunk_indexOutOfBounds_returnsNull() {
         String transferId = "transfer_id";
-        assertTrue(mClipDataTransferManager.startTransfer(transferId, 1));
-        assertNull(mClipDataTransferManager.processChunk(transferId, 1, new byte[1]));
+        assertTrue(mIncomingClipDataTransferManager.startTransfer(transferId, 1));
+        assertNull(mIncomingClipDataTransferManager.processChunk(transferId, 1, new byte[1]));
     }
 }

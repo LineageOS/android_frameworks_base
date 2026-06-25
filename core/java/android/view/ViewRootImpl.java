@@ -133,7 +133,6 @@ import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRoot
 import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRootImplProto.WINDOW_ATTRIBUTES;
 import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRootImplProto.WIN_FRAME;
 import static com.android.window.flags.Flags.alwaysSeqIdLayout;
-import static com.android.window.flags.Flags.alwaysSeqIdLayoutWear;
 import static com.android.window.flags.Flags.canControlTouchModeApi;
 import static com.android.window.flags.Flags.reduceChangedExclusionRectsMsgs;
 
@@ -744,6 +743,9 @@ public final class ViewRootImpl implements ViewParent,
     @GuardedBy("this")
     boolean mUpcomingWindowFocus;
     @GuardedBy("this")
+    @View.FocusDirection
+    int mUpcomingFocusDirection;
+    @GuardedBy("this")
     boolean mUpcomingInTouchMode;
     /**
      * Compatibility {@link OnBackInvokedCallback} for windowless window, to forward the back
@@ -831,7 +833,7 @@ public final class ViewRootImpl implements ViewParent,
         static {
             sAlwaysSeqId = ActivityThread.currentActivityThread().getApplication()
                     .getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)
-                    ? alwaysSeqIdLayoutWear() : alwaysSeqIdLayout();
+                    ? true : alwaysSeqIdLayout();
         }
     }
 
@@ -3813,8 +3815,17 @@ public final class ViewRootImpl implements ViewParent,
             return;
         }
         mWindowInsetsAnimationCount++;
-        if (com.android.window.flags.Flags.syncedInsetsAnimation()
-                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback) {
+        final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
+                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
+        if (isSyncedAnimation) {
+            mSyncedWindowInsetsAnimationCount++;
+            if (mSyncedWindowInsetsAnimationCount == 1) {
+                final JankTracker jankTracker = mView.getJankTracker();
+                if (jankTracker != null) {
+                    jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,
+                            AppJankStats.WIDGET_STATE_NONE, AppJankStats.WIDGET_STATE_ANIMATING);
+                }
+            }
             return;
         }
         mView.dispatchWindowInsetsAnimationPrepare(animation);
@@ -3832,14 +3843,6 @@ public final class ViewRootImpl implements ViewParent,
         final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
                 && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
         if (isSyncedAnimation) {
-            mSyncedWindowInsetsAnimationCount++;
-            if (mSyncedWindowInsetsAnimationCount == 1) {
-                final JankTracker jankTracker = mView.getJankTracker();
-                if (jankTracker != null) {
-                    jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,
-                            AppJankStats.WIDGET_STATE_NONE, AppJankStats.WIDGET_STATE_ANIMATING);
-                }
-            }
             return null;
         }
         return mView.dispatchWindowInsetsAnimationStart(animation, bounds);
@@ -5320,12 +5323,14 @@ public final class ViewRootImpl implements ViewParent,
 
     private void handleWindowFocusChanged() {
         final boolean hasWindowFocus;
+        final @View.FocusDirection int direction;
         synchronized (this) {
             if (!mWindowFocusChanged) {
                 return;
             }
             mWindowFocusChanged = false;
             hasWindowFocus = mUpcomingWindowFocus;
+            direction = mUpcomingFocusDirection;
         }
         if (hasWindowFocus) {
             mInsetsController.onWindowFocusGained(
@@ -5335,7 +5340,7 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         if (mAdded) {
-            dispatchFocusEvent(hasWindowFocus, false /* fakeFocus */);
+            dispatchFocusEvent(hasWindowFocus, false /* fakeFocus */, direction);
             // Note: must be done after the focus change callbacks,
             // so all of the view state is set up correctly.
             mImeFocusController.onPostWindowFocus(
@@ -5391,13 +5396,13 @@ public final class ViewRootImpl implements ViewParent,
         }
         EventLog.writeEvent(LOGTAG_INPUT_FOCUS,
                 "Giving fake focus to " + mBasePackageName, "reason=unity bug workaround");
-        dispatchFocusEvent(true /* hasWindowFocus */, true /* fakeFocus */);
+        dispatchFocusEvent(true /* hasWindowFocus */, true /* fakeFocus */, View.FOCUS_UNDEFINED);
         EventLog.writeEvent(LOGTAG_INPUT_FOCUS,
                 "Removing fake focus from " + mBasePackageName, "reason=timeout callback");
-        dispatchFocusEvent(false /* hasWindowFocus */, true /* fakeFocus */);
+        dispatchFocusEvent(false /* hasWindowFocus */, true /* fakeFocus */, View.FOCUS_UNDEFINED);
     }
 
-    private void dispatchFocusEvent(boolean hasWindowFocus, boolean fakeFocus) {
+    private void dispatchFocusEvent(boolean hasWindowFocus, boolean fakeFocus, int direction) {
         profileRendering(hasWindowFocus);
         if (hasWindowFocus && mAttachInfo.mThreadedRenderer != null && mRenderTargetIsValid) {
             mFullRedrawNeeded = true;
@@ -5430,6 +5435,9 @@ public final class ViewRootImpl implements ViewParent,
 
         if (mView != null) {
             mAttachInfo.mKeyDispatchState.reset();
+            if (hasWindowFocus && direction != View.FOCUS_UNDEFINED) {
+                mView.requestFocus(direction);
+            }
             mView.dispatchWindowFocusChanged(hasWindowFocus);
             mAttachInfo.mTreeObserver.dispatchOnWindowFocusChange(hasWindowFocus);
             if (mAttachInfo.mTooltipHost != null) {
@@ -8590,6 +8598,79 @@ public final class ViewRootImpl implements ViewParent,
         }
     }
 
+    boolean performFocusNavigation(@FocusDirection int direction) {
+        return performFocusNavigation(direction, false /* isFastScrolling */);
+    }
+
+    boolean performFocusNavigation(@FocusDirection int direction, boolean isFastScrolling) {
+        if (direction != View.FOCUS_UNDEFINED) {
+            View focused = mView.findFocus();
+            if (focused == null && mAccessibilityFocusedHost != null) {
+                focused = mAccessibilityFocusedHost;
+            }
+            if (focused != null) {
+                mAttachInfo.mNextFocusLooped = false;
+                View v = focused.focusSearch(direction);
+                if (v != null && v != focused) {
+                    if (mAttachInfo.mNextFocusLooped) {
+                        // The next focus is looped. Let's try to move the focus to the adjacent
+                        // window. Note: we still need to move the focus in this window
+                        // regardless of what moveFocusToAdjacentWindow returns, so the focus
+                        // can be looped back from the focus in the adjacent window to next
+                        // focus of this window.
+                        moveFocusToAdjacentWindow(direction);
+                    }
+
+                    // do the math the get the interesting rect
+                    // of previous focused into the coord system of
+                    // newly focused view
+                    focused.getFocusedRect(mTempRect);
+                    if (mView instanceof ViewGroup) {
+                        ((ViewGroup) mView).offsetDescendantRectToMyCoords(focused, mTempRect);
+                        ((ViewGroup) mView).offsetRectIntoDescendantCoords(v, mTempRect);
+                    }
+                    if (v.requestFocus(direction, mTempRect)) {
+                        playSoundEffect(
+                                SoundEffectConstants.getConstantForFocusDirection(direction,
+                                        isFastScrolling));
+                        return true;
+                    }
+                } else if (moveFocusToAdjacentWindow(direction)) {
+                    return true;
+                }
+
+                // Give the focused view a last chance to handle the dpad key.
+                if (mView.dispatchUnhandledMove(focused, direction)) {
+                    return true;
+                }
+            } else {
+                if (mView.restoreDefaultFocus()) {
+                    return true;
+                } else if (moveFocusToAdjacentWindow(direction)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean moveFocusToAdjacentWindow(@FocusDirection int direction) {
+        final int windowingMode = getConfiguration().windowConfiguration.getWindowingMode();
+        final boolean isEmbeddedWindow = enableWindowlessWindowFocusNavigation()
+                        && mWindowSession instanceof WindowlessWindowManager;
+        if (windowingMode != WINDOWING_MODE_MULTI_WINDOW
+                && windowingMode != WINDOWING_MODE_FREEFORM
+                && !isEmbeddedWindow) {
+            return false;
+        }
+        try {
+            return mWindowSession.moveFocusToAdjacentWindow(mWindow, direction);
+        } catch (RemoteException e) {
+            Log.d(TAG, "moveFocusToAdjacentWindow: RemoteException", e);
+            return false;
+        }
+    }
+
     /**
      * Delivers post-ime input events to the view hierarchy.
      */
@@ -8627,7 +8708,7 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         private boolean performFocusNavigation(KeyEvent event) {
-            @FocusDirection int direction = 0;
+            @FocusDirection int direction = View.FOCUS_UNDEFINED;
             switch (event.getKeyCode()) {
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                     if (event.hasNoModifiers()) {
@@ -8657,76 +8738,11 @@ public final class ViewRootImpl implements ViewParent,
                     }
                     break;
             }
-            if (direction != 0) {
-                View focused = mView.findFocus();
-                if (focused == null
-                        && ViewRootImpl.this.mAccessibilityFocusedHost != null) {
-                    focused = ViewRootImpl.this.mAccessibilityFocusedHost;
-                }
-                if (focused != null) {
-                    mAttachInfo.mNextFocusLooped = false;
-                    View v = focused.focusSearch(direction);
-                    if (v != null && v != focused) {
-                        if (mAttachInfo.mNextFocusLooped) {
-                            // The next focus is looped. Let's try to move the focus to the adjacent
-                            // window. Note: we still need to move the focus in this window
-                            // regardless of what moveFocusToAdjacentWindow returns, so the focus
-                            // can be looped back from the focus in the adjacent window to next
-                            // focus of this window.
-                            moveFocusToAdjacentWindow(direction);
-                        }
-
-                        // do the math the get the interesting rect
-                        // of previous focused into the coord system of
-                        // newly focused view
-                        focused.getFocusedRect(mTempRect);
-                        if (mView instanceof ViewGroup) {
-                            ((ViewGroup) mView).offsetDescendantRectToMyCoords(
-                                    focused, mTempRect);
-                            ((ViewGroup) mView).offsetRectIntoDescendantCoords(
-                                    v, mTempRect);
-                        }
-                        if (v.requestFocus(direction, mTempRect)) {
-                            boolean isFastScrolling = event.getRepeatCount() > 0;
-                            playSoundEffect(
-                                    SoundEffectConstants.getConstantForFocusDirection(direction,
-                                            isFastScrolling));
-                            return true;
-                        }
-                    } else if (moveFocusToAdjacentWindow(direction)) {
-                        return true;
-                    }
-
-                    // Give the focused view a last chance to handle the dpad key.
-                    if (mView.dispatchUnhandledMove(focused, direction)) {
-                        return true;
-                    }
-                } else {
-                    if (mView.restoreDefaultFocus()) {
-                        return true;
-                    } else if (moveFocusToAdjacentWindow(direction)) {
-                        return true;
-                    }
-                }
+            if (direction != View.FOCUS_UNDEFINED) {
+                boolean isFastScrolling = event.getRepeatCount() > 0;
+                return ViewRootImpl.this.performFocusNavigation(direction, isFastScrolling);
             }
             return false;
-        }
-
-        private boolean moveFocusToAdjacentWindow(@FocusDirection int direction) {
-            final int windowingMode = getConfiguration().windowConfiguration.getWindowingMode();
-            final boolean isEmbeddedWindow = enableWindowlessWindowFocusNavigation()
-                            && mWindowSession instanceof WindowlessWindowManager;
-            if (windowingMode != WINDOWING_MODE_MULTI_WINDOW
-                    && windowingMode != WINDOWING_MODE_FREEFORM
-                    && !isEmbeddedWindow) {
-                return false;
-            }
-            try {
-                return mWindowSession.moveFocusToAdjacentWindow(mWindow, direction);
-            } catch (RemoteException e) {
-                Log.d(TAG, "moveFocusToAdjacentWindow: RemoteException", e);
-                return false;
-            }
         }
 
         private boolean performKeyboardGroupNavigation(int direction) {
@@ -11556,10 +11572,11 @@ public final class ViewRootImpl implements ViewParent,
         }
 
         @Override
-        public void onFocusEvent(boolean hasFocus) {
+        public void onFocusEvent(boolean hasFocus, @View.FocusDirection int direction) {
             EventLog.writeEvent(LOGTAG_INPUT_FOCUS,
-                    "ViewRootImpl focus=" + hasFocus + " for " + getTitle());
-            windowFocusChanged(hasFocus);
+                    "ViewRootImpl focus=" + hasFocus + " direction=" + direction + " for "
+                            + getTitle());
+            windowFocusChanged(hasFocus, direction);
         }
 
         @Override
@@ -11855,9 +11872,18 @@ public final class ViewRootImpl implements ViewParent,
      * Notifies this {@link ViewRootImpl} object that window focus has changed.
      */
     public void windowFocusChanged(boolean hasFocus) {
+        windowFocusChanged(hasFocus, View.FOCUS_UNDEFINED);
+    }
+
+    /**
+     * Notifies this {@link ViewRootImpl} object that window focus has changed.
+     */
+    @Hide
+    public void windowFocusChanged(boolean hasFocus, @View.FocusDirection int direction) {
         synchronized (this) {
             mWindowFocusChanged = true;
             mUpcomingWindowFocus = hasFocus;
+            mUpcomingFocusDirection = direction;
         }
         Message msg = Message.obtain();
         msg.what = MSG_WINDOW_FOCUS_CHANGED;

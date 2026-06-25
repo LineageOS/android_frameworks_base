@@ -29,7 +29,6 @@ import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_OTHER;
 import static android.view.WindowManagerPolicyConstants.FLAG_INTERACTIVE;
 
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
-import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.hardware.input.Flags.enableNew26q2Keycodes;
 import static com.android.hardware.input.Flags.enableNew26q3Keycodes;
@@ -1441,8 +1440,7 @@ final class KeyGestureController {
 
     private void handleScreenshotKey(int keyCode, int deviceId, int displayId,
             @Nullable IBinder focusedToken) {
-        if (enablePartialScreenshotKeyboardShortcut()
-                && hasKeyGestureHandlerRegistered(
+        if (hasKeyGestureHandlerRegistered(
                 KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT)) {
             handleKeyGesture(deviceId, new int[]{keyCode}, /* modifierState = */0,
                     KeyGestureEvent.KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT,

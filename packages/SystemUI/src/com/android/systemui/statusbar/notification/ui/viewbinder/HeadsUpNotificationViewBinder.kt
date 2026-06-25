@@ -69,18 +69,21 @@ constructor(
                                 )
                             }
                             for (key in removed) {
-                                val row = obtainView(key) ?: continue
-                                val statusBarChipBounds: RectF? = statusBarChips[row.key]
                                 if (!parentView.isBeingDragged && !parentView.isTrackingHeadsUp) {
+                                    val row = obtainView(key) ?: continue
+                                    val statusBarChipBounds: RectF? = statusBarChips[row.key]
                                     parentView.generateHeadsUpAnimation(
                                         row,
                                         /* isHeadsUp= */ false,
                                         statusBarChipBounds,
                                     )
+                                    row.markHeadsUpSeen()
                                 } else if (HeadlineHunAnimation.isEnabled) {
-                                    parentView.removeHeadsUpWithoutAnimation(row)
+                                    parentView.removeHeadsUpWithoutAnimation(
+                                        obtainNotificationKey(key)
+                                    )
+                                    obtainView(key)?.markHeadsUpSeen()
                                 }
-                                row.markHeadsUpSeen()
                             }
                         }
                     }
@@ -105,6 +108,10 @@ constructor(
                 }
             }
         }
+
+    private fun obtainNotificationKey(key: HeadsUpRowKey): String {
+        return viewModel.notificationKey(key) as String
+    }
 
     private fun obtainView(key: HeadsUpRowKey): ExpandableNotificationRow? {
         return viewModel.elementKeyFor(key) as? ExpandableNotificationRow

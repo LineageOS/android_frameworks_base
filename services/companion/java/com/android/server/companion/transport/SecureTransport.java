@@ -35,10 +35,21 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
 
     private volatile boolean mIsSecureChannelEstablished = false;
 
+    private static @SecureChannel.ProtocolVersion int secureChannelVersion() {
+        if (!android.companion.Flags.forwardCompatibleSecureChannel()) {
+            return SecureChannel.V1;
+        }
+        if (!android.companion.Flags.useTalismanAttestation()) {
+            return SecureChannel.V2;
+        }
+        return SecureChannel.V3;
+    }
+
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context, int flags) {
         super(associationId, fd, context);
         mSecureChannel =
-                new SecureChannel(SecureChannel.V1, mRemoteIn, mRemoteOut, this, context, flags);
+                new SecureChannel(
+                        secureChannelVersion(), mRemoteIn, mRemoteOut, this, context, flags);
     }
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context,
@@ -46,7 +57,7 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
         super(associationId, fd, context);
         mSecureChannel =
                 new SecureChannel(
-                        SecureChannel.V1,
+                        secureChannelVersion(),
                         mRemoteIn,
                         mRemoteOut,
                         this,

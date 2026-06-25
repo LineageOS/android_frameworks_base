@@ -23,6 +23,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -75,6 +76,18 @@ public final class HintInvalidationHint extends ContextHint {
         this(
                 baseParams,
                 UUID.fromString(bundle.getString(KEY_HINT_ID)));
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    HintInvalidationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                UUID.fromString(src.readString8()));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeString8(mInvalidatedHintId.toString());
     }
 
     @Override

@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.NotificationChannel;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.notification.NotificationAssistantService;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
@@ -109,6 +110,34 @@ public abstract class NotificationEvent {
         return bundle;
     }
 
+    /** Implementations should implement this to store their data into a {@link Parcel}. */
+    void writeToParcelImpl(Parcel dest, int flags) {}
+
+    final void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(getEventType());
+        writeToParcelImpl(dest, flags);
+    }
+
+    static NotificationEvent readFromParcel(Parcel src) {
+        final int eventType = src.readInt();
+        return switch (eventType) {
+            case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(src);
+            case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(src);
+            default -> new NotificationEvent() {
+                @Override
+                public int getEventType() {
+                    return EVENT_TYPE_UNKNOWN;
+                }
+
+                @NonNull
+                @Override
+                Bundle toBundleImpl() {
+                    return new Bundle();
+                }
+            };
+        };
+    }
+
     /**
      * Unbundles a notification event into the correct subclass of event based on the event type.
      *
@@ -193,6 +222,19 @@ public abstract class NotificationEvent {
             Preconditions.checkNotNull(mNotificationChannel,
                     "Bundle is missing NotificationChannel");
             Preconditions.checkNotNull(mRankingMap, "Bundle is missing RankingMap");
+        }
+
+        NotificationEnqueuedEvent(@NonNull Parcel src) {
+            mStatusBarNotification = src.readParcelable(null, StatusBarNotification.class);
+            mNotificationChannel = src.readParcelable(null, NotificationChannel.class);
+            mRankingMap = src.readParcelable(null, NotificationListenerService.RankingMap.class);
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mStatusBarNotification, flags);
+            dest.writeParcelable(mNotificationChannel, flags);
+            dest.writeParcelable(mRankingMap, flags);
         }
 
         /**
@@ -288,6 +330,19 @@ public abstract class NotificationEvent {
                     "Bundle is missing StatusBarNotification");
             Preconditions.checkNotNull(mRankingMap, "Bundle is missing RankingMap");
             Preconditions.checkArgument(mReason != -1, "Bundle is missing reason");
+        }
+
+        NotificationRemovedEvent(@NonNull Parcel src) {
+            mStatusBarNotification = src.readParcelable(null, StatusBarNotification.class);
+            mRankingMap = src.readParcelable(null, NotificationListenerService.RankingMap.class);
+            mReason = src.readInt();
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mStatusBarNotification, flags);
+            dest.writeParcelable(mRankingMap, flags);
+            dest.writeInt(mReason);
         }
 
         /**

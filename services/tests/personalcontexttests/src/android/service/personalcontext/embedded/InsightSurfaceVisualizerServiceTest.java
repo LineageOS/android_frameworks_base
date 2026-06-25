@@ -16,14 +16,9 @@
 
 package android.service.personalcontext.embedded;
 
-import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
-import static android.view.View.MeasureSpec.makeMeasureSpec;
-
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -42,7 +37,6 @@ import android.service.personalcontext.testutil.FakeExecutor;
 import android.view.Display;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
-import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.test.core.app.ApplicationProvider;
@@ -66,9 +60,7 @@ public class InsightSurfaceVisualizerServiceTest {
     @Mock private IVisualizationResult mResult;
     @Mock private Context mContext;
     @Mock private Display mDisplay;
-    @Mock private InsightSurfaceVisualizerService.RootView mRootView;
     @Mock private SurfaceControlViewHost mSurfaceControlViewHost;
-    @Mock ViewTreeObserver mViewTreeObserver;
 
     @Mock private IOpCallback mOpCallback;
     private final ContextInsightWrapper mInsight =
@@ -81,7 +73,7 @@ public class InsightSurfaceVisualizerServiceTest {
             new InsightSurfaceVisualizerService.Injector() {
                 @Override
                 public Context getDisplayContext() {
-                    return mContext;
+                    return ApplicationProvider.getApplicationContext();
                 }
 
                 @Override
@@ -90,17 +82,9 @@ public class InsightSurfaceVisualizerServiceTest {
                 }
 
                 @Override
-                public InsightSurfaceVisualizerService.SurfaceControlViewHostFactory
+                public InsightSurfaceVisualizerBinder.SurfaceControlViewHostFactory
                         getSurfaceControlViewHostFactory() {
-                    return (context, display, inputTransferToken) -> mSurfaceControlViewHost;
-                }
-
-                @Override
-                public InsightSurfaceVisualizerService.RootView createRootView(
-                        Context context,
-                        InsightSurfaceClientInfo clientInfo,
-                        SurfaceControlViewHost host) {
-                    return mRootView;
+                    return (context, display, token) -> mSurfaceControlViewHost;
                 }
             };
 
@@ -154,10 +138,7 @@ public class InsightSurfaceVisualizerServiceTest {
     public void setup() {
         MockitoAnnotations.openMocks(this);
         when(mClientInfo.getId()).thenReturn(UUID.randomUUID());
-        when(mSurfaceControlViewHost.getView()).thenReturn(mRootView);
-        when(mRootView.getViewTreeObserver()).thenReturn(mViewTreeObserver);
     }
-
 
     @Test
     public void testOnBind() {
@@ -257,14 +238,12 @@ public class InsightSurfaceVisualizerServiceTest {
                 mInsight, mClientInfo, mRenderToken, mResult, mOpCallback);
         mFakeExecutor.runAll();
 
-        final ArgumentCaptor<ViewTreeObserver.OnPreDrawListener>
-                onPreDrawListenerArgumentCaptor =
-                ArgumentCaptor.forClass(ViewTreeObserver.OnPreDrawListener.class);
-        verify(mViewTreeObserver).addOnPreDrawListener(
-                onPreDrawListenerArgumentCaptor.capture());
-        final ViewTreeObserver.OnPreDrawListener listener =
-                onPreDrawListenerArgumentCaptor.getValue();
-        listener.onPreDraw();
+        final ArgumentCaptor<View> viewCaptor = ArgumentCaptor.forClass(View.class);
+        verify(mSurfaceControlViewHost).setView(
+                viewCaptor.capture(), any(SurfaceControlViewHost.LayoutParams.class));
+        final EmbeddedSurfaceRootView rootView = (EmbeddedSurfaceRootView) viewCaptor.getValue();
+
+        rootView.getViewTreeObserver().dispatchOnPreDraw();
 
         verify(mClientInfo).onSurfaceCreated(any(), any());
     }
@@ -337,55 +316,6 @@ public class InsightSurfaceVisualizerServiceTest {
         verify(mResult).onResult(true);
     }
 
-    @Test
-    public void testOnSizeChanged_whenViewSizeChanges() {
-        final InsightSurfaceVisualizerService.RootView rootView =
-                new InsightSurfaceVisualizerService.RootView(
-                        ApplicationProvider.getApplicationContext(),
-                        mClientInfo,
-                        mSurfaceControlViewHost);
-        when(mClientInfo.getMeasureSpecWidth()).thenReturn(
-                makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
-        when(mClientInfo.getMeasureSpecHeight()).thenReturn(
-                makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
-
-        final View childView = new View(ApplicationProvider.getApplicationContext());
-        rootView.setContentView(childView);
-        rootView.executeOnRequestLayoutAction();
-
-        verify(mClientInfo).onSizeChanged(anyInt(), anyInt());
-    }
-
-    private InsightSurfaceVisualizerService.RootView createRootViewWithThrowingChild() {
-        final InsightSurfaceVisualizerService.RootView rootView =
-                new InsightSurfaceVisualizerService.RootView(
-                        ApplicationProvider.getApplicationContext(),
-                        mClientInfo,
-                        mSurfaceControlViewHost);
-        when(mClientInfo.getMeasureSpecWidth()).thenReturn(
-                makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
-        when(mClientInfo.getMeasureSpecHeight()).thenReturn(
-                makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
-
-        // Create a child view that intentionally throws an exception during measurement
-        final View childView = new View(ApplicationProvider.getApplicationContext()) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                throw new RuntimeException("Test exception");
-            }
-        };
-        rootView.setContentView(childView);
-        return rootView;
-    }
-
-    @Test
-    public void testRemeasure_throwsException_reportsCreateSessionError() {
-        final InsightSurfaceVisualizerService.RootView rootView = createRootViewWithThrowingChild();
-
-        assertThrows(RuntimeException.class, () -> rootView.executeOnRequestLayoutAction());
-
-        verify(mClientInfo).onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
-    }
 
     @Test
     public void testSetView_setsFocusableFalse() throws RemoteException {

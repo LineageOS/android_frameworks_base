@@ -62,7 +62,7 @@ abstract class StartScreenRecordingAppSelectorFromQS() : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 
     protected fun openScreenRecorder() {

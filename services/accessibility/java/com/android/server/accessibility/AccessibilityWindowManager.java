@@ -170,7 +170,9 @@ public class AccessibilityWindowManager {
             }
             // It is expected that the system UID might set window attributes for windows from a
             // different UID.
-            if (callingUid != connection.getUid()
+            final int resolvedUid = UserHandle.getUid(resolvedUserId,
+                    UserHandle.getAppId(callingUid));
+            if (resolvedUid != connection.getUid()
                     && callingUid != android.os.Process.SYSTEM_UID) {
                 throw new SecurityException("Calling UID " + callingUid
                         + " does not own windowId " + windowId);

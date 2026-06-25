@@ -687,6 +687,11 @@ final class ProcessGraph {
         }
 
         @GuardedBy("mServiceLock")
+        boolean getHasShownUi() {
+            return mProc.getHasShownUi();
+        }
+
+        @GuardedBy("mServiceLock")
         int getActivityStateFlags() {
             return mProc.getActivityStateFlags();
         }

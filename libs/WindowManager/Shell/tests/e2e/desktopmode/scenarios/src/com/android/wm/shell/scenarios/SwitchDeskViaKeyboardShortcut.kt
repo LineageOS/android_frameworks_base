@@ -30,7 +30,6 @@ import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.window.flags.Flags
 import com.android.wm.shell.Utils
 import org.junit.After
-import org.junit.Before
 import org.junit.Test
 
 /** Base scenario test for switching desks via keyboard shortcuts. */
@@ -49,16 +48,13 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         // Open the app in Desk 1.
         testApp.enterDesktopMode(wmHelper, device)
         // Create Desk 2, and return to Desk 1.
-        Utils.switchToOverview(tapl, wmHelper)
-            .createDesk()
-            .getCurrentTask()
-            .open()
+        Utils.switchToOverview(tapl, wmHelper).createDesk().getCurrentTask().open()
         wmHelper.StateSyncBuilder().withFreeformApp(testApp).waitForAndVerify()
 
         // Switch right to Desk 2.
         keyEventHelper.press(
             KeyEvent.KEYCODE_RIGHT_BRACKET,
-            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON
+            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON,
         )
 
         wmHelper
@@ -82,15 +78,12 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         // Launch app2 in Desk 2.
         testApp2.enterDesktopMode(wmHelper, device)
         // Go back to Desk 1 using overview.
-        Utils.switchToOverview(tapl, wmHelper)
-            .apply { flingForward() }
-            .getCurrentTask()
-            .open()
+        Utils.switchToOverview(tapl, wmHelper).apply { flingForward() }.getCurrentTask().open()
 
         // Switch right to Desk 2.
         keyEventHelper.press(
             KeyEvent.KEYCODE_RIGHT_BRACKET,
-            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON
+            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON,
         )
         wmHelper
             .StateSyncBuilder()
@@ -112,13 +105,13 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
             .apply { flingBackward() }
             .getCurrentTask()
             .open()
-       // Open app2 in Desk 3.
+        // Open app2 in Desk 3.
         testApp2.enterDesktopMode(wmHelper, device)
 
         // Switch left to Desk 2.
         keyEventHelper.press(
             KeyEvent.KEYCODE_LEFT_BRACKET,
-            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON
+            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON,
         )
 
         wmHelper
@@ -147,7 +140,7 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
         // Switch left to Desk 1.
         keyEventHelper.press(
             KeyEvent.KEYCODE_LEFT_BRACKET,
-            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON
+            KeyEvent.META_META_ON or KeyEvent.META_CTRL_ON,
         )
 
         wmHelper
@@ -161,7 +154,7 @@ abstract class SwitchDeskViaKeyboardShortcut : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        testApp2.exit(wmHelper)
+        testApp.exit()
+        testApp2.exit()
     }
 }

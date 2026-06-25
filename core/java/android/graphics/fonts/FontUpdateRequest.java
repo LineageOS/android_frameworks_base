@@ -47,10 +47,12 @@ public final class FontUpdateRequest implements Parcelable {
 
     public static final int TYPE_UPDATE_FONT_FILE = 0;
     public static final int TYPE_UPDATE_FONT_FAMILY = 1;
+    public static final int TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE = 2;
 
     @IntDef(prefix = "TYPE_", value = {
             TYPE_UPDATE_FONT_FILE,
             TYPE_UPDATE_FONT_FAMILY,
+            TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Type {}
@@ -213,12 +215,15 @@ public final class FontUpdateRequest implements Parcelable {
         private static final String ATTR_NAME = "name";
         private static final String ATTR_LANG = "lang";
         private static final String ATTR_PRIORITY = "priority";
+        private static final String ATTR_SUPPLEMENTAL = "supplemental";
         private static final String TAG_FONT = "font";
 
         private final @Nullable String mName;
         private final @Nullable LocaleList mLang;
         private final @NonNull List<Font> mFonts;
         private final int mPriority;
+        private final boolean mIsFallback;
+        private final boolean mIsSupplemental;
 
         public Family(@NonNull String name, @NonNull List<Font> fonts) {
             this(name, fonts, -1);
@@ -229,6 +234,8 @@ public final class FontUpdateRequest implements Parcelable {
             mLang = null;
             mFonts = fonts;
             mPriority = priority;
+            mIsFallback = false;
+            mIsSupplemental = false;
         }
 
         public Family(@NonNull LocaleList lang, @NonNull List<Font> fonts, int priority) {
@@ -236,6 +243,17 @@ public final class FontUpdateRequest implements Parcelable {
             mLang = lang;
             mFonts = fonts;
             mPriority = priority;
+            mIsFallback = false;
+            mIsSupplemental = false;
+        }
+
+        public Family(@NonNull List<Font> fonts, boolean isSupplemental) {
+            mName = null;
+            mLang = null;
+            mFonts = fonts;
+            mPriority = -1;
+            mIsFallback = true;
+            mIsSupplemental = isSupplemental;
         }
 
         @Override
@@ -249,6 +267,7 @@ public final class FontUpdateRequest implements Parcelable {
             dest.writeTypedObject(mLang, flags);
             dest.writeParcelableList(mFonts, flags);
             dest.writeInt(mPriority);
+            dest.writeBoolean(mIsSupplemental);
         }
 
         public static final @NonNull Creator<Family> CREATOR = new Creator<Family>() {
@@ -261,10 +280,13 @@ public final class FontUpdateRequest implements Parcelable {
                         new ArrayList<>(), Font.class.getClassLoader(),
                         android.graphics.fonts.FontUpdateRequest.Font.class);
                 int priority = source.readInt();
+                boolean isSupplemental = source.readBoolean();
                 if (familyName != null) {
                     return new Family(familyName, fonts, priority);
-                } else {
+                } else if (lang != null) {
                     return new Family(lang, fonts, priority);
+                } else {
+                    return new Family(fonts, isSupplemental);
                 }
             }
 
@@ -289,6 +311,8 @@ public final class FontUpdateRequest implements Parcelable {
             } else if (family.getLang() != null) {
                 out.attribute(null, ATTR_LANG, family.getLang().toLanguageTags());
                 out.attributeInt(null, ATTR_PRIORITY, family.getPriority());
+            } else if (family.isSupplemental()) {
+                out.attributeBoolean(null, ATTR_SUPPLEMENTAL, true);
             } else {
                 throw new IOException("Family must have either a name or a lang attribute.");
             }
@@ -320,8 +344,9 @@ public final class FontUpdateRequest implements Parcelable {
             String langStr = parser.getAttributeValue(null, ATTR_LANG);
             LocaleList lang = langStr == null ? null : LocaleList.forLanguageTags(langStr);
             int priority = getAttributeValueInt(parser, ATTR_PRIORITY, -1);
+            boolean isSupplemental = getAttributeValueBoolean(parser, ATTR_SUPPLEMENTAL, false);
 
-            if (name == null && lang == null) {
+            if (name == null && lang == null && !isSupplemental) {
                 throw new IOException("Family must have either a name or a lang attribute.");
             }
             if (name != null && lang != null) {
@@ -338,8 +363,10 @@ public final class FontUpdateRequest implements Parcelable {
             }
             if (name != null) {
                 return new Family(name, fonts);
-            } else {
+            } else if (lang != null) {
                 return new Family(lang, fonts, priority);
+            } else {
+                return new Family(fonts, /* isSupplemental= */ true);
             }
         }
 
@@ -359,6 +386,29 @@ public final class FontUpdateRequest implements Parcelable {
             return mPriority;
         }
 
+        /**
+         * Returns whether this font family is a fallback font family.
+         *
+         * <p>A fallback font family is a generic family without name that is
+         * inserted into the system's global font fallback chain. When the system encounters a
+         * glyph that is not supported by the primary active typeface, it traverses this fallback
+         * chain sequentially to find a font that can render the character.
+         */
+        public boolean isFallback() {
+            return mIsFallback;
+        }
+
+        /**
+         * Returns whether this font family is a supplemental font family.
+         *
+         * <p>A supplemental font family is a special type of fallback family that is appended to
+         * the very bottom of the font fallback list. This ensures that it's used only as a last
+         * resort for missing glyphs without risk of accidentally overriding the existing fonts.
+         */
+        public boolean isSupplemental() {
+            return mIsSupplemental;
+        }
+
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
@@ -366,12 +416,14 @@ public final class FontUpdateRequest implements Parcelable {
             Family family = (Family) o;
             return mPriority == family.mPriority && Objects.equals(mName, family.mName)
                     && Objects.equals(mLang, family.mLang)
-                    && mFonts.equals(family.mFonts);
+                    && mFonts.equals(family.mFonts)
+                    && mIsFallback == family.mIsFallback
+                    && mIsSupplemental == family.mIsSupplemental;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(mName, mLang, mFonts);
+            return Objects.hash(mName, mLang, mFonts, mPriority, mIsFallback, mIsSupplemental);
         }
 
         @Override
@@ -381,6 +433,8 @@ public final class FontUpdateRequest implements Parcelable {
                     + ", mLang=" + mLang
                     + ", mFonts=" + mFonts
                     + ", mPriority=" + mPriority
+                    + ", mIsFallback=" + mIsFallback
+                    + ", mIsSupplemental=" + mIsSupplemental
                     + '}';
         }
     }
@@ -409,7 +463,12 @@ public final class FontUpdateRequest implements Parcelable {
     private final Family mFontFamily;
 
     public FontUpdateRequest(@NonNull ParcelFileDescriptor fd, @NonNull byte[] signature) {
-        mType = TYPE_UPDATE_FONT_FILE;
+        this(fd, signature, TYPE_UPDATE_FONT_FILE);
+    }
+
+    public FontUpdateRequest(@NonNull ParcelFileDescriptor fd, @NonNull byte[] signature,
+            @Type int type) {
+        mType = type;
         mFd = fd;
         mSignature = signature;
         mFontFamily = null;
@@ -425,6 +484,15 @@ public final class FontUpdateRequest implements Parcelable {
     public FontUpdateRequest(@NonNull String familyName,
             @NonNull List<FontFamilyUpdateRequest.Font> variations) {
         this(createFontFamily(familyName, variations));
+    }
+
+    /**
+     * Creates a {@link FontUpdateRequest} for a fallback font family.
+     */
+    public FontUpdateRequest(
+            @NonNull List<FontFamilyUpdateRequest.Font> fonts,
+            boolean isSupplemental) {
+        this(createFontFamily(fonts, isSupplemental));
     }
 
     public FontUpdateRequest(@NonNull LocaleList lang,
@@ -443,6 +511,19 @@ public final class FontUpdateRequest implements Parcelable {
                     FontVariationAxis.toFontVariationSettings(font.getAxes())));
         }
         return new Family(familyName, updateFonts);
+    }
+
+    private static Family createFontFamily(
+            @NonNull List<FontFamilyUpdateRequest.Font> fonts, boolean isSupplemental) {
+        List<Font> updateFonts = new ArrayList<>(fonts.size());
+        for (FontFamilyUpdateRequest.Font font : fonts) {
+            updateFonts.add(new Font(
+                    font.getPostScriptName(),
+                    font.getStyle(),
+                    font.getIndex(),
+                    FontVariationAxis.toFontVariationSettings(font.getAxes())));
+        }
+        return new Family(updateFonts, isSupplemental);
     }
 
     private static Family createFontFamilyByLang(@NonNull LocaleList lang,
@@ -508,5 +589,14 @@ public final class FontUpdateRequest implements Parcelable {
         } catch (NumberFormatException e) {
             return defaultValue;
         }
+    }
+
+    private static boolean getAttributeValueBoolean(XmlPullParser parser, String name,
+            boolean defaultValue) {
+        String value = parser.getAttributeValue(null, name);
+        if (value == null) {
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(value);
     }
 }

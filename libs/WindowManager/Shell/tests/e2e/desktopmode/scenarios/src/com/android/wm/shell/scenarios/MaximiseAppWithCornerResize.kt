@@ -75,6 +75,6 @@ abstract class MaximiseAppWithCornerResize(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

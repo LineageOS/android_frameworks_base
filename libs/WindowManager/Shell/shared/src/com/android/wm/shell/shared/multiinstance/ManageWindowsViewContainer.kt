@@ -28,7 +28,10 @@ import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.PorterDuff
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.shapes.RoundRectShape
 import android.util.TypedValue
 import android.view.Gravity
@@ -48,6 +51,7 @@ import android.widget.ScrollView
 import android.window.TaskSnapshot
 import com.android.window.flags.Flags
 import com.android.wm.shell.shared.R
+import androidx.core.graphics.drawable.toDrawable
 
 /**
  * View for the All Windows menu option, used by both Desktop Windowing and Taskbar. The menu
@@ -308,8 +312,8 @@ abstract class ManageWindowsViewContainer(
                     )
                     .toInt()
             val closeIconBackgroundColor =
-                context.getColor(com.android.internal.R.color.system_primary_light)
-            val iconColor = context.getColor(com.android.internal.R.color.system_on_primary_light)
+                context.getColor(com.android.internal.R.color.materialColorPrimary)
+            val iconColor = context.getColor(com.android.internal.R.color.materialColorOnPrimary)
             var rowLayout: LinearLayout? = null
 
             scrollableMenuHeight =
@@ -348,6 +352,8 @@ abstract class ManageWindowsViewContainer(
                         closeIconMargin,
                         closeIconBackgroundColor,
                         iconColor,
+                        borderColorStateList,
+                        borderWidth
                     )
                 val container =
                     createItemViewContainer(
@@ -377,28 +383,64 @@ abstract class ManageWindowsViewContainer(
             closeIconMargin: Int,
             iconBackgroundColor: Int,
             iconColor: Int,
+            borderColorStateList: ColorStateList,
+            borderWidth: Int,
         ): ImageView? {
             if (onCloseInstanceClickListener == null) {
                 return null
             }
             val closeButton = ImageView(context)
+            closeButton.isFocusable = true
+            closeButton.defaultFocusHighlightEnabled = false
             closeButton.setImageResource(com.android.internal.R.drawable.ic_close)
             closeButton.imageTintList = ColorStateList.valueOf(iconColor)
 
             val background = GradientDrawable()
             background.shape = GradientDrawable.OVAL
             background.setColor(iconBackgroundColor)
-            closeButton.background = background
+            closeButton.background = InsetDrawable(background, 2 * borderWidth)
+
+            // Define the Outer Stroke with the same color state as the thumbnail's focus ring.
+            val outerBorder = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke(borderWidth, borderColorStateList)
+            }
+
+            // Define the Inner Stroke with the same color as the icon
+            val innerBorder = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke(borderWidth, iconColor)
+            }
+
+            // Combine them into a LayerDrawable to create the "Double stroke" effect
+            val doubleBorderLayer = LayerDrawable(arrayOf(outerBorder, innerBorder)).apply {
+                // Inset the second border to make sure it doesn't overlap the first one
+                setLayerInset(1, borderWidth, borderWidth, borderWidth, borderWidth)
+            }
+
+            // Wrap the double border in a StateList so it only shows when relevant
+            val stateListForeground = StateListDrawable().apply {
+                // Show the double border on focus or hover
+                addState(intArrayOf(android.R.attr.state_focused), doubleBorderLayer)
+                addState(intArrayOf(android.R.attr.state_hovered), doubleBorderLayer)
+                // Empty state (no border) when not focused/hovered
+                addState(intArrayOf(), Color.TRANSPARENT.toDrawable())
+            }
+            closeButton.foreground = stateListForeground
+
+            val closeButtonPadding = closeIconPadding + 2 * borderWidth
             closeButton.setPadding(
-                closeIconPadding,
-                closeIconPadding,
-                closeIconPadding,
-                closeIconPadding,
+                closeButtonPadding,
+                closeButtonPadding,
+                closeButtonPadding,
+                closeButtonPadding,
             )
 
-            val lp = FrameLayout.LayoutParams(closeIconBackgroundSize, closeIconBackgroundSize)
+            val totalSize = closeIconBackgroundSize + 4 * borderWidth
+            val lp = FrameLayout.LayoutParams(totalSize, totalSize)
             lp.gravity = Gravity.TOP or Gravity.END
-            lp.setMargins(closeIconMargin, closeIconMargin, closeIconMargin, closeIconMargin)
+            val closeButtonMargin = closeIconMargin - 2 * borderWidth
+            lp.setMargins(closeButtonMargin, closeButtonMargin, closeButtonMargin, closeButtonMargin)
             closeButton.layoutParams = lp
             closeButton.setOnClickListener {
                 onCloseInstanceClickListener?.invoke(taskId)
@@ -710,8 +752,8 @@ abstract class ManageWindowsViewContainer(
             private const val ICON_HEIGHT_DP = 136f
             private const val ICON_RADIUS_DP = 16f
             private const val ICON_MARGIN_DP = 16f
-            private const val ICON_HOVER_BORDER_WIDTH_DP = 3f
-            private const val ICON_HOVER_BORDER_GAP_DP = 3f
+            private const val ICON_HOVER_BORDER_WIDTH_DP = 2f
+            private const val ICON_HOVER_BORDER_GAP_DP = 2f
             private const val CLOSE_ICON_SIZE_DP = 20f
             private const val CLOSE_ICON_PADDING_DP = 2f
             private const val CLOSE_ICON_MARGIN_DP = 8f

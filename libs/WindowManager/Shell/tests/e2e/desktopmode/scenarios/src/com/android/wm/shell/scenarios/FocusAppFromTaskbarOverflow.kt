@@ -80,11 +80,11 @@ abstract class FocusAppFromTaskbarOverflow(val rotation: Rotation = Rotation.ROT
 
     @After
     fun teardown() {
-        browserApp.exit(wmHelper)
-        firstApp.exit(wmHelper)
-        secondApp.exit(wmHelper)
-        thirdApp.exit(wmHelper)
-        fourthApp.exit(wmHelper)
+        browserApp.exit()
+        firstApp.exit()
+        secondApp.exit()
+        thirdApp.exit()
+        fourthApp.exit()
 
         tapl.launcherProcessInfo.limitMaxNumberOfTaskbarIcons(-1)
     }

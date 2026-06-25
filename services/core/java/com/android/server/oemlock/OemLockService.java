@@ -275,7 +275,7 @@ public class OemLockService extends SystemService {
         final long token = Binder.clearCallingIdentity();
         // TODO(b/443134869): Determine whether non-Admin SYSTEM user should be allowed to call this
         final boolean isAdminOrSystem =
-                (android.multiuser.Flags.hsuNotAdmin() && userId == UserHandle.USER_SYSTEM)
+                userId == UserHandle.USER_SYSTEM
                         || UserManager.get(mContext).isUserAdmin(userId);
         try {
             if (!isAdminOrSystem) {

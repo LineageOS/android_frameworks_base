@@ -57,6 +57,6 @@ abstract class ExitDesktopToFullScreenWithAppHeaderMenu(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

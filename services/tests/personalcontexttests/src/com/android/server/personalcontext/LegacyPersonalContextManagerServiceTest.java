@@ -74,6 +74,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 
 import org.junit.Before;
@@ -233,6 +234,19 @@ public class LegacyPersonalContextManagerServiceTest {
 
         // Verify that it tried to register components.
         verify(mPackageManager, atLeast(2)).queryIntentServices(any(), anyInt());
+    }
+
+    @Test
+    public void testOnUserUnlocked_registersLegacyHintInvalidationUnderstander() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager user1Manager = mService.getComponentManagerForUser(USER_ID_1);
+        assertThat(user1Manager).isNotNull();
+
+        boolean isRegistered = user1Manager.getRefiners().stream()
+                .anyMatch(refiner -> refiner instanceof HintInvalidationUnderstanderLegacy);
+        assertThat(isRegistered).isTrue();
     }
 
     @Test

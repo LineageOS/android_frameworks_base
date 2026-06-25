@@ -717,6 +717,10 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onDreamingStopped(@DreamManager.DreamStopReason int stopReason) {
+            if (DEBUG) {
+                Slog.d(TAG, "onDreamingStopped, reason: "
+                        + DreamManager.dreamStopReasonToString(stopReason));
+            }
             handleDreamStateChanged(stopReason);
         }
 
@@ -800,9 +804,7 @@ public final class PowerManagerService extends SystemService
         public void onDisplayRemoved(int displayId) {
             mNotifier.clearScreenTimeoutPolicyListeners(displayId);
 
-            if ((com.android.server.display.feature.flags.Flags.separateTimeouts()
-                    && !mFeatureFlags.isLockOnUnplugEnabled())
-                    || com.android.server.power.feature.flags.Flags.lockOnPowerGroupDisconnect()) {
+            if (com.android.server.power.feature.flags.Flags.lockOnPowerGroupDisconnect()) {
                 return;
             }
             tryToLockNow();
@@ -3524,11 +3526,28 @@ public final class PowerManagerService extends SystemService
     }
 
     @GuardedBy("mLock")
+    private long getMaximumScreenOffTimeoutForSecondaryUserLocked() {
+        final ProfilePowerState profile = mProfilePowerState.get(mUserId);
+        if (profile != null) {
+            return profile.mScreenOffTimeout;
+        }
+        return -1;
+    }
+
+    @GuardedBy("mLock")
     private long getScreenOffTimeoutLocked(long sleepTimeout, long attentiveTimeout) {
         long timeout = mScreenTimeoutConstants.getScreenOffTimeoutSettingLocked();
         if (mScreenTimeoutConstants.isMaximumScreenOffTimeoutFromDeviceAdminEnforcedLocked()) {
             timeout = Math.min(timeout,
                     mScreenTimeoutConstants.getMaximumScreenOffTimeoutFromDeviceAdminLocked());
+        }
+        if (com.android.server.power.feature.flags.Flags.enforceAdminTimeoutForSecondaryUsers()
+                && UserManager.isHeadlessSystemUserMode()
+                && mUserId != UserHandle.USER_SYSTEM) {
+            long userMaxTimeout = getMaximumScreenOffTimeoutForSecondaryUserLocked();
+            if (userMaxTimeout >= 0) {
+                timeout = Math.min(timeout, userMaxTimeout);
+            }
         }
         if (mUserActivityTimeoutOverrideFromWindowManager >= 0) {
             timeout = Math.min(timeout, mUserActivityTimeoutOverrideFromWindowManager);
@@ -3976,6 +3995,17 @@ public final class PowerManagerService extends SystemService
                 || !(powerGroup.isBrightOrDimLocked())
                 || (powerGroup.getUserActivitySummaryLocked() & (USER_ACTIVITY_SCREEN_BRIGHT
                 | USER_ACTIVITY_SCREEN_DIM | USER_ACTIVITY_SCREEN_DREAM)) == 0) {
+            if (DEBUG) {
+                if (mBootCompleted && powerGroup.getWakefulnessLocked() == WAKEFULNESS_DREAMING) {
+                    Slog.d(TAG, "Power group has wakefulness DREAMING but cannot dream."
+                            + " groupId=" + powerGroup.getGroupId()
+                            + " globalWakefulness="
+                            + wakefulnessToString(getGlobalWakefulnessLocked())
+                            + " isBrightOrDimLocked=" + powerGroup.isBrightOrDimLocked()
+                            + " userActivitySummary="
+                            + Integer.toHexString(powerGroup.getUserActivitySummaryLocked()));
+                }
+            }
             return false;
         }
         if (!dreamPolicyEnabled()) {
@@ -4542,6 +4572,13 @@ public final class PowerManagerService extends SystemService
             }
             mDirty |= DIRTY_SETTINGS;
             updatePowerStateLocked();
+        }
+    }
+
+    @VisibleForTesting
+    void setUserIdForTest(int userId) {
+        synchronized (mLock) {
+            mUserId = userId;
         }
     }
 

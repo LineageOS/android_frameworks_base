@@ -67,8 +67,7 @@ data class PromotedNotificationContentModel(
     val iconLevel: Int,
     val appName: CharSequence?,
     val subText: CharSequence?,
-    // TODO: b/462677827 - Non-nullable when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-    val compactContent: ResolvedCompactContent?,
+    val compactContent: ResolvedCompactContent,
 
     /**
      * The timestamp associated with the notification. Null if the timestamp should not be
@@ -134,7 +133,7 @@ data class PromotedNotificationContentModel(
                 iconLevel = iconLevel,
                 appName = appName,
                 subText = subText,
-                compactContent = compactContent,
+                compactContent = requireNotNull(compactContent) { "CompactContent is required!" },
                 time = time,
                 lastAudiblyAlertedMs = lastAudiblyAlertedMs,
                 profileBadgeBitmap = profileBadgeBitmap,
@@ -200,7 +199,7 @@ data class PromotedNotificationContentModel(
             "skeletonNotifIcon=${skeletonNotifIcon?.toRedactedString()}, " +
             "appName=$appName, " +
             "subText=${subText?.toRedactedString()}, " +
-            "compactContent=${compactContent?.toRedactedString()}, " +
+            "compactContent=${compactContent.toRedactedString()}, " +
             "time=$time, " +
             "lastAudiblyAlertedMs=$lastAudiblyAlertedMs, " +
             "profileBadgeBitmap=$profileBadgeBitmap, " +

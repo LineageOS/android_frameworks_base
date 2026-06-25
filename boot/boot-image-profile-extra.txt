@@ -108,3 +108,17 @@ Lcom/android/internal/pm/SystemFeaturesMetadata;
 # TOOD(b/417492941): Remove after inclusion in generated boot-image-profile.txt.
 HSPLandroid/os/Process;->setThreadPriority(II)V
 HSPLandroid/os/Process;->setThreadPriority(I)V
+
+# Include all the generated Policies.java file for files under:
+# frameworks/base/core/java/android/app/admin/policy/.
+# Ensure the GeneratedPolicyMetadata.sPolicySuppliers is initialized during
+# compile time, as long as it is a trivial initialization that doesn't require
+# IO operations, reading flags or system properties.
+Landroid/app/admin/metadata/PolicyIdentifierPolicies;
+Landroid/app/admin/metadata/AdvancedSecurityOverridesPolicies;
+Landroid/app/admin/metadata/BrandingPolicies;
+Landroid/app/admin/metadata/DateTimePolicies;
+Landroid/app/admin/metadata/DeviceConnectivityManagementPolicies;
+Landroid/app/admin/metadata/ApplicationManagementPolicies;
+Landroid/app/admin/metadata/ReportingPolicies;
+Landroid/app/admin/metadata/DataLeakPreventionPolicies;

@@ -65,6 +65,18 @@ public final class ContentCaptureConversationHint extends ContextHint {
                         "Bundle must contain conversation event"));
     }
 
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    ContentCaptureConversationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                ContentCaptureConversationEvent.readFromParcel(src));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        mConversationEvent.writeToParcel(dest, flags);
+    }
+
     @Override
     @HintType
     int getHintType() {

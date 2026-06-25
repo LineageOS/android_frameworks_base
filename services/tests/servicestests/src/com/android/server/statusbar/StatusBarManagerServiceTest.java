@@ -47,6 +47,7 @@ import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyLong;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.argThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -115,7 +116,9 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.stubbing.Answer;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -222,6 +225,14 @@ public class StatusBarManagerServiceTest {
         mIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
 
         when(mRoleManagerLocal.getRolesAndHolders(anyInt())).thenReturn(new HashMap<>());
+
+        when(mPackageManagerInternal.queryIntentActivities(
+                any(),
+                any(),
+                anyLong(),
+                anyInt(),
+                anyInt())
+        ).thenReturn(new ArrayList<>());
     }
 
     @Test
@@ -1468,6 +1479,8 @@ public class StatusBarManagerServiceTest {
 
         mockPackageAsAssistant(TEST_PACKAGE, userId);
 
+        mockQueriedActivitiesForAgentTask(TEST_PACKAGE, userId);
+
         assertTrue(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, userId));
     }
 
@@ -1684,6 +1697,27 @@ public class StatusBarManagerServiceTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testCanSetAgentTask_noDefaultActivity_returnsFalse() {
+        int userId = 0;
+        mockUidCheck();
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                true
+        );
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                /* value= */ 1,
+                /* userId= */ userId
+        );
+        mockPackageAsAssistant(TEST_PACKAGE, userId);
+        // By default in setup, no activity declares the intent action
+
+        assertFalse(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testIsAgentTaskFeatureSupported_returnsTrue() {
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_isAgentTaskFeatureSupported,
@@ -1823,10 +1857,28 @@ public class StatusBarManagerServiceTest {
         when(mRoleManagerLocal.getRolesAndHolders(userId)).thenReturn(map);
     }
 
+    private void mockQueriedActivitiesForAgentTask(String packageName, int userId) {
+        IntentMatcher im = new IntentMatcher(
+                new Intent(StatusBarManager.ACTION_AGENT_TASK_MAIN)
+                        .setPackage(packageName)
+        );
+
+        doReturn(List.of(makeResolveInfo()))
+                .when(mPackageManagerInternal)
+                .queryIntentActivities(
+                        argThat(im),
+                        any(),
+                        eq(0L),
+                        eq(0),
+                        eq(userId)
+                );
+    }
+
     /**
      * Enables the Agent Task feature for the specified package and user by overriding the device
-     * configuration resource, setting the secure setting to enabled (1), and making the package
-     * the current holder of ROLE_ASSISTANT.
+     * configuration resource, setting the secure setting to enabled (1), making the package
+     * the current holder of ROLE_ASSISTANT, and adding an activity that responds to the correct
+     * intent.
      */
     private void enableAgentTaskFeature(String packageName, int userId) {
         mContext.getOrCreateTestableResources().addOverride(
@@ -1840,5 +1892,6 @@ public class StatusBarManagerServiceTest {
                 userId
         );
         mockPackageAsAssistant(packageName, userId);
+        mockQueriedActivitiesForAgentTask(packageName, userId);
     }
 }

@@ -56,6 +56,6 @@ abstract class DesktopHomeScreenPeek : DesktopHomeScreenPeekBase() {
     @After
     fun teardown() {
         unpeekHomeScreen(wmHelper, device, instrumentation, mailApp, testApp)
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

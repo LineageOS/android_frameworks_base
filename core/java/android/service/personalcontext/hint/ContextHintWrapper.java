@@ -58,7 +58,11 @@ public final class ContextHintWrapper implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeBundle(mContextHint.toBundle());
+        if (Flags.hintSerializationByParcel()) {
+            mContextHint.writeToParcel(dest, flags);
+        } else {
+            dest.writeBundle(mContextHint.toBundle());
+        }
     }
 
     @Override
@@ -115,8 +119,12 @@ public final class ContextHintWrapper implements Parcelable {
             new Parcelable.Creator<>() {
                 @Override
                 public ContextHintWrapper createFromParcel(Parcel source) {
-                    return new ContextHintWrapper(
-                            ContextHint.createHintFromBundle(source.readBundle()));
+                    if (Flags.hintSerializationByParcel()) {
+                        return new ContextHintWrapper(ContextHint.readFromParcel(source));
+                    } else {
+                        return new ContextHintWrapper(
+                                ContextHint.createHintFromBundle(source.readBundle()));
+                    }
                 }
 
                 @Override

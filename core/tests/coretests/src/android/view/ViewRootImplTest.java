@@ -42,9 +42,9 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
+import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
-import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
@@ -63,15 +63,19 @@ import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.UiModeManager;
+import android.app.jank.AppJankStats;
+import android.app.jank.JankTracker;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ContentCaptureOptions;
 import android.content.Context;
@@ -103,6 +107,7 @@ import android.util.SequenceUtils;
 import android.view.WindowInsets.Side;
 import android.view.WindowInsets.Type;
 import android.view.accessibility.AccessibilityManager;
+import android.widget.LinearLayout;
 import android.window.ClientWindowFrames;
 import android.window.OnBackInvokedDispatcher;
 
@@ -586,7 +591,7 @@ public class ViewRootImplTest {
     @Test
     public void whenWindowDoesNotHaveFocus_keysAreDropped() {
         checkKeyEvent(() -> {
-            mViewRootImpl.windowFocusChanged(false /*hasFocus*/);
+            mViewRootImpl.windowFocusChanged(false /*hasFocus*/, View.FOCUS_UNDEFINED);
         }, false /*shouldReceiveKey*/);
     }
 
@@ -596,8 +601,74 @@ public class ViewRootImplTest {
     @Test
     public void whenWindowHasFocus_keysAreReceived() {
         checkKeyEvent(() -> {
-            mViewRootImpl.windowFocusChanged(true /*hasFocus*/);
+            mViewRootImpl.windowFocusChanged(true /*hasFocus*/, View.FOCUS_UNDEFINED);
         }, true /*shouldReceiveKey*/);
+    }
+
+    @Test
+    public void windowFocusChanged_withDirection_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_FORWARD);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[0].isFocused()).isTrue();
+        });
+    }
+
+    @Test
+    public void windowFocusChanged_withBackwardDirection_requestsFocusInDirection() {
+        final View[] views = new View[2];
+        LinearLayout layout = new LinearLayout(sContext);
+        sInstrumentation.runOnMainSync(() -> {
+            views[0] = new View(sContext);
+            views[0].setFocusable(true);
+            views[0].setFocusableInTouchMode(true);
+            views[0].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            views[1] = new View(sContext);
+            views[1].setFocusable(true);
+            views[1].setFocusableInTouchMode(true);
+            views[1].setLayoutParams(new LinearLayout.LayoutParams(100, 100));
+            layout.addView(views[0]);
+            layout.addView(views[1]);
+        });
+        attachViewToWindow(layout);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl = layout.getViewRootImpl();
+            layout.clearFocus();
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(true, View.FOCUS_BACKWARD);
+        });
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            assertThat(views[1].isFocused()).isTrue();
+        });
     }
 
     /**
@@ -2123,6 +2194,51 @@ public class ViewRootImplTest {
 
     @Test
     @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testSyncedWindowInsetsAnimationCount_cancellation() {
+        final JankTracker mockJankTracker = mock(JankTracker.class);
+        mView = new View(sContext) {
+            @Override
+            public JankTracker getJankTracker() {
+                return mockJankTracker;
+            }
+        };
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        WindowInsetsAnimation anim = new WindowInsetsAnimation(Type.ime(), null, 0);
+
+        sInstrumentation.runOnMainSync(() -> {
+            // 1. Prepare the synced animation.
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            // Verify that JankTracker was notified that animation started.
+            verify(mockJankTracker).updateUiState(
+                    eq(AppJankStats.WIDGET_CATEGORY_KEYBOARD),
+                    anyString(),
+                    eq(AppJankStats.WIDGET_STATE_NONE),
+                    eq(AppJankStats.WIDGET_STATE_ANIMATING));
+
+            // 2. End the animation before starting it (simulating cancellation).
+            mViewRootImpl.dispatchWindowInsetsAnimationEnd(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            // Verify that JankTracker was notified that animation ended.
+            verify(mockJankTracker).updateUiState(
+                    eq(AppJankStats.WIDGET_CATEGORY_KEYBOARD),
+                    anyString(),
+                    eq(AppJankStats.WIDGET_STATE_ANIMATING),
+                    eq(AppJankStats.WIDGET_STATE_NONE));
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
     public void testWindowInsetsProgress_emptyListNotDispatched() {
         mView = new View(sContext);
         attachViewToWindow(mView);
@@ -2403,7 +2519,7 @@ public class ViewRootImplTest {
         waitForWindowFocus(true);
 
         sInstrumentation.runOnMainSync(() -> {
-            mViewRootImpl.windowFocusChanged(windowFocused);
+            mViewRootImpl.windowFocusChanged(windowFocused, View.FOCUS_UNDEFINED);
         });
         waitForWindowFocus(windowFocused);
 

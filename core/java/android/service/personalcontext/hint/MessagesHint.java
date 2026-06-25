@@ -23,6 +23,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -69,6 +70,20 @@ public final class MessagesHint extends ContextHint {
         requireNonNull(mPackageName, "Bundle must contain package name");
         mChatMessages = bundle.getParcelableArrayList(KEY_CHAT_MESSAGES, ChatMessageData.class);
         requireNonNull(mChatMessages, "Bundle must contain chat messages list");
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    MessagesHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readString8()),
+                List.of(requireNonNull(src.readParcelableArray(null, ChatMessageData.class))));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeString8(mPackageName);
+        dest.writeParcelableArray(mChatMessages.toArray(new ChatMessageData[0]), flags);
     }
 
     @Override

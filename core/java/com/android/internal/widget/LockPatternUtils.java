@@ -84,15 +84,14 @@ public class LockPatternUtils {
     private static final String TAG = "LockPatternUtils";
     private static final boolean FRP_CREDENTIAL_ENABLED = true;
     private static final Duration MAX_INT_DURATION = Duration.ofMillis(Integer.MAX_VALUE);
+    private static final Duration MAX_LONG_DURATION = Duration.ofMillis(Long.MAX_VALUE);
 
-    /**
-     * The interval of the countdown for showing progress of the lockout.
-     */
+    /** The interval of the countdown for showing progress of the lockout. */
     public static final long FAILED_ATTEMPT_COUNTDOWN_INTERVAL_MS = 1000L;
 
     /**
-     * This dictates when we start telling the user that continued failed attempts will wipe
-     * their device.
+     * This dictates when we start telling the user that continued failed attempts will wipe their
+     * device.
      */
     public static final int FAILED_ATTEMPTS_BEFORE_WIPE_GRACE = 5;
 
@@ -431,6 +430,16 @@ public class LockPatternUtils {
         return (int) duration.toMillis();
     }
 
+    /**
+     * Clamps the given duration to a long. If the duration is negative or greater than {@link
+     * Long#MAX_VALUE}, returns {@link Long#MAX_VALUE}.
+     */
+    private static long clampToLong(Duration duration) {
+        if (duration.compareTo(MAX_LONG_DURATION) > 0 || duration.isNegative()) {
+            return Long.MAX_VALUE;
+        }
+        return duration.toMillis();
+    }
 
     public int getCurrentFailedPasswordAttempts(int userId) {
         if (isSpecialUserId(mContext, userId, /* checkDeviceSupported= */ true)) {
@@ -1194,14 +1203,17 @@ public class LockPatternUtils {
     }
 
     /**
-     * @return The time since boot when the user is allowed to attempt primary auth, or {@link
-     *     Duration#ZERO} if the user is currently allowed.
+     * @return The time since boot clamped to {@link Long#MAX_VALUE} when the user is allowed to
+     *     attempt primary auth, or {@link Duration#ZERO} if the user is currently allowed.
      */
     public Duration getLockoutEndTime(int userId) {
         Duration lockoutEndTime = mLockoutEndTimeCache.query(userId);
         if (!lockoutEndTime.isZero()
                 && lockoutEndTime.compareTo(mTimeSinceBootSupplier.get()) <= 0) {
-            return mLockoutEndTimeCache.recompute(userId);
+            lockoutEndTime = mLockoutEndTimeCache.recompute(userId);
+        }
+        if (android.security.Flags.clampLockoutEndTime()) {
+            lockoutEndTime = Duration.ofMillis(clampToLong(lockoutEndTime));
         }
         return lockoutEndTime;
     }

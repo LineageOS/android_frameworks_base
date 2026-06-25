@@ -51,6 +51,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
+import com.android.server.personalcontext.component.client.ServiceClientRefinerLegacy;
+import com.android.server.personalcontext.component.client.ServiceClientUnderstanderLegacy;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -238,8 +240,9 @@ public class LegacyContextComponentManagerTest {
         manager.registerComponentsForAllPackages();
 
         // The above code reports the same service for all requested service types. Because
-        // understanders are modeled as refiners this looks like 1 refiner, but 1 of all others.
-        assertThat(manager.getRefiners().size()).isEqualTo(1);
+        // refiners and understanders are both modeled as refiners in legacy mode, this looks
+        // like 2 refiners, but 1 of all others.
+        assertThat(manager.getRefiners().size()).isEqualTo(2);
         assertThat(manager.getRenderers().size()).isEqualTo(1);
     }
 
@@ -287,7 +290,7 @@ public class LegacyContextComponentManagerTest {
 
         when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(false);
         manager.registerComponentsForAllPackages();
-        assertThat(manager.getRefiners()).hasSize(1);
+        assertThat(manager.getRefiners()).hasSize(2);
         assertThat(manager.getRenderers()).isEmpty();
 
         doAnswer(invocation -> {
@@ -308,5 +311,85 @@ public class LegacyContextComponentManagerTest {
         manager.registerComponentsForAllPackages();
 
         assertThat(manager.getRenderers()).hasSize(1);
+    }
+
+    @Test
+    public void testRegisterUnderstanderInLegacyModeUsesUnderstanderLegacyClient() {
+        final String packageName = "com.whatever";
+        final Context context = mock(Context.class);
+        final PackageManager pm = mock(PackageManager.class);
+        final UserHandle userHandle = mock(UserHandle.class);
+        final ResolveInfo resolve = new ResolveInfo();
+        resolve.serviceInfo = new ServiceInfo();
+        resolve.serviceInfo.packageName = packageName;
+        resolve.serviceInfo.name = "TestUnderstanderService";
+        resolve.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolve.serviceInfo.permission = Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE;
+
+        when(context.getPackageManager()).thenReturn(pm);
+        when(context.getSystemService(eq(NotificationManager.class)))
+                .thenReturn(mock(NotificationManager.class));
+
+        when(pm.queryIntentServices(any(Intent.class), anyInt()))
+                .thenAnswer(invocation -> {
+                    final Intent intent = invocation.getArgument(0);
+                    if (ContextComponentManager.ACTION_UNDERSTANDER_SERVICE.equals(
+                            intent.getAction())) {
+                        return List.of(resolve);
+                    }
+                    return List.of();
+                });
+
+        when(mAccessController.isServiceAllowed(eq(resolve.serviceInfo), anyInt()))
+                .thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+                mOperatingModeProvider, mAccessController);
+        manager.registerComponentsForAllPackages();
+
+        // In legacy mode, understanders are registered in refiners list.
+        assertThat(manager.getRefiners()).hasSize(1);
+        final Refiner refiner = manager.getRefiners().iterator().next();
+        assertThat(refiner).isInstanceOf(ServiceClientUnderstanderLegacy.class);
+    }
+
+    @Test
+    public void testRegisterRefinerInLegacyModeUsesRefinerLegacyClient() {
+        final String packageName = "com.whatever";
+        final Context context = mock(Context.class);
+        final PackageManager pm = mock(PackageManager.class);
+        final UserHandle userHandle = mock(UserHandle.class);
+        final ResolveInfo resolve = new ResolveInfo();
+        resolve.serviceInfo = new ServiceInfo();
+        resolve.serviceInfo.packageName = packageName;
+        resolve.serviceInfo.name = "TestRefinerService";
+        resolve.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolve.serviceInfo.permission = Manifest.permission.BIND_CONTEXT_COMPONENT_SERVICE;
+
+        when(context.getPackageManager()).thenReturn(pm);
+        when(context.getSystemService(eq(NotificationManager.class)))
+                .thenReturn(mock(NotificationManager.class));
+
+        when(pm.queryIntentServices(any(Intent.class), anyInt()))
+                .thenAnswer(invocation -> {
+                    final Intent intent = invocation.getArgument(0);
+                    if (ContextComponentManager.ACTION_REFINER_SERVICE.equals(
+                            intent.getAction())) {
+                        return List.of(resolve);
+                    }
+                    return List.of();
+                });
+
+        when(mAccessController.isServiceAllowed(eq(resolve.serviceInfo), anyInt()))
+                .thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
+                mOperatingModeProvider, mAccessController);
+        manager.registerComponentsForAllPackages();
+
+        assertThat(manager.getRefiners()).hasSize(1);
+        final Refiner refiner = manager.getRefiners().iterator().next();
+        assertThat(refiner).isInstanceOf(ServiceClientRefinerLegacy.class);
+        assertThat(refiner).isNotInstanceOf(ServiceClientUnderstanderLegacy.class);
     }
 }

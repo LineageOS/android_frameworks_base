@@ -583,7 +583,7 @@ inline void
 ProtoOutputStream::writeInt32Impl(uint32_t id, int32_t val)
 {
     mBuffer->writeHeader(id, WIRE_TYPE_VARINT);
-    mBuffer->writeRawVarint32(val);
+    mBuffer->writeRawVarint64(static_cast<uint64_t>(static_cast<int64_t>(val)));
 }
 
 inline void

@@ -88,8 +88,9 @@ import java.util.function.Supplier;
 @SmallTest
 @DisabledOnRavenwood(blockedBy = LockPatternUtils.class)
 public class LockPatternUtilsTest {
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    private static final Duration MAX_DURATION = Duration.ofSeconds(Long.MAX_VALUE, 999999999);
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final PropertyInvalidatedCacheTestRule mCacheTestRule =
@@ -433,6 +434,50 @@ public class LockPatternUtilsTest {
 
         assertThat(lockoutEndTime).isEqualTo(LOCKOUT_END_TIME);
         verify(mLockSettings).getLockoutEndTime(USER_ID);
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_CLAMP_LOCKOUT_END_TIME)
+    public void testGetLockoutEndTime_clampingNotEnabled() throws Exception {
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ofMillis(-1));
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ZERO);
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ofMillis(Long.MAX_VALUE - 1));
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ofMillis(Long.MAX_VALUE));
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ofMillis(Long.MAX_VALUE).plusSeconds(1));
+        assertGetLockoutEndTimeDefaultNotClamped(MAX_DURATION);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_CLAMP_LOCKOUT_END_TIME)
+    public void testGetLockoutEndTime_clampingEnabled() throws Exception {
+        assertGetLockoutEndTimeDefaultClamped(Duration.ofMillis(-1));
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ZERO);
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ofMillis(Long.MAX_VALUE - 1));
+        assertGetLockoutEndTimeDefaultNotClamped(Duration.ofMillis(Long.MAX_VALUE));
+        assertGetLockoutEndTimeDefaultClamped(Duration.ofMillis(Long.MAX_VALUE).plusSeconds(1));
+        assertGetLockoutEndTimeDefaultClamped(MAX_DURATION);
+    }
+
+    private void assertGetLockoutEndTimeDefaultNotClamped(Duration original) throws Exception {
+        assertGetLockoutEndTime(
+                original, original, () -> mLockPatternUtils.getLockoutEndTime(USER_ID));
+    }
+
+    private void assertGetLockoutEndTimeDefaultClamped(Duration original) throws Exception {
+        assertGetLockoutEndTime(
+                original,
+                Duration.ofMillis(Long.MAX_VALUE),
+                () -> mLockPatternUtils.getLockoutEndTime(USER_ID));
+    }
+
+    private void assertGetLockoutEndTime(
+            Duration original, Duration expected, Supplier<Duration> getLockoutEndTime)
+            throws Exception {
+        configureTest(true, false, 2);
+        when(mLockSettings.getLockoutEndTime(USER_ID)).thenReturn(asParcel(original));
+        Duration lockoutEndTime = getLockoutEndTime.get();
+
+        assertThat(lockoutEndTime).isEqualTo(expected);
     }
 
     @Test

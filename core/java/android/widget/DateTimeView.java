@@ -30,7 +30,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
-import android.database.ContentObserver;
 import android.os.Build;
 import android.os.Handler;
 import android.text.TextUtils;
@@ -435,13 +434,6 @@ public class DateTimeView extends TextView {
                     }
                 }
                 // ACTION_TIME_CHANGED can also signal a change of 12/24 hr. format.
-                updateAll();
-            }
-        };
-
-        private final ContentObserver mObserver = new ContentObserver(new Handler()) {
-            @Override
-            public void onChange(boolean selfChange) {
                 updateAll();
             }
         };

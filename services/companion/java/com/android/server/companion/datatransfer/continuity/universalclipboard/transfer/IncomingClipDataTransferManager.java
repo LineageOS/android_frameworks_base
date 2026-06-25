@@ -32,8 +32,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /** Manages active data transfers for Universal Clipboard. */
-public class ClipDataTransferManager {
-    private static final String TAG = ClipDataTransferManager.class.getSimpleName();
+public class IncomingClipDataTransferManager {
+    private static final String TAG = IncomingClipDataTransferManager.class.getSimpleName();
 
     private final int mMaxChunkSize;
     private final int mMaxChunkCount;
@@ -43,7 +43,7 @@ public class ClipDataTransferManager {
     @GuardedBy("mActiveTransfers")
     private final Map<String, byte[][]> mActiveTransfers = new ArrayMap<>();
 
-    public ClipDataTransferManager(
+    public IncomingClipDataTransferManager(
             @NonNull ClipDataEncoder clipDataEncoder,
             int maxChunkSize,
             int maxChunkCount,

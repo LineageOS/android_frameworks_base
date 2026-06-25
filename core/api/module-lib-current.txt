@@ -482,7 +482,7 @@ package android.os {
     method public void invalidateCache();
     method public static void invalidateCache(@NonNull String, @NonNull String);
     method @Nullable public Result query(@NonNull Query);
-    method @FlaggedApi("android.os.ipc_data_cache_testmode_apis") public static void setCacheTestMode(boolean);
+    method public static void setCacheTestMode(boolean);
     field @FlaggedApi("android.os.ipc_data_cache_module_adservices") public static final String MODULE_ADSERVICES = "adservices";
     field public static final String MODULE_BLUETOOTH = "bluetooth";
   }
@@ -543,11 +543,11 @@ package android.os {
     method @FlaggedApi("android.permission.flags.enhanced_confirmation_mode_apis_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_ENHANCED_CONFIRMATION_STATES) public java.util.Set<android.content.pm.SignedPackage> getEnhancedConfirmationTrustedPackages();
   }
 
-  @FlaggedApi("android.telecom.flags.telecom_mainline_api") public class TelecomServiceManager {
+  public class TelecomServiceManager {
     method @NonNull public static android.os.TelecomServiceManager.ServiceRegisterer getTelecomServiceRegisterer();
   }
 
-  @FlaggedApi("android.telecom.flags.telecom_mainline_api") public static final class TelecomServiceManager.ServiceRegisterer {
+  public static final class TelecomServiceManager.ServiceRegisterer {
     method @Nullable public android.os.IBinder get();
   }
 

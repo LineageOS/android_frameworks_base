@@ -28,8 +28,11 @@ import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.app.StatsManager;
 import android.app.StatsManager.PullAtomMetadata;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.OperationCanceledException;
@@ -71,6 +74,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -80,6 +84,7 @@ import java.util.stream.Collectors;
 public class TrustTokenManagerService extends SystemService {
     private static final String TAG = "TrustTokenManagerService";
     private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
+    private static final int LOW_INVENTORY_THRESHOLD = 50;
     private static final int MASTER_KEY_INCARNATION_BYTES = 8;
 
     @VisibleForTesting
@@ -135,6 +140,24 @@ public class TrustTokenManagerService extends SystemService {
                     ConcurrentUtils.DIRECT_EXECUTOR,
                     new PullTrustTokenState());
             mCanInitialize.set(true);
+            if (android.security.Flags.talismanServiceEagerInit()) {
+                var filter = new IntentFilter();
+                filter.addAction(Intent.ACTION_BOOT_COMPLETED);
+                filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+                mContext.registerReceiver(
+                        new BroadcastReceiver() {
+                            @Override
+                            public void onReceive(Context context, Intent intent) {
+                                try {
+                                    impl();
+                                } catch (TrustTokenUnavailableException e) {
+                                    Slog.e(TAG, "Failed to initialize eagerly: " + e);
+                                }
+                            }
+                        },
+                        filter,
+                        Context.RECEIVER_NOT_EXPORTED);
+            }
         }
     }
 
@@ -200,6 +223,11 @@ public class TrustTokenManagerService extends SystemService {
         private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
         private boolean mAuthorityFallback = false;
         private int mNumRootKey = 0;
+        private boolean mRefillOnLowInventory =
+                android.security.Flags.talismanRefillOnLowInventory();
+        // The estimated number of available tokens. This is only used to facilitate the scheduling
+        // of the refills. It's lightweight but inaccurate. Do not use it for other purposes.
+        private final AtomicInteger mEstimatedTokenInventory = new AtomicInteger(0);
 
         Impl(Context context) {
             this(
@@ -318,6 +346,11 @@ public class TrustTokenManagerService extends SystemService {
                     mMasterKeyReadLock.unlock();
                 }
                 logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
+                if (mRefillOnLowInventory) {
+                    if (mEstimatedTokenInventory.decrementAndGet() < LOW_INVENTORY_THRESHOLD) {
+                        mRefreshScheduler.scheduleLowInventoryRefresh();
+                    }
+                }
                 return new TrustTokenWithChallenge(
                         setWithKey.getTokenSet().asVerifiedDeviceToken(), challengeResponse);
             } finally {
@@ -468,6 +501,9 @@ public class TrustTokenManagerService extends SystemService {
                                         updateTrustAnchor(configuration);
                                         mDatabase.updateTrustConfiguration(configuration);
                                         addTrustTokens(keys, result.second);
+                                        if (mRefillOnLowInventory) {
+                                            mEstimatedTokenInventory.getAndUpdate((v) -> v + num);
+                                        }
                                         wrappedCallback.onResult(null);
                                     } catch (Exception e) {
                                         wrappedCallback.onError(e);
@@ -508,12 +544,23 @@ public class TrustTokenManagerService extends SystemService {
                                         tokenSetWithKey.getKey(), "dummy-challenge".getBytes());
                             } catch (IllegalArgumentException e) {
                                 return false;
+                            } catch (TrustTokenUnavailableException e) {
+                                if (e.getErrorCode()
+                                        == TrustTokenUnavailableException.ERROR_MASTER_KEY) {
+                                    return false;
+                                } else {
+                                    throw e;
+                                }
                             }
                             return true;
                         });
             } finally {
                 mTrustAnchorReadLock.unlock();
                 mMasterKeyReadLock.unlock();
+            }
+            if (mRefillOnLowInventory) {
+                mEstimatedTokenInventory.set(
+                        mDatabase.countTrustTokenSets(TrustTokenSet.TYPE_VERIFIED_DEVICE));
             }
         }
 

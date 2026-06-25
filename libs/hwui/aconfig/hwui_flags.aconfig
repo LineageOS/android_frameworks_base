@@ -240,6 +240,14 @@ flag {
 }
 
 flag {
+  name: "image_decoder_sandbox"
+  namespace: "core_graphics"
+  is_exported: true
+  description: "Enable sandboxing image decode requests"
+  bug: "465817392"
+}
+
+flag {
   name: "ripple_drawable_hw_accel_mask"
   namespace: "core_graphics"
   description: "Use hardware accelerated canvas for RippleDrawable mask when Picture requires it"

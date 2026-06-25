@@ -78,6 +78,7 @@ final class TestGraphElements {
         private final boolean mIsRunningRemoteAnimation;
         private final boolean mIsScreenOnOrAnimating;
         private final boolean mIsPendingFinishAttach;
+        private final boolean mHasShownUi;
         private final boolean mHasActivities;
         private final boolean mHasClientActivities;
         private final boolean mHasRecentTasks;
@@ -121,6 +122,7 @@ final class TestGraphElements {
             mIsRunningRemoteAnimation = builder.mIsRunningRemoteAnimation;
             mIsScreenOnOrAnimating = builder.mIsScreenOnOrAnimating;
             mIsPendingFinishAttach = builder.mIsPendingFinishAttach;
+            mHasShownUi = builder.mHasShownUi;
             mHasActivities = builder.mHasActivities;
             mHasClientActivities = builder.mHasClientActivities;
             mHasRecentTasks = builder.mHasRecentTasks;
@@ -269,6 +271,11 @@ final class TestGraphElements {
         }
 
         @Override
+        boolean getHasShownUi() {
+            return mHasShownUi;
+        }
+
+        @Override
         boolean isRunningRemoteAnimation() {
             return mIsRunningRemoteAnimation;
         }
@@ -373,6 +380,7 @@ final class TestGraphElements {
             private boolean mIsRunningRemoteAnimation = false;
             private boolean mIsScreenOnOrAnimating = false;
             private boolean mIsPendingFinishAttach = false;
+            private boolean mHasShownUi = false;
             private boolean mHasActivities = false;
             private boolean mHasClientActivities = false;
             private boolean mHasRecentTasks = false;
@@ -495,6 +503,11 @@ final class TestGraphElements {
 
             Builder withIsPendingFinishAttach(boolean isPendingFinishAttach) {
                 mIsPendingFinishAttach = isPendingFinishAttach;
+                return this;
+            }
+
+            Builder withHasShownUi(boolean hasShownUi) {
+                mHasShownUi = hasShownUi;
                 return this;
             }
 

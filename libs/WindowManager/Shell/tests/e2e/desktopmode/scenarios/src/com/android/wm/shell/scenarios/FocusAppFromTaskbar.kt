@@ -60,7 +60,7 @@ abstract class FocusAppFromTaskbar(val rotation: Rotation = Rotation.ROTATION_0)
 
     @After
     fun teardown() {
-        browserApp.exit(wmHelper)
-        testApp.exit(wmHelper)
+        browserApp.exit()
+        testApp.exit()
     }
 }

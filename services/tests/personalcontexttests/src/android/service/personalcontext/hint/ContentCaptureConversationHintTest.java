@@ -21,17 +21,21 @@ import static com.google.common.truth.Truth.assertThat;
 import android.app.assist.ActivityId;
 import android.content.ComponentName;
 import android.os.Binder;
+import android.platform.test.flag.junit.FlagsParameterization;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.hint.ContentCaptureConversationEvent.ConversationEnterEvent;
 import android.service.personalcontext.hint.ContentCaptureConversationEvent.ConversationExitEvent;
 import android.service.personalcontext.hint.ContentCaptureConversationEvent.ConversationProcessingEvent;
 import android.service.personalcontext.hint.ContentCaptureConversationEvent.ConversationUpdateEvent;
 import android.view.autofill.AutofillId;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 
 import java.security.GeneralSecurityException;
 import java.time.Instant;
@@ -41,7 +45,7 @@ import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(Parameterized.class)
 public class ContentCaptureConversationHintTest {
     private static final String CONVERSATION_SESSION_ID = "session_id";
     private static final AutofillId AUTOFILL_ID = new AutofillId(1);
@@ -61,6 +65,17 @@ public class ContentCaptureConversationHintTest {
                     .setReferenceTime(REFERENCE_TIME)
                     .setContentCaptureData(CHAT_MESSAGE_CONTENT_CAPTURE_DATA)
                     .build();
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<FlagsParameterization> getFlags() {
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_HINT_SERIALIZATION_BY_PARCEL);
+    }
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    public ContentCaptureConversationHintTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
 
     @Test
     public void testConversationHint_enterEvent_parcelUnparcel() {

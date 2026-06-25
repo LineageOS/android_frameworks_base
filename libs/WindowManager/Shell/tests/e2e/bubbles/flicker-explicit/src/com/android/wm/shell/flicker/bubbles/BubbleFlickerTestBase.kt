@@ -86,7 +86,6 @@ abstract class BubbleFlickerTestBase : BubbleFlickerSubjects {
     /** The last [LayerTraceEntry] of the Layers trace. */
     final override lateinit var layerTraceEntrySubjectAtEnd: LayerTraceEntrySubject
 
-    // TODO(b/396020056): Verify bubble scenarios in 3-button mode.
     /** Indicates whether the device uses gesture navigation bar or not. */
     override val isGesturalNavBar = tapl.navigationModel == NavigationModel.ZERO_BUTTON
 

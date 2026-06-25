@@ -35,26 +35,29 @@ import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.TypeMeta
 import com.squareup.javapoet.ClassName
 import com.squareup.javapoet.CodeBlock
 import com.squareup.javapoet.JavaFile
-import com.squareup.javapoet.MethodSpec
 import com.squareup.javapoet.ParameterizedTypeName
 import com.squareup.javapoet.TypeSpec
 import com.squareup.javapoet.WildcardTypeName
 import javax.lang.model.element.Modifier
 
-private const val METADATA_PACKAGE = "android.app.admin.metadata"
+internal const val METADATA_PACKAGE = "android.app.admin.metadata"
+
+internal fun JavaFile.Builder.add(
+    block: JavaFile.Builder.() -> JavaFile.Builder
+): JavaFile.Builder = this.block()
 
 /**
- * Generates Policies.java which contains metadata on all known policies.
+ * Generates SomePolicyGroupPolicies.java which contains metadata on all known policies.
  *
  * The output will look something like this:
  * <pre>
  * {@code
- * public class Policies {
- *     public static List<PolicyMetadata<?>> loadPolicyMetadata() {
- *         List<PolicyMetadata<?>> policies = new ArrayList<PolicyMetadata<?>>();
- *         policies.add(new BooleanPolicyMetadata(android.app.admin.PolicyIdentifier.SIMPLE_BOOLEAN_POLICY));
- *         policies.add(new IntegerPolicyMetadata(android.app.admin.PolicyIdentifier.SIMPLE_INTEGER_POLICY));
- *         return policies;
+ * public class SomePolicyGroupPolicies {
+ *     static {
+ *         GeneratedPolicyMetadata.addPolicySupplier("android.app.admin.metadata.SomePolicyGroupPolicies", () -> List.of(
+ *             new BooleanPolicyMetadata(...),
+ *             new IntegerPolicyMetadata(...)
+ *         ));
  *     }
  * }
  * }
@@ -89,32 +92,9 @@ object Generator {
         writer.append("\n\n")
     }
 
-    fun generate(policies: PolicyMetadataList): JavaFile {
-        val policiesClass =
-            TypeSpec.classBuilder("Policies")
-                .addModifiers(Modifier.PUBLIC)
-                .addAnnotation(ClassName.get("android.annotation", "Hide"))
-                .addMethod(generateLoadPolicyMetadata(policies))
-                .addJavadoc(
-                    """
-                    Generated class that contains metadata on all known policies.
-                    """
-                        .trimIndent()
-                )
-                .build()
-
-        val javaFile =
-            JavaFile.builder(METADATA_PACKAGE, policiesClass)
-                .indent("    ")
-                .addPolicyIdentifierImports(policies)
-                .build()
-
-        return javaFile
-    }
-
-    private fun JavaFile.Builder.addPolicyIdentifierImports(
+    internal fun generatePolicyIdentifierImports(
         policies: PolicyMetadataList
-    ): JavaFile.Builder {
+    ): JavaFile.Builder.() -> JavaFile.Builder = {
         policies.policyMetadataList
             .map {
                 ClassName.get(it.identifier.packageName, it.identifier.className) to
@@ -125,40 +105,11 @@ object Generator {
                 addStaticImport(className, *fieldNames.toTypedArray())
             }
 
-        return this
+        this
     }
-
-    private fun generateLoadPolicyMetadata(policies: PolicyMetadataList): MethodSpec {
-        val loadPolicyMetadataMethod =
-            MethodSpec.methodBuilder("loadPolicyMetadata")
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
-                .returns(listOfPolicyMetadataType)
-                .addStatement(
-                    "\$T policies = new \$T()",
-                    listOfPolicyMetadataType,
-                    arrayListOfPolicyMetadataType,
-                )
-                .addJavadoc("Generated method that returns a list of all policy metadata")
-
-        for (policy in policies.policyMetadataList) {
-            loadPolicyMetadataMethod.addCode(generatePolicyAdder(policy))
-        }
-
-        loadPolicyMetadataMethod.addStatement("return policies")
-
-        return loadPolicyMetadataMethod.build()
-    }
-
-    // Returns a CodeBlock containing `policies.add(new MyTypePolicyMetadata(<snip arguments>));`
-    private fun generatePolicyAdder(policy: PolicyMetadata): CodeBlock =
-        CodeBlock.builder()
-            .add("policies.add(")
-            .add(generatePolicyMetadata(policy))
-            .addStatement(")")
-            .build()
 
     // Returns a CodeBlock containing `new MyTypePolicyMetadata(....)`
-    private fun generatePolicyMetadata(policy: PolicyMetadata): CodeBlock =
+    internal fun generatePolicyMetadata(policy: PolicyMetadata): CodeBlock =
         when (policy.typeSpecificMetadata.typeMetadataCase) {
             TypeMetadataCase.ENUM_METADATA -> generateEnumPolicyMetadata(policy)
             TypeMetadataCase.BOOLEAN_METADATA -> generateBooleanPolicyMetadata(policy)
@@ -649,8 +600,8 @@ object Generator {
             ClassName.get(METADATA_PACKAGE, "PolicyMetadata"),
             WildcardTypeName.subtypeOf(ClassName.get(Object::class.java)),
         )
-    private val listOfPolicyMetadataType = ParameterizedTypeName.get(listType, policyMetadataType)
-    private val arrayListOfPolicyMetadataType =
+    internal val listOfPolicyMetadataType = ParameterizedTypeName.get(listType, policyMetadataType)
+    internal val arrayListOfPolicyMetadataType =
         ParameterizedTypeName.get(arrayListType, policyMetadataType)
 
     private val policyIdentifierType = ClassName.get("android.app.admin", "PolicyIdentifier")
@@ -664,4 +615,40 @@ object Generator {
         ClassName.get("android.app.admin.metadata", "ResolutionMechanismMetadata", "ListUnion")
     private val notCoexistableType =
         ClassName.get("android.app.admin.metadata", "ResolutionMechanismMetadata", "NotCoexistable")
+
+    private val generatedPolicyMetadataType =
+        ClassName.get(METADATA_PACKAGE, "GeneratedPolicyMetadata")
+
+    fun generate(className: String, policies: PolicyMetadataList): JavaFile {
+        val generatedClassName = "${className.replace(".", "_")}Policies"
+        val fullClassName = "$METADATA_PACKAGE.$generatedClassName"
+
+        val staticBlockBuilder =
+            CodeBlock.builder()
+                .add("\$T.addPolicySupplier(() -> \$T.of(\n", generatedPolicyMetadataType, listType)
+                .indent()
+
+        val policyBlocks = policies.policyMetadataList.map { generatePolicyMetadata(it) }
+
+        staticBlockBuilder.add(CodeBlock.join(policyBlocks, ",\n"))
+
+        staticBlockBuilder.unindent().add("\n));\n")
+
+        val hideAnnotation = ClassName.get("android.annotation", "Hide")
+        val initializerClass =
+            TypeSpec.classBuilder(generatedClassName)
+                .addModifiers(Modifier.PUBLIC)
+                .addAnnotation(hideAnnotation)
+                .addStaticBlock(staticBlockBuilder.build())
+                .addJavadoc("Generated class to initialize policy metadata.")
+                .build()
+
+        val javaFile =
+            JavaFile.builder(METADATA_PACKAGE, initializerClass)
+                .indent("    ")
+                .add(generatePolicyIdentifierImports(policies))
+                .build()
+
+        return javaFile
+    }
 }

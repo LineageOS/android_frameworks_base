@@ -64,6 +64,7 @@ import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_CLEAR_ADJACENT_ROOTS;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_FINISH_ACTIVITY;
+import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_FOCUS_TOP_TASK;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_LAUNCH_TASK;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_MOVE_PIP_ACTIVITY_TO_PINNED_TASK;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_PENDING_INTENT;
@@ -1829,6 +1830,14 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                     break;
                 }
                 transition.mRemoteDelegate = IApplicationThread.Stub.asInterface(appThread);
+                break;
+            }
+            case HIERARCHY_OP_TYPE_FOCUS_TOP_TASK: {
+                if (Flags.fixFocusTopTaskLeak()) {
+                    final int displayId = hop.getDisplayId();
+                    mService.focusTopTask(displayId);
+                }
+                break;
             }
         }
         return effects;
