@@ -147,3 +147,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enforce_admin_timeout_for_secondary_users"
+    namespace: "power"
+    description: "Enforce device admin maximum time to lock for secondary/profile users."
+    bug: "444381053"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
