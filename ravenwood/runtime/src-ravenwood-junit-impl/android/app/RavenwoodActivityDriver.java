@@ -105,7 +105,9 @@ public class RavenwoodActivityDriver {
             Intent intent,
             Bundle activityOptions // ignored for now.
     ) throws Exception {
-        RavenwoodExperimentalApiChecker.onExperimentalApiCalled(0);
+        // We are checking the exp-api at the entry of higher level methods (like startActivity()),
+        // but let's check again here just in case...
+        RavenwoodExperimentalApiChecker.onExperimentalApiCalledRawMethod();
 
         Application app = RavenwoodAppDriver.getInstance().getApplication();
         ContextImpl appImpl = ContextImpl.getImpl(app);

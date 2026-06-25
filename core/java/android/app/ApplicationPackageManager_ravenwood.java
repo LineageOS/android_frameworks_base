@@ -15,7 +15,7 @@
  */
 package android.app;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
 
 import static com.android.ravenwood.common.RavenwoodInternalUtils.TAG;
 
@@ -29,7 +29,7 @@ class ApplicationPackageManager_ravenwood {
     }
 
     static int checkPermission(ApplicationPackageManager p, String permName, String pkgName) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 }

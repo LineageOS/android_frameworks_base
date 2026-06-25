@@ -57,14 +57,14 @@ public class RavenwoodExperimentalApiTest {
     public void testOnExperimentalApiCalledWhenDisallowed() {
         RavenwoodExperimentalApiChecker.setExperimentalApiEnabledOnlyForTesting(false);
 
-        RavenwoodExperimentalApiChecker.onExperimentalApiCalled(0);
+        RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod();
     }
 
     @Test
     public void testOnExperimentalApiCalledWhenAllowed() {
         RavenwoodExperimentalApiChecker.setExperimentalApiEnabledOnlyForTesting(true);
 
-        RavenwoodExperimentalApiChecker.onExperimentalApiCalled(0);
+        RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod();
     }
 
     /**

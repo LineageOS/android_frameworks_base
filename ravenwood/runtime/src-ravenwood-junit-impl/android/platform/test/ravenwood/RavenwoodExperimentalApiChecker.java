@@ -184,9 +184,12 @@ public class RavenwoodExperimentalApiChecker {
 
     /**
      * Check if experimental APIs are enabled, and if not, throws
-     * {@link RavenwoodUnsupportedApiException}.
+     * {@link RavenwoodUnsupportedApiException}. HostStubGen inject calls to this method,
+     * so it has to be public.
      */
-    public static boolean onExperimentalApiCalled(Class<?> clazz, String method, String desc) {
+    @SuppressWarnings("unused")
+    public static boolean onExperimentalApiCalledFromHostStubGen(
+            Class<?> clazz, String method, String desc) {
         var mi = new MethodInfo(clazz, method, desc);
         maybeLogExperimentalApiCall(mi);
         // Even when experimental APIs are disabled, we don't want to throw from <clinit>.
@@ -199,6 +202,9 @@ public class RavenwoodExperimentalApiChecker {
         return true;
     }
 
+    @GuardedBy("sIsRavenwoodClassMap")
+    private static final Map<Class<?>, Boolean> sIsRavenwoodClassMap = new HashMap<>();
+
     /**
      * Check if the given class is a Ravenwood runtime or helper class
      * that should be filtered out of stack traces.
@@ -207,31 +213,61 @@ public class RavenwoodExperimentalApiChecker {
         if (clazz == null) {
             return false;
         }
+        synchronized (sIsRavenwoodClassMap) {
+            var cached = sIsRavenwoodClassMap.get(clazz);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        var result = isRavenwoodClassInner(clazz);
+        synchronized (sIsRavenwoodClassMap) {
+            sIsRavenwoodClassMap.put(clazz, result);
+        }
+        return result;
+    }
+
+    private static boolean isRavenwoodClassInner(Class<?> clazz) {
         String name = clazz.getName();
-        if (name.startsWith("android.platform.test.ravenwood.")
+        return name.startsWith("android.platform.test.ravenwood.")
                 || name.startsWith("com.android.ravenwood.")
-                || name.contains("_ravenwood")) {
-            return true;
-        }
-        if (name.startsWith("android.app.Ravenwood")) {
-            return true;
-        }
-        return false;
+                || name.startsWith("android.app.Ravenwood")
+                || name.contains("_ravenwood");
     }
 
     /**
      * Check if experimental APIs are enabled, and if not, throws
      * {@link RavenwoodUnsupportedApiException}.
      *
-     * @param skipStackTraces the number of stack frames to skip to traverse back to
-     *                        the "actual" experimental API.
+     * Internally, it logs all the experimental API uses. The method name is detected from the
+     * stacktrace. This automatically skips Ravenwood related classes, including _ravenwood
+     * classes.
      */
-    public static void onExperimentalApiCalled(int skipStackTraces) {
+    public static void onExperimentalApiCalledAutoDetectMethod() {
         var walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
         var frame = walker.walk(s -> s
-                .skip(skipStackTraces)
                 .filter(f -> !isRavenwoodClass(f.getDeclaringClass()))
                 .findFirst().orElse(null));
+        onExperimentalApiCalled(frame);
+    }
+
+    /**
+     * Similar to {link #onExperimentalApiCalled}, but this logs the calling method as-is,
+     * without skipping "ravenwood" classes. Use it when the calling method is _not_ a redirection
+     * target.
+     */
+    public static void onExperimentalApiCalledRawMethod() {
+        var walker = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+        var frame = walker.walk(s -> s
+                .skip(1)
+                .findFirst().orElse(null));
+        onExperimentalApiCalled(frame);
+    }
+
+    /**
+     * Check if experimental APIs are enabled, and if not, throws
+     * {@link RavenwoodUnsupportedApiException}.
+     */
+    private static void onExperimentalApiCalled(StackWalker.StackFrame frame) {
         if (frame != null) {
             var mi = new MethodInfo(frame);
             maybeLogExperimentalApiCall(mi);
@@ -241,9 +277,9 @@ public class RavenwoodExperimentalApiChecker {
 
     /**
      * Check if experimental APIs are enabled, and if not, throws
-     * {@link RavenwoodUnsupportedApiException}.
+     * {@link RavenwoodUnsupportedApiException}. Called from dynamically generated proxies.
      */
-    public static void onExperimentalApiCalled(Method method) {
+    public static void onExperimentalApiCalledFromProxy(Method method) {
         var mi = new MethodInfo(method);
         maybeLogExperimentalApiCall(mi);
         onExperimentalApiCalledInner(mi);
