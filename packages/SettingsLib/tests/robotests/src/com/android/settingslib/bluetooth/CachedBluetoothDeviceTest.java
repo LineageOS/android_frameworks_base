@@ -23,6 +23,7 @@ import static com.android.settingslib.flags.Flags.FLAG_IGNORE_UUIDS_FOR_NON_BOND
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -47,7 +48,6 @@ import android.content.Context;
 import android.graphics.drawable.BitmapDrawable;
 import android.media.AudioManager;
 import android.os.ParcelUuid;
-import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -2762,6 +2762,38 @@ public class CachedBluetoothDeviceTest {
                 BluetoothDevice.BATTERY_LEVEL_UNKNOWN);
         assertThat(batteryLevelsInfo.getOverallBatteryLevel()).isEqualTo(
                 Integer.parseInt(TWS_BATTERY_LEFT));
+    }
+
+    @Test
+    @EnableFlags({
+            com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT,
+            com.android.bluetooth.flags.Flags.FLAG_ADD_FORCE_DISCONNECT_API
+    })
+    public void disconnect_forceDisconnectEnabled_callsDisconnectAcl() {
+        mCachedDevice.disconnect();
+
+        verify(mDevice).disconnectAcl(BluetoothDevice.TRANSPORT_AUTO);
+        verify(mDevice, never()).disconnect();
+    }
+
+    @Test
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_ENABLE_BT_FORCE_DISCONNECT)
+    public void disconnect_forceDisconnectDisabled_callsDisconnect() {
+        mCachedDevice.disconnect();
+
+        verify(mDevice).disconnect();
+        verify(mDevice, never()).disconnectAcl(anyInt());
+    }
+
+    @Test
+    public void disconnect_pbapConnected_disablesPbap() {
+        PbapServerProfile pbapProfile = mock(PbapServerProfile.class);
+        when(mProfileManager.getPbapProfile()).thenReturn(pbapProfile);
+        when(pbapProfile.getConnectionStatus(mDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
+
+        mCachedDevice.disconnect();
+
+        verify(pbapProfile).setEnabled(mDevice, false);
     }
 
     @Test
