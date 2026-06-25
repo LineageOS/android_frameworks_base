@@ -2850,13 +2850,17 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             IAccessibilityInteractionConnectionCallback callback) {
         final long identity = Binder.clearCallingIdentity();
         try {
-            mSystemSupport.attachAccessibilityOverlayToDisplay(
-                    interactionId, displayId, sc, callback);
+            SurfaceControl scForOverlay = new SurfaceControl(
+                    sc, "attachAccessibilityOverlayToDisplay");
+
             // AccessibilityManagerService#attachAccessibilityOverlayToDisplay releases the
             // SurfaceControl supplied to it. In order to reparent any attached overlays when
             // the session is removed, we need a not-released SurfaceControl. For this purpose,
-            // we store a copy of the provided SurfaceControl in mOverlays.
-            mOverlays.add(new SurfaceControl(sc, "attachAccessibilityOverlayToDisplay"));
+            // we created a copy of the overlay that we can store in mOverlays.
+            mSystemSupport.attachAccessibilityOverlayToDisplay(
+                    interactionId, displayId, sc, callback);
+
+            mOverlays.add(scForOverlay);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
