@@ -9483,9 +9483,6 @@ package android.app.admin.policy {
   }
 
   @FlaggedApi("android.app.admin.flags.physical_sim_policy") public class DeviceConnectivityManagement {
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CELLULAR_DATA_USAGE;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_DISABLED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1; // 0x1
@@ -9506,31 +9503,6 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL = 4; // 0x4
-  }
-
-  @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final class DeviceConnectivityManagement.MobileNetworks {
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CELLULAR_DATA_USAGE;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_DISABLED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
-  }
-
-  @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final class DeviceConnectivityManagement.Usb {
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_DATA_SIGNALING;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
-  }
-
-  @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final class DeviceConnectivityManagement.Wifi {
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3; // 0x3
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1; // 0x1
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
