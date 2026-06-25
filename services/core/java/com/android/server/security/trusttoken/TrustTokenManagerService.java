@@ -523,6 +523,13 @@ public class TrustTokenManagerService extends SystemService {
                                         tokenSetWithKey.getKey(), "dummy-challenge".getBytes());
                             } catch (IllegalArgumentException e) {
                                 return false;
+                            } catch (TrustTokenUnavailableException e) {
+                                if (e.getErrorCode()
+                                        == TrustTokenUnavailableException.ERROR_MASTER_KEY) {
+                                    return false;
+                                } else {
+                                    throw e;
+                                }
                             }
                             return true;
                         });
