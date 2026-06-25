@@ -425,7 +425,6 @@ android_library {
         "androidx.slice_slice-core",
         "androidx.slice_slice-view",
         "dynamiccolors",
-        "AccessibilityFloatingMenu-res",
     ],
     manifest: "AndroidManifest-res.xml",
     flags_packages: [
@@ -497,7 +496,6 @@ android_library {
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
         "//frameworks/libs/systemui:contextualeducationlib",
         "//frameworks/libs/systemui:iconloader_base",
-        "AccessibilityFloatingMenu-res",
         "BiometricsSharedLib",
         "LowLightDreamLib",
         "PlatformAnimationLib",

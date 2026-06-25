@@ -28,7 +28,6 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.android.internal.annotations.VisibleForTesting
-import com.android.systemui.accessibility.floatingmenu.R as FloatingMenuR
 import com.android.systemui.res.R
 
 /** A popup menu that displays additional options for the accessibility floating menu. */
@@ -93,16 +92,24 @@ class MoreOptionsPopup(
         items: List<MoreOptionsItem>,
     ): ArrayAdapter<MoreOptionsItem> {
         return object :
-            ArrayAdapter<MoreOptionsItem>(context, FloatingMenuR.layout.floating_menu_item, items) {
+            ArrayAdapter<MoreOptionsItem>(
+                context,
+                R.layout.accessibility_floating_menu_more_options_item,
+                items,
+            ) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view =
                     convertView
                         ?: LayoutInflater.from(getContext())
-                            .inflate(FloatingMenuR.layout.floating_menu_item, parent, false)
+                            .inflate(
+                                R.layout.accessibility_floating_menu_more_options_item,
+                                parent,
+                                false,
+                            )
 
                 val item = getItem(position)!!
-                val icon = view.findViewById<ImageView>(FloatingMenuR.id.menu_item_icon)
-                val text = view.findViewById<TextView>(FloatingMenuR.id.menu_item_text)
+                val icon = view.findViewById<ImageView>(R.id.menu_item_icon)
+                val text = view.findViewById<TextView>(R.id.menu_item_text)
 
                 icon.setImageResource(item.iconResId)
                 text.text = item.text
@@ -143,7 +150,7 @@ class MoreOptionsPopup(
         popup.width = popupWidth
         popup.height = ListPopupWindow.WRAP_CONTENT
         popup.setBackgroundDrawable(
-            context.getDrawable(FloatingMenuR.drawable.floating_menu_background)
+            context.getDrawable(R.drawable.accessibility_floating_menu_more_options_background)
         )
         popup.isModal = true
 
