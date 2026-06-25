@@ -18,6 +18,7 @@ package com.android.server.accessibility;
 
 import android.Manifest;
 import android.annotation.NonNull;
+import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Binder;
@@ -26,6 +27,7 @@ import android.os.ShellCommand;
 import android.os.UserHandle;
 
 import com.android.server.LocalServices;
+import com.android.server.accessibility.magnification.MagnificationShellCommand;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.File;
@@ -55,6 +57,11 @@ final class AccessibilityShellCommand extends ShellCommand {
     }
 
     @Override
+    @RequiresPermission(allOf = {
+            Manifest.permission.MANAGE_ACCESSIBILITY,
+            Manifest.permission.INTERACT_ACROSS_USERS,
+            Manifest.permission.WRITE_SECURE_SETTINGS
+    })
     public int onCommand(String cmd) {
         mContext.enforceCallingPermission(Manifest.permission.MANAGE_ACCESSIBILITY,
                 "cmd accessibility requires MANAGE_ACCESSIBILITY permission");
@@ -76,6 +83,13 @@ final class AccessibilityShellCommand extends ShellCommand {
                 return mService.getTraceManager().onShellCommand(cmd, this);
             case "check-hidraw":
                 return checkHidraw();
+            case "mag":
+            case "magnification":
+                if (!Flags.enableA11yShellCommands()) {
+                    return handleDefaultCommands(cmd);
+                }
+                return new MagnificationShellCommand(
+                        mService.getMagnificationController(), mContext).onCommand(this);
         }
         return handleDefaultCommands(cmd);
     }
@@ -211,6 +225,10 @@ final class AccessibilityShellCommand extends ShellCommand {
         pw.println("    Calls the system action with the given action id.");
         pw.println("  check-hidraw [read|write|descriptor] <HIDRAW_NODE_PATH>");
         pw.println("    Checks if the system can perform various actions on the HIDRAW node.");
+        if (Flags.enableA11yShellCommands()) {
+            new MagnificationShellCommand(
+                    mService.getMagnificationController(), mContext).onHelp(pw);
+        }
         mService.getTraceManager().onHelp(pw);
     }
 }
