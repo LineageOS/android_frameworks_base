@@ -752,7 +752,8 @@ uirenderer::FrameMetricsObserver* NativeInputEventReceiver::getFrameMetricsObser
 std::string NativeInputEventReceiver::dump(const char* prefix) const {
     std::string out;
     std::string consumerDump =
-            addPrefix(mInputConsumer != nullptr ? mInputConsumer->dump() : "<null>", "  ");
+            mInputConsumer != nullptr ? "\n" + addPrefix(mInputConsumer->dump(), "  ") : " <null>";
+    out += "mInputConsumer:" + consumerDump + "\n";
 
     out += "mBatchedInputEventPending: " + constToString(mBatchedInputEventPending) + "\n";
     out = out + "mOutboundQueue:\n";
