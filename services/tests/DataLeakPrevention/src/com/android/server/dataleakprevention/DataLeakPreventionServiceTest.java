@@ -187,6 +187,35 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testEvaluate_sameUserSamePackage_returnsNull() {
+        EnforcementAction blockAction =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
+
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        null,
+                        null,
+                        null,
+                        blockAction);
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        // Same user, same package - should return null.
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.dest",
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(match).isNull();
+    }
+
+    @Test
     public void testEvaluate_mismatchesDestTrustedLevel_untrusted() {
         EnforcementAction blockAction =
                 new EnforcementAction(
