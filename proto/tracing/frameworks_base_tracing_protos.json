@@ -2,19 +2,34 @@
   "extensions": [
     {
       "scope": "perfetto.protos.TrackEvent",
-      "ranges": [[2004, 2006], [2008, 2099]],
+      "ranges": [
+        [2004, 2006],
+        [2008, 2099]
+      ],
       "allocations": [
         {
           "name": "frameworks_base",
           "comment": ["Existing fw/base TrackEvent extensions"],
-          "ranges": [[2004, 2006], [2008, 2099]],
+          "ranges": [
+            [2004, 2006],
+            [2008, 2016]
+          ],
           "proto": "frameworks/base/proto/tracing/frameworks_base_track_event.proto"
+        },
+        {
+          "name": "unallocated",
+          "comment": ["Future fw/base extensions take from here."],
+          "range": [2017, 2099]
         }
       ]
     },
     {
       "scope": "perfetto.protos.TracePacket",
-      "ranges": [[96, 97], [116, 116]],
+      "ranges": [
+        [96, 97],
+        [116, 116],
+        [1000, 1099]
+      ],
       "allocations": [
         {
           "name": "frameworks_base_winscope",
@@ -27,18 +42,35 @@
           "comment": ["fw/base TracePacket extensions"],
           "ranges": [[116, 116]],
           "proto": "frameworks/base/proto/tracing/frameworks_base_trace_packet.proto"
+        },
+        {
+          "name": "unallocated",
+          "comment": ["Future fw/base extensions take from here."],
+          "range": [1000, 1099]
         }
       ]
     },
     {
       "scope": "perfetto.protos.InternedData",
-      "ranges": [[42, 42], [44, 44]],
+      "ranges": [
+        [42, 42],
+        [44, 44],
+        [1100, 1199]
+      ],
       "allocations": [
         {
           "name": "frameworks_base",
           "comment": ["fw/base InternedData extensions"],
-          "ranges": [[42, 42], [44, 44]],
+          "ranges": [
+            [42, 42],
+            [44, 44]
+          ],
           "proto": "frameworks/base/proto/tracing/frameworks_base_interned_data.proto"
+        },
+        {
+          "name": "unallocated",
+          "comment": ["Future fw/base extensions take from here."],
+          "range": [1100, 1199]
         }
       ]
     }
