@@ -27,9 +27,9 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                     import java.lang.annotation.Retention;
                     import java.lang.annotation.Target;
                     import static java.lang.annotation.ElementType.FIELD;
-                    import static java.lang.annotation.RetentionPolicy.SOURCE;
+                    import static java.lang.annotation.RetentionPolicy.CLASS;
 
-                    @Retention(SOURCE)
+                    @Retention(CLASS)
                     @Target({FIELD})
                     public @interface TrackedField {
                         enum Transform {
@@ -76,6 +76,7 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                     "com/android/server/wm/WindowState.java" to
                         """
                         package com.android.server.wm;
+                        import java.util.List;
 
                         public class WindowState extends WindowContainer {
                             public int mTrackedField1;
@@ -100,13 +101,13 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                         """
                         package com.android.server.wm;
 
-                        public class NestedType {}
+                        class NestedType {}
 
-                        public class OtherOuterClass {
+                        class OtherOuterClass {
                             public static class OtherInnerClass {}
                         }
 
-                        public class OuterClass {
+                        class OuterClass {
                             public static class InnerClass {}
                         }
                         """
@@ -168,9 +169,9 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                         import java.lang.annotation.Retention;
                         import java.lang.annotation.Target;
                         import static java.lang.annotation.ElementType.TYPE;
-                        import static java.lang.annotation.RetentionPolicy.SOURCE;
+                        import static java.lang.annotation.RetentionPolicy.CLASS;
 
-                        @Retention(SOURCE)
+                        @Retention(CLASS)
                         @Target({TYPE})
                         public @interface TrackedType {
                             long[] entryPointProto() default {};
@@ -187,9 +188,9 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                         import java.lang.annotation.Retention;
                         import java.lang.annotation.Target;
                         import static java.lang.annotation.ElementType.*;
-                        import static java.lang.annotation.RetentionPolicy.SOURCE;
+                        import static java.lang.annotation.RetentionPolicy.CLASS;
 
-                        @Retention(SOURCE)
+                        @Retention(CLASS)
                         @Target({METHOD, PARAMETER, FIELD, LOCAL_VARIABLE, ANNOTATION_TYPE, PACKAGE, TYPE_PARAMETER, TYPE_USE})
                         public @interface NonNull {}
                         """

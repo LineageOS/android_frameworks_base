@@ -20,7 +20,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-class AnnotationFinderTest : TestBase() {
+class InternalTrackedElementFinderTest : TestBase() {
     @Test
     fun simpleField() {
         val code =
@@ -916,7 +916,7 @@ class AnnotationFinderTest : TestBase() {
     ) {
         try {
             val psiFile = setUpTestEnvironment(code)
-            val (actualFields, actualTypes) = AnnotationFinder().find(psiFile)
+            val (actualFields, actualTypes) = InternalTrackedElementFinder().find(psiFile)
             assertThat(actualFields).isEqualTo(expectedFields)
             assertThat(actualTypes).isEqualTo(expectedTypes)
         } finally {
@@ -929,7 +929,7 @@ class AnnotationFinderTest : TestBase() {
             val psiFile = setUpTestEnvironment(code)
             val exception =
                 assertThrows(IllegalArgumentException::class.java) {
-                    AnnotationFinder().find(psiFile)
+                    InternalTrackedElementFinder().find(psiFile)
                 }
             assertThat(exception).hasMessageThat().contains(expectedMessage)
         } finally {

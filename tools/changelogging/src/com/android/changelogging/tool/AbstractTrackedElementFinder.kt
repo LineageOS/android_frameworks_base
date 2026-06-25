@@ -20,10 +20,11 @@ import com.intellij.psi.PsiAnnotation
 import com.intellij.psi.PsiArrayType
 import com.intellij.psi.PsiClass
 import com.intellij.psi.PsiClassType
+import com.intellij.psi.PsiCompiledElement
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiEnumConstant
 import com.intellij.psi.PsiField
-import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiLiteralExpression
 import com.intellij.psi.PsiModifier
 import com.intellij.psi.PsiPrimitiveType
 import com.intellij.psi.PsiReference
@@ -33,38 +34,26 @@ import com.intellij.psi.PsiTypeParameter
 import com.intellij.psi.SyntaxTraverser
 import com.intellij.psi.util.InheritanceUtil
 
-class AnnotationFinder {
-    fun find(psiFile: PsiFile): Pair<List<TrackedField>, List<TrackedType>> {
-        val trackedTypes = mutableListOf<TrackedType>()
-        val trackedFields = mutableListOf<TrackedField>()
+abstract class AbstractTrackedElementFinder {
+    protected fun parseClass(clazz: PsiClass): Pair<List<TrackedField>, TrackedType>? {
+        val fields =
+            SyntaxTraverser.psiTraverser(clazz)
+                .expand { it == clazz || it is PsiField }
+                .filter(PsiField::class.java)
+                .filter { it.hasTrackedFieldAnnotation() }
+                .toList()
 
-        SyntaxTraverser.psiTraverser(psiFile).filter(PsiClass::class.java).forEach { clazz ->
-            val fields =
-                SyntaxTraverser.psiTraverser(clazz)
-                    .expand { it == clazz || it !is PsiClass }
-                    .filter(PsiField::class.java)
-                    .filter { it.hasTrackedFieldAnnotation() }
-                    .toList()
-
-            if (!clazz.hasTrackedTypeAnnotation() && fields.isEmpty()) {
-                return@forEach
-            }
-
-            var nextId = 0
-            val idGenerator = { nextId++ }
-
-            val trackedType =
-                if (clazz.hasTrackedTypeAnnotation()) {
-                    parseTrackedType(clazz, idGenerator)
-                } else {
-                    createDefaultTrackedType(clazz)
-                }
-            trackedTypes.add(trackedType)
-
-            fields.forEach { field -> trackedFields.add(parseTrackedField(field, idGenerator())) }
+        if (!clazz.hasTrackedTypeAnnotation() && fields.isEmpty()) {
+            return null
         }
 
-        return Pair(trackedFields, trackedTypes)
+        var nextId = 0
+        val idGenerator = { nextId++ }
+
+        val trackedType = parseTrackedType(clazz, idGenerator)
+        val trackedFields = fields.map { field -> parseTrackedField(field, idGenerator()) }
+
+        return Pair(trackedFields, trackedType)
     }
 
     private fun parseTrackedField(field: PsiField, id: Int): TrackedField {
@@ -111,6 +100,12 @@ class AnnotationFinder {
     }
 
     private fun parseTrackedType(clazz: PsiClass, idGenerator: () -> Int): TrackedType {
+        if (!clazz.hasTrackedTypeAnnotation()) {
+            return createDefaultTrackedType(clazz)
+        }
+
+        val classFqn = requireNotNull(clazz.qualifiedName)
+        val parentClassFqn = clazz.getParentClass()?.qualifiedName
         val annotation =
             clazz.annotations.first { it.qualifiedName.equals("android.annotation.TrackedType") }
 
@@ -129,11 +124,8 @@ class AnnotationFinder {
         }
         isPolymorphic = isPolymorphic == true || entryPointProto.isNotEmpty()
 
-        val classFqn = requireNotNull(clazz.qualifiedName)
-        val parentClassFqn = clazz.getParentClass()?.qualifiedName
-
         if (isParentProtoInlined) {
-            require(!parsedParentProto.isNotEmpty()) {
+            require(parsedParentProto.isEmpty()) {
                 "Cannot specify \"isParentProtoInlined = true\" and a non-empty \"parentProto\" path"
             }
         }
@@ -174,16 +166,15 @@ class AnnotationFinder {
         )
     }
 
-    private fun PsiClass.getParentClass(): PsiClass? {
-        return this.takeIf { !it.isInterface }
-            ?.extendsList
-            ?.referencedTypes
-            ?.firstOrNull()
-            ?.let { parentType -> requireNotNull(parentType.resolve()) }
-    }
-
     private fun parseProtoPath(protoAttribute: PsiElement?): List<String> {
         fun parsePathElement(e: PsiElement): String {
+            if (e is PsiCompiledElement) {
+                // If the element is compiled (i.e. we are parsing an external field/type) the proto
+                // field ID is only available as a raw literal. Let's parse it as a string and use
+                // that as the path element.
+                val value = ((e as PsiLiteralExpression).value as Number).toLong()
+                return "${value}L"
+            }
             require(e is PsiReferenceExpression)
             val resolvedField = requireNotNull(e.resolve() as? PsiField)
             val className = requireNotNull(resolvedField.containingClass?.qualifiedName)
@@ -197,11 +188,26 @@ class AnnotationFinder {
         return listOf(parsePathElement(protoAttribute))
     }
 
+    private fun PsiClass.getParentClass(): PsiClass? {
+        return this.takeIf { !it.isInterface }
+            ?.extendsList
+            ?.referencedTypes
+            ?.firstOrNull()
+            ?.let { parentType -> requireNotNull(parentType.resolve()) }
+    }
+
+    private fun PsiClass.hasTrackedTypeAnnotation(): Boolean {
+        return this.annotations.any { it.qualifiedName == "android.annotation.TrackedType" }
+    }
+
+    private fun PsiField.hasTrackedFieldAnnotation(): Boolean {
+        return this.annotations.any { it.qualifiedName == "android.annotation.TrackedField" }
+    }
+
     private fun getCollectionAndElementType(psiType: PsiType): Pair<CollectionType, PsiType> {
         fun getCollectionElementType(collectionType: PsiClassType): PsiType {
             require(collectionType.parameters.size == 1)
-            val elementType = collectionType.parameters[0]
-            return elementType
+            return collectionType.parameters[0]
         }
 
         fun isCollection(classType: PsiClassType): Boolean {
@@ -245,7 +251,6 @@ class AnnotationFinder {
         val attribute =
             annotation.findDeclaredAttributeValue("transform") ?: return TransformType.NONE
         val resolved = (attribute as? PsiReference)?.resolve()
-
         require(
             resolved != null &&
                 resolved is PsiEnumConstant &&
@@ -260,14 +265,6 @@ class AnnotationFinder {
             "IDENTITY_HASH" -> TransformType.IDENTITY_HASH_CODE
             else -> error("Unsupported transform type ${resolved.name}")
         }
-    }
-
-    private fun PsiField.hasTrackedFieldAnnotation(): Boolean {
-        return this.annotations.any { it.qualifiedName.equals("android.annotation.TrackedField") }
-    }
-
-    private fun PsiClass.hasTrackedTypeAnnotation(): Boolean {
-        return this.annotations.any { it.qualifiedName.equals("android.annotation.TrackedType") }
     }
 
     private fun checkIsValidTrackedField(trackedField: TrackedField, field: PsiField) {
