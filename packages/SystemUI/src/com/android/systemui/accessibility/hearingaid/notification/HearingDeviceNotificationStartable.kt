@@ -52,7 +52,6 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dagger.qualifiers.MainImmediate
 import com.android.systemui.res.R
@@ -80,7 +79,6 @@ constructor(
     private val dismissController: HearingDeviceNotificationDismissController,
     @Main private val mainExecutor: Executor,
     @MainImmediate private val mainScope: CoroutineScope,
-    @Application private val applicationScope: CoroutineScope,
     private val localBluetoothManager: LocalBluetoothManager?,
 ) :
     CoreStartable,
@@ -97,9 +95,12 @@ constructor(
     private var feedbackText: String? = null
     private var resetToStatusJob: Job? = null
     private var refreshJob: Job? = null
+    private var ambientAdjustJob: Job? = null
+    private var presetAdjustJob: Job? = null
     private var ambientTargetDevice: TargetDevice = TargetDevice.LEFT
     private val localAmbientVolume = mutableMapOf<String, Int>()
     private val localAmbientMuted = mutableMapOf<String, Boolean>()
+    private val localActivePreset = mutableMapOf<String, Int>()
 
     enum class DisplayState {
         STATUS,
@@ -130,7 +131,7 @@ constructor(
             }
         }
 
-        applicationScope.launch {
+        mainScope.launch {
             val dismissalFlow =
                 getBroadcastFlow().filter { it.action == ACTION_DISMISS_NOTIFICATION }
             merge(dismissalFlow, bluetoothRepository.connectedDevices).collect {
@@ -255,6 +256,9 @@ constructor(
         registeredVcpDevices.clear()
         localAmbientVolume.clear()
         localAmbientMuted.clear()
+        localActivePreset.clear()
+        ambientAdjustJob?.cancel()
+        presetAdjustJob?.cancel()
         dismissController.reset()
     }
 
@@ -273,7 +277,7 @@ constructor(
     private fun refreshNotification(delayMs: Long = REFRESH_DELAY_MS) {
         refreshJob?.cancel()
         refreshJob =
-            applicationScope.launch {
+            mainScope.launch {
                 delay(delayMs)
                 targetDevice?.let { updateNotification(it) }
             }
@@ -493,7 +497,17 @@ constructor(
                 }
             showFeedback(context.getString(feedbackResId, nextPreset.name))
         }
-        selectPresetForDevices(targetDevices.map { it.device }, nextPreset.index)
+
+        for (device in targetDevices) {
+            localActivePreset[device.address] = nextPreset.index
+        }
+
+        presetAdjustJob?.cancel()
+        presetAdjustJob =
+            mainScope.launch {
+                delay(PRESET_ADJUST_DEBOUNCE_MS)
+                selectPresetForDevices(targetDevices.map { it.device }, nextPreset.index)
+            }
     }
 
     private fun handleAmbientToggle() {
@@ -506,63 +520,65 @@ constructor(
     }
 
     private fun handleAmbientAdjust(direction: Int) {
-        mainScope.launch {
-            val controller = ambientVolumeController ?: return@launch
-            val targetDevices =
-                when (ambientTargetDevice) {
-                    TargetDevice.UNIFIED -> trackedDevices
-                    TargetDevice.LEFT -> trackedDevices.filter { it.getDeviceSide() == SIDE_LEFT }
-                    TargetDevice.RIGHT -> trackedDevices.filter { it.getDeviceSide() == SIDE_RIGHT }
-                }
-            if (targetDevices.isEmpty()) return@launch
-
-            var percentage: Int? = null
-            for (device in targetDevices) {
-                val min = controller.getAmbientMin(device.device)
-                val max = controller.getAmbientMax(device.device)
-                val current =
-                    localAmbientVolume[device.address] ?: controller.getAmbient(device.device)
-                val step = maxOf(1, (max - min) * 5 / 100)
-                val targetVolume = (current + (direction * step)).coerceIn(min, max)
-                localAmbientVolume[device.address] = targetVolume
-                if (percentage == null) {
-                    percentage = if (max > min) ((targetVolume - min) * 100) / (max - min) else 0
-                }
+        val controller = ambientVolumeController ?: return
+        val targetDevices =
+            when (ambientTargetDevice) {
+                TargetDevice.UNIFIED -> trackedDevices
+                TargetDevice.LEFT -> trackedDevices.filter { it.getDeviceSide() == SIDE_LEFT }
+                TargetDevice.RIGHT -> trackedDevices.filter { it.getDeviceSide() == SIDE_RIGHT }
             }
+        if (targetDevices.isEmpty()) return
 
-            var needDelay = false
-            for (device in targetDevices) {
-                val isMuted =
-                    localAmbientMuted[device.address]
-                        ?: (controller.getMute(device.device) == AudioInputControl.MUTE_MUTED)
-                if (isMuted) {
-                    controller.setMuted(device.device, false)
-                    localAmbientMuted[device.address] = false
-                    needDelay = true
-                }
-            }
-
-            val feedbackResId =
-                when (ambientTargetDevice) {
-                    TargetDevice.UNIFIED ->
-                        R.string.accessibility_hearing_device_ambient_change_feedback
-                    TargetDevice.LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
-                    TargetDevice.RIGHT ->
-                        R.string.accessibility_hearing_device_ambient_right_feedback
-                }
-            // show the ui feedback first for better user experience
-            showFeedback(context.getString(feedbackResId, percentage))
-
-            if (needDelay) {
-                delay(1000)
-            }
-
-            for (device in targetDevices) {
-                localAmbientVolume[device.address]?.let { volume ->
-                    controller.setAmbient(device.device, volume)
-                }
+        var percentage: Int? = null
+        for (device in targetDevices) {
+            val min = controller.getAmbientMin(device.device)
+            val max = controller.getAmbientMax(device.device)
+            val current = localAmbientVolume[device.address] ?: controller.getAmbient(device.device)
+            val step = maxOf(1, (max - min) * 5 / 100)
+            val targetVolume = (current + (direction * step)).coerceIn(min, max)
+            localAmbientVolume[device.address] = targetVolume
+            if (percentage == null) {
+                percentage = if (max > min) ((targetVolume - min) * 100) / (max - min) else 0
             }
         }
+
+        for (device in targetDevices) {
+            localAmbientMuted[device.address] = false
+        }
+
+        val feedbackResId =
+            when (ambientTargetDevice) {
+                TargetDevice.UNIFIED ->
+                    R.string.accessibility_hearing_device_ambient_change_feedback
+                TargetDevice.LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
+                TargetDevice.RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
+            }
+        // show the ui feedback first for better user experience
+        showFeedback(context.getString(feedbackResId, percentage))
+
+        ambientAdjustJob?.cancel()
+        ambientAdjustJob =
+            mainScope.launch {
+                delay(AMBIENT_ADJUST_DEBOUNCE_MS)
+
+                var needDelay = false
+                for (device in targetDevices) {
+                    if (controller.getMute(device.device) == AudioInputControl.MUTE_MUTED) {
+                        controller.setMuted(device.device, false)
+                        needDelay = true
+                    }
+                }
+
+                if (needDelay) {
+                    delay(BT_COMMAND_DELAY_MS)
+                }
+
+                for (device in targetDevices) {
+                    localAmbientVolume[device.address]?.let { volume ->
+                        controller.setAmbient(device.device, volume)
+                    }
+                }
+            }
     }
 
     private fun selectPresetForDevices(devices: Collection<BluetoothDevice>, presetIndex: Int) {
@@ -584,7 +600,8 @@ constructor(
         val allPresets = controller.getPresetInfos(device)
         if (allPresets.isEmpty()) return null
 
-        val currentPresetIndex = controller.getActivePreset(device)
+        val currentPresetIndex =
+            localActivePreset[device.address] ?: controller.getActivePreset(device)
         val currentIndex = allPresets.indexOfFirst { it.index == currentPresetIndex }
 
         val nextIndex =
@@ -635,12 +652,13 @@ constructor(
         displayState = DisplayState.FEEDBACK
         resetToStatusJob?.cancel()
         resetToStatusJob =
-            applicationScope.launch {
+            mainScope.launch {
                 delay(FEEDBACK_TEXT_DURATION_MS)
                 displayState = DisplayState.STATUS
                 feedbackText = null
                 localAmbientVolume.clear()
                 localAmbientMuted.clear()
+                localActivePreset.clear()
                 refreshNotification()
             }
         if (immediate) {
@@ -972,6 +990,10 @@ constructor(
 
         private const val FEEDBACK_TEXT_DURATION_MS = 2000L
         private const val REFRESH_DELAY_MS = 500L
+
+        @VisibleForTesting const val AMBIENT_ADJUST_DEBOUNCE_MS = 300L
+        @VisibleForTesting const val PRESET_ADJUST_DEBOUNCE_MS = 300L
+        @VisibleForTesting const val BT_COMMAND_DELAY_MS = 1000L
     }
 
     private fun Context.getSettingsPackageName(): String {

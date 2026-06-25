@@ -599,7 +599,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
-            runAllReady()
+            advancePastPresetDebounce()
 
             verify(presetController).selectPreset(leftDevice, 2)
             verify(presetController).selectPreset(rightDevice, 2)
@@ -617,10 +617,51 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
-            runAllReady()
+            advancePastPresetDebounce()
 
             verify(presetController).selectPresetForGroup(TEST_GROUP_ID, 2)
             verify(presetController, never()).selectPreset(any(), anyInt())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun presetNextBroadcast_continuousClicks_usesOptimisticCacheAndDebounces() =
+        kosmos.runTest {
+            val presetInfo1 = createPresetInfo(1, "Preset 1")
+            val presetInfo2 = createPresetInfo(2, "Preset 2")
+            val presetInfo3 = createPresetInfo(3, "Preset 3")
+            // Initial active preset is 1, not synchronized to simplify verification
+            stubPreset(
+                leftDevice,
+                listOf(presetInfo1, presetInfo2, presetInfo3),
+                activeIndex = 1,
+                supportsSync = false,
+            )
+            underTest.start()
+            runAllReady()
+
+            // Click 1: Expect to target Preset 2
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
+            runAllReady()
+
+            // Click 2 (fast): Expect to target Preset 3 (based on cache of Preset 2)
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getPresetNextIntent())
+            runAllReady()
+
+            // Advance time but less than debounce
+            advanceTimeBy(100L)
+            runAllReady()
+
+            // Verify no commands sent yet
+            verify(presetController, never()).selectPreset(any(), anyInt())
+
+            // Advance past debounce
+            advancePastPresetDebounce()
+
+            // Verify selectPreset called with final targeted preset (3)
+            verify(presetController, times(1)).selectPreset(leftDevice, 3)
+            // And verify it didn't call for preset 2
+            verify(presetController, never()).selectPreset(leftDevice, 2)
         }
 
     @Test
@@ -817,10 +858,56 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
-            runAllReady()
+            advancePastAmbientDebounce()
 
             // Verify VCP gain is adjusted down by 5% (50 -> 45)
             verify(ambientVolumeController).setAmbient(leftDevice, 45)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun ambientAdjustment_continuousClicksAmbientDown_debouncesAndAppliesFinalValue() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, 50)
+            stubAmbient(rightDevice, 50)
+            var mutableVolume = 50
+            ambientVolumeController.stub {
+                on { getAmbient(leftDevice) } doAnswer { mutableVolume }
+                on { setAmbient(eq(leftDevice), any()) } doAnswer
+                    { invocation ->
+                        mutableVolume = invocation.getArgument(1)
+                        null
+                    }
+            }
+
+            underTest.start()
+            runAllReady()
+
+            // Click 1
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
+            runAllReady() // Process intent, start debounce timer
+
+            // Advance time but less than debounce (300ms)
+            advanceTimeBy(100L)
+            runAllReady()
+
+            // Click 2 before debounce finishes
+            broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientDownIntent())
+            runAllReady() // Cancel previous job, start new one
+
+            // Advance time but less than debounce
+            advanceTimeBy(100L)
+            runAllReady()
+
+            // Verify no commands sent yet
+            verify(ambientVolumeController, never()).setAmbient(eq(leftDevice), anyInt())
+
+            // Advance past debounce
+            advancePastAmbientDebounce()
+
+            // Verify setAmbient called only once with final value (50 - 5 - 5 = 40)
+            verify(ambientVolumeController, times(1)).setAmbient(leftDevice, 40)
         }
 
     @Test
@@ -1032,13 +1119,17 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             runAllReady()
 
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientUpIntent())
-            runCurrent()
+            runAllReady()
+
+            // Due to debounce, commands are not sent yet
+            verify(ambientVolumeController, never()).setMuted(leftDevice, false)
+
+            advancePastAmbientDebounce()
 
             verify(ambientVolumeController).setMuted(leftDevice, false)
             verify(ambientVolumeController, never()).setAmbient(eq(leftDevice), anyInt())
 
-            advanceTimeBy(1000)
-            runAllReady()
+            advancePastBtCommandDelay()
 
             verify(ambientVolumeController).setAmbient(leftDevice, 55)
         }
@@ -1081,9 +1172,8 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
             // 2. Adjust volume to 55% (caches 55 locally)
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(context, getAmbientUpIntent())
-            runCurrent()
-            advanceTimeBy(1000)
             runAllReady()
+            advancePastAmbientDebounce()
 
             // 3. Disconnect device -> clearTrackedDevices() is called
             bluetoothRepository.setConnectedDevices(emptyList())
@@ -1233,6 +1323,21 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
     private fun Kosmos.advanceToRefresh() {
         runAllReady()
         advanceTimeBy(TEST_REFRESH_DELAY_MS)
+        runAllReady()
+    }
+
+    private fun Kosmos.advancePastAmbientDebounce() {
+        advanceTimeBy(HearingDeviceNotificationStartable.AMBIENT_ADJUST_DEBOUNCE_MS)
+        runAllReady()
+    }
+
+    private fun Kosmos.advancePastPresetDebounce() {
+        advanceTimeBy(HearingDeviceNotificationStartable.PRESET_ADJUST_DEBOUNCE_MS)
+        runAllReady()
+    }
+
+    private fun Kosmos.advancePastBtCommandDelay() {
+        advanceTimeBy(HearingDeviceNotificationStartable.BT_COMMAND_DELAY_MS)
         runAllReady()
     }
 
