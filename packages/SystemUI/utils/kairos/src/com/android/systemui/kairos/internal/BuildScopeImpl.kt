@@ -338,10 +338,10 @@ internal class BuildScopeImpl(
         constructEvents: (InputNode<A>) -> Pair<T, S>,
         builder: suspend S.() -> Unit,
     ): Events<A> {
-        var job: Job? = null
         val stopEmitter = newStopEmitter(nameData + "stopEmitter")
         // Create a child scope that will be kept alive beyond the end of this transaction.
         val childScope = coroutineScope.childScope()
+        var activeScope: CoroutineScope? = null
         lateinit var emitterAndScope: Pair<T, S>
         val inputNode =
             InputNode<A>(
@@ -350,27 +350,27 @@ internal class BuildScopeImpl(
                     // It's possible that activation occurs after all effects have been run, due
                     // to a MuxDeferred switch-in. For this reason, we need to activate in a new
                     // transaction.
-                    check(job == null) { "[$nameData] already activated" }
-                    job =
-                        childScope.launchImmediate {
-                            network
-                                .transaction("buildEvents") {
-                                    reenterBuildScope(this@BuildScopeImpl, childScope).launchEffect(
+                    check(activeScope == null) { "[$nameData] already activated" }
+                    val scope = childScope.childScope().also { activeScope = it }
+                    scope.launchImmediate {
+                        network
+                            .transaction("buildEvents") {
+                                val effectJob =
+                                    reenterBuildScope(this@BuildScopeImpl, scope).launchEffect(
                                         nameData + "activatedBuilderEffect"
                                     ) {
                                         builder(emitterAndScope.second)
                                         stopEmitter.emit(Unit)
-                                        (childScope.coroutineContext.job as CompletableJob)
-                                            .complete()
+                                        (scope.coroutineContext.job as CompletableJob).complete()
                                     }
-                                }
-                                .await()
-                                .join()
-                        }
+                                effectJob
+                            }
+                            .await()
+                            .join()
+                    }
                 },
                 deactivate = {
-                    checkNotNull(job) { "[$nameData] already deactivated" }.cancel()
-                    job = null
+                    checkNotNull(activeScope) { "[$nameData] already deactivated" }.cancel()
                 },
             )
         emitterAndScope = constructEvents(inputNode)
