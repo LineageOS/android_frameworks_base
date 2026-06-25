@@ -447,4 +447,104 @@ public class SoundTriggerTest extends InstrumentationTestCase {
         // Verify that they are the same
         assertEquals(re, unparceled);
     }
+
+    @SmallTest
+    public void testRecognitionEventParceling_withChannelIndexMask() {
+        AudioFormat audioFormat = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(16000)
+                .setChannelIndexMask(7) // index mask (e.g. 3 channels)
+                .build();
+        verifyRecognitionEventParceling(audioFormat);
+    }
+
+    @SmallTest
+    public void testRecognitionEventParceling_withChannelPositionMask() {
+        AudioFormat audioFormat = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(16000)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build();
+        verifyRecognitionEventParceling(audioFormat);
+    }
+
+    @SmallTest
+    public void testKeyphraseRecognitionEventParceling_withChannelIndexMask() {
+        AudioFormat audioFormat = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(16000)
+                .setChannelIndexMask(7)
+                .build();
+        verifyKeyphraseRecognitionEventParceling(audioFormat);
+    }
+
+    @SmallTest
+    public void testKeyphraseRecognitionEventParceling_withChannelPositionMask() {
+        AudioFormat audioFormat = new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(16000)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build();
+        verifyKeyphraseRecognitionEventParceling(audioFormat);
+    }
+
+    private void verifyRecognitionEventParceling(AudioFormat audioFormat) {
+        SoundTrigger.RecognitionEvent event = new SoundTrigger.RecognitionEvent(
+                SoundTrigger.RECOGNITION_STATUS_SUCCESS,
+                1, // soundModelHandle
+                true, // captureAvailable
+                101, // captureSession
+                100, // captureDelayMs
+                200, // capturePreambleMs
+                true, // triggerInData
+                audioFormat,
+                new byte[]{1, 2, 3, 4}, // data
+                false, // recognitionStillActive
+                1000L, // halEventReceivedMillis
+                null // token
+        );
+
+        Parcel parcel = Parcel.obtain();
+        event.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        SoundTrigger.RecognitionEvent reconfiguredEvent =
+                SoundTrigger.RecognitionEvent.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertNotNull(reconfiguredEvent);
+        assertEquals(audioFormat, reconfiguredEvent.getCaptureFormat());
+        assertEquals(event, reconfiguredEvent);
+    }
+
+    private void verifyKeyphraseRecognitionEventParceling(AudioFormat audioFormat) {
+        SoundTrigger.KeyphraseRecognitionEvent event = new SoundTrigger.KeyphraseRecognitionEvent(
+                SoundTrigger.RECOGNITION_STATUS_SUCCESS,
+                1, // soundModelHandle
+                true, // captureAvailable
+                101, // captureSession
+                100, // captureDelayMs
+                200, // capturePreambleMs
+                true, // triggerInData
+                audioFormat,
+                new byte[]{1, 2, 3, 4}, // data
+                new SoundTrigger.KeyphraseRecognitionExtra[0],
+                false, // recognitionStillActive
+                1000L, // halEventReceivedMillis
+                null // token
+        );
+
+        Parcel parcel = Parcel.obtain();
+        event.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        SoundTrigger.KeyphraseRecognitionEvent reconfiguredEvent =
+                SoundTrigger.KeyphraseRecognitionEvent.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertNotNull(reconfiguredEvent);
+        assertEquals(audioFormat, reconfiguredEvent.getCaptureFormat());
+        assertEquals(event, reconfiguredEvent);
+    }
 }
+
