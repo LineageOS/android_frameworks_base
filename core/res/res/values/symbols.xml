@@ -3766,6 +3766,8 @@
   <java-symbol type="id" name="app_lock_settings_promo_dialog_negative_button" />
   <java-symbol type="id" name="locked_app_activity_external_display_message_id" />
 
+  <java-symbol type="integer" name="config_appLockGracePeriodMs" />
+
   <java-symbol type="layout" name="app_lock_add_screen_lock_dialog" />
   <java-symbol type="layout" name="app_lock_edu_activity" />
   <java-symbol type="layout" name="app_lock_permission_app_item" />

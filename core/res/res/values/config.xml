@@ -1615,6 +1615,9 @@
     <!-- The help URL about the App Lock feature. -->
     <string name="config_appLockHelpLink" translatable="false"></string>
 
+    <!-- The length of grace period after the user authenticates for App Lock, in milliseconds -->
+    <integer name="config_appLockGracePeriodMs">5000</integer>
+
     <!-- Whether the App Lock feature should be enabled.
          When true, allows users to enable App Lock on individual apps, requiring authentication
          using device credentials (e.g. PIN, pattern, or password) or Class 3 biometrics to access

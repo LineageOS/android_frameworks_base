@@ -32,6 +32,7 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Process;
+import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.ArrayMap;
@@ -49,7 +50,6 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -82,8 +82,8 @@ public final class AppLockLocalService implements AppLockInternal,
         KeyguardManager.DeviceLockedStateListener {
     private static final String TAG = "AppLockLocalService";
     private static final boolean DEBUG = Build.isDebuggable() && Log.isLoggable(TAG, Log.DEBUG);
-    // TODO(b/454308946): Update grace period to be configurable
-    private static final Duration DEFAULT_APP_LOCK_GRACE_PERIOD_MS = Duration.ofMillis(5000L);
+
+    private volatile long mAppLockGracePeriodMs;
 
     private final Object mLock = new Object();
 
@@ -128,6 +128,18 @@ public final class AppLockLocalService implements AppLockInternal,
         try {
             initAppLockLockedStates();
             final Context context = mAmService.mContext;
+
+            mAppLockGracePeriodMs = mInjector.getAppLockGracePeriodMs(context);
+            if (mAppLockGracePeriodMs < 0) {
+                Slog.w(TAG, "systemServicesReady: App Lock grace period is negative, setting it"
+                        + " to 0: " + mAppLockGracePeriodMs + " ms");
+                mAppLockGracePeriodMs = 0;
+            }
+            if (DEBUG) {
+                Slog.d(TAG, "systemServicesReady: active App Lock grace period: "
+                        + mAppLockGracePeriodMs + " ms");
+            }
+
             mPackageMonitor.register(context, UserHandle.ALL, BackgroundThread.getHandler());
             final KeyguardManager keyguardManager = context.getSystemService(KeyguardManager.class);
             keyguardManager.addDeviceLockedStateListener(BackgroundThread.getExecutor(),
@@ -341,8 +353,7 @@ public final class AppLockLocalService implements AppLockInternal,
     private boolean isLastAuthWithinGracePeriod(String packageName, int userId) {
         final long lastSuccessfulAuth = getLastSuccessfulAuthTimeForLockedPackage(packageName,
                 userId);
-        return lastSuccessfulAuth + DEFAULT_APP_LOCK_GRACE_PERIOD_MS.toMillis()
-                > System.currentTimeMillis()
+        return lastSuccessfulAuth + mAppLockGracePeriodMs > SystemClock.elapsedRealtime()
                 && lastSuccessfulAuth != AppLockLockedState.INVALID_AUTH_TIME_MS;
     }
 
@@ -636,8 +647,7 @@ public final class AppLockLocalService implements AppLockInternal,
 
         getOrCreateAppLockLockedStateLocked(packageName, userId).mLockedUpdateRunnable =
                 setPackageLocked;
-        mInjector.getHandler().postDelayed(setPackageLocked,
-                DEFAULT_APP_LOCK_GRACE_PERIOD_MS.toMillis());
+        mInjector.getHandler().postDelayed(setPackageLocked, mAppLockGracePeriodMs);
     }
 
     @Override
@@ -736,7 +746,7 @@ public final class AppLockLocalService implements AppLockInternal,
                 // very short grace period, the functional impact is practically negligible due to
                 // the microsecond scale of loop operations vs. the millisecond or second scale of
                 // typical grace periods.
-                final long authTime = System.currentTimeMillis();
+                final long authTime = SystemClock.elapsedRealtime();
 
                 for (int i = 0; i < packagesToAuthenticate.size(); i++) {
                     final String packageToAuthenticate = packagesToAuthenticate.valueAt(i);
@@ -818,10 +828,17 @@ public final class AppLockLocalService implements AppLockInternal,
     }
 
     @VisibleForTesting
+    long getAppLockGracePeriodMs() {
+        return mAppLockGracePeriodMs;
+    }
+
+    @VisibleForTesting
     interface Injector {
         Handler getHandler();
 
         int getCallingUid();
+
+        long getAppLockGracePeriodMs(Context context);
     }
 
     /**
@@ -1077,6 +1094,12 @@ public final class AppLockLocalService implements AppLockInternal,
         @Override
         public int getCallingUid() {
             return Binder.getCallingUid();
+        }
+
+        @Override
+        public long getAppLockGracePeriodMs(Context context) {
+            return context.getResources()
+                    .getInteger(com.android.internal.R.integer.config_appLockGracePeriodMs);
         }
     }
 }
