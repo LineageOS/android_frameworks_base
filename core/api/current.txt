@@ -44105,8 +44105,6 @@ package android.service.contentsafety {
     ctor public ContentSafetyAppService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public abstract android.app.contentsafety.ContentClassificationResult onClassifyContent(@NonNull android.app.contentsafety.ClassifiableContent);
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyDisabled();
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyEnabled();
     field public static final String ACTION_CONTENT_SAFETY_APP_SERVICE = "android.app.action.CONTENT_SAFETY_SERVICE";
   }
 
