@@ -423,11 +423,6 @@ private fun ContentScope.SingleShade(
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
-                            .drawPunchHole {
-                                notificationsPlaceholderViewModel.singleShadeRoundedRect(
-                                    with(density) { animatedScrimCornerRadius.toPx() }
-                                )
-                            }
                             .offset {
                                 // Centering offset when the shade is being dragged down.
                                 val down = visualOffsetProvider().fastCoerceAtLeast(0)
@@ -447,16 +442,24 @@ private fun ContentScope.SingleShade(
                                 onStopOrDispose { listening = false }
                             }
                             Box(
-                                // This no-op scrollable is added here for an odd reason. It's here
-                                // plainly to "mark" this compose node as a "scrollable container"
-                                // such that child elements within its sub-tree delay the appearance
-                                // of their pressed visual indication. This is the background
-                                // highlight and/or "ripple" effect that shows up when certain
-                                // elements like buttons or QS tiles are pressed on. The delay is
-                                // just long enough to make sure that the user has enough time to
-                                // drag down on the shade scene but not so long that it makes the
-                                // pressed elements feel unresponsive.
-                                Modifier.noOpScrollable(orientation = Orientation.Vertical)
+                                Modifier
+                                    .drawPunchHole {
+                                        notificationsPlaceholderViewModel.singleShadeRoundedRect(
+                                            with(density) { animatedScrimCornerRadius.toPx() }
+                                        )
+                                    }
+                                    // This no-op scrollable is added here for an odd reason.
+                                    // It's here plainly to "mark" this compose node as a
+                                    // "scrollable container" such that child elements within
+                                    // its sub-tree delay the appearance of their pressed
+                                    // visual indication. This is the background highlight
+                                    // and/or "ripple" effect that shows up when certain
+                                    // elements like buttons or QS tiles are pressed on.
+                                    // The delay is just long enough to make sure that the
+                                    // user has enough time to drag down on the shade scene
+                                    // but not so long that it makes the pressed elements
+                                    // feel unresponsive.
+                                    .noOpScrollable(orientation = Orientation.Vertical)
                             ) {
                                 val qqsViewModel =
                                     rememberViewModel(traceName = "shade_scene_qqs") {
@@ -526,6 +529,11 @@ private fun ContentScope.SingleShade(
                                                 )
                                                 .roundToPx()
                                         }
+                                    }
+                                    .drawPunchHole {
+                                        notificationsPlaceholderViewModel.singleShadeRoundedRect(
+                                            with(density) { animatedScrimCornerRadius.toPx() }
+                                        )
                                     }
                                 if (Flags.umoHeadsUp()) {
                                     contentScope.Media(
