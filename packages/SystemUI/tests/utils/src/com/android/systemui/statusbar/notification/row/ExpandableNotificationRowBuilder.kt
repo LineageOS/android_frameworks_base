@@ -525,16 +525,27 @@ class ExpandableNotificationRowBuilder(
 
     private fun applyRankingFakes(entry: NotificationEntry) {
         val notification = entry.sbn.notification
-        if (notification.isConversationStyleNotification) {
-            val channel =
-                entry.ranking.channel
-                    ?: NotificationChannel("id", "name", NotificationManager.IMPORTANCE_DEFAULT)
-            channel.apply {
-                setConversationId(parentChannelId ?: "parent", conversationId ?: "convo")
-                setImportantConversation(notification.isImportantConversation)
+        val nasSummary = notification.extras.getCharSequence(FAKE_NAS_SUMMARY)
+
+        if (notification.isConversationStyleNotification || nasSummary != null) {
+            val rankingBuilder = RankingBuilder(entry.ranking)
+
+            if (notification.isConversationStyleNotification) {
+                val channel =
+                    entry.ranking.channel
+                        ?: NotificationChannel("id", "name", NotificationManager.IMPORTANCE_DEFAULT)
+                channel.apply {
+                    setConversationId(parentChannelId ?: "parent", conversationId ?: "convo")
+                    setImportantConversation(notification.isImportantConversation)
+                }
+                rankingBuilder.setIsConversation(true).setChannel(channel)
             }
-            entry.ranking =
-                RankingBuilder(entry.ranking).setIsConversation(true).setChannel(channel).build()
+
+            if (nasSummary != null) {
+                rankingBuilder.setSummarization(nasSummary.toString())
+            }
+
+            entry.ranking = rankingBuilder.build()
         }
     }
 
@@ -561,6 +572,7 @@ class ExpandableNotificationRowBuilder(
         private const val FAKE_IMPORTANT_CONVERSATION =
             "test.fake.ranking.is_important_conversation"
         private const val FAKE_RECENTLY_AUDIBLY_ALERTED = "test.fake.row.last_audibly_alerted"
+        private const val FAKE_NAS_SUMMARY = "test.fake.ranking.nas_summary"
 
         private const val EXTRA_APP_SUMMARIZATION = "android.app.extra.app_summarization"
         private const val EXTRA_CONTAINS_SUMMARIZATION = "android.app.extra.contains_summarization"
@@ -593,6 +605,10 @@ class ExpandableNotificationRowBuilder(
                     EXTRA_CONTAINS_SUMMARIZATION to true,
                 )
             )
+        }
+
+        fun markAsSummarizedByNAS(builder: Notification.Builder, summaryText: CharSequence) {
+            builder.addExtras(bundleOf(FAKE_NAS_SUMMARY to summaryText))
         }
     }
 }
