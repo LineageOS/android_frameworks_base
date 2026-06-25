@@ -18041,6 +18041,9 @@ public class ActivityManagerService extends IActivityManager.Stub
         public void onUserRemoved(int userId) {
             // Clean up UserController state
             mUserController.onUserRemoved(userId);
+            if (mAppLockLocalService != null) {
+                mAppLockLocalService.onUserRemoved(userId);
+            }
         }
 
         @Override
