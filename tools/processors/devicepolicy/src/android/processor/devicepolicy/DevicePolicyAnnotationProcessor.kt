@@ -20,6 +20,7 @@ import android.processor.devicepolicy.protos.FullyQualifiedClassName
 import android.processor.devicepolicy.protos.PolicyGroup
 import android.processor.devicepolicy.protos.PolicyMetadata
 import android.processor.devicepolicy.protos.PolicyMetadataList
+import android.tools.policymetadata.Generator
 import com.google.protobuf.TextFormat
 import java.io.File
 import java.io.Writer
@@ -107,7 +108,8 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
         validatePolicyNamesAreUnique(roundEnvironment, policies)
 
         try {
-            writeOutput(policies, groups)
+            writePolicyMetadata(policies, groups)
+            writePolicyInitializer(policies)
         } catch (e: FilerException) {
             processingEnv.messager.printMessage(
                 Diagnostic.Kind.WARNING,
@@ -170,7 +172,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
         return Pair(packageName, className)
     }
 
-    private fun writeOutput(policies: List<PolicyMetadata>, groups: List<PolicyGroup>) {
+    private fun writePolicyMetadata(policies: List<PolicyMetadata>, groups: List<PolicyGroup>) {
         if (policies.isEmpty() && groups.isEmpty()) {
             return
         }
@@ -186,6 +188,20 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             TextFormat.printer().print(policyListProto, protoWriter)
         } finally {
             protoWriter.close()
+        }
+    }
+
+    fun writePolicyInitializer(policies: List<PolicyMetadata>) {
+        if (policies.isEmpty()) {
+            return
+        }
+
+        val groupedPolicies = policies.groupBy { it.identifier.className }
+        for ((className, policiesForClass) in groupedPolicies) {
+            val policyMetadata =
+                PolicyMetadataList.newBuilder().addAllPolicyMetadata(policiesForClass).build()
+            val javaFile = Generator.generate(className, policyMetadata)
+            javaFile.writeTo(processingEnv.filer)
         }
     }
 

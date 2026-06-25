@@ -26,7 +26,7 @@ import java.io.CharArrayWriter
 
 // Overload of [Generator.generate] that takes a builder of a single policy metadata.
 fun Generator.generate(policy: PolicyMetadata.Builder): JavaFile =
-    this.generate(PolicyMetadataList.newBuilder().addPolicyMetadata(policy).build())
+    this.generate("TestGroup", PolicyMetadataList.newBuilder().addPolicyMetadata(policy).build())
 
 // Helper assert that checks that the java file is the generated policy metadata containing the
 // given policies code snippet.
@@ -61,7 +61,6 @@ private fun fillInFile(
         includes +
             listOf(
                 "android.annotation.Hide",
-                "java.util.ArrayList",
                 "java.util.List",
                 "java.util.Set",
             )
@@ -86,17 +85,14 @@ private fun fillInFile(
           }
 
           /**
-          * Generated class that contains metadata on all known policies.
+          * Generated class to initialize policy metadata.
           */
           @Hide
-          public class Policies {
-              /**
-              * Generated method that returns a list of all policy metadata
-              */
-              public static List<PolicyMetadata<?>> loadPolicyMetadata() {
-                  List<PolicyMetadata<?>> policies = new ArrayList<PolicyMetadata<?>>();
-                  $code
-                  return policies;
+          public class TestGroupPolicies {
+              static {
+                  GeneratedPolicyMetadata.addPolicySupplier(() -> List.of(
+                      $code
+                  ));
               }
           }
         """

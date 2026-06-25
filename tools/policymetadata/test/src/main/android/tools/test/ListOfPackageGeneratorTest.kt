@@ -47,7 +47,7 @@ class ListOfPackageGeneratorTest {
             staticImports = listOf("test.package.Parent.PACKAGE_LIST_POLICY"),
             code =
                 """
-                    policies.add(new ListPolicyMetadata<PackageIdentifier>(
+                    new ListPolicyMetadata<PackageIdentifier>(
                         /* id= */ PACKAGE_LIST_POLICY,
                         /* elementMetadata= */ new PackagePolicyMetadata(
                             /* id= */ new PolicyIdentifier<PackageIdentifier>(PACKAGE_LIST_POLICY.getId() + "#elements"),
@@ -65,7 +65,7 @@ class ListOfPackageGeneratorTest {
                         /* emptyListAllowed= */ false,
                         /* maxListLength= */ 10000,
                         /* featureFlag= */ null
-                    ));
+                    )
                 """,
         )
     }
@@ -86,7 +86,7 @@ class ListOfPackageGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_PACKAGE_LIST_POLICY"),
             code =
                 """
-                    policies.add(new ListPolicyMetadata<PackageIdentifier>(
+                    new ListPolicyMetadata<PackageIdentifier>(
                         /* id= */ MY_TEST_PACKAGE_LIST_POLICY,
                         /* elementMetadata= */ new PackagePolicyMetadata(
                             /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_PACKAGE_LIST_POLICY.getId() + "#elements"),
@@ -104,7 +104,7 @@ class ListOfPackageGeneratorTest {
                         /* emptyListAllowed= */ false,
                         /* maxListLength= */ 20,
                         /* featureFlag= */ null
-                    ));
+                    )
                 """,
         )
     }
@@ -125,7 +125,7 @@ class ListOfPackageGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_LIST_POLICY"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<PackageIdentifier>(
+                  new ListPolicyMetadata<PackageIdentifier>(
                       /* id= */ MY_TEST_LIST_POLICY,
                       /* elementMetadata= */ new PackagePolicyMetadata(
                           /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_LIST_POLICY.getId() + "#elements"),
@@ -141,7 +141,7 @@ class ListOfPackageGeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }

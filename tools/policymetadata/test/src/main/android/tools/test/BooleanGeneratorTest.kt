@@ -46,7 +46,7 @@ class BooleanGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_BOOLEAN_POLICY"),
             code =
                 """
-                  policies.add(new BooleanPolicyMetadata(
+                  new BooleanPolicyMetadata(
                       /* id= */ MY_TEST_BOOLEAN_POLICY,
                       /* allowedScopes= */ Set.of(
                           2
@@ -56,9 +56,8 @@ class BooleanGeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
-
 }

@@ -44,7 +44,7 @@ class StringGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_POLICY"),
             code =
                 """
-                  policies.add(new StringPolicyMetadata(
+                  new StringPolicyMetadata(
                       /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1
@@ -60,7 +60,7 @@ class StringGeneratorTest {
                       /* pureWhitespaceAllowed= */ false,
                       /* unstrippedStringAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
-                  ));
+                  )
                 """,
         )
     }
@@ -78,7 +78,7 @@ class StringGeneratorTest {
             staticImports = listOf("test.package.MY_TEST_STRING_POLICY"),
             code =
                 """
-                  policies.add(new StringPolicyMetadata(
+                  new StringPolicyMetadata(
                       /* id= */ MY_TEST_STRING_POLICY,
                       /* allowedScopes= */ Set.of(),
                       /* affectedResource= */ 0,
@@ -92,7 +92,7 @@ class StringGeneratorTest {
                       /* pureWhitespaceAllowed= */ true,
                       /* unstrippedStringAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
-                  ));
+                  )
                 """,
         )
     }
@@ -111,7 +111,7 @@ class StringGeneratorTest {
             staticImports = listOf("test.package.MY_TEST_POLICY"),
             code =
                 """
-                  policies.add(new StringPolicyMetadata(
+                  new StringPolicyMetadata(
                       /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(),
                       /* affectedResource= */ 0,
@@ -125,7 +125,7 @@ class StringGeneratorTest {
                       /* pureWhitespaceAllowed= */ false,
                       /* unstrippedStringAllowed= */ false,
                       /* maxLength= */ Integer.MAX_VALUE
-                  ));
+                  )
                 """,
         )
     }
@@ -143,7 +143,7 @@ class StringGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_POLICY"),
             code =
                 """
-                    policies.add(new StringPolicyMetadata(
+                    new StringPolicyMetadata(
                         /* id= */ MY_TEST_STRING_POLICY,
                         /* allowedScopes= */ Set.of(),
                         /* affectedResource= */ 0,
@@ -157,7 +157,7 @@ class StringGeneratorTest {
                         /* pureWhitespaceAllowed= */ false,
                         /* unstrippedStringAllowed= */ true,
                         /* maxLength= */ Integer.MAX_VALUE
-                    ));
+                    )
                 """,
         )
     }
@@ -175,7 +175,7 @@ class StringGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_POLICY"),
             code =
                 """
-                    policies.add(new StringPolicyMetadata(
+                    new StringPolicyMetadata(
                         /* id= */ MY_TEST_STRING_POLICY,
                         /* allowedScopes= */ Set.of(),
                         /* affectedResource= */ 0,
@@ -189,7 +189,7 @@ class StringGeneratorTest {
                         /* pureWhitespaceAllowed= */ false,
                         /* unstrippedStringAllowed= */ false,
                         /* maxLength= */ 10
-                    ));
+                    )
                 """,
         )
     }

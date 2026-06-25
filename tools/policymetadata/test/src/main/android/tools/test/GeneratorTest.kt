@@ -23,6 +23,9 @@ import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.EnumPoli
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.ListPolicyMetadata
 import android.processor.devicepolicy.protos.TypeSpecificPolicyMetadata.StringPolicyMetadata
 import android.tools.policymetadata.Generator
+import com.google.common.truth.Truth.assertThat
+import com.squareup.javapoet.JavaFile
+import java.io.CharArrayWriter
 import org.junit.Test
 
 // Contains tests that apply to the policy metadata generator for all policy types.
@@ -67,7 +70,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_POLICY"),
             code =
                 """
-                  policies.add(new StringPolicyMetadata(
+                  new StringPolicyMetadata(
                       /* id= */ MY_TEST_STRING_POLICY,
                       /* allowedScopes= */ Set.of(
                           2
@@ -83,7 +86,7 @@ class GeneratorTest {
                       /* pureWhitespaceAllowed= */ false,
                       /* unstrippedStringAllowed= */ true,
                       /* maxLength= */ Integer.MAX_VALUE
-                  ));
+                  )
                 """,
         )
     }
@@ -114,7 +117,7 @@ class GeneratorTest {
                 )
                 .build()
 
-        val javaFile = Generator.generate(policyList)
+        val javaFile = Generator.generate("Test", policyList)
 
         javaFile.assertContainsPolicy(
             staticImports =
@@ -124,7 +127,7 @@ class GeneratorTest {
                 ),
             code =
                 """
-                  policies.add(new BooleanPolicyMetadata(
+                  new BooleanPolicyMetadata(
                       /* id= */ MY_TEST_BOOL_POLICY,
                       /* allowedScopes= */ Set.of(
                           1,
@@ -135,8 +138,8 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null
-                  ));
-                  policies.add(new BooleanPolicyMetadata(
+                  ),
+                  new BooleanPolicyMetadata(
                       /* id= */ MY_SECOND_TEST_BOOL_POLICY,
                       /* allowedScopes= */ Set.of(
                           2,
@@ -147,7 +150,7 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ null,
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -199,7 +202,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_ENUM_LIST_POLICY"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<Integer>(
+                  new ListPolicyMetadata<Integer>(
                       /* id= */ MY_TEST_ENUM_LIST_POLICY,
                       /* elementMetadata= */ new EnumPolicyMetadata(
                           /* id= */ new PolicyIdentifier<Integer>(MY_TEST_ENUM_LIST_POLICY.getId() + "#elements"),
@@ -222,7 +225,7 @@ class GeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -247,7 +250,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_BOOL_POLICY"),
             code =
                 """
-                  policies.add(new BooleanPolicyMetadata(
+                  new BooleanPolicyMetadata(
                       /* id= */ MY_TEST_BOOL_POLICY,
                       /* allowedScopes= */ Set.of(
                           1,
@@ -258,7 +261,7 @@ class GeneratorTest {
                       /* requiredCrossUserPermission= */ "test_cross_permission",
                       /* allowedDpcTypes= */ Set.of(),
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -283,7 +286,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.MY_TEST_POLICY"),
             code =
                 """
-                  policies.add(new BooleanPolicyMetadata(
+                  new BooleanPolicyMetadata(
                       /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1
@@ -296,7 +299,7 @@ class GeneratorTest {
                           5  // MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
                       ),
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -327,7 +330,7 @@ class GeneratorTest {
             staticImports = listOf("test.package.MY_TEST_POLICY"),
             code =
                 """
-                  policies.add(new BooleanPolicyMetadata(
+                  new BooleanPolicyMetadata(
                       /* id= */ MY_TEST_POLICY,
                       /* allowedScopes= */ Set.of(
                           1
@@ -345,8 +348,71 @@ class GeneratorTest {
                           7  // AFFILIATED_FULL_USER_PROFILE_OWNER
                       ),
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
+
+    private fun Generator.generate(policy: PolicyMetadata.Builder): JavaFile =
+        this.generate("Test", PolicyMetadataList.newBuilder().addPolicyMetadata(policy).build())
+
+    private fun JavaFile.assertContainsPolicy(
+        code: String,
+        includes: List<String> = listOf(),
+        staticImports: List<String> = listOf(),
+    ) {
+        assertThat(javaFileToString(this))
+            .isEqualTo(fillInFile(code = code, staticImports = staticImports, includes = includes))
+    }
+
+    private fun fillInFile(
+        code: String,
+        includes: List<String> = listOf(),
+        staticImports: List<String> = listOf(),
+    ): String {
+        var allIncludes =
+            includes + listOf("android.annotation.Hide", "java.util.List", "java.util.Set")
+
+        return trimLines(
+            """
+              package android.app.admin.metadata;
+
+              ${
+                  staticImports.sorted().joinToString(
+                      separator = ";\nimport static ",
+                      prefix = "import static ",
+                      postfix = ";",
+                  )
+              }
+              ${
+                  allIncludes.sorted().joinToString(
+                      separator = ";\nimport ",
+                      prefix = "import ",
+                      postfix = ";",
+                  )
+              }
+
+              /**
+               * Generated class to initialize policy metadata.
+               */
+              @Hide
+              public class TestPolicies {
+                  static {
+                      GeneratedPolicyMetadata.addPolicySupplier(() -> List.of(
+                          $code
+                      ));
+                  }
+              }
+            """
+        )
+    }
+
+    private fun javaFileToString(file: JavaFile): String {
+        val writer = CharArrayWriter()
+        file.writeTo(writer)
+        return trimLines(writer.toString())
+    }
+
+    private fun trimLines(string: String) =
+        string.lines().map { it.trim() }.filter { !it.isEmpty() }.joinToString("\n")
 }

@@ -46,7 +46,7 @@ class ListOfStringGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_STRING_LIST_POLICY"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<String>(
+                  new ListPolicyMetadata<String>(
                       /* id= */ MY_TEST_STRING_LIST_POLICY,
                       /* elementMetadata= */ new StringPolicyMetadata(
                           /* id= */ new PolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
@@ -69,7 +69,7 @@ class ListOfStringGeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -89,7 +89,7 @@ class ListOfStringGeneratorTest {
             staticImports = listOf("test.package.MY_TEST_STRING_LIST_POLICY"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<String>(
+                  new ListPolicyMetadata<String>(
                       /* id= */ MY_TEST_STRING_LIST_POLICY,
                       /* elementMetadata= */ new StringPolicyMetadata(
                           /* id= */ new PolicyIdentifier<String>(MY_TEST_STRING_LIST_POLICY.getId() + "#elements"),
@@ -110,7 +110,7 @@ class ListOfStringGeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -138,7 +138,7 @@ class ListOfStringGeneratorTest {
                 listOf("test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LENGTH"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<String>(
+                  new ListPolicyMetadata<String>(
                       /* id= */ STRING_LIST_POLICY_WITH_MAX_LENGTH,
                       /* elementMetadata= */ new StringPolicyMetadata(
                           /* id= */ new PolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LENGTH.getId() + "#elements"),
@@ -161,7 +161,7 @@ class ListOfStringGeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -189,7 +189,7 @@ class ListOfStringGeneratorTest {
                 listOf("test.package.PolicyContainer.STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<String>(
+                  new ListPolicyMetadata<String>(
                       /* id= */ STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH,
                       /* elementMetadata= */ new StringPolicyMetadata(
                           /* id= */ new PolicyIdentifier<String>(STRING_LIST_POLICY_WITH_MAX_LIST_LENGTH.getId() + "#elements"),
@@ -212,7 +212,7 @@ class ListOfStringGeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 20,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }
@@ -232,7 +232,7 @@ class ListOfStringGeneratorTest {
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_LIST_POLICY"),
             code =
                 """
-                  policies.add(new ListPolicyMetadata<String>(
+                  new ListPolicyMetadata<String>(
                       /* id= */ MY_TEST_LIST_POLICY,
                       /* elementMetadata= */ new StringPolicyMetadata(
                           /* id= */ new PolicyIdentifier<String>(MY_TEST_LIST_POLICY.getId() + "#elements"),
@@ -253,7 +253,7 @@ class ListOfStringGeneratorTest {
                       /* emptyListAllowed= */ false,
                       /* maxListLength= */ 10000,
                       /* featureFlag= */ null
-                  ));
+                  )
                 """,
         )
     }

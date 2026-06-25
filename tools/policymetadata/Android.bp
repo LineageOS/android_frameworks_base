@@ -9,23 +9,14 @@ package {
 }
 
 java_library_host {
-    name: "PolicyMetadataGeneratorHostLibrary",
+    name: "PolicyMetadataGeneratorLib",
     srcs: [
-        "src/**/*.kt",
+        "src/**/Generator.kt",
     ],
-    use_tools_jar: true,
     static_libs: [
         "libprotobuf-java-full",
         "javapoet",
         "DevicePolicyAnnotationProcessorProto",
-    ],
-}
-
-java_binary_host {
-    name: "PolicyMetadataGenerator",
-    main_class: "android.tools.policymetadata.Main",
-    static_libs: [
-        "PolicyMetadataGeneratorHostLibrary",
     ],
 }
 
@@ -39,7 +30,7 @@ java_test_host {
         "junit",
         "truth",
         "kotlin-reflect",
-        "PolicyMetadataGeneratorHostLibrary",
+        "PolicyMetadataGeneratorLib",
     ],
 
     java_resources: [":PolicyMetadataGeneratorTestSource"],
@@ -60,12 +51,4 @@ python_binary_host {
     main: "scripts/combine_textprotos.py",
     srcs: ["scripts/combine_textprotos.py"],
     libs: ["PolicyMetadataProtoPython"],
-}
-
-genrule {
-    name: "GeneratedPolicyMetadata",
-    tools: ["PolicyMetadataGenerator"],
-    srcs: ["policies.textproto"],
-    cmd: "$(location PolicyMetadataGenerator) $(in) $(out)",
-    out: ["android/app/admin/metadata/Policies.java"],
 }
