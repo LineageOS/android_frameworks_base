@@ -54,8 +54,7 @@ import com.android.systemui.accessibility.accessibilitymenu.menu.ui.view.A11yMen
 import java.util.List;
 
 /** @hide */
-public class AccessibilityMenuService extends AccessibilityService
-        implements View.OnTouchListener {
+public class AccessibilityMenuService extends AccessibilityService implements View.OnTouchListener {
 
     public static final String PACKAGE_NAME = AccessibilityMenuService.class.getPackageName();
     public static final String PACKAGE_TESTS = ".tests";
@@ -97,8 +96,7 @@ public class AccessibilityMenuService extends AccessibilityService
                 int mRotation;
 
                 @Override
-                public void onDisplayAdded(int displayId) {
-                }
+                public void onDisplayAdded(int displayId) {}
 
                 @Override
                 public void onDisplayRemoved(int displayId) {
@@ -182,8 +180,7 @@ public class AccessibilityMenuService extends AccessibilityService
                     @Override
                     public void onAvailabilityChanged(AccessibilityButtonController controller,
                             boolean available) {}
-                }
-        );
+                });
     }
 
     @Override
@@ -200,10 +197,8 @@ public class AccessibilityMenuService extends AccessibilityService
         mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
         mPrefs.registerOnSharedPreferenceChangeListener(mSharedPreferenceChangeListener);
 
-        int initialPage = mPrefs.getInt(
-                PREF_SAVED_PAGE_INDEX,
-                A11yMenuViewPager.DEFAULT_PAGE_INDEX
-        );
+        int initialPage =
+                mPrefs.getInt(PREF_SAVED_PAGE_INDEX, A11yMenuViewPager.DEFAULT_PAGE_INDEX);
         mA11yMenuLayout = new A11yMenuOverlayLayout(this, initialPage);
 
         IntentFilter hideMenuFilter = new IntentFilter();
@@ -213,12 +208,9 @@ public class AccessibilityMenuService extends AccessibilityService
         // Including WRITE_SECURE_SETTINGS enforces that we only listen to apps
         // with the restricted WRITE_SECURE_SETTINGS permission who broadcast this intent.
         registerReceiver(mHideMenuReceiver, hideMenuFilter,
-                Manifest.permission.WRITE_SECURE_SETTINGS, null,
-                Context.RECEIVER_EXPORTED);
-        registerReceiver(mToggleMenuReceiver,
-                new IntentFilter(INTENT_TOGGLE_MENU),
-                Manifest.permission.WRITE_SECURE_SETTINGS, null,
-                Context.RECEIVER_EXPORTED);
+                Manifest.permission.WRITE_SECURE_SETTINGS, null, Context.RECEIVER_EXPORTED);
+        registerReceiver(mToggleMenuReceiver, new IntentFilter(INTENT_TOGGLE_MENU),
+                Manifest.permission.WRITE_SECURE_SETTINGS, null, Context.RECEIVER_EXPORTED);
 
 
         mDisplayManager = getSystemService(DisplayManager.class);
@@ -254,8 +246,8 @@ public class AccessibilityMenuService extends AccessibilityService
         if (mHandler.hasCallbacks(mOnConfigChangedRunnable)) {
             mHandler.removeCallbacks(mOnConfigChangedRunnable);
         }
-        mHandler.postDelayed(
-                mOnConfigChangedRunnable, BUFFER_MILLISECONDS_TO_PREVENT_UPDATE_FAILURE);
+        mHandler.postDelayed(mOnConfigChangedRunnable,
+                BUFFER_MILLISECONDS_TO_PREVENT_UPDATE_FAILURE);
     }
 
     /**
@@ -282,53 +274,63 @@ public class AccessibilityMenuService extends AccessibilityService
      */
     public void handleClick(View view) {
         // Shortcuts are repeatable in a11y menu rather than unique, so use tag ID to handle.
-        int viewTag = (int) view.getTag();
+        ShortcutId viewTag = (ShortcutId) view.getTag();
+        if (viewTag == null) {
+            return;
+        }
 
         // First check if this was a shortcut which should keep a11y menu visible. If so,
         // perform the shortcut and return without hiding the UI.
-        if (viewTag == ShortcutId.ID_BRIGHTNESS_UP_VALUE.ordinal()) {
-            adjustBrightness(BRIGHTNESS_UP_INCREMENT_GAMMA);
-            return;
-        } else if (viewTag == ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.ordinal()) {
-            adjustBrightness(BRIGHTNESS_DOWN_INCREMENT_GAMMA);
-            return;
-        } else if (viewTag == ShortcutId.ID_VOLUME_UP_VALUE.ordinal()) {
-            adjustVolume(AudioManager.ADJUST_RAISE);
-            return;
-        } else if (viewTag == ShortcutId.ID_VOLUME_DOWN_VALUE.ordinal()) {
-            adjustVolume(AudioManager.ADJUST_LOWER);
-            return;
+        switch (viewTag) {
+            case ID_BRIGHTNESS_UP_VALUE -> {
+                adjustBrightness(BRIGHTNESS_UP_INCREMENT_GAMMA);
+                return;
+            }
+            case ID_BRIGHTNESS_DOWN_VALUE -> {
+                adjustBrightness(BRIGHTNESS_DOWN_INCREMENT_GAMMA);
+                return;
+            }
+            case ID_VOLUME_UP_VALUE -> {
+                adjustVolume(AudioManager.ADJUST_RAISE);
+                return;
+            }
+            case ID_VOLUME_DOWN_VALUE -> {
+                adjustVolume(AudioManager.ADJUST_LOWER);
+                return;
+            }
+            default -> {
+            }
         }
 
         // Hide the a11y menu UI before performing the following shortcut actions.
         mA11yMenuLayout.hideMenu();
 
-        if (viewTag == ShortcutId.ID_ASSISTANT_VALUE.ordinal()) {
-            // Always restart the voice command activity, so that the UI is reloaded.
-            startActivityIfIntentIsSafe(
-                    new Intent(Intent.ACTION_VOICE_COMMAND),
-                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        } else if (viewTag == ShortcutId.ID_A11YSETTING_VALUE.ordinal()) {
-            startActivityIfIntentIsSafe(
-                    new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
-                    Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        } else if (viewTag == ShortcutId.ID_POWER_VALUE.ordinal()) {
-            performGlobalActionInternal(GLOBAL_ACTION_POWER_DIALOG);
-        } else if (viewTag == ShortcutId.ID_RECENT_VALUE.ordinal()) {
-            performGlobalActionInternal(GLOBAL_ACTION_RECENTS);
-        } else if (viewTag == ShortcutId.ID_LOCKSCREEN_VALUE.ordinal()) {
-            // Delay before locking the screen to give time for the UI to close.
-            mHandler.postDelayed(
-                    () -> performGlobalActionInternal(GLOBAL_ACTION_LOCK_SCREEN),
-                    HIDE_UI_DELAY_MS);
-        } else if (viewTag == ShortcutId.ID_QUICKSETTING_VALUE.ordinal()) {
-            performGlobalActionInternal(GLOBAL_ACTION_QUICK_SETTINGS);
-        } else if (viewTag == ShortcutId.ID_NOTIFICATION_VALUE.ordinal()) {
-            performGlobalActionInternal(GLOBAL_ACTION_NOTIFICATIONS);
-        } else if (viewTag == ShortcutId.ID_SCREENSHOT_VALUE.ordinal()) {
-            mHandler.postDelayed(
-                    () -> performGlobalActionInternal(GLOBAL_ACTION_TAKE_SCREENSHOT),
-                    HIDE_UI_DELAY_MS);
+        switch (viewTag) {
+            case ID_ASSISTANT_VALUE -> {
+                // Always restart the voice command activity, so that the UI is reloaded.
+                startActivityIfIntentIsSafe(new Intent(Intent.ACTION_VOICE_COMMAND),
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            }
+            case ID_A11YSETTING_VALUE -> {
+                startActivityIfIntentIsSafe(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            }
+            case ID_POWER_VALUE -> performGlobalActionInternal(GLOBAL_ACTION_POWER_DIALOG);
+            case ID_RECENT_VALUE -> performGlobalActionInternal(GLOBAL_ACTION_RECENTS);
+            case ID_LOCKSCREEN_VALUE -> {
+                // Delay before locking the screen to give time for the UI to close.
+                mHandler.postDelayed(() -> performGlobalActionInternal(GLOBAL_ACTION_LOCK_SCREEN),
+                        HIDE_UI_DELAY_MS);
+            }
+            case ID_QUICKSETTING_VALUE -> performGlobalActionInternal(GLOBAL_ACTION_QUICK_SETTINGS);
+            case ID_NOTIFICATION_VALUE -> performGlobalActionInternal(GLOBAL_ACTION_NOTIFICATIONS);
+            case ID_SCREENSHOT_VALUE -> {
+                mHandler.postDelayed(
+                        () -> performGlobalActionInternal(GLOBAL_ACTION_TAKE_SCREENSHOT),
+                        HIDE_UI_DELAY_MS);
+            }
+            default -> {
+            }
         }
     }
 
@@ -342,37 +344,25 @@ public class AccessibilityMenuService extends AccessibilityService
     private void adjustBrightness(int increment) {
         Display display = mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
         BrightnessInfo info = display.getBrightnessInfo();
-        int gamma = BrightnessUtils.convertLinearToGammaFloat(
-                info.brightness,
-                info.brightnessMinimum,
-                info.brightnessMaximum
-        );
-        gamma = Math.max(
-                BrightnessUtils.GAMMA_SPACE_MIN,
+        int gamma = BrightnessUtils.convertLinearToGammaFloat(info.brightness,
+                info.brightnessMinimum, info.brightnessMaximum);
+        gamma = Math.max(BrightnessUtils.GAMMA_SPACE_MIN,
                 Math.min(BrightnessUtils.GAMMA_SPACE_MAX, gamma + increment));
 
-        float brightness = BrightnessUtils.convertGammaToLinearFloat(
-                gamma,
-                info.brightnessMinimum,
-                info.brightnessMaximum
-        );
+        float brightness = BrightnessUtils.convertGammaToLinearFloat(gamma, info.brightnessMinimum,
+                info.brightnessMaximum);
         mDisplayManager.setBrightness(display.getDisplayId(), brightness);
-        mA11yMenuLayout.showSnackbar(
-                getString(R.string.brightness_percentage_label,
-                        (gamma / (BrightnessUtils.GAMMA_SPACE_MAX / 100))));
+        mA11yMenuLayout.showSnackbar(getString(R.string.brightness_percentage_label,
+                (gamma / (BrightnessUtils.GAMMA_SPACE_MAX / 100))));
     }
 
     private void adjustVolume(int direction) {
-        mAudioManager.adjustStreamVolume(
-                AudioManager.STREAM_MUSIC, direction,
+        mAudioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction,
                 AudioManager.FLAG_REMOVE_SOUND_AND_VIBRATE);
         final int maxVolume = mAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         final int volume = mAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
-        mA11yMenuLayout.showSnackbar(
-                getString(
-                        R.string.music_volume_percentage_label,
-                        (int) (100.0 / maxVolume * volume))
-        );
+        mA11yMenuLayout.showSnackbar(getString(R.string.music_volume_percentage_label,
+                (int) (100.0 / maxVolume * volume)));
     }
 
     private void startActivityIfIntentIsSafe(Intent intent, int flag) {
@@ -386,8 +376,7 @@ public class AccessibilityMenuService extends AccessibilityService
     }
 
     @Override
-    public void onInterrupt() {
-    }
+    public void onInterrupt() {}
 
     @Override
     public boolean onUnbind(Intent intent) {
@@ -426,8 +415,7 @@ public class AccessibilityMenuService extends AccessibilityService
     private void toggleVisibility() {
         boolean locked = mKeyguardManager != null && mKeyguardManager.isKeyguardLocked();
         if (!locked) {
-            if (SystemClock.uptimeMillis() - mLastTimeTouchedOutside
-                    > BUTTON_CLICK_TIMEOUT) {
+            if (SystemClock.uptimeMillis() - mLastTimeTouchedOutside > BUTTON_CLICK_TIMEOUT) {
                 mA11yMenuLayout.toggleVisibility();
             }
         } else {
@@ -447,10 +435,7 @@ public class AccessibilityMenuService extends AccessibilityService
     public void onMenuHidden() {
         if (isShortcutRequired()) {
             if (mA11yMenuLayout != null) {
-                mPrefs.edit().putInt(
-                        PREF_SAVED_PAGE_INDEX,
-                        mA11yMenuLayout.getPageIndex()
-                ).apply();
+                mPrefs.edit().putInt(PREF_SAVED_PAGE_INDEX, mA11yMenuLayout.getPageIndex()).apply();
             }
             mHandler.postDelayed(this::disableSelf, HIDE_UI_DELAY_MS);
         }
