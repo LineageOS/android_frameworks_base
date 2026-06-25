@@ -190,22 +190,18 @@ fun PreCaptureToolbar(
                 .graphicsLayer { alpha = viewModel.toolbarOpacity },
     ) {
         Row {
-            if (viewModel.screenRecordingSupported) {
-                CaptureSettingsMenu(
-                    viewModel,
-                    screenRecordingSelected = selectedCaptureType == ScreenCaptureType.RECORDING,
-                )
-            }
+            CaptureSettingsMenu(
+                viewModel,
+                screenRecordingSelected = selectedCaptureType == ScreenCaptureType.RECORDING,
+            )
 
             Spacer(Modifier.size(8.dp))
 
             RadioButtonGroup(items = captureRegionButtonItems)
 
-            if (viewModel.screenRecordingSupported) {
-                Spacer(Modifier.size(16.dp))
+            Spacer(Modifier.size(16.dp))
 
-                RadioButtonGroup(items = captureTypeButtonItems)
-            }
+            RadioButtonGroup(items = captureTypeButtonItems)
         }
     }
 }

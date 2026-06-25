@@ -61,16 +61,6 @@ class PreCaptureToolbarViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
-    fun screenRecordingSupported_whenFeatureEnabled_isTrue() =
-        kosmos.runTest { assertThat(viewModel.screenRecordingSupported).isTrue() }
-
-    @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_RECORDING)
-    fun screenRecordingSupported_whenFeatureDisabled_isFalse() =
-        kosmos.runTest { assertThat(viewModel.screenRecordingSupported).isFalse() }
-
-    @Test
     @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_SAVE_LOCATION)
     fun customSaveLocationSupported_whenFeatureEnabled_isTrue() =
         kosmos.runTest { assertThat(viewModel.customSaveLocationSupported).isTrue() }

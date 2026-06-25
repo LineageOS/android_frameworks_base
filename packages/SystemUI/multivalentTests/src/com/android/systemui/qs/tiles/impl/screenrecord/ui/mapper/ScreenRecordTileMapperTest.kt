@@ -110,10 +110,7 @@ class ScreenRecordTileMapperTest : SysuiTestCase() {
     fun activeStateAndRecording_whenLargeScreenRecordingEnabled_hasScreenCaptureLabel() =
         kosmos.runTest {
             val inputModel =
-                ScreenRecordTileModel(
-                    ScreenRecordModel.Recording,
-                    isLargeScreenRecordingEnabled = true,
-                )
+                ScreenRecordTileModel(ScreenRecordModel.Recording, isLargeScreen = true)
 
             val outputState = mapper.map(config, inputModel)
 
@@ -132,10 +129,7 @@ class ScreenRecordTileMapperTest : SysuiTestCase() {
         kosmos.runTest {
             val timeLeft = 0L
             val inputModel =
-                ScreenRecordTileModel(
-                    ScreenRecordModel.Starting(timeLeft),
-                    isLargeScreenRecordingEnabled = true,
-                )
+                ScreenRecordTileModel(ScreenRecordModel.Starting(timeLeft), isLargeScreen = true)
 
             val outputState = mapper.map(config, inputModel)
 
@@ -153,10 +147,7 @@ class ScreenRecordTileMapperTest : SysuiTestCase() {
     fun inactiveState_whenLargeScreenRecordingEnabled_hasScreenCaptureLabelAndNoSecondaryLabel() =
         kosmos.runTest {
             val inputModel =
-                ScreenRecordTileModel(
-                    ScreenRecordModel.DoingNothing,
-                    isLargeScreenRecordingEnabled = true,
-                )
+                ScreenRecordTileModel(ScreenRecordModel.DoingNothing, isLargeScreen = true)
 
             val outputState = mapper.map(config, inputModel)
 

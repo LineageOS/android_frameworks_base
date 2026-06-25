@@ -21,5 +21,5 @@ import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 /** Data model for the screen record tile. */
 data class ScreenRecordTileModel(
     val screenRecordModel: ScreenRecordModel,
-    val isLargeScreenRecordingEnabled: Boolean = false,
+    val isLargeScreen: Boolean = false,
 )

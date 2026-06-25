@@ -132,7 +132,7 @@ interface ScreenRecordModule {
                     QSTileUIConfig.Resource(
                         iconRes = R.drawable.qs_screen_record_icon_off,
                         labelRes =
-                            if (featuresInteractor.isLargeScreenRecordingEnabled) {
+                            if (featuresInteractor.isLargeScreen) {
                                 R.string.quick_settings_screen_capture_label
                             } else {
                                 R.string.quick_settings_screen_record_label

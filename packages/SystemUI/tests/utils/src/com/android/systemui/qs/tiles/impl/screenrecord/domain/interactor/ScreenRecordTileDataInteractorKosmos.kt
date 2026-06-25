@@ -18,14 +18,12 @@ package com.android.systemui.qs.tiles.impl.screenrecord.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.data.repository.fakeScreenCaptureDeviceStateRepository
-import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
 
 val Kosmos.screenRecordTileDataInteractor: ScreenRecordTileDataInteractor by
     Kosmos.Fixture {
         ScreenRecordTileDataInteractor(
             screenRecordingServiceRepository,
-            screenCaptureRecordFeaturesInteractor,
             fakeScreenCaptureDeviceStateRepository,
         )
     }
