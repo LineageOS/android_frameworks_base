@@ -4341,6 +4341,20 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     /**
+     * Handles a long-click on the IME switch button generated in the navigation bar owned by Input
+     * Method Service.
+     *
+     * @param displayId The ID of the display where the input method picker dialog should be shown.
+     * @param userData  The data of the user for which to switch IMEs or show the picker dialog.
+     */
+    @GuardedBy("ImfLock.class")
+    private void onImeSwitchButtonLongClickLocked(int displayId, @NonNull UserData userData) {
+        showInputMethodPickerFromSystem(
+                InputMethodManager.SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR, displayId);
+    }
+
+    /**
      * A test API for CTS to check whether the IME Switcher button should be shown when the IME
      * is shown.
      */
@@ -6982,6 +6996,17 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 }
                 mImms.onImeSwitchButtonClickLocked(displayId,
                         InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR, mUserData);
+            }
+        }
+
+        @BinderThread
+        @Override
+        public void onImeSwitchButtonLongClickFromClient(int displayId) {
+            synchronized (ImfLock.class) {
+                if (!calledWithValidTokenLocked(mToken, mUserData)) {
+                    return;
+                }
+                mImms.onImeSwitchButtonLongClickLocked(displayId, mUserData);
             }
         }
 
