@@ -57,6 +57,7 @@ import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.security.SecureBox;
 import com.android.server.locksettings.LockSettingsService;
+import com.android.server.locksettings.SecureRandomUtils;
 import com.android.server.locksettings.recoverablekeystore.certificate.CertParsingException;
 import com.android.server.locksettings.recoverablekeystore.certificate.CertUtils;
 import com.android.server.locksettings.recoverablekeystore.certificate.CertValidationException;
@@ -76,7 +77,6 @@ import java.security.InvalidKeyException;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
-import java.security.SecureRandom;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.CertPath;
 import java.security.cert.CertificateEncodingException;
@@ -304,7 +304,7 @@ public class RecoverableKeyStoreManager {
                     Log.i(TAG, "This is a certificate change. Snapshot didn't exist");
                 }
                 long updatedCounterIdRows =
-                        mDatabase.setCounterId(userId, uid, new SecureRandom().nextLong());
+                        mDatabase.setCounterId(userId, uid, SecureRandomUtils.randomLong());
                 if (updatedCounterIdRows < 0) {
                     Log.e(TAG, "Failed to set the counter id in the local DB.");
                 }

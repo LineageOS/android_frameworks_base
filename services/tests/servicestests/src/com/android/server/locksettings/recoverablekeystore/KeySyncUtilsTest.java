@@ -29,6 +29,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.security.SecureBox;
+import com.android.server.locksettings.SecureRandomUtils;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -46,7 +47,6 @@ import java.util.Map;
 import java.util.Random;
 
 import javax.crypto.AEADBadTagException;
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
 @SmallTest
@@ -510,8 +510,6 @@ public class KeySyncUtilsTest {
     }
 
     private static SecretKey generateApplicationKey() throws Exception {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(APPLICATION_KEY_ALGORITHM);
-        keyGenerator.init(/*keySize=*/ 256);
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(APPLICATION_KEY_ALGORITHM, /* keyBits= */ 256);
     }
 }

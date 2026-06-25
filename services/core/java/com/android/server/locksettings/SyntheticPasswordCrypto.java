@@ -34,7 +34,6 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.security.UnrecoverableKeyException;
 import java.security.spec.InvalidParameterSpecException;
 import java.util.Arrays;
@@ -42,7 +41,6 @@ import java.util.Arrays;
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
 import javax.crypto.IllegalBlockSizeException;
-import javax.crypto.KeyGenerator;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
@@ -193,9 +191,9 @@ class SyntheticPasswordCrypto {
             byte[] protectorSecret,
             long sid) {
         try {
-            KeyGenerator keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES);
-            keyGenerator.init(AES_GCM_KEY_SIZE * 8, new SecureRandom());
-            SecretKey protectorKey = keyGenerator.generateKey();
+            SecretKey protectorKey =
+                    SecureRandomUtils.randomKey(
+                            KeyProperties.KEY_ALGORITHM_AES, AES_GCM_KEY_SIZE * 8);
             KeyProtection.Builder builder = new KeyProtection.Builder(KeyProperties.PURPOSE_DECRYPT)
                     .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)

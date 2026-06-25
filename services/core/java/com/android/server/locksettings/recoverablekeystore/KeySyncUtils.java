@@ -23,6 +23,7 @@ import android.util.Pair;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.security.SecureBox;
+import com.android.server.locksettings.SecureRandomUtils;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -32,14 +33,12 @@ import java.security.KeyFactory;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
-import java.security.SecureRandom;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.HashMap;
 import java.util.Map;
 
 import javax.crypto.AEADBadTagException;
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 
 /**
@@ -137,9 +136,7 @@ public class KeySyncUtils {
      */
     @Hide
     public static SecretKey generateRecoveryKey() throws NoSuchAlgorithmException {
-        KeyGenerator keyGenerator = KeyGenerator.getInstance(RECOVERY_KEY_ALGORITHM);
-        keyGenerator.init(RECOVERY_KEY_SIZE_BITS, new SecureRandom());
-        return keyGenerator.generateKey();
+        return SecureRandomUtils.randomKey(RECOVERY_KEY_ALGORITHM, RECOVERY_KEY_SIZE_BITS);
     }
 
     /**
@@ -186,10 +183,7 @@ public class KeySyncUtils {
      */
     @Hide
     public static byte[] generateKeyClaimant() {
-        SecureRandom secureRandom = new SecureRandom();
-        byte[] key = new byte[KEY_CLAIMANT_LENGTH_BYTES];
-        secureRandom.nextBytes(key);
-        return key;
+        return SecureRandomUtils.randomBytes(KEY_CLAIMANT_LENGTH_BYTES);
     }
 
     /**
