@@ -227,11 +227,11 @@ public final class PeopleContract {
      *
      * <h3>Discovery</h3>
      *
-     * <p>The platform finds all installed content providers with meta-data identifying them as
+     * <p>The platform finds all installed content providers with a property identifying them as
      * directory providers in their {@code AndroidManifest.xml}:
      *
      * <pre>
-     * &lt;meta-data
+     * &lt;property
      *     android:name="android.content.PeopleDirectory"
      *     android:value="true" /&gt;
      * </pre>
@@ -347,10 +347,10 @@ public final class PeopleContract {
         public static final String PACKAGE_NAME = "package_name";
 
         /**
-         * Manifest metadata key for a {@link ContentProvider} to identify itself as a People
+         * Manifest property key for a {@link ContentProvider} to identify itself as a People
          * Directory.
          */
-        public static final String DIRECTORY_METADATA = "android.content.PeopleDirectory";
+        public static final String DIRECTORY_PROPERTY = "android.content.PeopleDirectory";
 
         /**
          * Notifies that data has changed.

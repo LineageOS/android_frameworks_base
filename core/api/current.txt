@@ -40631,7 +40631,7 @@ package android.provider {
     field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
     field @NonNull public static final android.net.Uri CONTENT_URI;
     field public static final String DIRECTORY_AUTHORITY = "authority";
-    field public static final String DIRECTORY_METADATA = "android.content.PeopleDirectory";
+    field public static final String DIRECTORY_PROPERTY = "android.content.PeopleDirectory";
     field public static final String PACKAGE_NAME = "package_name";
   }
 
