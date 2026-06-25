@@ -27,7 +27,6 @@ import com.android.server.wm.flicker.helpers.NewTasksAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.server.wm.flicker.helpers.StartMediaProjectionAppHelper
 import org.junit.After
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -47,10 +46,6 @@ abstract class StartScreenMediaProjectionWithMaxDesktopWindows : TestScenarioBas
 
     @Before
     fun setup() {
-        // TODO(b/507327115) Add tests for the new Compose MediaProjection UI.
-        // This test currently targets only the old UI. Early return if the new Compose UI
-        // is detected.
-        assumeFalse(mediaProjectionAppHelper.isComposeUI)
         testApp.enterDesktopMode(wmHelper, device)
     }
 
