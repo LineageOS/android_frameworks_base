@@ -101,7 +101,6 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
 
     void start() {
         mCameraStateNotifier.addCameraStatePolicy(this);
-        mCameraDisplayRotationProvider.start();
         mIsRunning = true;
     }
 

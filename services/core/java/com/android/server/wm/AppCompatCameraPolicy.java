@@ -129,6 +129,11 @@ class AppCompatCameraPolicy {
         }
     }
 
+    static void onCameraRotatedForExternalDisplay(@NonNull WindowManagerService wmService,
+            @Surface.Rotation int rotation) {
+        // Handle in CL 2
+    }
+
     /**
      * "Refreshes" activity by going through "stopped -> resumed" or "paused -> resumed" cycle.
      * This allows to clear cached values in apps (e.g. display or camera rotation) that influence
