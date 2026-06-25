@@ -46,8 +46,6 @@ import java.lang.annotation.RetentionPolicy;
 public final class Reporting {
     private Reporting() {}
 
-    // LINT.IfChange
-
     /** Network logging is enabled. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
     public static final int NETWORK_LOGGING_ENABLED = 1;
@@ -135,11 +133,4 @@ public final class Reporting {
                             mostRestrictive = {NETWORK_LOGGING_ENABLED, NETWORK_LOGGING_DISABLED}))
     public static final PolicyIdentifier<Integer> NETWORK_LOGGING =
             new PolicyIdentifier<>("NETWORK_LOGGING");
-
-    // Make sure to update the policy metadata file when updating the definitions above by running
-    // the following command:
-    // m export_policies_textproto dist && \
-    // cp out/dist/policies.textproto frameworks/base/tools/policymetadata/policies.textproto
-
-    // LINT.ThenChange(/tools/policymetadata/policies.textproto)
 }

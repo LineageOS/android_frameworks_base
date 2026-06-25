@@ -112,8 +112,6 @@ public final class PolicyIdentifier<T> {
         return mId;
     }
 
-    // LINT.IfChange
-
     /** Specifies that the user is allowed to transfer managed eSIMs from the device. */
     @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
     public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1;
@@ -370,15 +368,6 @@ public final class PolicyIdentifier<T> {
                             }))
     public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
             new PolicyIdentifier<>("USER_CONFIGURED_VPN");
-
-    // Make sure to update the policy metadata file when updating the definitions
-    // above by running the following command:
-    //
-    // m export_policies_textproto dist &&
-    // cp out/dist/policies.textproto \
-    // frameworks/base/tools/policymetadata/policies.textproto
-    //
-    // LINT.ThenChange(/tools/policymetadata/policies.textproto)
 
     /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
