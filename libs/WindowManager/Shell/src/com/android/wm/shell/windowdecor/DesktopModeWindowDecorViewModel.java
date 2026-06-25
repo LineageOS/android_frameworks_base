@@ -35,6 +35,7 @@ import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.Indica
 import static com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION;
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION_NOISY;
 import static com.android.wm.shell.shared.multiinstance.ManageWindowsViewContainer.MANAGE_WINDOWS_MINIMUM_ADDITIONAL_INSTANCES;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
@@ -1500,7 +1501,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     public void closeTask(int taskId, Boolean forceKeepDesktop) {
         final RunningTaskInfo taskInfo = mTaskOrganizer.getRunningTaskInfo(taskId);
         if (taskInfo == null) {
-            WdLog.logD(TAG, "closeTask: Task=%d not found", taskId);
+            ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "closeTask: Task=%d not found", taskId);
             return;
         }
         closeTask(taskInfo, forceKeepDesktop);
@@ -1552,11 +1553,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         //  gestures like simple clicks.
         final int taskId = taskInfo.taskId;
         if (!mFocusTransitionObserver.hasGlobalFocus(taskInfo)) {
-            WdLog.logD(
-                    TAG,
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "(taskId=%d) moveTaskToFront display=%d globallyFocusedTaskId=%d "
+                            + "globallyFocusedDisplayId=%d",
                     taskId,
-                    "moveTaskToFront display=%d "
-                            + "globallyFocusedTaskId=%d globallyFocusedDisplayId=%d",
                     taskInfo.displayId,
                     mFocusTransitionObserver.getGloballyFocusedTaskId(),
                     mFocusTransitionObserver.getGloballyFocusedDisplayId());
@@ -1570,11 +1571,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 mDesktopTasksController.moveTaskToFront(taskInfo);
             }
         } else {
-            WdLog.motionEventLogD(
-                    TAG,
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION_NOISY,
+                    "(taskId=%d) moveTaskToFront already had global focus, skipping "
+                            + "display=%d globallyFocusedTaskId=%d globallyFocusedDisplayId=%d",
                     taskId,
-                    "moveTaskToFront already had global focus, skipping "
-                            + " display=%d globallyFocusedTaskId=%d globallyFocusedDisplayId=%d",
                     taskInfo.displayId,
                     mFocusTransitionObserver.getGloballyFocusedTaskId(),
                     mFocusTransitionObserver.getGloballyFocusedDisplayId());
@@ -2453,112 +2454,154 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         public void onMaximizeOrRestore(int taskId,
                 @NotNull ToggleTaskSizeInteraction.AmbiguousSource ambiguousSource,
                 @NotNull InputMethod inputMethod) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to maximize or restore task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to maximize or restore task=%d",
                     taskId);
             mViewModel.onToggleSizeInteraction(taskId, ambiguousSource, inputMethod);
         }
 
         @Override
         public void onMinimize(@NonNull RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to minimize task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to minimize task=%d",
                     taskInfo.taskId);
             mDesktopTasksController.minimizeTask(taskInfo, MinimizeReason.MINIMIZE_BUTTON);
         }
 
         @Override
         public void onOpenPinnedSettings(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open pinned settings for "
-                    + "task=%d", taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to open pinned settings for task=%d",
+                    taskId);
             mViewModel.openPinnedSettings(taskId);
         }
 
         @Override
         public void onClose(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to close task=%d", taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to close task=%d",
+                    taskId);
             mViewModel.closeTask(taskId, /* forceKeepDesktop= */ false);
         }
 
         @Override
         public void onClose(@NonNull RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to close task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to close task=%d",
                     taskInfo.taskId);
             mViewModel.closeTask(taskInfo, /* forceKeepDesktop= */ false);
         }
 
         @Override
         public void onClose(@NonNull RunningTaskInfo taskInfo, boolean forceKeepDesktop) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to close task=%d with "
-                    + "forceKeepDesktop=%b", taskInfo.taskId, forceKeepDesktop);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to close task=%d with "
+                            + "forceKeepDesktop=%b",
+                    taskInfo.taskId,
+                    forceKeepDesktop);
             mViewModel.closeTask(taskInfo, forceKeepDesktop);
         }
 
         @Override
         public void onCaptionViewReceivedInteraction(@NonNull RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to bring task=%d to front",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to bring task=%d to front",
                     taskInfo.taskId);
             mViewModel.moveTaskToFront(taskInfo);
         }
 
         @Override
         public void onImmersiveOrRestore(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to enter or restore from "
-                    + "immersive for task=%d", taskInfo.taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to enter or restore from "
+                            + "immersive for task=%d",
+                    taskInfo.taskId);
             mViewModel.onEnterOrExitImmersive(taskInfo);
         }
 
         @Override
         public void onLeftSnap(int taskId,
                 @NonNull DesktopModeEventLogger.Companion.InputMethod inputMethod) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to snap left task=%d", taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to snap left task=%d",
+                    taskId);
             mViewModel.onSnapResize(taskId, /* isLeft= */ true, inputMethod, /* fromMenu= */ true);
         }
 
         @Override
         public void onRightSnap(int taskId,
                 @NonNull DesktopModeEventLogger.Companion.InputMethod inputMethod) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to snap right task=%d", taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to snap right task=%d",
+                    taskId);
             mViewModel.onSnapResize(taskId, /* isLeft= */ false, inputMethod, /* fromMenu= */ true);
         }
 
         @Override
         public void onToFullscreen(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to enter fullscreen for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to enter fullscreen for task=%d",
                     taskId);
             mViewModel.moveToFullscreen(taskId);
         }
 
         @Override
         public void onToSplitScreen(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to enter split for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to enter split for task=%d",
                     taskId);
             mViewModel.moveToSplit(taskId);
         }
 
         @Override
         public void onToDesktop(int taskId, @NonNull DesktopModeTransitionSource transitionSource) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to enter desktop for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to enter desktop for task=%d",
                     taskId);
             mViewModel.moveToDesktop(taskId, transitionSource);
         }
 
         @Override
         public void onToFloat(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to enter float for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to enter float for task=%d",
                     taskId);
             mViewModel.moveToFloat(taskId);
         }
 
         @Override
         public void onOpenInBrowser(int taskId, @NonNull Intent intent) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open in browser for task=%d "
-                    + "using intent=%s", taskId, intent.toString());
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to open in browser for task=%d "
+                            + "using intent=%s",
+                    taskId,
+                    intent.toString());
             mViewModel.openInBrowser(taskId, intent);
         }
 
         @Override
         public void onSwitchToBrowser(@NonNull RunningTaskInfo taskInfo, @NonNull Intent intent) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to switch to browser for "
-                    + "task=%d using intent=%s", taskInfo.taskId, intent.toString());
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to switch to browser for "
+                            + "task=%d using intent=%s",
+                    taskInfo.taskId,
+                    intent.toString());
             onOpenInBrowser(taskInfo.taskId, intent);
             // Launching a browser happens asynchronously, so there can be a race between the
             // browser launch vs. the app close. We here forcefully keep the current desktop
@@ -2573,7 +2616,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         @Override
         public void onOpenInstance(@NonNull ActivityManager.RunningTaskInfo taskInfo,
                 int requestedTaskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open new instance for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to open new instance for task=%d",
                     taskInfo.taskId);
             mDesktopTasksController.openInstance(taskInfo, requestedTaskId);
             mDesktopModeUiEventLogger.log(taskInfo,
@@ -2582,59 +2627,75 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
 
         @Override
         public void onManageWindows(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to opening manage windows for "
-                    + "task=%d", taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to opening manage windows for task=%d",
+                    taskId);
             mViewModel.onManageWindows(taskId);
         }
 
         @Override
         public void onRestart(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to show restart dialog for "
-                    + "task=%d", taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to show restart dialog for task=%d",
+                    taskId);
             mCompatUI.sendCompatUIRequest(new CompatUIRequests.DisplayCompatShowRestartDialog(
                     taskId));
         }
 
         @Override
         public void onChangeAspectRatio(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to launch aspect ratio "
-                            + "settings for task=%d", taskInfo.taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to launch aspect ratio "
+                            + "settings for task=%d",
+                    taskInfo.taskId);
             CompatUIController.launchUserAspectRatioSettingsNoAnimation(mContext, taskInfo);
         }
 
         @Override
         public void onLaunchGameControls(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to launch game controls for "
-                    + "task=%d", taskInfo.taskId);
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to launch game controls for task=%d",
+                    taskInfo.taskId);
             GameControlsHelper.onLaunchGameControls(mContext, taskInfo);
         }
 
         @Override
         public void onNewWindow(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to launch new window for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to launch new window for task=%d",
                     taskId);
             mViewModel.launchNewWindow(taskId);
         }
 
         @Override
         public void onOpenHandleMenu(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open handle menu for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to open handle menu for task=%d",
                     taskId);
             mViewModel.openHandleMenu(taskId);
         }
 
         @Override
         public void onCaptionHoveredChanged(int taskId) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to update caption hover state"
-                                + "for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to update caption hover "
+                            + "state for task=%d",
                     taskId);
             mViewModel.onCaptionHoveredChanged(taskId);
         }
 
         @Override
         public void onOpenAppInfo(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
-            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open app settings page"
-                            + "for task=%d",
+            ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Using DefaultWindowDecorationActions to open app settings page for task=%d",
                     taskInfo.taskId);
             mViewModel.onOpenAppInfo(taskInfo);
         }
