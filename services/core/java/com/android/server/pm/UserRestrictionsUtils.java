@@ -216,6 +216,13 @@ public class UserRestrictionsUtils {
     );
 
     /**
+     * Returns whether the given restriction can only be set on the main user.
+     */
+    public static boolean isMainUserOnly(@NonNull String restriction) {
+        return MAIN_USER_ONLY_RESTRICTIONS.contains(restriction);
+    }
+
+    /**
      * User restrictions that cannot be set by profile owners. Applied to all users.
      */
     private static final Set<String> DEVICE_OWNER_ONLY_RESTRICTIONS = Sets.newArraySet(
