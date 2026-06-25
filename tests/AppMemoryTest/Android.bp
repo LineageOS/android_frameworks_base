@@ -134,19 +134,15 @@ prebuilt_etc {
 //    gigabytes of raw memory dumps to the host.
 // 3. We static-link it (`static_executable: true` and `stl: "c++_static"`) to ensure it runs
 //    hermetically on any Android device variant without dynamic linker or shared library issues.
-// TODO(b/204785359): Port this to rust.
-cc_binary {
+rust_binary {
     name: "cow_estimator_helper",
-    srcs: ["tools/cow_estimator.cpp"],
-    cflags: [
-        "-O3",
-    ],
+    crate_name: "cow_estimator_helper",
+    srcs: ["tools/cow_estimator.rs"],
     host_supported: false,
     static_executable: true,
-    stl: "c++_static",
-    static_libs: [
-        "libbase",
-        "liblog",
+    rustlibs: [
+        "libclap",
+        "liblibc",
     ],
 }
 
