@@ -46,7 +46,6 @@ import android.view.flags.Flags.enableGlobalKeyboardWindowNavigation
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
 import com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut
-import com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut
 import com.android.systemui.Flags.shortcutHelperKeyGlyph
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
@@ -201,17 +200,13 @@ constructor(
                 command(META_META_ON, KEYCODE_S)
             }
         )
-        // TODO(b/420714826) Determine if this shortcut should be displayed only for large screen
-        // devices.
         // Take a partial screenshot:
         //  - Meta + Ctrl + S
-        if (enablePartialScreenshotKeyboardShortcut()) {
-            add(
-                shortcutInfo(resources.getString(R.string.group_system_partial_screenshot)) {
-                    command(META_META_ON or META_CTRL_ON, KEYCODE_S)
-                }
-            )
-        }
+        add(
+            shortcutInfo(resources.getString(R.string.group_system_partial_screenshot)) {
+                command(META_META_ON or META_CTRL_ON, KEYCODE_S)
+            }
+        )
         // Access list of system / apps shortcuts:
         //  - Meta + /
         add(

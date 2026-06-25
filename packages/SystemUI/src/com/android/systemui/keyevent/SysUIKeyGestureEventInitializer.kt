@@ -32,7 +32,6 @@ import android.view.KeyEvent
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
 import com.android.hardware.input.Flags.enableNew26q3Keycodes
-import com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut
 import com.android.systemui.CoreStartable
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.contextualcursor.domain.interactor.ContextualCursorInteractor
@@ -76,12 +75,8 @@ constructor(
         val supportedGestures = mutableListOf<Int>()
         supportedGestures.add(KEY_GESTURE_TYPE_TOGGLE_NOTIFICATION_PANEL)
         supportedGestures.add(KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL)
-        // TODO(b/420714826) Determine if this shortcut should be registered only for large screen
-        // devices.
-        if (enablePartialScreenshotKeyboardShortcut()) {
-            supportedGestures.add(KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT)
-            supportedGestures.add(KEY_GESTURE_TYPE_TAKE_APP_WINDOW_SCREENSHOT)
-        }
+        supportedGestures.add(KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT)
+        supportedGestures.add(KEY_GESTURE_TYPE_TAKE_APP_WINDOW_SCREENSHOT)
         if (enableContextualSearchDesktopEntrypoints()) {
             supportedGestures.add(KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH)
         }
