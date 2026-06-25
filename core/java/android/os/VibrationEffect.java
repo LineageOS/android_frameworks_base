@@ -1525,30 +1525,27 @@ public abstract class VibrationEffect implements Parcelable {
      * these effects, see the <a href="https://source.android.com/docs/core/interaction/haptics/haptics-implement">
      * Android Haptics Implementation Guidelines</a>.
      *
-     * <p><b>Timing and Overlap:</b> The {@code startTimeMillis} is the time in milliseconds from
+     * <p><b>Timing and Alignment:</b> The {@code startTimeMillis} is the time in milliseconds from
      * the start of the composition being built. Elements must be added in increasing order of their
      * start times.
      *
-     * <p>The builder performs <b>best-effort validation</b> at build time to prevent elements from
-     * overlapping. This validation uses the known durations of segments (like those in an {@link
-     * Envelope}) or a minimum non-zero duration for elements with device-dependent durations, such
-     * as {@link Preset}s. If an overlap is detected based on these durations, an {@link
-     * IllegalArgumentException} will be thrown.
+     * <p>The framework provides <b>best-effort timing support</b> during playback. If a previous
+     * event is still playing back when the next event's specified start time is reached, the
+     * framework will automatically shift the next event to the next earliest slot. This guarantees
+     * that no haptic feedback is dropped and events do not overlap in the actual playback (they
+     * will play sequentially instead).
      *
-     * <p>Because the actual duration of some elements (especially {@link Preset}s) is only fully
-     * known at runtime on a specific device, the build-time check cannot guarantee the absence of
-     * overlaps in all cases. Developers should be mindful of this when sequencing elements with
-     * variable durations close together.
+     * <p>However, this automatic shifting can introduce timing drift. To ensure that the actual
+     * playback timing aligns as closely as possible with your specified timeline, the builder
+     * performs <b>best-effort validation</b> at build time to help you avoid scheduling elements
+     * too close together. This validation uses known durations of some elements (like {@link
+     * Envelope}s) or a minimum duration (1ms) for device-dependent elements (like {@link Preset}s).
+     * If a potential overlap is detected at build time, an {@link IllegalArgumentException} is
+     * thrown.
      *
-     * <p>If an overlap occurs at playback time, despite the build-time checks, the framework
-     * resolves the conflict using the following rules:
-     *
-     * <ol>
-     *   <li>Priority is given to original, non-fallback effects over those that use a fallback.
-     *   <li>When overlapping effects have the same priority level, the effect that started earlier
-     *       takes precedence. The conflicting portion of the later effect will be truncated or
-     *       dropped to prevent the overlap.
-     * </ol>
+     * <p>Because the actual duration of some elements is only fully known at runtime on the
+     * physical device, developers should still be mindful when sequencing elements with variable
+     * durations to ensure the best alignment between the designed and actual playback timing.
      */
     // TODO(b/469962388): Refine the definitions of fallbacks and priority levels when support for
     // fallbacks is added.
