@@ -18,6 +18,7 @@ package com.android.systemui.motioncues
 
 import android.annotation.MainThread;
 import android.annotation.SuppressLint
+import android.app.Flags
 import android.app.motioncues.MotionCuesVisualStyle
 import android.app.motioncues.MotionCuesSettings
 import android.content.ComponentCallbacks
@@ -103,7 +104,9 @@ class MotionCuesUi(
         this.userId = userId
         this.clientPackageName = clientPackageName
         updateScreenDimensions()
-        makeOverlayView()
+        if (!Flags.motionCuesInitFix()) {
+            makeOverlayView()
+        }
         makeBubbles()
         lastConfiguration = Configuration(context.resources.configuration)
         configurationController.addCallback(this)
@@ -173,7 +176,15 @@ class MotionCuesUi(
                 bubbleShapeResId = 0
             }
         }
-        overlayView?.postInvalidate()
+        if (Flags.motionCuesInitFix()) {
+            if (overlayView == null) {
+                makeOverlayView()
+            } else {
+                overlayView?.postInvalidate()
+            }
+        } else {
+            overlayView?.postInvalidate()
+        }
     }
 
     private fun loadDrawableFromClient(drawableResId: Int): Drawable? {
@@ -353,9 +364,19 @@ class MotionCuesUi(
         if (orientationChanged || screenLayoutChanged) {
             if (isStarted) {
                 Log.i(TAG, "Recreating overlay due to orientation/layout change.")
-                stopDrawingAndRemoveView()
                 updateScreenDimensions()
-                makeOverlayView()
+                if (Flags.motionCuesInitFix()) {
+                    // If the overlay wasn't created, we don't want to re-create it until updateVisualStyle
+                    // is called, otherwise we'll have a default overlay for a brief moment.
+                    val isOverlayCreated = overlayView != null
+                    stopDrawingAndRemoveView()
+                    if (isOverlayCreated) {
+                        makeOverlayView()
+                    }
+                } else {
+                    stopDrawingAndRemoveView()
+                    makeOverlayView()
+                }
                 makeBubbles()
             }
         }

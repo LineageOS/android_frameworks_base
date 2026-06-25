@@ -18,6 +18,16 @@ flag {
 }
 
 flag {
+    name: "motion_cues_init_fix"
+    namespace: "systemui"
+    description: "Fix motion cues initial default bubble state showing."
+    bug: "418058206"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "status_bar_agent_icon"
     namespace: "systemui"
     is_exported: true

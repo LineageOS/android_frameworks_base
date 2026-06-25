@@ -16,6 +16,7 @@
 
 package com.android.systemui.motioncues
 
+import android.app.Flags
 import android.app.motioncues.MotionCuesVisualStyle
 import android.app.motioncues.MotionCuesSettings
 import android.content.res.Configuration
@@ -25,6 +26,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
+import android.platform.test.annotations.EnableFlags
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowMetrics
@@ -46,13 +48,13 @@ import org.mockito.Mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when` as whenever
 import org.mockito.MockitoAnnotations
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@EnableFlags(Flags.FLAG_MOTION_CUES_INIT_FIX)
 class MotionCuesUiTest : SysuiTestCase() {
 
     private val PORTRAIT_BOUNDS = Rect(0, 0, 1080, 2340)
@@ -77,6 +79,9 @@ class MotionCuesUiTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
+        whenever(mockContext.resources).thenReturn(context.resources)
+        whenever(mockContext.applicationInfo).thenReturn(context.applicationInfo)
+        whenever(mockContext.theme).thenReturn(context.theme)
         whenever(windowManager.currentWindowMetrics).thenReturn(windowMetrics)
         whenever(windowMetrics.bounds).thenReturn(PORTRAIT_BOUNDS)
 
@@ -89,20 +94,21 @@ class MotionCuesUiTest : SysuiTestCase() {
     }
 
     @Test
-    fun start_setsIsStartedTrue_andAddsView() {
+    fun start_setsIsStartedTrue_andDoesNotAddView() {
         val userId = 0
         val clientPackageName = "com.example.app"
 
         underTest.start(SETTINGS, userId, clientPackageName)
 
         assertThat(underTest.isStarted).isTrue()
-        verify(windowManager).addView(any(View::class.java), any(WindowManager.LayoutParams::class.java))
+        verify(windowManager, never()).addView(any(View::class.java), any(WindowManager.LayoutParams::class.java))
     }
 
     @Test
     fun stop_whenStarted_setsIsStartedFalse_andRemovesView() {
-        // Start first to have a view to remove
         underTest.start(SETTINGS, 0, "com.example.app")
+        // Update visual style first to have a view to remove
+        underTest.updateMotionCuesVisualStyle(MotionCuesVisualStyle(Color.RED, 0))
         assertThat(underTest.isStarted).isTrue()
 
         underTest.stop()
@@ -142,7 +148,7 @@ class MotionCuesUiTest : SysuiTestCase() {
     }
 
     @Test
-    fun updateMotionCuesVisualStyle_updatesColorAndShape() {
+    fun updateMotionCuesVisualStyle_updatesColorAndShape_() {
         whenever(mockContext.createPackageContextAsUser(anyString(), anyInt(), any(UserHandle::class.java)))
             .thenReturn(clientPackageContext)
         whenever(clientPackageContext.getDrawable(anyInt())).thenReturn(drawable)
@@ -158,6 +164,7 @@ class MotionCuesUiTest : SysuiTestCase() {
         val state: MotionCueState = underTest.getState()
         assertThat(state.paintColor).isEqualTo(String.format("#%08X", newColor))
         assertThat(state.bubbleShapeResId).isEqualTo(newShapeRes)
+        verify(windowManager).addView(any(View::class.java), any(WindowManager.LayoutParams::class.java))
     }
 
     @Test
@@ -205,6 +212,7 @@ class MotionCuesUiTest : SysuiTestCase() {
     fun onConfigChanged_orientationChanged_whenStarted_recreatesOverlay() {
         // Start in Portrait
         underTest.start(SETTINGS, 0, "com.example.app")
+        underTest.updateMotionCuesVisualStyle(MotionCuesVisualStyle(Color.RED, 0))
         verify(windowManager, times(1)).addView(any(), any())
 
         // Simulate Landscape
@@ -222,6 +230,7 @@ class MotionCuesUiTest : SysuiTestCase() {
     fun onConfigChanged_screenLayoutChanged_whenStarted_recreatesOverlay() {
         // Start in normal screen layout
         underTest.start(SETTINGS, 0, "com.example.app")
+        underTest.updateMotionCuesVisualStyle(MotionCuesVisualStyle(Color.RED, 0))
         verify(windowManager, times(1)).addView(any(), any())
 
         // Simulate large screen layout
@@ -237,6 +246,7 @@ class MotionCuesUiTest : SysuiTestCase() {
      @Test
      fun onConfigChanged_orientationChanged_whenStopped_doesNothing() {
         underTest.start(SETTINGS, 0, "com.example.app")
+        underTest.updateMotionCuesVisualStyle(MotionCuesVisualStyle(Color.RED, 0))
         underTest.stop()
 
         // Simulate Landscape
@@ -253,6 +263,7 @@ class MotionCuesUiTest : SysuiTestCase() {
      @Test
      fun onConfigChanged_orientationScreenLayoutNotChanged_doesNothing() {
         underTest.start(SETTINGS, 0, "com.example.app")
+        underTest.updateMotionCuesVisualStyle(MotionCuesVisualStyle(Color.RED, 0))
         verify(windowManager, times(1)).addView(any(), any())
 
         // Simulate config change with same orientation
@@ -265,5 +276,27 @@ class MotionCuesUiTest : SysuiTestCase() {
         // Verify no additional remove/add calls
         verify(windowManager, never()).removeViewImmediate(any())
         verify(windowManager, times(1)).addView(any(), any()) // Only the initial add
+     }
+
+     @Test
+     fun onConfigChanged_beforeVisualStyleReceived_delaysOverlayCreation_untilVisualStyleReceived() {
+        underTest.start(SETTINGS, 0, "com.example.app")
+        verify(windowManager, never()).addView(any(), any())
+
+        // Simulate orientation change before visual style received
+        val newConfig = Configuration()
+        newConfig.orientation = Configuration.ORIENTATION_LANDSCAPE
+        whenever(windowMetrics.bounds).thenReturn(LANDSCAPE_BOUNDS)
+        underTest.onConfigChanged(newConfig)
+
+        // Verify overlay was NOT added or removed
+        verify(windowManager, never()).removeViewImmediate(any())
+        verify(windowManager, never()).addView(any(), any())
+
+        // Now update visual style
+        underTest.updateMotionCuesVisualStyle(MotionCuesVisualStyle(Color.RED, 0))
+
+        // Verify overlay is now created and added once
+        verify(windowManager, times(1)).addView(any(), any())
      }
 }
