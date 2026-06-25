@@ -643,6 +643,7 @@ public class PersonalContextManagerService extends SystemService {
 
         if (allSurfaces.isEmpty()) {
             allSurfaces.add(userState.catchAllRenderer().getSurface());
+            allSurfaces.add(userState.catchAllRenderer().getLegacySurface());
         }
 
         HintProcessingWorkflow.start(
