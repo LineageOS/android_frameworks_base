@@ -4236,7 +4236,7 @@ public class ListView extends AbsListView {
     }
 
     @Hide
-    protected final void dispatchDataSetObserverOnChangedInternal() {
+    protected void dispatchDataSetObserverOnChangedInternal() {
         if (mDataSetObserver != null) {
             mDataSetObserver.onChanged();
         }
