@@ -4173,7 +4173,12 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return;
         }
         if (isSplitScreenVisible()) {
-            mSplitLayout.setRecentsAnimating(true /* animating */);
+            if (mSplitLayout.setRecentsAnimating(true /* animating */)) {
+                final SurfaceControl.Transaction t = mTransactionPool.acquire();
+                updateSurfaceBounds(mSplitLayout, t, false /* applyResizingOffset */);
+                t.apply();
+                mTransactionPool.release(t);
+            }
             // Cache tasks on live tile.
             for (int i = 0; i < info.getChanges().size(); ++i) {
                 final TransitionInfo.Change change = info.getChanges().get(i);
