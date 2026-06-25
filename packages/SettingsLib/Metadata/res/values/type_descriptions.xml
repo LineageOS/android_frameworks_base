@@ -29,4 +29,6 @@
     <string name="subscription_id_type_description">A valid subscription ID.</string>
     <string name="wifi_ssid_type_description">The SSID of a Wi-Fi network.</string>
     <string name="list_type_description">List of: %1$s</string>
+    <string name="regex_string_type_description">A string matching the regular expression: %1$s</string>
+    <string name="phone_number_type_description">A valid phone number (digits with an optional leading \'+\'), or empty if unknown.</string>
 </resources>
