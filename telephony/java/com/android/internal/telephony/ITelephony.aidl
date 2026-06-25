@@ -2409,7 +2409,7 @@ interface ITelephony {
     /**
      *  @return true if the modem service is set successfully, false otherwise.
      */
-    boolean setModemService(in String serviceName);
+    boolean setModemService(in String serviceName, int userId);
 
     /**
      * @return the service name of the modem service which bind to.
