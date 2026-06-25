@@ -117,8 +117,8 @@ abstract class DesktopFirstPolicy(
         if (launchSource == LaunchSource.NOTIFICATION) {
             notificationAppHelper.cancelNotification()
         }
-        targetApp.exit(wmHelper)
-        backgroundApp.exit(wmHelper)
+        targetApp.exit()
+        backgroundApp.exit()
     }
 
     @Test

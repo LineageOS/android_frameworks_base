@@ -64,6 +64,6 @@ abstract class FullscreenModeRequestFromDesktopAndBack(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

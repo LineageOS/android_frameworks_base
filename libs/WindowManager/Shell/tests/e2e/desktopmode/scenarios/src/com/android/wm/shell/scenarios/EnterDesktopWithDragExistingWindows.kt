@@ -67,6 +67,6 @@ constructor(
 
     @After
     fun teardown() {
-        mailAppDesktopHelper.exit(wmHelper)
+        mailAppDesktopHelper.exit()
     }
 }

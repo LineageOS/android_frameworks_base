@@ -78,6 +78,6 @@ abstract class AltTabSwitchToUnminimizeInDesktopMode(val rotation: Rotation = Ro
 
     @After
     fun teardown() {
-        appsInDesktop.reversed().forEach { desktopApp -> desktopApp.exit(wmHelper) }
+        appsInDesktop.reversed().forEach { desktopApp -> desktopApp.exit() }
     }
 }

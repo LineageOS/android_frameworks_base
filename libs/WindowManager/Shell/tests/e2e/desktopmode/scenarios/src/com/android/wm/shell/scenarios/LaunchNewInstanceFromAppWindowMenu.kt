@@ -79,6 +79,6 @@ abstract class LaunchNewInstanceFromAppWindowMenu(
         // The test launches new windows. We want to make sure to clear storage (and remove all
         // opened windows) to prevent hitting the Chrome window limit.
         browserApp.clearStorage()
-        browserApp.exit(wmHelper)
+        browserApp.exit()
     }
 }

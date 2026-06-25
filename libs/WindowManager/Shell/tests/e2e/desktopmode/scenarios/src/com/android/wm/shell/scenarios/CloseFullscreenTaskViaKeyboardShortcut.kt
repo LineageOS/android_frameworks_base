@@ -52,6 +52,6 @@ abstract class CloseFullscreenTaskViaKeyboardShortcut : TestScenarioBase() {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

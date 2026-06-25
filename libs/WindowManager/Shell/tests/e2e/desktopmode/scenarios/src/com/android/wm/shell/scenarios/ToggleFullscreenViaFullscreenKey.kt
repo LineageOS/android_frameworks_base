@@ -97,7 +97,7 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
 
     @After
     fun teardown() {
-        immersiveApp.exit(wmHelper)
-        clockApp.exit(wmHelper)
+        immersiveApp.exit()
+        clockApp.exit()
     }
 }

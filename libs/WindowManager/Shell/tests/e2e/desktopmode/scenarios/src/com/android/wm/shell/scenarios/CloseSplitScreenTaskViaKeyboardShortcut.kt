@@ -81,7 +81,7 @@ abstract class CloseSplitScreenTaskViaKeyboardShortcut : TestScenarioBase() {
 
     @After
     fun teardown() {
-        primaryApp.exit(wmHelper)
-        secondaryApp.exit(wmHelper)
+        primaryApp.exit()
+        secondaryApp.exit()
     }
 }

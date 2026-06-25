@@ -129,7 +129,7 @@ abstract class DragMoveWindowToNextDisplay {
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 
     private fun dragWindowToDisplay(connectedDisplayId: Int) {

@@ -101,7 +101,7 @@ abstract class DialogStaysInsideDesktopApp(val rotation: Rotation = Rotation.ROT
 
     @After
     fun teardown() {
-        shareDesktopAppHelper.exit(wmHelper)
-        notificationDesktopAppHelper.exit(wmHelper)
+        shareDesktopAppHelper.exit()
+        notificationDesktopAppHelper.exit()
     }
 }

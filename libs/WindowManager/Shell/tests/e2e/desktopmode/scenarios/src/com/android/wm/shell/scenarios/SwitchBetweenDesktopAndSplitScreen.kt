@@ -86,8 +86,8 @@ abstract class SwitchBetweenDesktopAndSplitScreen(val rotation: Rotation = Rotat
 
     @After
     fun teardown() {
-        primaryApp.exit(wmHelper)
-        secondaryApp.exit(wmHelper)
-        desktopApp.exit(wmHelper)
+        primaryApp.exit()
+        secondaryApp.exit()
+        desktopApp.exit()
     }
 }

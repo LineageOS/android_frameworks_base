@@ -88,6 +88,6 @@ abstract class RestartAppInDesktopMode(
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        testApp.exit()
     }
 }

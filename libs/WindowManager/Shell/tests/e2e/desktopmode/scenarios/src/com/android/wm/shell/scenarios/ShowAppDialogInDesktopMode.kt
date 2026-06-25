@@ -73,6 +73,6 @@ abstract class ShowAppDialogInDesktopMode(val rotation: Rotation = Rotation.ROTA
         // The test opens ebay website. We want to make sure to clear storage
         // (and remove all opened windows) to prevent affecting other tests.
         browserAppHelper.clearStorage()
-        browserDesktopAppHelper.exit(wmHelper)
+        browserDesktopAppHelper.exit()
     }
 }

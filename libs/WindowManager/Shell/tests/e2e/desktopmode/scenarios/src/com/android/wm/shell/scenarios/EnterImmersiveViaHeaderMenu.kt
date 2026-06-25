@@ -65,6 +65,6 @@ abstract class EnterImmersiveViaHeaderMenu(val rotation: Rotation = Rotation.ROT
 
     @After
     fun teardown() {
-        immersiveApp.exit(wmHelper)
+        immersiveApp.exit()
     }
 }

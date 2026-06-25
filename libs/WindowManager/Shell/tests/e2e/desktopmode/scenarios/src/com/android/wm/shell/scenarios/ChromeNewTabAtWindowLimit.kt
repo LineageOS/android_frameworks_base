@@ -77,9 +77,9 @@ abstract class ChromeNewTabAtWindowLimit(val rotation: Rotation = Rotation.ROTAT
 
     @After
     fun teardown() {
-        browserAppHelper.exit(wmHelper)
-        calculatorHelper.exit(wmHelper)
-        clockAppHelper.exit(wmHelper)
-        mailAppHelper.exit(wmHelper)
+        browserAppHelper.exit()
+        calculatorHelper.exit()
+        clockAppHelper.exit()
+        mailAppHelper.exit()
     }
 }

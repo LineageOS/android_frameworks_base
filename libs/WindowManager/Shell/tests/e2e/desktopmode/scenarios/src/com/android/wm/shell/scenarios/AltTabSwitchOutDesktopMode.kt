@@ -68,7 +68,7 @@ abstract class AltTabSwitchOutDesktopMode : TestScenarioBase() {
 
     @After
     fun teardown() {
-        firstApp.exit(wmHelper)
-        secondApp.exit(wmHelper)
+        firstApp.exit()
+        secondApp.exit()
     }
 }

@@ -58,7 +58,7 @@ open class OpenBrowserWithKeyboardShortcut(val rotation: Rotation = Rotation.ROT
 
     @After
     fun teardown() {
-        browserAppHelper.exit(wmHelper)
-        testApp.exit(wmHelper)
+        browserAppHelper.exit()
+        testApp.exit()
     }
 }

@@ -42,9 +42,7 @@ import org.junit.Ignore
 import org.junit.Test
 
 @Ignore("Test Base Class")
-@RequiresFlagsEnabled(
-    Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
 abstract class AppToWebFirstRunDialog(val rotation: Rotation = Rotation.ROTATION_0) :
     TestScenarioBase(rotation) {
 
@@ -84,7 +82,7 @@ abstract class AppToWebFirstRunDialog(val rotation: Rotation = Rotation.ROTATION
         // Click "Ask me later" button and close the app.
         clickButton(ASK_ME_LATER_TEXT)
         verifyFirstRunDialogIsNotShown()
-        testApp.exit(wmHelper)
+        testApp.exit()
         verifyAppIsInvisible()
 
         // Open an app again.
@@ -121,8 +119,8 @@ abstract class AppToWebFirstRunDialog(val rotation: Rotation = Rotation.ROTATION
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        browserApp.exit(wmHelper)
+        testApp.exit()
+        browserApp.exit()
     }
 
     private fun clickButton(text: String) =

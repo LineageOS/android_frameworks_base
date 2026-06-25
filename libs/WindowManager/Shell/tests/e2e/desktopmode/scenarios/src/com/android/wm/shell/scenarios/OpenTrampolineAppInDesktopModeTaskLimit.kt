@@ -50,7 +50,6 @@ abstract class OpenTrampolineAppInDesktopModeTaskLimit(
     private val calculatorHelper = CalculatorAppHelper(instrumentation)
     private val calculatorDesktopHelper = DesktopModeAppHelper(calculatorHelper)
 
-
     private val trampolineAppHelper =
         SimpleAppHelper(
             instrumentation,
@@ -63,7 +62,6 @@ abstract class OpenTrampolineAppInDesktopModeTaskLimit(
         Assume.assumeTrue(desktopConfig.maxTaskLimit > 0)
         calculatorDesktopHelper.enterDesktopMode(wmHelper, device)
         mailAppDesktopHelper.openTasks(wmHelper, numTasks = desktopConfig.maxTaskLimit - 1)
-
     }
 
     @Test
@@ -83,8 +81,8 @@ abstract class OpenTrampolineAppInDesktopModeTaskLimit(
 
     @After
     fun teardown() {
-        trampolineAppHelper.exit(wmHelper)
-        mailAppDesktopHelper.exit(wmHelper)
-        calculatorDesktopHelper.exit(wmHelper)
+        trampolineAppHelper.exit()
+        mailAppDesktopHelper.exit()
+        calculatorDesktopHelper.exit()
     }
 }

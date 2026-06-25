@@ -121,8 +121,8 @@ abstract class MinimizeWindowOnAppOpen : TestScenarioBase() {
 
     @After
     fun teardown() {
-        browserAppHelper.exit(wmHelper)
-        mailAppDesktopHelper.exit(wmHelper)
-        testAppDesktopHelper.exit(wmHelper)
+        browserAppHelper.exit()
+        mailAppDesktopHelper.exit()
+        testAppDesktopHelper.exit()
     }
 }

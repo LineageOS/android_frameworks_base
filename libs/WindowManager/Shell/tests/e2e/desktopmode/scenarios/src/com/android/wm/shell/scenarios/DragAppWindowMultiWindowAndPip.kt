@@ -65,10 +65,10 @@ abstract class DragAppWindowMultiWindowAndPip : DragAppWindowScenarioTestBase() 
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
-        pipApp.exit(wmHelper)
-        mailApp.exit(wmHelper)
-        newTasksApp.exit(wmHelper)
-        imeApp.exit(wmHelper)
+        testApp.exit()
+        pipApp.exit()
+        mailApp.exit()
+        newTasksApp.exit()
+        imeApp.exit()
     }
 }
