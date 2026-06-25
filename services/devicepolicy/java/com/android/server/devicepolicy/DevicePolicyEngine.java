@@ -1359,6 +1359,75 @@ final class DevicePolicyEngine {
         }
     }
 
+
+    /**
+     * Set the policy for the provided {@code policyDefinition} in the login scope
+     * (see {@link PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
+     *
+     * @return a completable future that resolves to the policy update result as defined in
+     *         `PolicyUpdateResult`.
+     */
+    <V> CompletableFuture<Integer> setLoginPolicy(
+            @NonNull PolicyDefinition<V> policyDefinition,
+            @Nullable EnforcingAdmin admin,
+            @Nullable PolicyValue<V> policyValue) {
+        if (!Flags.policyStreamliningLoginScreen()) {
+            throw new UnsupportedOperationException("Login policies are not supported yet.");
+        }
+        // TODO: b/526397962 - Implement the setLoginPolicy correctly with DPE V2.
+        return setGlobalPolicy(policyDefinition, admin, policyValue);
+    }
+
+    /**
+     * Removes any previously set policy for the provided {@code policyDefinition} in the login
+     * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
+     *
+     * @return a completable future that resolves to the policy update result as defined in
+     *         `PolicyUpdateResult`.
+     */
+    <V> CompletableFuture<Integer> removeLoginPolicy(
+            @NonNull PolicyDefinition<V> policyDefinition,
+            @NonNull EnforcingAdmin enforcingAdmin) {
+        if (!Flags.policyStreamliningLoginScreen()) {
+            throw new UnsupportedOperationException("Login policies are not supported yet.");
+        }
+        // TODO: b/526397962 - Implement the removeLoginPolicy correctly with DPE v2.
+        return removeGlobalPolicy(policyDefinition, enforcingAdmin);
+    }
+
+    /**
+     * Removes any previously set policy for the provided {@code policyDefinition} in the login
+     * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
+     *
+     * @return a completable future that resolves to the policy update result as defined in
+     *         `PolicyUpdateResult`.
+     */
+    <V> CompletableFuture<Integer> setOrRemoveLoginPolicy(
+            @NonNull PolicyDefinition<V> policyDefinition,
+            @NonNull EnforcingAdmin enforcingAdmin,
+            @Nullable PolicyValue<V> policyValue) {
+        if (policyValue == null) {
+            return removeLoginPolicy(policyDefinition, enforcingAdmin);
+        } else {
+            return setLoginPolicy(policyDefinition, enforcingAdmin, policyValue);
+        }
+    }
+
+    /**
+     * Retrieves the login policy set by the admin for the provided {@code policyDefinition}
+     * if one was set, otherwise returns {@code null}.
+     */
+    @Nullable
+    <V> V getLoginPolicySetByAdmin(
+            @NonNull PolicyDefinition<V> policyDefinition,
+            @NonNull EnforcingAdmin enforcingAdmin) {
+        if (!Flags.policyStreamliningLoginScreen()) {
+            throw new UnsupportedOperationException("Login policies are not supported yet.");
+        }
+        // TODO: b/526397962 - Implement the getLoginPolicySetByAdmin correctly with DPE v2.
+        return getGlobalPolicySetByAdmin(policyDefinition, enforcingAdmin);
+    }
+
     /**
      * @return Policy enforcement future that can be waited in case the policy enforcement is
      *         effectively asynchronous. `True` means the underlying policy was enforced.

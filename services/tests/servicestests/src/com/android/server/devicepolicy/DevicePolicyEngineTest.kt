@@ -25,12 +25,14 @@ import android.app.admin.PackageSetPolicyValue
 import android.app.admin.PolicyUpdateResult
 import android.app.admin.PolicyValue
 import android.app.admin.StringPolicyValue
+import android.app.admin.flags.Flags
 import android.app.usage.UsageStatsManagerInternal
 import android.content.ComponentName
 import android.content.pm.PackageManagerInternal
 import android.os.UserHandle
 import android.os.UserHandle.USER_ALL
 import android.os.UserManager
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.internal.util.test.BroadcastInterceptingContext
@@ -45,6 +47,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.ClassRule
+import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
@@ -61,6 +64,8 @@ import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 class DevicePolicyEngineTest {
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     private val context =
         BroadcastInterceptingContext(InstrumentationRegistry.getInstrumentation().targetContext)
 
@@ -700,6 +705,147 @@ class DevicePolicyEngineTest {
         val resolvedPolicy =
             devicePolicyEngine.getResolvedPolicy(COMMON_CRITERIA_MODE_POLICY, SYSTEM_USER_ID)
         assertThat(resolvedPolicy).isNull()
+    }
+
+    @Test
+    fun setLoginPolicy_flagsEnabled_setsPolicy() {
+        setFlagsRule.enableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+
+        val result =
+            devicePolicyEngine.setLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+                COMMON_CRITERIA_MODE_ENABLED,
+            )
+        assertThat(result.get()).isEqualTo(POLICY_SET)
+
+        val resolvedPolicy =
+            devicePolicyEngine.getResolvedPolicy(COMMON_CRITERIA_MODE_POLICY, SYSTEM_USER_ID)
+        assertThat(resolvedPolicy).isEqualTo(COMMON_CRITERIA_MODE_ENABLED.value)
+
+        val policySetByAdmin =
+            devicePolicyEngine.getLoginPolicySetByAdmin(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+            )
+        assertThat(policySetByAdmin).isEqualTo(COMMON_CRITERIA_MODE_ENABLED.value)
+    }
+
+    @Test
+    fun removeLoginPolicy_flagsEnabled_removesPolicy() {
+        setFlagsRule.enableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+        devicePolicyEngine.setLoginPolicy(
+            COMMON_CRITERIA_MODE_POLICY,
+            DEVICE_OWNER_ADMIN,
+            COMMON_CRITERIA_MODE_ENABLED,
+        )
+
+        val result =
+            devicePolicyEngine.removeLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+            )
+        assertThat(result.get()).isEqualTo(POLICY_CLEARED)
+
+        val resolvedPolicy =
+            devicePolicyEngine.getResolvedPolicy(COMMON_CRITERIA_MODE_POLICY, SYSTEM_USER_ID)
+        assertThat(resolvedPolicy).isNull()
+
+        val policySetByAdmin =
+            devicePolicyEngine.getLoginPolicySetByAdmin(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+            )
+        assertThat(policySetByAdmin).isNull()
+    }
+
+    @Test
+    fun setOrRemoveLoginPolicy_withValue_setsPolicy() {
+        setFlagsRule.enableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+
+        val result =
+            devicePolicyEngine.setOrRemoveLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+                COMMON_CRITERIA_MODE_ENABLED,
+            )
+        assertThat(result.get()).isEqualTo(POLICY_SET)
+
+        val resolvedPolicy =
+            devicePolicyEngine.getResolvedPolicy(COMMON_CRITERIA_MODE_POLICY, SYSTEM_USER_ID)
+        assertThat(resolvedPolicy).isEqualTo(COMMON_CRITERIA_MODE_ENABLED.value)
+    }
+
+    @Test
+    fun setOrRemoveLoginPolicy_withNull_removesPolicy() {
+        setFlagsRule.enableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+        devicePolicyEngine.setLoginPolicy(
+            COMMON_CRITERIA_MODE_POLICY,
+            DEVICE_OWNER_ADMIN,
+            COMMON_CRITERIA_MODE_ENABLED,
+        )
+
+        val result =
+            devicePolicyEngine.setOrRemoveLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+                /* policyValue= */ null,
+            )
+        assertThat(result.get()).isEqualTo(POLICY_CLEARED)
+
+        val resolvedPolicy =
+            devicePolicyEngine.getResolvedPolicy(COMMON_CRITERIA_MODE_POLICY, SYSTEM_USER_ID)
+        assertThat(resolvedPolicy).isNull()
+    }
+
+    @Test
+    fun setLoginPolicy_loginScreenFlagDisabled_throwsException() {
+        setFlagsRule.disableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            devicePolicyEngine.setLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+                COMMON_CRITERIA_MODE_ENABLED,
+            )
+        }
+    }
+
+    @Test
+    fun removeLoginPolicy_loginScreenFlagDisabled_throwsException() {
+        setFlagsRule.disableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            devicePolicyEngine.removeLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+            )
+        }
+    }
+
+    @Test
+    fun setOrRemoveLoginPolicy_loginScreenFlagDisabled_throwsException() {
+        setFlagsRule.disableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            devicePolicyEngine.setOrRemoveLoginPolicy(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+                COMMON_CRITERIA_MODE_ENABLED,
+            )
+        }
+    }
+
+    @Test
+    fun getLoginPolicySetByAdmin_loginScreenFlagDisabled_throwsException() {
+        setFlagsRule.disableFlags(Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN)
+
+        assertThrows(UnsupportedOperationException::class.java) {
+            devicePolicyEngine.getLoginPolicySetByAdmin(
+                COMMON_CRITERIA_MODE_POLICY,
+                DEVICE_OWNER_ADMIN,
+            )
+        }
     }
 
     @Test
