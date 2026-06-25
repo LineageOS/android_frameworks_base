@@ -67,7 +67,9 @@ def main() -> None:
         sys.exit(1)
 
     modules = sys.argv[1:]
-    stats: Dict[str, int] = collections.defaultdict(int)
+    stats: Dict[str, Dict[str, int]] = collections.defaultdict(
+        lambda: {'count': 0, 'unique_classes': 0, 'unique_methods': 0}
+    )
 
     for module in modules:
         filepath = f"/tmp/ravenwood-experimental-api-{module}-stats.txt"
@@ -81,15 +83,20 @@ def main() -> None:
                     line = line.strip()
                     if not line:
                         continue
-                    # Expecting "signature count"
-                    parts = line.rsplit(maxsplit=1)
-                    if len(parts) != 2:
+                    # Expecting "signature count [unique_classes unique_methods]"
+                    parts = line.rsplit(maxsplit=3)
+                    if len(parts) < 2:
                         print(f"Warning: Invalid line format in {filepath}: {line}", file=sys.stderr)
                         continue
-                    sig, count_str = parts
+                    sig = parts[0]
                     try:
-                        count = int(count_str)
-                        stats[sig] += count
+                        count = int(parts[1])
+                        unique_classes = int(parts[2]) if len(parts) > 2 else 0
+                        unique_methods = int(parts[3]) if len(parts) > 3 else 0
+
+                        stats[sig]['count'] += count
+                        stats[sig]['unique_classes'] += unique_classes
+                        stats[sig]['unique_methods'] += unique_methods
                     except ValueError:
                         print(f"Warning: Invalid count in {filepath}: {line}", file=sys.stderr)
                         continue
@@ -99,17 +106,19 @@ def main() -> None:
 
     # Group by class to identify "solo" methods
     class_groups = collections.defaultdict(list)
-    for sig, count in stats.items():
+    for sig, data in stats.items():
         package, outer_class, class_name, method, method_desc = parse_signature(sig)
         class_groups[(package, class_name)].append({
             'outer_class': outer_class,
             'method': method,
             'method_desc': method_desc,
-            'count': count
+            'count': data['count'],
+            'unique_classes': data['unique_classes'],
+            'unique_methods': data['unique_methods']
         })
 
     # Process and sort results
-    parsed_results: List[Tuple[str, str, str, str, str, int]] = []
+    parsed_results: List[Tuple[str, str, str, str, str, int, int, int]] = []
     for (package, class_name), entries in class_groups.items():
         methods = {e['method'] for e in entries}
 
@@ -136,7 +145,9 @@ def main() -> None:
                 class_name,
                 m,
                 e['method_desc'],
-                e['count']
+                e['count'],
+                e['unique_classes'],
+                e['unique_methods']
             ))
 
     # Sort by Package, OuterClass, Class, Method, MethodDesc
@@ -144,7 +155,7 @@ def main() -> None:
 
     # Write to stdout as CSV
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(["Package", "OuterClass", "Class", "Method", "MethodDesc", "Count"])
+    writer.writerow(["Package", "OuterClass", "Class", "Method", "MethodDesc", "Count", "UniqueClasses", "UniqueMethods"])
     for row in parsed_results:
         writer.writerow(row)
 
