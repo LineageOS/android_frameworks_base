@@ -12006,4 +12006,17 @@ public abstract class PackageManager {
         throw new UnsupportedOperationException(
                 "getAppUidForPrivateComputeCoreUid not implemented in subclass");
     }
+
+    /**
+     * Checks if an installed package is eligible for holding {@code ROLE_REGISTERED_APP_STORE}.
+     *
+     * @param packageName The package name to check.
+     * @return true if the package is eligible for holding {@code ROLE_REGISTERED_APP_STORE}.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isQualifiedRegisteredAppStore(@NonNull String packageName) {
+        throw new UnsupportedOperationException();
+    }
 }
