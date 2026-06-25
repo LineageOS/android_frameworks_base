@@ -38,6 +38,9 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
  * This modifier needs to be applied on the composable displayed under Headline.
  */
 public fun Modifier.drawWithHeadlineScrim(scrimBounds: HeadlineViewModel): Modifier {
+    // 1. Outer layer (Offscreen) enables DstIn blending for the mask.
+    // 2. Inner layer caches content to prevent scrim updates from invalidating
+    //    the legacy status bar view.
     return this.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         .then(HeadlineScrimElement(scrimBounds))
         .graphicsLayer()
