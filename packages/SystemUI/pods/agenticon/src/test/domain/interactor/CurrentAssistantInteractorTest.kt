@@ -1,0 +1,284 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.domain.interactor
+
+import android.app.StatusBarManager
+import android.app.role.OnRoleHoldersChangedListener
+import android.app.role.RoleManager
+import android.app.role.mockRoleManager
+import android.content.Intent
+import android.content.mockPackageManager
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.repository.fakeUserRepository
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
+import org.mockito.kotlin.reset
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class CurrentAssistantInteractorTest : SysuiTestCase() {
+    private val kosmos = testKosmosNew()
+
+    private val Kosmos.underTest by Kosmos.Fixture { currentAssistantInteractor }
+
+    @Test
+    @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagOff_doesNothing() =
+        kosmos.runTest {
+            underTest.start()
+
+            verify(mockRoleManager, never())
+                .addOnRoleHoldersChangedListenerAsUser(any(), any(), any())
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagOn_registersListener() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(emptyList())
+
+            underTest.start()
+
+            verify(mockRoleManager)
+                .addOnRoleHoldersChangedListenerAsUser(eq(fakeExecutor), any(), eq(UserHandle.ALL))
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagOn_updatesInitialState() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(ASSISTANT_APP_PACKAGE))
+            setUpPackageManagerForAssistant(ASSISTANT_APP_PACKAGE)
+
+            underTest.start()
+
+            val defaultState = agentIconRepository.defaultState
+            assertThat(defaultState).isNotNull()
+            assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+            assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun assistantRoleChanged_updatesState() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            // Initial start with no assistant
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(emptyList())
+
+            underTest.start()
+            assertThat(agentIconRepository.defaultState).isNull()
+
+            // WHEN an assistant is set
+            val newAssistantAppPackage = "com.example.new.assistant"
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(newAssistantAppPackage))
+            setUpPackageManagerForAssistant(newAssistantAppPackage)
+
+            getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, user)
+            fakeExecutor.runAllReady()
+
+            // Verify state updated
+            val defaultState = agentIconRepository.defaultState
+            assertThat(defaultState).isNotNull()
+            assertThat(defaultState!!.packageName).isEqualTo(newAssistantAppPackage)
+            assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun nonAssistantRoleChanged_doesNotUpdateState() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(ASSISTANT_APP_PACKAGE))
+            setUpPackageManagerForAssistant(ASSISTANT_APP_PACKAGE)
+
+            underTest.start()
+            val defaultState = agentIconRepository.defaultState
+            assertThat(defaultState).isNotNull()
+            assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+
+            val listener = getRoleChangedListener()
+
+            // WHEN a non-assistant role changes
+            reset(mockRoleManager)
+            listener.onRoleHoldersChanged("some_other_role", user)
+            fakeExecutor.runAllReady()
+
+            // THEN getRoleHoldersAsUser was not called again
+            verify(mockRoleManager, never())
+                .getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any())
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun updateState_updatesToNoAssistant_clearsState() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            // Start with assistant
+
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(ASSISTANT_APP_PACKAGE))
+            setUpPackageManagerForAssistant(ASSISTANT_APP_PACKAGE)
+            underTest.start()
+            assertThat(agentIconRepository.defaultState).isNotNull()
+
+            // WHEN the assistant is removed
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(emptyList())
+
+            getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, user)
+            fakeExecutor.runAllReady()
+
+            // THEN the state is cleared
+            assertThat(agentIconRepository.defaultState).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun updateState_assistantHasNoActivity_noDefaultState() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(ASSISTANT_APP_PACKAGE))
+
+            val appInfo = ApplicationInfo().apply { this.packageName = packageName }
+
+            val activityInfo =
+                ActivityInfo().apply {
+                    this.packageName = packageName
+                    this.name = "$packageName.AgentTaskActivity"
+                    this.icon = 123
+                    this.applicationInfo = appInfo
+                }
+
+            val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
+
+            // WHEN PackageManager can't resolve the AGENT_TASK_MAIN activity
+            whenever(
+                    mockPackageManager.resolveActivityAsUser(
+                        any(),
+                        eq(PackageManager.MATCH_DEFAULT_ONLY),
+                        eq(user.identifier),
+                    )
+                )
+                .thenAnswer { invocation ->
+                    if (
+                        (invocation.arguments[0] as Intent).action ==
+                            StatusBarManager.ACTION_AGENT_TASK_MAIN
+                    ) {
+                        null
+                    } else {
+                        resolveInfo
+                    }
+                }
+
+            underTest.start()
+
+            // THEN the default state is still null
+            assertThat(agentIconRepository.defaultState).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setDefaultAgentState_multipleAssistants_usesFirstOne() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(ASSISTANT_APP_PACKAGE, "other.package", "another.package"))
+            setUpPackageManagerForAssistant(ASSISTANT_APP_PACKAGE)
+
+            underTest.start()
+
+            val defaultState = agentIconRepository.defaultState
+            assertThat(defaultState).isNotNull()
+            assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+            assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
+        }
+
+    private fun Kosmos.setUpPackageManagerForAssistant(packageName: String) {
+        val appInfo = ApplicationInfo().apply { this.packageName = packageName }
+
+        val activityInfo =
+            ActivityInfo().apply {
+                this.packageName = packageName
+                this.name = "$packageName.AgentTaskActivity"
+                this.icon = 123
+                this.applicationInfo = appInfo
+            }
+
+        val resolveInfo = ResolveInfo().apply { this.activityInfo = activityInfo }
+
+        whenever(
+                mockPackageManager.resolveActivityAsUser(
+                    any(),
+                    eq(PackageManager.MATCH_DEFAULT_ONLY),
+                    any(),
+                )
+            )
+            .thenReturn(resolveInfo)
+
+        whenever(mockPackageManager.getApplicationLabel(eq(appInfo)))
+            .thenReturn(ASSISTANT_APP_LABEL)
+    }
+
+    private fun Kosmos.getRoleChangedListener(): OnRoleHoldersChangedListener {
+        val listenerCaptor = argumentCaptor<OnRoleHoldersChangedListener>()
+        verify(mockRoleManager)
+            .addOnRoleHoldersChangedListenerAsUser(any(), listenerCaptor.capture(), any())
+        return listenerCaptor.firstValue
+    }
+
+    companion object {
+        private const val ASSISTANT_APP_PACKAGE = "com.example.assistant"
+        private const val ASSISTANT_APP_LABEL = "Assistant App Label"
+    }
+}

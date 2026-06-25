@@ -48,6 +48,7 @@ android_library {
         "com.android.systemui.commandqueue_api",
         "com.android.systemui.demomode_api",
         "com.android.systemui.statusbar.commandline_api",
+        "com.android.systemui.user.data_api",
         "com.android.systemui_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
@@ -88,6 +89,8 @@ android_library {
         "com.android.systemui.commandqueue_api",
         "com.android.systemui.demomode_api",
         "com.android.systemui.statusbar.commandline_api",
+        "com.android.systemui.user.data_api",
+        "com.android.systemui.util.concurrency_api",
         "com.android.systemui.util.settings_api",
         "com.android.systemui_api",
         "com_android_systemui_flags_lib",

@@ -17,7 +17,7 @@
 package android.app.role
 
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.util.mockito.mock
+import org.mockito.kotlin.mock
 
 val Kosmos.mockRoleManager: RoleManager by Kosmos.Fixture { mock() }
 
