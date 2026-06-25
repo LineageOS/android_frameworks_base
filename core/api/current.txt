@@ -9378,6 +9378,7 @@ package android.app.admin {
     field public static final int TAG_REMOTE_LOCK = 210022; // 0x33466
     field public static final int TAG_SYNC_RECV_FILE = 210003; // 0x33453
     field public static final int TAG_SYNC_SEND_FILE = 210004; // 0x33454
+    field @FlaggedApi("android.app.admin.flags.user_logout_security_logging_enabled") public static final int TAG_USER_LOGOUT = 210047; // 0x3347f
     field public static final int TAG_USER_RESTRICTION_ADDED = 210027; // 0x3346b
     field public static final int TAG_USER_RESTRICTION_REMOVED = 210028; // 0x3346c
     field public static final int TAG_WIFI_CONNECTION = 210037; // 0x33475

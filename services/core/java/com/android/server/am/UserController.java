@@ -83,6 +83,7 @@ import android.app.BroadcastOptions;
 import android.app.IStopUserCallback;
 import android.app.IUserSwitchObserver;
 import android.app.KeyguardManager;
+import android.app.admin.SecurityLog;
 import android.app.usage.UsageEvents;
 import android.appwidget.AppWidgetManagerInternal;
 import android.content.Context;
@@ -1226,6 +1227,12 @@ class UserController implements Handler.Callback {
         if (result != USER_OP_SUCCESS) {
             Slogf.e(TAG, "Cannot logout user %d; stop user failed with result %d", userId, result);
             return false;
+        }
+        // TODO(b/535140688): We will audit the security log enabling check under MUM environment,
+        // given it will be a per-user check.
+        if (android.app.admin.flags.Flags.userLogoutSecurityLoggingEnabled()
+                && SecurityLog.isLoggingEnabled()) {
+            SecurityLog.writeEvent(SecurityLog.TAG_USER_LOGOUT, userId);
         }
         return true;
     }
