@@ -94,7 +94,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StlDebuggerScreen() {
+internal fun StlDebuggerScreen() {
     val context = LocalContext.current
 
     var hasPermission by remember { mutableStateOf(SettingsUtils.checkPermission(context)) }
