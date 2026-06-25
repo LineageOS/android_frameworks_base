@@ -486,6 +486,13 @@ public final class CompanionDeviceManager {
     public static final int MESSAGE_REQUEST_TRUST_PAIRING = 0x63847282; // ?TRP
 
     /**
+     * Message header assigned to the trust resumption request.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int MESSAGE_REQUEST_TRUST_RESUMPTION = 0x63848283; // ?TRS
+
+    /**
      * Callback for applications to receive updates about and the outcome of
      * {@link AssociationRequest} issued via {@code associate()} call.
      *

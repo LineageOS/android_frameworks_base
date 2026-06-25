@@ -52,6 +52,7 @@ import com.android.server.companion.datatransfer.SystemDataTransferRequestStore;
 import com.android.server.companion.devicepresence.CompanionAppBinder;
 import com.android.server.companion.devicepresence.DevicePresenceProcessor;
 import com.android.server.companion.devicetrust.TrustedDeviceStore;
+import com.android.server.companion.devicetrust.TrustKeyStore;
 import com.android.server.companion.transport.CompanionTransportManager;
 import com.android.server.companion.utils.PermissionsUtils;
 import com.android.server.companion.utils.RolesUtils;
@@ -99,6 +100,8 @@ public class DisassociationProcessor {
     private final CompanionTransportManager mTransportManager;
     @NonNull
     private final TrustedDeviceStore mTrustedDeviceStore;
+    @NonNull
+    private final TrustKeyStore mTrustKeyStore;
     private final OnPackageVisibilityChangeListener mOnPackageVisibilityChangeListener;
     private final ActivityManager mActivityManager;
     private final NotificationManager mNotificationManager;
@@ -112,7 +115,8 @@ public class DisassociationProcessor {
             @NonNull SystemDataTransferRequestStore systemDataTransferRequestStore,
             @NonNull CompanionTransportManager companionTransportManager,
             @NonNull TrustedDeviceStore trustedDeviceStore,
-            @NonNull NotificationManager notificationManager) {
+            @NonNull NotificationManager notificationManager,
+            @NonNull TrustKeyStore trustKeyStore) {
         mContext = context;
         mActivityManager = activityManager;
         mAssociationStore = associationStore;
@@ -124,6 +128,7 @@ public class DisassociationProcessor {
         mSystemDataTransferRequestStore = systemDataTransferRequestStore;
         mTransportManager = companionTransportManager;
         mTrustedDeviceStore = trustedDeviceStore;
+        mTrustKeyStore = trustKeyStore;
         mNotificationManager = notificationManager;
         mPackageManager = context.getPackageManager();
     }
@@ -181,6 +186,7 @@ public class DisassociationProcessor {
         mSystemDataTransferRequestStore.removeRequestsByAssociationId(userId, id);
         mAssociationStore.removeAssociation(association.getId(), reason);
         mTrustedDeviceStore.removeSessionKey(userId, id);
+        mTrustKeyStore.removeSessionUnique(userId, id);
 
         // Revoke NLS if the last association has been removed for the package
         Binder.withCleanCallingIdentity(() -> {

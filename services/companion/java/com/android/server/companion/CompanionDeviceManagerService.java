@@ -135,7 +135,9 @@ import com.android.server.companion.devicetrust.BluetoothPasskeyProvider;
 import com.android.server.companion.devicetrust.RandomKeyProvider;
 import com.android.server.companion.devicetrust.TrustPairingInitiatorProcessor;
 import com.android.server.companion.devicetrust.TrustPairingResponderProcessor;
+import com.android.server.companion.devicetrust.TrustResumptionProcessor;
 import com.android.server.companion.devicetrust.TrustedDeviceProcessor;
+import com.android.server.companion.devicetrust.TrustKeyStore;
 import com.android.server.companion.devicetrust.TrustedDeviceStore;
 import com.android.server.companion.powerexemption.CompanionExemptionProcessor;
 import com.android.server.companion.powerexemption.CompanionExemptionStore;
@@ -161,6 +163,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final SystemDataTransferRequestStore mSystemDataTransferRequestStore;
     private final ObservableUuidStore mObservableUuidStore;
     private final TrustedDeviceStore mTrustedDeviceStore;
+    private final TrustKeyStore mTrustKeyStore;
 
     private final CompanionExemptionProcessor mCompanionExemptionProcessor;
     private final AssociationRequestsProcessor mAssociationRequestsProcessor;
@@ -170,6 +173,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final CompanionAppBinder mCompanionAppBinder;
     private final CompanionTransportManager mTransportManager;
     private final DisassociationProcessor mDisassociationProcessor;
+    private final TrustResumptionProcessor mTrustResumptionProcessor;
     private final CrossDeviceSyncController mCrossDeviceSyncController;
     private final LocalMetadataStore mLocalMetadataStore;
     private final DataSyncProcessor mDataSyncProcessor;
@@ -210,6 +214,7 @@ public class CompanionDeviceManagerService extends SystemService {
         mObservableUuidStore = new ObservableUuidStore();
         mLocalMetadataStore = new LocalMetadataStore();
         mTrustedDeviceStore = new TrustedDeviceStore();
+        mTrustKeyStore = new TrustKeyStore();
         mCompanionExemptionStore = new CompanionExemptionStore();
 
         // Init processors
@@ -237,7 +242,7 @@ public class CompanionDeviceManagerService extends SystemService {
         mDisassociationProcessor = new DisassociationProcessor(context, activityManager,
                 mAssociationStore, packageManagerInternal, mDevicePresenceProcessor,
                 mCompanionAppBinder, mSystemDataTransferRequestStore, mTransportManager,
-                mTrustedDeviceStore, notificationManager);
+                mTrustedDeviceStore, notificationManager, mTrustKeyStore);
 
         mSystemDataTransferProcessor = new SystemDataTransferProcessor(this,
                 packageManagerInternal, mAssociationStore,
@@ -252,10 +257,13 @@ public class CompanionDeviceManagerService extends SystemService {
                 new BluetoothPasskeyProvider(context, mAssociationStore));
 
         mTrustPairingInitiatorProcessor = new TrustPairingInitiatorProcessor(context,
-                mAssociationStore, mTransportManager, packageManagerInternal);
+                mAssociationStore, mTransportManager, packageManagerInternal,
+                mTrustKeyStore);
         mTrustPairingResponderProcessor = new TrustPairingResponderProcessor(context,
                 mAssociationStore, mTransportManager, mCompanionAppBinder,
-                packageManagerInternal);
+                packageManagerInternal, mTrustKeyStore);
+        mTrustResumptionProcessor = new TrustResumptionProcessor(context,
+                mAssociationStore, mTransportManager, mTrustKeyStore);
 
         // TODO(b/279663946): move context sync to a dedicated system service
         mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
@@ -341,6 +349,7 @@ public class CompanionDeviceManagerService extends SystemService {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         executor.execute(() -> {
             mTrustedDeviceProcessor.loadKeysForUser(userId);
+            mTrustKeyStore.readSessionUniqueForUser(userId);
             mCompanionExemptionProcessor.updateAutoRevokeExemptions(userId);
         });
     }

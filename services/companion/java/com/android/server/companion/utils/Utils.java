@@ -80,6 +80,16 @@ public final class Utils {
     }
 
     /**
+     * @return concatenation of two byte arrays.
+     */
+    public static byte[] concatByteArrays(byte[] a, byte[] b) {
+        byte[] result = new byte[a.length + b.length];
+        System.arraycopy(a, 0, result, 0, a.length);
+        System.arraycopy(b, 0, result, a.length, b.length);
+        return result;
+    }
+
+    /**
      * @return bitwise OR of two byte arrays.
      */
     public static byte[] bitwiseOr(byte[] a, byte[] b) {

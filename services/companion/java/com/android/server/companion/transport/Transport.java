@@ -30,6 +30,7 @@ import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PERMISSIO
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PING;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_REMOTE_AUTHENTICATION;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUSTED_DEVICE;
+import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUST_RESUMPTION;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -418,6 +419,7 @@ public abstract class Transport {
                 break;
             }
             case MESSAGE_REQUEST_TRUST_PAIRING:
+            case MESSAGE_REQUEST_TRUST_RESUMPTION:
             case MESSAGE_REQUEST_TRUSTED_DEVICE:
             case MESSAGE_REQUEST_CONTEXT_SYNC:
             case MESSAGE_REQUEST_REMOTE_AUTHENTICATION:
