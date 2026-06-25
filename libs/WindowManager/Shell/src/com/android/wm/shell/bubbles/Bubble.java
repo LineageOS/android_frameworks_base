@@ -1032,6 +1032,7 @@ public class Bubble implements BubbleViewProvider {
     /**
      * Sets whether this notification should be suppressed in the shade.
      */
+    @VisibleForTesting
     public void setSuppressNotification(boolean suppressNotification) {
         boolean prevShowInShade = showInShade();
         if (suppressNotification) {
