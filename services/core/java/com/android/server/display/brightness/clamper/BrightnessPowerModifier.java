@@ -49,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import com.android.server.display.config.SensorData;
 
 
 class BrightnessPowerModifier implements BrightnessStateModifier,
@@ -76,7 +77,7 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
     @Nullable
     private PowerThrottlingConfigData mPowerThrottlingConfigData;
     @NonNull
-    private final ThermalLevelListener mThermalLevelListener;
+    private final ThermalStatusObserver mThermalStatusObserver;
     private @Temperature.ThrottlingStatus int mCurrentThermalLevel = Temperature.THROTTLING_NONE;
     private boolean mCurrentThermalLevelChanged = false;
     private float mCurrentAvgPowerConsumed = 0;
@@ -124,10 +125,11 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
         if (mPowerThrottlingConfigData != null) {
             mCustomAnimationRateDeviceConfig = mPowerThrottlingConfigData.customAnimationRate;
         }
-        mThermalLevelListener = new ThermalLevelListener(handler, injector.getThermalService());
+        mThermalStatusObserver = new ThermalStatusObserver(
+                injector::getThermalService, handler, this::onThermalStatusChanged);
         mPmicMonitor =
             injector.getPmicMonitor(this::recalculatePowerQuotaChange,
-                    mThermalLevelListener.getThermalService(),
+                    injector.getThermalService(),
                     mPowerThrottlingConfigData.pollingWindowMaxMillis,
                     mPowerThrottlingConfigData.pollingWindowMinMillis);
 
@@ -140,8 +142,8 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
     }
 
     @VisibleForTesting
-    ThermalLevelListener getThermalLevelListener() {
-        return mThermalLevelListener;
+    ThermalStatusObserver getThermalStatusObserver() {
+        return mThermalStatusObserver;
     }
 
     //region BrightnessStateModifier
@@ -169,7 +171,7 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
     @Override
     public void stop() {
         mPmicMonitor.shutdown();
-        mThermalLevelListener.stop();
+        mThermalStatusObserver.stopObserving();
     }
 
     /**
@@ -185,7 +187,7 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
                 : mPowerThrottlingDataFromDDC.toString()));
         pw.println("  mBrightnessCap: " + mBrightnessCap);
         pw.println("  mApplied: " + mApplied);
-        mThermalLevelListener.dump(pw);
+        mThermalStatusObserver.dump(pw);
     }
 
     @Override
@@ -368,7 +370,8 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
             return;
         }
         mCustomAnimationRateDeviceConfig = mPowerThrottlingConfigData.customAnimationRate;
-        mThermalLevelListener.start();
+        SensorData skinSensor = SensorData.loadTempSensorUnspecifiedConfig();
+        mThermalStatusObserver.registerSensor(skinSensor);
     }
 
     private void activatePmicMonitor() {
@@ -388,71 +391,16 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
         mPmicMonitor.stop();
     }
 
-    final class ThermalLevelListener extends IThermalEventListener.Stub {
-        private final Handler mHandler;
-        private IThermalService mThermalService;
-        private boolean mStarted;
-
-        ThermalLevelListener(Handler handler, IThermalService thermalService) {
-            mHandler = handler;
-            mStarted = false;
-            mThermalService = thermalService;
-        }
-
-        IThermalService getThermalService() {
-            return mThermalService;
-        }
-
-        void start() {
-            if (mStarted) {
-                return;
+    private void onThermalStatusChanged(int status) {
+        if (status >= Temperature.THROTTLING_LIGHT) {
+            Slog.d(TAG, "Activating pmic monitor due to thermal state:" + status);
+            activatePmicMonitor();
+        } else {
+            if (!mPmicMonitor.isStopped()) {
+                deactivatePmicMonitor(status);
             }
-            if (mThermalService == null) {
-                return;
-            }
-            try {
-                // TODO b/279114539 Try DISPLAY first and then fallback to SKIN.
-                mThermalService.registerThermalEventListenerWithType(this, Temperature.TYPE_SKIN);
-                mStarted = true;
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to register thermal status listener", e);
-            }
-        }
-
-        @Override
-        public void notifyThrottling(Temperature temp) {
-            if (!mStarted) {
-                return;
-            }
-            @Temperature.ThrottlingStatus int status = temp.getStatus();
-            if (status >= Temperature.THROTTLING_LIGHT) {
-                Slog.d(TAG, "Activating pmic monitor due to thermal state:" + status);
-                mHandler.post(BrightnessPowerModifier.this::activatePmicMonitor);
-            } else {
-                if (!mPmicMonitor.isStopped()) {
-                    mHandler.post(() -> deactivatePmicMonitor(status));
-                }
-                // reset power and remove the brightness cap.
-                recalculatePowerQuotaChange(0, status);
-            }
-        }
-
-        void stop() {
-            if (!mStarted) {
-                return;
-            }
-            try {
-                mThermalService.unregisterThermalEventListener(this);
-                mStarted = false;
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to unregister thermal status listener", e);
-            }
-            mThermalService = null;
-        }
-
-        void dump(PrintWriter writer) {
-            writer.println("  ThermalLevelObserver:");
-            writer.println("    mStarted: " + mStarted);
+            // reset power and remove the brightness cap.
+            recalculatePowerQuotaChange(0, status);
         }
     }
 

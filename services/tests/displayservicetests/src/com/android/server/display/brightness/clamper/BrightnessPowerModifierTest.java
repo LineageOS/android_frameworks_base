@@ -295,7 +295,7 @@ public class BrightnessPowerModifierTest {
                 CUSTOM_ANIMATION_RATE, true);
 
         // Get the listener and notify it back to Temperature.THROTTLING_NONE
-        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        ThermalStatusObserver listener = mModifier.getThermalStatusObserver();
         listener.notifyThrottling(
                 new Temperature(20f, Temperature.TYPE_SKIN, "test_skin_temp",
                         Temperature.THROTTLING_NONE));
@@ -314,7 +314,7 @@ public class BrightnessPowerModifierTest {
         assertThat(mTestInjector.mCapturedPmicMonitor.isStopped()).isTrue();
 
         // Notify LIGHT throttling
-        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        ThermalStatusObserver listener = mModifier.getThermalStatusObserver();
         listener.notifyThrottling(
                 new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
                         Temperature.THROTTLING_LIGHT));
@@ -342,7 +342,7 @@ public class BrightnessPowerModifierTest {
                 mMockDisplayDeviceConfig, mMockBinder, DISPLAY_ID, DisplayDeviceConfig.DEFAULT_ID,
                 DisplayDeviceConfig.DEFAULT_ID), DEFAULT_BRIGHTNESS);
 
-        BrightnessPowerModifier.ThermalLevelListener listener = modifier.getThermalLevelListener();
+        ThermalStatusObserver listener = modifier.getThermalStatusObserver();
 
         // Notify LIGHT throttling
         listener.notifyThrottling(
@@ -362,7 +362,7 @@ public class BrightnessPowerModifierTest {
         mModifier.stop();
         mTestHandler.flush();
 
-        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        ThermalStatusObserver listener = mModifier.getThermalStatusObserver();
 
         // Notify LIGHT throttling after stop
         listener.notifyThrottling(
@@ -377,7 +377,7 @@ public class BrightnessPowerModifierTest {
     @Test
     public void testNotifyThrottling_ActiveWhenStarted() {
         // Normal started state
-        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        ThermalStatusObserver listener = mModifier.getThermalStatusObserver();
         listener.notifyThrottling(
                 new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
                         Temperature.THROTTLING_LIGHT));
@@ -390,7 +390,7 @@ public class BrightnessPowerModifierTest {
     @Test
     public void testNotifyThrottling_ResetsPowerWhenNone() {
         // Start with LIGHT throttling
-        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        ThermalStatusObserver listener = mModifier.getThermalStatusObserver();
         listener.notifyThrottling(
                 new Temperature(30f, Temperature.TYPE_SKIN, "test_skin_temp",
                         Temperature.THROTTLING_LIGHT));
@@ -411,7 +411,7 @@ public class BrightnessPowerModifierTest {
 
     @Test
     public void testNotifyThrottling_RedundantActivationPrevention() {
-        BrightnessPowerModifier.ThermalLevelListener listener = mModifier.getThermalLevelListener();
+        ThermalStatusObserver listener = mModifier.getThermalStatusObserver();
 
         // Send multiple LIGHT signals
         listener.notifyThrottling(new Temperature(30f, Temperature.TYPE_SKIN, "t",
