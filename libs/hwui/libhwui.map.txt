@@ -58,6 +58,8 @@ LIBHWUI_PLATFORM {
       SkColorSpace::transferFn*;
       /* required by libjnigraphics */
       android::ImageDecoder::*;
+      android::isP010SupportedForAV1*;
+      android::isP010SupportedForHEVC*;
       android::uirenderer::DataSpaceToColorSpace*;
       android::uirenderer::ColorSpaceToADataSpace*;
       android::getMimeType*;

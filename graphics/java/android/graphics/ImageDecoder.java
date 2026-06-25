@@ -40,7 +40,6 @@ import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.NinePatchDrawable;
-import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.net.Uri;
@@ -1732,9 +1731,8 @@ public final class ImageDecoder implements AutoCloseable {
         public static final int EXTENDED = 1 << 1;
         public static final int PREFER_RAM_OVER_QUALITY = 1 << 2;
         public static final int HAS_POST_PROCESS = 1 << 3;
-        public static final int P10_SUPPORTED = 1 << 4;
-        public static final int MUTABLE_REQUIRED = 1 << 5;
-        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 6;
+        public static final int MUTABLE_REQUIRED = 1 << 4;
+        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 5;
     }
 
     @WorkerThread
@@ -2173,72 +2171,16 @@ public final class ImageDecoder implements AutoCloseable {
         }
     }
 
-    private static boolean sIsP010SupportedForAV1 = false;
-    private static boolean sIsP010SupportedForHEVC = false;
-    private static boolean sIsP010SupportedFlagsInitialized = false;
-    private static final Object sIsP010SupportedLock = new Object();
-
     /**
      * Checks if the device supports decoding 10-bit AV1.
      */
     @SuppressWarnings("AndroidFrameworkCompatChange")  // This is not an app-visible API.
     @RavenwoodIgnore(blockedBy = MediaCodecList.class)
     private static boolean isP010SupportedForAV1() {
-        synchronized (sIsP010SupportedLock) {
-            if (sIsP010SupportedFlagsInitialized) {
-                return sIsP010SupportedForAV1;
-            }
-            checkP010SupportforAV1HEVC();
-            return sIsP010SupportedForAV1;
-        }
+        return nIsP010SupportedForAV1();
     }
 
-    /**
-     * Checks if the device supports decoding 10-bit HEVC.
-     * This method is called by JNI.
-     */
-    @SuppressWarnings("unused")
-    @RavenwoodIgnore(blockedBy = MediaCodecList.class)
-    private static boolean isP010SupportedForHEVC() {
-        synchronized (sIsP010SupportedLock) {
-            if (sIsP010SupportedFlagsInitialized) {
-                return sIsP010SupportedForHEVC;
-            }
-            checkP010SupportforAV1HEVC();
-            return sIsP010SupportedForHEVC;
-        }
-    }
-
-
-    /**
-     * Checks if the device supports decoding 10-bit for the given mime type.
-     */
-    private static void checkP010SupportforAV1HEVC() {
-        MediaCodecList codecList = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
-        for (MediaCodecInfo mediaCodecInfo : codecList.getCodecInfos()) {
-            if (mediaCodecInfo.isEncoder()) {
-                continue;
-            }
-            for (String mediaType : mediaCodecInfo.getSupportedTypes()) {
-                if (mediaType.equalsIgnoreCase(MediaFormat.MIMETYPE_VIDEO_AV1)
-                        || mediaType.equalsIgnoreCase(MediaFormat.MIMETYPE_VIDEO_HEVC)) {
-                    MediaCodecInfo.CodecCapabilities codecCapabilities =
-                        mediaCodecInfo.getCapabilitiesForType(mediaType);
-                    for (int i = 0; i < codecCapabilities.colorFormats.length; ++i) {
-                        if (codecCapabilities.colorFormats[i]
-                            == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUVP010) {
-                            if (mediaType.equalsIgnoreCase(MediaFormat.MIMETYPE_VIDEO_AV1)) {
-                                sIsP010SupportedForAV1 = true;
-                            } else {
-                                sIsP010SupportedForHEVC = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        sIsP010SupportedFlagsInitialized = true;
-    }
+    private static native boolean nIsP010SupportedForAV1();
 
     /**
      * Spawn a new sandboxed process for image decoding.
