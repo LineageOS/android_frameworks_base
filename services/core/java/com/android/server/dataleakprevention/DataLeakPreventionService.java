@@ -24,10 +24,14 @@ import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.net.Uri;
+import android.os.UserHandle;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
@@ -89,8 +93,75 @@ public final class DataLeakPreventionService {
         @Override
         public boolean isDragAndDropAllowed(
                 int sourceUid, int targetUid, @Nullable ClipData clipData) {
-            // TODO: Implement drag/drop handling.
-            return true;
+            // 1. Skips DLP check if there is no clip data.
+            if (clipData == null) {
+                return true;
+            }
+
+            // 2. Skips DLP check if the source user is unmanaged.
+            int sourceUserId = UserHandle.getUserId(sourceUid);
+            synchronized (getLockObject()) {
+                if (sourceUserId != mCurrentUserId) {
+                    return true;
+                }
+            }
+
+            // 3. Skips DLP check if the clip data is small plain text.
+            boolean hasContentUri = false;
+            long totalTextSize = 0;
+            for (int i = 0; i < clipData.getItemCount(); i++) {
+                ClipData.Item item = clipData.getItemAt(i);
+                if (isContentUri(item.getUri())
+                        || (item.getIntent() != null
+                            && isContentUri(item.getIntent().getData()))) {
+                    hasContentUri = true;
+                    break;
+                }
+                if (item.getText() != null) {
+                    totalTextSize += item.getText().length();
+                }
+            }
+            if (!hasContentUri && totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES) {
+                return true;
+            }
+
+            String[] sourcePackages = mContext.getPackageManager().getPackagesForUid(sourceUid);
+            String[] targetPackages = mContext.getPackageManager().getPackagesForUid(targetUid);
+            if (sourcePackages == null || targetPackages == null) {
+                // This should not happen for drag and drop action. In case it does happen, we
+                // allow the action to proceed.
+                return true;
+            }
+
+            DataLeakPreventionRule rule = null;
+            String sourcePackage = null;
+            String targetPackage = null;
+            int targetUserId = UserHandle.getUserId(targetUid);
+            for (String sPkg : sourcePackages) {
+                for (String tPkg : targetPackages) {
+                    rule =evaluateDataLeakPrevention(sourceUserId, sPkg,
+                            targetUserId, tPkg, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                    if (rule != null) {
+                        // First match wins.
+                        sourcePackage = sPkg;
+                        targetPackage = tPkg;
+                        break;
+                    }
+                }
+                if (rule != null) {
+                    break;
+                }
+            }
+            if (rule == null) {
+                return true;
+            }
+
+            if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
+                scheduleReportingClipboardEvent(rule, sourcePackage, targetPackage, clipData);
+            }
+
+            return rule.getEnforcementAction().getAccessControl()
+                    != EnforcementAction.ACCESS_CONTROL_BLOCKED;
         }
 
         @Override
@@ -166,6 +237,11 @@ public final class DataLeakPreventionService {
         return null;
     }
 
+    private void scheduleReportingClipboardEvent(DataLeakPreventionRule rule,
+            String sourcePackage, String targetPackage, ClipData data) {
+        // TODO: Implement reporting.
+    }
+
     /** Lifecycle class for the {@link DataLeakPreventionService}. */
     public static class Lifecycle extends SystemService {
         private final DataLeakPreventionService mService;
@@ -187,5 +263,9 @@ public final class DataLeakPreventionService {
             LockGuard.guard(LockGuard.INDEX_DATA_LEAK_PREVENTION);
         }
         return mLock;
+    }
+
+    private static boolean isContentUri(Uri uri) {
+        return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
     }
 }

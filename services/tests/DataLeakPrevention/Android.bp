@@ -18,6 +18,7 @@ android_test {
         "frameworks-base-testutils",
         "truth",
         "services.core",
+        "mockito-target",
     ],
 
     libs: [
