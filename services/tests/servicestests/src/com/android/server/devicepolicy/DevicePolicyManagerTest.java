@@ -16,6 +16,7 @@
 package com.android.server.devicepolicy;
 
 import static android.app.AppOpsManager.MODE_ALLOWED;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.AppOpsManager.MODE_DEFAULT;
 import static android.app.AppOpsManager.OP_ACTIVATE_VPN;
 import static android.app.Notification.EXTRA_TITLE;
@@ -77,8 +78,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.intThat;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.longThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -119,11 +120,13 @@ import android.app.admin.IntegerPolicyValue;
 import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PreferentialNetworkServiceConfig;
+import android.app.admin.SystemAuthority;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -138,6 +141,7 @@ import android.content.pm.StringParceledListSlice;
 import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.hardware.usb.UsbManager;
+import android.app.admin.PolicyIdentifier;
 import android.net.ProfileNetworkPreference;
 import android.net.Uri;
 import android.net.wifi.WifiSsid;
@@ -9443,6 +9447,103 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_singleEnforcingAdmin() throws Exception {
+        // Setup device owner.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        // Give necessary permissions.
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Set policy
+        dpm.setPolicy(
+                PolicyIdentifier.SCREEN_CAPTURE,
+                POLICY_SCOPE_USER,
+                PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                PolicyIdentifier.SCREEN_CAPTURE, UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
+
+        assertThat(enforcingAdmins.size()).isEqualTo(1);
+        assertThat(enforcingAdmins.getFirst().getComponentName()).isEqualTo(admin1);
+    }
+
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_multipleEnforcingAdmins() throws Exception {
+        final int userId = CALLER_USER_HANDLE;
+        final int admin1Uid = DpmMockContext.CALLER_UID;
+        // Define a UID for the second admin on the same user.
+        final int admin2Uid = UserHandle.getUid(userId, 18434);
+        final var admin2 = adminAnotherPackage;
+        setUpPackageManagerForFakeAdmin(admin2, admin2Uid, /* copyFromAdmin= */ admin1);
+
+        // Set both admins as Active Admin.
+        setActiveAdmin(admin1Uid, admin1);
+        setActiveAdmin(admin2Uid, admin2);
+
+        // Add permissions to set and query the policy.
+        mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE);
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Set policy as first admin (admin1)
+        mContext.binder.callingUid = admin1Uid;
+        mContext.packageName = admin1.getPackageName();
+        dpm.setPolicy(
+                PolicyIdentifier.SCREEN_CAPTURE,
+                POLICY_SCOPE_USER,
+                PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+
+        // Set policy as second admin (admin2)
+        mContext.binder.callingUid = admin2Uid;
+        mContext.packageName = admin2.getPackageName();
+        dpm.setPolicy(
+                PolicyIdentifier.SCREEN_CAPTURE,
+                POLICY_SCOPE_USER,
+                PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+
+        // Query enforcing admins
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(PolicyIdentifier.SCREEN_CAPTURE, userId)
+                        .getAllAdmins();
+
+        // Verify both admins are enforcing the policy
+        List<ComponentName> adminComponents =
+                enforcingAdmins.stream().map(it -> it.getComponentName()).toList();
+        assertThat(adminComponents).containsExactly(admin1, admin2);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING)
+    public void getEnforcingAdminsForPolicyIdentifier_baseRestrictionsAdded() throws Exception {
+        // Setup device owner.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        // Give necessary permissions.
+        mContext.permissions.add(permission.QUERY_ADMIN_POLICY);
+
+        // Pretend a base restriction is enforced by the system
+        String restriction = UserManager.ENSURE_VERIFY_APPS;
+        when(getServices()
+                        .userManager
+                        .hasBaseUserRestriction(
+                                eq(restriction), eq(UserHandle.of(UserHandle.USER_SYSTEM))))
+                .thenReturn(true);
+
+        // Get the enforcing admins, and see the base restriction.
+        List<EnforcingAdmin> enforcingAdmins =
+                dpm.getEnforcingAdminsForPolicy(
+                                AdvancedSecurityOverrides.VERIFY_APPS, UserHandle.USER_SYSTEM)
+                        .getAllAdmins();
+
+        assertThat(enforcingAdmins.size()).isEqualTo(1);
+        assertThat(enforcingAdmins.getFirst().getAuthority()).isInstanceOf(SystemAuthority.class);
+    }
+
+    @Test
     public void testGetPermittedA11yServices_withPolicy_returnPolicy() throws Exception {
         mServiceContext.permissions.add(permission.MANAGE_USERS);
         mServiceContext.permissions.add(permission.QUERY_ADMIN_POLICY);
@@ -9838,6 +9939,17 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Set the permitted accessibility services using the DPM API.
         dpm.setPermittedAccessibilityServices(adminComponent, services);
+    }
+
+    private void setActiveAdmin(int adminUid, ComponentName adminComponent) {
+        // Temporary grant setup permissions to make both admin
+        mContext.permissions.addAll(OWNER_SETUP_PERMISSIONS);
+
+        mContext.binder.callingUid = adminUid;
+        mContext.packageName = adminComponent.getPackageName();
+        dpm.setActiveAdmin(adminComponent, false);
+
+        mContext.permissions.removeAll(OWNER_SETUP_PERMISSIONS);
     }
 
     @Test

@@ -76,6 +76,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
@@ -307,7 +308,7 @@ class ModesTileTest(flags: FlagsParameterization) : SysuiTestCase() {
                     context.user,
                     ComponentName("test", "test.class"),
                 )
-            whenever(dpm.getEnforcingAdminsForPolicy(any(), anyInt()))
+            whenever(dpm.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                 .thenReturn(PolicyEnforcementInfo(listOf(expectedAdmin)))
             context.addMockSystemService(DevicePolicyManager::class.java, dpm)
             context.prepareCreatePackageContextAsUser(context.packageName, context.user, context)

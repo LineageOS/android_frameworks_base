@@ -183,7 +183,7 @@ public class RestrictedPreferenceHelperTest {
 
         PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
         when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                 .thenReturn(mockInfo);
 
         summaryView.setText("existing summary");
@@ -539,7 +539,7 @@ public class RestrictedPreferenceHelperTest {
         PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
         when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
         when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                 .thenReturn(mockInfo);
 
         mHelper.setUserRestriction("restriction");
@@ -556,7 +556,7 @@ public class RestrictedPreferenceHelperTest {
         PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
         when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
         when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                 .thenReturn(mockInfo);
 
         mHelper.setUserRestriction("restriction");
@@ -588,7 +588,7 @@ public class RestrictedPreferenceHelperTest {
         PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
         when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
         when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                 .thenReturn(mockInfo);
 
         when(mPreference.getKey()).thenReturn("test_key");
@@ -635,7 +635,7 @@ public class RestrictedPreferenceHelperTest {
         PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
         when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
         when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
-        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
                 .thenReturn(mockInfo);
 
         when(mPreference.getKey()).thenReturn("test_key");

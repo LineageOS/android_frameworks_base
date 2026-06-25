@@ -16109,57 +16109,87 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             String policyIdentifier, int userId) {
         Preconditions.checkCallAuthorization(canQueryAdminPolicy(getCallerIdentity()));
 
-        return Binder.withCleanCallingIdentity(() -> {
-            if (mPolicyDefinitionMap.isLegacyPolicy(policyIdentifier)) {
-                android.app.admin.EnforcingAdmin legacyAdmin =
-                        getEnforcingAdminForLegacyPolicies(policyIdentifier, userId);
-                if (legacyAdmin == null) {
-                    return Collections.emptyList();
-                }
-                return Collections.singletonList(legacyAdmin);
-            }
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    if (mPolicyDefinitionMap.isLegacyPolicy(policyIdentifier)) {
+                        android.app.admin.EnforcingAdmin legacyAdmin =
+                                getEnforcingAdminForLegacyPolicies(policyIdentifier, userId);
+                        if (legacyAdmin == null) {
+                            return Collections.emptyList();
+                        }
+                        return Collections.singletonList(legacyAdmin);
+                    }
 
-            PolicyDefinition<?> policyDefinition =
-                    mPolicyDefinitionMap.getPolicyDefinitionForIdentifier(policyIdentifier);
-            if (policyDefinition == null) {
-                throw new IllegalArgumentException(
-                        "Unknown policy identifier: " + policyIdentifier);
-            }
-            // Generic policy definitions are never set directly. They're set through
-            // parameterized policy keys, thus the callers need to query them using the
-            // corresponding  {@code PolicyKey}.
-            if (mPolicyDefinitionMap.isGenericDefinition(policyDefinition)) {
-                throw new IllegalArgumentException(
-                        "Generic policies are not supported. Call DPM"
-                                + ".getEnforcingAdminsForPolicyKey "
-                                + "instead.");
-            }
+                    PolicyDefinition<?> policyDefinition =
+                            mPolicyDefinitionMap.getPolicyDefinitionForIdentifier(policyIdentifier);
+                    if (policyDefinition == null) {
+                        throw new IllegalArgumentException(
+                                "Unknown policy identifier: " + policyIdentifier);
+                    }
+                    // Generic policy definitions are never set directly. They're set through
+                    // parameterized policy keys, thus the callers need to query them using the
+                    // corresponding  {@code PolicyKey}.
+                    if (mPolicyDefinitionMap.isGenericDefinition(policyDefinition)) {
+                        throw new IllegalArgumentException(
+                                "Generic policies are not supported. Call DPM"
+                                        + ".getEnforcingAdminsForPolicyKey instead.");
+                    }
 
-            Set<EnforcingAdmin> admins;
+                    // Convert the internal EnforcingAdmin instances to external parcelable
+                    // EnforcingAdmin list.
+                    return getEnforcingAdminsForResolvedPolicy(policyDefinition, userId).stream()
+                            .map(EnforcingAdmin::getParcelableAdmin)
+                            .toList();
+                });
+    }
 
-            // Lockscreen policies have special case where a policy that's set on managed profile
-            // shows effect on its parent. This case needs to be included in enforcing admins
-            // list to ensure coverage on policy transparency.
-            if (isLockScreenPolicy(policyDefinition)) {
-                admins = getLockScreenPolicyEnforcingAdmins(policyDefinition, userId);
-            } else {
-                admins = new HashSet<>(
-                        mDevicePolicyEngine.getEnforcingAdminsForResolvedPolicy(policyDefinition,
-                                userId));
-            }
+    @Override
+    public List<android.app.admin.EnforcingAdmin> getEnforcingAdminsForPolicyIdentifier(
+            String policyIdentifier, int userId) {
+        Preconditions.checkCallAuthorization(canQueryAdminPolicy(getCallerIdentity()));
 
-            // The user restrictions that are set by the admins are already included in the
-            // EnforcingAdmin set that DevicePolicyEngine returns in the previous line.
-            if (policyDefinition.isUserRestrictionPolicy()
-                    && isUserRestrictionPolicyEnforcedBySystem(policyDefinition, userId)) {
-                admins.add(
-                        EnforcingAdmin.createSystemEnforcingAdmin(PLATFORM_PACKAGE_NAME));
-            }
+        if (!Flags.policyStreamlining()) {
+            throw new UnsupportedOperationException("Policy streamlining is not enabled");
+        }
 
-            // Convert the internal EnforcingAdmin instances to external parcelable EnforcingAdmin
-            // list.
-            return admins.stream().map(EnforcingAdmin::getParcelableAdmin).toList();
-        });
+        // Use the policy handler instead of directly invoking the DPE.
+        // This allows special policy handlers like `EnumStoredAsBooleanPolicyHandler`
+        // to do the right thing.
+        PolicyHandler<?> handler = mPolicyHandlers.get(policyIdentifier);
+        if (handler == null) {
+            throw new IllegalArgumentException("Unknown policy " + policyIdentifier);
+        }
+
+        // Convert the internal EnforcingAdmin instances to external parcelable EnforcingAdmin
+        // list.
+        return handler.getEnforcingAdminsForResolvedPolicyUnchecked(userId).stream()
+                .map(EnforcingAdmin::getParcelableAdmin)
+                .toList();
+    }
+
+    private <T> Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicy(
+            @NonNull PolicyDefinition<T> definition, int userId) {
+        Set<EnforcingAdmin> admins;
+
+        // Lockscreen policies have special case where a policy that's set on managed profile
+        // shows effect on its parent. This case needs to be included in enforcing admins
+        // list to ensure coverage on policy transparency.
+        if (isLockScreenPolicy(definition)) {
+            admins = getLockScreenPolicyEnforcingAdmins(definition, userId);
+        } else {
+            admins =
+                    new HashSet<>(
+                            mDevicePolicyEngine.getEnforcingAdminsForResolvedPolicy(
+                                    definition, userId));
+        }
+
+        // For user restrictions we must also add in the base user restriction.
+        if (definition.isUserRestrictionPolicy()
+                && isUserRestrictionPolicyEnforcedBySystem(definition, userId)) {
+            admins.add(EnforcingAdmin.createSystemEnforcingAdmin(PLATFORM_PACKAGE_NAME));
+        }
+
+        return admins;
     }
 
     /**
@@ -24243,7 +24273,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             String packageName = substringBeforeLast(featureFlag, '.', "");
             String flagName = substringAfterLast(featureFlag, '.', featureFlag);
             try {
-                 // Using the official Android Framework API to dynamically load flags by package.
+                // Using the official Android Framework API to dynamically load flags by package.
                 android.os.flagging.AconfigPackage aconfigPackage =
                         android.os.flagging.AconfigPackage.load(packageName);
                 return aconfigPackage.getBooleanFlagValue(flagName, true);
@@ -24373,6 +24403,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         result, key, userId);
             }
             return result;
+        }
+
+        @Override
+        @NonNull
+        public <T> Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicy(
+                @NonNull PolicyDefinition<T> definition, int userId) {
+            return DevicePolicyManagerService.this.getEnforcingAdminsForResolvedPolicy(
+                    definition, userId);
         }
     }
 
