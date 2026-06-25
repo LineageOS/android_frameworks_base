@@ -25,11 +25,17 @@ import static org.junit.Assert.fail;
 
 import android.app.IUriGrantsManager;
 import android.content.ContentProvider;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.ParceledListSlice;
+import android.content.pm.ProviderInfo;
+import android.content.res.AssetFileDescriptor;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ImageDecoder;
@@ -40,11 +46,13 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.test.mock.MockContentResolver;
 import android.util.Log;
 import android.window.DesktopExperienceFlags;
 
@@ -1276,6 +1284,91 @@ public class IconTest {
                 this.mMode = mode;
                 this.mUserId = userId;
             }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNSCALE_URI_ICONS)
+    @DisabledOnRavenwood(reason = "ContentProvider not supported")
+    public void testUriIcon_ImageDecoderExceptionReturnsNull() throws Exception {
+        final Uri uri = Uri.parse(
+                "content://android.graphics.drawable.IconTest.brokenprovider/test.png");
+
+        final File file = new File(mContext.getCacheDir(), "temp_image.png");
+        final Bitmap bmp = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+
+        try {
+            final MockContentResolver resolver = new MockContentResolver();
+            final ContentProvider provider = new ContentProvider() {
+                @Override
+                public boolean onCreate() {
+                    return true;
+                }
+
+                @Override
+                public Cursor query(Uri uri, String[] projection, String selection, String[]
+                        selectionArgs, String sortOrder) {
+                    return null;
+                }
+
+                @Override
+                public String getType(Uri uri) {
+                    throw new NullPointerException("Simulated broken provider");
+                }
+
+                @Override
+                public Uri insert(Uri uri, ContentValues values) {
+                    return null;
+                }
+
+                @Override
+                public int delete(Uri uri, String selection, String[] selectionArgs) {
+                    return 0;
+                }
+
+                @Override
+                public int update(Uri uri, ContentValues values, String selection, String[]
+                        selectionArgs) {
+                    return 0;
+                }
+
+                @Override
+                public ParcelFileDescriptor openFile(Uri uri, String mode)
+                        throws FileNotFoundException {
+                    return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+                }
+
+                @Override
+                public AssetFileDescriptor openAssetFile(Uri uri, String mode)
+                        throws FileNotFoundException {
+                    ParcelFileDescriptor pfd = openFile(uri, mode);
+                    return pfd == null ? null : new AssetFileDescriptor(pfd, 0,
+                            AssetFileDescriptor.UNKNOWN_LENGTH);
+                }
+            };
+            ProviderInfo info = new ProviderInfo();
+            info.authority = "android.graphics.drawable.IconTest.brokenprovider";
+            provider.attachInfo(mContext, info);
+            resolver.addProvider("android.graphics.drawable.IconTest.brokenprovider", provider);
+
+            Context contextWrapper = new ContextWrapper(mContext) {
+                @Override
+                public ContentResolver getContentResolver() {
+                    return resolver;
+                }
+            };
+
+            Icon icon = Icon.createWithContentUri(uri);
+            icon.scaleDownIfNecessary(5, 5);
+
+            Drawable drawable = icon.loadDrawable(contextWrapper);
+
+            assertThat(drawable).isNull();
+        } finally {
+            file.delete();
         }
     }
 }
