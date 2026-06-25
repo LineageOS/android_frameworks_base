@@ -93,7 +93,7 @@ class AuditModeContext {
 
     final int mUserId;
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     AuditModeContext(
             Context context,
             int userId,
@@ -122,12 +122,12 @@ class AuditModeContext {
         }
     }
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static ExecutorService getBundleSerializerExecutorService() {
         return Executors.newFixedThreadPool(N_THREADS);
     }
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static ExecutorService getDiskWriterExecutorService() {
         if (Flags.enablePccAuditabilityUpdates()) {
             // With SQLite, a single thread is enough, there is a write lock on
@@ -142,17 +142,33 @@ class AuditModeContext {
      * returns null if an error occurred.
      */
     public static @NonNull AuditModeContext create(Context context, int userId, File folder) {
+        return create(context, userId, folder, null, null);
+    }
+
+    /**
+     * Instantiates an AuditModeContext with executor services.
+     *
+     * <p>Used for testing with synchronous executors.
+     */
+    @VisibleForTesting
+    public static @NonNull AuditModeContext create(
+            Context context,
+            int userId,
+            File folder,
+            @Nullable ExecutorService serializerExecutor,
+            @Nullable ExecutorService diskWriterExecutor) {
         return new AuditModeContext(
                 context,
                 userId,
-                getBundleSerializerExecutorService(),
-                getDiskWriterExecutorService(),
+                serializerExecutor != null
+                        ? serializerExecutor
+                        : getBundleSerializerExecutorService(),
+                diskWriterExecutor != null ? diskWriterExecutor : getDiskWriterExecutorService(),
                 folder,
                 new Injector());
     }
 
     /** Deletes all audit log files from the user's audit log directory. */
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static void deleteAuditLogFiles(File dir) {
         if (dir.exists()) {
             AuditLogFileManager.deleteAuditLogFiles(dir);
@@ -232,7 +248,7 @@ class AuditModeContext {
                 });
     }
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     void serializeAndWrite(AuditLogEntry entry) throws IOException, SecurityException {
         serializeAndWrite(entry, null);
     }
@@ -360,7 +376,7 @@ class AuditModeContext {
         }
     }
 
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     File getCurrentAuditLogFile() {
         synchronized (mLock) {
             if (mUseSqlite) {

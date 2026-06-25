@@ -20,8 +20,6 @@ import android.annotation.NonNull;
 import android.app.privatecompute.flags.Flags;
 import android.os.PersistableBundle;
 
-import com.android.internal.annotations.VisibleForTesting;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -30,7 +28,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /** Data class for an audit log entry. */
-@VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class AuditLogEntry {
     private static final int MAX_PACKAGE_NAME_LENGTH_BYTES = 512;
     private static final int MAX_BUNDLE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB

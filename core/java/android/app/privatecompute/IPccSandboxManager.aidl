@@ -19,6 +19,11 @@ package android.app.privatecompute;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.IEgressCallback;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
+import android.app.privatecompute.AuditLogDataQuery;
+import android.app.privatecompute.IAuditLogDataCallback;
+import android.app.privatecompute.IAuditModeStatusListener;
+import android.app.privatecompute.IResultCallback;
+import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 
 /**
@@ -37,4 +42,25 @@ interface IPccSandboxManager {
 
     void egressData(in EgressRequest request, in IEgressCallback callback);
 
+    @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
+    void getAuditLogData(
+            in AuditLogDataQuery query, in IAuditLogDataCallback callback);
+
+    @EnforcePermission("android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE")
+    void clearAuditLogs(in @nullable IResultCallback callback);
+
+    @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
+    int getAuditModeStatus();
+
+    @EnforcePermission("android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE")
+    void setAuditModeStatus(int status, in @nullable IResultCallback callback);
+
+    @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
+    void registerAuditModeStatusListener(in IAuditModeStatusListener listener);
+
+    @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
+    void unregisterAuditModeStatusListener(in IAuditModeStatusListener listener);
+
+    @EnforcePermission("android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA")
+    void exportAuditLogData(in ParcelFileDescriptor targetPfd, in @nullable IResultCallback callback);
 }

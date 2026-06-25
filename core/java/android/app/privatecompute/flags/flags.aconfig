@@ -57,6 +57,7 @@ flag {
 
 flag {
     name: "enable_pcc_auditability_updates"
+    is_exported: true
     namespace: "private_compute"
     description: "Enable Audit mode changes to support Assistant Egress work, support a user-facing dashboard, and other fixes."
     bug: "507469257"
