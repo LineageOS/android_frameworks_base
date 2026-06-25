@@ -118,21 +118,18 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ DeviceConnectivityManagement.NETWORK_RESET_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        DeviceConnectivityManagement.Usb.USB_DATA_SIGNALING,
+                        DeviceConnectivityManagement.USB_DATA_SIGNALING,
                         PolicyDefinition.USB_DATA_SIGNALING,
-                        /* trueValue= */ DeviceConnectivityManagement.Usb
-                                .USB_DATA_SIGNALING_ALLOWED,
-                        /* falseValue= */ DeviceConnectivityManagement.Usb
+                        /* trueValue= */ DeviceConnectivityManagement.USB_DATA_SIGNALING_ALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement
                                 .USB_DATA_SIGNALING_DISALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        DeviceConnectivityManagement.Usb.USB_FILE_TRANSFER,
+                        DeviceConnectivityManagement.USB_FILE_TRANSFER,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_USB_FILE_TRANSFER),
-                        /* trueValue= */ DeviceConnectivityManagement.Usb
-                                .USB_FILE_TRANSFER_DISALLOWED,
-                        /* falseValue= */ DeviceConnectivityManagement.Usb
-                                .USB_FILE_TRANSFER_ALLOWED));
+                        /* trueValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.EASTER_EGGS,
