@@ -39,10 +39,6 @@ public class PowerManagerFlags {
             Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR,
             Flags::enableEarlyScreenTimeoutDetector);
 
-    private final FlagState mLockOnUnplug =
-            new FlagState(Flags.FLAG_LOCK_ON_UNPLUG,
-                    Flags::lockOnUnplug);
-
     private final FlagState mDisableFrozenProcessWakelocks =
             new FlagState(Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
                     Flags::disableFrozenProcessWakelocks);
@@ -58,13 +54,6 @@ public class PowerManagerFlags {
     /** Returns whether early-screen-timeout-detector is enabled on not. */
     public boolean isEarlyScreenTimeoutDetectorEnabled() {
         return mEarlyScreenTimeoutDetectorFlagState.isEnabled();
-    }
-
-    /**
-     * @return Whether to lock when all remaining adjacent displays are asleep.
-     */
-    public boolean isLockOnUnplugEnabled() {
-        return mLockOnUnplug.isEnabled();
     }
 
     /**
@@ -96,7 +85,6 @@ public class PowerManagerFlags {
     public void dump(PrintWriter pw) {
         pw.println("PowerManagerFlags:");
         pw.println(" " + mEarlyScreenTimeoutDetectorFlagState);
-        pw.println(" " + mLockOnUnplug);
         pw.println(" " + mDisableFrozenProcessWakelocks);
         pw.println(" " + mPartialSleepWakelocks);
         pw.println(" " + mWaitForUserBootComplete);

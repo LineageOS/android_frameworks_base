@@ -6090,9 +6090,8 @@ public class PowerManagerServiceTest {
         verify(mNativeWrapperMock, never()).nativeSetAutoSuspend(true);
     }
 
-    @RequiresFlagsEnabled({FLAG_SEPARATE_TIMEOUTS,
-            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_UNPLUG})
-    @RequiresFlagsDisabled({Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
+    @EnableFlags({FLAG_SEPARATE_TIMEOUTS})
+    @DisableFlags({Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
     @Test
     public void testLocksWhenAdjacentSleepingAndUnplug_shouldLock() {
         final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
@@ -6181,9 +6180,8 @@ public class PowerManagerServiceTest {
         verify(mWindowManagerInternalMock).lockNow();
     }
 
-    @RequiresFlagsEnabled({FLAG_SEPARATE_TIMEOUTS,
-            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_UNPLUG})
-    @RequiresFlagsDisabled({
+    @EnableFlags({FLAG_SEPARATE_TIMEOUTS})
+    @DisableFlags({
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
     @Test
     public void testLocksWhenAwakeAndUnplug_shouldntLock() {
@@ -6357,9 +6355,8 @@ public class PowerManagerServiceTest {
     }
 
     // Default adjacent groups that are awake, should prevent the device from locking.
-    @RequiresFlagsEnabled({FLAG_SEPARATE_TIMEOUTS,
-            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_UNPLUG})
-    @RequiresFlagsDisabled(
+    @EnableFlags({FLAG_SEPARATE_TIMEOUTS})
+    @DisableFlags(
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT)
     @Test
     public void testLocksWhenSleepingAndUnplug_butTheresAnAwakeAdjacentGroup_shouldntLock() {
