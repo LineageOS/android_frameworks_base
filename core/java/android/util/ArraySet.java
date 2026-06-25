@@ -85,18 +85,40 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     private static final Object sBaseCacheLock = new Object();
     private static final Object sTwiceBaseCacheLock = new Object();
 
-    private final boolean mIdentityHashCode;
     @UnsupportedAppUsage(maxTargetSdk = 28) // Hashes are an implementation detail. Use public API.
     int[] mHashes;
     @UnsupportedAppUsage(maxTargetSdk = 28) // Storage is an implementation detail. Use public API.
     Object[] mArray;
     @UnsupportedAppUsage(maxTargetSdk = 28) // Use size()
     int mSize;
+    // *********************************************************************************************
+    // NOTE: To minimize memory overhead and fit instances within the 8-byte heap alignment
+    // boundary, the identity hash code flag is bit-packed into the upper bit of the size field
+    // (mSize). Avoid adding new fields to this class without careful consideration of heap
+    // alignment impact.
+    // *********************************************************************************************
+    private static final int IDENTITY_FLAG = 0x80000000;
+    private static final int SIZE_MASK = 0x7fffffff;
+
+
+
+    private void setRealSize(int size) {
+        mSize = (mSize & IDENTITY_FLAG) | (size & SIZE_MASK);
+    }
+
+    private boolean isIdentity() {
+        return (mSize & IDENTITY_FLAG) != 0;
+    }
+
+    private int getHashCode(Object o) {
+        if (o == null) return 0;
+        return isIdentity() ? System.identityHashCode(o) : o.hashCode();
+    }
     private MapCollections<E, E> mCollections;
 
     private int binarySearch(int[] hashes, int hash) {
         try {
-            return ContainerHelpers.binarySearch(hashes, mSize, hash);
+            return ContainerHelpers.binarySearch(hashes, size(), hash);
         } catch (ArrayIndexOutOfBoundsException e) {
             throw new ConcurrentModificationException();
         }
@@ -105,7 +127,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
     @UnsupportedAppUsage(maxTargetSdk = 28) // Hashes are an implementation detail. Use indexOfKey(Object).
     private int indexOf(Object key, int hash) {
-        final int N = mSize;
+        final int N = size();
 
         // Important fast case: if nothing is in here, nothing to look for.
         if (N == 0) {
@@ -144,7 +166,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
     @UnsupportedAppUsage(maxTargetSdk = 28) // Use indexOf(null)
     private int indexOfNull() {
-        final int N = mSize;
+        final int N = size();
 
         // Important fast case: if nothing is in here, nothing to look for.
         if (N == 0) {
@@ -301,14 +323,13 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
     @Hide
     public ArraySet(int capacity, boolean identityHashCode) {
-        mIdentityHashCode = identityHashCode;
+        mSize = identityHashCode ? IDENTITY_FLAG : 0;
         if (capacity == 0) {
             mHashes = EmptyArray.INT;
             mArray = EmptyArray.OBJECT;
         } else {
             allocArrays(capacity);
         }
-        mSize = 0;
     }
 
     /**
@@ -348,16 +369,16 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Override
     public void clear() {
-        if (mSize != 0) {
+        if (size() != 0) {
             final int[] ohashes = mHashes;
             final Object[] oarray = mArray;
-            final int osize = mSize;
+            final int osize = size();
             mHashes = EmptyArray.INT;
             mArray = EmptyArray.OBJECT;
-            mSize = 0;
+            mSize &= IDENTITY_FLAG;
             freeArrays(ohashes, oarray, osize);
         }
-        if (mSize != 0) {
+        if (size() != 0) {
             throw new ConcurrentModificationException();
         }
     }
@@ -367,18 +388,18 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      * items.
      */
     public void ensureCapacity(int minimumCapacity) {
-        final int oSize = mSize;
+        final int oSize = size();
         if (mHashes.length < minimumCapacity) {
             final int[] ohashes = mHashes;
             final Object[] oarray = mArray;
             allocArrays(minimumCapacity);
-            if (mSize > 0) {
-                System.arraycopy(ohashes, 0, mHashes, 0, mSize);
-                System.arraycopy(oarray, 0, mArray, 0, mSize);
+            if (oSize > 0) {
+                System.arraycopy(ohashes, 0, mHashes, 0, oSize);
+                System.arraycopy(oarray, 0, mArray, 0, oSize);
             }
-            freeArrays(ohashes, oarray, mSize);
+            freeArrays(ohashes, oarray, oSize);
         }
-        if (mSize != oSize) {
+        if (size() != oSize) {
             throw new ConcurrentModificationException();
         }
     }
@@ -402,7 +423,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     public int indexOf(Object key) {
         return key == null ? indexOfNull()
-                : indexOf(key, mIdentityHashCode ? System.identityHashCode(key) : key.hashCode());
+                : indexOf(key, getHashCode(key));
     }
 
     /**
@@ -417,8 +438,9 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      * @return Returns the value stored at the given index.
      */
     public E valueAt(int index) {
-        if (index >= mSize && UtilConfig.sThrowExceptionForUpperArrayOutOfBounds) {
-            // The array might be slightly bigger than mSize, in which case, indexing won't fail.
+        if (index >= size() && UtilConfig.sThrowExceptionForUpperArrayOutOfBounds) {
+            // The array might be slightly bigger than size(), in which case,
+            // indexing won't fail.
             // Check if exception should be thrown outside of the critical path.
             throw new ArrayIndexOutOfBoundsException(index);
         }
@@ -428,7 +450,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     /**
      * Returns the value at the given index in the array without checking that the index is within
      * bounds. This allows testing values at the end of the internal array, outside of the
-     * [0, mSize) bounds.
+     * [0, size()) bounds.
      */
     @TestApi
     public E valueAtUnchecked(int index) {
@@ -440,7 +462,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Override
     public boolean isEmpty() {
-        return mSize <= 0;
+        return size() <= 0;
     }
 
     /**
@@ -452,14 +474,14 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Override
     public boolean add(E value) {
-        final int oSize = mSize;
+        final int oSize = size();
         final int hash;
         int index;
         if (value == null) {
             hash = 0;
             index = indexOfNull();
         } else {
-            hash = mIdentityHashCode ? System.identityHashCode(value) : value.hashCode();
+            hash = getHashCode(value);
             index = indexOf(value, hash);
         }
         if (index >= 0) {
@@ -477,14 +499,14 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             final Object[] oarray = mArray;
             allocArrays(n);
 
-            if (oSize != mSize) {
+            if (oSize != size()) {
                 throw new ConcurrentModificationException();
             }
 
             if (mHashes.length > 0) {
                 if (DEBUG) Log.d(TAG, "add: copy 0-" + oSize + " to 0");
-                System.arraycopy(ohashes, 0, mHashes, 0, ohashes.length);
-                System.arraycopy(oarray, 0, mArray, 0, oarray.length);
+                System.arraycopy(ohashes, 0, mHashes, 0, oSize);
+                System.arraycopy(oarray, 0, mArray, 0, oSize);
             }
 
             freeArrays(ohashes, oarray, oSize);
@@ -498,13 +520,13 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             System.arraycopy(mArray, index, mArray, index + 1, oSize - index);
         }
 
-        if (oSize != mSize || index >= mHashes.length) {
+        if (oSize != size() || index >= mHashes.length) {
             throw new ConcurrentModificationException();
         }
 
         mHashes[index] = hash;
         mArray[index] = value;
-        mSize++;
+        setRealSize(oSize + 1);
         return true;
     }
 
@@ -514,10 +536,9 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Hide
     public void append(E value) {
-        final int oSize = mSize;
-        final int index = mSize;
-        final int hash = value == null ? 0
-                : (mIdentityHashCode ? System.identityHashCode(value) : value.hashCode());
+        final int oSize = size();
+        final int index = size();
+        final int hash = value == null ? 0 : getHashCode(value);
         if (index >= mHashes.length) {
             throw new IllegalStateException("Array is full");
         }
@@ -533,11 +554,11 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             return;
         }
 
-        if (oSize != mSize) {
+        if (oSize != size()) {
             throw new ConcurrentModificationException();
         }
 
-        mSize = index + 1;
+        setRealSize(index + 1);
         mHashes[index] = hash;
         mArray[index] = value;
     }
@@ -547,16 +568,17 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      * @param array The array whose contents are to be retrieved.
      */
     public void addAll(ArraySet<? extends E> array) {
-        final int N = array.mSize;
-        ensureCapacity(mSize + N);
-        if (mSize == 0) {
+        final int N = array.size();
+        final int oSize = size();
+        ensureCapacity(oSize + N);
+        if (oSize == 0) {
             if (N > 0) {
                 System.arraycopy(array.mHashes, 0, mHashes, 0, N);
                 System.arraycopy(array.mArray, 0, mArray, 0, N);
-                if (0 != mSize) {
+                if (0 != size()) {
                     throw new ConcurrentModificationException();
                 }
-                mSize = N;
+                setRealSize(N);
             }
         } else {
             for (int i = 0; i < N; i++) {
@@ -583,7 +605,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
     /** Returns true if the array size should be decreased. */
     private boolean shouldShrink() {
-        return mHashes.length > (BASE_SIZE * 2) && mSize < mHashes.length / 3;
+        return mHashes.length > (BASE_SIZE * 2) && size() < mHashes.length / 3;
     }
 
     /**
@@ -593,7 +615,9 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     private int getNewShrunkenSize() {
         // We don't allow it to shrink smaller than (BASE_SIZE*2) to avoid flapping between that
         // and BASE_SIZE.
-        return mSize > (BASE_SIZE * 2) ? (mSize + (mSize >> 1)) : (BASE_SIZE * 2);
+        final int oSize = size();
+        return oSize > (BASE_SIZE * 2)
+                ? (oSize + (oSize >> 1)) : (BASE_SIZE * 2);
     }
 
     /**
@@ -608,12 +632,13 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      * @return Returns the value that was stored at this index.
      */
     public E removeAt(int index) {
-        if (index >= mSize && UtilConfig.sThrowExceptionForUpperArrayOutOfBounds) {
-            // The array might be slightly bigger than mSize, in which case, indexing won't fail.
+        final int oSize = size();
+        if (index >= oSize && UtilConfig.sThrowExceptionForUpperArrayOutOfBounds) {
+            // The array might be slightly bigger than size(), in which case,
+            // indexing won't fail.
             // Check if exception should be thrown outside of the critical path.
             throw new ArrayIndexOutOfBoundsException(index);
         }
-        final int oSize = mSize;
         final Object old = mArray[index];
         if (oSize <= 1) {
             // Now empty.
@@ -654,10 +679,10 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
                 }
                 mArray[nSize] = null;
             }
-            if (oSize != mSize) {
+            if (oSize != size()) {
                 throw new ConcurrentModificationException();
             }
-            mSize = nSize;
+            setRealSize(nSize);
         }
         return (E) old;
     }
@@ -671,15 +696,15 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
         //       pass, use the property that the sets are sorted by hash to make this linear passes
         //       (except for hash collisions, which means worst case still n*m), then do one
         //       collection pass into a new array. This avoids binary searches and excessive memcpy.
-        final int N = array.mSize;
+        final int N = array.size();
 
         // Note: ArraySet does not make thread-safety guarantees. So instead of OR-ing together all
         //       the single results, compare size before and after.
-        final int originalSize = mSize;
+        final int originalSize = size();
         for (int i = 0; i < N; i++) {
             remove(array.valueAt(i));
         }
-        return originalSize != mSize;
+        return originalSize != size();
     }
 
     /**
@@ -690,7 +715,8 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Override
     public boolean removeIf(Predicate<? super E> filter) {
-        if (mSize == 0) {
+        final int oSize = size();
+        if (oSize == 0) {
             return false;
         }
 
@@ -698,7 +724,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
         int replaceIndex = 0;
         int numRemoved = 0;
-        for (int i = 0; i < mSize; ++i) {
+        for (int i = 0; i < oSize; ++i) {
             if (filter.test((E) mArray[i])) {
                 numRemoved++;
             } else {
@@ -712,12 +738,13 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
 
         if (numRemoved == 0) {
             return false;
-        } else if (numRemoved == mSize) {
+        } else if (numRemoved == oSize) {
             clear();
             return true;
         }
 
-        mSize -= numRemoved;
+        final int nSize = oSize - numRemoved;
+        setRealSize(nSize);
         if (shouldShrink()) {
             // Shrunk enough to reduce size of arrays.
             final int n = getNewShrunkenSize();
@@ -725,13 +752,13 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             final Object[] oarray = mArray;
             allocArrays(n);
 
-            System.arraycopy(ohashes, 0, mHashes, 0, mSize);
-            System.arraycopy(oarray, 0, mArray, 0, mSize);
+            System.arraycopy(ohashes, 0, mHashes, 0, nSize);
+            System.arraycopy(oarray, 0, mArray, 0, nSize);
         } else {
             // Null out values at the end of the array. Not doing it in the loop above to avoid
             // writing twice to the same index or writing unnecessarily if the array would have been
             // discarded anyway.
-            for (int i = mSize; i < mArray.length; ++i) {
+            for (int i = nSize; i < mArray.length; ++i) {
                 mArray[i] = null;
             }
         }
@@ -743,7 +770,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Override
     public int size() {
-        return mSize;
+        return mSize & SIZE_MASK;
     }
 
     /**
@@ -758,28 +785,30 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             throw new NullPointerException("action must not be null");
         }
 
-        for (int i = 0; i < mSize; ++i) {
+        for (int i = 0; i < size(); ++i) {
             action.accept(valueAt(i));
         }
     }
 
     @Override
     public Object[] toArray() {
-        Object[] result = new Object[mSize];
-        System.arraycopy(mArray, 0, result, 0, mSize);
+        final int size = size();
+        Object[] result = new Object[size];
+        System.arraycopy(mArray, 0, result, 0, size);
         return result;
     }
 
     @Override
     public <T> T[] toArray(T[] array) {
-        if (array.length < mSize) {
+        final int size = size();
+        if (array.length < size) {
             @SuppressWarnings("unchecked") T[] newArray =
-                    (T[]) Array.newInstance(array.getClass().getComponentType(), mSize);
+                    (T[]) Array.newInstance(array.getClass().getComponentType(), size);
             array = newArray;
         }
-        System.arraycopy(mArray, 0, array, 0, mSize);
-        if (array.length > mSize) {
-            array[mSize] = null;
+        System.arraycopy(mArray, 0, array, 0, size);
+        if (array.length > size) {
+            array[size] = null;
         }
         return array;
     }
@@ -804,8 +833,9 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
                 return false;
             }
 
+            final int size = size();
             try {
-                for (int i = 0; i < mSize; i++) {
+                for (int i = 0; i < size; i++) {
                     E mine = valueAt(i);
                     if (!set.contains(mine)) {
                         return false;
@@ -828,7 +858,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     public int hashCode() {
         final int[] hashes = mHashes;
         int result = 0;
-        for (int i = 0, s = mSize; i < s; i++) {
+        for (int i = 0, s = size(); i < s; i++) {
             result += hashes[i];
         }
         return result;
@@ -847,9 +877,10 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             return "{}";
         }
 
-        StringBuilder buffer = new StringBuilder(mSize * 14);
+        final int size = size();
+        StringBuilder buffer = new StringBuilder(size * 14);
         buffer.append('{');
-        for (int i = 0; i < mSize; i++) {
+        for (int i = 0; i < size; i++) {
             if (i > 0) {
                 buffer.append(", ");
             }
@@ -874,7 +905,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
             mCollections = new MapCollections<E, E>() {
                 @Override
                 protected int colGetSize() {
-                    return mSize;
+                    return size();
                 }
 
                 @Override
@@ -956,7 +987,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
      */
     @Override
     public boolean addAll(Collection<? extends E> collection) {
-        ensureCapacity(mSize + collection.size());
+        ensureCapacity(size() + collection.size());
         boolean added = false;
         for (E value : collection) {
             added |= add(value);
@@ -987,7 +1018,7 @@ public final class ArraySet<E> implements Collection<E>, Set<E> {
     @Override
     public boolean retainAll(Collection<?> collection) {
         boolean removed = false;
-        for (int i = mSize - 1; i >= 0; i--) {
+        for (int i = size() - 1; i >= 0; i--) {
             if (!collection.contains(mArray[i])) {
                 removeAt(i);
                 removed = true;
