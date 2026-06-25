@@ -16,9 +16,6 @@
 
 package com.android.systemui.statusbar.notification.stack;
 
-import static android.view.View.INVISIBLE;
-import static android.view.View.VISIBLE;
-
 import static com.android.systemui.statusbar.notification.row.ExpandableView.HEIGHT_PROPERTY;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.TAG_ANIMATOR_HEIGHT;
 
@@ -157,7 +154,6 @@ public class ExpandableViewState extends ViewState {
     @Override
     public void applyToView(View view) {
         super.applyToView(view);
-        makeInvisibleForAnimation(view);
         if (view instanceof ExpandableView) {
             ExpandableView expandableView = (ExpandableView) view;
 
@@ -211,8 +207,6 @@ public class ExpandableViewState extends ViewState {
     public void animateTo(View child, AnimationProperties properties) {
         super.animateTo(child, properties);
         if (!(child instanceof ExpandableView)) {
-            return;
-        } else if (makeInvisibleForAnimation(child)) {
             return;
         }
         ExpandableView expandableView = (ExpandableView) child;
@@ -284,23 +278,14 @@ public class ExpandableViewState extends ViewState {
         }
     }
 
-    /**
-     * Makes the view invisible if the {@link Expandable} determines that it should not be visible.
-     *
-     * @return true if the view was made invisible, and false otherwise.
-     */
-    private boolean makeInvisibleForAnimation(View view) {
-        if (!HeadlineHunAnimation.isEnabled()) {
-            return false;
-        }
-
-        if (getExpandable() != null
-                && !getExpandable().shouldBeVisible(view.getVisibility() == VISIBLE)) {
-            view.setVisibility(INVISIBLE);
-            return true;
-        }
-
-        return false;
+    @Override
+    protected boolean shouldHideForAnimation(View view) {
+        Expandable expandable =
+                view instanceof ExpandableView expandableView
+                        ? expandableView.getViewState().getExpandable()
+                        : getExpandable();
+        return HeadlineHunAnimation.isEnabled() && expandable != null
+                && !expandable.shouldBeVisible(/* default */ true);
     }
 
     private void startHeightAnimationInterpolator(final ExpandableView child,
