@@ -16,10 +16,8 @@
 
 package android.app.motioncues;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.SystemApi;
-import android.app.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -31,7 +29,6 @@ import androidx.annotation.NonNull;
  * These settings are typically applied once when a motion cues session is started.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
 public final class MotionCuesSettings implements Parcelable {
     private final int mHorizontalSpacingDp;
     private final int mVerticalSpacingDp;
@@ -59,7 +56,6 @@ public final class MotionCuesSettings implements Parcelable {
      * @return The horizontal spacing in dp.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public int getHorizontalSpacingDp() {
         return mHorizontalSpacingDp;
     }
@@ -71,7 +67,6 @@ public final class MotionCuesSettings implements Parcelable {
      * @return The vertical spacing in dp.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public int getVerticalSpacingDp() {
         return mVerticalSpacingDp;
     }
@@ -82,7 +77,6 @@ public final class MotionCuesSettings implements Parcelable {
      * @return The margin size in dp.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public int getMarginSizeDp() {
         return mMarginSizeDp;
     }
@@ -93,7 +87,6 @@ public final class MotionCuesSettings implements Parcelable {
      * @return The radius in dp.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public int getRadiusDp() {
         return mRadiusDp;
     }
@@ -102,7 +95,6 @@ public final class MotionCuesSettings implements Parcelable {
      * Standard Parcelable CREATOR field.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public static final @NonNull Creator<MotionCuesSettings> CREATOR =
             new Creator<MotionCuesSettings>() {
                 @Override
@@ -117,14 +109,12 @@ public final class MotionCuesSettings implements Parcelable {
             };
 
     @Hide
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public int describeContents() {
         return 0;
     }
 
     @Hide
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mHorizontalSpacingDp);
@@ -139,7 +129,6 @@ public final class MotionCuesSettings implements Parcelable {
      * <p>This builder allows for a flexible construction of the settings object.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public static final class Builder {
         private int mHorizontalSpacingDp;
         private int mVerticalSpacingDp;
@@ -150,7 +139,6 @@ public final class MotionCuesSettings implements Parcelable {
          * Creates a new Builder with default values.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public Builder() {}
 
         /**
@@ -160,7 +148,6 @@ public final class MotionCuesSettings implements Parcelable {
          * @param original The {@link MotionCuesSettings} instance to copy values from.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public Builder(@NonNull MotionCuesSettings original) {
             mHorizontalSpacingDp = original.mHorizontalSpacingDp;
             mVerticalSpacingDp = original.mVerticalSpacingDp;
@@ -175,7 +162,6 @@ public final class MotionCuesSettings implements Parcelable {
          * @return This Builder instance for chaining.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public @NonNull Builder setHorizontalSpacingDp(int horizontalSpacingDp) {
             mHorizontalSpacingDp = horizontalSpacingDp;
             return this;
@@ -188,7 +174,6 @@ public final class MotionCuesSettings implements Parcelable {
          * @return This Builder instance for chaining.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public @NonNull Builder setVerticalSpacingDp(int verticalSpacingDp) {
             mVerticalSpacingDp = verticalSpacingDp;
             return this;
@@ -201,7 +186,6 @@ public final class MotionCuesSettings implements Parcelable {
          * @return This Builder instance for chaining.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public @NonNull Builder setMarginSizeDp(int marginSizeDp) {
             mMarginSizeDp = marginSizeDp;
             return this;
@@ -214,7 +198,6 @@ public final class MotionCuesSettings implements Parcelable {
          * @return This Builder instance for chaining.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public @NonNull Builder setRadiusDp(int radiusDp) {
             mRadiusDp = radiusDp;
             return this;
@@ -226,7 +209,6 @@ public final class MotionCuesSettings implements Parcelable {
          * @return A new {@link MotionCuesSettings} instance with the configured values.
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
         public @NonNull MotionCuesSettings build() {
             return new MotionCuesSettings(this);
         }

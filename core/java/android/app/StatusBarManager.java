@@ -1494,7 +1494,6 @@ public class StatusBarManager {
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES)
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public void startMotionCuesSession(
             @NonNull ComponentName componentName, @NonNull MotionCuesSettings motionCuesSettings) {
         IStatusBarService svc = getService();
@@ -1516,7 +1515,6 @@ public class StatusBarManager {
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES)
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public void endMotionCuesSession() {
         IStatusBarService svc = getService();
         try {
