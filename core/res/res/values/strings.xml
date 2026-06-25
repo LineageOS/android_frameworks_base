@@ -7378,6 +7378,12 @@
     <!-- The label of cast to others button for Share Cast feature.  [CHAR LIMIT=30] -->
     <string name="media_route_chooser_share_cast_others">Cast to others</string>
 
+    <!-- Title of notification when an unsupported RNDIS device is connected. [CHAR LIMIT=50] -->
+    <string name="usb_rndis_unsupported_title">USB tethering device will not work</string>
+    <!-- Message of notification when an unsupported RNDIS device is connected. [CHAR LIMIT=NONE] -->
+    <string name="usb_rndis_unsupported_message">The connected device uses an unsupported USB tethering standard. Consider using Wi-Fi instead.</string>
+
+
     <!-- [CHAR LIMIT=NONE] Accessibility description for the draggable divider in activity embedding. -->
     <string name="activity_embedding_divider_drag_handle_description">draggable divider</string>
 
