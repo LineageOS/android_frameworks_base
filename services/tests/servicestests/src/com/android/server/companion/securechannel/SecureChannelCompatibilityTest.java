@@ -19,6 +19,7 @@ package com.android.server.companion.securechannel;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -204,6 +205,126 @@ public final class SecureChannelCompatibilityTest {
         // Bob should operate the V1 protocol since Alice is V1.
         assertEquals(SecureChannel.V1, alice.getPeerVersion());
         assertEquals(SecureChannel.V1, bob.getPeerVersion());
+
+        byte[] messageToBob = "Hello Bob".getBytes();
+        alice.sendSecureMessage(messageToBob);
+        verify(bobCallback, timeout(5000)).onSecureMessageReceived(messageToBob);
+
+        byte[] messageToAlice = "Hello Alice".getBytes();
+        bob.sendSecureMessage(messageToAlice);
+        verify(aliceCallback, timeout(5000)).onSecureMessageReceived(messageToAlice);
+    }
+
+    @Test
+    public void testSecureChannelV3() throws Exception {
+        PipedInputStream aliceIn = new PipedInputStream(1024 * 1024);
+        PipedOutputStream bobOut = new PipedOutputStream(aliceIn);
+
+        PipedInputStream bobIn = new PipedInputStream(1024 * 1024);
+        PipedOutputStream aliceOut = new PipedOutputStream(bobIn);
+
+        SecureChannel.Callback aliceCallback = mock(SecureChannel.Callback.class);
+        SecureChannel.Callback bobCallback = mock(SecureChannel.Callback.class);
+
+        // We need to mock generateAttestation to return TrustToken for V3
+        when(mMockVerifier.generateAttestation(eq(Attestation.TYPE_TRUST_TOKEN), any()))
+                .thenReturn(Attestation.forTrustToken(new byte[]{1}, new byte[]{2}));
+
+        SecureChannel alice =
+                new SecureChannel(
+                        SecureChannel.V3, aliceIn, aliceOut, aliceCallback, null, mMockVerifier, 0);
+        SecureChannel bob =
+                new SecureChannel(
+                        SecureChannel.V3, bobIn, bobOut, bobCallback, null, mMockVerifier, 0);
+
+        alice.start();
+        bob.start();
+
+        alice.establishSecureConnection();
+
+        verify(aliceCallback, timeout(5000)).onSecureConnection();
+        verify(bobCallback, timeout(5000)).onSecureConnection();
+
+        assertEquals(SecureChannel.V3, alice.getPeerVersion());
+        assertEquals(SecureChannel.V3, bob.getPeerVersion());
+
+        byte[] messageToBob = "Hello Bob".getBytes();
+        alice.sendSecureMessage(messageToBob);
+        verify(bobCallback, timeout(5000)).onSecureMessageReceived(messageToBob);
+
+        byte[] messageToAlice = "Hello Alice".getBytes();
+        bob.sendSecureMessage(messageToAlice);
+        verify(aliceCallback, timeout(5000)).onSecureMessageReceived(messageToAlice);
+    }
+
+    @Test
+    public void testSecureChannelCompatibility_V3_to_V2() throws Exception {
+        PipedInputStream aliceIn = new PipedInputStream(1024 * 1024);
+        PipedOutputStream bobOut = new PipedOutputStream(aliceIn);
+
+        PipedInputStream bobIn = new PipedInputStream(1024 * 1024);
+        PipedOutputStream aliceOut = new PipedOutputStream(bobIn);
+
+        SecureChannel.Callback aliceCallback = mock(SecureChannel.Callback.class);
+        SecureChannel.Callback bobCallback = mock(SecureChannel.Callback.class);
+
+        // Alice is V3, Bob is V2
+        SecureChannel alice =
+                new SecureChannel(
+                        SecureChannel.V3, aliceIn, aliceOut, aliceCallback, null, mMockVerifier, 0);
+        SecureChannel bob =
+                new SecureChannel(
+                        SecureChannel.V2, bobIn, bobOut, bobCallback, null, mMockVerifier, 0);
+
+        alice.start();
+        bob.start();
+
+        alice.establishSecureConnection();
+
+        verify(aliceCallback, timeout(5000)).onSecureConnection();
+        verify(bobCallback, timeout(5000)).onSecureConnection();
+
+        assertEquals(SecureChannel.V2, alice.getPeerVersion());
+        assertEquals(SecureChannel.V3, bob.getPeerVersion());
+
+        byte[] messageToBob = "Hello Bob".getBytes();
+        alice.sendSecureMessage(messageToBob);
+        verify(bobCallback, timeout(5000)).onSecureMessageReceived(messageToBob);
+
+        byte[] messageToAlice = "Hello Alice".getBytes();
+        bob.sendSecureMessage(messageToAlice);
+        verify(aliceCallback, timeout(5000)).onSecureMessageReceived(messageToAlice);
+    }
+
+    @Test
+    public void testSecureChannelCompatibility_V2_to_V3() throws Exception {
+        PipedInputStream aliceIn = new PipedInputStream(1024 * 1024);
+        PipedOutputStream bobOut = new PipedOutputStream(aliceIn);
+
+        PipedInputStream bobIn = new PipedInputStream(1024 * 1024);
+        PipedOutputStream aliceOut = new PipedOutputStream(bobIn);
+
+        SecureChannel.Callback aliceCallback = mock(SecureChannel.Callback.class);
+        SecureChannel.Callback bobCallback = mock(SecureChannel.Callback.class);
+
+        // Alice is V2, Bob is V3
+        SecureChannel alice =
+                new SecureChannel(
+                        SecureChannel.V2, aliceIn, aliceOut, aliceCallback, null, mMockVerifier, 0);
+        SecureChannel bob =
+                new SecureChannel(
+                        SecureChannel.V3, bobIn, bobOut, bobCallback, null, mMockVerifier, 0);
+
+        alice.start();
+        bob.start();
+
+        alice.establishSecureConnection();
+
+        verify(aliceCallback, timeout(5000)).onSecureConnection();
+        verify(bobCallback, timeout(5000)).onSecureConnection();
+
+        assertEquals(SecureChannel.V3, alice.getPeerVersion());
+        assertEquals(SecureChannel.V2, bob.getPeerVersion());
 
         byte[] messageToBob = "Hello Bob".getBytes();
         alice.sendSecureMessage(messageToBob);
