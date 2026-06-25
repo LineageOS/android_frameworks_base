@@ -9500,7 +9500,7 @@ public class Intent implements Parcelable, Cloneable {
 
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public final void setAllowFds(boolean allowFds) {
+    public void setAllowFds(boolean allowFds) {
         if (mExtras != null) {
             mExtras.setAllowFds(allowFds);
         }
@@ -10670,7 +10670,7 @@ public class Intent implements Parcelable, Cloneable {
      * who sent the intent.
      */
     @Hide
-    public final void prepareToLeaveUser(int userId) {
+    public void prepareToLeaveUser(int userId) {
         // If mContentUserHint is not UserHandle.USER_CURRENT, the intent has already left a user.
         // We want mContentUserHint to refer to the original user, so don't do anything.
         if (mContentUserHint == UserHandle.USER_CURRENT) {
