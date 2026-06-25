@@ -22,6 +22,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,6 +30,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.os.VibrationEffect;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PresetSegment;
 import android.os.vibrator.StepSegment;
@@ -212,6 +214,137 @@ public class VibratorManagerShellCommandTest {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beating_vibratesWithCorrectEffect() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-s", "0.5", "-b", "8.0", "100", "0.5", "100", "0"
+        };
+        runCommand(args);
+
+        ArgumentCaptor<CombinedVibration> captor = ArgumentCaptor.forClass(CombinedVibration.class);
+        verify(mServiceMock, atLeastOnce())
+                .vibrateWithPermissionCheck(
+                        anyInt(), anyInt(), any(), captor.capture(), any(), any(), any());
+
+        CombinedVibration combinedVibration = captor.getValue();
+        assertThat(combinedVibration).isInstanceOf(CombinedVibration.Mono.class);
+        VibrationEffect effect = ((CombinedVibration.Mono) combinedVibration).getEffect();
+        assertThat(effect).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) effect;
+        assertThat(composed.getSegments()).hasSize(2);
+
+        VibrationEffectSegment segment1 = composed.getSegments().get(0);
+        assertThat(segment1).isInstanceOf(BeatingSegment.class);
+        BeatingSegment beating1 = (BeatingSegment) segment1;
+        assertThat(beating1.getDuration()).isEqualTo(100);
+        assertThat(beating1.getEndAmplitudeScale()).isEqualTo(0.5f);
+        assertThat(beating1.getSharpness()).isEqualTo(0.5f);
+        assertThat(beating1.getBeatsPerSecond()).isEqualTo(8.0f);
+
+        VibrationEffectSegment segment2 = composed.getSegments().get(1);
+        assertThat(segment2).isInstanceOf(BeatingSegment.class);
+        BeatingSegment beating2 = (BeatingSegment) segment2;
+        assertThat(beating2.getDuration()).isEqualTo(100);
+        assertThat(beating2.getEndAmplitudeScale()).isEqualTo(0.0f);
+        assertThat(beating2.getSharpness()).isEqualTo(0.5f);
+        assertThat(beating2.getBeatsPerSecond()).isEqualTo(8.0f);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingMissingSharpness_ignoresCommand() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-b", "8.0", "100", "0.0"
+        };
+        try {
+            runCommand(args);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Expected
+        }
+
+        verify(mServiceMock, never())
+                .vibrateWithPermissionCheck(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingMissingBeatsPerSecond_ignoresCommand() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-s", "0.5", "100", "0.0"
+        };
+        try {
+            runCommand(args);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Expected
+        }
+
+        verify(mServiceMock, never())
+                .vibrateWithPermissionCheck(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingEmptySegments_ignoresCommand() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-s", "0.5", "-b", "8.0"
+        };
+        try {
+            runCommand(args);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Expected
+        }
+
+        verify(mServiceMock, never())
+                .vibrateWithPermissionCheck(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingNotEndingInZero_ignoresCommand() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-s", "0.5", "-b", "8.0", "100", "0.5"
+        };
+        try {
+            runCommand(args);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Expected
+        }
+
+        verify(mServiceMock, never())
+                .vibrateWithPermissionCheck(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingFloatParseError_ignoresCommand() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-s", "0.5", "-b", "8.0", "100", "not_a_float"
+        };
+        try {
+            runCommand(args);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Expected
+        }
+
+        verify(mServiceMock, never())
+                .vibrateWithPermissionCheck(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingIncorrectDurationBreak_terminatesCleanly() {
+        String[] args = {
+            "synced_timeline", "0", "beating", "-s", "0.5", "-b", "8.0",
+            "100", "0.5", "100", "0.0", "preset", "1"
+        };
+        runCommand(args);
+
+        ArgumentCaptor<CombinedVibration> captor = ArgumentCaptor.forClass(CombinedVibration.class);
+        verify(mServiceMock, atLeastOnce()).vibrateWithPermissionCheck(anyInt(), anyInt(), any(),
+                captor.capture(), any(), any(), any());
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void run_getEvents_printsCorrectOutput() {
         String[] args = {"get_events", "-t", "0", "oneshot", "100", "200", "preset", "1"};
@@ -238,6 +371,18 @@ public class VibratorManagerShellCommandTest {
     public void run_syncedTimeline_envelopeFollowedByPreset_succeeds() {
         String[] args = {"synced_timeline", "0", "envelope", "100", "0.5", "0.5",
                 "100", "0", "0,", "1000", "preset", "1"};
+        runCommand(args);
+
+        ArgumentCaptor<CombinedVibration> captor = ArgumentCaptor.forClass(CombinedVibration.class);
+        verify(mServiceMock, atLeastOnce()).vibrateWithPermissionCheck(anyInt(), anyInt(), any(),
+                captor.capture(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_COMPOSITION_API, Flags.FLAG_BEATING_EFFECT_API})
+    public void run_syncedTimeline_beatingFollowedByPreset_succeeds() {
+        String[] args = {"synced_timeline", "0", "beating", "-s", "0.5", "-b", "8.0", "100", "0.5",
+                "100", "0,", "1000", "preset", "1"};
         runCommand(args);
 
         ArgumentCaptor<CombinedVibration> captor = ArgumentCaptor.forClass(CombinedVibration.class);
