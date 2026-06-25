@@ -175,6 +175,7 @@ import com.android.server.coverage.CoverageService;
 import com.android.server.cpu.CpuMonitorService;
 import com.android.server.credentials.CredentialManagerService;
 import com.android.server.criticalevents.CriticalEventLog;
+import com.android.server.customization.clock.ClockManagerService;
 import com.android.server.dataleakprevention.DataLeakPreventionService;
 import com.android.server.devicepolicy.DevicePolicyManagerService;
 import com.android.server.devicestate.DeviceStateManagerService;
@@ -2458,6 +2459,12 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             } else {
                 Slog.i(TAG, "Wallpaper service disabled by config");
+            }
+
+            if (android.app.Flags.clockManagerService()) {
+                t.traceBegin("StartClockManagerService");
+                mSystemServiceManager.startService(ClockManagerService.Lifecycle.class);
+                t.traceEnd();
             }
 
             if (android.server.Flags.enableThemeService()) {

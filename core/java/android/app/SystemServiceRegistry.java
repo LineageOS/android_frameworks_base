@@ -19,6 +19,7 @@ package android.app;
 import static android.aiseal.Flags.aisealHostApis;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionManager;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2;
+import static android.app.Flags.clockManagerService;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.PackageManager.FEATURE_AISEAL;
@@ -53,6 +54,8 @@ import android.app.contentsafety.IContentSafetyManager;
 import android.app.contentsuggestions.ContentSuggestionsManager;
 import android.app.contentsuggestions.IContentSuggestionsManager;
 import android.app.contextualsearch.ContextualSearchManager;
+import android.app.customization.clock.ClockManager;
+import android.app.customization.clock.IClockManagerService;
 import android.app.ecm.EnhancedConfirmationFrameworkInitializer;
 import android.app.job.JobSchedulerFrameworkInitializer;
 import android.app.lskfreset.ILskfResetManager;
@@ -1004,6 +1007,19 @@ public final class SystemServiceRegistry {
                                     ServiceManager.getServiceOrThrow(
                                             Context.VOICE_INTERACTION_MANAGER_SERVICE));
                             return new VoiceInteractionManager(service, ctx);
+                        }
+                    });
+        }
+
+        if (clockManagerService()) {
+            registerService(Context.CLOCK_MANAGER_SERVICE, ClockManager.class,
+                    new CachedServiceFetcher<ClockManager>() {
+                        @Override
+                        public ClockManager createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder b = ServiceManager.getService(Context.CLOCK_MANAGER_SERVICE);
+                            return b == null ? null : new ClockManager(
+                                    IClockManagerService.Stub.asInterface(b), ctx);
                         }
                     });
         }
