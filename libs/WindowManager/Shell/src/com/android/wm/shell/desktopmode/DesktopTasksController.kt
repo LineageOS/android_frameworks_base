@@ -1328,8 +1328,19 @@ class DesktopTasksController(
             } else if (destLayout != null) {
                 // If task has never been on this display, set bounds to initial bounds.
                 val initialBounds = getInitialBounds(destLayout, task, destinationDeskId)
-                wct.setBounds(task.token, initialBounds)
-                return initialBounds
+                val boundsToUse =
+                    decideDesktopTaskPlacementBounds(
+                        context,
+                        repository,
+                        shellTaskOrganizer,
+                        displayController,
+                        task,
+                        destinationDisplayId,
+                        destinationDeskId,
+                        initialBounds,
+                    ) ?: initialBounds
+                wct.setBounds(task.token, boundsToUse)
+                return boundsToUse
             }
             // If destLayout is null, prior resizing method will end up returning bounds,
             // so just do that here.
@@ -1390,6 +1401,11 @@ class DesktopTasksController(
     ) {
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue) return
         val newDisplayLayout = displayController.getDisplayLayout(displayId) ?: return
+        // Check the display as well, as the DisplayLayout above may be cached for a
+        // recently removed display.
+        // TODO(b/534500741): This is a workaround for stale DisplayLayout cache.
+        //  Remove this once we remove the cached DisplayLayout on disconnect.
+        if (displayController.getDisplay(displayId) == null) return
         if (oldDisplayLayout == null) return
         if (
             Flags.desktopOverviewRotationTaskResizeBugfix() &&
@@ -6035,8 +6051,6 @@ class DesktopTasksController(
         // If caption insets should be excluded from app bounds, ensure caption insets
         // are excluded from the ideal initial bounds when scaling non-resizeable apps.
         // Caption insets stay fixed and don't scale with bounds.
-        val displayId = repository.getDisplayForDesk(deskId)
-        val displayContext = displayController.getDisplayContext(displayId) ?: context
         val captionInsets = taskInfo.freeformCaptionInsets(displayLayout)
         val rememberedBounds =
             calculateRememberedBounds(
