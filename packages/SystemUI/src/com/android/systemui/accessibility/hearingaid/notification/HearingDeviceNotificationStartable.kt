@@ -888,6 +888,7 @@ constructor(
     }
 
     override fun onPresetChangedFromRemote(device: BluetoothDevice, presetIndex: Int) {
+        Log.i(TAG, "onPresetChangedFromRemote: device=${device.address}, presetIndex=$presetIndex")
         mainScope.launch {
             val cachedDevice = trackedDevices.find { it.device == device } ?: return@launch
 
@@ -919,9 +920,13 @@ constructor(
         mainScope.launch { refreshNotification() }
     }
 
-    override fun onPresetGroupSelectionFailedFromRemote(hapGroupId: Int) {}
+    override fun onPresetGroupSelectionFailedFromRemote(hapGroupId: Int) {
+        Log.w(TAG, "onPresetGroupSelectionFailedFromRemote: groupId=$hapGroupId")
+    }
 
-    override fun onCommandFailedFromRemote() {}
+    override fun onCommandFailedFromRemote() {
+        Log.w(TAG, "onCommandFailedFromRemote")
+    }
 
     // AmbientVolumeController.AmbientVolumeControlCallback
     override fun onVolumeControlServiceConnected() {
@@ -929,6 +934,7 @@ constructor(
     }
 
     override fun onAmbientChanged(device: BluetoothDevice, gainSettings: Int) {
+        Log.i(TAG, "onAmbientChanged: device=${device.address}, gainSettings=$gainSettings")
         mainScope.launch {
             val cachedDevice = trackedDevices.find { it.device == device } ?: return@launch
             localAmbientVolume.remove(device.address)
@@ -954,6 +960,7 @@ constructor(
     }
 
     override fun onMuteChanged(device: BluetoothDevice, mute: Int) {
+        Log.i(TAG, "onMuteChanged: device=${device.address}, mute=$mute")
         mainScope.launch {
             val cachedDevice = trackedDevices.find { it.device == device } ?: return@launch
             localAmbientMuted.remove(cachedDevice.address)
@@ -961,7 +968,9 @@ constructor(
         }
     }
 
-    override fun onCommandFailed(device: BluetoothDevice) {}
+    override fun onCommandFailed(device: BluetoothDevice) {
+        Log.w(TAG, "onCommandFailed: device=${device.address}")
+    }
 
     companion object {
         private const val TAG = "HearingDeviceNotificationStartable"
