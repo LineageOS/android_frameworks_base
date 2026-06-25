@@ -206,6 +206,7 @@ class AppHandleViewHolder(
 
     override fun onHandleMenuClosed() {
         animator.animateCaptionHandleAlpha(startValue = 0f, endValue = 1f)
+        captionHandle.requestFocus()
     }
 
     private fun createStatusBarInputLayer(

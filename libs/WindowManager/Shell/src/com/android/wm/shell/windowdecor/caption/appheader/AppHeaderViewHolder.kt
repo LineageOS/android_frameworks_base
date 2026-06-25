@@ -748,6 +748,7 @@ class AppHeaderViewHolder(
         if (Flags.enableHandleMenuBelowHeader()) {
             rotateIcon(OPEN_MENU_ICON_ORIENTATION)
         }
+        openMenuButton.requestFocus()
     }
 
     fun onMaximizeWindowHoverExit() {

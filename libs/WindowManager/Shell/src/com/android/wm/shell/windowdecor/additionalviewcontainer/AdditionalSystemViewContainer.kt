@@ -145,6 +145,10 @@ class AdditionalSystemViewContainer(
         windowManagerWrapper.updateViewLayout(view, lp)
     }
 
+    override fun requestWindowFocus(): Boolean {
+        return view.requestFocus()
+    }
+
     class Factory {
         fun create(
             windowManagerWrapper: WindowManagerWrapper,

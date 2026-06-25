@@ -350,6 +350,15 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         )
     }
 
+    /** Request focus on the first enabled button. */
+    fun requestButtonFocus(): Boolean {
+        val viewToFocus =
+            listOf(fullscreenBtn, splitscreenBtn, bubbleBtn, desktopBtn).firstOrNull {
+                it.visibility == View.VISIBLE && it.isEnabled
+            }
+        return viewToFocus?.requestFocus() ?: false
+    }
+
     private data class MenuStyle(
         @ColorInt val backgroundColor: Int,
         @ColorInt val textColor: Int,

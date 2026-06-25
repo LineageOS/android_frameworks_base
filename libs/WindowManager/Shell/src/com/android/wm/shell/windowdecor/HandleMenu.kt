@@ -32,6 +32,7 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.drawable.LayerDrawable
 import android.view.Display
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.MotionEvent.ACTION_OUTSIDE
@@ -50,6 +51,7 @@ import android.window.SurfaceSyncGroup
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.ViewCompat
 import androidx.core.view.isGone
 import com.android.window.flags.Flags
 import com.android.wm.shell.Flags.enableAppHandleOnFoldable
@@ -192,7 +194,10 @@ private constructor(
         ssg.addTransaction(t)
         ssg.markSyncReady()
 
-        handleMenuView?.animateOpenMenu(shouldOpenBelowCaption = shouldOffsetMenuBelowCaption)
+        handleMenuView?.animateOpenMenu(shouldOpenBelowCaption = shouldOffsetMenuBelowCaption) {
+            handleMenuViewContainer?.requestWindowFocus()
+            handleMenuView?.requestMenuFocus()
+        }
     }
 
     private fun createHandleMenu(
@@ -262,7 +267,7 @@ private constructor(
             }
         val x = handleMenuPosition.x.toInt()
         val y = handleMenuPosition.y.toInt()
-        val lpFlags = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        val lpFlags = LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
         handleMenuViewContainer =
             if (
                 (!taskInfo.isFreeform && DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue()) ||
@@ -719,6 +724,21 @@ private constructor(
                 }
                 return@setOnTouchListener true
             }
+            ViewCompat.addOnUnhandledKeyEventListener(rootView) { _, event ->
+                if (
+                    event.keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_UP
+                ) {
+                    onCloseMenuClickListener?.invoke()
+                    true
+                } else {
+                    false
+                }
+            }
+            rootView.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
+                if (!hasFocus) {
+                    onCloseMenuClickListener?.invoke()
+                }
+            }
         }
 
         override fun onClick(v: View) {
@@ -786,13 +806,13 @@ private constructor(
         }
 
         /** Animates the menu opening. */
-        fun animateOpenMenu(shouldOpenBelowCaption: Boolean) {
+        fun animateOpenMenu(shouldOpenBelowCaption: Boolean, onEnd: (() -> Unit)? = null) {
             if (Flags.enableHandleMenuBelowHeader() && shouldOpenBelowCaption) {
-                animator.animateOpenMenuBelowCaption()
+                animator.animateOpenMenuBelowCaption(onEnd)
             } else if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
-                animator.animateCaptionHandleExpandToOpen(captionView)
+                animator.animateCaptionHandleExpandToOpen(captionView, onEnd)
             } else {
-                animator.animateCaptionHeaderExpandToOpen(captionView)
+                animator.animateCaptionHeaderExpandToOpen(captionView, onEnd)
             }
         }
 
@@ -954,6 +974,38 @@ private constructor(
         }
 
         private fun getString(@StringRes resId: Int): String = context.resources.getString(resId)
+
+        /** Request focus on the first focusable element in the menu. */
+        fun requestMenuFocus(): Boolean {
+            return when {
+                !shouldHideAppPill && appPill.visibility == View.VISIBLE -> {
+                    appPill.postIfNeeded { appPill.requestFocus() }
+                    true
+                }
+                shouldShowWindowingPill && windowingPillView.visibility == View.VISIBLE -> {
+                    windowingPillView.postIfNeeded { windowingPillView.requestButtonFocus() }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        private fun View.postIfNeeded(action: () -> Unit) {
+            if (!isAttachedToWindow) {
+                addOnAttachStateChangeListener(
+                    object : View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(v: View) {
+                            post(action)
+                            removeOnAttachStateChangeListener(this)
+                        }
+
+                        override fun onViewDetachedFromWindow(v: View) {}
+                    }
+                )
+            } else {
+                post(action)
+            }
+        }
 
         private data class MenuStyle(
             @ColorInt val backgroundColor: Int,
