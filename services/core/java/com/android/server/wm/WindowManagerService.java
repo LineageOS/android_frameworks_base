@@ -174,6 +174,8 @@ import android.app.IActivityManager;
 import android.app.IApplicationThread;
 import android.app.IAssistDataReceiver;
 import android.app.WindowConfiguration;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -363,6 +365,7 @@ import com.android.server.UiThread;
 import com.android.server.Watchdog;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.am.UserState;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.input.InputManagerService;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.pm.UserManagerInternal;
@@ -1143,6 +1146,8 @@ public class WindowManagerService extends IWindowManager.Stub
     @NonNull
     final InputManagerService mInputManager;
     final DisplayManagerInternal mDisplayManagerInternal;
+    @Nullable
+    final DataLeakPreventionManagerInternal mDlpManagerInternal;
     final DisplayManager mDisplayManager;
     @NonNull
     final ActivityTaskManagerService mAtmService;
@@ -1395,6 +1400,11 @@ public class WindowManagerService extends IWindowManager.Stub
 
         mInputManager = inputManager; // Must be before createDisplayContentLocked.
         mDisplayManagerInternal = LocalServices.getService(DisplayManagerInternal.class);
+        if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            mDlpManagerInternal = LocalServices.getService(DataLeakPreventionManagerInternal.class);
+        } else {
+            mDlpManagerInternal = null;
+        }
         mPossibleDisplayInfoMapper = new PossibleDisplayInfoMapper(mDisplayManagerInternal);
 
         mSurfaceControlFactory = surfaceControlFactory;
@@ -11114,6 +11124,8 @@ public class WindowManagerService extends IWindowManager.Stub
             throw new SecurityException("Requires READ_FRAME_BUFFER permission");
         }
 
+        checkDataLeakPreventionPolicy(displayId);
+
         ScreenCaptureInternal.LayerCaptureArgs layerCaptureArgs =
                 getCaptureArgs(displayId, captureArgs);
         ScreenCaptureInternal.captureLayers(layerCaptureArgs, listener);
@@ -11122,6 +11134,53 @@ public class WindowManagerService extends IWindowManager.Stub
             // Release the SurfaceControl objects only if the caller is not in system server as no
             // parcelling occurs in this case.
             layerCaptureArgs.release();
+        }
+    }
+
+    /**
+     * Checks the Data Leak Prevention (DLP) policy for the specified display capture.
+     *
+     * <p>This method collects the UIDs of all visible windows on the display, maps them to user
+     * IDs, and checks if any of those users have DLP enabled. If so, it evaluates the full
+     * screen capture policy between the source windows and the capturing app.
+     *
+     * <p>If the policy verdict is {@link DataLeakPreventionVerdictBlock}, it aborts the capture
+     * by throwing a {@link SecurityException}.
+     *
+     * @param displayId the ID of the display being captured
+     * @throws SecurityException if the DLP policy blocks the screen capture
+     */
+    private void checkDataLeakPreventionPolicy(int displayId) {
+        if (mDlpManagerInternal == null) {
+            return;
+        }
+        final int callingUid = Binder.getCallingUid();
+        final List<Integer> sourceUids = new ArrayList<>();
+        synchronized (mGlobalLock) {
+            final DisplayContent dc = mRoot.getDisplayContent(displayId);
+            if (dc != null) {
+                dc.forAllWindows(w -> {
+                    if (w.isVisible()) {
+                        sourceUids.add(w.getOwningUid());
+                    }
+                }, true /* traverseTopToBottom */);
+            }
+        }
+        if (sourceUids.isEmpty()) {
+            return;
+        }
+        final List<Integer> userIds = new ArrayList<>();
+        for (int i = 0; i < sourceUids.size(); i++) {
+            userIds.add(UserHandle.getUserId(sourceUids.get(i)));
+        }
+        // If any of the visible window's user has DLP enabled, check the policy.
+        if (mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(userIds)) {
+            DataLeakPreventionVerdict verdict =
+                    mDlpManagerInternal.isScreenCaptureAllowed(sourceUids, callingUid);
+            if (verdict instanceof DataLeakPreventionVerdictBlock) {
+                throw new SecurityException("Access denied to process: " + callingUid
+                        + " due to DLP policy restriction");
+            }
         }
     }
 

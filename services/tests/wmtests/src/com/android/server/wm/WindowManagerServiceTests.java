@@ -87,6 +87,8 @@ import static org.mockito.Mockito.when;
 import android.app.ActivityManager;
 import android.app.ActivityThread;
 import android.app.IApplicationThread;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock;
 import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
@@ -143,6 +145,7 @@ import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.IResultReceiver;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.wm.SensitiveContentPackages.PackageInfo;
 import com.android.server.wm.WindowManagerService.WindowContainerInfo;
 import com.android.window.flags.Flags;
@@ -183,11 +186,14 @@ public class WindowManagerServiceTests extends WindowTestsBase {
             .getApplicationThread();
 
     private ApplicationSharedMemory mSavedSharedMemory;
+    private DataLeakPreventionManagerInternal mDlpManagerInternal;
 
     @Override
     protected void onBeforeSystemServicesCreated() {
         mSavedSharedMemory = ApplicationSharedMemory.sInstance;
         ApplicationSharedMemory.sInstance = ApplicationSharedMemory.create();
+        mDlpManagerInternal = mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, mDlpManagerInternal);
     }
 
     @Rule
@@ -214,6 +220,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         ApplicationSharedMemory.sInstance = mSavedSharedMemory;
         mWm.mSensitiveContentPackages.clearBlockedApps();
         Settings.System.clearProviderForTest();
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
     }
 
     @Test
@@ -3273,5 +3280,114 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         } finally {
             mockitoSession.finishMocking();
         }
+    }
+
+    // --- DLP Screen Capture Blocking Tests ---
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testCaptureDisplay_dlpBlocked_throwsSecurityException() {
+        // 1. Create a visible window on the display
+        final WindowState w;
+        final int sourceUid = 10001;
+        synchronized (mWm.mGlobalLock) {
+            w = newWindowBuilder("testWindow", TYPE_APPLICATION)
+                    .setOwnerId(sourceUid)
+                    .build();
+            spyOn(w);
+            doReturn(true).when(w).isVisible();
+        }
+
+        final int testUid = Binder.getCallingUid();
+
+        // 2. Stub DLP to enable pre-flight and return BLOCK
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any())).thenReturn(true);
+        when(mDlpManagerInternal.isScreenCaptureAllowed(any(), eq(testUid)))
+                .thenReturn(new DataLeakPreventionVerdictBlock());
+
+        final ScreenCaptureInternal.ScreenCaptureListener listener =
+                new ScreenCaptureInternal.ScreenCaptureListener((buf, res) -> {});
+
+        assertThrows(SecurityException.class, () -> {
+            mWm.captureDisplay(DEFAULT_DISPLAY, null, listener);
+        });
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testCaptureDisplay_dlpBlocked_multiUser() {
+        final int blockedUserId = 10;
+        final int allowedUserId = 11;
+        final int blockedUid = android.os.UserHandle.getUid(blockedUserId, 10001);
+        final int allowedUid = android.os.UserHandle.getUid(allowedUserId, 10002);
+        final int testUid = Binder.getCallingUid();
+
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(
+                argThat(list -> list != null && list.contains(blockedUserId))))
+                .thenReturn(true);
+
+        when(mDlpManagerInternal.isScreenCaptureAllowed(
+                argThat(list -> list != null && list.contains(blockedUid)), eq(testUid)))
+                .thenReturn(new DataLeakPreventionVerdictBlock());
+        when(mDlpManagerInternal.isScreenCaptureAllowed(
+                argThat(list -> list != null && !list.contains(blockedUid)
+                        && list.contains(allowedUid)),
+                eq(testUid)))
+                .thenReturn(new DataLeakPreventionVerdictAllow());
+
+        final ScreenCaptureInternal.ScreenCaptureListener listener =
+                new ScreenCaptureInternal.ScreenCaptureListener((buf, res) -> {});
+
+        // Scenario A: Only allowed window is visible -> should succeed
+        final WindowState wAllowed;
+        synchronized (mWm.mGlobalLock) {
+            wAllowed = newWindowBuilder("allowedWindow", TYPE_APPLICATION)
+                    .setOwnerId(allowedUid)
+                    .build();
+            spyOn(wAllowed);
+            doReturn(true).when(wAllowed).isVisible();
+        }
+        mWm.captureDisplay(DEFAULT_DISPLAY, null, listener);
+
+        // Scenario B: Both windows are visible -> should throw
+        final WindowState wBlocked;
+        synchronized (mWm.mGlobalLock) {
+            wBlocked = newWindowBuilder("blockedWindow", TYPE_APPLICATION)
+                    .setOwnerId(blockedUid)
+                    .build();
+            spyOn(wBlocked);
+            doReturn(true).when(wBlocked).isVisible();
+        }
+        assertThrows(SecurityException.class, () -> {
+            mWm.captureDisplay(DEFAULT_DISPLAY, null, listener);
+        });
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testCaptureDisplay_dlpAllowed_succeeds() {
+        // 1. Create a visible window on the display
+        final WindowState w;
+        final int sourceUid = 10001;
+        synchronized (mWm.mGlobalLock) {
+            w = newWindowBuilder("testWindow", TYPE_APPLICATION)
+                    .setOwnerId(sourceUid)
+                    .build();
+            spyOn(w);
+            doReturn(true).when(w).isVisible();
+        }
+
+        final int testUid = Binder.getCallingUid();
+
+        // 2. Stub DLP to enable pre-flight and return ALLOW
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any())).thenReturn(true);
+        when(mDlpManagerInternal.isScreenCaptureAllowed(any(), eq(testUid)))
+                .thenReturn(new DataLeakPreventionVerdictAllow());
+
+        final ScreenCaptureInternal.ScreenCaptureListener listener =
+                new ScreenCaptureInternal.ScreenCaptureListener((buf, res) -> {});
+
+        // Should not throw SecurityException
+        mWm.captureDisplay(DEFAULT_DISPLAY, null, listener);
     }
 }
