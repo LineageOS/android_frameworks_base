@@ -969,6 +969,31 @@ public class BackAnimationControllerTest extends ShellTestCase {
                 anyBoolean());
     }
 
+    @Test
+    public void navigationWindowGone_dispatchesPairedOnBackCancelledToClient()
+            throws RemoteException {
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        createNavigationInfo(BackNavigationInfo.TYPE_RETURN_TO_HOME,
+                /* enableAnimation = */ true,
+                /* isAnimationCallback = */ false);
+
+        // Start gesture and simulate remote animation start.
+        // This dispatches onBackStarted to both system runner and client app callback.
+        doStartEvents(0, 100);
+        simulateRemoteAnimationStart();
+
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
+        verify(mAppCallback).onBackStarted(any(), anyBoolean());
+
+        // Simulate navigation window gone (lost focus during system animation)
+        mController.mNavigationObserver.sendResult(null);
+        mShellExecutor.flushAll();
+
+        // Verify paired onBackCancelled is dispatched to both runner and client app callback.
+        verify(mAnimatorCallback).onBackCancelled();
+        verify(mAppCallback).onBackCancelled();
+    }
+
     private RemoteAnimationTarget[] createAppAnimationTargets(int openTaskId, int closeTaskId) {
         final RemoteAnimationTarget openT = createSingleAnimationTarget(openTaskId,
                 RemoteAnimationTarget.MODE_OPENING);

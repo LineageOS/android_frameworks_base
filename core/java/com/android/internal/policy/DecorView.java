@@ -433,6 +433,9 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
             // Return false to deliver the first CANCEL.
             return false;
         }
+        if (ev.getAction() != MotionEvent.ACTION_MOVE) {
+            Log.v(mLogTag, "Dropping touch event due to ongoing back gesture: " + ev);
+        }
         return true;
     }
 
