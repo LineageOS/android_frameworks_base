@@ -28,7 +28,6 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.Person;
 import android.os.Bundle;
 import android.service.notification.Adjustment;
@@ -648,12 +647,7 @@ interface NotificationRecordLogger {
      * @return Logging importance of record, taking important conversation channels into account.
      */
     static int getLoggingImportance(@NonNull NotificationRecord r) {
-        final int importance = r.getImportance();
-        final NotificationChannel channel = r.getChannel();
-        if (channel == null) {
-            return importance;
-        }
-        return NotificationChannelLogger.getLoggingImportance(channel, importance);
+        return NotificationChannelLogger.getLoggingImportance(r.getChannel(), r.getImportance());
     }
 
     /**
