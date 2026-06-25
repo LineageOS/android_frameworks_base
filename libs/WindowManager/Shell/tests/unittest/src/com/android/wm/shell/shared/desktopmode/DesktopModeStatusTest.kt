@@ -22,8 +22,6 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
 import android.platform.test.flag.junit.SetFlagsRule
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import androidx.test.filters.SmallTest
 import com.android.internal.R
 import com.android.window.flags.Flags
@@ -56,13 +54,11 @@ class DesktopModeStatusTest : ShellTestCase() {
             .getBoolean(eq(R.bool.config_isDesktopModeDevOptionSupported))
         setCanInternalDisplayHostDesktops(false)
         doReturn(context.contentResolver).whenever(mockContext).contentResolver
-        resetDesktopModeFlagsCache()
         resetEnforceDeviceRestriction()
     }
 
     @After
     fun tearDown() {
-        resetDesktopModeFlagsCache()
         resetEnforceDeviceRestriction()
     }
 
@@ -100,34 +96,6 @@ class DesktopModeStatusTest : ShellTestCase() {
         doReturn(true)
             .whenever(mockResources)
             .getBoolean(eq(R.bool.config_isDesktopModeDevOptionSupported))
-
-        assertThat(DesktopModeStatus.canEnterDesktopMode(mockContext)).isFalse()
-    }
-
-    @DisableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-        Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION,
-    )
-    @Test
-    fun canEnterDesktopMode_DWFlagDisabled_deviceNotEligible_forceUsingDevOption_returnsTrue() {
-        doReturn(true)
-            .whenever(mockResources)
-            .getBoolean(eq(R.bool.config_isDesktopModeDevOptionSupported))
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_ON)
-
-        assertThat(DesktopModeStatus.canEnterDesktopMode(mockContext)).isTrue()
-    }
-
-    @DisableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-        Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION,
-    )
-    @Test
-    fun canEnterDesktopMode_DWFlagDisabled_deviceNotEligible_forceNotUsingDevOption_returnsFalse() {
-        doReturn(true)
-            .whenever(mockResources)
-            .getBoolean(eq(R.bool.config_isDesktopModeDevOptionSupported))
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_OFF)
 
         assertThat(DesktopModeStatus.canEnterDesktopMode(mockContext)).isFalse()
     }
@@ -180,34 +148,6 @@ class DesktopModeStatusTest : ShellTestCase() {
         setCanInternalDisplayHostDesktops(false)
 
         assertThat(DesktopModeStatus.canEnterDesktopMode(mockContext)).isTrue()
-    }
-
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-        Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION,
-    )
-    @Test
-    fun canEnterDesktopMode_DWFlagEnabled_deviceNotEligible_forceUsingDevOption_returnsTrue() {
-        doReturn(true)
-            .whenever(mockResources)
-            .getBoolean(eq(R.bool.config_isDesktopModeDevOptionSupported))
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_ON)
-
-        assertThat(DesktopModeStatus.canEnterDesktopMode(mockContext)).isTrue()
-    }
-
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-        Flags.FLAG_ENABLE_DESKTOP_MODE_THROUGH_DEV_OPTION,
-    )
-    @Test
-    fun canEnterDesktopMode_DWFlagEnabled_deviceNotEligible_forceNotUsingDevOption_returnsFalse() {
-        doReturn(true)
-            .whenever(mockResources)
-            .getBoolean(eq(R.bool.config_isDesktopModeDevOptionSupported))
-        setFlagOverride(DesktopModeFlags.ToggleOverride.OVERRIDE_OFF)
-
-        assertThat(DesktopModeStatus.canEnterDesktopMode(mockContext)).isFalse()
     }
 
     @Test
@@ -319,42 +259,6 @@ class DesktopModeStatusTest : ShellTestCase() {
         val field = DesktopModeStatus::class.java.getDeclaredField("ENFORCE_DEVICE_RESTRICTIONS")
         field.isAccessible = true
         field.setBoolean(null, value)
-    }
-
-    private fun resetDesktopModeFlagsCache() {
-        // Toggle raw override cache for DesktopModeFlags
-        val cachedRawToggleOverride1 =
-            DesktopModeFlags::class.java.getDeclaredField("sCachedRawToggleOverride")
-        cachedRawToggleOverride1.isAccessible = true
-        cachedRawToggleOverride1.set(null, DesktopModeFlags.ToggleOverride.OVERRIDE_UNSET)
-
-        // Toggle override cache for DesktopModeFlags
-        val cachedToggleOverride1 =
-            DesktopModeFlags::class.java.getDeclaredField("sCachedToggleOverride")
-        cachedToggleOverride1.isAccessible = true
-        cachedToggleOverride1.set(null, null)
-
-        // Toggle override cache for DesktopExperienceFlags
-        val cachedToggleOverride2 =
-            DesktopExperienceFlags::class.java.getDeclaredField("sCachedToggleOverride")
-        cachedToggleOverride2.isAccessible = true
-        cachedToggleOverride2.set(null, false)
-    }
-
-    private fun setFlagOverride(override: DesktopModeFlags.ToggleOverride) {
-        resetDesktopModeFlagsCache()
-
-        // Toggle raw override cache for DesktopModeFlags can be on/off/unset
-        val cachedToggleOverride1 =
-            DesktopModeFlags::class.java.getDeclaredField("sCachedRawToggleOverride")
-        cachedToggleOverride1.isAccessible = true
-        cachedToggleOverride1.set(null, override)
-
-        // Toggle override cache for DesktopExperienceFlags can be true or false
-        val cachedToggleOverride2 =
-            DesktopExperienceFlags::class.java.getDeclaredField("sCachedToggleOverride")
-        cachedToggleOverride2.isAccessible = true
-        cachedToggleOverride2.set(null, override == DesktopModeFlags.ToggleOverride.OVERRIDE_ON)
     }
 
     private fun setDeviceEligibleForDesktopMode(eligible: Boolean) {
