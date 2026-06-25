@@ -4342,6 +4342,15 @@ public final class ActiveServices {
                     "BIND_TREAT_LIKE_ACTIVITY");
         }
 
+        if (Flags.enableProcstateControllerComputation()
+                && (flags & Context.BIND_WAIVE_PRIORITY) != 0
+                && (flags & Context.BIND_TREAT_LIKE_ACTIVITY) != 0) {
+            Slog.wtf(TAG, "BIND_WAIVE_PRIORITY and BIND_TREAT_LIKE_ACTIVITY flags "
+                    + "should not be set at the same time when binding service " + service
+                    + " from pid=" + callingPid + ", uid=" + callingUid
+                    + ", pkg=" + callingPackage + ", flags=0x" + Long.toHexString(flags));
+        }
+
         if ((flags & Context.BIND_SCHEDULE_LIKE_TOP_APP) != 0 && !isCallerSystem) {
             throw new SecurityException("Non-system caller (pid=" + callingPid
                     + ") set BIND_SCHEDULE_LIKE_TOP_APP when binding service " + service);

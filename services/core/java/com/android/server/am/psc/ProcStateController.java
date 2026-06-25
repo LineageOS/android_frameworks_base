@@ -39,6 +39,8 @@ import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
+import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
+import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
@@ -824,9 +826,29 @@ final class ProcStateController {
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
      * its target.
+     *
+     * @param edge The service binding edge representing the connection.
+     * @param globalArgs The global arguments for evaluation.
+     * @return The propagated process state.
      */
     static @ProcessState int evaluateProcState(@NonNull ServiceBindingEdge edge,
             @NonNull GlobalArgs globalArgs) {
+        final ProcessNode target = edge.getTarget();
+
+        if (edge.hasFlags(BIND_WAIVE_PRIORITY)) {
+            return MAX_PROCESS_STATE;
+        }
+
+        // LINT.IfChange(evaluateProcState_ServiceBindingEdge_AllowOomManagement)
+        // If the binding allows OOM management, and the target node has shown UI and is not the
+        // home process, its ProcState cannot be promoted by this edge. Thus, we return
+        // MAX_PROCESS_STATE early.
+        if (edge.hasFlags(BIND_ALLOW_OOM_MANAGEMENT)
+                && target.getHasShownUi() && !target.isHomeProcess(globalArgs)) {
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAllowOomManagement)
+
         // TODO: b/479360024 - Implement the method.
         return MAX_PROCESS_STATE;
     }
