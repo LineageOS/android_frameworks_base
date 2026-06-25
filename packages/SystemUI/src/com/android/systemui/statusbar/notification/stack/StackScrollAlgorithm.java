@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.notification.stack;
 
+import static com.android.systemui.Flags.dualShadeNsslExpansionFix;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -53,6 +55,7 @@ import java.util.List;
 public class StackScrollAlgorithm {
 
     public static final float START_FRACTION = 0.5f;
+    private static final float FULLY_EXPANDED_FRACTION = 1.0f;
 
     private static final String TAG = "StackScrollAlgorithm";
     private static final SourceType STACK_SCROLL_ALGO = SourceType.from("StackScrollAlgorithm");
@@ -704,10 +707,17 @@ public class StackScrollAlgorithm {
         );
         if (view instanceof FooterView) {
             if (SceneContainerFlag.isEnabled()) {
-                if (!ambientState.isExpansionChanging()) {
+                if (dualShadeNsslExpansionFix() || !ambientState.isExpansionChanging()) {
                     final float footerEnd =
                             stackTop + viewState.getYTranslation() + view.getIntrinsicHeight();
-                    final boolean noSpaceForFooter = footerEnd > ambientState.getStackCutoff();
+
+                    final boolean isBelowCutoff = footerEnd > ambientState.getStackCutoff();
+
+                    final boolean isFullyExpanded = dualShadeNsslExpansionFix()
+                            && ambientState.getExpansionFraction() >= FULLY_EXPANDED_FRACTION;
+
+                    final boolean noSpaceForFooter = isBelowCutoff && !isFullyExpanded;
+
                     ((FooterView.FooterViewState) viewState).hideContent =
                             noSpaceForFooter || (ambientState.isClearAllInProgress()
                                     && !hasNonClearableNotifs(algorithmState));

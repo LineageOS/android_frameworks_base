@@ -21,6 +21,7 @@ import com.android.app.tracing.coroutines.flow.collectLatestTraced
 import com.android.app.tracing.coroutines.flow.collectTraced
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
+import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.common.ui.view.onLayoutChanged
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.AndroidUi
@@ -29,6 +30,7 @@ import com.android.systemui.lifecycle.WindowLifecycleState
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.viewModel
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationScrollViewModel
@@ -103,6 +105,13 @@ constructor(
                 launch { viewModel.interactive.collectTraced(view::setInteractive) }
             }
             launch { viewModel.isSplitShade.collectTraced { view.setSplitShade(it) } }
+            if (DualShadeFlag.isEnabled) {
+                launch {
+                    viewModel.useAccordionExpansion.collectTraced {
+                        view.setUseAccordionExpansion(it)
+                    }
+                }
+            }
             launch {
                 viewModel
                     .getLockscreenDisplayConfig(view::calculateMaxNotifications)
@@ -124,6 +133,11 @@ constructor(
             launch {
                 viewModel.isCurrentSceneLockscreen.collectTraced {
                     view.setCurrentSceneLockscreen(it)
+                }
+            }
+            if (DualShadeFlag.isEnabled && dualShadeNsslExpansionFix()) {
+                launch {
+                    viewModel.unclippedChildTypes.collectTraced { view.setUnclippedChildTypes(it) }
                 }
             }
             launch { viewModel.isScrollable.collectTraced { view.setScrollingEnabled(it) } }
