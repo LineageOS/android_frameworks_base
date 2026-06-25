@@ -41,6 +41,7 @@ import com.android.server.personalcontext.component.client.ServiceClientRefiner;
 import com.android.server.personalcontext.component.client.ServiceClientRefinerLegacy;
 import com.android.server.personalcontext.component.client.ServiceClientRenderer;
 import com.android.server.personalcontext.component.client.ServiceClientUnderstander;
+import com.android.server.personalcontext.component.client.ServiceClientUnderstanderLegacy;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -145,10 +146,9 @@ public class ContextComponentManager
                         serviceInfo.packageName,
                         mRefinersByPackage);
             }
-        }
 
-        for (ServiceInfo serviceInfo : getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
-            if (Flags.surfaceBasedWorkflows()) {
+            for (ServiceInfo serviceInfo :
+                    getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
                 registerComponent(
                         serviceInfo,
                         AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
@@ -167,7 +167,29 @@ public class ContextComponentManager
                         mUnderstanders,
                         serviceInfo.packageName,
                         mUnderstandersByPackage);
-            } else {
+            }
+        } else {
+            for (ServiceInfo serviceInfo : getServiceInfo(ACTION_REFINER_SERVICE, packageName)) {
+                registerComponent(
+                        serviceInfo,
+                        AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                                    | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                                    | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                                    | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                        new ServiceClientRefinerLegacy(
+                                mContext,
+                                mAccessController,
+                                UUID.randomUUID(),
+                                serviceInfo,
+                                mUserHandle,
+                                mOperatingModeProvider),
+                        mRefiners,
+                        serviceInfo.packageName,
+                        mRefinersByPackage);
+            }
+
+            for (ServiceInfo serviceInfo :
+                    getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
                 registerComponent(
                         serviceInfo,
                         AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
@@ -176,7 +198,7 @@ public class ContextComponentManager
                                 | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
                                 | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
                                 | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
-                        new ServiceClientRefinerLegacy(
+                        new ServiceClientUnderstanderLegacy(
                                 mContext,
                                 mAccessController,
                                 UUID.randomUUID(),

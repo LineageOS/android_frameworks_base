@@ -28,13 +28,17 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
+import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -74,7 +78,7 @@ public class LegacyHintRefinerServiceTest {
         service.setExecutor(mFakeExecutor);
         final IRefinerLegacy refiner = (IRefinerLegacy) service.onBind(null);
 
-        final IRefineCallback refineCallback = mock(IRefineCallback.class);
+        final IRefineCallbackLegacy refineCallback = mock(IRefineCallbackLegacy.class);
         final IOpCallback callback = mock(IOpCallback.class);
         refiner.refine(new ParcelUuid(componentId), new ArrayList<>(), refineCallback,
                 callback);
@@ -84,10 +88,13 @@ public class LegacyHintRefinerServiceTest {
 
     private void verifyCallbackFromInput(List<ContextHint> inHints, List<ContextHint> outputHints)
             throws Exception {
-        ArrayList<ContextHint> signedHints = new ArrayList<>();
+        final ArrayList<PublishedContextHint> signedHints = new ArrayList<>();
 
         for (ContextHint inHint : inHints) {
-            signedHints.add(inHint.attachPublisherInfo("android", Set.of(), Set.of()));
+            signedHints.add(new PublishedContextHint.Builder(
+                    inHint.attachPublisherInfo("android", Set.of(), Set.of()),
+                    ContextHintTestUtils.generateSignedHintKey()
+            ).build());
         }
 
         final HintRefinerService service = new HintRefinerService() {
@@ -107,10 +114,10 @@ public class LegacyHintRefinerServiceTest {
         service.setExecutor(mFakeExecutor);
         final IRefinerLegacy refiner = (IRefinerLegacy) service.onBind(null);
 
-        final IRefineCallback refineCallback = mock(IRefineCallback.class);
+        final IRefineCallbackLegacy refineCallback = mock(IRefineCallbackLegacy.class);
         final IOpCallback callback = mock(IOpCallback.class);
         refiner.refine(new ParcelUuid(UUID.randomUUID()),
-                ContextHintWrapper.wrapList(signedHints),
+                PublishedContextHintWrapper.wrapList(signedHints),
                 refineCallback, callback);
         mFakeExecutor.runAll();
         verify(callback).signalCompletion();
