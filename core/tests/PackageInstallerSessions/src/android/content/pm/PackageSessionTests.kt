@@ -27,6 +27,7 @@ import android.content.pm.PackageInstaller.SessionParams
 import android.os.Handler
 import android.os.HandlerThread
 import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.util.Log
 import androidx.test.InstrumentationRegistry
 import androidx.test.filters.LargeTest
@@ -393,6 +394,38 @@ class PackageSessionTests {
 
         assertThat(installStatus).isEqualTo(PackageInstaller.STATUS_PENDING_USER_ACTION)
         assertThat(installer.getSessionInfo(sessionId)!!.isActive).isEqualTo(false)
+    }
+
+    @RequiresFlagsEnabled(android.content.pm.Flags.FLAG_USE_THREE_BUTTON_SIDELOADING_APP_SCREEN)
+    @Test
+    fun setSessionAllowedForUnknownSources_withoutPermission_throwsException() {
+        setupHandlerAndPermissions(false)
+
+        val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
+        val sessionId = installer.createSession(params)
+
+        // Without permission, it should throw
+        assertThrows(SecurityException::class.java) {
+            installer.setSessionAllowedForUnknownSources(sessionId)
+        }
+    }
+
+    @RequiresFlagsEnabled(android.content.pm.Flags.FLAG_USE_THREE_BUTTON_SIDELOADING_APP_SCREEN)
+    @Test
+    fun setSessionAllowedForUnknownSources_withPermission_doesNotThrowException() {
+        setupHandlerAndPermissions(false)
+
+        val params = SessionParams(SessionParams.MODE_FULL_INSTALL)
+        val sessionId = installer.createSession(params)
+
+        // With permission, it should not throw
+        instrumentation.uiAutomation.adoptShellPermissionIdentity(
+            Manifest.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES)
+        try {
+            installer.setSessionAllowedForUnknownSources(sessionId)
+        } finally {
+            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        }
     }
 
     private fun createDummySession() {

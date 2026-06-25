@@ -1100,6 +1100,27 @@ public class PackageInstaller {
     }
 
     /**
+     * This API marks a session as allowed for installers that are unknown sources, bypassing the
+     * need for the user to manually approve the installer to install packages in the
+     * "Unknown Sources" Settings page.
+     * <p>
+     * This does not automatically grant the installer the
+     * {@link android.app.AppOpsManager#OPSTR_REQUEST_INSTALL_PACKAGES} permission, and other
+     * sessions initiated or originated from the same installer would still require user
+     * confirmation to approve this installer as an unknown source.
+     */
+    @SystemApi
+    @FlaggedApi(android.content.pm.Flags.FLAG_USE_THREE_BUTTON_SIDELOADING_APP_SCREEN)
+    @RequiresPermission(android.Manifest.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES)
+    public void setSessionAllowedForUnknownSources(int sessionId) {
+        try {
+            mInstaller.setSessionAllowedForUnknownSources(sessionId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Return details for a specific session. Callers need to either declare &lt;queries&gt;
      * element with the specific package name in the app's manifest, have the
      * android.permission.QUERY_ALL_PACKAGES, or be the session owner to retrieve these details.

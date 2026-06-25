@@ -6982,6 +6982,16 @@
         android:description="@string/permdesc_requestInstallPackages"
         android:protectionLevel="signature|appop" />
 
+    <!-- Allows the PackageInstaller app to mark a session to temporarily allow installation from
+         an unknown source.
+         @hide
+         @SystemApi
+         @FlaggedApi(android.content.pm.Flags.FLAG_USE_THREE_BUTTON_SIDELOADING_APP_SCREEN)
+    -->
+    <permission android:name="android.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES"
+        android:protectionLevel="internal|installer"
+        android:featureFlag="android.content.pm.use_three_button_sideloading_app_screen"/>
+
     <!-- Allows an application to request deleting packages. Apps
          targeting APIs {@link android.os.Build.VERSION_CODES#P} or greater must hold this
          permission in order to use {@link android.content.Intent#ACTION_UNINSTALL_PACKAGE} or

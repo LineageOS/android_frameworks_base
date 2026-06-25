@@ -45,6 +45,9 @@ interface IPackageInstaller {
 
     void abandonSession(int sessionId);
 
+    @EnforcePermission("ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES")
+    void setSessionAllowedForUnknownSources(int sessionId);
+
     IPackageInstallerSession openSession(int sessionId);
 
     PackageInstaller.SessionInfo getSessionInfo(int sessionId);
