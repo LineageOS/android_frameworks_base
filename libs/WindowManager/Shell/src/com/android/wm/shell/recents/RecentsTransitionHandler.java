@@ -407,10 +407,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             @NonNull SurfaceControl.Transaction startTransaction,
             @NonNull SurfaceControl.Transaction finishTransaction) {
         RecentsController controller = findController(SYNTHETIC_TRANSITION);
-        TransitionInfo transitionInfo = controller == null ? null : controller.mInfo;
-        List<TransitionInfo.Change> changes =
-                transitionInfo == null ? null : transitionInfo.getChanges();
-        if (changes != null && !changes.isEmpty()) {
+        if (controller != null) {
             // Cancel the existing synthetic transition if there is one
             controller.cancel("incoming_transition");
         }
