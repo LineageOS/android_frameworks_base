@@ -2032,10 +2032,14 @@ public class OomAdjusterImpl extends OomAdjuster {
     @Override
     public boolean computeServiceHostOomAdjLSP(ConnectionRecordInternal cr,
             ProcessRecordInternal app, ProcessRecordInternal client, long now, boolean dryRun) {
+        // LINT.IfChange(computeServiceHostOomAdjLSP_isPendingFinishAttach)
         if (app.isPendingFinishAttach()) {
-            // We've set the attaching process state in the computeInitialOomAdjLSP. Skip it here.
+            // We've set the attaching process state in the setAttachingProcessStatesLSP.
+            // Skip it here.
             return false;
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_isPendingFinishAttach)
 
         boolean updated = false;
 

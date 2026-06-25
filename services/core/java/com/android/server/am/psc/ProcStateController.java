@@ -831,9 +831,18 @@ final class ProcStateController {
      * @param globalArgs The global arguments for evaluation.
      * @return The propagated process state.
      */
+    @GuardedBy({"edge.getSource().mServiceLock", "edge.getSource().mProcLock"})
     static @ProcessState int evaluateProcState(@NonNull ServiceBindingEdge edge,
             @NonNull GlobalArgs globalArgs) {
         final ProcessNode target = edge.getTarget();
+        // LINT.IfChange(evaluateProcState_ServiceBindingEdge_isPendingFinishAttach)
+        if (target.isPendingFinishAttach()) {
+            // This process is still in the process of being attached, its process state shouldn't
+            // be affected by bindings yet. We bail out here, and the correct process state will
+            // be calculated in a follow-up update once the attachment is complete.
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_isPendingFinishAttach)
 
         if (edge.hasFlags(BIND_WAIVE_PRIORITY)) {
             return MAX_PROCESS_STATE;

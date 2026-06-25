@@ -1433,6 +1433,22 @@ public class ProcStateControllerTest {
     }
 
     @Test
+    public void evaluateProcState_ServiceBindingEdge_PendingFinishAttach() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .build();
+
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
     public void evaluateProcState_ServiceBindingEdge_BindWaivePriority() {
         final TestProcessNode source = new TestProcessNode.Builder().build();
         final TestProcessNode target = new TestProcessNode.Builder().build();
