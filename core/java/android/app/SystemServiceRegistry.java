@@ -272,6 +272,8 @@ import android.security.IKeyChainManager;
 import android.security.KeyChainManager;
 import android.security.advancedprotection.AdvancedProtectionManager;
 import android.security.advancedprotection.IAdvancedProtectionService;
+import android.security.applock.AppLockManager;
+import android.security.applock.IAppLockManager;
 import android.security.attestationverification.AttestationVerificationManager;
 import android.security.attestationverification.IAttestationVerificationManagerService;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
@@ -2199,6 +2201,22 @@ public final class SystemServiceRegistry {
                     });
         }
 
+        registerService(
+                Context.APP_LOCK_SERVICE,
+                AppLockManager.class,
+                new CachedServiceFetcher<AppLockManager>() {
+                    @Override
+                    public AppLockManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        if (!android.security.Flags.appLockApis()
+                                || !android.security.Flags.appLockCore()) {
+                            throw new ServiceNotFoundException(Context.APP_LOCK_SERVICE);
+                        }
+                        final IBinder b = ServiceManager.getService(Context.APP_LOCK_SERVICE);
+                        return b == null ? null
+                                : new AppLockManager(IAppLockManager.Stub.asInterface(b));
+                    }
+                });
 
         sInitializing = true;
         try {

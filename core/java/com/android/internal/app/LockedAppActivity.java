@@ -20,8 +20,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityOptions;
-import android.app.AppLockInternal;
-import android.app.AppLockInternal.PackageLockedStateListener;
 import android.app.KeyguardManager;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -39,6 +37,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.UserHandle;
+import android.security.applock.AppLockManager;
+import android.security.applock.AppLockManager.PackageLockedStateListener;
 import android.util.Log;
 import android.util.Slog;
 import android.view.Display;
@@ -49,7 +49,6 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.LocalServices;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -139,8 +138,7 @@ public final class LockedAppActivity extends Activity {
 
     private final Injector mInjector = sInjector == null ? new Injector() : sInjector;
 
-    private final AppLockInternal mAppLockInternal = LocalServices.getService(
-            AppLockInternal.class);
+    private AppLockManager mAppLockManager;
     private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
         // Do nothing.
     };
@@ -165,7 +163,7 @@ public final class LockedAppActivity extends Activity {
                         finish();
                         return;
                     }
-                    mAppLockInternal.setAppLockEnabledPackageSuccessfullyAuthenticated(
+                    mAppLockManager.setAppLockEnabledPackageSuccessfullyAuthenticated(
                             mPackageName, mUserId);
                     completeUnlockAndFinish();
                 }
@@ -340,6 +338,13 @@ public final class LockedAppActivity extends Activity {
             return;
         }
 
+        mAppLockManager = mInjector.getAppLockManager(this);
+        if (mAppLockManager == null) {
+            Slog.wtf(TAG, "AppLockManager not available, finishing");
+            finish();
+            return;
+        }
+
         // Check for valid Intent.
         if (mPackageName == null) {
             Slog.w(TAG, "Package name is null, finishing");
@@ -370,7 +375,8 @@ public final class LockedAppActivity extends Activity {
             // modes because we do not unlock the package upon successful authentication.
             mPackageLockedStateListener = new AppLockLockedStateListener(this, mPackageName,
                     mUserId, mTarget);
-            mAppLockInternal.registerPackageLockedStateListener(mPackageLockedStateListener);
+            mAppLockManager.registerPackageLockedStateListener(
+                    getMainExecutor(), mPackageLockedStateListener);
         }
 
         if (isInterceptMode() || isOneShotAuthMode()) {
@@ -564,8 +570,8 @@ public final class LockedAppActivity extends Activity {
     public void onDestroy() {
         super.onDestroy();
         // Clean up listeners to prevent memory leaks.
-        if (mPackageLockedStateListener != null) {
-            mAppLockInternal.unregisterPackageLockedStateListener(mPackageLockedStateListener);
+        if (mPackageLockedStateListener != null && mAppLockManager != null) {
+            mAppLockManager.unregisterPackageLockedStateListener(mPackageLockedStateListener);
         }
         // In locked task mode, unregister the back button listener.
         if (!isInterceptMode()) {
@@ -581,7 +587,7 @@ public final class LockedAppActivity extends Activity {
      * @return {@code true} if the activity is finishing, {@code false} otherwise.
      */
     private boolean finishIfUnlocked(String packageName, int userId) {
-        if (mIsPackageUnlocked || !mAppLockInternal.isPackageLocked(packageName, userId)) {
+        if (mIsPackageUnlocked || !mAppLockManager.isPackageLocked(packageName, userId)) {
             if (DEBUG) {
                 Slog.d(TAG, "Package is unlocked, finishing");
             }
@@ -965,6 +971,13 @@ public final class LockedAppActivity extends Activity {
          */
         public OnBackInvokedDispatcher getOnBackInvokedDispatcher(Activity activity) {
             return activity.getOnBackInvokedDispatcher();
+        }
+
+        /**
+         * Returns the {@link AppLockManager} for the given activity.
+         */
+        public AppLockManager getAppLockManager(Activity activity) {
+            return activity.getSystemService(AppLockManager.class);
         }
 
         /**
