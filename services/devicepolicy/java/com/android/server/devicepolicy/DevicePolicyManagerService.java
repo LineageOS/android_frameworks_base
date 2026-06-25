@@ -24288,7 +24288,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                             key, admin, value, getProfileParentId(caller.getUserId()));
                     break;
                 case POLICY_SCOPE_LOGIN_SCREEN:
-                    // TODO: b/519026026 - Store login screen policies.
+                    mDevicePolicyEngine.setLoginPolicy(key, admin, value);
+                    break;
                 default:
                     throw new IllegalArgumentException("Invalid scope " + scope);
             }

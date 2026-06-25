@@ -115,6 +115,7 @@ import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.IDeviceProvisioningCallback;
+import android.app.admin.IntegerPolicyValue;
 import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PreferentialNetworkServiceConfig;
@@ -479,6 +480,28 @@ public class DevicePolicyManagerTest extends DpmTestBase {
             assertThat(handlers).containsKey(metadata.getId().getId());
             assertThat(handlers.get(metadata.getId().getId())).isNotNull();
         }
+    }
+
+    @RequiresFlagsEnabled({Flags.FLAG_POLICY_STREAMLINING_LOGIN_SCREEN})
+    @Test
+    public void testPolicyHandlerDelegate_storePolicy_loginScreen() throws Exception {
+        setDeviceOwner();
+        initializeDpms();
+
+        var delegate = dpms.new PolicyHandlerDelegate();
+        var caller = new CallerIdentity(
+                DpmMockContext.CALLER_PID,
+                DpmMockContext.CALLER_SYSTEM_USER_UID,
+                admin1.getPackageName(),
+                admin1);
+        var definition = PolicyDefinition.COMMON_CRITERIA_MODE;
+        var value = new IntegerPolicyValue(DevicePolicyManager.COMMON_CRITERIA_MODE_ENABLED);
+
+        delegate.storePolicy(caller, definition,
+                DevicePolicyManager.POLICY_SCOPE_LOGIN_SCREEN, value);
+
+        assertThat(delegate.getResolvedDeviceWidePolicy(definition))
+                .isEqualTo(value.getValue());
     }
 
     @Test
