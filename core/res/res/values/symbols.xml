@@ -5311,6 +5311,12 @@
   <java-symbol type="bool" name="config_cecTvSendStandbyOnSleepDisabled_allowed" />
   <java-symbol type="bool" name="config_cecTvSendStandbyOnSleepDisabled_default" />
 
+  <java-symbol type="bool" name="config_cecPlaybackSendStandbyOnSleep_userConfigurable" />
+  <java-symbol type="bool" name="config_cecPlaybackSendStandbyOnSleepEnabled_allowed" />
+  <java-symbol type="bool" name="config_cecPlaybackSendStandbyOnSleepEnabled_default" />
+  <java-symbol type="bool" name="config_cecPlaybackSendStandbyOnSleepDisabled_allowed" />
+  <java-symbol type="bool" name="config_cecPlaybackSendStandbyOnSleepDisabled_default" />
+
   <java-symbol type="bool" name="config_cecSetMenuLanguage_userConfigurable" />
   <java-symbol type="bool" name="config_cecSetMenuLanguageEnabled_allowed" />
   <java-symbol type="bool" name="config_cecSetMenuLanguageEnabled_default" />

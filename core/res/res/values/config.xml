@@ -6983,6 +6983,12 @@
     <bool name="config_cecTvSendStandbyOnSleepDisabled_allowed">true</bool>
     <bool name="config_cecTvSendStandbyOnSleepDisabled_default">false</bool>
 
+    <bool name="config_cecPlaybackSendStandbyOnSleep_userConfigurable">true</bool>
+    <bool name="config_cecPlaybackSendStandbyOnSleepEnabled_allowed">true</bool>
+    <bool name="config_cecPlaybackSendStandbyOnSleepEnabled_default">true</bool>
+    <bool name="config_cecPlaybackSendStandbyOnSleepDisabled_allowed">true</bool>
+    <bool name="config_cecPlaybackSendStandbyOnSleepDisabled_default">false</bool>
+
     <bool name="config_cecSetMenuLanguage_userConfigurable">true</bool>
     <bool name="config_cecSetMenuLanguageEnabled_allowed">true</bool>
     <bool name="config_cecSetMenuLanguageEnabled_default">true</bool>

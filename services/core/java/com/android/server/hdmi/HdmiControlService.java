@@ -4126,9 +4126,13 @@ public class HdmiControlService extends SystemService {
                     HdmiControlManager.CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP)
                     == TV_SEND_STANDBY_ON_SLEEP_ENABLED;
         } else if (playback() != null) {
-            sendStandbyOnSleep = !mHdmiCecConfig.getStringValue(
-                            HdmiControlManager.CEC_SETTING_NAME_POWER_CONTROL_MODE)
+            boolean sendStandbyEnabled = mHdmiCecConfig.getIntValue(
+                    HdmiControlManager.CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP)
+                    == HdmiControlManager.PLAYBACK_SEND_STANDBY_ON_SLEEP_ENABLED;
+            boolean routingEnabled = !mHdmiCecConfig.getStringValue(
+                    HdmiControlManager.CEC_SETTING_NAME_POWER_CONTROL_MODE)
                     .equals(POWER_CONTROL_MODE_NONE);
+            sendStandbyOnSleep = sendStandbyEnabled && routingEnabled;
         }
 
         return isCecControlEnabled() && isPowerOnOrTransient() && sendStandbyOnSleep;
@@ -5303,6 +5307,16 @@ public class HdmiControlService extends SystemService {
         return mHdmiCecConfig.getIntValue(
                 HdmiControlManager.CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP)
                 == HdmiControlManager.TV_SEND_STANDBY_ON_SLEEP_ENABLED;
+    }
+
+    @VisibleForTesting
+    protected boolean shouldPlaybackSendStandbyOnSleep() {
+        if (playback() == null) {
+            return false;
+        }
+        return mHdmiCecConfig.getIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP)
+                == HdmiControlManager.PLAYBACK_SEND_STANDBY_ON_SLEEP_ENABLED;
     }
 
     protected void startDreaming() {

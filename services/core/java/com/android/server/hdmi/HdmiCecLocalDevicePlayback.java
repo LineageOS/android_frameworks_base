@@ -42,7 +42,6 @@ import com.android.server.hdmi.HdmiControlService.SendMessageCallback;
 import java.io.UnsupportedEncodingException;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 
 /**
  * Represent a logical device of type Playback residing in Android system.
@@ -330,8 +329,13 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
             case HdmiControlService.STANDBY_SCREEN_OFF:
                 // Get latest setting value
                 @HdmiControlManager.PowerControlMode
-                String powerControlMode = mService.getHdmiCecConfig().getStringValue(
-                        HdmiControlManager.CEC_SETTING_NAME_POWER_CONTROL_MODE);
+                String powerControlMode;
+                if (mService.shouldPlaybackSendStandbyOnSleep()) {
+                    powerControlMode = mService.getHdmiCecConfig().getStringValue(
+                            HdmiControlManager.CEC_SETTING_NAME_POWER_CONTROL_MODE);
+                } else {
+                    powerControlMode = HdmiControlManager.POWER_CONTROL_MODE_NONE;
+                }
                 switch (powerControlMode) {
                     case HdmiControlManager.POWER_CONTROL_MODE_TV:
                         mService.sendCecCommand(

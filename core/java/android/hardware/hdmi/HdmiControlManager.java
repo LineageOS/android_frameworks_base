@@ -17,6 +17,7 @@
 package android.hardware.hdmi;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -652,6 +653,32 @@ public final class HdmiControlManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TvSendStandbyOnSleep {}
 
+    // -- Whether Playback device should send <Standby> on sleep.
+    /**
+     * Sending &lt;Standby&gt; on sleep.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP
+     */
+    @Hide
+    public static final int PLAYBACK_SEND_STANDBY_ON_SLEEP_ENABLED = 1;
+    /**
+     * Not sending &lt;Standby&gt; on sleep.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP
+     */
+    @Hide
+    public static final int PLAYBACK_SEND_STANDBY_ON_SLEEP_DISABLED = 0;
+    /**
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP
+     */
+    @IntDef(prefix = { "PLAYBACK_SEND_STANDBY_ON_SLEEP_" }, value = {
+            PLAYBACK_SEND_STANDBY_ON_SLEEP_ENABLED,
+            PLAYBACK_SEND_STANDBY_ON_SLEEP_DISABLED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @Hide
+    public @interface PlaybackSendStandbyOnSleep {}
+
     // --- Configuration setting for HDMI CEC source devices.
     // This setting governs whether a source device, upon confirming it is the active source
     // in the wakeUpIfActiveSource() method, should still trigger a system wakeup
@@ -1003,6 +1030,15 @@ public final class HdmiControlManager {
      */
     public static final String CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP =
             "tv_send_standby_on_sleep";
+    /**
+     * Name of a setting deciding whether the playback device will also turn off the TV
+     * when it goes to standby mode.
+     *
+     * @see HdmiControlManager#setPlaybackSendStandbyOnSleep(int)
+     */
+    @Hide
+    public static final String CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP =
+            "playback_send_standby_on_sleep";
     /**
      * Name of a setting deciding whether a source device should avoid waking up via
      * wakeUpIfActiveSource() if the device is already interactive.
@@ -2806,6 +2842,52 @@ public final class HdmiControlManager {
         }
         try {
             return mService.getCecSettingIntValue(CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Set the current status of Playback send &lt;Standby&gt; on Sleep.
+     *
+     * <p>Sets whether the device will also turn off the TV
+     * when it goes to standby mode.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    public void setPlaybackSendStandbyOnSleep(@NonNull @PlaybackSendStandbyOnSleep int value) {
+        if (mService == null) {
+            Log.e(TAG, "setPlaybackSendStandbyOnSleep: HdmiControlService is not available");
+            throw new RuntimeException("HdmiControlService is not available");
+        }
+        try {
+            mService.setCecSettingIntValue(CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP, value);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Get the current status of Playback send &lt;Standby&gt; on Sleep.
+     *
+     * <p>Reflects whether the device will also turn off the TV
+     * when it goes to standby mode.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP
+     */
+    @NonNull
+    @PlaybackSendStandbyOnSleep
+    @Hide
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    public int getPlaybackSendStandbyOnSleep() {
+        if (mService == null) {
+            Log.e(TAG, "getPlaybackSendStandbyOnSleep: HdmiControlService is not available");
+            throw new RuntimeException("HdmiControlService is not available");
+        }
+        try {
+            return mService.getCecSettingIntValue(CEC_SETTING_NAME_PLAYBACK_SEND_STANDBY_ON_SLEEP);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
