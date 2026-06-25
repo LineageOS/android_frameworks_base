@@ -42,9 +42,9 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
+import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
-import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
@@ -63,15 +63,19 @@ import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.UiModeManager;
+import android.app.jank.AppJankStats;
+import android.app.jank.JankTracker;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ContentCaptureOptions;
 import android.content.Context;
@@ -2185,6 +2189,51 @@ public class ViewRootImplTest {
             // If the bug is present, we will get the stale progress state (800).
             assertEquals("View should receive the true insets state after animation ends",
                     Insets.of(0, 0, 0, 1000), insets.getInsets(Type.ime()));
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testSyncedWindowInsetsAnimationCount_cancellation() {
+        final JankTracker mockJankTracker = mock(JankTracker.class);
+        mView = new View(sContext) {
+            @Override
+            public JankTracker getJankTracker() {
+                return mockJankTracker;
+            }
+        };
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        WindowInsetsAnimation anim = new WindowInsetsAnimation(Type.ime(), null, 0);
+
+        sInstrumentation.runOnMainSync(() -> {
+            // 1. Prepare the synced animation.
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            // Verify that JankTracker was notified that animation started.
+            verify(mockJankTracker).updateUiState(
+                    eq(AppJankStats.WIDGET_CATEGORY_KEYBOARD),
+                    anyString(),
+                    eq(AppJankStats.WIDGET_STATE_NONE),
+                    eq(AppJankStats.WIDGET_STATE_ANIMATING));
+
+            // 2. End the animation before starting it (simulating cancellation).
+            mViewRootImpl.dispatchWindowInsetsAnimationEnd(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            // Verify that JankTracker was notified that animation ended.
+            verify(mockJankTracker).updateUiState(
+                    eq(AppJankStats.WIDGET_CATEGORY_KEYBOARD),
+                    anyString(),
+                    eq(AppJankStats.WIDGET_STATE_ANIMATING),
+                    eq(AppJankStats.WIDGET_STATE_NONE));
         });
     }
 

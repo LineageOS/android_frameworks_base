@@ -3816,8 +3816,17 @@ public final class ViewRootImpl implements ViewParent,
             return;
         }
         mWindowInsetsAnimationCount++;
-        if (com.android.window.flags.Flags.syncedInsetsAnimation()
-                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback) {
+        final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
+                && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
+        if (isSyncedAnimation) {
+            mSyncedWindowInsetsAnimationCount++;
+            if (mSyncedWindowInsetsAnimationCount == 1) {
+                final JankTracker jankTracker = mView.getJankTracker();
+                if (jankTracker != null) {
+                    jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,
+                            AppJankStats.WIDGET_STATE_NONE, AppJankStats.WIDGET_STATE_ANIMATING);
+                }
+            }
             return;
         }
         mView.dispatchWindowInsetsAnimationPrepare(animation);
@@ -3835,14 +3844,6 @@ public final class ViewRootImpl implements ViewParent,
         final boolean isSyncedAnimation = com.android.window.flags.Flags.syncedInsetsAnimation()
                 && !isUserAnimation && !isResizeAnimation && !hasAnimationCallback;
         if (isSyncedAnimation) {
-            mSyncedWindowInsetsAnimationCount++;
-            if (mSyncedWindowInsetsAnimationCount == 1) {
-                final JankTracker jankTracker = mView.getJankTracker();
-                if (jankTracker != null) {
-                    jankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_KEYBOARD, mTag,
-                            AppJankStats.WIDGET_STATE_NONE, AppJankStats.WIDGET_STATE_ANIMATING);
-                }
-            }
             return null;
         }
         return mView.dispatchWindowInsetsAnimationStart(animation, bounds);
