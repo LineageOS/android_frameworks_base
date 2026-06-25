@@ -32,6 +32,7 @@ import android.os.PersistableBundle;
 import android.util.SparseArray;
 import android.util.Xml;
 
+import com.android.frameworks.coretests.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 
@@ -56,6 +57,12 @@ public class WallpaperDescriptionTest {
     private static final Rect DEFAULT_CROP_UNKNOWN = new Rect(17, 18, 19, 20);
 
     private final ComponentName mTestComponent = new ComponentName("fakePackage", "fakeClass");
+    private final PreviewConfig mTestPreviewConfig =
+            new PreviewConfig.Builder()
+                    .setEffectsButton(
+                            new PreviewConfig.Option(
+                                    "fakeValue", R.drawable.test_icon, R.string.test_label, null))
+                    .build();
 
     @Test
     public void equals_ignoresIrrelevantFields() {
@@ -102,7 +109,6 @@ public class WallpaperDescriptionTest {
         final Uri contextUri = Uri.parse("http://www.bogus.com/contextUri");
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
-        final String optionsName = "userOptions";
         final float sampleSize = 0.9f;
         WallpaperDescription source =
                 new WallpaperDescription.Builder()
@@ -115,8 +121,8 @@ public class WallpaperDescriptionTest {
                         .setContextDescription("Context description")
                         .setContent(content)
                         .setCropHints(cropHints)
-                        .setOptionsName(optionsName)
                         .setSampleSize(sampleSize)
+                        .setPreviewConfig(mTestPreviewConfig)
                         .build();
 
         ByteArrayOutputStream ostream = new ByteArrayOutputStream();
@@ -177,8 +183,8 @@ public class WallpaperDescriptionTest {
                 .isEqualTo(DEFAULT_CROP_SQUARE_LANDSCAPE);
         assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
                 .isEqualTo(DEFAULT_CROP_UNKNOWN);
-        assertThat(destination.getOptionsName()).isEqualTo(optionsName);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
+        assertThat(destination.getPreviewConfig()).isNull();
     }
 
     @Test
@@ -219,8 +225,8 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getContent().keySet()).isEmpty();
         assertThat(destination.getCropHints()).isNotNull();
         assertThat(destination.getCropHints().size()).isEqualTo(0);
-        assertThat(destination.getOptionsName()).isNull();
         assertThat(destination.getSampleSize()).isEqualTo(source.getSampleSize());
+        assertThat(destination.getPreviewConfig()).isNull();
     }
 
     @Test
@@ -230,7 +236,6 @@ public class WallpaperDescriptionTest {
         final Uri contextUri = Uri.parse("http://www.bogus.com/contextUri");
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
-        final String optionsName = "userOptions";
         final float sampleSize = 0.9f;
         WallpaperDescription source =
                 new WallpaperDescription.Builder()
@@ -243,8 +248,8 @@ public class WallpaperDescriptionTest {
                         .setContextDescription("Context description")
                         .setContent(content)
                         .setCropHints(cropHints)
-                        .setOptionsName(optionsName)
                         .setSampleSize(sampleSize)
+                        .setPreviewConfig(mTestPreviewConfig)
                         .build();
 
         Parcel parcel = Parcel.obtain();
@@ -288,8 +293,10 @@ public class WallpaperDescriptionTest {
                 .isEqualTo(DEFAULT_CROP_SQUARE_LANDSCAPE);
         assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
                 .isEqualTo(DEFAULT_CROP_UNKNOWN);
-        assertThat(destination.getOptionsName()).isEqualTo(optionsName);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
+        PreviewConfig previewConfig = destination.getPreviewConfig();
+        assertThat(previewConfig).isNotNull();
+        assertThat(previewConfig.effectsButton).isNotNull();
     }
 
     @Test
@@ -313,8 +320,8 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getContent().keySet()).isEmpty();
         assertThat(destination.getCropHints()).isNotNull();
         assertThat(destination.getCropHints().size()).isEqualTo(0);
-        assertThat(destination.getOptionsName()).isNull();
         assertThat(destination.getSampleSize()).isEqualTo(source.getSampleSize());
+        assertThat(destination.getPreviewConfig()).isNull();
     }
 
     @Test
@@ -339,7 +346,6 @@ public class WallpaperDescriptionTest {
         final Uri contextUri = Uri.parse("http://www.bogus.com/contextUri");
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
-        final String optionsName = "userOptions";
         final float sampleSize = 1.1f;
         final String destinationId = "destinationId";
         WallpaperDescription source =
@@ -353,8 +359,8 @@ public class WallpaperDescriptionTest {
                         .setContextDescription("Context description")
                         .setContent(content)
                         .setCropHints(cropHints)
-                        .setOptionsName(optionsName)
                         .setSampleSize(sampleSize)
+                        .setPreviewConfig(mTestPreviewConfig)
                         .build();
 
         WallpaperDescription destination = source.toBuilder().setId(destinationId).build();
@@ -393,8 +399,10 @@ public class WallpaperDescriptionTest {
                 .isEqualTo(DEFAULT_CROP_SQUARE_LANDSCAPE);
         assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
                 .isEqualTo(DEFAULT_CROP_UNKNOWN);
-        assertThat(destination.getOptionsName()).isEqualTo(optionsName);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
+        PreviewConfig previewConfig = destination.getPreviewConfig();
+        assertThat(previewConfig).isNotNull();
+        assertThat(previewConfig.effectsButton).isNotNull();
     }
 
     private static PersistableBundle makeDefaultContent() {
