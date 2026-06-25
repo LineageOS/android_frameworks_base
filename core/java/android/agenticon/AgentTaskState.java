@@ -256,6 +256,8 @@ public final class AgentTaskState implements Parcelable {
          */
         @NonNull
         public AgentTaskState build() {
+            int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+            mIcon.scaleDownIfNecessary(maxSize, maxSize);
             return new AgentTaskState(mIcon, mContentDescription, mShouldInterruptPreviousAnimation,
                     mClickAction);
         }

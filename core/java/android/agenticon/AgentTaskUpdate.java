@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
@@ -37,6 +38,9 @@ import android.os.Parcelable;
  */
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
 public final class AgentTaskUpdate implements Parcelable {
+
+    @Hide
+    static final int MAX_ICON_SIZE_PX = 4096;
 
     private final AgentTaskState mAgentTaskState;
     private final AgentTaskEvent mAgentTaskEvent;
