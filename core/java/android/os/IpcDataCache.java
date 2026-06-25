@@ -16,7 +16,6 @@
 
 package android.os;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -310,7 +309,6 @@ public class IpcDataCache<Query, Result> extends PropertyInvalidatedCache<Query,
     /**
      * The module used for adservices caches.
      */
-    @FlaggedApi(Flags.FLAG_IPC_DATA_CACHE_MODULE_ADSERVICES)
     @SystemApi(client=SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
     public static final String MODULE_ADSERVICES = PropertyInvalidatedCache.MODULE_ADSERVICES;

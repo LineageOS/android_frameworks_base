@@ -2696,7 +2696,7 @@ package android.os {
     method @Nullable public Result query(@NonNull Query);
     method public static void setCacheTestMode(boolean);
     method public static void setTestMode(boolean);
-    field @FlaggedApi("android.os.ipc_data_cache_module_adservices") public static final String MODULE_ADSERVICES = "adservices";
+    field public static final String MODULE_ADSERVICES = "adservices";
     field public static final String MODULE_BLUETOOTH = "bluetooth";
     field public static final String MODULE_SYSTEM = "system_server";
     field public static final String MODULE_TEST = "test";
