@@ -366,7 +366,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is\ndisabled on the device and the user cannot turn it on or off. This policy applies\nimmediately upon enablement and will interrupt any active cellular data connections."
+  documentation: "Policy that controls whether cellular data usage is allowed on the device.\n\n<p>When the policy value is {@link #CELLULAR_DATA_USAGE_DISABLED}, cellular data usage is\ndisabled on the device and the user cannot turn it on or off. This policy applies immediately\nupon enablement and will interrupt any active cellular data connections."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
@@ -838,12 +838,12 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether the usage of physical SIMs is allowed.\n\n<p>When enforced, this policy blocks all functionality of physical SIMs, effectively\npreventing them from being activated or used on the device. This policy does not affect\nany embedded SIMs (eSIMs).\n\n<p><b>Warning:</b> This policy applies immediately upon enablement. Callers should\nproceed with caution to avoid unintended user disruption."
+  documentation: "Policy that controls whether the usage of physical SIMs is allowed.\n\n<p>When enforced, this policy blocks all functionality of physical SIMs, effectively\npreventing them from being activated or used on the device. This policy does not affect any\nembedded SIMs (eSIMs).\n\n<p><b>Warning:</b> This policy applies immediately upon enablement. Callers should proceed\nwith caution to avoid unintended user disruption."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks.PhysicalSimValue"
-      documentation: "Possible values of {@link PHYSICAL_SIM} "
+      documentation: "TODO: Document this properly. "
       values {
         field_name {
           field_name: "PHYSICAL_SIM_ALLOWED"
@@ -1311,24 +1311,24 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "WIFI_NETWORK_SELECTION"
-    class_name: "DeviceConnectivityManagement.Wifi"
-    package_name: "android.app.admin.policy"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
   }
   type {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether the device\'s Wi-Fi selection is restricted to managed\nnetworks."
+  documentation: "Policy that controls whether the device\'s Wi-Fi selection is restricted to managed networks."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.Wifi.WifiNetworkSelectionValue"
+      int_def_name: "android.app.admin.PolicyIdentifier.WifiNetworkSelectionValue"
       documentation: "Possible values for {@link #WIFI_NETWORK_SELECTION} "
       values {
         field_name {
           field_name: "WIFI_NETWORK_SELECTION_NO_RESTRICTION"
-          class_name: "DeviceConnectivityManagement.Wifi"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 1
         documentation: "The device can connect to any Wi-Fi network."
@@ -1336,8 +1336,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE"
-          class_name: "DeviceConnectivityManagement.Wifi"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 2
         documentation: "The device can only connect to managed Wi-Fi networks if any are available. If no managed\nWi-Fi networks are available, the device can connect to any network."
@@ -1345,8 +1345,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "WIFI_NETWORK_SELECTION_MANAGED_ONLY"
-          class_name: "DeviceConnectivityManagement.Wifi"
-          package_name: "android.app.admin.policy"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
         }
         int_value: 3
         documentation: "The device can connect to managed Wi-Fi networks only."
@@ -1502,13 +1502,6 @@ policy_groups {
     package_name: "android.app.admin.policy"
   }
   documentation: "Covers USB controls."
-}
-policy_groups {
-  class_name {
-    class_name: "DeviceConnectivityManagement.Wifi"
-    package_name: "android.app.admin.policy"
-  }
-  documentation: "Covers Wi-Fi controls."
 }
 policy_groups {
   class_name {
