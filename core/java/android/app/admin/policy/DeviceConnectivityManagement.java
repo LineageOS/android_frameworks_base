@@ -455,7 +455,13 @@ public class DeviceConnectivityManagement {
             })
     public @interface BluetoothSharingValue {}
 
-    /** Policy that controls whether Bluetooth sharing is allowed or disallowed. */
+    /**
+     * Policy that controls whether Bluetooth sharing is allowed or disallowed.
+     *
+     * <p>Note: This policy shares internal state with the restriction {@link
+     * android.os.UserManager#DISALLOW_BLUETOOTH_SHARING}. Using both simultaneously will cause
+     * undefined behavior.
+     */
     @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
     @NonNull
     @EnumPolicyDefinition(

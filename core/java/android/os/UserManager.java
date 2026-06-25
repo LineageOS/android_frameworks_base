@@ -816,6 +816,12 @@ public class UserManager {
      * <p>When a device upgrades to {@link android.os.Build.VERSION_CODES#O}, the system sets it
      * for all existing managed profiles.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.DeviceConnectivityManagement#BLUETOOTH_SHARING}.
+     * Using both simultaneously will cause undefined behavior.
+     * }}
+     *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
