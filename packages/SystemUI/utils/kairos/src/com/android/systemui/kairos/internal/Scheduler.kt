@@ -26,12 +26,28 @@ internal interface Scheduler {
     fun scheduleIndirect(indirectDepth: Int, node: MuxNode<*, *, *, *>)
 }
 
-internal class SchedulerImpl(private val enqueue: (MuxNode<*, *, *, *>) -> Boolean) : Scheduler {
-    private val scheduledQ = PriorityQueue<Pair<Int, MuxNode<*, *, *, *>>>(compareBy { it.first })
+internal sealed class SchedulerBase : Scheduler {
+    private val scheduledQ =
+        PriorityQueue<MuxNode<*, *, *, *>> { a, b ->
+            Integer.compare(a.scheduledDepth, b.scheduledDepth)
+        }
+
+    abstract var MuxNode<*, *, *, *>.scheduledDepth: Int
+    abstract var MuxNode<*, *, *, *>.isEnqueued: Boolean
+
+    fun enqueue(node: MuxNode<*, *, *, *>): Boolean {
+        if (node.isEnqueued) {
+            return false
+        } else {
+            node.isEnqueued = true
+            return true
+        }
+    }
 
     override fun schedule(depth: Int, node: MuxNode<*, *, *, *>) {
         if (enqueue(node)) {
-            scheduledQ.add(Pair(depth, node))
+            node.scheduledDepth = depth
+            scheduledQ.add(node)
         }
     }
 
@@ -57,7 +73,7 @@ internal class SchedulerImpl(private val enqueue: (MuxNode<*, *, *, *>) -> Boole
         drain(logIndent) { runStep ->
             runStep { muxNode ->
                 muxNode.markedForCompaction = false
-                muxNode.visitCompact(evalScope, scheduler = this@SchedulerImpl)
+                muxNode.visitCompact(evalScope, scheduler = this@SchedulerBase)
             }
         }
 
@@ -70,7 +86,7 @@ internal class SchedulerImpl(private val enqueue: (MuxNode<*, *, *, *>) -> Boole
     ): Int {
         var total = 0
         while (scheduledQ.isNotEmpty()) {
-            val maxDepth = scheduledQ.peek()?.first ?: error("Unexpected empty scheduler")
+            val maxDepth = scheduledQ.peek()?.scheduledDepth ?: error("Unexpected empty scheduler")
             LogIndent(logIndent).onStep { visit ->
                 logDuration({ "step $maxDepth" }) {
                     val subtotal = runStep(maxDepth) { visit(it) }
@@ -88,13 +104,15 @@ internal class SchedulerImpl(private val enqueue: (MuxNode<*, *, *, *>) -> Boole
     ): Int {
         var total = 0
         val toVisit = mutableListOf<MuxNode<*, *, *, *>>()
-        while (scheduledQ.peek()?.first?.let { it <= maxDepth } == true) {
-            val (d, node) = scheduledQ.remove()
+        while (scheduledQ.peek()?.scheduledDepth?.let { it <= maxDepth } == true) {
+            val node = scheduledQ.remove()
+            val d = node.scheduledDepth
             if (
                 node.depthTracker.dirty_hasDirectUpstream() &&
                     d < node.depthTracker.dirty_directDepth
             ) {
-                scheduledQ.add(node.depthTracker.dirty_directDepth to node)
+                node.scheduledDepth = node.depthTracker.dirty_directDepth
+                scheduledQ.add(node)
             } else {
                 total++
                 toVisit.add(node)
@@ -103,4 +121,32 @@ internal class SchedulerImpl(private val enqueue: (MuxNode<*, *, *, *>) -> Boole
         toVisit.fastForEach(visit)
         return total
     }
+}
+
+internal class EvaluationScheduler : SchedulerBase() {
+    override var MuxNode<*, *, *, *>.scheduledDepth: Int
+        get() = scheduledEvalDepth
+        set(value) {
+            scheduledEvalDepth = value
+        }
+
+    override var MuxNode<*, *, *, *>.isEnqueued: Boolean
+        get() = markedForEvaluation
+        set(value) {
+            markedForEvaluation = value
+        }
+}
+
+internal class CompactionScheduler : SchedulerBase() {
+    override var MuxNode<*, *, *, *>.scheduledDepth: Int
+        get() = scheduledCompactDepth
+        set(value) {
+            scheduledCompactDepth = value
+        }
+
+    override var MuxNode<*, *, *, *>.isEnqueued: Boolean
+        get() = markedForCompaction
+        set(value) {
+            markedForCompaction = value
+        }
 }
