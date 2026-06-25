@@ -137,6 +137,19 @@ class AppCompatCameraPolicy {
         }
     }
 
+    static void onActivityDisplayChanged(@NonNull ActivityRecord activity,
+            @Nullable DisplayContent prevDc, @NonNull DisplayContent newDc) {
+        final AppCompatCameraPolicy cameraPolicy = activity.mWmService.mAppCompatCameraPolicy;
+        if (cameraPolicy.mSimReqOrientationPolicy != null) {
+            cameraPolicy.mSimReqOrientationPolicy.onActivityDisplayChanged(activity, prevDc,
+                    newDc);
+        }
+        if (cameraPolicy.mDisplayRotationPolicy != null) {
+            cameraPolicy.mDisplayRotationPolicy.onActivityDisplayChanged(activity, prevDc,
+                    newDc);
+        }
+    }
+
     /**
      * "Refreshes" activity by going through "stopped -> resumed" or "paused -> resumed" cycle.
      * This allows to clear cached values in apps (e.g. display or camera rotation) that influence
