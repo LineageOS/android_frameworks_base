@@ -17,7 +17,6 @@
 package com.android.server.pm;
 
 import static android.content.pm.Flags.disallowSdkLibsToBeApps;
-import static android.content.pm.Flags.scanApksInUpdatedApexAsNewInstalls;
 import static android.content.pm.PackageManager.APP_METADATA_SOURCE_APK;
 import static android.content.pm.PackageManager.APP_METADATA_SOURCE_INSTALLER;
 import static android.content.pm.PackageManager.APP_METADATA_SOURCE_UNKNOWN;
@@ -4368,8 +4367,7 @@ final class InstallPackageHelper {
         // An updated APEX can include a package that is already present in the system
         // image; treat this as a replacement of the existing system image package.
         final boolean replace =
-                (scanApksInUpdatedApexAsNewInstalls()
-                        && isApkInUpdatedApex(scanFlags)
+                (isApkInUpdatedApex(scanFlags)
                         && scanResult.mRequest.mOldPkg != null
                         && existingPkgSetting != null
                         && existingPkgSetting.isSystem()
@@ -5165,7 +5163,7 @@ final class InstallPackageHelper {
             // image; addForInitLI() will treat it as a replacement of the existing system
             // image package.
             final boolean allowDuplicatePackageName =
-                    scanApksInUpdatedApexAsNewInstalls() && isApkInUpdatedApex(scanFlags);
+                    isApkInUpdatedApex(scanFlags);
 
             // A package name must be unique; don't allow duplicates
             if ((scanFlags & SCAN_NEW_INSTALL) == 0

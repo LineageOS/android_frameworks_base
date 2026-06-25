@@ -297,16 +297,6 @@ flag {
 }
 
 flag {
-    name: "scan_apks_in_updated_apex_as_new_installs"
-    namespace: "package_manager_service"
-    description: "Allow successful install of APEX containing APK, even with the same APK package in system image."
-    bug: "465115937"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "sdk_dependency_installer_deprecation"
     namespace: "package_manager_service"
     description: "Flag guard dependency installer service feature deprecation"
