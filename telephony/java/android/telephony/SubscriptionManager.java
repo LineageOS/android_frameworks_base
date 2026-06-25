@@ -5392,4 +5392,25 @@ public class SubscriptionManager {
             executor.execute(() -> callback.accept(null));
         }
     }
+
+    /**
+     * Check if the subscription is part of a group that contains at least one
+     * opportunistic subscription.
+     *
+     * @param subId The subscription id.
+     * @return {@code true} if the subscription is grouped and has at least one
+     *         opportunistic sub in the group.
+     */
+    @Hide
+    public boolean hasGroupedOpportunisticSubscriptions(int subId) {
+        try {
+            ISub iSub = TelephonyManager.getSubscriptionService();
+            if (iSub != null) {
+                return iSub.hasGroupedOpportunisticSubscriptions(subId);
+            }
+        } catch (RemoteException ex) {
+            // ignore it
+        }
+        return false;
+    }
 }

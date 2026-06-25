@@ -14350,15 +14350,20 @@ public class TelephonyManager {
      * limited. In case of rate limiting, the last cached SignalStrength will be returned
      * immediately.
      *
+     * <p>Callers with carrier privileges (see {@link #hasCarrierPrivileges}) may request a
+     * signal strength update for subscriptions that are grouped with opportunistic
+     * subscriptions (see {@link SubscriptionManager#getSubscriptionsInGroup} and
+     * {@link SubscriptionInfo#isOpportunistic()}).
+     *
      * @param executor The executor on which the result listener will be called.
      * @param callback either a {@link SignalStrength} or
      *        an exception if the operation failed.
      * @throws UnsupportedOperationException If the device does not have
      *         {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
      */
-    @Hide
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    @FlaggedApi(Flags.FLAG_REQUEST_SIGNAL_STRENGTH)
     public void requestSignalStrengthUpdate(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull OutcomeReceiver<SignalStrength, Exception> callback) {
