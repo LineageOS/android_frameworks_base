@@ -118,6 +118,14 @@ public abstract class SysuiTestCase {
     @Rule(order = 10)
     public final SceneContainerRule mSceneContainerRule = new SceneContainerRule();
 
+    @ClassRule
+    public static final InstrumentationPreservationRule sInstrumentationPreservationRule =
+            new InstrumentationPreservationRule();
+
+    @Rule
+    public final InstrumentationPreservationRule mInstrumentationPreservationRule =
+            sInstrumentationPreservationRule;
+
     @Rule
     public SysuiTestableContext mContext = createTestableContext();
 
@@ -327,7 +335,11 @@ public abstract class SysuiTestCase {
     }
 
     public static boolean isRobolectricTest() {
-        return !isRavenwoodTest() && !System.getProperty("java.vm.name").equals("Dalvik");
+        return !isRavenwoodTest() && !isOnDevice();
+    }
+
+    public static boolean isOnDevice() {
+        return "Dalvik".equalsIgnoreCase(System.getProperty("java.vm.name"));
     }
 
     protected boolean isScreenshotTest() {
