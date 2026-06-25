@@ -20,10 +20,13 @@ import android.animation.PropertyValuesHolder
 import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.SystemClock
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
+import android.view.WindowManager.TRANSIT_CHANGE
+import android.window.IWindowContainerToken
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
@@ -31,10 +34,15 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.R
+import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -92,24 +100,28 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
             )
     }
 
-    @Test
-    fun animate_startsAndEndsAnimation() {
+    private fun buildTaskResizeChange(): TransitionInfo.Change {
         val task =
             RunningTaskInfo().apply {
                 taskId = 1
-                token = mock<WindowContainerToken>()
+                token = WindowContainerToken(mock(IWindowContainerToken::class.java))
             }
         val leash = mock<SurfaceControl>()
         val startBounds = Rect(0, 0, 1000, 1000)
         val endBounds = Rect(100, 100, 500, 500)
         val endOffset = Point(100, 100)
-        val change =
-            TransitionInfo.Change(task.token, leash).apply {
-                taskInfo = task
-                startAbsBounds.set(startBounds)
-                endAbsBounds.set(endBounds)
-                endRelOffset.set(endOffset.x, endOffset.y)
-            }
+        return TransitionInfo.Change(task.token, leash).apply {
+            mode = TRANSIT_CHANGE
+            taskInfo = task
+            startAbsBounds.set(startBounds)
+            endAbsBounds.set(endBounds)
+            endRelOffset.set(endOffset.x, endOffset.y)
+        }
+    }
+
+    @Test
+    fun animate_startsAndEndsAnimation() {
+        val change = buildTaskResizeChange()
 
         animator.animate(
             change = change,
@@ -122,31 +134,18 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
             .onAnimationStart(
                 change = eq(change),
                 t = eq(startTransaction),
-                bounds = eq(startBounds),
+                bounds = eq(change.startAbsBounds),
             )
 
         animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS)
 
-        verify(onTaskResizeAnimationListener).onAnimationEnd(eq(task.taskId))
+        verify(onTaskResizeAnimationListener).onAnimationEnd(eq(change.taskInfo!!.taskId))
         verify(finishCallback).onTransitionFinished(null)
     }
 
     @Test
     fun animate_onAnimationCreateReturnsHolder_animatesAdditionalProperty() {
-        val task =
-            RunningTaskInfo().apply {
-                taskId = 1
-                token = mock<WindowContainerToken>()
-            }
-        val leash = mock<SurfaceControl>()
-        val startBounds = Rect(0, 0, 1000, 1000)
-        val endBounds = Rect(100, 100, 500, 500)
-        val change =
-            TransitionInfo.Change(task.token, leash).apply {
-                taskInfo = task
-                startAbsBounds.set(startBounds)
-                endAbsBounds.set(endBounds)
-            }
+        val change = buildTaskResizeChange()
 
         val propertyName = "testProperty"
         val mockPropertyValuesHolder = PropertyValuesHolder.ofFloat(propertyName, 0f, 1f)
@@ -156,9 +155,9 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         whenever(
                 onTaskResizeAnimationListener.onAnimationCreate(
-                    eq(task.taskId),
-                    eq(startBounds),
-                    eq(endBounds),
+                    eq(change.taskInfo!!.taskId),
+                    eq(change.startAbsBounds),
+                    eq(change.endAbsBounds),
                 )
             )
             .thenReturn(holder)
@@ -174,7 +173,11 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
         animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS / 2)
 
         verify(onTaskResizeAnimationListener)
-            .onAnimationCreate(eq(task.taskId), eq(startBounds), eq(endBounds))
+            .onAnimationCreate(
+                eq(change.taskInfo!!.taskId),
+                eq(change.startAbsBounds),
+                eq(change.endAbsBounds),
+            )
         verify(mockPropertyUpdater, atLeastOnce()).invoke(any(), eq(propertyName), any())
     }
 
@@ -217,6 +220,53 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
 
         verify(onTaskResizeAnimationListener).onAnimationEnd(eq(task.taskId))
         verify(finishCallback).onTransitionFinished(null)
+    }
+
+    @Test
+    fun animate_onAnimationCreateReturnsHolder_interrupt_doesNotProduceEndState() {
+        val change = buildTaskResizeChange()
+        val startState = TransitionUtil.getStartAnimState(change, SystemClock.uptimeMillis())
+        startState.bounds.set(20f, 20f, 800f, 800f)
+
+        val reportedStartBounds = Rect()
+        whenever(onTaskResizeAnimationListener.onAnimationStart(any(), any(), any())).thenAnswer {
+            invocation ->
+            val bounds = invocation.arguments[2] as Rect
+            reportedStartBounds.set(bounds)
+        }
+
+        val endCalled = arrayOf(false)
+        animator.animate(change = change, fromState = startState, { _, _, _ -> }) {
+            endCalled[0] = true
+        }
+
+        // Advance animation to a point where we can check updates
+        animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS / 2)
+
+        animator.cancel()
+        assertFalse(endCalled[0])
+        assertEquals(reportedStartBounds, Rect().also { startState.bounds.round(it) })
+        assertNotEquals(reportedStartBounds, Rect().also { animator.animState.bounds.round(it) })
+    }
+
+    @Test
+    fun animate_onAnimationCreateReturnsHolder_endImmediately_producesEndState() {
+        val change = buildTaskResizeChange()
+        val startState = TransitionUtil.getStartAnimState(change, SystemClock.uptimeMillis())
+
+        val endCalled = arrayOf(false)
+        animator.animate(change = change, fromState = startState, { _, _, _ -> }) {
+            endCalled[0] = true
+        }
+
+        // Advance animation to middle somewhere
+        animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS / 2)
+
+        assertFalse(endCalled[0])
+        animator.end()
+        assertTrue(endCalled[0])
+        assertEquals(change.endAbsBounds, Rect().also { animator.animState.bounds.round(it) })
+        verify(onTaskResizeAnimationListener).onAnimationEnd(eq(change.taskInfo!!.taskId))
     }
 
     companion object {
