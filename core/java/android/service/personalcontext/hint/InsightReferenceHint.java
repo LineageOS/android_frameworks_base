@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
@@ -48,9 +49,13 @@ public final class InsightReferenceHint extends ContextHint {
      */
     @Hide
     public InsightReferenceHint(ContextInsight insight) {
-        super(new ConstructorParams.Builder().build());
+        this(new ConstructorParams.Builder().build(), insight.getInsightId());
+    }
 
-        mInsightId = insight.getInsightId();
+    private InsightReferenceHint(ConstructorParams baseParams, UUID insightId) {
+        super(baseParams);
+
+        mInsightId = insightId;
     }
 
     /**
@@ -58,9 +63,19 @@ public final class InsightReferenceHint extends ContextHint {
      */
     @Hide
     InsightReferenceHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
-        super(baseParams);
+        this(baseParams, UUID.fromString(bundle.getString(KEY_INSIGHT_ID)));
+    }
 
-        mInsightId = UUID.fromString(bundle.getString(KEY_INSIGHT_ID));
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    InsightReferenceHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                UUID.fromString(src.readString8()));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeString8(mInsightId.toString());
     }
 
     /** Get the {@link ContextInsight} contained in this hint. */

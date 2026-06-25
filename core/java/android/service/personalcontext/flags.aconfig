@@ -200,3 +200,10 @@ flag {
     description: "Add a personal context renderer to handle output to halo."
     bug: "510874345"
 }
+
+flag {
+    namespace: "personal_context"
+    name: "hint_serialization_by_parcel"
+    description: "Serializes hints to parcels instead of bundles"
+    bug: "476446670"
+}

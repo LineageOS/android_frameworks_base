@@ -25,6 +25,7 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Person;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -103,6 +104,20 @@ public final class CallHint extends ContextHint {
         Preconditions.checkArgument(
                 participants.length > 0, "participants must include at least one member");
         mParticipants = new HashSet<>(List.of(participants));
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    CallHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                src.readInt(),
+                Set.of(requireNonNull(src.readParcelableArray(null, Person.class))));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(mModality);
+        dest.writeParcelableArray(mParticipants.toArray(new Person[0]), flags);
     }
 
     /** Return the modality of the call. */

@@ -55,6 +55,18 @@ public final class NotificationHint extends ContextHint {
         mNotificationEvent = NotificationEvent.fromBundle(bundle);
     }
 
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                NotificationEvent.readFromParcel(src));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        mNotificationEvent.writeToParcel(dest, flags);
+    }
+
     @Override
     @HintType
     int getHintType() {

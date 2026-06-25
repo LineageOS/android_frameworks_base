@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -142,6 +143,11 @@ public abstract class ContextHint {
                 @Override
                 Bundle toBundleImpl() {
                     return new Bundle();
+                }
+
+                @Override
+                void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+                    // Do nothing.
                 }
             };
 
@@ -271,7 +277,11 @@ public abstract class ContextHint {
      */
     @Hide
     public void writeToSignatureParcel(@NonNull Parcel dest) {
-        dest.writeBundle(toBundle());
+        if (Flags.hintSerializationByParcel()) {
+            writeToParcel(dest, 0);
+        } else {
+            dest.writeBundle(toBundle());
+        }
     }
 
     /**
@@ -297,6 +307,35 @@ public abstract class ContextHint {
         return b;
     }
 
+    final void writeToParcel(@NonNull Parcel dest, int flags) {
+        writeCommonDataToParcel(dest, flags);
+        writePublisherDataToParcel(dest, flags);
+        writeImplementationDataToParcel(dest, flags);
+    }
+
+    private void writeCommonDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(getHintType());
+        dest.writeString8(mId.toString());
+        dest.writeParcelableArray(mTokens.toArray(new Token[mTokens.size()]), flags);
+        dest.writeLong(mCreationTime.toEpochMilli());
+    }
+
+    private void writePublisherDataToParcel(@NonNull Parcel dest, int flags) {
+        if (mPublishingPackage == null) {
+            dest.writeBoolean(false);
+        } else {
+            dest.writeBoolean(true);
+            dest.writeString8(mPublishingPackage);
+            dest.writeLong(mPublishedTimestamp.toEpochMilli());
+            dest.writeParcelableArray(ContextHintWrapper.wrapList(mAttributionHints)
+                    .toArray(new ContextHintWrapper[mAttributionHints.size()]), flags);
+            dest.writeParcelableArray(
+                    mRenderTokens.toArray(new RenderToken[mRenderTokens.size()]), flags);
+        }
+    }
+
+    abstract void writeImplementationDataToParcel(@NonNull Parcel dest, int flags);
+
     @Override
     public String toString() {
         return getClass().getSimpleName() + "{" + mId + "}";
@@ -309,19 +348,75 @@ public abstract class ContextHint {
             @NonNull String publishingPackage,
             Collection<ContextHint> attributionHints,
             Collection<RenderToken> renderTokens) {
-        final Bundle bundle = toBundle();
-        bundle.putString(KEY_PUBLISHING_PACKAGE, publishingPackage);
-        bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
-        bundle.putParcelableArrayList(
-                KEY_ATTRIBUTION_HINTS,
-                new ArrayList<>(ContextHintWrapper.wrapList(attributionHints)));
-        bundle.putParcelableArrayList(
-                KEY_RENDER_TOKENS,
-                new ArrayList<>(renderTokens));
+        if (Flags.hintSerializationByParcel()) {
+            final Parcel p = Parcel.obtain();
+            try {
+                final int start = p.dataPosition();
 
-        return createHintFromBundle(bundle);
+                writeCommonDataToParcel(p, 0);
+
+                // Hack in publisher info.
+                p.writeBoolean(true);
+                p.writeString8(publishingPackage);
+                p.writeLong(Instant.now().toEpochMilli());
+                p.writeParcelableArray(ContextHintWrapper.wrapList(attributionHints)
+                        .toArray(new ContextHintWrapper[attributionHints.size()]), 0);
+                p.writeParcelableArray(
+                        renderTokens.toArray(new RenderToken[renderTokens.size()]), 0);
+
+                writeImplementationDataToParcel(p, 0);
+
+                p.setDataPosition(start);
+                return readFromParcel(p);
+
+            } finally {
+                p.recycle();
+            }
+        } else {
+            final Bundle bundle = toBundle();
+            bundle.putString(KEY_PUBLISHING_PACKAGE, publishingPackage);
+            bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
+            bundle.putParcelableArrayList(
+                    KEY_ATTRIBUTION_HINTS,
+                    new ArrayList<>(ContextHintWrapper.wrapList(attributionHints)));
+            bundle.putParcelableArrayList(
+                    KEY_RENDER_TOKENS,
+                    new ArrayList<>(renderTokens));
+
+            return createHintFromBundle(bundle);
+        }
     }
 
+    /** Reads a hint from a {@link Parcel} written by {@link #writeToParcel}. */
+    static ContextHint readFromParcel(@NonNull Parcel src) {
+        final int type = src.readInt();
+        final ConstructorParams constructorParams = new ConstructorParams(src);
+
+        try {
+            return switch (type) {
+                case HINT_TYPE_BUNDLE -> new BundleHint(constructorParams, src);
+                case HINT_TYPE_NOTIFICATION -> new NotificationHint(constructorParams, src);
+                case HINT_TYPE_TEXT_CLASSIFICATION ->
+                        new TextClassificationHint(constructorParams, src);
+                case HINT_TYPE_CONVERSATION ->
+                        new ContentCaptureConversationHint(constructorParams, src);
+                case HINT_TYPE_RECENT_VIEW -> new RecentViewHint(constructorParams, src);
+                case HINT_TYPE_USER_INPUT -> new UserInputHint(constructorParams, src);
+                case HINT_TYPE_AUTOFILL_INLINE_REQUEST ->
+                        new AutofillInlineRequestHint(constructorParams, src);
+                case HINT_TYPE_CALL ->  new CallHint(constructorParams, src);
+                case HINT_TYPE_HINT_INVALIDATION ->
+                        new HintInvalidationHint(constructorParams, src);
+                case HINT_TYPE_INSIGHT_REFERENCE ->
+                        new InsightReferenceHint(constructorParams, src);
+                case HINT_TYPE_MESSAGE -> new MessagesHint(constructorParams, src);
+                default -> ERROR_HINT;
+            };
+        } catch (Exception e) {
+            Log.e(TAG, "Error creating hint", e);
+            return ERROR_HINT;
+        }
+    }
     /**
      * Unbundles a hint into the correct subclass of hint based on the hint type.
      */
@@ -423,6 +518,29 @@ public abstract class ContextHint {
             mPublishedTimestamp = publishedTimestamp;
             mAttributionHints = attributionHints;
             mRenderTokens = renderTokens;
+        }
+
+        private ConstructorParams(Parcel src) {
+            mId = UUID.fromString(src.readString8());
+            mTokens = Set.of(src.readParcelableArray(null, Token.class));
+            mCreationTime = Instant.ofEpochMilli(src.readLong());
+
+            if (src.readBoolean()) {
+                // Read publisher data.
+                mPublishingPackage = src.readString8();
+                mPublishedTimestamp = Instant.ofEpochMilli(src.readLong());
+                mAttributionHints = ContextHintWrapper.unwrapInto(
+                        List.of(src.readParcelableArray(null, ContextHintWrapper.class)),
+                        new HashSet<>());
+                mRenderTokens = Set.of(src.readParcelableArray(null, RenderToken.class));
+
+            } else {
+                // No publisher data to read.
+                mPublishingPackage = null;
+                mPublishedTimestamp = null;
+                mAttributionHints = Set.of();
+                mRenderTokens = Set.of();
+            }
         }
 
         static final class Builder {

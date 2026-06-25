@@ -22,14 +22,18 @@ import android.content.ComponentName;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Parcel;
+import android.platform.test.flag.junit.FlagsParameterization;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.util.ArraySet;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
 
 import java.security.GeneralSecurityException;
 import java.util.HashSet;
@@ -40,9 +44,20 @@ import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(Parameterized.class)
 public class PublishedContextHintTest {
     private static final String SYSTEM_PACKAGE = "android";
+
+    @Parameterized.Parameters(name = "{0}")
+    public static List<FlagsParameterization> getFlags() {
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_HINT_SERIALIZATION_BY_PARCEL);
+    }
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    public PublishedContextHintTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
 
     private static void checkPresence(PublishedContextHint signedHint,
             List<ContextHint> hints) {
