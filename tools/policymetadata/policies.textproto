@@ -359,7 +359,7 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "CELLULAR_DATA_USAGE"
-    class_name: "DeviceConnectivityManagement.MobileNetworks"
+    class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"
   }
   type {
@@ -370,12 +370,12 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks.CellularDataUsageValue"
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.CellularDataUsageValue"
       documentation: "Possible values {@link #CELLULAR_DATA_USAGE} "
       values {
         field_name {
           field_name: "CELLULAR_DATA_USAGE_USER_CHOICE"
-          class_name: "DeviceConnectivityManagement.MobileNetworks"
+          class_name: "DeviceConnectivityManagement"
           package_name: "android.app.admin.policy"
         }
         int_value: 1
@@ -384,7 +384,7 @@ policy_metadata {
       values {
         field_name {
           field_name: "CELLULAR_DATA_USAGE_DISABLED"
-          class_name: "DeviceConnectivityManagement.MobileNetworks"
+          class_name: "DeviceConnectivityManagement"
           package_name: "android.app.admin.policy"
         }
         int_value: 2
@@ -831,7 +831,7 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "PHYSICAL_SIM"
-    class_name: "DeviceConnectivityManagement.MobileNetworks"
+    class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"
   }
   type {
@@ -842,12 +842,12 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks.PhysicalSimValue"
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.PhysicalSimValue"
       documentation: "TODO: Document this properly. "
       values {
         field_name {
           field_name: "PHYSICAL_SIM_ALLOWED"
-          class_name: "DeviceConnectivityManagement.MobileNetworks"
+          class_name: "DeviceConnectivityManagement"
           package_name: "android.app.admin.policy"
         }
         int_value: 1
@@ -856,7 +856,7 @@ policy_metadata {
       values {
         field_name {
           field_name: "PHYSICAL_SIM_DISALLOWED"
-          class_name: "DeviceConnectivityManagement.MobileNetworks"
+          class_name: "DeviceConnectivityManagement"
           package_name: "android.app.admin.policy"
         }
         int_value: 2
@@ -1099,7 +1099,7 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether USB data signaling is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_DATA_SIGNALING_DISALLOWED}), data signaling over USB is\ndisabled. This typically disables data transfer but may still allow charging.\n\n<p>Note: Disabling USB data signaling will effectively block file transfer over USB as\nwell, regardless of the state of the {@link #USB_FILE_TRANSFER} policy."
+  documentation: "Policy that controls whether USB data signaling is allowed or disallowed.\n\n<p>When disallowed ({@link #USB_DATA_SIGNALING_DISALLOWED}), data signaling over USB is\ndisabled. This typically disables data transfer but may still allow charging.\n\n<p>Note: Disabling USB data signaling will effectively block file transfer over USB as well,\nregardless of the state of the {@link #USB_FILE_TRANSFER} policy."
   type_specific_metadata {
     enum_metadata {
       default_value: 1
@@ -1491,17 +1491,10 @@ policy_groups {
 }
 policy_groups {
   class_name {
-    class_name: "DeviceConnectivityManagement.MobileNetworks"
-    package_name: "android.app.admin.policy"
-  }
-  documentation: "Covers mobile networks controls."
-}
-policy_groups {
-  class_name {
     class_name: "DeviceConnectivityManagement.Usb"
     package_name: "android.app.admin.policy"
   }
-  documentation: "Covers USB controls."
+  documentation: "Covers controls for USB connectivity."
 }
 policy_groups {
   class_name {
