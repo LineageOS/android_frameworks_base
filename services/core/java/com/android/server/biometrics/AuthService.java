@@ -67,6 +67,7 @@ import android.hardware.fingerprint.IFingerprintService;
 import android.hardware.iris.IIrisService;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceManager;
@@ -396,6 +397,61 @@ public class AuthService extends SystemService {
             try {
                 mBiometricService.onSurfacePackageAvailable(token, requestId, surfacePackage, width,
                         height);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void updateClientReceiver(IBinder token, IBiometricServiceReceiver receiver,
+                long requestId) throws RemoteException {
+            checkPermission();
+            checkSessionOwner(requestId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.updateClientReceiver(token, receiver, requestId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public long getCurrentAuthenticationRequestId() throws RemoteException {
+            checkInternalPermission();
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                return mBiometricService.getCurrentAuthenticationRequestId();
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+
+        @Override
+        public void setEmbeddedContentState(long requestId, Bundle state)
+                throws RemoteException {
+            checkPermission();
+            checkSessionOwner(requestId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                mBiometricService.setEmbeddedContentState(requestId, state);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public Bundle getEmbeddedContentState(long requestId)
+                throws RemoteException {
+            checkPermission();
+            checkSessionOwner(requestId);
+
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                return mBiometricService.getEmbeddedContentState(requestId);
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }

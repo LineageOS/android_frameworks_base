@@ -58,6 +58,7 @@ import android.hardware.biometrics.PromptInfo;
 import android.hardware.face.FaceManager;
 import android.hardware.fingerprint.FingerprintManager;
 import android.hardware.fingerprint.FingerprintSensorPropertiesInternal;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.security.KeyStoreAuthorization;
@@ -124,7 +125,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
 
     // The following variables are passed to authenticateInternal, which initiates the
     // appropriate <Biometric>Services.
-    @VisibleForTesting final IBinder mToken;
+    @VisibleForTesting IBinder mToken;
     // Info to be shown on BiometricDialog when all cookies are returned.
     @VisibleForTesting final PromptInfo mPromptInfo;
     @VisibleForTesting final BiometricFrameworkStatsLogger mBiometricFrameworkStatsLogger;
@@ -133,12 +134,12 @@ public final class AuthSession implements IBinder.DeathRecipient {
     private final int mUserId;
     @VisibleForTesting final IBiometricSensorReceiver mSensorReceiver;
     // Original receiver from BiometricPrompt.
-    private final IBiometricServiceReceiver mClientReceiver;
     private final String mOpPackageName;
     private final boolean mDebugEnabled;
     private final List<FingerprintSensorPropertiesInternal> mFingerprintSensorProperties;
     private final List<Integer> mSfpsSensorIds;
 
+    private IBiometricServiceReceiver mClientReceiver;
     // The current state, which can be either idle, called, or started
     private @SessionState int mState = STATE_AUTH_IDLE;
     private int[] mSensors;
@@ -162,6 +163,8 @@ public final class AuthSession implements IBinder.DeathRecipient {
     private final OperationContextExt mOperationContext;
     @NonNull
     private final WatchRangingHelper mWatchRangingHelper;
+    @Nullable
+    private Bundle mEmbeddedContentState;
 
     AuthSession(@NonNull Context context,
             @NonNull BiometricContext biometricContext,
@@ -1230,6 +1233,24 @@ public final class AuthSession implements IBinder.DeathRecipient {
                 + ", PreAuthInfo: " + mPreAuthInfo
                 + ", requestId: " + mRequestId;
     }
+
+    /**
+     * Updates the receiver that will be used to dispatch biometric authentication events
+     * from the system service back to the client application.
+     */
+    void updateClientReceiver(IBinder token, IBiometricServiceReceiver receiver) {
+        mToken = token;
+        mClientReceiver = receiver;
+    }
+
+    void setEmbeddedContentState(Bundle state) {
+        mEmbeddedContentState = state;
+    }
+
+    Bundle getEmbeddedContentState() {
+        return mEmbeddedContentState;
+    }
+
     void setIsAuthenticationDelayed(boolean isDelayed) {
         Slog.d(TAG, "setIsAuthenticationDelayed: " + isDelayed);
         try {
