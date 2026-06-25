@@ -57,7 +57,7 @@ public class TrustTokenRefreshService extends JobService {
     @Override
     public void onCreate() {
         var internal = LocalServices.getService(TrustTokenManagerInternal.class);
-        mExecutorService = Executors.newSingleThreadExecutor();
+        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         Context context = getBaseContext();
         ComponentName providerComponent = TrustTokenProvider.getServiceProvider(context);
         TrustTokenProvider provider = null;
