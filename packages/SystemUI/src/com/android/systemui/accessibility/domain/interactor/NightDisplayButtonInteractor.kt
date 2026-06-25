@@ -28,8 +28,8 @@ import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteract
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 class NightDisplayButtonInteractor
@@ -47,8 +47,11 @@ constructor(
         }
 
     val isNightLightButtonVisible: Flow<Boolean> =
-        userSetupInteractor.isUserSetUp.map { isUserSetUp ->
-            isUserSetUp &&
+        combine(userSetupInteractor.isUserSetUp, selectedUserInteractor.selectedUser) {
+            isUserSetUp,
+            userId ->
+            userId != UserHandle.USER_NULL &&
+                isUserSetUp &&
                 context.resources.getBoolean(
                     R.bool.config_qsShowNightLightButtonNextToBrightnessSlider
                 ) &&
