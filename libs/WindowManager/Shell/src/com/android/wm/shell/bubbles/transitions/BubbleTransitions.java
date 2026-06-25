@@ -138,7 +138,6 @@ public class BubbleTransitions {
     final Map<IBinder, TransitionHandler> mPendingEnterTransitions =
             new HashMap<>();
 
-    @VisibleForTesting
     // Map of a running transition token to the associated transition handler
     final Map<IBinder, TransitionHandler> mEnterTransitions =
             new HashMap<>();
@@ -356,12 +355,18 @@ public class BubbleTransitions {
     /** Starts a transition that converts a floating expanded bubble to a bar bubble. */
     public BubbleTransition startFloatingToBarConversion(Bubble bubble,
             BubblePositioner positioner) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new FloatingToBarPlanner(this, bubble, positioner);
+        }
         return new FloatingToBarConversion(bubble, positioner);
     }
 
     /** Starts a transition that converts an expanded bubble bar bubble to floating. */
     public BubbleTransition startBarToFloatingConversion(Bubble bubble,
             BubblePositioner positioner) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new BarToFloatingPlanner(this, bubble, positioner);
+        }
         return new BarToFloatingConversion(bubble, positioner);
     }
 
@@ -466,10 +471,12 @@ public class BubbleTransitions {
         }
         /** Whether this transition is for converting a floating bubble to a bubble bar bubble. */
         default boolean isConvertingBubbleToBar() {
-            return (this instanceof FloatingToBarConversion);
+            return (this instanceof FloatingToBarConversion)
+                    || (this instanceof FloatingToBarPlanner);
         }
         default boolean isConvertingBubbleToFloating() {
-            return (this instanceof BarToFloatingConversion);
+            return (this instanceof BarToFloatingConversion)
+                    || (this instanceof BarToFloatingPlanner);
         }
         /** Whether this transition is for switching from one bubble to another using jumpcut. */
         default boolean isJumpcutBubbleSwitching() {
@@ -2634,7 +2641,7 @@ public class BubbleTransitions {
         }
     }
 
-    interface TransactionProvider {
+    public interface TransactionProvider {
         SurfaceControl.Transaction get();
     }
 }
