@@ -81,7 +81,7 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
      */
     public PersistableBundle() {
         super();
-        mFlags = FLAG_DEFUSABLE;
+        mFlags |= FLAG_DEFUSABLE;
     }
 
     /**
@@ -92,7 +92,7 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
      */
     public PersistableBundle(int capacity) {
         super(capacity);
-        mFlags = FLAG_DEFUSABLE;
+        mFlags |= FLAG_DEFUSABLE;
     }
 
     /**
@@ -138,7 +138,7 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
      */
     private PersistableBundle(ArrayMap<String, Object> map, boolean throwException) {
         super();
-        mFlags = FLAG_DEFUSABLE;
+        mFlags |= FLAG_DEFUSABLE;
 
         // First stuff everything in.
         putAll(map);
@@ -168,7 +168,7 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
 
     /* package */ PersistableBundle(Parcel parcelledData, int length) {
         super(parcelledData, length);
-        mFlags = FLAG_DEFUSABLE;
+        mFlags |= FLAG_DEFUSABLE;
     }
 
     /**
