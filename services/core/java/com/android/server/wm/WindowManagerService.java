@@ -1364,7 +1364,7 @@ public class WindowManagerService extends IWindowManager.Stub
         mContext = context;
         mIsPc = mContext.getPackageManager().hasSystemFeature(FEATURE_PC);
         mAlwaysSeqId = mContext.getPackageManager().hasSystemFeature(FEATURE_WATCH)
-                ? Flags.alwaysSeqIdLayoutWear() : Flags.alwaysSeqIdLayout();
+                ? true : Flags.alwaysSeqIdLayout();
         mAllowBootMessages = showBootMsgs;
         mLimitedAlphaCompositing = context.getResources().getBoolean(
                 com.android.internal.R.bool.config_sf_limitedAlpha);

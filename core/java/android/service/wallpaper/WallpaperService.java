@@ -3023,7 +3023,7 @@ public abstract class WallpaperService extends Service {
         mBackgroundThread.start();
         mBackgroundHandler = new Handler(mBackgroundThread.getLooper());
         mIsWearOs = getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
-        mAlwaysSeqId = mIsWearOs ? Flags.alwaysSeqIdLayoutWear() : Flags.alwaysSeqIdLayout();
+        mAlwaysSeqId = mIsWearOs || Flags.alwaysSeqIdLayout();
         super.onCreate();
         Trace.endSection();
     }

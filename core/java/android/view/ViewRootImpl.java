@@ -133,7 +133,6 @@ import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRoot
 import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRootImplProto.WINDOW_ATTRIBUTES;
 import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRootImplProto.WIN_FRAME;
 import static com.android.window.flags.Flags.alwaysSeqIdLayout;
-import static com.android.window.flags.Flags.alwaysSeqIdLayoutWear;
 import static com.android.window.flags.Flags.canControlTouchModeApi;
 import static com.android.window.flags.Flags.reduceChangedExclusionRectsMsgs;
 
@@ -834,7 +833,7 @@ public final class ViewRootImpl implements ViewParent,
         static {
             sAlwaysSeqId = ActivityThread.currentActivityThread().getApplication()
                     .getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)
-                    ? alwaysSeqIdLayoutWear() : alwaysSeqIdLayout();
+                    ? true : alwaysSeqIdLayout();
         }
     }
 
