@@ -76,17 +76,20 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
     // We always want to step by at least this.
     private static final int MINIMAL_STEP = 1;
 
-    private final ActivityTaskSupervisor mSupervisor;
+    @NonNull
     private final Context mContext;
+    @NonNull
+    private final ActivityTaskManagerService mAtms;
+
     private final Rect mTmpBounds = new Rect();
     private final Rect mTmpStableBounds = new Rect();
     private final int[] mTmpDirections = new int[2];
 
     private TaskDisplayArea mTmpDisplayArea;
 
-    TaskLaunchParamsModifier(ActivityTaskSupervisor supervisor, Context context) {
-        mSupervisor = supervisor;
+    TaskLaunchParamsModifier(@NonNull Context context, @NonNull ActivityTaskManagerService atms) {
         mContext = context;
+        mAtms = atms;
     }
 
     @Override
@@ -130,7 +133,7 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
         }
 
         // STEP 1: Determine the suggested display area to launch the activity/task.
-        final TaskDisplayArea suggestedDisplayArea = getPreferredLaunchTaskDisplayArea(mSupervisor,
+        final TaskDisplayArea suggestedDisplayArea = getPreferredLaunchTaskDisplayArea(mAtms,
                 task, options, source, currentParams, activity, request, this::appendLog);
         outParams.mPreferredTaskDisplayArea = suggestedDisplayArea;
         final DisplayContent display = suggestedDisplayArea.mDisplayContent;
@@ -161,9 +164,8 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
             appendLog("inherit-from-source="
                     + WindowConfiguration.windowingModeToString(launchMode));
         }
-        final boolean isRelaunchOriginatedFromHome = request != null
-                && mSupervisor.mService.mHomeProcess != null
-                && mSupervisor.mService.mHomeProcess.mUid == request.mOriginalCallerUid;
+        final boolean isRelaunchOriginatedFromHome = request != null && mAtms.mHomeProcess != null
+                && mAtms.mHomeProcess.mUid == request.mOriginalCallerUid;
         final boolean isRelaunchFromHomeToReparent = isRelaunchOriginatedFromHome
                 && task != null && task.getRootTask() != null
                 && task.getRootTask().mReparentLeafTaskIfRelaunchFromHome;
@@ -195,7 +197,7 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
         final boolean canApplyWindowLayout = layout != null
                 && (canApplyFreeformWindowPolicy || canCalculateBoundsForFullscreenTask);
         final boolean canApplyBoundsFromActivityOptions =
-                mSupervisor.canUseActivityOptionsLaunchBounds(options)
+                mAtms.mTaskSupervisor.canUseActivityOptionsLaunchBounds(options)
                         && (canApplyFreeformWindowPolicy
                         || canApplyPipWindowPolicy(launchMode)
                         || canCalculateBoundsForFullscreenTask);
@@ -339,7 +341,7 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
         if (options == null || (options.getLaunchTaskDisplayArea() == null
                 && options.getLaunchTaskDisplayAreaFeatureId() == FEATURE_UNDEFINED)) {
             final int activityType =
-                    mSupervisor.mRootWindowContainer.resolveActivityType(root, options, task);
+                    mAtms.mRootWindowContainer.resolveActivityType(root, options, task);
             display.forAllTaskDisplayAreas(displayArea -> {
                 final Task launchRoot = displayArea.getLaunchRootTask(
                         resolvedMode, activityType, null /* ActivityOptions */,
@@ -469,7 +471,7 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
 
     private boolean canCalculateBoundsForFullscreenTask(@NonNull TaskDisplayArea displayArea,
                                                         int launchMode) {
-        return mSupervisor.mService.mSupportsFreeformWindowManagement
+        return mAtms.mSupportsFreeformWindowManagement
                 && ((displayArea.getWindowingMode() == WINDOWING_MODE_FULLSCREEN
                 && launchMode == WINDOWING_MODE_UNDEFINED)
                 || launchMode == WINDOWING_MODE_FULLSCREEN);
@@ -477,15 +479,14 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
 
     private boolean canApplyFreeformWindowPolicy(@NonNull TaskDisplayArea suggestedDisplayArea,
             int launchMode) {
-        return mSupervisor.mService.mSupportsFreeformWindowManagement
+        return mAtms.mSupportsFreeformWindowManagement
                 && ((suggestedDisplayArea.inFreeformWindowingMode()
                 && launchMode == WINDOWING_MODE_UNDEFINED)
                 || launchMode == WINDOWING_MODE_FREEFORM);
     }
 
     private boolean canApplyPipWindowPolicy(int launchMode) {
-        return mSupervisor.mService.mSupportsPictureInPicture
-                && launchMode == WINDOWING_MODE_PINNED;
+        return mAtms.mSupportsPictureInPicture && launchMode == WINDOWING_MODE_PINNED;
     }
 
     private void getLayoutBounds(@NonNull TaskDisplayArea displayArea, @NonNull ActivityRecord root,
@@ -678,7 +679,7 @@ class TaskLaunchParamsModifier extends DefaultLaunchParamsModifier {
     private void adjustBoundsToFitInDisplayArea(@NonNull TaskDisplayArea displayArea,
                                                 @NonNull ActivityInfo.WindowLayout layout,
                                                 @NonNull Rect inOutBounds) {
-        final int layoutDirection = mSupervisor.mRootWindowContainer.getConfiguration()
+        final int layoutDirection = mAtms.mRootWindowContainer.getConfiguration()
                 .getLayoutDirection();
         LaunchParamsUtil.adjustBoundsToFitInDisplayArea(displayArea, layoutDirection, layout,
                 inOutBounds);
