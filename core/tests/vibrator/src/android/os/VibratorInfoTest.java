@@ -121,6 +121,36 @@ public class VibratorInfoTest {
     }
 
     @Test
+    @android.platform.test.annotations.EnableFlags(android.os.vibrator.Flags.FLAG_COMPOSITION_API)
+    public void testIsPresetSupported() {
+        VibratorInfo info = new VibratorInfo.Builder(TEST_VIBRATOR_ID)
+                .setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS)
+                .setSupportedPrimitive(VibrationEffect.Preset.PRESET_CLICK, 10)
+                .build();
+        assertTrue(info.isPresetSupported(VibrationEffect.Preset.PRESET_CLICK));
+        assertFalse(info.isPresetSupported(VibrationEffect.Preset.PRESET_TICK));
+
+        // Returns false when there is no compose capability.
+        info = new VibratorInfo.Builder(TEST_VIBRATOR_ID)
+                .setSupportedPrimitive(VibrationEffect.Preset.PRESET_CLICK, 10)
+                .build();
+        assertFalse(info.isPresetSupported(VibrationEffect.Preset.PRESET_CLICK));
+    }
+
+    @Test
+    @android.platform.test.annotations.EnableFlags(android.os.vibrator.Flags.FLAG_COMPOSITION_API)
+    public void testGetPresetDuration() {
+        VibratorInfo info = new VibratorInfo.Builder(TEST_VIBRATOR_ID)
+                .setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS)
+                .setSupportedPrimitive(VibrationEffect.Preset.PRESET_CLICK, 20)
+                .build();
+        assertEquals(20, info.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK));
+        assertEquals(0, info.getPresetDuration(VibrationEffect.Preset.PRESET_TICK));
+        assertEquals(0, new VibratorInfo.Builder(TEST_VIBRATOR_ID).build()
+                .getPresetDuration(VibrationEffect.Preset.PRESET_TICK));
+    }
+
+    @Test
     public void testGetPrimitiveDuration() {
         VibratorInfo info = new VibratorInfo.Builder(TEST_VIBRATOR_ID)
                 .setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS)

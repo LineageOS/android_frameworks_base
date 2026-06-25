@@ -798,6 +798,18 @@ public abstract class Vibrator {
     }
 
     /**
+     * Query whether the vibrator supports the given preset.
+     *
+     * @param presetId Which preset to query for.
+     * @return Whether the preset is supported.
+     */
+    @FlaggedApi(Flags.FLAG_COMPOSITION_API)
+    public boolean isPresetSupported(
+            @VibrationEffect.Preset.PresetType int presetId) {
+        return getInfo().isPresetSupported(presetId);
+    }
+
+    /**
      * Query the estimated durations of the given primitives.
      *
      * <p>The returned array will be the same length as the query array and the value at a given
@@ -819,6 +831,21 @@ public abstract class Vibrator {
             durations[i] = info.getPrimitiveDuration(primitiveIds[i]);
         }
         return durations;
+    }
+
+    /**
+     * Query the estimated duration of the given preset.
+     *
+     * <p>The duration will be positive for presets that are supported and zero for the
+     * unsupported ones, in correspondence with {@link #isPresetSupported(int)}.
+     *
+     * @param presetId Which preset to query for.
+     * @return The duration of the preset in milliseconds, or zero if the preset is not supported.
+     */
+    @FlaggedApi(Flags.FLAG_COMPOSITION_API)
+    public int getPresetDuration(
+            @VibrationEffect.Preset.PresetType int presetId) {
+        return getInfo().getPresetDuration(presetId);
     }
 
     /**
