@@ -23,6 +23,8 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
+import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
+import dagger.Lazy
 
 val Kosmos.headsUpNotificationInteractor by Fixture {
     HeadsUpNotificationInteractor(
@@ -31,5 +33,6 @@ val Kosmos.headsUpNotificationInteractor by Fixture {
         keyguardTransitionInteractor,
         notificationsKeyguardInteractor,
         shadeInteractor,
+        Lazy { mediaInteractor },
     )
 }

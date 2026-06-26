@@ -37,4 +37,11 @@ class HeadsUpMediaAlertViewModel(
     fun onSwipedUp() {
         interactor.onSwipeUp()
     }
+
+    /**
+     * Handles horizontal swipe-to-dismiss gesture completion on media HUN.
+     */
+    fun onSwipeDismissed() {
+        interactor.onSwipeDismiss()
+    }
 }

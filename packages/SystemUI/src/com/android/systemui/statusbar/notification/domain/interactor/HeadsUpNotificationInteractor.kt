@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
+import dagger.Lazy
 
 class HeadsUpNotificationInteractor
 @Inject
@@ -50,6 +52,7 @@ constructor(
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
     notificationsKeyguardInteractor: NotificationsKeyguardInteractor,
     shadeInteractor: ShadeInteractor,
+    private val mediaInteractorLazy: Lazy<MediaInteractor>,
 ) {
 
     /** The top-ranked heads up row, regardless of pinned state */
@@ -194,7 +197,7 @@ constructor(
 
     fun headsUpUmo(key: HeadsUpRowKey): HeadsUpMediaAlertInteractor? =
         ((key as HeadsUpRowRepository).elementKey as? AlertingMediaEntryImpl)?.let { umoAlert ->
-            HeadsUpMediaAlertInteractor(umoAlert, headsUpRepository)
+            HeadsUpMediaAlertInteractor(umoAlert, headsUpRepository, mediaInteractorLazy.get())
         }
 
     fun elementKeyFor(key: HeadsUpRowKey) = (key as HeadsUpRowRepository).elementKey
@@ -283,6 +286,7 @@ class HeadsUpRowInteractor(
 class HeadsUpMediaAlertInteractor(
     private val mediaAlert: AlertingMediaEntryImpl,
     private val headsUpRepository: HeadsUpRepository,
+    private val mediaInteractor: MediaInteractor,
 ) {
     /**
      * Sets the bounds of the UMO alert on-screen, for use in determining the touchable region. A
@@ -297,6 +301,19 @@ class HeadsUpMediaAlertInteractor(
             mediaAlert.key,
             /* releaseImmediately = */ true,
             "media hun swipe up",
+        )
+    }
+
+    fun onSwipeDismiss() {
+        headsUpRepository.removeNotification(
+            mediaAlert.key,
+            /* releaseImmediately = */ true,
+            "media hun swipe dismiss",
+        )
+        mediaInteractor.hide(
+            mediaAlert.session.key,
+            /* delayMs = */ 0,
+            /* userInitiated = */ true,
         )
     }
 }
