@@ -27,6 +27,7 @@
     <target_preparer class="com.android.tradefed.targetprep.DeviceSetup">
         <option name="screen-always-on" value="on" />
         <option name="set-system-setting" key="system_locales" value="en-US" />
+        <option name="set-secure-setting" key="immersive_mode_confirmations" value="confirmed" />
     </target_preparer>
 
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
