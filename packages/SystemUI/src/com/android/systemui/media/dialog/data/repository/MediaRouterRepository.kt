@@ -34,13 +34,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 
 /**
@@ -56,7 +54,6 @@ constructor(
     private val audioManager: AudioManager,
     private val userManager: UserManager,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
-    @Assisted private val scope: CoroutineScope,
 ) {
 
     @AssistedFactory
@@ -64,14 +61,13 @@ constructor(
         fun create(
             userHandle: UserHandle,
             localMediaManager: LocalMediaManager,
-            scope: CoroutineScope,
         ): MediaRouterRepository
     }
 
     /**
      * Emits the synchronized state of both the media device list and the active routing session.
      */
-    val routerStateFlow: StateFlow<MediaRouterState> =
+    val routerStateFlow: Flow<MediaRouterState> =
         callbackFlow {
                 val callback =
                     object : LocalMediaManager.DeviceCallback {
@@ -102,8 +98,8 @@ constructor(
                 localMediaManager.registerCallback(callback)
                 awaitClose { localMediaManager.unregisterCallback(callback) }
             }
+            .onStart { emit(createMediaRouterState()) }
             .flowOn(backgroundDispatcher)
-            .stateIn(scope, SharingStarted.WhileSubscribed(), createMediaRouterState())
 
     private fun getDeviceList(
         devices: List<MediaDevice>? = localMediaManager.getMediaDevices()
@@ -192,6 +188,11 @@ constructor(
     /** Stops the current routing session and releases all associated resources. */
     suspend fun releaseSession() {
         withContext(backgroundDispatcher) { localMediaManager.releaseSession() }
+    }
+
+    /** Returns the current session release type. */
+    fun getSessionReleaseType(): Int {
+        return localMediaManager.getSessionReleaseType()
     }
 
     /** Starts scanning for media devices. */

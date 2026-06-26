@@ -22,12 +22,12 @@ import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.util.Log
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.media.LocalMediaManager
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.media.dialog.MediaOutputMetricLogger
 import com.android.systemui.media.dialog.MediaSwitchingType
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
@@ -51,14 +51,9 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /**
  * ViewModel for the Media Output Switcher.
@@ -72,6 +67,8 @@ constructor(
     @Assisted private val token: MediaSession.Token?,
     @Assisted private val userHandle: UserHandle,
     @Assisted requestedMediaSwitchingType: MediaSwitchingType? = null,
+    @Assisted(USE_SYSTEM_COLORS) private val useSystemColors: Boolean = false,
+    @Assisted private val analyticsInstanceId: InstanceId,
     @Application private val context: Context,
     private val clock: SystemClock,
     mediaSessionRepository: MediaSessionRepository,
@@ -79,7 +76,7 @@ constructor(
     mediaRouterRepositoryFactory: MediaRouterRepositoryFactory,
     inputDeviceRepositoryFactory: InputDeviceRepository.Factory,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
-) : ViewModel() {
+) : HydratedActivatable(enableEnqueuedActivations = true) {
 
     private fun enableInputRouting(): Boolean =
         Flags.enableAudioInputDeviceRoutingAndVolumeControl() &&
@@ -95,7 +92,7 @@ constructor(
 
     private val inputDeviceRepository: InputDeviceRepository? =
         if (mediaSwitchingType != MediaSwitchingType.OUTPUT) {
-            inputDeviceRepositoryFactory.create(viewModelScope, packageName, token, userHandle)
+            inputDeviceRepositoryFactory.create(packageName, token, userHandle)
         } else {
             null
         }
@@ -119,11 +116,13 @@ constructor(
             token: MediaSession.Token?,
             userHandle: UserHandle,
             requestedMediaSwitchingType: MediaSwitchingType? = null,
+            @Assisted(USE_SYSTEM_COLORS) useSystemColors: Boolean = false,
+            analyticsInstanceId: InstanceId,
         ): MediaOutputViewModel
     }
 
     private val mediaRouterRepository =
-        mediaRouterRepositoryFactory.create(packageName, token, userHandle, viewModelScope)
+        mediaRouterRepositoryFactory.create(packageName, token, userHandle)
 
     private val routerStateFlow = mediaRouterRepository.routerStateFlow
 
@@ -164,7 +163,7 @@ constructor(
     // TODO: b/517695629 - The isStopped business logic will be redesigned and migrated to this
     // class in a future update.
     /** The unified UI state for the Media Output dialog. */
-    val uiStateFlow: StateFlow<MediaOutputUiState> =
+    val uiStateFlow: Flow<MediaOutputUiState> =
         combine(uiMetadataFlow, mediaItemListFlow) { metadata, mediaItemList ->
                 MediaOutputUiState(
                     metadata = metadata,
@@ -175,28 +174,21 @@ constructor(
                 )
             }
             .flowOn(backgroundDispatcher)
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(),
-                initialValue = createInitialState(),
-            )
 
-    /** Starts scanning for media devices. Should be called when the UI becomes visible. */
-    fun start() {
+    override suspend fun onActivated() {
         startTime = clock.elapsedRealtime()
         if (mediaSwitchingType != MediaSwitchingType.INPUT) {
             mediaRouterRepository.startScan()
         }
     }
 
-    /** Stops scanning for media devices. Should be called when the UI becomes hidden. */
-    fun stop() {
+    override suspend fun onDeactivated() {
         if (mediaSwitchingType != MediaSwitchingType.INPUT) {
             mediaRouterRepository.stopScan()
         }
     }
 
-    private fun createInitialState(): MediaOutputUiState {
+    fun getInitialState(): MediaOutputUiState {
         return MediaOutputUiState(
             metadata = null,
             colorScheme = createDialogColorScheme(),
@@ -384,7 +376,7 @@ constructor(
             }
             else -> {
                 // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
-                viewModelScope.launch { mediaRouterRepository.connectDevice(deviceItem.id) }
+                enqueueOnActivatedScope { mediaRouterRepository.connectDevice(deviceItem.id) }
             }
         }
     }
@@ -396,7 +388,7 @@ constructor(
 
     /** Adjusts the volume of the active group session. */
     fun adjustSessionVolume(volume: Int) {
-        viewModelScope.launch { mediaRouterRepository?.adjustSessionVolume(volume) }
+        enqueueOnActivatedScope { mediaRouterRepository.adjustSessionVolume(volume) }
     }
 
     /**
@@ -404,36 +396,41 @@ constructor(
      * explicitly when the user clicks the cancel icon during a "Mute-Await" handshake.
      */
     private fun cancelMuteAwaitConnection() {
-        viewModelScope.launch { mediaRouterRepository.cancelMuteAwaitConnection() }
+        enqueueOnActivatedScope { mediaRouterRepository.cancelMuteAwaitConnection() }
         mediaOutputItemListProxy.removeMutingExpectedDevices()
     }
 
     /** Adjusts the volume of a specific device. */
     fun adjustDeviceVolume(deviceId: String, volume: Int) {
         // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
-        viewModelScope.launch { mediaRouterRepository.adjustDeviceVolume(deviceId, volume) }
+        enqueueOnActivatedScope { mediaRouterRepository.adjustDeviceVolume(deviceId, volume) }
     }
 
     /** Adds a device to the current routing group session. */
     fun addDeviceToSession(deviceId: String) {
         // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
-        viewModelScope.launch { mediaRouterRepository.addDeviceToSession(deviceId) }
+        enqueueOnActivatedScope { mediaRouterRepository.addDeviceToSession(deviceId) }
     }
 
     /** Removes a device from the current routing group session. */
     fun removeDeviceFromSession(deviceId: String) {
         // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
-        viewModelScope.launch { mediaRouterRepository.removeDeviceFromSession(deviceId) }
+        enqueueOnActivatedScope { mediaRouterRepository.removeDeviceFromSession(deviceId) }
     }
 
     /** Stops/releases the active media routing session. */
     fun releaseSession() {
-        if (routerStateFlow.value.sessionReleaseType == RoutingSessionInfo.RELEASE_TYPE_SHARING) {
-            metricLogger.logInteractionStopSharing()
-        } else {
-            metricLogger.logInteractionStopCasting()
+        enqueueOnActivatedScope {
+            if (
+                mediaRouterRepository.getSessionReleaseType() ==
+                    RoutingSessionInfo.RELEASE_TYPE_SHARING
+            ) {
+                metricLogger.logInteractionStopSharing()
+            } else {
+                metricLogger.logInteractionStopCasting()
+            }
+            mediaRouterRepository.releaseSession()
         }
-        viewModelScope.launch { mediaRouterRepository.releaseSession() }
     }
 
     private fun createUiMetadata(
@@ -511,5 +508,6 @@ constructor(
         private const val MAX_SUGGESTED_COUNT = 2
         /** Grace period (2 seconds) after opening the dialog where list items can be rearranged. */
         private const val LIST_CHANGE_ALLOWED_TIMEOUT_MS: Long = 2000
+        private const val USE_SYSTEM_COLORS = "use_system_colors"
     }
 }

@@ -24,12 +24,14 @@ import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.media.dialog.MediaSwitchingType
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.MediaMetadata
@@ -48,6 +50,7 @@ import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -74,6 +77,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     private val packageName = "com.test.pkg"
     private val userHandle = UserHandle.of(0)
     private val token = MediaSession.Token(0, mock {})
+    private val analyticsInstanceId = mock<InstanceId>()
 
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
@@ -84,13 +88,12 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     private val inputDeviceRepository = mock<InputDeviceRepository>()
     private val inputDeviceRepositoryFactory =
         mock<InputDeviceRepository.Factory> {
-            on { create(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()) } doReturn
-                inputDeviceRepository
+            on { create(anyOrNull(), anyOrNull(), anyOrNull()) } doReturn inputDeviceRepository
         }
     private val mediaRouterRepository = mock<MediaRouterRepository>()
     private val mediaRouterRepositoryFactory =
         mock<MediaRouterRepositoryFactory> {
-            on { create(anyOrNull(), anyOrNull(), any(), any()) } doReturn mediaRouterRepository
+            on { create(anyOrNull(), anyOrNull(), any()) } doReturn mediaRouterRepository
         }
     private val systemClock = kosmos.fakeSystemClock
 
@@ -135,7 +138,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(requestedMediaSwitchingType: MediaSwitchingType? = null) {
+    private fun createViewModel(requestedMediaSwitchingType: MediaSwitchingType? = null): Job {
         mediaOutputViewModel =
             MediaOutputViewModel(
                 context = context,
@@ -149,7 +152,12 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 inputDeviceRepositoryFactory = inputDeviceRepositoryFactory,
                 clock = systemClock,
                 backgroundDispatcher = testDispatcher,
+                useSystemColors = false,
+                analyticsInstanceId = analyticsInstanceId,
             )
+        val job = mediaOutputViewModel.activateIn(testScope)
+        testScope.runCurrent()
+        return job
     }
 
     @Test
@@ -362,8 +370,6 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     fun start_callsMediaRouterRepositoryStartScan() =
         testScope.runTest {
             createViewModel()
-            mediaOutputViewModel.start()
-            runCurrent()
             verify(mediaRouterRepository).startScan()
         }
 
@@ -372,16 +378,14 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     fun start_inputType_doesNotCallMediaRouterRepositoryStartScan() =
         testScope.runTest {
             createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
-            mediaOutputViewModel.start()
-            runCurrent()
             verify(mediaRouterRepository, never()).startScan()
         }
 
     @Test
     fun stop_callsMediaRouterRepositoryStopScan() =
         testScope.runTest {
-            createViewModel()
-            mediaOutputViewModel.stop()
+            val job = createViewModel()
+            job.cancel()
             runCurrent()
             verify(mediaRouterRepository).stopScan()
         }
@@ -390,8 +394,8 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     fun stop_inputType_doesNotCallMediaRouterRepositoryStopScan() =
         testScope.runTest {
-            createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
-            mediaOutputViewModel.stop()
+            val job = createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
+            job.cancel()
             runCurrent()
             verify(mediaRouterRepository, never()).stopScan()
         }

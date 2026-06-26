@@ -22,11 +22,14 @@ import android.os.UserHandle
 import android.view.View
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.logging.InstanceIdSequence
+import com.android.media.flags.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
+import com.android.systemui.media.dialog.ui.MediaOutputSwitcherDialogDelegate
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import javax.inject.Inject
 
-/** Manager to create and show a [MediaOutputDialogDelegate]. */
+/** Manager to create and show a [SystemUIDialog] for Media Output. */
 open class MediaOutputDialogManager
 @Inject
 constructor(
@@ -34,16 +37,34 @@ constructor(
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val mediaSwitchingControllerFactory: MediaSwitchingController.Factory,
     private val mediaOutputDialogDelegateFactory: MediaOutputDialogDelegate.Factory,
+    private val mediaOutputSwitcherDialogDelegateFactory:
+        MediaOutputSwitcherDialogDelegate.Factory? =
+        null,
 ) {
+    /** Secondary constructor for backward compatibility (e.g., TvSystemUI). */
+    constructor(
+        applicationContext: Context,
+        dialogTransitionAnimator: DialogTransitionAnimator,
+        mediaSwitchingControllerFactory: MediaSwitchingController.Factory,
+        mediaOutputDialogDelegateFactory: MediaOutputDialogDelegate.Factory,
+    ) : this(
+        applicationContext,
+        dialogTransitionAnimator,
+        mediaSwitchingControllerFactory,
+        mediaOutputDialogDelegateFactory,
+        mediaOutputSwitcherDialogDelegateFactory = null,
+    )
+
     companion object {
         const val INTERACTION_JANK_TAG = "media_output"
         private const val INSTANCE_ID_MAX = 1 shl 20
     }
 
+    var mediaOutputSwitcherDialogDelegate: MediaOutputSwitcherDialogDelegate? = null
     var mediaOutputDialogDelegate: MediaOutputDialogDelegate? = null
 
     /**
-     * Creates a [MediaOutputDialogDelegate] for the given package.
+     * Creates a [SystemUIDialog] for the given package.
      *
      * @param dialogContext the [Context] used to display the dialog, which may be a specific
      *   display context if the dialog should be shown on a secondary screen. If null, the
@@ -79,7 +100,7 @@ constructor(
     }
 
     /**
-     * Creates a [MediaOutputDialogDelegate] for the given package.
+     * Creates a [SystemUIDialog] for the given package.
      *
      * @param dialogContext the [Context] used to display the dialog, which may be a specific
      *   display context if the dialog should be shown on a secondary screen. If null, the
@@ -111,7 +132,7 @@ constructor(
     }
 
     /**
-     * Creates a [MediaOutputDialogDelegate] for system routing.
+     * Creates a [SystemUIDialog] for system routing.
      *
      * @param dialogContext the [Context] used to display the dialog, which may be a specific
      *   display context if the dialog should be shown on a secondary screen. If null, the
@@ -149,43 +170,70 @@ constructor(
         mediaSwitchingType: MediaSwitchingType? = null,
         useSystemColors: Boolean = false,
     ) {
-        // Dismiss the previous dialog, if any.
+        mediaOutputSwitcherDialogDelegate?.dismiss()
         mediaOutputDialogDelegate?.dismiss()
+
         val targetContext = dialogContext ?: applicationContext
+
         val analyticsInstanceId = InstanceIdSequence(INSTANCE_ID_MAX).newInstanceId()
-        val controller =
-            mediaSwitchingControllerFactory.create(
-                targetContext,
-                userHandle,
-                packageName,
-                token,
-                mediaSwitchingType,
-                analyticsInstanceId,
-            )
 
-        val delegate =
-            mediaOutputDialogDelegateFactory.create(
-                targetContext,
-                aboveStatusBar,
-                controller,
-                includePlaybackAndAppMetadata,
-                onDialogEventListener,
-                useSystemColors,
-                analyticsInstanceId,
-            )
-        mediaOutputDialogDelegate = delegate
-        val dialog = delegate.createDialog()
+        val newDialog: SystemUIDialog =
+            if (
+                Flags.enableOutputSwitcherCompose() &&
+                    mediaOutputSwitcherDialogDelegateFactory != null
+            ) {
+                val delegate =
+                    mediaOutputSwitcherDialogDelegateFactory.create(
+                        targetContext,
+                        onDialogEventListener,
+                        analyticsInstanceId,
+                        packageName,
+                        token,
+                        userHandle,
+                        mediaSwitchingType,
+                        useSystemColors,
+                        aboveStatusBar,
+                    )
+                val dialog = delegate.createDialog()
+                mediaOutputSwitcherDialogDelegate = delegate
+                dialog
+            } else {
+                val controller =
+                    mediaSwitchingControllerFactory.create(
+                        targetContext,
+                        userHandle,
+                        packageName,
+                        token,
+                        mediaSwitchingType,
+                        analyticsInstanceId,
+                    )
 
-        // Show the dialog.
+                val delegate =
+                    mediaOutputDialogDelegateFactory.create(
+                        targetContext,
+                        aboveStatusBar,
+                        controller,
+                        includePlaybackAndAppMetadata,
+                        onDialogEventListener,
+                        useSystemColors,
+                        analyticsInstanceId,
+                    )
+                mediaOutputDialogDelegate = delegate
+                val dialog = delegate.createDialog()
+                dialog
+            }
+
         if (dialogTransitionAnimatorController != null) {
-            dialogTransitionAnimator.show(dialog, dialogTransitionAnimatorController)
+            dialogTransitionAnimator.show(newDialog, dialogTransitionAnimatorController)
         } else {
-            dialog.show()
+            newDialog.show()
         }
     }
 
-    /** dismiss [MediaOutputDialogDelegate] if it exists. */
+    /** dismiss dialog if it exists. */
     open fun dismiss() {
+        mediaOutputSwitcherDialogDelegate?.dismiss()
+        mediaOutputSwitcherDialogDelegate = null
         mediaOutputDialogDelegate?.dismiss()
         mediaOutputDialogDelegate = null
     }
