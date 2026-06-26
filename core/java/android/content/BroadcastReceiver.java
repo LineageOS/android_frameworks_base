@@ -32,7 +32,6 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Log;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.DebugStore;
 
 /**
@@ -101,7 +100,6 @@ public abstract class BroadcastReceiver {
         private ReceiverFinishController mFinishController =
                 RemoteReceiverFinishController.getInstance();
 
-        @VisibleForTesting
         @Hide
         public void setFinishController(@NonNull ReceiverFinishController controller) {
             mFinishController = controller;

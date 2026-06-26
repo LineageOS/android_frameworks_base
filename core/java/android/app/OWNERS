@@ -75,7 +75,7 @@ per-file *AppOp* = file:/core/java/android/permission/OWNERS
 per-file IBackupAgent.aidl = file:/services/backup/OWNERS
 
 # Broadcasts
-per-file Broadcast* = file:/BROADCASTS_OWNERS
+per-file *Broadcast* = file:/BROADCASTS_OWNERS
 per-file ReceiverInfo* = file:/BROADCASTS_OWNERS
 
 # ComponentCaller

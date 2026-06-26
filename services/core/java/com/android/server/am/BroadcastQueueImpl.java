@@ -79,7 +79,9 @@ import android.app.AnrTypes;
 import android.app.ApplicationExitInfo;
 import android.app.BroadcastOptions;
 import android.app.IApplicationThread;
+import android.app.ReceiverInfo;
 import android.app.RemoteServiceException;
+import android.app.SelfBroadcastData;
 import android.app.UidObserver;
 import android.app.usage.UsageEvents.Event;
 import android.compat.annotation.ChangeId;
@@ -834,6 +836,11 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     + ",procState=" + r.callerProcState
                     + ",type=0x" + Integer.toHexString(r.calculateTypeForLogging())
                     + ",intent=" + BroadcastRecord.intentToString(r.intent));
+
+            if (Flags.downgradeSelfBroadcasts()) {
+                redirectSelfBroadcastLocked(r, skipReasons);
+                return;
+            }
         }
 
         if (r.callerApp != null) {
@@ -2751,5 +2758,78 @@ class BroadcastQueueImpl extends BroadcastQueue {
         ipw.println(mUidForeground);
         ipw.decreaseIndent();
         ipw.println();
+    }
+
+    @GuardedBy("mService")
+    private void redirectSelfBroadcastLocked(@NonNull BroadcastRecord r,
+            @Nullable SparseArray<String> skipReasons) {
+        final SelfBroadcastData data = new SelfBroadcastData();
+        data.intent = r.intent;
+        data.ordered = r.ordered;
+        data.resultCode = r.resultCode;
+        data.resultData = r.resultData;
+        data.resultExtras = r.resultExtras;
+        data.resultTo = r.resultTo;
+        data.userId = r.userId;
+
+        final ArrayList<ReceiverInfo> receiverInfos = new ArrayList<>();
+        for (int i = 0; i < r.receivers.size(); i++) {
+            if (skipReasons != null && skipReasons.contains(i)) {
+                continue;
+            }
+            final Object receiver = r.receivers.get(i);
+            final ReceiverInfo receiverInfo = createReceiverInfoLocked(r, i, receiver);
+            if (receiverInfo != null) {
+                receiverInfos.add(receiverInfo);
+            }
+        }
+        data.receivers = receiverInfos;
+
+        try {
+            final IApplicationThread thread = r.callerApp.getOnewayThread();
+            if (thread == null) {
+                Slog.w(TAG, "Cannot redirect self-broadcast; callerApp thread is null: "
+                        + r.callerApp);
+                return;
+            }
+            thread.scheduleSelfBroadcast(data);
+            if (DEBUG_BROADCAST) {
+                Slog.i(TAG, "Redirected self-broadcast: " + r.intent + " to client " + r.callerApp);
+            }
+        } catch (Exception e) {
+            Slog.w(TAG, "Failed to redirect self-broadcast " + r + " on client " + r.callerApp, e);
+        }
+    }
+
+    @GuardedBy("mService")
+    private @Nullable ReceiverInfo createReceiverInfoLocked(@NonNull BroadcastRecord r, int index,
+            @NonNull Object receiver) {
+        final Intent receiverIntent = r.getReceiverIntent(receiver);
+        if (receiverIntent == null) {
+            return null;
+        }
+        final ReceiverInfo info = new ReceiverInfo();
+        info.intent = receiverIntent;
+        info.assumeDelivered = r.isAssumedDelivered(index);
+        info.sendingUser = r.userId;
+        info.processState = r.callerApp.getReportedProcState();
+        info.resultCode = r.resultCode;
+        info.sendingUid = r.shareIdentity ? r.callingUid : Process.INVALID_UID;
+        info.sendingPackage = r.shareIdentity ? r.callerPackage : null;
+
+        if (receiver instanceof BroadcastFilter) {
+            final BroadcastFilter filter = (BroadcastFilter) receiver;
+            info.registered = true;
+            info.receiver = filter.receiverList.receiver;
+            info.ordered = r.ordered;
+            info.sticky = r.initialSticky;
+        } else {
+            final ResolveInfo resolveInfo = (ResolveInfo) receiver;
+            info.registered = false;
+            info.activityInfo = resolveInfo.activityInfo;
+            info.compatInfo = null;
+            info.sync = false;
+        }
+        return info;
     }
 }

@@ -2003,4 +2003,9 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     void setLastStateTime(long lastStateTime) {
         mLastStateTime = lastStateTime;
     }
+
+    @NonNull
+    public String getProcessName() {
+        return processName;
+    }
 }
