@@ -2264,8 +2264,13 @@ public class DisplayDeviceConfig {
                     break;
                 }
 
+                float brightnessFloor = PowerManager.BRIGHTNESS_INVALID;
+                if (point.getBrightnessFloor() != null) {
+                    brightnessFloor = point.getBrightnessFloor().floatValue();
+                }
                 throttlingLevels.add(new PowerThrottlingData.ThrottlingLevel(thermalStatus,
-                            point.getPowerQuotaMilliWatts().floatValue()));
+                            point.getPowerQuotaMilliWatts().floatValue(),
+                            brightnessFloor));
             }
 
             if (!badConfig) {
@@ -3152,16 +3157,25 @@ public class DisplayDeviceConfig {
         public static class ThrottlingLevel {
             public @PowerManager.ThermalStatus int thermalStatus;
             public float powerQuotaMilliWatts;
+            public float brightnessFloor;
 
             public ThrottlingLevel(
                     @PowerManager.ThermalStatus int thermalStatus, float powerQuotaMilliWatts) {
+                this(thermalStatus, powerQuotaMilliWatts, PowerManager.BRIGHTNESS_INVALID);
+            }
+
+            public ThrottlingLevel(
+                    @PowerManager.ThermalStatus int thermalStatus, float powerQuotaMilliWatts,
+                    float brightnessFloor) {
                 this.thermalStatus = thermalStatus;
                 this.powerQuotaMilliWatts = powerQuotaMilliWatts;
+                this.brightnessFloor = brightnessFloor;
             }
 
             @Override
             public String toString() {
-                return "[" + thermalStatus + "," + powerQuotaMilliWatts + "]";
+                return "[" + thermalStatus + "," + powerQuotaMilliWatts + ","
+                        + brightnessFloor + "]";
             }
 
             @Override
@@ -3172,7 +3186,9 @@ public class DisplayDeviceConfig {
                 ThrottlingLevel otherThrottlingLevel = (ThrottlingLevel) obj;
 
                 return otherThrottlingLevel.thermalStatus == this.thermalStatus
-                        && otherThrottlingLevel.powerQuotaMilliWatts == this.powerQuotaMilliWatts;
+                        && otherThrottlingLevel.powerQuotaMilliWatts == this.powerQuotaMilliWatts
+                        && otherThrottlingLevel.brightnessFloor
+                                == this.brightnessFloor;
             }
 
             @Override
@@ -3180,6 +3196,7 @@ public class DisplayDeviceConfig {
                 int result = 1;
                 result = 31 * result + thermalStatus;
                 result = 31 * result + Float.hashCode(powerQuotaMilliWatts);
+                result = 31 * result + Float.hashCode(brightnessFloor);
                 return result;
             }
         }
@@ -3251,7 +3268,7 @@ public class DisplayDeviceConfig {
             throttlingLevels = new ArrayList<>(inLevels.size());
             for (ThrottlingLevel level : inLevels) {
                 throttlingLevels.add(new ThrottlingLevel(level.thermalStatus,
-                        level.powerQuotaMilliWatts));
+                        level.powerQuotaMilliWatts, level.brightnessFloor));
             }
         }
     }
