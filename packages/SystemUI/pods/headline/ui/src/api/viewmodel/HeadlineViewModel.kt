@@ -81,6 +81,8 @@ public sealed interface HeadlineItemContent {
 
     public data class IconItem(val icon: Icon) : HeadlineItemContent
 
+    public data class ClippedIconItem(val icon: Icon) : HeadlineItemContent
+
     public data class DrawableItem(
         val drawable: Drawable,
         val contentDescription: ContentDescription,

@@ -159,14 +159,18 @@ private fun mediaChip(
     session: MediaSessionModel,
     expandable: Expandable,
     clickBehavior: ClickBehavior,
-): HeadlineChipItemViewModel =
-    HeadlineChipItemViewModel(
+): HeadlineChipItemViewModel {
+    val startContent =
+        session.background?.let { artwork -> HeadlineItemContent.ClippedIconItem(icon = artwork) }
+            ?: HeadlineItemContent.IconItem(session.appIconModel.appIcon)
+    return HeadlineChipItemViewModel(
         key = HeadlineItemKey.HeadlineChipItemKey(session.key),
-        startContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.appName))),
+        startContents = listOf(startContent),
         endContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.title))),
         expandable = expandable,
         clickBehavior = clickBehavior,
     )
+}
 
 private fun ActiveChipModel.longClickBehavior(
     notifCollection: CommonNotifCollection,
