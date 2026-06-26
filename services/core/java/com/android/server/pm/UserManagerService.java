@@ -6407,7 +6407,15 @@ public class UserManagerService extends IUserManager.Stub {
         userInfo.lastLoggedInTime = lastLoggedInTime;
         userInfo.lastLoggedInFingerprint = lastLoggedInFingerprint;
         userInfo.partial = partial;
-        userInfo.preCreated = preCreated;
+        if (Flags.disablePrecreatedUsers()) {
+            // As pre-created users are no longer used, convert pre-created users into partial users
+            // so that they can be cleaned up by onBootPhase().
+            // TODO(b/282987119): Once the flag is fully rolled out, UserInfo#preCreated will never
+            // be set to true, so we can remove the field from the code base.
+            userInfo.partial |= preCreated;
+        } else {
+            userInfo.preCreated = preCreated;
+        }
         userInfo.convertedFromPreCreated = converted;
         userInfo.guestToRemove = guestToRemove;
         userInfo.profileGroupId = profileGroupId;
