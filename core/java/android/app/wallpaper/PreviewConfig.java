@@ -169,6 +169,7 @@ public final class PreviewConfig implements Parcelable {
     public static class OptionGroup implements Parcelable {
         public final Option groupOption;
         public final List<Option> options = new ArrayList<>();
+        private int selectedIndex = -1;
 
         public OptionGroup(@NonNull Option groupOption, @NonNull List<Option> options) {
             this.groupOption = groupOption;
@@ -178,12 +179,14 @@ public final class PreviewConfig implements Parcelable {
         OptionGroup(@NonNull Parcel in) {
             groupOption = in.readTypedObject(Option.CREATOR);
             in.readTypedList(options, Option.CREATOR);
+            selectedIndex = in.readInt();
         }
 
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeTypedObject(groupOption, flags);
             dest.writeTypedList(options);
+            dest.writeInt(selectedIndex);
         }
 
         @Override
@@ -204,6 +207,15 @@ public final class PreviewConfig implements Parcelable {
                         return new OptionGroup[size];
                     }
                 };
+
+        public int getSelectedIndex() {
+            if (selectedIndex < 0 || selectedIndex >= options.size()) return -1;
+            return selectedIndex;
+        }
+
+        public void setSelectedIndex(int selectedIndex) {
+            this.selectedIndex = selectedIndex;
+        }
 
         @NonNull
         public Option getGroupOption() {
