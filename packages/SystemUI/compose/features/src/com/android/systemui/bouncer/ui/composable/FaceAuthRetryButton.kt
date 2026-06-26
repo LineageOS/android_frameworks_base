@@ -35,8 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -123,6 +126,19 @@ private fun RetryHintText(
         } else {
             MaterialTheme.colorScheme.onSurface
         }
+    val density = LocalDensity.current
+    val shadow =
+        if (isOnWallpaperBackground) {
+            val blurPx = with(density) { 2.dp.toPx() }
+            val offsetPx = with(density) { 0.6.dp.toPx() }
+            Shadow(
+                color = Color.Black.copy(alpha = 0.75f),
+                offset = Offset(offsetPx, offsetPx),
+                blurRadius = blurPx,
+            )
+        } else {
+            null
+        }
     AnimatedVisibility(
         visible = isVisible,
         enter = fadeIn(),
@@ -131,7 +147,11 @@ private fun RetryHintText(
     ) {
         Text(
             text = stringResource(R.string.retry_unlock_with_face_button),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style =
+                MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    shadow = shadow,
+                ),
             color = color,
         )
     }
