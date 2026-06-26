@@ -103,6 +103,10 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * content should be hidden.
          */
         void onAuthenticationFinished();
+        /**
+         * Called from {@link BiometricPrompt} when authentication is successful.
+         */
+        void onAuthenticationSucceeded();
     }
 
     @VisibleForTesting
@@ -948,6 +952,9 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                 final AuthenticationResult result =
                         new AuthenticationResult(mCryptoObject, authenticationType);
                 if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
+                    if (mEmbeddedPromptDelegate != null) {
+                        mEmbeddedPromptDelegate.onAuthenticationSucceeded();
+                    }
                     mEmbeddedPromptCallback.onAuthenticationSucceeded(result);
                 } else {
                     mAuthenticationCallback.onAuthenticationSucceeded(result);
