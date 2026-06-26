@@ -336,7 +336,11 @@ constructor(
             val terminalStepBelongsToPreviousTransition =
                 (step.transitionState == TransitionState.FINISHED ||
                     step.transitionState == TransitionState.CANCELED) &&
-                    sceneTransitionPair.value.previousValue.isTransitioning(fromContent, toContent)
+                    (sceneTransitionPair.value.previousValue.isTransitioning(
+                        fromContent,
+                        toContent,
+                    ) ||
+                        sceneInteractor.transitionStateFlow.value.isTransitioning(from = toContent))
 
             return@filterTraced isTransitioningBetweenLockscreenStates ||
                 isSnapToBetweenDesiredScenes ||
