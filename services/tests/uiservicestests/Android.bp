@@ -153,7 +153,10 @@ android_test {
         ":shared-srcs",
     ],
     exclude_srcs: [":notification-zen-srcs"],
-    defaults: ["FrameworksUiServicesTests-defaults"],
+    defaults: [
+        "FrameworksUiServicesTests-defaults",
+        "modules-utils-extended-mockito-rule-defaults",
+    ],
     manifest: "AndroidManifest-Notification.xml",
     test_config: "notification-tests.xml",
 }
