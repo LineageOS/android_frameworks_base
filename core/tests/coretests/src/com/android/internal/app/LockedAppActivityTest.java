@@ -512,6 +512,11 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             assertThat(scenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
+            if (activityMode == ActivityMode.INTERCEPT) {
+                assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            } else {
+                assertThat(mTestInjector.wasTargetIntentSent()).isFalse();
+            }
         }
     }
 
@@ -996,7 +1001,14 @@ public class LockedAppActivityTest {
             // Simulate regaining focus.
             scenario.onActivity(activity -> activity.onWindowFocusChanged(true));
 
-            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+            scenario.onActivity(activity -> {
+                assertThat(activity.isFinishing()).isTrue();
+                if (activityMode == ActivityMode.INTERCEPT) {
+                    assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+                } else {
+                    assertThat(mTestInjector.wasTargetIntentSent()).isFalse();
+                }
+            });
         }
     }
 
