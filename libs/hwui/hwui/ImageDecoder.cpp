@@ -573,7 +573,7 @@ SkCodec::Result ImageDecoder::extractGainmap(Bitmap* destination, bool isShared)
 
     sk_sp<Bitmap> nativeBitmap;
     if (isShared) {
-        nativeBitmap = Bitmap::allocateAshmemBitmap(&bm);
+        nativeBitmap = Bitmap::allocateAshmemBitmap(&bm, true);
     } else {
         nativeBitmap = Bitmap::allocateHeapBitmap(&bm);
     }
