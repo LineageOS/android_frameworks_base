@@ -21,7 +21,6 @@ import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
-import com.android.systemui.display.flags.DisplayComponentRepositoryFlag.isEagerInitializationEnabled
 import dagger.Module
 import dagger.Provides
 import javax.inject.Inject
@@ -54,7 +53,7 @@ object DisplayComponentRepository {
         return repositoryFactory.create(
             debugName = "DisplayComponentInstanceProvider",
             instanceProvider,
-            createInstanceEagerly = isEagerInitializationEnabled(),
+            createInstanceEagerly = true,
             mainThreadForDefaultDisplayEagerlyCreation = true,
             coroutineScope = bgApplicationScope,
         )

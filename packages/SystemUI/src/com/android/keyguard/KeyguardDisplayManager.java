@@ -61,8 +61,7 @@ import javax.inject.Provider;
 /**
  * Manages Keyguard Presentations for non-primary display(s).
  *
- * Note that after [Flag.enableConnectedDisplaysWallpaperPresentations] is enabled, the presentation
- * is set from [WallpaperPresentationManager].
+ * Note that the presentation is set from [WallpaperPresentationManager].
  */
 @SysUISingleton
 public class KeyguardDisplayManager {
