@@ -69,6 +69,7 @@ object Bouncer {
         val Background = ElementKey("BouncerBackground")
         val BottomButtons = ElementKey("BouncerBottomButtons")
         val Content = ElementKey("BouncerContent")
+        val FaceAuthRetryButton = ElementKey("BouncerFaceAuthRetryButton")
     }
 
     object TestTags {
@@ -172,7 +173,10 @@ private fun ContentScope.BouncerOverlay(
             FaceAuthRetryButton(
                 viewModelFactory = faceAuthRetryButtonViewModelFactory,
                 isOnWallpaperBackground = isContainerized,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 36.dp),
+                modifier =
+                    Modifier.element(Bouncer.Elements.FaceAuthRetryButton)
+                        .align(Alignment.TopCenter)
+                        .padding(top = 36.dp),
             )
         }
     }
