@@ -387,7 +387,8 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         mShellExecutor.execute(() -> {
             final WindowContainerTransaction wct = new WindowContainerTransaction();
             wct.startShortcut(context.getPackageName(), shortcut, options.toBundle());
-            startTaskView(wct, destination, options.getLaunchCookie());
+            startTaskView(wct, destination, options.getLaunchCookie() != null
+                    ? options.getLaunchCookie().binder : null);
         });
     }
 
@@ -401,7 +402,8 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         mShellExecutor.execute(() -> {
             WindowContainerTransaction wct = new WindowContainerTransaction();
             wct.sendPendingIntent(pendingIntent, fillInIntent, options.toBundle());
-            startTaskView(wct, destination, options.getLaunchCookie());
+            startTaskView(wct, destination, options.getLaunchCookie() != null
+                    ? options.getLaunchCookie().binder : null);
         });
     }
 

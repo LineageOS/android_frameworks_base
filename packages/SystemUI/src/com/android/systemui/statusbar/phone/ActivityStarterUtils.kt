@@ -93,7 +93,7 @@ private fun createDefaultActivityOptions(
         } else {
             ActivityOptions.makeBasic()
         }
-    options.launchCookie = cookie
+    options.setLaunchCookie(cookie)
     options.splashScreenStyle = SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR
     return options
 }

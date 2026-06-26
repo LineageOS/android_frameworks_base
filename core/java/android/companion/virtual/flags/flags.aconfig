@@ -237,6 +237,7 @@ flag {
     namespace: "virtual_devices"
     description: "Enable single-app mirroring and full-screen redaction alignment in VDM."
     bug: "510065410"
+    is_exported: true
 }
 
 flag {
