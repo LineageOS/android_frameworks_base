@@ -57077,8 +57077,6 @@ package android.view {
     method public void dispatchOnGlobalLayout();
     method public boolean dispatchOnPreDraw();
     method @FlaggedApi("android.view.flags.enable_dispatch_on_scroll_changed") public void dispatchOnScrollChanged();
-    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationEnd(@NonNull android.view.WindowInsetsAnimation);
-    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationPrepare(@NonNull android.view.WindowInsetsAnimation);
     method public boolean isAlive();
     method public void registerFrameCommitCallback(@NonNull Runnable);
     method @Deprecated public void removeGlobalOnLayoutListener(android.view.ViewTreeObserver.OnGlobalLayoutListener);
