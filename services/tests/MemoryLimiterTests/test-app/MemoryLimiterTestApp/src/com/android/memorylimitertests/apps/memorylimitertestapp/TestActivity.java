@@ -17,10 +17,6 @@
 package com.android.memorylimitertests.apps.memorylimitertestapp;
 
 import android.app.Activity;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.ArrayAdapter;
@@ -34,63 +30,43 @@ public class TestActivity extends Activity {
 
     static final String TAG = "MemoryLimiterTestApp";
 
-    // Self.
-    static final String SELF = "com.android.memorylimitertests.apps.memorylimitertestapp";
-
-    // The broadcast receiver for instructions.
-    BroadcastReceiver mReceiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                final String action = intent.getAction();
-                if (action.contains(".MEMORY")) {
-                    int size = intent.getIntExtra("size", 0);
-                    int delay = intent.getIntExtra("delay", 0);
-                    Log.i(TAG, "handling memory size " + size + "MB, delay " + delay + "s");
-                    if (size > 0) {
-                        mGrower.setMemory(size, delay);
-                    }
-                } else if (action.contains(".EXIT")) {
-                    // Hard exit.  The test program is testing how the memory limiter responds to
-                    // process exits.
-                    Log.i(TAG, "handling exit request");
-                    System.exit(0);
-                } else {
-                    Log.w(TAG, "unexpected intent: " + intent.toString());
-                }
-            }
-        };
-
     // The display field.
-    TextView mDisplayField;
+    private TextView mDisplayField;
 
     // The list view.
-    ListView mListView;
+    private ListView mListView;
 
-    // A list of tests: this app can be run interactively.
-    Test[] mTests = new Test[] {
-        new Test("Add 256MB") {
+    // The memory-grower.
+    private Grower mGrower;
+
+    private static final long MB = 1024L * 1024;
+
+    // A list of tests: this app can be run interactively.  All growth must be in multiples of
+    // 10MB.
+    private Test[] mTests = new Test[] {
+        new Test("Add 250MB") {
             void run() {
-                mGrower.growMemory(256, 0);
+                mGrower.growMemory(250 * MB, 0);
             }
         },
-        new Test("Add 2048MB") {
+        new Test("Add 2000MB") {
             void run() {
-                mGrower.growMemory(2048, 0);
+                mGrower.growMemory(2000 * MB, 0);
             }
         },
-        new Test("Add 4096MB") {
+        new Test("Add 4000MB") {
             void run() {
-                mGrower.growMemory(4096, 0);
+                mGrower.growMemory(4000 * MB, 0);
             }
         },
-        new Test("Add 6144MB") {
+        new Test("Add 6000MB") {
             void run() {
-                mGrower.growMemory(6144, 0);
+                mGrower.growMemory(6000 * MB, 0);
             }
         },
-        new Test("Add 8192MB") {
+        new Test("Add 8000MB") {
             void run() {
-                mGrower.growMemory(8192, 0);
+                mGrower.growMemory(8000 * MB, 0);
             }
         },
         new Test("Grow forever (but slowly)") {
@@ -132,19 +108,12 @@ public class TestActivity extends Activity {
         });
 
         String mSelf = getPackageName();
-        Log.i(TAG, "Package name " + mSelf);
-
-        IntentFilter memFilter = new IntentFilter(SELF + ".MEMORY");
-        IntentFilter exitFilter = new IntentFilter(SELF + ".EXIT");
-        int flags = Context.RECEIVER_EXPORTED;
-        registerReceiver(mReceiver, memFilter, flags);
-        registerReceiver(mReceiver, exitFilter, flags);
+        mGrower = new Grower(this, mSelf, TAG);
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        unregisterReceiver(mReceiver);
         mGrower.close();
     }
 
@@ -158,12 +127,4 @@ public class TestActivity extends Activity {
             }
         });
     }
-
-    // The class that grow process memory up or down.  All methods are asynchronous and do not
-    // block the caller.
-    Grower mGrower = new Grower(TAG) {
-            @Override
-            void status(String msg) {
-                updateDisplayField(msg);
-            }};
 }

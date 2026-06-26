@@ -16,6 +16,7 @@
 
 package com.android.server.am;
 
+import static com.android.server.am.TestUtils.STD_DELAY_MS;
 import static com.android.server.am.TestUtils.waitUntil;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -106,10 +107,17 @@ class LimiterTarget {
     }
 
     // Wait for memory to exceed some value.  This is generally useful to run after a resize()
-    // operation: use it to wait for the resize operation to complete.  The delay is quite long
-    // but process memory growth seens to take a long time.
+    // operation: use it to wait for the resize operation to complete.  The delay is quite long but
+    // process memory growth takes a long time, especially as the process nears the memory.high
+    // limit.
     boolean waitForMemory(long want) {
-        return waitUntil(() -> currentMemory() >= want, 15000);
+        return waitUntil(() -> currentMemory() >= want, STD_DELAY_MS * 3);
+    }
+
+    // Wait for memory to fall below some value.  This uses the standard wait timeout because
+    // shedding memory is (expected to be) very fast.
+    boolean waitForMemoryBelow(long limit) {
+        return waitUntil(() -> currentMemory() <= limit);
     }
 
     // Return memory.high.
@@ -119,7 +127,7 @@ class LimiterTarget {
 
     // Wait for memory.high to meet some limit.  Return true if it meets the limit.
     boolean waitMemHigh(long want) {
-        return waitUntil(() -> currentMemHigh() == want, 10000);
+        return waitUntil(() -> currentMemHigh() == want);
     }
 
     // Expect that memory.high will meet the limit.  This fails if the limit is not met.  The
@@ -137,7 +145,7 @@ class LimiterTarget {
 
     // Wait for memory.swap.max to meet some limit.  Return true if it meets the limit.
     boolean waitSwapMax(long want) {
-        return waitUntil(() -> currentSwapMax() == want, 5000);
+        return waitUntil(() -> currentSwapMax() == want);
     }
 
     // Expect that memory.swap.max meets the requested limit.
