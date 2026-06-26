@@ -17,6 +17,8 @@
 package com.android.server.am;
 
 import static com.android.server.am.TestUtils.dataFile;
+import static com.android.server.am.TestUtils.expectThat;
+import static com.android.server.am.TestUtils.expectAtLeast;
 import static com.android.server.am.TestUtils.waitUntil;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -54,7 +56,6 @@ import com.android.server.am.MemoryLimiter.ProcessLimits;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -139,8 +140,9 @@ public class MemoryLimiterTest {
     // The memory that will make the process exceed mem-high + swap-max.
     private static final long MEM_OVER_ANON = MEM_FG + SWAP_FG + MEM_EXTRA;
 
-    // The memory that makes a process about 60% of memory.high.
-    private static final long MEM_HALF_HIGH = 60 * MB + MEM_EXTRA;
+    // The memory that makes a process about 60% of memory.high. Two processes this size will
+    // exceed the 100MB mem limit but not the mem+swap limit.
+    private static final long MEM_HALF_HIGH = 60 * MB;
 
     // The memory margin granted to a process that exceeds memory.high.  The margin does not
     // affect the anon+swap limit but it gives the process extra headroom to run and possibly shed
@@ -437,13 +439,10 @@ public class MemoryLimiterTest {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
 
-                Log.i(TAG, "creating helper");
                 TestApp helper = TestApp.createApp();
                 helper.attach(controller);
-                Log.i(TAG, "creating service");
                 TestApp extra = TestApp.createService();
                 extra.attach(controller);
-                Log.i(TAG, "creation complete");
 
                 // Update state and verify limits on extra process
                 extra.stateUpdated(PROCESS_STATE_FG);
@@ -466,7 +465,6 @@ public class MemoryLimiterTest {
      * Test that a process can grow until it is in the red zone and then shrink and exit the red
      * zone.
      */
-    @Ignore
     @Test
     public void testRecovery() throws Exception {
         try (TestController controller = new TestController(0)) {
@@ -485,6 +483,8 @@ public class MemoryLimiterTest {
                 } else {
                     group.expectLimits(MEM_MAX, MEM_MAX);
                 }
+                assertThat(controller.stat("red-limiter")).isEqualTo(0);
+                assertThat(controller.stat("red-poll")).isEqualTo(0);
 
                 // Grow the app and wait for the limits to reflect exceeding the MemHigh event.
                 helper.resize(MEM_OVER_HIGH);
@@ -495,6 +495,12 @@ public class MemoryLimiterTest {
                     group.expectLimits(MEM_MAX, MEM_MAX);
                 }
 
+                // Wait for the red-limiter count to reach either 1 (no uid limiting) or 2 (uid
+                // limiting).  Then wait for the number of red polls to reach 3.
+                long expectedLimiters = controller.mInjector.limitUids() ? 2 : 1;
+                expectThat(() -> controller.stat("red-limiter"), expectedLimiters);
+                expectAtLeast(() -> controller.stat("red-poll"), 3);
+
                 // Now shrink the test app back below the MemHigh size and verify the new limits.
                 helper.resize(0);
                 helper.waitForMemoryBelow(MEM_FG - MEM_MARGIN);
@@ -504,6 +510,22 @@ public class MemoryLimiterTest {
                 } else {
                     group.expectLimits(MEM_MAX, MEM_MAX);
                 }
+
+                // There should be no more red limiters.
+                expectThat(() -> controller.stat("red-limiter"), 0);
+
+                // Repeat the over-limit process.
+                helper.resize(MEM_OVER_HIGH);
+                helper.expectLimits(MEM_FG + MEM_MARGIN, SWAP_FG);
+                if (controller.mInjector.limitUids()) {
+                    group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
+                } else {
+                    group.expectLimits(MEM_MAX, MEM_MAX);
+                }
+
+                // Wait for the red-limiter count to reach either 1 (no uid limiting) or 2 (uid
+                // limiting).
+                expectThat(() -> controller.stat("red-limiter"), expectedLimiters);
 
                 helper.exit();
             }
