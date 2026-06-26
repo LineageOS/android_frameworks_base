@@ -85,6 +85,7 @@ bitflags! {
         const PROFILEABLE = 1 << 24;
         const DEBUG_ENABLE_PTRACE = 1 << 25;
         const ENABLE_PAGE_SIZE_APP_COMPAT = 1 << 26;
+        const AUDIT_OUTGOING_TRANSACTIONS = 1 << 27;
     }
 }
 
