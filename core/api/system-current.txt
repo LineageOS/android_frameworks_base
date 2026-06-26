@@ -5559,6 +5559,7 @@ package android.content.pm {
     method @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") @Nullable public java.util.List<byte[]> getCertificateDigestHistory();
     method @NonNull public String getPackageName();
     method public boolean hasCertificateDigest();
+    method @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public boolean isWildcardPackageName();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.SignedPackage> CREATOR;
   }
