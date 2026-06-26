@@ -3,7 +3,6 @@ package com.android.systemui.qs.tiles.dialog;
 import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.MAX_WIFI_ENTRY_COUNT;
 import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.SATELLITE_CONNECTED;
 import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.SATELLITE_NOT_STARTED;
-import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.SATELLITE_STARTED;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -453,23 +452,6 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
         mInternetDialogDelegateLegacy.mDataInternetContent.observe(
                 mInternetDialogDelegateLegacy.mLifecycleOwner, i -> {
                     assertThat(mMobileToggleSwitch.isChecked()).isFalse();
-                });
-    }
-
-    @Test
-    public void updateDialog_satelliteStarted_mobileSwitchDisabled() {
-        doReturn(true).when(mInternetDetailsContentController).hasActiveSubIdOnDds();
-        when(mInternetDetailsContentController.isCarrierNetworkActive()).thenReturn(true);
-        when(mInternetDetailsContentController.isMobileDataEnabled()).thenReturn(false);
-        when(mInternetDetailsContentController.getCurrentSatelliteState())
-                .thenReturn(SATELLITE_STARTED);
-        mMobileToggleSwitch.setChecked(false);
-        mInternetDialogDelegateLegacy.updateDialog(true);
-        mBgExecutor.runAllReady();
-
-        mInternetDialogDelegateLegacy.mDataInternetContent.observe(
-                mInternetDialogDelegateLegacy.mLifecycleOwner, i -> {
-                    assertThat(mMobileToggleSwitch.getVisibility()).isEqualTo(View.INVISIBLE);
                 });
     }
 
@@ -970,9 +952,9 @@ public class InternetDialogDelegateLegacyTest extends SysuiTestCase {
     }
 
     @Test
-    public void updateDialog_satelliteStarted_showSatelliteUI() {
+    public void updateDialog_satelliteConnected_showSatelliteUI() {
         when(mInternetDetailsContentController.getCurrentSatelliteState()).thenReturn(
-                SATELLITE_STARTED);
+                SATELLITE_CONNECTED);
         when(mInternetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true);
         mMobileDataLayout.setVisibility(View.GONE);
 

@@ -61,8 +61,6 @@ import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyDisplayInfo;
 import android.telephony.TelephonyManager;
-import android.telephony.satellite.SatelliteManager;
-import android.telephony.satellite.SatelliteModemStateCallback;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
@@ -121,7 +119,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
@@ -170,8 +167,7 @@ public class InternetDetailsContentController implements AccessPointController.A
 
     static final int MAX_WIFI_ENTRY_COUNT = 3;
 
-    static final int SATELLITE_CONNECTED = 2;
-    static final int SATELLITE_STARTED = 1;
+    static final int SATELLITE_CONNECTED = 1;
     static final int SATELLITE_NOT_STARTED = 0;
 
     private final FeatureFlags mFeatureFlags;
@@ -191,8 +187,6 @@ public class InternetDetailsContentController implements AccessPointController.A
     private final ShadeDialogContextInteractor mShadeDialogContextInteractor;
 
     private WifiManager mWifiManager;
-    @Nullable
-    private SatelliteManager mSatelliteManager;
     private Context mContext;
     private SubscriptionManager mSubscriptionManager;
     private TelephonyManager mTelephonyManager;
@@ -262,25 +256,6 @@ public class InternetDetailsContentController implements AccessPointController.A
                     .removeCapability(NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED)
                     .build();
 
-    final SatelliteModemStateCallback mSatelliteModemStateCallback =
-            new SatelliteModemStateCallback() {
-                @Override
-                public void onSatelliteModemStateChanged(int state) {
-                    mCurrentSatelliteState = switch (state) {
-                        case SatelliteManager.SATELLITE_MODEM_STATE_OFF,
-                             SatelliteManager.SATELLITE_MODEM_STATE_UNAVAILABLE,
-                             SatelliteManager.SATELLITE_MODEM_STATE_UNKNOWN ->
-                                SATELLITE_NOT_STARTED;
-                        case SatelliteManager.SATELLITE_MODEM_STATE_CONNECTED ->
-                                SATELLITE_CONNECTED;
-                        default -> SATELLITE_STARTED;
-                    };
-                    if (mCallback != null) {
-                        mCallback.onSatelliteModemStateChanged(state);
-                    }
-                }
-            };
-
     private final KeyguardUpdateMonitorCallback mKeyguardUpdateCallback =
             new KeyguardUpdateMonitorCallback() {
                 @Override
@@ -311,7 +286,7 @@ public class InternetDetailsContentController implements AccessPointController.A
             UiEventLogger uiEventLogger, ActivityStarter starter,
             AccessPointController accessPointController, SubscriptionManager subscriptionManager,
             TelephonyManager telephonyManager, @Nullable WifiManager wifiManager,
-            ConnectivityManager connectivityManager, Optional<SatelliteManager> optSatelliteManager,
+            ConnectivityManager connectivityManager,
             @Main Handler handler, @Main Executor mainExecutor,
             BroadcastDispatcher broadcastDispatcher, KeyguardUpdateMonitor keyguardUpdateMonitor,
             GlobalSettings globalSettings, KeyguardStateController keyguardStateController,
@@ -333,7 +308,6 @@ public class InternetDetailsContentController implements AccessPointController.A
         mGlobalSettings = globalSettings;
         mWifiManager = wifiManager;
         mTelephonyManager = telephonyManager;
-        mSatelliteManager = optSatelliteManager.orElse(null);
         mConnectivityManager = connectivityManager;
         mSubscriptionManager = subscriptionManager;
         mCarrierConfigTracker = carrierConfigTracker;
@@ -395,21 +369,12 @@ public class InternetDetailsContentController implements AccessPointController.A
                 mConnectivityManagerNetworkCallback;
         final ConnectivityManager.NetworkCallback satelliteNetworkCallback =
                 mSatelliteNetworkCallback;
-        final SatelliteModemStateCallback satelliteCallback = mSatelliteModemStateCallback;
         // Listen the connectivity changes
         mWorkerHandler.post(() -> {
             mConnectivityManager.registerDefaultNetworkCallback(
                     connectivityCallback, mHandler);
             mConnectivityManager.registerBestMatchingNetworkCallback(
                     mSatelliteNetworkRequest, satelliteNetworkCallback, mHandler);
-            if (mSatelliteManager != null) {
-                try {
-                    mSatelliteManager.registerForModemStateChanged(mExecutor,
-                            satelliteCallback);
-                } catch (IllegalStateException e) {
-                    Log.w(TAG, "Unable to register callback for modem state changes : " + e);
-                }
-            }
         });
 
         mCanConfigWifi = canConfigWifi;
@@ -451,7 +416,6 @@ public class InternetDetailsContentController implements AccessPointController.A
                 mConnectivityManagerNetworkCallback;
         final ConnectivityManager.NetworkCallback satelliteNetworkCallback =
                 mSatelliteNetworkCallback;
-        final SatelliteModemStateCallback satelliteCallback = mSatelliteModemStateCallback;
 
         mWorkerHandler.post(() -> {
             if (subscriptionListener != null) {
@@ -460,13 +424,6 @@ public class InternetDetailsContentController implements AccessPointController.A
             }
             mConnectivityManager.unregisterNetworkCallback(connectivityCallback);
             mConnectivityManager.unregisterNetworkCallback(satelliteNetworkCallback);
-            if (mSatelliteManager != null) {
-                try {
-                    mSatelliteManager.unregisterForModemStateChanged(satelliteCallback);
-                } catch (IllegalStateException e) {
-                    Log.w(TAG, "Unable to unregister callback for modem state changes : " + e);
-                }
-            }
         });
 
         mAccessPointController.removeAccessPointCallback(this);
@@ -1513,10 +1470,11 @@ public class InternetDetailsContentController implements AccessPointController.A
         @WorkerThread
         public void onCapabilitiesChanged(@NonNull Network network,
                 @NonNull NetworkCapabilities capabilities) {
+            Log.d(TAG, "onCapabilitiesChanged: " + capabilities);
             mIsSatellite = capabilities.hasTransport(TRANSPORT_SATELLITE);
             if (mCallback != null && mIsSatellite) {
                 mCurrentSatelliteState = SATELLITE_CONNECTED;
-                mCallback.onSatelliteModemStateChanged(mCurrentSatelliteState);
+                mCallback.onSatelliteNetworkStateChanged(mCurrentSatelliteState);
             }
         }
 
@@ -1525,8 +1483,10 @@ public class InternetDetailsContentController implements AccessPointController.A
         public void onLost(@NonNull Network network) {
             if (mCallback != null) {
                 mCurrentSatelliteState = SATELLITE_NOT_STARTED;
+                Log.d(TAG, "onLost: " + network
+                        + " mCurrentSatelliteState: " + mCurrentSatelliteState);
                 if (mIsSatellite) {
-                    mCallback.onSatelliteModemStateChanged(mCurrentSatelliteState);
+                    mCallback.onSatelliteNetworkStateChanged(mCurrentSatelliteState);
                 }
                 mIsSatellite = false;
             }
@@ -1730,7 +1690,7 @@ public class InternetDetailsContentController implements AccessPointController.A
 
         void onWifiScan(boolean isScan);
 
-        void onSatelliteModemStateChanged(int state);
+        void onSatelliteNetworkStateChanged(int state);
     }
 
     void makeOverlayToast(int stringId) {
