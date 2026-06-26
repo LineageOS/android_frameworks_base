@@ -605,8 +605,9 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                         handler.mWct);
             }
             return new Transitions.RequestResult(handler.mWct, this);
-        } else if (mSplitHandler != null && mSplitHandler.isSplitScreenVisible()
-                && isOpeningType(request.getType()) && task != null
+        } else if (mSplitHandler != null && task != null
+                && mSplitHandler.isSplitScreenVisibleOnDisplay(task.displayId)
+                && isOpeningType(request.getType())
                 && task.getWindowingMode() == WINDOWING_MODE_FULLSCREEN
                 && task.getActivityType() == ACTIVITY_TYPE_HOME) {
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Got a going-home request while "
@@ -735,7 +736,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                 mDesktopTasksController != null && mDesktopTasksController.isAnyDeskActive(
                         displayId));
         if (mRecentsHandler != null) {
-            if (mSplitHandler != null && mSplitHandler.isSplitScreenVisible()) {
+            if (mSplitHandler != null && mSplitHandler.isSplitScreenVisibleOnDisplay(displayId)) {
                 return transition -> setRecentsTransitionDuringSplit(transition, displayId);
             } else if (mKeyguardHandler.isKeyguardShowing()
                     && !mKeyguardHandler.isKeyguardAnimating()) {

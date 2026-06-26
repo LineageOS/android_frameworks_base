@@ -517,6 +517,11 @@ public abstract class StageCoordinatorAbstract implements SplitLayout.SplitLayou
      */
     public abstract boolean isSplitScreenVisible();
 
+    /**
+     * Returns whether the split screen is visible on the specified display.
+     */
+    public abstract boolean isSplitScreenVisibleOnDisplay(int displayId);
+
     /** Checks if `transition` is a pending enter-split transition. */
     public abstract boolean isPendingEnter(IBinder transition);
 
