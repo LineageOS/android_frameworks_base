@@ -81,6 +81,7 @@ android_library {
         "device_policy_aconfig_flags_lib",
         "telephony_flags_core_java_lib",
         "bluetooth_exported_flags_java_lib",
+        "framework-bluetooth.stubs.system",
     ],
     plugins: ["androidx.room_room-compiler-plugin"],
     use_resource_processor: true,
