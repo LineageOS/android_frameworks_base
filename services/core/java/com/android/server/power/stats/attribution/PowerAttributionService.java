@@ -1,0 +1,322 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.power.stats.attribution;
+
+import android.bpfprogs.flags.Flags;
+import android.content.Context;
+import android.os.Binder;
+import android.os.SystemClock;
+import android.util.LongSparseArray;
+import android.util.Slog;
+
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.BackgroundThread;
+import com.android.internal.os.ProcStatsUtil;
+import com.android.internal.util.DumpUtils;
+import com.android.internal.util.IndentingPrintWriter;
+import com.android.server.SystemService;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileDescriptor;
+import java.io.FileReader;
+import java.io.PrintWriter;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Service that monitors SoC energy consumption using eBPF.
+ */
+public class PowerAttributionService extends SystemService {
+    private static final String TAG = "PowerAttributionService";
+    private static final long POLLING_INTERVAL_MS = TimeUnit.MINUTES.toMillis(1);
+    private static final double NANOS_PER_SECOND = 1_000_000_000.0;
+    private static final int KEY_PID_SHIFT = 32;
+    @VisibleForTesting static final int MAX_CPUS = 16;
+
+    public static class CpuEnergyAttributionStats {
+        public long energy;
+        public long duration;
+        public String name;
+        public int pid;
+    }
+
+    private final Context mContext;
+    @GuardedBy("mProcessStats")
+    private final LongSparseArray<CpuEnergyAttributionStats> mProcessStats =
+            new LongSparseArray<>();
+    @VisibleForTesting boolean mEnabled = false;
+    private long mSessionStartTimeNs = 0;
+    private final Binder mService = new Binder() {
+        @Override
+        protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+            PowerAttributionService.this.dump(fd, pw, args);
+        }
+    };
+
+    public PowerAttributionService(Context context) {
+        super(context);
+        mContext = context;
+    }
+
+    @Override
+    public void onStart() {
+        Slog.v(TAG, "PowerAttributionService starting...");
+        mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
+        publishBinderService("power_attribution", mService);
+
+        BackgroundThread.getHandler().post(this::initPolling);
+    }
+
+    private void initPolling() {
+        if (!Flags.wattsonOnDevice()) {
+            Slog.v(TAG, "PowerAttribution feature flag is disabled.");
+            return;
+        }
+        try {
+            if (!nativeInit()) {
+                Slog.v(TAG, "PowerAttribution is unsupported on this device. Disabling.");
+                return;
+            }
+            mEnabled = true;
+            nativeSetTopology(discoverTopology("/sys/devices/system/cpu/cpufreq"));
+        } catch (Throwable t) {
+            Slog.e(TAG, "Exception during BPF initialization", t);
+            return;
+        }
+
+        pollAndScheduleEnergyData();
+    }
+
+    private void pollAndScheduleEnergyData() {
+        pollEnergyDataInternal();
+        BackgroundThread.getHandler().postDelayed(
+                this::pollAndScheduleEnergyData, POLLING_INTERVAL_MS);
+    }
+
+    void parseRelatedCpus(int clusterId, String line, int[] cpuToClusterMap) {
+        if (line == null) {
+            return;
+        }
+        String[] cpuStrings = line.trim().split("\\s+");
+        for (String cpuStr : cpuStrings) {
+            if (cpuStr.isEmpty()) {
+                continue;
+            }
+            try {
+                int cpuIdx = Integer.parseInt(cpuStr);
+                if (cpuIdx >= 0 && cpuIdx < MAX_CPUS) {
+                    cpuToClusterMap[cpuIdx] = clusterId;
+                }
+            } catch (NumberFormatException e) {
+                Slog.e(TAG, "Failed to parse CPU index: " + cpuStr, e);
+            }
+        }
+    }
+
+    int[] discoverTopology(String cpufreqPath) {
+        int[] cpuToClusterMap = new int[MAX_CPUS];
+        Arrays.fill(cpuToClusterMap, -1);
+
+        try {
+            File cpufreqDir = new File(cpufreqPath);
+            if (!cpufreqDir.exists()) {
+                return cpuToClusterMap;
+            }
+
+            File[] policies = cpufreqDir.listFiles(f -> f.getName().startsWith("policy"));
+            if (policies == null) {
+                return cpuToClusterMap;
+            }
+
+            for (File policy : policies) {
+                int clusterId = Integer.parseInt(policy.getName().replace("policy", ""));
+                File relatedCpusFile = new File(policy, "related_cpus");
+                if (relatedCpusFile.exists()) {
+                    try (BufferedReader reader =
+                                    new BufferedReader(new FileReader(relatedCpusFile))) {
+                        parseRelatedCpus(clusterId, reader.readLine(), cpuToClusterMap);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to discover CPU topology", e);
+        }
+
+        StringBuilder sb = new StringBuilder("Discovered Topology: [");
+        for (int i = 0; i < MAX_CPUS; i++) {
+            sb.append(cpuToClusterMap[i]).append(i == MAX_CPUS - 1 ? "" : ", ");
+        }
+        sb.append("]");
+        Slog.v(TAG, sb.toString());
+
+        return cpuToClusterMap;
+    }
+
+    void pollEnergyDataInternal() {
+        try {
+            // Data is flattened into tuple of (key, energy, duration)
+            long[] flattened = nativePollEnergy();
+            if (flattened == null) {
+                Slog.d(TAG, "Failed to poll deltas from BPF");
+                return;
+            }
+
+            synchronized (mProcessStats) {
+                for (int i = 0; i < flattened.length; i += 3) {
+                    long key = flattened[i];
+                    long energy = flattened[i + 1];
+                    long duration = flattened[i + 2];
+                    int pid = (int) (key >>> KEY_PID_SHIFT);
+
+                    CpuEnergyAttributionStats stats = mProcessStats.get(key);
+                    if (stats == null) {
+                        stats = new CpuEnergyAttributionStats();
+                        stats.pid = pid;
+                        mProcessStats.put(key, stats);
+                    }
+                    stats.energy += energy;
+                    stats.duration += duration;
+
+                    if (stats.name == null || "unknown".equals(stats.name)) {
+                        String resolvedName = getProcessName(pid);
+                        if (!"unknown".equals(resolvedName)) {
+                            stats.name = resolvedName;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Slog.e(TAG, "Error polling energy data", t);
+        }
+    }
+
+    boolean checkDumpPermission(PrintWriter pw) {
+        return DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw);
+    }
+
+    void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!checkDumpPermission(pw)) {
+            return;
+        }
+
+        if (!mEnabled) {
+            pw.println("PowerAttribution is disabled on this device.");
+            return;
+        }
+
+        if (args != null && args.length > 0 && (("--clear".equals(args[0])))) {
+            synchronized (mProcessStats) {
+                // Poll once to clear the BPF map
+                nativePollEnergy();
+
+                mProcessStats.clear();
+                mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
+                pw.println("PowerAttribution energy statistics cleared.");
+            }
+            return;
+        }
+
+        // Get snapshot while holding lock, then do processing/formatting
+        LongSparseArray<CpuEnergyAttributionStats> snapshot = new LongSparseArray<>();
+        synchronized (mProcessStats) {
+            for (int i = 0; i < mProcessStats.size(); i++) {
+                long key = mProcessStats.keyAt(i);
+                CpuEnergyAttributionStats original = mProcessStats.valueAt(i);
+                CpuEnergyAttributionStats copy = new CpuEnergyAttributionStats();
+                copy.energy = original.energy;
+                copy.duration = original.duration;
+                copy.name = original.name;
+                copy.pid = original.pid;
+                snapshot.put(key, copy);
+            }
+        }
+
+        IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+        if (snapshot.size() == 0) {
+            ipw.println("No data collected yet.");
+        } else {
+            long nowNs = SystemClock.elapsedRealtimeNanos();
+            ipw.println("PowerAttribution SoC Energy Statistics:");
+            ipw.increaseIndent();
+            ipw.println("Session Start (ns): " + mSessionStartTimeNs);
+            ipw.println("Current Time  (ns): " + nowNs);
+            ipw.println("Total Window   (s): "
+                    + String.format("%.3f", (nowNs - mSessionStartTimeNs) / NANOS_PER_SECOND));
+            ipw.println("");
+            ipw.println(String.format("%-8s | %-30s | %-15s | %-15s | %-12s", "PID", "Process Name",
+                    "Energy (mWs)", "Duration (s)", "AvgPower (mW)"));
+            ipw.println("--------------------------------------------------------------------------"
+                    + "-----------------------");
+            for (int i = 0; i < snapshot.size(); i++) {
+                CpuEnergyAttributionStats stats = snapshot.valueAt(i);
+                double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
+                double durationSec = stats.duration / NANOS_PER_SECOND;
+                double powerMw = (durationSec > 0) ? (energyMws / durationSec) : 0;
+
+                String name = stats.name != null ? stats.name : "unknown";
+
+                ipw.println(String.format(Locale.getDefault(),
+                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", stats.pid, name, energyMws,
+                        durationSec, powerMw));
+            }
+        }
+        ipw.decreaseIndent();
+    }
+
+    @VisibleForTesting
+    LongSparseArray<CpuEnergyAttributionStats> getProcessStatsForTest() {
+        synchronized (mProcessStats) {
+            LongSparseArray<CpuEnergyAttributionStats> copy = new LongSparseArray<>();
+            for (int i = 0; i < mProcessStats.size(); i++) {
+                copy.put(mProcessStats.keyAt(i), mProcessStats.valueAt(i));
+            }
+            return copy;
+        }
+    }
+
+    String getProcessName(int pid) {
+        if (pid == 0) {
+            return "[idle]";
+        }
+
+        // Fallback 1: cmdline
+        String cmdline = ProcStatsUtil.readNullSeparatedFile("/proc/" + pid + "/cmdline");
+        if (cmdline != null) {
+            cmdline = cmdline.trim();
+            if (!cmdline.isEmpty()) {
+                return cmdline;
+            }
+        }
+
+        // Fallback 2: comm (kernel threads)
+        String comm = ProcStatsUtil.readSingleLineProcFile("/proc/" + pid + "/comm");
+        if (comm != null) {
+            comm = comm.trim();
+            if (!comm.isEmpty()) {
+                return "[" + comm + "]";
+            }
+        }
+
+        return "unknown";
+    }
+    native boolean nativeInit();
+    native long[] nativePollEnergy();
+    native void nativeSetTopology(int[] cpuToPolicy);
+}

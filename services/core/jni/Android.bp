@@ -67,6 +67,7 @@ cc_library_static {
         "com_android_server_UsbDescriptorParser.cpp",
         "com_android_server_UsbHostManager.cpp",
         "com_android_server_vibrator_VibratorManagerService.cpp",
+        "com_android_server_power_stats_attribution_PowerAttributionService.cpp",
         "com_android_server_pdb_PersistentDataBlockService.cpp",
         "com_android_server_am_LowMemDetector.cpp",
         "com_android_server_pm_PackageManagerShellCommandDataLoader.cpp",
@@ -94,6 +95,7 @@ cc_library_static {
 
     header_libs: [
         "bionic_libc_platform_headers",
+        "bpf_prog_headers",
     ],
 }
 
