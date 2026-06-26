@@ -97,6 +97,8 @@ class OwnersData {
 
     private static final String ATTR_MIGRATED_TO_POLICY_ENGINE = "migratedToPolicyEngine";
     private static final String ATTR_SECURITY_LOG_MIGRATED = "securityLogMigrated";
+    private static final String ATTR_SECURITY_LOGGING_PER_USER_MIGRATED =
+            "securityLoggingPerUserMigrated";
     private static final String ATTR_REQUIRED_PASSWORD_COMPLEXITY_MIGRATED =
             "passwordComplexityMigrated";
     private static final String ATTR_SUSPENDED_PACKAGES_MIGRATED = "suspendedPackagesMigrated";
@@ -150,6 +152,7 @@ class OwnersData {
 
     boolean mMigratedToPolicyEngine = false;
     boolean mSecurityLoggingMigrated = false;
+    boolean mSecurityLoggingPerUserMigrated = false;
     boolean mRequiredPasswordComplexityMigrated = false;
     boolean mSuspendedPackagesMigrated = false;
     boolean mResetPasswordWithTokenMigrated = false;
@@ -485,6 +488,10 @@ class OwnersData {
             out.attributeBoolean(null, ATTR_MIGRATED_TO_POLICY_ENGINE, mMigratedToPolicyEngine);
             out.attributeBoolean(null, ATTR_MIGRATED_POST_UPGRADE, mPoliciesMigratedPostUpdate);
             out.attributeBoolean(null, ATTR_SECURITY_LOG_MIGRATED, mSecurityLoggingMigrated);
+            if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+                out.attributeBoolean(null, ATTR_SECURITY_LOGGING_PER_USER_MIGRATED,
+                        mSecurityLoggingPerUserMigrated);
+            }
 
             if (Flags.unmanagedModeMigration()) {
                 out.attributeBoolean(
@@ -610,6 +617,10 @@ class OwnersData {
                             parser.getAttributeBoolean(null, ATTR_MIGRATED_POST_UPGRADE, false);
                     mSecurityLoggingMigrated =
                             parser.getAttributeBoolean(null, ATTR_SECURITY_LOG_MIGRATED, false);
+                    mSecurityLoggingPerUserMigrated =
+                            Flags.policyStreamliningSecurityLoggingEnabled()
+                            && parser.getAttributeBoolean(null,
+                                    ATTR_SECURITY_LOGGING_PER_USER_MIGRATED, false);
                     mRequiredPasswordComplexityMigrated =
                             Flags.unmanagedModeMigration()
                                     && parser.getAttributeBoolean(
