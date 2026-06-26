@@ -75,6 +75,7 @@ import android.window.TaskFragmentOrganizer;
 import android.window.TaskSnapshot;
 import android.window.WindowOnBackInvokedDispatcher;
 
+import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.window.flags.Flags;
 
@@ -768,6 +769,11 @@ public class BackNavigationControllerTests extends WindowTestsBase {
         // Now unregister the app callback and check that the top callback is the system callback
         dispatcher.unregisterOnBackInvokedCallback(appCallback);
         assertEquals(systemCallback, dispatcher.getTopCallback());
+
+        if (com.android.window.flags.Flags.offloadSetTopOnBackInvoked()) {
+            // Wait for BackgroundThread to finish posting callback updates to WindowManager
+            waitHandlerIdle(BackgroundThread.getHandler());
+        }
 
         // Verify that this has correctly been propagated to the server and that the
         // BackNavigationInfo object will contain the system callback
