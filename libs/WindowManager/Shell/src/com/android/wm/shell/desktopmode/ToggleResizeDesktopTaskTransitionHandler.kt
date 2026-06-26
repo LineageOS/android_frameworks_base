@@ -41,9 +41,9 @@ import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKT
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.animation.VeilLessResizeAnimationHelper
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
-import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import java.util.Optional
@@ -151,24 +151,24 @@ class ToggleResizeDesktopTaskTransitionHandler(
 
         val isVeilLess = isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)
         val snapshot = change.snapshot
-        val veilLessHelper = if (isVeilLess && snapshot != null) {
-            val rootLeash = TransitionUtil.getRootFor(change, info).leash
-            val isScaleUp =
-                endBounds.width() * endBounds.height() >
+        val veilLessHelper =
+            if (isVeilLess && snapshot != null) {
+                val rootLeash = TransitionUtil.getRootFor(change, info).leash
+                val isScaleUp =
+                    endBounds.width() * endBounds.height() >
                         startBounds.width() * startBounds.height()
-            VeilLessResizeAnimationHelper(
-                context,
-                leash,
-                snapshot,
-                isScaleUp,
-                taskInfo,
-                animationConfig,
-            ).apply {
-                start(startTransaction, rootLeash, startBounds)
+                VeilLessResizeAnimationHelper(
+                        context,
+                        leash,
+                        snapshot,
+                        isScaleUp,
+                        taskInfo,
+                        animationConfig,
+                    )
+                    .apply { start(startTransaction, rootLeash, startBounds) }
+            } else {
+                null
             }
-        } else {
-            null
-        }
 
         val surfaceControlPropertyValuesHolder =
             onTaskResizeAnimationListener.onAnimationCreate(taskId, startBounds, endBounds)
@@ -184,7 +184,12 @@ class ToggleResizeDesktopTaskTransitionHandler(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
             .show(leash)
-        onTaskResizeAnimationListener.onAnimationStart(taskId, startTransaction, startBounds)
+        onTaskResizeAnimationListener.onAnimationStart(
+            taskId,
+            startTransaction,
+            startBounds,
+            shouldShowVeil = veilLessHelper == null,
+        )
         startTransaction.apply()
 
         val boundsHolder =

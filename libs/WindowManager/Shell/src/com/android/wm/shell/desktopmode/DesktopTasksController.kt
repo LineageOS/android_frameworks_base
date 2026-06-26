@@ -463,8 +463,9 @@ class DesktopTasksController(
                         taskId: Int,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
+                        shouldShowVeil: Boolean,
                     ) {
-                        listener.onAnimationStart(taskId, t, bounds)
+                        listener.onAnimationStart(taskId, t, bounds, shouldShowVeil)
                     }
 
                     override fun onBoundsChange(

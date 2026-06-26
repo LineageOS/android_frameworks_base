@@ -106,6 +106,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
                 taskId = eq(task.taskId),
                 t = eq(startTransaction),
                 bounds = eq(startBounds),
+                shouldShowVeil = eq(true),
             )
 
         animatorTestRule.advanceTimeBy(TO_FULLSCREEN_ANIMATION_DURATION_MS)
@@ -145,6 +146,7 @@ class DesktopToFullscreenTaskAnimatorTest : ShellTestCase() {
                 taskId = eq(task.taskId),
                 t = eq(startTransaction),
                 bounds = eq(expectedStartBounds),
+                shouldShowVeil = eq(true),
             )
     }
 

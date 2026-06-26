@@ -49,8 +49,14 @@ interface OnTaskResizeAnimationListener {
      * @param taskId a task that's being animated.
      * @param t a start animation [SurfaceControl.Transaction] to apply operations to.
      * @param bounds task bounds on the animation start.
+     * @param shouldShowVeil whether to show the solid resize veil.
      */
-    fun onAnimationStart(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect)
+    fun onAnimationStart(
+        taskId: Int,
+        t: SurfaceControl.Transaction,
+        bounds: Rect,
+        shouldShowVeil: Boolean = true,
+    )
 
     /**
      * Notifies that a transition animation is expanding or shrinking the task to the given bounds.

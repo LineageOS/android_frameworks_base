@@ -116,6 +116,7 @@ class EnterDesktopTaskAnimatorTest : ShellTestCase() {
                 taskId = eq(task.taskId),
                 t = eq(startTransaction),
                 bounds = eq(startBounds),
+                shouldShowVeil = eq(true),
             )
 
         animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS)

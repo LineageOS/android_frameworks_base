@@ -406,6 +406,11 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         return mLastValidDragArea;
     }
 
+    /** Returns whether this window decoration is currently showing a resize veil. */
+    public boolean isShowingVeil() {
+        return mResizeVeil != null && mResizeVeil.isVisible();
+    }
+
     /**
      * Adds a drag resize observer that gets notified on the task being drag resized.
      *
