@@ -75,7 +75,6 @@ import com.android.server.am.psc.OomAdjusterImpl.ProcessRecordNode;
 import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
-import com.android.server.am.Flags;
 import com.android.server.wm.WindowProcessController;
 import com.android.server.wm.WindowProcessListener;
 
@@ -456,10 +455,19 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     private @OomAdjust int mVerifiedAdj = INVALID_ADJ;
 
     /**
-     * Last time mSetProcState changed.
+     * Last time the process state changed significantly enough to affect memory tracking
+     * (i.e. changed memory buckets). Used for PSS scheduling. Measured in uptime.
      */
     @CompositeRWLock({"mService", "mProcLock"})
     private long mLastStateTime;
+
+    /**
+     * Last time the process state changed to any new value. Used for tracking time-in-state.
+     * Measured in uptime. This is different from mLastStateTime because that one groups the
+     * proc states in a certain way. This one tracks raw proc state changes.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private long mLastProcStateChangeTime;
 
     void setStartParams(int startUid, HostingRecord hostingRecord, String seInfo,
             long startUptime, long startElapsedTime) {
@@ -660,6 +668,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mProfile.init(now);
         mOptRecord.init(now);
         mLastStateTime = now;
+        mLastProcStateChangeTime = now;
         super.init(mWindowProcessController, mProfile);
         mPkgList.put(_info.packageName, new ProcessStats.ProcessStateHolder(_info.longVersionCode));
         updateProcessRecordNodes(this);
@@ -1436,6 +1445,23 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @Override
     public long getLastStateTime() {
         return mLastStateTime;
+    }
+
+    /**
+     * Sets the uptime millis when proc state changes.
+     * @param timeMillis The uptime millis when the change occurred.
+     */
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
+    void setLastProcStateChangeTime(long timeMillis) {
+        mLastProcStateChangeTime = timeMillis;
+    }
+
+    /**
+     * @return the uptime millis when the last proc state change occurred.
+     */
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
+    long getLastProcStateChangeTime() {
+        return mLastProcStateChangeTime;
     }
 
     @GuardedBy("mService")
