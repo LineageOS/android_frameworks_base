@@ -37,6 +37,9 @@ import android.net.Uri;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.server.dataleakprevention.policymatcher.FastRule;
+
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -403,6 +406,126 @@ public class DataLeakPreventionServiceTest {
         assertThat(allowed).isFalse();
     }
 
+    @Test
+    public void testPreEvaluate_noPolicy_returnsNull() {
+        List<FastRule> matches = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(matches).isNull();
+    }
+
+    @Test
+    public void testPreEvaluate_matchesSourceAndAction() {
+        EnforcementAction blockAction = new EnforcementAction(
+                EnforcementAction.ACCESS_CONTROL_BLOCKED, EnforcementAction.REPORTING_DISABLED);
+
+        DataLeakPrevention policy = createPolicyWithOneRule(
+                "rule1",
+                createSourceMatcher("pkg.source"),
+                null,
+                createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                blockAction);
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        List<FastRule> matches = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(matches).hasSize(1);
+        assertThat(matches.get(0).getOriginalRule().getRuleId()).isEqualTo("rule1");
+    }
+
+    @Test
+    public void testPreEvaluate_mismatchesAction() {
+        DataLeakPrevention policy = createPolicyWithOneRule(
+                "rule1",
+                createSourceMatcher("pkg.source"),
+                null,
+                createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                new EnforcementAction(EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_DISABLED));
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        List<FastRule> matches = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(matches).isEmpty();
+    }
+
+    @Test
+    public void testPreEvaluate_lruCache_preservesResults() {
+        setupDataTransferPolicy(true);
+
+        // First call - should populate cache
+        List<FastRule> matches1 = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        // Second call - should return same cached list (reference equality check)
+        List<FastRule> matches2 = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(matches1).isSameInstanceAs(matches2);
+    }
+
+    @Test
+    public void testPreEvaluate_policyChange_invalidatesCache() {
+        setupDataTransferPolicy(true);
+
+        List<FastRule> matches1 = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        // Change policy
+        setupDataTransferPolicy(false);
+
+        List<FastRule> matches2 = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, SOURCE_PACKAGE, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(matches1).isNotSameInstanceAs(matches2);
+    }
+
+    @Test
+    public void testPreEvaluate_lruCache_evictsOldEntries() {
+        setupDataTransferPolicy(true);
+
+        // Cache size is 4. Let's add 5 entries.
+        List<FastRule> m1 = mService.preEvaluateDataLeakPrevention(USER_ID_1, "p1", 1);
+        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p2", 1);
+        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p3", 1);
+        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p4", 1);
+        mService.preEvaluateDataLeakPrevention(USER_ID_1, "p5", 1); // Should evict p1
+
+        List<FastRule> m1_retry = mService.preEvaluateDataLeakPrevention(USER_ID_1, "p1", 1);
+        assertThat(m1).isNotSameInstanceAs(m1_retry);
+    }
+
+    @Test
+    public void testPreEvaluate_exhaustiveMatchesMultipleRules() {
+        DataLeakPreventionRule rule1 = new DataLeakPreventionRule(
+                "rule1", createSourceMatcher("pkg.source"), null, null,
+                new EnforcementAction(EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_DISABLED));
+        DataLeakPreventionRule rule2 = new DataLeakPreventionRule(
+                "rule2", null, null, null,
+                new EnforcementAction(EnforcementAction.ACCESS_CONTROL_REDACTED,
+                        EnforcementAction.REPORTING_ENABLED));
+        DataLeakPreventionRule rule3 = new DataLeakPreventionRule(
+                "rule3", createSourceMatcher("pkg.other"), null, null,
+                new EnforcementAction(EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_DISABLED));
+
+        DataLeakPrevention policy = new DataLeakPrevention(Arrays.asList(rule1, rule2, rule3));
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        List<FastRule> matches = mService.preEvaluateDataLeakPrevention(
+                USER_ID_1, "pkg.source", TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        // rule1 matches (pkg.source), rule2 matches (wildcard), rule3 does not match (pkg.other)
+        assertThat(matches).hasSize(2);
+        assertThat(matches.get(0).getOriginalRule().getRuleId()).isEqualTo("rule1");
+        assertThat(matches.get(1).getOriginalRule().getRuleId()).isEqualTo("rule2");
+    }
+
     private static ClipData createClipData(int length) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < length; i++) {
@@ -447,5 +570,13 @@ public class DataLeakPreventionServiceTest {
     private static DestinationMatcher createDestinationMatcher(
             int[] trustedLevels, String... pkgs) {
         return new DestinationMatcher(trustedLevels, new AppMatcher(Arrays.asList(pkgs)));
+    }
+
+    private static TransferActionMatcher createTransferActionMatcher(int... actionTypes) {
+        TransferAction[] actions = new TransferAction[actionTypes.length];
+        for (int i = 0; i < actionTypes.length; i++) {
+            actions[i] = new TransferAction(actionTypes[i]);
+        }
+        return new TransferActionMatcher(Arrays.asList(actions));
     }
 }

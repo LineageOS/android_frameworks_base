@@ -32,6 +32,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
 import android.os.UserHandle;
+import android.util.LruCache;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
@@ -39,6 +40,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
+import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,6 +59,10 @@ public final class DataLeakPreventionService {
             Flags.enableDataLeakPrevention()
                     ? LockGuard.installNewLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
                     : new Object();
+
+    @GuardedBy("getLockObject()")
+    private final LruCache<PreEvaluationKey, List<FastRule>> mPreEvaluationCache =
+            new LruCache<>(4);
 
     @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1;
@@ -87,6 +93,7 @@ public final class DataLeakPreventionService {
             synchronized (getLockObject()) {
                 mCurrentUserId = userId;
                 mCachedPolicy = Collections.unmodifiableList(newRules);
+                mPreEvaluationCache.evictAll();
             }
         }
 
@@ -227,9 +234,9 @@ public final class DataLeakPreventionService {
      * matched.
      *
      * @param userId the ID of the user requesting the evaluation
-     * @param sourcePkg the I package name, or null
+     * @param sourcePkg the source package name
      * @param destUserId the destination user ID
-     * @param destPkg the destination package name, or null
+     * @param destPkg the destination package name
      * @param actionType the transfer action type
      * @return the matching rule, or null if no match found
      */
@@ -270,6 +277,55 @@ public final class DataLeakPreventionService {
         }
         // No matching rules found
         return null;
+    }
+
+    /**
+     * Evaluates the given partial event against the cached policy.
+     *
+     * <p>This is an exhaustive evaluation. All matches are returned.
+     *
+     * @param userId the ID of the user requesting the evaluation
+     * @param sourcePkg the source package name
+     * @param actionType the transfer action type
+     * @return the list of ordered matching rules, or null if there is no policy for the given user
+     */
+    @VisibleForTesting
+    @Nullable
+    List<FastRule> preEvaluateDataLeakPrevention(
+            int userId,
+            @NonNull String sourcePkg,
+            @TransferAction.ActionType int actionType) {
+        PreEvaluationKey key = new PreEvaluationKey(sourcePkg, actionType);
+        List<FastRule> activeRules;
+        synchronized (getLockObject()) {
+            if (userId != mCurrentUserId) {
+                return null;
+            }
+            List<FastRule> cached = mPreEvaluationCache.get(key);
+            if (cached != null) {
+                return cached;
+            }
+            activeRules = mCachedPolicy;
+        }
+
+        if (activeRules == null) {
+            return null;
+        }
+
+        List<FastRule> matches = new ArrayList<>();
+        for (int i = 0; i < activeRules.size(); i++) {
+            FastRule rule = activeRules.get(i);
+            if (rule.partiallyMatches(sourcePkg, actionType)) {
+                matches.add(rule);
+            }
+        }
+
+        synchronized (getLockObject()) {
+            if (activeRules == mCachedPolicy) {
+                mPreEvaluationCache.put(key, matches);
+            }
+        }
+        return matches;
     }
 
     private void scheduleReportingClipboardEvent(DataLeakPreventionRule rule,
