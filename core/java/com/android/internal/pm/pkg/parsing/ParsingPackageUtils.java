@@ -425,7 +425,6 @@ public class ParsingPackageUtils {
             }
 
             pkg.set32BitAbiPreferred(lite.isUse32bitAbi());
-            pkg.setRegisteredAppStoreCandidate(lite.isRegisteredAppStoreCandidate());
             ParseResult<ParsingPackage> validateResult =
                     validateSingleUserProcess(input, result.getResult());
             if (validateResult.isError()) {
@@ -473,8 +472,7 @@ public class ParsingPackageUtils {
                 return input.error(validateResult);
             }
             return input.success(result.getResult()
-                    .set32BitAbiPreferred(lite.isUse32bitAbi())
-                    .setRegisteredAppStoreCandidate(lite.isRegisteredAppStoreCandidate()));
+                    .set32BitAbiPreferred(lite.isUse32bitAbi()));
         } catch (IOException e) {
             return input.error(INSTALL_PARSE_FAILED_UNEXPECTED_EXCEPTION,
                     "Failed to get path: " + apkFile, e);
@@ -524,8 +522,6 @@ public class ParsingPackageUtils {
             return input.error(INSTALL_PARSE_FAILED_UNEXPECTED_EXCEPTION,
                     "archivePackage is missing");
         }
-
-        pkg.setRegisteredAppStoreCandidate(lite.isRegisteredAppStoreCandidate());
 
         // parseBaseAppBasicFlags
         pkg
