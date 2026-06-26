@@ -36,6 +36,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Pair;
 
+import com.android.hardware.input.Flags;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.BackgroundThread;
 
@@ -45,6 +46,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -116,7 +118,26 @@ public final class HidDevice implements AutoCloseable {
      */
     @GuardedBy("mDeviceLock")
     private int mOpenGeneration = 0;
+    @GuardedBy("mDeviceLock")
+    private boolean mBinderLinked = false;
+    @GuardedBy("mDeviceLock")
+    private boolean mServiceDied = false;
     private @NonNull IHidManager mService;
+
+    private final IBinder.DeathRecipient mDeathRecipient = new IBinder.DeathRecipient() {
+        @Override
+        public void binderDied() {
+            Log.w(TAG, "HID service died, closing device");
+            synchronized (mDeviceLock) {
+                mServiceDied = true;
+            }
+            try {
+                BackgroundThread.getExecutor().execute(HidDevice.this::close);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Failed to queue close on service death", e);
+            }
+        }
+    };
 
     @Hide
     public HidDevice(@NonNull Context context, HidDeviceInfo info, @NonNull IHidManager manager) {
@@ -308,14 +329,17 @@ public final class HidDevice implements AutoCloseable {
                 Exception error = null;
                 boolean superseded = false;
                 try {
-                    // TODO(b/508113295): Update the service to include IBinder to detect the crash
-                    // and cleanly close.
                     String callingPackage = mContext.getOpPackageName();
                     mService.open(mInfo, TextUtils.emptyIfNull(callingPackage), mToken);
 
                     synchronized (mDeviceLock) {
                         if (generation != mOpenGeneration) {
                             superseded = true;
+                        } else {
+                            if (Flags.enableHidApiInputReports()) {
+                                mService.asBinder().linkToDeath(mDeathRecipient, 0);
+                                mBinderLinked = true;
+                            }
                         }
                     }
                 } catch (ServiceSpecificException e) {
@@ -551,6 +575,8 @@ public final class HidDevice implements AutoCloseable {
     public void close() {
         List<Pair<Executor, OutcomeReceiver<HidDevice, Exception>>> callbacksToNotify = null;
         boolean shouldCloseService = false;
+        boolean shouldUnlink = false;
+        boolean serviceDied = false;
 
         synchronized (mDeviceLock) {
             if (mState == State.CLOSED) return;
@@ -564,6 +590,11 @@ public final class HidDevice implements AutoCloseable {
                 callbacksToNotify = new ArrayList<>(mPendingOpenCallbacks);
                 mPendingOpenCallbacks.clear();
             }
+            if (mBinderLinked) {
+                shouldUnlink = true;
+                mBinderLinked = false;
+            }
+            serviceDied = mServiceDied;
             shouldCloseService = true;
         }
 
@@ -572,29 +603,42 @@ public final class HidDevice implements AutoCloseable {
                     new IOException("Device closed while open was pending"));
         }
 
-        if (shouldCloseService) {
+        if (shouldUnlink) {
             try {
-                // TODO(b/508113295): Update the service to include IBinder to detect the crash
-                // and cleanly close.
-                mService.close(mInfo);
+                mService.asBinder().unlinkToDeath(mDeathRecipient, 0);
+            } catch (NoSuchElementException e) {
+                // Ignore. The binder may have already died, in which case the system
+                // automatically unlinks the recipient.
+            }
+        }
+
+        if (shouldCloseService) {
+            if (Flags.enableHidApiInputReports() && serviceDied) {
                 synchronized (mDeviceLock) {
                     mState = State.CLOSED;
                 }
-            } catch (DeadObjectException e) {
-                synchronized (mDeviceLock) {
-                    // If service process has crashed, the connection is effectively dead.
-                    // We transition to CLOSED to allow the local handle to be cleaned up.
-                    mState = State.CLOSED;
+            } else {
+                try {
+                    mService.close(mInfo);
+                    synchronized (mDeviceLock) {
+                        mState = State.CLOSED;
+                    }
+                } catch (DeadObjectException e) {
+                    synchronized (mDeviceLock) {
+                        // If service process has crashed, the connection is effectively dead.
+                        // We transition to CLOSED to allow the local handle to be cleaned up.
+                        mState = State.CLOSED;
+                    }
+                    throw e.rethrowAsRuntimeException();
+                } catch (RemoteException e) {
+                    // Maintains OPENED state if test relies on exceptions preventing closure.
+                    throw e.rethrowAsRuntimeException();
+                } catch (SecurityException e) {
+                    synchronized (mDeviceLock) {
+                        mState = State.CLOSED;
+                    }
+                    throw e;
                 }
-                throw e.rethrowAsRuntimeException();
-            } catch (RemoteException e) {
-                // Maintains OPENED state if test relies on exceptions preventing closure.
-                throw e.rethrowAsRuntimeException();
-            } catch (SecurityException e) {
-                synchronized (mDeviceLock) {
-                    mState = State.CLOSED;
-                }
-                throw e;
             }
         }
     }

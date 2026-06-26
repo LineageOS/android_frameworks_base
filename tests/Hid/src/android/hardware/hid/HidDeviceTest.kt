@@ -18,9 +18,14 @@ package android.hardware.hid
 
 import android.content.Context
 import android.os.DeadObjectException
+import android.os.IBinder
 import android.os.OutcomeReceiver
 import android.os.ServiceSpecificException
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.hardware.input.Flags
+import org.junit.Rule
 import androidx.test.filters.SmallTest
 import com.google.common.truth.Truth.assertThat
 import java.io.IOException
@@ -48,8 +53,13 @@ import org.mockito.Mockito.`when`
 @SmallTest
 @OptIn(ExperimentalUnsignedTypes::class)
 @RunWith(AndroidJUnit4::class)
+@EnableFlags(Flags.FLAG_ENABLE_HID_API_INPUT_REPORTS)
 class HidDeviceTest {
+    @get:Rule
+    val setFlagsRule = SetFlagsRule()
+
     private lateinit var service: IHidManager
+    private lateinit var binder: IBinder
     private lateinit var device: HidDevice
     private lateinit var info: HidDeviceInfo
     private val immediateExecutor = Executor { it.run() }
@@ -61,6 +71,8 @@ class HidDeviceTest {
     @Before
     fun setUp() {
         service = mock(IHidManager::class.java)
+        binder = mock(IBinder::class.java)
+        `when`(service.asBinder()).thenReturn(binder)
         info = createSampleInfo()
         val context = mock(Context::class.java)
         `when`(context.opPackageName).thenReturn("com.example.app")
@@ -635,5 +647,55 @@ class HidDeviceTest {
             assertThat(successRef.get()).isFalse()
         }
         return errorRef.get()
+    }
+
+    @Test
+    fun testDeathRecipient_RegisteredOnOpen() {
+        val error = performOpen()
+        assertThat(error).isNull()
+
+        verify(binder).linkToDeath(any(IBinder.DeathRecipient::class.java), eq(0))
+    }
+
+    @Test
+    fun testDeathRecipient_UnregisteredOnClose() {
+        val error = performOpen()
+        assertThat(error).isNull()
+
+        val recipientCaptor = ArgumentCaptor.forClass(IBinder.DeathRecipient::class.java)
+        verify(binder).linkToDeath(recipientCaptor.capture(), eq(0))
+
+        device.close()
+
+        verify(binder).unlinkToDeath(eq(recipientCaptor.value), eq(0))
+    }
+
+    @Test
+    fun testServiceDeath_ClosesDeviceAndBypassesCloseIPC() {
+        val error = performOpen()
+        assertThat(error).isNull()
+
+        val recipientCaptor = ArgumentCaptor.forClass(IBinder.DeathRecipient::class.java)
+        verify(binder).linkToDeath(recipientCaptor.capture(), eq(0))
+
+        // Trigger death
+        recipientCaptor.value.binderDied()
+
+        // Wait for background close to complete.
+        var closed = false
+        for (i in 0 until 50) {
+            if (!device.isOpen) {
+                closed = true
+                break
+            }
+            Thread.sleep(10)
+        }
+        assertThat(closed).isTrue()
+
+        // Verify we did NOT call service.close()
+        verify(service, never()).close(any(HidDeviceInfo::class.java))
+
+        // Verify we unlinked
+        verify(binder).unlinkToDeath(eq(recipientCaptor.value), eq(0))
     }
 }
