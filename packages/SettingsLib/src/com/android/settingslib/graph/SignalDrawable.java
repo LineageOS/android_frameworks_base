@@ -30,6 +30,7 @@ import android.graphics.Path.FillType;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.os.Handler;
 import android.telephony.CellSignalStrength;
@@ -72,7 +73,11 @@ public class SignalDrawable extends DrawableWrapper {
     private static final long DOT_DELAY = 1000;
 
     // Check the config for which icon we want to use
-    private static final int ICON_RES = SignalDrawable.getIconRes();
+    private static final int ICON_RES = SignalDrawable.getInitialIconRes();
+
+    private final Context mContext;
+    // The resource ID of the currently loaded mobile signal strength drawable.
+    private int mCurrentDrawableResId = 0;
 
     private final Paint mForegroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mTransparentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,6 +102,10 @@ public class SignalDrawable extends DrawableWrapper {
 
     public SignalDrawable(@NonNull Context context, @NonNull Handler handler) {
         super(context.getDrawable(ICON_RES));
+        mContext = context;
+        if (newStatusBarIcons()) {
+            mCurrentDrawableResId = ICON_RES;
+        }
         final String attributionPathString = context.getString(
                 com.android.internal.R.string.config_signalAttributionPath);
         mAttributionPath.set(PathParser.createPathFromPathData(attributionPathString));
@@ -157,7 +166,16 @@ public class SignalDrawable extends DrawableWrapper {
 
     @Override
     protected boolean onLevelChange(int packedState) {
-        super.onLevelChange(unpackLevel(packedState));
+        if (newStatusBarIcons()) {
+            int level = unpackLevel(packedState);
+            int resId = getDrawableResForLevel(level);
+            if (mCurrentDrawableResId != resId) {
+                setDrawable(mContext.getDrawable(resId));
+                mCurrentDrawableResId = resId;
+            }
+        } else {
+            super.onLevelChange(unpackLevel(packedState));
+        }
         updateAnimation();
         setTintList(ColorStateList.valueOf(mForegroundPaint.getColor()));
         invalidateSelf();
@@ -348,11 +366,65 @@ public class SignalDrawable extends DrawableWrapper {
         return (STATE_CARRIER_CHANGE << STATE_SHIFT) | (numLevels << NUM_LEVEL_SHIFT);
     }
 
-    private static int getIconRes() {
+    private static int getInitialIconRes() {
         if (newStatusBarIcons()) {
-            return R.drawable.ic_mobile_level_list;
+            return R.drawable.ic_mobile_0_4_bar;
         } else {
             return com.android.internal.R.drawable.ic_signal_cellular;
+        }
+    }
+
+    /**
+     * Returns the drawable resource ID for a given packed level.
+     *
+     * The {@code level} parameter is a packed integer containing information about the signal
+     * level, the number of signal strength bins, and whether a cut-out is needed.
+     * The packing is done in {@link #unpackLevel(int)}.
+     *
+     * The structure of the packed level is:
+     * - Bits 0-7: Signal level (0-based).
+     * - Bits 8-15: Number of levels (e.g., 4 or 5).
+     * - Bits 16-23: State flags (e.g., {@link #STATE_CUT}).
+     *
+     * The switch cases below correspond to different combinations:
+     * - 0-4: 4-bar normal (level 0-4)
+     * - 10-15: 5-bar normal (level 0-5 + 10 offset from numBins)
+     * - 20-24: 4-bar error/cutout (level 0-4 + 20 offset from STATE_CUT)
+     * - 30-35: 5-bar error/cutout (level 0-5 + 10 offset + 20 offset)
+     */
+    private static int getDrawableResForLevel(int level) {
+        switch (level) {
+            // 4-bar normal
+            case 0: return R.drawable.ic_mobile_0_4_bar;
+            case 1: return R.drawable.ic_mobile_1_4_bar;
+            case 2: return R.drawable.ic_mobile_2_4_bar;
+            case 3: return R.drawable.ic_mobile_3_4_bar;
+            case 4: return R.drawable.ic_mobile_4_4_bar;
+
+            // 5-bar normal
+            case 10: return R.drawable.ic_mobile_0_5_bar;
+            case 11: return R.drawable.ic_mobile_1_5_bar;
+            case 12: return R.drawable.ic_mobile_2_5_bar;
+            case 13: return R.drawable.ic_mobile_3_5_bar;
+            case 14: return R.drawable.ic_mobile_4_5_bar;
+            case 15: return R.drawable.ic_mobile_5_5_bar;
+
+            // 4-bar error
+            case 20: return R.drawable.ic_mobile_0_4_bar_error;
+            case 21: return R.drawable.ic_mobile_1_4_bar_error;
+            case 22: return R.drawable.ic_mobile_2_4_bar_error;
+            case 23: return R.drawable.ic_mobile_3_4_bar_error;
+            case 24: return R.drawable.ic_mobile_4_4_bar_error;
+
+            // 5-bar error
+            case 30: return R.drawable.ic_mobile_0_5_bar_error;
+            case 31: return R.drawable.ic_mobile_1_5_bar_error;
+            case 32: return R.drawable.ic_mobile_2_5_bar_error;
+            case 33: return R.drawable.ic_mobile_3_5_bar_error;
+            case 34: return R.drawable.ic_mobile_4_5_bar_error;
+            case 35: return R.drawable.ic_mobile_5_5_bar_error;
+
+            default: return R.drawable.ic_mobile_0_4_bar;
         }
     }
 }
