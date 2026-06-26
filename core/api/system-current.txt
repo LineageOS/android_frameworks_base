@@ -5247,6 +5247,7 @@ package android.content.pm {
     method public boolean getInstallAsFullApp(boolean);
     method public boolean getInstallAsInstantApp(boolean);
     method public boolean getInstallAsVirtualPreload();
+    method @FlaggedApi("android.content.pm.get_install_source_info_for_session") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.DEVELOPER_VERIFICATION_AGENT, android.Manifest.permission.INSTALL_PACKAGES}) public android.content.pm.InstallSourceInfo getInstallSourceInfo();
     method public int getPendingUserActionReason();
     method public boolean getRequestDowngrade();
     method @FlaggedApi("android.content.pm.get_resolved_apk_path") @Nullable @RequiresPermission(android.Manifest.permission.READ_INSTALLED_SESSION_PATHS) public String getResolvedBaseApkPath();

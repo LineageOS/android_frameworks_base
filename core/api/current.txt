@@ -14061,6 +14061,7 @@ package android.content.pm {
     method @Nullable public String getInitiatingPackageName();
     method @Nullable public android.content.pm.SigningInfo getInitiatingPackageSigningInfo();
     method @Nullable public String getInstallingPackageName();
+    method @FlaggedApi("android.content.pm.get_install_source_info_for_session") @Nullable public String getOriginalInstallerPackageName();
     method @Nullable public String getOriginatingPackageName();
     method public int getPackageSource();
     method @Nullable public String getUpdateOwnerPackageName();
