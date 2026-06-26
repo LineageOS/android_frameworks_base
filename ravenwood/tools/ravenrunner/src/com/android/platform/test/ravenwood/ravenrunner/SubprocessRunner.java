@@ -1,0 +1,238 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.platform.test.ravenwood.ravenrunner;
+
+import org.junit.runner.Description;
+import org.junit.runner.JUnitCore;
+import org.junit.runner.Result;
+import org.junit.runner.notification.Failure;
+import org.junit.runner.notification.RunListener;
+
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.HashMap;
+import java.util.Map;
+
+public class SubprocessRunner {
+
+    /**
+     * Main entry point for the subprocess runner.
+     */
+
+    public static void main(String[] args) {
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            System.err.println("Uncaught exception in thread " + thread.getName() + ":");
+            throwable.printStackTrace();
+            System.exit(10);
+        });
+        if (args.length < 4 || !"-c".equals(args[2])) {
+            System.err.println("Usage: SubprocessRunner <module-name> "
+                    + "<class-name>[#method-name] -c <pipe-file>");
+            System.exit(1);
+        }
+
+        String moduleName = args[0];
+        String classAndMethod = args[1];
+        String pipeFile = args[3];
+
+        String className = classAndMethod;
+        String methodName = null;
+        if (classAndMethod.contains("#")) {
+            String[] parts = classAndMethod.split("#");
+            className = parts[0];
+            methodName = parts[1];
+        }
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(pipeFile))) {
+            Class<?> testClass = Class.forName(className, false,
+                    SubprocessRunner.class.getClassLoader());
+            JUnitCore core = new JUnitCore();
+            core.addListener(new SubprocessRunListener(moduleName, className, writer));
+
+            org.junit.runner.Request request;
+            if (methodName != null) {
+                request = org.junit.runner.Request.method(testClass, methodName);
+            } else {
+                request = org.junit.runner.Request.aClass(testClass);
+            }
+
+            core.run(request);
+
+            System.exit(0);
+        } catch (ClassNotFoundException e) {
+            System.err.println("Class not found: " + className);
+            System.exit(1);
+        } catch (IOException e) {
+            System.err.println("IO Error writing to pipe: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+
+    private static class SubprocessRunListener extends RunListener {
+        private final String mModuleName;
+        private final String mClassName;
+        private final BufferedWriter mWriter;
+        private final Map<Description, Failure> mFailures = new HashMap<>();
+        private final Map<Description, Failure> mAssumptionFailures = new HashMap<>();
+
+        SubprocessRunListener(String moduleName, String className, BufferedWriter writer) {
+            mModuleName = moduleName;
+            mClassName = className;
+            mWriter = writer;
+        }
+
+        private void sendEvent(String eventJson) {
+            try {
+                mWriter.write(eventJson);
+                mWriter.newLine();
+                mWriter.flush();
+            } catch (IOException e) {
+                System.err.println("Failed to write event: " + e.getMessage());
+            }
+        }
+
+        @Override
+        public void testRunStarted(Description description) {
+            sendEvent(String.format(
+                    "{\"event\":\"process-start\", \"module\":\"%s\"}", mModuleName));
+            sendEvent(String.format(
+                    "{\"event\":\"class-start\", \"module\":\"%s\", \"class\":\"%s\"}",
+                    mModuleName, mClassName));
+        }
+
+        @Override
+        public void testRunFinished(Result result) {
+            sendEvent(String.format(
+                    "{\"event\":\"class-finish\", \"module\":\"%s\", \"class\":\"%s\"}",
+                    mModuleName, mClassName));
+            sendEvent(String.format(
+                    "{\"event\":\"process-finish\", \"module\":\"%s\"}", mModuleName));
+        }
+
+        @Override
+        public void testStarted(Description description) {
+            sendEvent(String.format(
+                    "{\"event\":\"test-start\", \"module\":\"%s\", \"class\":\"%s\", "
+                    + "\"method\":\"%s\"}",
+                    mModuleName, mClassName, description.getMethodName()));
+        }
+
+        @Override
+        public void testFinished(Description description) {
+            if (mFailures.containsKey(description)) {
+                Failure failure = mFailures.get(description);
+                String stack = getStackTrace(failure.getException());
+                sendEvent(String.format(
+                        "{\"event\":\"test-finish\", \"module\":\"%s\", \"class\":\"%s\", "
+                        + "\"method\":\"%s\", \"result\":\"failure\", \"stack\":\"%s\"}",
+                        mModuleName, mClassName, description.getMethodName(), escapeJson(stack)));
+            } else if (mAssumptionFailures.containsKey(description)) {
+                sendEvent(String.format(
+                        "{\"event\":\"test-finish\", \"module\":\"%s\", \"class\":\"%s\", "
+                        + "\"method\":\"%s\", \"result\":\"skip\"}",
+                        mModuleName, mClassName, description.getMethodName()));
+            } else {
+                sendEvent(String.format(
+                        "{\"event\":\"test-finish\", \"module\":\"%s\", \"class\":\"%s\", "
+                        + "\"method\":\"%s\", \"result\":\"pass\"}",
+                        mModuleName, mClassName, description.getMethodName()));
+            }
+        }
+
+        @Override
+        public void testFailure(Failure failure) {
+            mFailures.put(failure.getDescription(), failure);
+            System.err.println("STACKTRACE:");
+            failure.getException().printStackTrace(System.err);
+        }
+
+        @Override
+        public void testAssumptionFailure(Failure failure) {
+            mAssumptionFailures.put(failure.getDescription(), failure);
+        }
+
+        @Override
+        public void testIgnored(Description description) {
+            // Ignored tests don't call testStarted/testFinished, so we send both here
+            sendEvent(String.format(
+                    "{\"event\":\"test-start\", \"module\":\"%s\", \"class\":\"%s\", "
+                    + "\"method\":\"%s\"}",
+                    mModuleName, mClassName, description.getMethodName()));
+            sendEvent(String.format(
+                    "{\"event\":\"test-finish\", \"module\":\"%s\", \"class\":\"%s\", "
+                    + "\"method\":\"%s\", \"result\":\"skip\"}",
+                    mModuleName, mClassName, description.getMethodName()));
+        }
+
+        private static String getStackTrace(Throwable t) {
+            StringWriter sw = new StringWriter();
+            PrintWriter pw = new PrintWriter(sw);
+            t.printStackTrace(pw);
+            return sw.toString();
+        }
+
+        private static String escapeJson(String s) {
+            if (s == null) {
+                return "";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < s.length(); i++) {
+                char ch = s.charAt(i);
+                switch (ch) {
+                    case '"':
+                        sb.append("\\\"");
+                        break;
+                    case '\\':
+                        sb.append("\\\\");
+                        break;
+                    case '\b':
+                        sb.append("\\b");
+                        break;
+                    case '\f':
+                        sb.append("\\f");
+                        break;
+                    case '\n':
+                        sb.append("\\n");
+                        break;
+                    case '\r':
+                        sb.append("\\r");
+                        break;
+                    case '\t':
+                        sb.append("\\t");
+                        break;
+                    default:
+                        if ((ch >= '\u0000' && ch <= '\u001F')
+                                || (ch >= '\u007F' && ch <= '\u009F')
+                                || (ch >= '\u2000' && ch <= '\u20FF')) {
+                            String ss = Integer.toHexString(ch);
+                            sb.append("\\u");
+                            for (int k = 0; k < 4 - ss.length(); k++) {
+                                sb.append('0');
+                            }
+                            sb.append(ss.toUpperCase());
+                        } else {
+                            sb.append(ch);
+                        }
+                }
+            }
+            return sb.toString();
+        }
+    }
+}

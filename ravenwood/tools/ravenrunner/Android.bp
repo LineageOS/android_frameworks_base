@@ -1,0 +1,34 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+java_binary_host {
+    name: "ravenrunner",
+    main_class: "com.android.platform.test.ravenwood.ravenrunner.Ravenrunner",
+    srcs: ["src/**/*.java"],
+    static_libs: [
+        "junit",
+        "guava",
+    ],
+    visibility: ["//visibility:public"],
+}
+
+java_test_host {
+    name: "ravenrunner-test",
+    srcs: ["test/src/**/*.java"],
+    static_libs: [
+        "ravenrunner",
+        "truth",
+        "junit",
+    ],
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+    visibility: ["//visibility:private"],
+}
