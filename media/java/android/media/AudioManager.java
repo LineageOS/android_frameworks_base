@@ -27,7 +27,6 @@ import static android.media.audio.Flags.FLAG_DEPRECATE_STREAM_BT_SCO;
 import static android.media.audio.Flags.FLAG_BT_AUDIO_DISCONNECT_API;
 import static android.media.audio.Flags.FLAG_FOCUS_EXCLUSIVE_WITH_RECORDING;
 import static android.media.audio.Flags.FLAG_FOCUS_FREEZE_TEST_API;
-import static android.media.audio.Flags.FLAG_REGISTER_VOLUME_CALLBACK_API_HARDENING;
 import static android.media.audio.Flags.FLAG_AMSCO_AVAILABLE_API;
 import static android.media.audio.Flags.FLAG_BT_DEVICE_CATEGORY_API;
 import static android.media.audio.Flags.FLAG_FUSED_TELECOM_ROUTE_API;
@@ -9503,7 +9502,6 @@ public class AudioManager {
      * @throws SecurityException if the caller doesn't have the required permission.
      */
     @SystemApi
-    @FlaggedApi(FLAG_REGISTER_VOLUME_CALLBACK_API_HARDENING)
     @RequiresPermission("Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED")
     public void registerVolumeGroupCallback(@NonNull Executor executor,
             @NonNull VolumeGroupCallback callback) {
@@ -9517,7 +9515,6 @@ public class AudioManager {
      * @param callback the {@link VolumeGroupCallback} to unregister
      */
     @SystemApi
-    @FlaggedApi(FLAG_REGISTER_VOLUME_CALLBACK_API_HARDENING)
     @RequiresPermission("Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED")
     public void unregisterVolumeGroupCallback(@NonNull VolumeGroupCallback callback) {
         mVolumeChangedListenerMgr.removeListener(callback, "unregisterVolumeGroupCallback");
