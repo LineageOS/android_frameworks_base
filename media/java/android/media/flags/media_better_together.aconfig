@@ -136,13 +136,6 @@ flag {
 }
 
 flag {
-    name: "enable_output_switcher_interaction_logging"
-    namespace: "media_better_together"
-    description: "Log additional UI interactions within the Output Switcher dialog (e.g., device selection, tapping metadata)."
-    bug: "506248605"
-}
-
-flag {
     name: "enable_privileged_routing_for_media_routing_control"
     is_exported: true
     namespace: "media_solutions"
