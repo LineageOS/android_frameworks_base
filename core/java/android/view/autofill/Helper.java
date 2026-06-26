@@ -18,6 +18,7 @@ package android.view.autofill;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.view.WindowManager;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -84,6 +85,27 @@ public final class Helper {
     @Nullable
     public static <T> ArrayList<T> toList(@Nullable Set<T> set) {
         return set == null ? null : new ArrayList<T>(set);
+    }
+
+    /**
+     * Gets the window layout type for the Autofill window.
+     *
+     * <p>For non-fullscreen autofill windows, we show the window as system-controlled so it
+     * covers app windows, but it has to be an application type (contained inside the application
+     * area). Hence, we use the application type with the highest z-order:
+     * {@link WindowManager.LayoutParams#TYPE_APPLICATION_ABOVE_SUB_PANEL}.
+     *
+     * <p>For fullscreen mode, the autofill window is at the bottom of the screen and should not
+     * be clipped by the app activity window. It does not need to follow the app anchor view
+     * position, so we use {@link WindowManager.LayoutParams#TYPE_SYSTEM_DIALOG}.
+     *
+     * @param isFullScreen Whether the window is in full-screen mode.
+     * @return The window layout type.
+     */
+    public static int getLayoutType(boolean isFullScreen) {
+        return isFullScreen
+                ? WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG
+                : WindowManager.LayoutParams.TYPE_APPLICATION_ABOVE_SUB_PANEL;
     }
 
     private Helper() {

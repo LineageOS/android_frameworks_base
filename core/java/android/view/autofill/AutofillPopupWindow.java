@@ -80,8 +80,16 @@ public class AutofillPopupWindow extends PopupWindow {
     public AutofillPopupWindow(@NonNull IAutofillWindowPresenter presenter) {
         mWindowPresenter = new WindowPresenter(presenter);
 
+        // These client-side settings are technically redundant due to server-side sanitization in
+        // FillUi#sanitizeLayoutParams, but are currently kept for regression safety and could be
+        // cleaned up in the future.
+        // LINT.IfChange(set_window_flags)
         setTouchModal(false);
         setOutsideTouchable(true);
+        // LINT.ThenChange(
+        // /services/autofill/java/com/android/server/autofill/ui/FillUi.java:sanitize_window_flags
+        // )
+
         setInputMethodMode(INPUT_METHOD_NOT_NEEDED);
         setFocusable(true);
     }
@@ -107,15 +115,10 @@ public class AutofillPopupWindow extends PopupWindow {
     public void update(View anchor, int offsetX, int offsetY, int width, int height,
             Rect virtualBounds) {
         mFullScreen = width == LayoutParams.MATCH_PARENT;
-        // For no fullscreen autofill window, we want to show the window as system controlled one
-        // so it covers app windows, but it has to be an application type (so it's contained inside
-        // the application area). Hence, we set it to the application type with the highest z-order,
-        // which currently is TYPE_APPLICATION_ABOVE_SUB_PANEL.
-        // For fullscreen mode, autofill window is at the bottom of screen, it should not be
-        // clipped by app activity window. Fullscreen autofill window does not need to follow app
-        // anchor view position.
-        setWindowLayoutType(mFullScreen ? WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG
-                : WindowManager.LayoutParams.TYPE_APPLICATION_ABOVE_SUB_PANEL);
+
+        // The layout type is determined based on fullscreen mode; see Helper#getLayoutType.
+        setWindowLayoutType(Helper.getLayoutType(mFullScreen));
+
         // If we are showing the popup for a virtual view we use a fake view which
         // delegates to the anchor but present itself with the same bounds as the
         // virtual view. This ensures that the location logic in popup works
