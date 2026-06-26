@@ -1686,6 +1686,12 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     @VisibleForTesting
     public void expandStackAndSelectBubbleFromLauncher(String key, int bubbleBarTopToScreenBottom) {
+        if (mLayerView == null) {
+            BubbleLog.w(
+                "attempting to expand bubble with key %s from launcher but layer view is null",
+                key);
+            return;
+        }
         mBubblePositioner.updateBubbleBarTopOnScreen(bubbleBarTopToScreenBottom);
 
         if (BubbleOverflow.KEY.equals(key)) {
