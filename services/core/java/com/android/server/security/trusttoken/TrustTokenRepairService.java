@@ -40,15 +40,14 @@ public class TrustTokenRepairService extends JobService {
     static final ComponentName REPAIR_SERVICE_COMPONENT =
             new ComponentName("android", TrustTokenRepairService.class.getName());
 
-    @VisibleForTesting
-    static final int REPAIR_JOB_ID = 1;
+    @VisibleForTesting static final int REPAIR_JOB_ID = 1;
 
     @NonNull private ExecutorService mExecutorService;
     @NonNull private TrustTokenManagerInternal mInternal;
 
     @Override
     public void onCreate() {
-        mExecutorService = Executors.newSingleThreadExecutor();
+        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         mInternal = LocalServices.getService(TrustTokenManagerInternal.class);
     }
 
