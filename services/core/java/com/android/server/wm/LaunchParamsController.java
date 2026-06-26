@@ -71,11 +71,11 @@ class LaunchParamsController {
      * Creates a {@link LaunchParamsController} with default registered
      * {@link LaunchParamsModifier}s.
      */
-    void registerDefaultModifiers(ActivityTaskSupervisor supervisor) {
+    void registerDefaultModifiers() {
         // {@link TaskLaunchParamsModifier} handles window layout preferences.
         final Context context = mService.mContext;
-        registerModifier(new TaskLaunchParamsModifier(supervisor, context));
-        registerModifier(new DesktopModeLaunchParamsModifier(context, supervisor,
+        registerModifier(new TaskLaunchParamsModifier(context, mService));
+        registerModifier(new DesktopModeLaunchParamsModifier(context, mService,
                 new DesktopModeCompatPolicy(context)));
     }
 

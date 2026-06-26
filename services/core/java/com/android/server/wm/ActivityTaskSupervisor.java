@@ -442,7 +442,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         mPersisterQueue = new PersisterQueue();
         mLaunchParamsPersister = new LaunchParamsPersister(mPersisterQueue, this);
         mLaunchParamsController = new LaunchParamsController(mService, mLaunchParamsPersister);
-        mLaunchParamsController.registerDefaultModifiers(this);
+        mLaunchParamsController.registerDefaultModifiers();
 
         mBalController = new BackgroundActivityStartController(mService, this);
     }

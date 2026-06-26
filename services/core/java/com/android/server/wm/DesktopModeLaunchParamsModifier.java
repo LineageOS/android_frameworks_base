@@ -59,7 +59,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
     @NonNull
     private final Context mContext;
     @NonNull
-    private final ActivityTaskSupervisor mSupervisor;
+    private final ActivityTaskManagerService mAtms;
 
     @NonNull
     private final DesktopModeCompatPolicy mDesktopModeCompatPolicy;
@@ -67,10 +67,10 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
     private static final String TAG = "DesktopModeLaunchParamsModifier";
 
     DesktopModeLaunchParamsModifier(@NonNull Context context,
-            @NonNull ActivityTaskSupervisor supervisor,
+            @NonNull ActivityTaskManagerService atms,
             @NonNull DesktopModeCompatPolicy desktopCompatModePolicy) {
         mContext = context;
-        mSupervisor = supervisor;
+        mAtms = atms;
         mDesktopModeCompatPolicy = desktopCompatModePolicy;
     }
 
@@ -104,7 +104,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         }
 
         // Determine the suggested display area to launch the activity/task.
-        final TaskDisplayArea suggestedDisplayArea = getPreferredLaunchTaskDisplayArea(mSupervisor,
+        final TaskDisplayArea suggestedDisplayArea = getPreferredLaunchTaskDisplayArea(mAtms,
                 task, options, source, currentParams, activity, request, this::appendLog);
         outParams.mPreferredTaskDisplayArea = suggestedDisplayArea;
         final DisplayContent display = suggestedDisplayArea.mDisplayContent;
@@ -298,7 +298,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             final Rect overrideTaskBounds = new Rect(requestedOverrideBounds);
             if (Flags.enableAdjustRestoredBoundsInFallbackDisplay()
                     && currentParams.mPreferredDisplayNotFound) {
-                final int layoutDirection = mSupervisor.mRootWindowContainer.getConfiguration()
+                final int layoutDirection = mAtms.mRootWindowContainer.getConfiguration()
                         .getLayoutDirection();
                 LaunchParamsUtil.adjustBoundsToFitInDisplayArea(suggestedDisplayArea,
                         layoutDirection, layout, overrideTaskBounds);

@@ -49,7 +49,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
         // Both source and task have display areas.
         // Resolution order in getPreferredDisplayAreaInner favors source first.
         val result = LaunchParamsUtil.getPreferredLaunchTaskDisplayArea(
-            mSupervisor, task, /* options= */ null, sourceRecord,
+            mAtm, task, /* options= */ null, sourceRecord,
             /* currentParams= */ null, /* activityRecord= */ null, /* request= */ null, logger,
         )
 
@@ -65,7 +65,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
         val logger: Consumer<String> = mock()
 
         val result = LaunchParamsUtil.getPreferredLaunchTaskDisplayArea(
-            mSupervisor, /* task= */ null, options, /* source= */ null,
+            mAtm, /* task= */ null, options, /* source= */ null,
             /* currentParams= */ null, /* activityRecord= */ null, /* request= */ null, logger,
         )
 
@@ -84,7 +84,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
         activityRecord.setActivityType(ACTIVITY_TYPE_HOME)
 
         val result = LaunchParamsUtil.getPreferredLaunchTaskDisplayArea(
-            mSupervisor, /* task= */ null, options, /* source= */ null,
+            mAtm, /* task= */ null, options, /* source= */ null,
             /* currentParams= */ null, activityRecord, /* request= */ null, logger,
         )
 
@@ -100,7 +100,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
         val logger: Consumer<String> = mock()
 
         val result = LaunchParamsUtil.getPreferredLaunchTaskDisplayArea(
-            mSupervisor, /* task= */ null, /* options= */ null, /* source= */ null,
+            mAtm, /* task= */ null, /* options= */ null, /* source= */ null,
             /* currentParams= */ null, activityRecord, /* request= */ null, logger,
         )
 
@@ -129,7 +129,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
             launchDisplayId = displayArea.displayId
         }
 
-        val result = LaunchParamsUtil.getDisplayAreaFeatureFromOption(mSupervisor, options)
+        val result = LaunchParamsUtil.getDisplayAreaFeatureFromOption(mAtm, options)
 
         assertThat(result).isEqualTo(displayArea)
     }
@@ -141,7 +141,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
             launchDisplayId = displayContent.displayId
         }
 
-        val result = LaunchParamsUtil.getDisplayFromOption(mSupervisor, options)
+        val result = LaunchParamsUtil.getDisplayFromOption(mAtm, options)
 
         assertThat(result).isEqualTo(displayContent.defaultTaskDisplayArea)
     }
@@ -173,7 +173,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
             callerDisplayId = displayContent.displayId
         }
 
-        val result = LaunchParamsUtil.getDisplayFromCaller(mSupervisor, options)
+        val result = LaunchParamsUtil.getDisplayFromCaller(mAtm, options)
 
         assertThat(result).isEqualTo(displayContent.defaultTaskDisplayArea)
     }
@@ -199,7 +199,7 @@ class LaunchParamsUtilTest : WindowTestsBase() {
             mHandoverLaunchDisplayId = displayContent.displayId
         }
 
-        val result = LaunchParamsUtil.getDisplayFromNoDisplaySource(mSupervisor, sourceRecord)
+        val result = LaunchParamsUtil.getDisplayFromNoDisplaySource(mAtm, sourceRecord)
 
         assertThat(result).isEqualTo(displayContent.defaultTaskDisplayArea)
     }

@@ -146,7 +146,7 @@ public class DesktopModeLaunchParamsModifierTests extends
 
         final Context spyContext = spy(mContext);
         mDesktopModeCompatPolicy = spy(new DesktopModeCompatPolicy(spyContext));
-        mTarget = spy(new DesktopModeLaunchParamsModifier(spyContext, mSupervisor,
+        mTarget = spy(new DesktopModeLaunchParamsModifier(spyContext, mAtm,
                 mDesktopModeCompatPolicy));
         doReturn(true).when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());
         doReturn(mPackageManager).when(spyContext).getPackageManager();

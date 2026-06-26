@@ -87,7 +87,7 @@ public class TaskLaunchParamsModifierTests extends
         mActivity.info.applicationInfo.targetSdkVersion = Build.VERSION_CODES.N_MR1;
         mActivity.info.applicationInfo.flags |= ApplicationInfo.FLAG_SUPPORTS_SCREEN_DENSITIES;
 
-        mTarget = new TaskLaunchParamsModifier(mSupervisor, mContext);
+        mTarget = new TaskLaunchParamsModifier(mContext, mAtm);
 
         mCurrent = new LaunchParams();
         mCurrent.reset();
