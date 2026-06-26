@@ -59,7 +59,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
-import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
 /**
@@ -153,7 +152,6 @@ class RecentsMixedTransitionTest : ShellTestCase() {
     @EnableFlags(FLAG_ENABLE_RECENTS_DURING_BUBBLES_MIXED_TRANSITION)
     fun test_mergeAnimation_recentsDuringDesktop_bubbleTransition_flagEnabled_routesToTaskView() {
         val mixedTransition = createRecentsMixedTransition(TYPE_RECENTS_DURING_DESKTOP)
-        bubbleFeatureConfig.stub { on { isPinningEnabled(any()) } doReturn true }
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         val startT = mock<SurfaceControl.Transaction>()
         val finishT = mock<SurfaceControl.Transaction>()
@@ -178,7 +176,6 @@ class RecentsMixedTransitionTest : ShellTestCase() {
     @EnableFlags(FLAG_ENABLE_RECENTS_DURING_BUBBLES_MIXED_TRANSITION)
     fun test_mergeAnimation_recentsDuringDesktop_nonBubbleTransition_flagEnabled_delegatesToLeftovers() {
         val mixedTransition = createRecentsMixedTransition(TYPE_RECENTS_DURING_DESKTOP)
-        bubbleFeatureConfig.stub { on { isPinningEnabled(any()) } doReturn true }
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         val startT = mock<SurfaceControl.Transaction>()
         val finishT = mock<SurfaceControl.Transaction>()
@@ -208,7 +205,6 @@ class RecentsMixedTransitionTest : ShellTestCase() {
     @DisableFlags(FLAG_ENABLE_RECENTS_DURING_BUBBLES_MIXED_TRANSITION)
     fun test_mergeAnimation_recentsDuringDesktop_bubbleTransition_flagDisabled_delegatesToLeftovers() {
         val mixedTransition = createRecentsMixedTransition(TYPE_RECENTS_DURING_DESKTOP)
-        bubbleFeatureConfig.stub { on { isPinningEnabled(any()) } doReturn true }
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         val startT = mock<SurfaceControl.Transaction>()
         val finishT = mock<SurfaceControl.Transaction>()
