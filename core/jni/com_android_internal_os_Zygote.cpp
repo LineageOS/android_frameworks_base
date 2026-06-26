@@ -338,6 +338,7 @@ enum MountExternalKind {
 };
 
 // Must match values in com.android.internal.os.Zygote.
+// LINT.IfChange(RuntimeFlags)
 enum RuntimeFlags : uint32_t {
     DEBUG_ENABLE_JDWP = 1,
     PROFILE_SYSTEM_SERVER = 1 << 14,
@@ -357,6 +358,10 @@ enum RuntimeFlags : uint32_t {
     ENABLE_PAGE_SIZE_APP_COMPAT = 1 << 26,
     AUDIT_OUTGOING_TRANSACTIONS = 1 << 27,
 };
+// LINT.ThenChange(
+//     /libs/native_activity_thread/src/utils.rs:RuntimeFlags,
+//     /core/java/com/android/internal/os/Zygote.java:RuntimeFlags
+// )
 
 enum UnsolicitedZygoteMessageTypes : uint32_t {
     UNSOLICITED_ZYGOTE_MESSAGE_TYPE_RESERVED = 0,

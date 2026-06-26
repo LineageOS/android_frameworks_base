@@ -49,6 +49,7 @@ pub fn get_or_init_debuggable() -> bool {
         .get_or_init(|| system_properties::read_bool(PROP_DEBUGGABLE, false).unwrap_or(false))
 }
 
+// LINT.IfChange(RuntimeFlags)
 bitflags! {
     /// Runtime flag constants.
     /// Must match values in com.android.internal.os.Zygote.
@@ -88,6 +89,10 @@ bitflags! {
         const AUDIT_OUTGOING_TRANSACTIONS = 1 << 27;
     }
 }
+// LINT.ThenChange(
+//     /core/jni/com_android_internal_os_Zygote.cpp:RuntimeFlags,
+//     /core/java/com/android/internal/os/Zygote.java:RuntimeFlags
+// )
 
 impl RuntimeFlags {
     pub fn get_heap_tagging_level(&self) -> c_int {
