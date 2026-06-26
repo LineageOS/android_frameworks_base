@@ -592,44 +592,56 @@ public class TransitionMixpatcher {
         startAnimations(state);
     }
 
+    private void startPlannedAnimation(@NonNull AnimationPlan plan, int idx,
+            @NonNull TransitionState transit) {
+        final TransitionInfo subInfo = plan.mAnims.valueAt(idx);
+        final ArrayList<WindowAnimationState> startStates = new ArrayList<>();
+        for (int c = 0; c < subInfo.getChanges().size(); ++c) {
+            final TransitionInfo.Change chg = subInfo.getChanges().get(c);
+            // Get or initialize start state
+            WindowAnimationState state = plan.mTransferStates.get(chg.getContainer());
+            if (state == null) {
+                // TODO: initialize start state
+                state = new WindowAnimationState();
+            }
+            startStates.add(state);
+            // TODO: leash management
+        }
+        // Record surfaces that need to be released later.
+        Transitions.recordReleaseSurfaces(transit.mCleanupSurfaces, subInfo.getChanges());
+
+        final ITransitionAnimation anim = plan.mAnims.keyAt(idx);
+        ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| start %s", transit.mDebugId,
+                anim.getDebugId());
+
+        if (mReEntrantAnim) {
+            throw new IllegalStateException("Nested re-entry!");
+        }
+        mReEntrantAnim = true;
+        try {
+            anim.setAnimScaleSetting(mAnimScaleSetting);
+            anim.start(subInfo, startStates, (finishT) -> onFinish(anim, finishT));
+        } finally {
+            mReEntrantAnim = false;
+        }
+    }
+
     private void startAnimations(@NonNull TransitionState transit) {
         final AnimationPlan start = transit.mPlan;
         transit.mPlan = null;
         mPlaying.add(transit);
-        // TODO: setup start state in startTransaction.
-        transit.mStartT.apply();
+        if (start.mLegacyAnimation != null) {
+            // Legacy needs to apply startT on its own, so let it do so (first).
+            int i = start.mAnims.indexOfKey(start.mLegacyAnimation);
+            startPlannedAnimation(start, i, transit);
+        } else {
+            transit.mStartT.apply();
+        }
         for (int i = 0; i < start.mAnims.size(); ++i) {
-            final TransitionInfo subInfo = start.mAnims.valueAt(i);
-            final ArrayList<WindowAnimationState> startStates = new ArrayList<>();
-            for (int c = 0; c < subInfo.getChanges().size(); ++c) {
-                final TransitionInfo.Change chg = subInfo.getChanges().get(c);
-                // Get or initialize start state
-                WindowAnimationState state = start.mTransferStates.get(chg.getContainer());
-                if (state == null) {
-                    // TODO: initialize start state
-                    state = new WindowAnimationState();
-                }
-                startStates.add(state);
-                // TODO: leash management
+            if (start.mLegacyAnimation != null && start.mAnims.keyAt(i) == start.mLegacyAnimation) {
+                continue;
             }
-            // Record surfaces that need to be released later.
-            Transitions.recordReleaseSurfaces(transit.mCleanupSurfaces, subInfo.getChanges());
-
-            final ITransitionAnimation anim = start.mAnims.keyAt(i);
-            ProtoLog.v(WM_SHELL_MIXPATCHER, "animating #%d| start %s", transit.mDebugId,
-                    anim.getDebugId());
-
-            if (mReEntrantAnim) {
-                throw new IllegalStateException("Nested re-entry!");
-            }
-            mReEntrantAnim = true;
-            try {
-                anim.setAnimScaleSetting(mAnimScaleSetting);
-                anim.start(start.mAnims.valueAt(i), startStates,
-                        (finishT) -> onFinish(anim, finishT));
-            } finally {
-                mReEntrantAnim = false;
-            }
+            startPlannedAnimation(start, i, transit);
         }
         if (start.mAnims.isEmpty()) {
             // There weren't any animations, so there will be no onFinish callback. This means
