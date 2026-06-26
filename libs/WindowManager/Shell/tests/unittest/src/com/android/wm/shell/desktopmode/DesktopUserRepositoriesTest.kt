@@ -150,6 +150,20 @@ class DesktopUserRepositoriesTest : ShellTestCase() {
         assertThat(repositoriesInvoked).isEqualTo(2)
     }
 
+    @Test
+    fun onUserProfilesChanged_before_onUserChanged_getProfileReturnsCorrectRepository() {
+        val profilesOfUser2: MutableList<UserInfo> =
+            mutableListOf(
+                UserInfo(USER_ID_2, "User 2", UserInfo.FLAG_FULL),
+                UserInfo(PROFILE_ID_1, "Profile 1 of User 2", UserInfo.FLAG_PROFILE),
+            )
+        userRepositories.onUserProfilesChanged(profilesOfUser2)
+        userRepositories.onUserChanged(USER_ID_2, mock())
+
+        val repository = userRepositories.getProfile(USER_ID_2)
+        assertThat(repository.userId).isEqualTo(USER_ID_2)
+    }
+
     private companion object {
         const val USER_ID_1 = 7
         const val USER_ID_2 = 8
