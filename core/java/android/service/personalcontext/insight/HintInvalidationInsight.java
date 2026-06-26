@@ -24,6 +24,7 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.ContextHint;
@@ -64,6 +65,18 @@ public final class HintInvalidationInsight extends ContextInsight {
      */
     HintInvalidationInsight(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(baseParams); // Origin hints provide the only necessary data.
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    HintInvalidationInsight(
+            @NonNull ContextInsight.ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(baseParams);
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        // Nothing to write.
     }
 
     @NonNull

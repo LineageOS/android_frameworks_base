@@ -22,18 +22,35 @@ import static org.mockito.Mockito.mock;
 
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.platform.test.flag.junit.FlagsParameterization;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.InsightReferenceHint;
 
 import androidx.test.InstrumentationRegistry;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+
+import java.util.List;
 
 /** Tests for {@link ActionableInsight}. */
-@RunWith(AndroidJUnit4.class)
+@RunWith(Parameterized.class)
 public class ActionableInsightTest {
+    @Parameterized.Parameters(name = "{0}")
+    public static List<FlagsParameterization> getFlags() {
+        return FlagsParameterization.allCombinationsOf(Flags.FLAG_INSIGHT_SERIALIZATION_BY_PARCEL);
+    }
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    public ActionableInsightTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
+
     @Test
     public void testPendingIntentAction_ParcelUnparcel() {
         final InsightActionDetails actionDetails =
