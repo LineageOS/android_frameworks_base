@@ -494,17 +494,6 @@ flag {
 }
 
 flag {
-   name: "edgeback_gesture_handler_get_running_tasks_background"
-    namespace: "systemui"
-    description: "Decide whether to get the running tasks from activity manager in EdgebackGestureHandler"
-        " class on the background thread."
-    bug: "325041960"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_ace_autofill_remote_app_renderer"
     namespace: "ailabs"
     description: "Enable ace autofill remote app renderer"
