@@ -929,11 +929,11 @@ public class FrameTrackerTest {
 
     private void sendFrame(FrameTracker tracker, long durationNs, double score, long delayNs,
             long actualPresentDeltaNs, long vsyncId, @JankType int jankTypeLegacy,
-            @JankType int jankTypeExperimental, long frameIntervalNanos) {
+            @JankType int jankType, long frameIntervalNanos) {
         final ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
         doNothing().when(tracker).postCallback(captor.capture());
         mListenerCapture.getValue().onJankDataAvailable(Arrays.asList(
-            new JankData(vsyncId, jankTypeLegacy, jankTypeExperimental, frameIntervalNanos,
+            new JankData(vsyncId, jankTypeLegacy, jankType, frameIntervalNanos,
                     frameIntervalNanos, durationNs, delayNs, actualPresentDeltaNs, score)));
         captor.getValue().run();
     }

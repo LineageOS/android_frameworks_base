@@ -577,7 +577,7 @@ public final class SurfaceControl implements Parcelable {
 
         private final long mFrameVsyncId;
         private final @JankType int mJankTypeLegacy;
-        private final @JankType int mJankTypeExperimental;
+        private final @JankType int mJankType;
         private final @DurationNanosLong long mFrameIntervalNs;
         private final @DurationNanosLong long mScheduledAppFrameTimeNs;
         private final @DurationNanosLong long mActualAppFrameTimeNs;
@@ -589,23 +589,23 @@ public final class SurfaceControl implements Parcelable {
 
         @Hide
         public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
-                @JankType int jankTypeExperimental, long frameIntervalNs,
+                @JankType int jankType, long frameIntervalNs,
                 long scheduledAppFrameTimeNs, long actualAppFrameTimeNs,
                 long presentDelayNs, long actualPresentDeltaNs, double jankScore) {
-            this(frameVsyncId, jankTypeLegacy, jankTypeExperimental, frameIntervalNs,
+            this(frameVsyncId, jankTypeLegacy, jankType, frameIntervalNs,
                     scheduledAppFrameTimeNs, actualAppFrameTimeNs, presentDelayNs,
                     actualPresentDeltaNs, jankScore, 0L, 0L);
         }
 
         @Hide
         public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
-                @JankType int jankTypeExperimental, long frameIntervalNs,
+                @JankType int jankType, long frameIntervalNs,
                 long scheduledAppFrameTimeNs, long actualAppFrameTimeNs,
                 long presentDelayNs, long actualPresentDeltaNs, double jankScore,
                 long desiredPresentTimeNs, long presentTimeNs) {
             mFrameVsyncId = frameVsyncId;
             mJankTypeLegacy = jankTypeLegacy;
-            mJankTypeExperimental = jankTypeExperimental;
+            mJankType = jankType;
             mFrameIntervalNs = frameIntervalNs;
             mScheduledAppFrameTimeNs = scheduledAppFrameTimeNs;
             mActualAppFrameTimeNs = actualAppFrameTimeNs;
@@ -634,11 +634,7 @@ public final class SurfaceControl implements Parcelable {
          * @return the jank type bitmask
          */
         public @JankType int getJankType() {
-            if (com.android.graphics.surfaceflinger.flags.Flags
-                    .useExperimentalJankClassification()) {
-                return mJankTypeExperimental;
-            }
-            return mJankTypeLegacy;
+            return mJankType;
         }
 
         /**
@@ -649,17 +645,6 @@ public final class SurfaceControl implements Parcelable {
         @Hide
         public @JankType int getJankTypeLegacy() {
             return mJankTypeLegacy;
-        }
-
-        /**
-         * Returns the bitmask indicating the types of jank observed using experimental
-         * classification.
-         *
-         * @return the jank type bitmask
-         */
-        @Hide
-        public @JankType int getJankTypeExperimental() {
-            return mJankTypeExperimental;
         }
 
         /**
@@ -756,7 +741,7 @@ public final class SurfaceControl implements Parcelable {
         public String toString() {
             return "JankData{vsync=" + mFrameVsyncId
                     + ", jankTypeLegacy=0x" + Integer.toHexString(mJankTypeLegacy)
-                    + ", jankTypeExperimental=0x" + Integer.toHexString(mJankTypeExperimental)
+                    + ", jankType=0x" + Integer.toHexString(mJankType)
                     + ", frameInterval=" + mFrameIntervalNs + "ns"
                     + ", scheduledAppTime=" + mScheduledAppFrameTimeNs + "ns"
                     + ", actualAppTime=" + mActualAppFrameTimeNs + "ns"
