@@ -9548,23 +9548,23 @@
         android:protectionLevel="internal|recents|role" />
 
     <!-- Allows an application to perform actions on behalf of users inside of
-         applications.
-         <p>This permission is currently only granted to privileged system apps.
-         <p>Protection level: internal|privileged -->
-    <permission android:name="android.permission.EXECUTE_APP_FUNCTIONS"
-        android:featureFlag="!android.permission.flags.execute_app_functions_known_signer_enabled"
-        android:protectionLevel="internal|privileged" />
-
-    <!-- Allows an application to perform actions on behalf of users inside of
         applications.
         <p>This permission is currently only granted to privileged system apps
         and apps whose certs are listed in config_executeAppFunctionsKnownSigners.
         <p>Protection level: internal|privileged|knownSigner -->
     <permission android:name="android.permission.EXECUTE_APP_FUNCTIONS"
-        android:featureFlag="android.permission.flags.execute_app_functions_known_signer_enabled"
+        android:featureFlag="!android.permission.flags.allowlist_v2_changes_enabled"
         android:protectionLevel="internal|privileged|knownSigner"
         android:knownCerts="@array/config_executeAppFunctionsKnownSigners" />
 
+    <!-- Allows an application to perform actions on behalf of users inside of
+        applications.
+        <p>Note that allowlist checks for AppFunctions API access are enforced at runtime.
+        Depending on the metadata in the allowlist, further requirements may apply.
+        <p>Protection level: normal -->
+    <permission android:name="android.permission.EXECUTE_APP_FUNCTIONS"
+        android:featureFlag="android.permission.flags.allowlist_v2_changes_enabled"
+        android:protectionLevel="normal" />
 
     <!-- Allows an application to display its suggestions using the autofill framework.
          <p>For now, this permission is only granted to the Browser application.

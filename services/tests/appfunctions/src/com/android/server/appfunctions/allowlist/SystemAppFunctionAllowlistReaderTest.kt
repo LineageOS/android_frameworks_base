@@ -16,8 +16,11 @@
 
 package com.android.server.appfunctions.allowlist
 
+import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.platform.test.annotations.RequiresFlagsDisabled
+import com.android.server.appfunctions.PackageUtils as AppPackageUtils
 import android.content.pm.Signature
 import android.content.pm.SignedPackage
 import android.content.pm.SigningInfo
@@ -63,18 +66,25 @@ class SystemAppFunctionAllowlistReaderTest {
 
     @Before
     fun setUp() {
+        context = mock(Context::class.java)
         packageManager = mock(PackageManager::class.java)
         allowlistManager = mock(AllowlistManager::class.java)
         serviceConfig = mock(ServiceConfig::class.java)
+        appPackageUtils = mock(AppPackageUtils::class.java)
 
         `when`(serviceConfig.appFunctionAllowlistCacheSize).thenReturn(TEST_CACHE_SIZE)
+        // Default to privileged to allow old tests to pass when flag is ON
+        `when`(appPackageUtils.isPrivilegedOrKnownSigner(any()))
+            .thenReturn(true)
 
         allowlistReader =
             SystemAppFunctionAllowlistReader(
+                context,
                 packageManager,
                 allowlistManager,
                 serviceConfig,
                 directExecutor,
+                appPackageUtils
             )
     }
 
@@ -586,6 +596,115 @@ class SystemAppFunctionAllowlistReaderTest {
             .`when`(allowlistManager)
             .queryAllowlist(any(), any(), any())
     }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_shouldReturnsTrue_whenIsPrivilegedAndV2FlagEnabled() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_flagOn_notPrivilegedCaller_returnsFalse() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_flagOff_notPrivilegedCaller_returnsTrue() {
+        setUpReaderWithNullPackageUtils()
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_flagOn_temporaryCaller_returnsTrue() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        allowlistReader.setTemporaryCaller(AGENT_PACKAGE)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_flagOn_temporaryCaller_cleared_returnsFalse() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        allowlistReader.setTemporaryCaller(AGENT_PACKAGE)
+        allowlistReader.setTemporaryCaller(null)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isFalse()
+    }
+
+    private fun setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner: Boolean) {
+        context = mock(Context::class.java)
+        appPackageUtils = mock(AppPackageUtils::class.java)
+        `when`(appPackageUtils.isPrivilegedOrKnownSigner(any()))
+            .thenReturn(isPrivilegedOrKnownSigner)
+
+        allowlistReader = SystemAppFunctionAllowlistReader(
+            context,
+            packageManager,
+            allowlistManager,
+            serviceConfig,
+            directExecutor,
+            appPackageUtils
+        )
+    }
+
+    private fun setUpReaderWithNullPackageUtils() {
+        context = mock(Context::class.java)
+        allowlistReader = SystemAppFunctionAllowlistReader(
+            context,
+            packageManager,
+            allowlistManager,
+            serviceConfig,
+            directExecutor,
+            null
+        )
+    }
+
+    private lateinit var context: Context
+    private lateinit var appPackageUtils: AppPackageUtils
 
     companion object {
         private const val TEST_CACHE_SIZE = 2
