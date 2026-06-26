@@ -39,16 +39,16 @@ fun TransitionBuilder.toNotificationsShadeTransition(
     sharedElement(LockscreenElementKeys.Clock.Small, enabled = enableSharedElements)
     sharedElement(LockscreenElementKeys.MediaCarousel, enabled = enableSharedElements)
     sharedElement(Notifications.Elements.StackPlaceholder, enabled = enableSharedElements)
-    sharedElement(
-        Notifications.Elements.HeadsUpPlaceholder,
-        enabled = enableSharedElements,
-    )
+    sharedElement(Notifications.Elements.HeadsUpPlaceholder, enabled = enableSharedElements)
 
     verticalContainerReveal(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
 
     fractionRange(start = .1f, end = 0.2f) { fade(NotificationsShade.Elements.StatusBar) }
     fractionRange(start = .25f, end = 0.33f) { fade(LockscreenElementKeys.Clock.Small) }
-    fractionRange(start = .33f, end = 0.5f) { fade(Notifications.Elements.StackPlaceholder) }
+    fractionRange(start = .33f, end = 0.5f) {
+        fade(Notifications.Elements.StackPlaceholder)
+        fade(Notifications.Elements.EmptyShadeContent)
+    }
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
 }
 
@@ -61,6 +61,7 @@ fun TransitionBuilder.toNotificationsShadeTransition(durationScale: Double = 1.0
     fade(NotificationsShade.Elements.StatusBar)
     fade(LockscreenElementKeys.Clock.Small)
     fade(Notifications.Elements.StackPlaceholder)
+    fade(Notifications.Elements.EmptyShadeContent)
     fade(Media.Elements.MediaCarousel)
 }
 
