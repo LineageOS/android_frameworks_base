@@ -1525,7 +1525,17 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @see #shouldScrubData(int)
      */
     public SessionInfo generateInfoForCaller(boolean includeIcon, int callingUid) {
-        return generateInfoInternal(includeIcon, shouldScrubData(callingUid));
+        boolean shouldPopulateInstallSourceInfo = false;
+        if (Flags.getInstallSourceInfoForSession()) {
+            if (hasSystemInstallerPermissions(mPm.snapshotComputer(), callingUid)
+                    || mPm.snapshotComputer().checkUidPermission(
+                            Manifest.permission.DEVELOPER_VERIFICATION_AGENT, callingUid)
+                        == PackageManager.PERMISSION_GRANTED) {
+                shouldPopulateInstallSourceInfo = true;
+            }
+        }
+        return generateInfoInternal(
+            includeIcon, shouldScrubData(callingUid), shouldPopulateInstallSourceInfo);
     }
 
     /**
@@ -1535,10 +1545,12 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @see #generateInfoForCaller(boolean, int)
      */
     public SessionInfo generateInfoScrubbed(boolean includeIcon) {
-        return generateInfoInternal(includeIcon, true /*scrubData*/);
+        return generateInfoInternal(
+            includeIcon, true /*scrubData*/, false /*shouldPopulateInstallSourceInfo*/);
     }
 
-    private SessionInfo generateInfoInternal(boolean includeIcon, boolean scrubData) {
+    private SessionInfo generateInfoInternal(
+            boolean includeIcon, boolean scrubData, boolean shouldPopulateInstallSourceInfo) {
         final SessionInfo info = new SessionInfo();
         final float progress;
         synchronized (mProgressLock) {
@@ -1616,6 +1628,24 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             info.applicationEnabledSettingPersistent = params.applicationEnabledSettingPersistent;
             info.pendingUserActionReason = userActionRequirementToReason(mUserActionRequirement);
             info.isAutoInstallingDependenciesEnabled = params.isAutoInstallDependenciesEnabled;
+            if (shouldPopulateInstallSourceInfo) {
+                SigningInfo initiatingPackageSigningInfo = null;
+                final PackageSignatures signatures = mInstallSource.mInitiatingPackageSignatures;
+                if (mInstallSource.mInitiatingPackageName != null && signatures != null
+                        && !signatures.getSigningDetails().equals(SigningDetails.UNKNOWN)) {
+                    initiatingPackageSigningInfo = new SigningInfo(signatures.getSigningDetails());
+                }
+                info.installSourceInfo = new InstallSourceInfo(
+                        mInstallSource.mInitiatingPackageName,
+                        initiatingPackageSigningInfo,
+                        mInstallSource.mOriginatingPackageName,
+                        mInstallSource.mInstallerPackageName,
+                        mInstallSource.mUpdateOwnerPackageName,
+                        mInstallSource.mPackageSource,
+                        mOriginalInstallerPackageName);
+            } else {
+                info.installSourceInfo = null;
+            }
         } finally {
             mLock.unlock();
         }

@@ -5301,6 +5301,7 @@ public class ComputerEngine implements Computer {
             initiatingPackageSigningInfo = null;
         }
 
+        // TODO(b/485810863): Pass originalInstallerPackageName here
         return new InstallSourceInfo(initiatingPackageName, initiatingPackageSigningInfo,
                 originatingPackageName, installerPackageName, updateOwnerPackageName,
                 installSource.mPackageSource);

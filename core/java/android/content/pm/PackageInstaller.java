@@ -4449,6 +4449,10 @@ public class PackageInstaller {
         public int pendingUserActionReason;
 
         @Hide
+        @Nullable
+        public InstallSourceInfo installSourceInfo;
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public SessionInfo() {
         }
@@ -4506,6 +4510,7 @@ public class PackageInstaller {
             applicationEnabledSettingPersistent = source.readBoolean();
             pendingUserActionReason = source.readInt();
             isAutoInstallingDependenciesEnabled = source.readBoolean();
+            installSourceInfo = source.readTypedObject(InstallSourceInfo.CREATOR);
         }
 
         /**
@@ -4781,8 +4786,7 @@ public class PackageInstaller {
         @SystemApi
         @FlaggedApi(Flags.FLAG_GET_INSTALL_SOURCE_INFO_FOR_SESSION)
         public @Nullable InstallSourceInfo getInstallSourceInfo() {
-            // TODO(b/485810863): Implement method
-            return null;
+            return installSourceInfo;
         }
 
         /**
@@ -5152,6 +5156,7 @@ public class PackageInstaller {
             dest.writeBoolean(applicationEnabledSettingPersistent);
             dest.writeInt(pendingUserActionReason);
             dest.writeBoolean(isAutoInstallingDependenciesEnabled);
+            dest.writeTypedObject(installSourceInfo, flags);
         }
 
         public static final Parcelable.Creator<SessionInfo>
