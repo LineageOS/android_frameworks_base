@@ -54,7 +54,6 @@ import com.android.server.AppWidgetBackupBridge;
 import com.android.server.backup.BackupAgentTimeoutParameters;
 import com.android.server.backup.BackupRestoreTask;
 import com.android.server.backup.DataChangedJournal;
-import com.android.server.backup.Flags;
 import com.android.server.backup.KeyValueBackupJob;
 import com.android.server.backup.OperationStorage;
 import com.android.server.backup.OperationStorage.OpState;
@@ -712,17 +711,8 @@ public class KeyValueBackupTask implements BackupRestoreTask, Runnable {
 
         try {
             extractAgentData(mCurrentPackage);
-            int status;
-            if (Flags.enableKvBackupLogsFromTransportWithProperFlowId()) {
-                status = sendDataToTransport(mCurrentPackage);
-                getReporter().monitorAgentLoggingResults(mCurrentPackage, mAgent);
-            } else {
-                BackupManagerMonitorEventSender mBackupManagerMonitorEventSender =
-                    new BackupManagerMonitorEventSender(getReporter().getMonitor());
-                mBackupManagerMonitorEventSender.monitorAgentLoggingResults(
-                        mCurrentPackage, mAgent);
-                status = sendDataToTransport(mCurrentPackage);
-            }
+            int status = sendDataToTransport(mCurrentPackage);
+            getReporter().monitorAgentLoggingResults(mCurrentPackage, mAgent);
             cleanUpAgentForTransportStatus(status);
         } catch (AgentException | TaskException e) {
             cleanUpAgentForError(e);
@@ -1379,14 +1369,12 @@ public class KeyValueBackupTask implements BackupRestoreTask, Runnable {
         }
 
         IBackupManagerMonitor monitor = mMonitor;
-        if (Flags.enableKvBackupLogsFromTransportWithProperFlowId()) {
-            try {
-                BackupTransportClient transport =
-                        mTransportConnection.connectOrThrow("KVBT.getReporter()");
-                monitor = transport.getBackupManagerMonitor();
-            } catch (TransportNotAvailableException | RemoteException e) {
-                Log.e(TAG, "Could not obtain monitor from transport, using fallback", e);
-            }
+        try {
+            BackupTransportClient transport =
+                    mTransportConnection.connectOrThrow("KVBT.getReporter()");
+            monitor = transport.getBackupManagerMonitor();
+        } catch (TransportNotAvailableException | RemoteException e) {
+            Log.e(TAG, "Could not obtain monitor from transport, using fallback", e);
         }
 
         mReporter =
