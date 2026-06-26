@@ -44,6 +44,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
@@ -96,6 +97,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ScheduledExecutorService;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -138,12 +141,14 @@ public class PersonalContextManagerServiceTest {
     private FakePermissionEnforcer mFakePermissionEnforcer;
 
     private PersonalContextManagerService mService;
+    private ScheduledExecutorService mExecutor;
     private PersonalContextManagerService.BinderService mBinderService;
     private PersonalContextManagerInternal mLocalService;
     private SystemService.TargetUser mUser1;
     private SystemService.TargetUser mUser2;
     private SystemService.TargetUser mSystemUser;
     private PersonalContextManagerMetadata mMetadataUser1;
+    private PersonalContextManagerMetadata mMetadataUser2;
 
     @Before
     public void setUp() throws Exception {
@@ -190,11 +195,12 @@ public class PersonalContextManagerServiceTest {
         when(mPackageManager.getServiceInfo(any(), anyInt()))
                 .thenThrow(new PackageManager.NameNotFoundException());
 
+        mExecutor = TestExecutorUtil.buildInlineExecutor();
         mService =
                 spy(
                         new PersonalContextManagerService(
                                 mContext,
-                                TestExecutorUtil.buildInlineExecutor(),
+                                mExecutor,
                                 (userContext,
                                         mOperatingModeProvider,
                                         mAccessController,
@@ -213,10 +219,10 @@ public class PersonalContextManagerServiceTest {
         mSystemUser = new SystemService.TargetUser(SYSTEM_USER_INFO);
 
         mMetadataUser1 = new PersonalContextManagerMetadata(USER_ID_1, mContext.getPackageName());
+        mMetadataUser2 = new PersonalContextManagerMetadata(USER_ID_2, mContext.getPackageName());
 
         mBinderService.setEnabled(mMetadataUser1, true);
-        mBinderService.setEnabled(
-                new PersonalContextManagerMetadata(USER_ID_2, mContext.getPackageName()), true);
+        mBinderService.setEnabled(mMetadataUser2, true);
     }
 
     @Test
@@ -284,6 +290,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testOnUserStopping_cleansUp() {
         mService.onUserStarting(mUser1);
         mService.onUserUnlocked(mUser1);
@@ -1038,6 +1045,47 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUserInterfaceService_bindsToService() throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE);
+
+        final Context mockUserContext = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
+        assertThat(mockUserContext).isNotNull();
+        when(mockUserContext.bindService(any(), anyInt(), any(), any())).thenReturn(true);
+
+        final ComponentName serviceComponent = new ComponentName("test.ui", "test.ui.Service");
+        mBinderService.registerUserInterfaceService(mMetadataUser1, serviceComponent);
+
+        getInstrumentation().waitForIdleSync();
+
+        // Verify that bindService was called on the user context.
+        verify(mockUserContext).bindService(
+                any(Intent.class),
+                eq(Context.BIND_AUTO_CREATE),
+                any(Executor.class),
+                any(ServiceConnection.class)
+        );
+    }
+
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS,
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION
+    })
+    public void testRegisterUserInterfaceService_permissionsDenied_throwsSecurityException() {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.revoke(Manifest.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE);
+
+        final ComponentName serviceComponent = new ComponentName("test.ui", "test.ui.Service");
+        assertThrows(
+                SecurityException.class,
+                () -> mBinderService.registerUserInterfaceService(
+                        mMetadataUser1, serviceComponent));
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testSetUnderstanderEnabled_flagDisabled_throwsUnsupportedOperationException() {
         mService.onUserStarting(mUser1);
@@ -1048,6 +1096,20 @@ public class PersonalContextManagerServiceTest {
                         mMetadataUser1, componentName,
                         PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true));
     }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void
+            testRegisterUserInterfaceService_flagDisabled_throwsUnsupportedOperationException() {
+        mService.onUserStarting(mUser1);
+        final ComponentName serviceComponent = new ComponentName("test.ui", "test.ui.Service");
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.registerUserInterfaceService(
+                        mMetadataUser1, serviceComponent));
+    }
+
+
     private static void assertSecureSetting(Context context, String key, int value) {
         assertWithMessage("%s should be %s", key, value)
                 .that(
@@ -1103,6 +1165,10 @@ public class PersonalContextManagerServiceTest {
 
         @Override
         public Context createContextAsUser(UserHandle user, int flags) {
+            return mMockUserContexts.get(user);
+        }
+
+        public Context getMockUserContext(UserHandle user) {
             return mMockUserContexts.get(user);
         }
 

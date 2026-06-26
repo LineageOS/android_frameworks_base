@@ -562,6 +562,25 @@ public final class PersonalContextManager {
         }
     }
     /**
+     * Registers a {@link UserInterfaceService} to be used by the Personal Context service.
+     *
+     * @param serviceComponent The component name of the service to register.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    public void registerUserInterfaceService(@NonNull ComponentName serviceComponent) {
+        requireNonNull(serviceComponent, "serviceComponent must not be null");
+        try {
+            mService.registerUserInterfaceService(mMetadata, serviceComponent);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Sets whether an Understander component of the specified type is enabled.
      *
      * @param componentName The component name of the understander to enable or disable.

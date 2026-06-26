@@ -243,6 +243,9 @@ public class PersonalContextManagerService extends SystemService {
     private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
     private final ContextLogger mLogger;
+
+    private final UserInterfaceConnectionManager mUserInterfaceConnectionManager;
+
     private final RoleManager mRoleManager;
     private final PackageManagerInternal mPackageManager;
     private final ContentCaptureManagerInternal mContentCaptureManagerInternal;
@@ -291,6 +294,7 @@ public class PersonalContextManagerService extends SystemService {
         mAccessControllerFactory = accessControllerFactory;
         mPackageMonitorProxy = packageMonitorProxy;
         mUnderstanderSettings = understanderSettings;
+        mUserInterfaceConnectionManager = new UserInterfaceConnectionManager(context, mExecutor);
     }
 
     private boolean areOperatingModePropertyFlagsPresentForUser(int userId,
@@ -470,6 +474,9 @@ public class PersonalContextManagerService extends SystemService {
             }
             mUserStates.remove(userId);
             mOperatingModeProviders.remove(userId);
+        }
+        if (Flags.allowUnderstanderRegistration()) {
+            mUserInterfaceConnectionManager.onUserStopping(userId);
         }
     }
 
@@ -1143,6 +1150,24 @@ public class PersonalContextManagerService extends SystemService {
                 getContext().getContentResolver(),
                 Settings.Secure.PERSONAL_CONTEXT_ENABLED,
                 0, userId) == 1;
+    }
+
+    private void registerUserInterfaceService(
+            final ComponentName serviceComponent, final int userId) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        mUserInterfaceConnectionManager.registerUserInterfaceService(serviceComponent, userId);
+    }
+
+    private void showUnderstanderRegistrationConsent(ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type, int userId) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        mUserInterfaceConnectionManager.enqueueRequest(
+                binder -> binder.showUnderstanderRegistrationConsent(componentName, type),
+                userId);
     }
 
     private void setUnderstanderEnabled(
@@ -1826,6 +1851,26 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         @SuppressWarnings("MissingEnforcePermissionHelper")
+        @EnforcePermission(android.Manifest.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE)
+        @Override
+        public void registerUserInterfaceService(
+                PersonalContextManagerMetadata metadata,
+                ComponentName serviceComponent) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "UserInterfaceService registration is disabled");
+            }
+            verifyMetadata(metadata);
+            if (enforcePermissions(metadata.getUserId())) {
+                registerUserInterfaceService_enforcePermission();
+            }
+            Binder.withCleanCallingIdentity(() ->
+                    getService().registerUserInterfaceService(
+                            serviceComponent, metadata.getUserId())
+            );
+        }
+
+        @SuppressWarnings("MissingEnforcePermissionHelper")
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
         @Override
         public void setUnderstanderEnabled(
@@ -1847,6 +1892,7 @@ public class PersonalContextManagerService extends SystemService {
                             metadata.getPackageName())
             );
         }
+
         @RequiresNoPermission
         @Override
         public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
@@ -1887,6 +1933,32 @@ public class PersonalContextManagerService extends SystemService {
                         getService().updateOperatingMode(operatingMode);
                         return 0;
                     }
+                    case "show-consent" -> {
+                        if (!Flags.allowUnderstanderRegistration()) {
+                            pw.println("Error: PersonalContext UserInterface is disabled");
+                            return -1;
+                        }
+                        final int callingUid = Binder.getCallingUid();
+                        if (callingUid != Process.ROOT_UID
+                                && callingUid != Process.SHELL_UID) {
+                            pw.println("Error: must be root or shell to use this command");
+                            return -1;
+                        }
+                        final String componentStr = getNextArgRequired();
+                        final ComponentName componentName =
+                                ComponentName.unflattenFromString(componentStr);
+                        if (componentName == null) {
+                            pw.println("Error: invalid component name: " + componentStr);
+                            return -1;
+                        }
+
+                        pw.println("Sending consent request for "
+                                + componentName.flattenToShortString() + "...");
+                        getService().showUnderstanderRegistrationConsent(
+                                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                                UserHandle.getCallingUserId());
+                        return 0;
+                    }
                     default -> {
                         return handleDefaultCommands(cmd);
                     }
@@ -1901,6 +1973,10 @@ public class PersonalContextManagerService extends SystemService {
                 pw.println("    Print this help text.");
                 pw.println("  set-test-mode [enabled/disabled]");
                 pw.println("    Enables or disables test mode");
+                if (Flags.allowUnderstanderRegistration()) {
+                    pw.println("  show-consent <component_name>");
+                    pw.println("    Shows the understander consent dialog for the component");
+                }
             }
         }
     }
