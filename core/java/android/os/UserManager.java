@@ -693,6 +693,9 @@ public class UserManager {
      * {@link android.app.admin.policy.AdvancedSecurityOverrides#UNTRUSTED_APPS}. Using both
      * simultaneously will cause undefined behavior.
      * }}
+     * <p>Note: This restriction does not apply to installations initiated or performed by
+     * registered app stores. To also restrict installations from registered app stores, use
+     * {@link #DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES}.
      *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
@@ -719,6 +722,9 @@ public class UserManager {
      * {@link android.app.admin.policy.AdvancedSecurityOverrides#UNTRUSTED_APPS}. Using both
      * simultaneously will cause undefined behavior.
      * }}
+     * <p>Note: This restriction does not apply to installations initiated or performed by
+     * registered app stores. To also restrict installations from registered app stores, use
+     * {@link #DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES}.
      *
      * The default value is <code>false</code>.
      *
@@ -730,6 +736,26 @@ public class UserManager {
      */
     public static final String DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY =
             "no_install_unknown_sources_globally";
+
+    /**
+     * User restriction to disallow installing apps from unknown sources, including
+     * registered app stores.
+     * <p>
+     * When this restriction is set, the user cannot install apps from any source other than
+     * privileged installers that are explicitly allowed as trusted sources. This
+     * supersedes {@link #DISALLOW_INSTALL_UNKNOWN_SOURCES} by also blocking installations
+     * initiated by or from registered app stores (holders of {@link
+     * android.Manifest.permission#INSTALL_PACKAGES_AS_REGISTERED_APP_STORE}).
+     *
+     * <p>Key for user restrictions.
+     * <p>Type: Boolean
+     * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
+     * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
+     * @see #getUserRestrictions()
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    public static final String DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES =
+            "no_install_unknown_sources_including_registered_app_stores";
 
     /**
      * User restriction to disallow non-tool accessibility services globally.
@@ -827,34 +853,31 @@ public class UserManager {
     /**
      * Specifies if a user is disallowed from transferring files over USB.
      *
-     * <p>This restriction can only be set by a <a
-     * href="https://developers.google.com/android/work/terminology#device_owner_do">device
-     * owner</a> or a <a
-     * href="https://developers.google.com/android/work/terminology#profile_owner_po">profile
-     * owner</a> on the primary user's profile or a profile owner of an organization-owned <a
-     * href="https://developers.google.com/android/work/terminology#managed_profile">managed
-     * profile</a> on the parent profile. When it is set by a device owner, it applies globally.
-     * When it is set by a profile owner on the primary user or by a profile owner of an
-     * organization-owned managed profile on the parent profile, it disables the primary user from
-     * transferring files over USB. No other user on the device is able to use file transfer over
-     * USB because the UI for file transfer is always associated with the primary user.
+     * <p>This restriction can only be set by a <a href="https://developers.google.com/android/work/terminology#device_owner_do">
+     * device owner</a> or a <a href="https://developers.google.com/android/work/terminology#profile_owner_po">
+     * profile owner</a> on the primary user's profile or a profile owner of an organization-owned
+     * <a href="https://developers.google.com/android/work/terminology#managed_profile">managed profile</a> on the parent profile.
+     * When it is set by a device owner, it applies globally. When it is set by a profile owner
+     * on the primary user or by a profile owner of an organization-owned managed profile on
+     * the parent profile, it disables the primary user from transferring files over USB. No other
+     * user on the device is able to use file transfer over USB because the UI for file transfer
+     * is always associated with the primary user.
      *
-     * <p>Holders of the permission {@link
-     * android.Manifest.permission#MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER} can set this restriction
-     * using the DevicePolicyManager APIs mentioned below.
+     * <p>Holders of the permission
+     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER}
+     * can set this restriction using the DevicePolicyManager APIs mentioned below.
      *
      * <p>The default value is <code>false</code>.
      *
-     * <p>{@if (flag(
-     * android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)) {
-     * <p>Note: This restriction shares internal state with the policy {@link
-     * android.app.admin.policy.DeviceConnectivityManagement.Usb#USB_FILE_TRANSFER}. Using both
-     * simultaneously will cause undefined behavior. }}
+     * {@if (flag(
+     *         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.DeviceConnectivityManagement#USB_FILE_TRANSFER}. Using both
+     * simultaneously will cause undefined behavior.
+     * }}
      *
      * <p>Key for user restrictions.
-     *
      * <p>Type: Boolean
-     *
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
@@ -2254,6 +2277,7 @@ public class UserManager {
             DISALLOW_INSTALL_APPS,
             DISALLOW_INSTALL_UNKNOWN_SOURCES,
             DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY,
+            DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES,
             DISALLOW_MICROPHONE_TOGGLE,
             DISALLOW_MODIFY_ACCOUNTS,
             DISALLOW_MOUNT_PHYSICAL_MEDIA,
