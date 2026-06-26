@@ -936,13 +936,6 @@ public class NotificationStackScrollLayout
         canvas.drawText(label, /* x= */ 0, /* y= */ computeDebugYTextPosition(y), mDebugPaint);
     }
 
-    private void drawDebugInfo(Canvas canvas, RectF rect, int color, String label) {
-        mDebugPaint.setColor(color);
-        canvas.drawRect(rect, mDebugPaint);
-        canvas.drawText(label, /* x= */ 0, /* y= */ computeDebugYTextPosition((int) rect.top),
-                mDebugPaint);
-    }
-
     private int computeDebugYTextPosition(int lineY) {
         int textY = lineY;
         while (mDebugTextUsedYPositions.contains(textY)) {
