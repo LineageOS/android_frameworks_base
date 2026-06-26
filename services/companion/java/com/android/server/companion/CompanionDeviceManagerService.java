@@ -73,7 +73,6 @@ import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
 import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
-import android.companion.ITrustPairingCallback;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnActionResultListener;
 import android.companion.IOnAssociationsChangedListener;
@@ -82,6 +81,7 @@ import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
 import android.companion.IOnTransportsChangedListener;
 import android.companion.ISystemDataTransferCallback;
+import android.companion.ITrustPairingCallback;
 import android.companion.ObservingDevicePresenceRequest;
 import android.companion.datatransfer.PermissionSyncRequest;
 import android.content.ComponentName;
@@ -102,7 +102,6 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ExceptionUtils;
-import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.content.PackageMonitor;
@@ -418,6 +417,7 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
+        @PermissionManuallyEnforced
         public void associate(AssociationRequest request, IAssociationRequestCallback callback,
                 String packageName, int userId) throws RemoteException {
             if (Build.isDebuggable()) {
@@ -427,6 +427,26 @@ public class CompanionDeviceManagerService extends SystemService {
             }
             enforceCallerCanManageAssociationsForPackage(getContext(), userId, packageName,
                     "create associations");
+
+            final int callingUid = Binder.getCallingUid();
+            // Foreground check is bypassed if the caller is system, or it is a self-managed
+            // association, or the caller has the privileged MANAGE_COMPANION_DEVICES permission.
+            if (!(callingUid == SYSTEM_UID
+                    || request.isSelfManaged()
+                    || getContext().checkCallingPermission(MANAGE_COMPANION_DEVICES)
+                            == PERMISSION_GRANTED)) {
+                ActivityManagerInternal amInternal = LocalServices.getService(
+                        ActivityManagerInternal.class);
+                int procState = amInternal.getUidProcessState(callingUid);
+                if (procState != ActivityManager.PROCESS_STATE_TOP) {
+                    if (Flags.associationForegroundVerification()) {
+                        throw new SecurityException("Caller must be in foreground to associate");
+                    } else {
+                        Slog.wtf(TAG, "Companion app association allowed from background: "
+                                + "packageName=" + packageName + ", uid=" + callingUid);
+                    }
+                }
+            }
 
             if (request.isSkipRoleGrant()) {
                 checkCallerCanSkipRoleGrant();

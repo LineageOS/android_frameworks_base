@@ -49,6 +49,7 @@ import android.os.Bundle;
  */
 interface ICompanionDeviceManager {
 
+    @PermissionManuallyEnforced
     void associate(in AssociationRequest request, in IAssociationRequestCallback callback,
         in String callingPackage, int userId);
 
