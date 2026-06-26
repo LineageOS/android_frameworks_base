@@ -120,17 +120,15 @@ public class LaunchParamsPersisterTests extends WindowTestsBase {
         Task rootTask = mTestDisplay.getDefaultTaskDisplayArea()
                 .createRootTask(TEST_WINDOWING_MODE, ACTIVITY_TYPE_STANDARD, /* onTop */ true);
         mTestTask = new TaskBuilder(mSupervisor).setComponent(TEST_COMPONENT)
-                .setParentTask(rootTask).build();
-        mTestTask.mUserId = TEST_USER_ID;
+                .setParentTask(rootTask).setUserId(TEST_USER_ID).build();
         mTestTask.mLastNonFullscreenBounds = TEST_BOUNDS;
         mTestTask.setHasBeenVisible(true);
 
         mTaskWithDifferentComponent = new TaskBuilder(mSupervisor)
-                .setComponent(ALTERNATIVE_COMPONENT).build();
-        mTaskWithDifferentComponent.mUserId = TEST_USER_ID;
+                .setComponent(ALTERNATIVE_COMPONENT).setUserId(TEST_USER_ID).build();
 
-        mTaskWithDifferentUser = new TaskBuilder(mSupervisor).setComponent(TEST_COMPONENT).build();
-        mTaskWithDifferentUser.mUserId = ALTERNATIVE_USER_ID;
+        mTaskWithDifferentUser = new TaskBuilder(mSupervisor)
+                .setComponent(TEST_COMPONENT).setUserId(ALTERNATIVE_USER_ID).build();
 
         mTarget = new LaunchParamsPersister(mPersisterQueue, mSupervisor, mUserFolderGetter);
 
