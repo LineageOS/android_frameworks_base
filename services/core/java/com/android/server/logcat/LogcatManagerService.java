@@ -21,6 +21,7 @@ import static android.os.Process.getParentPid;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.content.ComponentName;
@@ -251,6 +252,7 @@ public final class LogcatManagerService extends SystemService {
         }
 
         @Override
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case MSG_LOG_ACCESS_REQUESTED: {
@@ -390,6 +392,7 @@ public final class LogcatManagerService extends SystemService {
         return firstPackageName;
     }
 
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     void onLogAccessRequested(LogAccessRequest request) {
         final LogAccessClient client = getClientForRequest(request);
         if (client == null) {
@@ -426,6 +429,7 @@ public final class LogcatManagerService extends SystemService {
         return procState == ActivityManager.PROCESS_STATE_TOP;
     }
 
+    @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
     private void processNewLogAccessRequest(LogAccessClient client) {
         boolean isInstrumented = mActivityManagerInternal.getInstrumentationSourceUid(client.mUid)
                 != android.os.Process.INVALID_UID;
@@ -448,7 +452,10 @@ public final class LogcatManagerService extends SystemService {
         final Intent mIntent = createIntent(client);
         mIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         mIntent.setComponent(new ComponentName(TARGET_PACKAGE_NAME, TARGET_ACTIVITY_NAME));
-        mContext.startActivityAsUser(mIntent, UserHandle.SYSTEM);
+        final boolean isAutomotive = mContext.getPackageManager()
+                .hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
+        mContext.startActivityAsUser(mIntent,
+                isAutomotive ? UserHandle.getUserHandleForUid(client.mUid) : UserHandle.SYSTEM);
     }
 
     void onAccessApprovedForClient(LogAccessClient client) {
