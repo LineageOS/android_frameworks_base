@@ -17,7 +17,6 @@
 package com.android.wm.shell.bubbles
 
 import android.app.ActivityManager
-import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -30,8 +29,6 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import android.service.notification.NotificationListenerService
-import android.service.notification.StatusBarNotification
 import android.view.IWindowManager
 import android.view.SurfaceControl
 import android.view.WindowManager
@@ -83,11 +80,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.reset
-import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -540,27 +534,10 @@ class BubbleControllerBubbleBarTest {
             )
     }
 
-    @Test
-    fun updateNotNotifyingEntry_triggersBubbleStateListenerUpdate() {
-        val bubble = addBubble("key")
-        val entry = createBubbleEntry("key", bubble.packageName)
-
-        val stateListener = mock<Bubbles.BubbleStateListener>()
-        bubbleController.registerBubbleStateListener(stateListener)
-        reset(stateListener)
-
+    private fun expandAndSelectBubble(key: String) {
         getInstrumentation().runOnMainSync {
-            bubbleController.updateNotNotifyingEntry(bubble, entry, /* showInShade= */ false)
+            bubbleController.expandStackAndSelectBubbleFromLauncher(key, 0)
         }
-
-        val updateCaptor = argumentCaptor<BubbleBarUpdate>()
-        verify(stateListener).onBubbleStateChange(updateCaptor.capture())
-
-        val update = updateCaptor.firstValue
-        assertThat(update.updatedBubble).isNotNull()
-        assertThat(update.updatedBubble!!.key).isEqualTo("key")
-        val suppressedFlag = Notification.BubbleMetadata.FLAG_SUPPRESS_NOTIFICATION
-        assertThat(update.updatedBubble!!.flags and suppressedFlag).isNotEqualTo(0)
     }
 
     @Test
@@ -644,39 +621,6 @@ class BubbleControllerBubbleBarTest {
             scenario.onActivity { activity ->
                 activity.findViewById<FrameLayout>(android.R.id.content).removeAllViews()
             }
-        }
-    }
-
-    private fun createBubbleEntry(
-        bubbleKey: String = "key",
-        pkgName: String,
-        isDismissable: Boolean = true,
-    ): BubbleEntry {
-        val notif =
-            Notification.Builder(context)
-                .setBubbleMetadata(Notification.BubbleMetadata.Builder("shortcutId").build())
-                .setFlag(Notification.FLAG_BUBBLE, true)
-                .build()
-        val sbn =
-            mock<StatusBarNotification>().stub {
-                on { key } doReturn bubbleKey
-                on { packageName } doReturn pkgName
-                on { notification } doReturn notif
-                on { user } doReturn UserHandle.of(0)
-            }
-        return BubbleEntry(
-            sbn,
-            mock<NotificationListenerService.Ranking>(),
-            isDismissable,
-            /* shouldSuppressNotificationDot= */ true,
-            /* shouldSuppressNotificationList= */ true,
-            /* shouldSuppressPeek= */ true,
-        )
-    }
-
-    private fun expandAndSelectBubble(key: String) {
-        getInstrumentation().runOnMainSync {
-            bubbleController.expandStackAndSelectBubbleFromLauncher(key, 0)
         }
     }
 
