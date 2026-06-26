@@ -69,6 +69,13 @@ flag {
 }
 
 flag {
+    name: "profile_password_aes256"
+    namespace: "security"
+    description: "Upgrade profile_pwd encryption algorithm from AES-128-GCM to AES-256-GCM"
+    bug: "524714680"
+}
+
+flag {
   name: "should_trust_manager_listen_for_primary_auth"
   namespace: "biometrics"
   description: "Causes TrustManagerService to listen for credential attempts and ignore reports from upstream"
