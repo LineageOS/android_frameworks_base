@@ -17,6 +17,7 @@
 package com.android.companiondevicemanager;
 
 import static android.companion.CompanionResources.EXTRA_APPLICATION_CALLBACK;
+import static android.companion.CompanionResources.EXTRA_DEVICE_PROFILE;
 import static android.companion.CompanionResources.EXTRA_ASSOCIATION_ID;
 import static android.companion.CompanionResources.EXTRA_PIN_CODE;
 import static android.companion.CompanionResources.EXTRA_REMOTE_DEVICE_NAME;
@@ -25,7 +26,9 @@ import static android.companion.CompanionResources.RESULT_CODE_TRUST_PAIRING_APP
 import static android.companion.CompanionResources.RESULT_CODE_TRUST_PAIRING_CANCELLED;
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
+import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_ICONS;
 import static com.android.companiondevicemanager.Utils.getHtmlFromResources;
+import static com.android.companiondevicemanager.Utils.getIcon;
 
 import static java.util.Objects.requireNonNull;
 
@@ -37,6 +40,7 @@ import android.os.Bundle;
 import android.os.ResultReceiver;
 import android.util.Log;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.view.View;
 
@@ -94,6 +98,21 @@ public class TrustPairingInitiatorActivity extends Activity {
                 intent.getExtras().getBinder(EXTRA_APPLICATION_CALLBACK));
         mCdmServiceReceiver = intent.getParcelableExtra(EXTRA_RESULT_RECEIVER,
                 ResultReceiver.class);
+        final String deviceProfile = intent.getStringExtra(EXTRA_DEVICE_PROFILE);
+        ImageView profileIconView = findViewById(R.id.profile_icon);
+        if (profileIconView != null) {
+            if (PROFILE_ICONS.containsKey(deviceProfile)) {
+                final Integer resId = PROFILE_ICONS.get(deviceProfile);
+                if (resId != null) {
+                    profileIconView.setImageDrawable(getIcon(this, resId));
+                    profileIconView.setVisibility(View.VISIBLE);
+                } else {
+                    profileIconView.setVisibility(View.GONE);
+                }
+            } else {
+                profileIconView.setVisibility(View.GONE);
+            }
+        }
 
         requireNonNull(mPinCode);
         requireNonNull(mAppCallback);

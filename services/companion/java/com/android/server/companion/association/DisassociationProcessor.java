@@ -231,6 +231,12 @@ public class DisassociationProcessor {
         // Handle unbind in DevicePresenceProcessor instead.
         if (!Flags.notifyAssociationRemoved()) {
             // Unbind the app if needed.
+            final boolean hasPackageAssociations = !mAssociationStore
+                    .getActiveAssociationsByPackage(userId, packageName).isEmpty();
+            if (!hasPackageAssociations) {
+                mCompanionAppController.unbindCompanionApp(userId, packageName);
+                return;
+            }
             final boolean wasPresent = mDevicePresenceMonitor.isDevicePresent(id);
             if (!wasPresent || !association.isNotifyOnDeviceNearby()) {
                 return;
