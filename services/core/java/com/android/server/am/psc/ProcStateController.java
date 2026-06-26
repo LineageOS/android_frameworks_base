@@ -874,9 +874,6 @@ final class ProcStateController {
     static @ProcessState int evaluateProcState(@NonNull ProviderBindingEdge edge,
             @NonNull GlobalArgs globalArgs) {
         final ProcessNode target = edge.getTarget();
-        if (target == null) {
-            return MAX_PROCESS_STATE;
-        }
         // LINT.IfChange(evaluateProcState_ProviderBindingEdge_isPendingFinishAttach)
         if (target.isPendingFinishAttach()) {
             // This process is still in the process of being attached, its process state shouldn't
