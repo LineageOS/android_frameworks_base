@@ -105,22 +105,18 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"máy tính bảng"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"thiết bị"</string>
-    <!-- no translation found for trust_pairing_title (5017268220381886400) -->
-    <skip />
-    <!-- no translation found for trust_pairing_summary (4959513089263523138) -->
-    <skip />
+    <string name="trust_pairing_title" msgid="5017268220381886400">"Ghép nối với &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_summary" msgid="4959513089263523138">"Hãy xác nhận rằng mã PIN bên dưới khớp với mã PIN hiển thị trên &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
     <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
     <skip />
     <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
     <skip />
     <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
     <skip />
-    <!-- no translation found for trust_type_screen_automation_title (3162987013628863592) -->
-    <skip />
+    <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Tự động thao tác trên màn hình"</string>
     <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
     <skip />
-    <!-- no translation found for trust_type_proactive_assistance_title (8411930040857806225) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Trợ giúp chủ động"</string>
     <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
     <skip />
 </resources>
