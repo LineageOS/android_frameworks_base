@@ -282,50 +282,20 @@ void RenderNode::prepareTreeImpl(TreeObserver& observer, TreeInfo& info, bool fu
     if (mProperties.layerProperties().getBackdropImageFilter()) {
         damageSelf(info);
     }
+    mContainsBackdropFilters = false;
 
     if (mDisplayList) {
         info.out.hasFunctors |= mDisplayList.hasFunctor();
         mHasHolePunches = mDisplayList.hasHolePunches();
-        mActiveBackdropRegions.clear();
-
-        auto backdropFilter = mProperties.layerProperties().getBackdropImageFilter();
-        if (backdropFilter) {
-            mHasBackdropFilters = true;
-            BackdropFilterRegion region;
-            region.filter = sk_ref_sp(backdropFilter);
-            region.bounds.set(0, 0, properties().getWidth(), properties().getHeight());
-            const auto& outline = properties().getOutline();
-            if (outline.getShouldClip() && outline.getPath()) {
-                region.path = *(outline.getPath());
-            } else {
-                region.path = SkPath::Rect(region.bounds.toSkRect());
-            }
-            mActiveBackdropRegions.push_back(std::move(region));
-        }
-
         bool isDirty = mDisplayList.prepareListAndChildren(
                 observer, info, childFunctorsNeedLayer,
-                [this](RenderNode* child, const Matrix4& recordedMatrix, TreeObserver& observer,
-                       TreeInfo& info, bool functorsNeedLayer) {
+                [this](RenderNode* child, TreeObserver& observer, TreeInfo& info,
+                       bool functorsNeedLayer) {
                     child->prepareTreeImpl(observer, info, functorsNeedLayer);
                     mHasHolePunches |= child->hasHolePunches();
-                    if (child->hasBackdropFilters()) {
-                        mHasBackdropFilters = true;
-                        for (const auto& childRegion : child->getActiveBackdropRegions()) {
-                            BackdropFilterRegion region;
-                            region.filter = childRegion.filter;
-
-                            Rect transformedBounds = childRegion.bounds;
-                            Matrix4 transform = recordedMatrix;
-                            child->applyViewPropertyTransforms(transform);
-                            transform.mapRect(transformedBounds);
-                            region.bounds = transformedBounds;
-
-                            SkMatrix skiaMatrix;
-                            transform.copyTo(skiaMatrix);
-                            region.path = childRegion.path.makeTransform(skiaMatrix);
-                            mActiveBackdropRegions.push_back(std::move(region));
-                        }
+                    if (child->containsBackdropFilters() ||
+                        child->properties().layerProperties().getBackdropImageFilter()) {
+                        mContainsBackdropFilters = true;
                     }
                 });
         if (isDirty) {
@@ -333,8 +303,6 @@ void RenderNode::prepareTreeImpl(TreeObserver& observer, TreeInfo& info, bool fu
         }
     } else {
         mHasHolePunches = false;
-        mHasBackdropFilters = false;
-        mActiveBackdropRegions.clear();
     }
     pushLayerUpdate(info);
 

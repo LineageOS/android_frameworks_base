@@ -254,23 +254,6 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
         if (renderNode->getLayerSurface() && mComposeLayer) {
             SkASSERT(properties.effectiveLayerType() == LayerType::RenderLayer);
 
-            const auto& backdropRegions = renderNode->getActiveBackdropRegions();
-            const auto* selfBackdropFilter = layerProperties.getBackdropImageFilter();
-            for (const auto& region : backdropRegions) {
-                if (selfBackdropFilter && selfBackdropFilter == region.filter.get()) {
-                    continue;
-                }
-                if (region.filter && !region.bounds.isEmpty()) {
-                    SkRect skiaFilterBounds = region.bounds.toSkRect();
-                    if (canvas->quickReject(skiaFilterBounds)) {
-                        continue;
-                    }
-                    SkAutoCanvasRestore acr(canvas, true);
-                    canvas->clipPath(region.path, true);
-                    SkCanvas::SaveLayerRec rec(&skiaFilterBounds, nullptr, region.filter.get(), 0);
-                    canvas->saveLayer(rec);
-                }
-            }
             SkPaint paint;
             layerNeedsPaint(layerProperties, alphaMultiplier, &paint);
             sk_sp<SkImage> snapshotImage;
@@ -441,24 +424,6 @@ void RenderNodeDrawable::setViewProperties(const RenderNode* renderNode, SkCanva
         if (CC_LIKELY(isLayer || !properties.getHasOverlappingRendering()) || ignoreLayer) {
             *alphaMultiplier = properties.getAlpha();
         } else {
-            const auto& backdropRegions = renderNode->getActiveBackdropRegions();
-            const auto* selfBackdropFilter = properties.layerProperties().getBackdropImageFilter();
-            for (const auto& region : backdropRegions) {
-                if (selfBackdropFilter && selfBackdropFilter == region.filter.get()) {
-                    continue;
-                }
-                if (region.filter && !region.bounds.isEmpty()) {
-                    SkRect skiaFilterBounds = region.bounds.toSkRect();
-                    if (canvas->quickReject(skiaFilterBounds)) {
-                        continue;
-                    }
-                    SkAutoCanvasRestore acr(canvas, true);
-                    canvas->clipPath(region.path, true);
-                    SkCanvas::SaveLayerRec rec(&skiaFilterBounds, nullptr, region.filter.get(), 0);
-                    canvas->saveLayer(rec);
-                }
-            }
-
             // savelayer needed to create an offscreen buffer
             Rect layerBounds(0, 0, properties.getWidth(), properties.getHeight());
             if (clipFlags) {
