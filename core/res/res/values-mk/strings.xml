@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Пораки од говорна пошта"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Повици преку Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Статус на SIM-картичка"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"Каналов се користи за известувања за промена на статусот на SIM-картичката."</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"Безбедност и приватност"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Статус на SIM-известувања со висок приоритет"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"Рамноправен уред го побара режимот на TTY „FULL“"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"Рамноправен уред го побара режимот на TTY „HCO“"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Вашата организација управува со уредов и можно е да го следи сообраќајот на мрежата. Допрете за детали."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Апликациите може да пристапуваат до вашата локација"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Контактирајте со IT-администраторот за да дознаете повеќе"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Безбедноста на точката на пристап за Wi‑Fi е ажурирана"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"Вашиот IT-администратор ги ажурираше безбедносните услови за вашата точка на пристап за Wi‑Fi."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"Услуга за виртуелна географска граница"</string>
     <string name="country_detector" msgid="7023275114706088854">"Детектор на земја"</string>
     <string name="location_service" msgid="2439187616018455546">"Локациска услуга"</string>
@@ -821,8 +817,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Поместете го уредот надесно"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Гледајте подиректно во камерата"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Не се гледа ликот. Држете го телефонот во висина на очите."</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Не е откриен лик."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Премногу движење. Држете го телефонот стабилно."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Не поместувајте го уредот. Држете го мирно."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Повторно регистрирајте го лицето."</string>
@@ -1373,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Користи ја стандардно за ова дејство."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Користи различна апликација"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Избриши ги стандардните вредности во Системски поставки &gt; Апликации &gt; Преземено."</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"Избриши ја стандардната апликација во „Системски поставки“, па „Апликации“, па „Преземено“."</string>
     <string name="chooseActivity" msgid="8563390197659779956">"Изберете дејство"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Изберете апликација за USB-уредот"</string>
     <string name="noApplications" msgid="1186909265235544019">"Нема апликации што можат да го извршат ова дејство."</string>
@@ -1505,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Никогаш не дозволувај"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"SIM-картичката е отстранета"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Мобилната мрежа ќе биде недостапна сѐ додека не ја рестартирате со важечка SIM картичка."</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"SIM-картичката на <xliff:g id="CARRIER">%1$s</xliff:g> е заклучена"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM-картичката е заклучена"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"Вашата SIM-картичка е заклучена. Ќе ви треба PIN-кодот на SIM-картичката за да ја користите на друг уред."</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"Прикажи го PIN-кодот"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Готово"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Додадена е SIM-картичка"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Рестартирај го својот уред за да пристапиш на мобилната мрежа."</string>
@@ -1947,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Префрли"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Поставки"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Се префрла на <xliff:g id="NAME">%1$s</xliff:g>…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"Се префрла на нов корисник…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Се одјавува…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Сопственик"</string>
     <string name="guest_name" msgid="8502103277839834324">"Гостин"</string>

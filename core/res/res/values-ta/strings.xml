@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"குரலஞ்சல் செய்திகள்"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"வைஃபை அழைப்பு"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"சிம் நிலை"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"சிம் நிலை மாற்ற அறிவிப்புகளுக்கு இந்தச் சேனல் பயன்படுத்தப்படுகிறது."</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"பாதுகாப்பும் தனியுரிமையும்"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"அதிக முன்னுரிமையுடைய சிம்மின் நிலை"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"TTY Mode FULLஐ இணைச் செயல்பாடு கோரியது"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"TTY Mode HCOஐ இணைச் செயல்பாடு கோரியது"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"உங்கள் நிறுவனம் இந்தச் சாதனத்தை நிர்வகிக்கும், அத்துடன் அது நெட்வொர்க் ட்ராஃபிக்கைக் கண்காணிக்கலாம். விவரங்களுக்கு, தட்டவும்."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"ஆப்ஸ் உங்கள் இருப்பிடத்தை அணுக முடியும்"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"உங்கள் IT நிர்வாகியைத் தொடர்புகொண்டு மேலும் அறியலாம்"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"வைஃபை ஹாட்ஸ்பாட் பாதுகாப்பில் மாற்றம் செய்யப்பட்டது"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"உங்கள் வைஃபை ஹாட்ஸ்பாட் பாதுகாப்புத் தேவைகளை IT நிர்வாகி மாற்றியுள்ளார்."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"ஜியோஃபென்சிங் சேவை"</string>
     <string name="country_detector" msgid="7023275114706088854">"நாட்டைக் கண்டறியும் அம்சம்"</string>
     <string name="location_service" msgid="2439187616018455546">"இருப்பிடச் சேவை"</string>
@@ -1372,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"இந்தச் செயலுக்கு இயல்பாகப் பயன்படுத்து."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"வேறு ஆப்ஸைப் பயன்படுத்தவும்"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"முறைமை அமைப்பு &gt; ஆப்ஸ் &gt; பதிவிறக்கியவை என்பதில் உள்ள இயல்பை அழிக்கவும்."</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"சிஸ்டம் அமைப்புகள் என்பதில் ஆப்ஸ் என்பதற்குச் சென்று \'பதிவிறக்கியவை\' என்பதில் இயல்புநிலையை அழிக்கவும்."</string>
     <string name="chooseActivity" msgid="8563390197659779956">"செயலைத் தேர்ந்தெடுக்கவும்"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"USB சாதனத்திற்கான பயன்பாட்டைத் தேர்வுசெய்க"</string>
     <string name="noApplications" msgid="1186909265235544019">"இந்தச் செயலைச் செய்ய ஆப்ஸ் எதுவுமில்லை."</string>
@@ -1504,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"ஒருபோதும் அனுமதிக்காதே"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"சிம் அகற்றப்பட்டது"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"நீங்கள் சரியான சிம்முடன் மீண்டும் தொடங்கும் வரை மொபைல் நெட்வொர்க் கிடைக்காது."</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"<xliff:g id="CARRIER">%1$s</xliff:g> சிம் கார்டு பூட்டப்பட்டுள்ளது"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"சிம் கார்டு பூட்டப்பட்டுள்ளது"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"உங்கள் சிம் பூட்டப்பட்டுள்ளது. வேறு சாதனத்தில் அதைப் பயன்படுத்த சிம் பின் தேவை."</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"பின்னைக் காட்டு"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"முடிந்தது"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"சிம் சேர்க்கப்பட்டது"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"மொபைல் நெட்வொர்க்கை அணுக உங்கள் சாதனத்தை மறுதொடக்கம் செய்யவும்."</string>
@@ -1946,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"மாற்று"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"அமைப்புகள்"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g>க்கு மாறுகிறது…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"புதிய பயனருக்கு மாறுகிறது…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"வெளியேறுகிறது…"</string>
     <string name="owner_name" msgid="8713560351570795743">"உரிமையாளர்"</string>
     <string name="guest_name" msgid="8502103277839834324">"கெஸ்ட்"</string>

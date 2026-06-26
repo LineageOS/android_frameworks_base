@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"សារ​ជា​សំឡេង"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"ការហៅ​ទូរសព្ទ​តាម Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"ស្ថានភាព​ស៊ីម"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"ប៉ុស្តិ៍នេះត្រូវបានប្រើសម្រាប់ការជូនដំណឹងអំពីការផ្លាស់ប្ដូរស្ថានភាព​ស៊ីម។"</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"សន្តិសុខ និងឯកជនភាព"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"ស្ថានភាពស៊ីម​ដែលមាន​អាទិភាព​ខ្ពស់"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"ម៉ាស៊ីនកូនបានស្នើ TTY Mode FULL"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"ម៉ាស៊ីនកូនបានស្នើ TTY Mode HCO"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"ស្ថាប័នរបស់អ្នកគ្រប់គ្រងឧបករណ៍នេះ ហើយអាចនឹងតាមដានចរាចរណ៍បណ្តាញ។ ចុចដើម្បីទទួលបានព័ត៌មានលម្អិត។"</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"កម្មវិធី​អាច​ចូលប្រើ​ទីតាំង​របស់អ្នក​បាន"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"ទាក់ទង​អ្នក​គ្រប់គ្រងផ្នែកព័ត៌មានវិទ្យា​របស់អ្នក​ដើម្បីស្វែងយល់​បន្ថែម"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"បានធ្វើបច្ចុប្បន្នភាពសុវត្ថិភាពហតស្ប៉ត Wi-Fi"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"អ្នកគ្រប់គ្រង​ផ្នែកព័ត៌មានវិទ្យា​របស់អ្នក​បានធ្វើ​បច្ចុប្បន្នភាព​លក្ខខណ្ឌ​តម្រូវ​ផ្នែកសុវត្ថិភាព​សម្រាប់​ហតស្ប៉ត Wi-Fi របស់អ្នក។"</string>
     <string name="geofencing_service" msgid="3826902410740315456">"សេវាកម្ម​បង្កើតដែនភូមិសាស្ត្រ"</string>
     <string name="country_detector" msgid="7023275114706088854">"ឧបករណ៍​សម្គាល់​ប្រទេស"</string>
     <string name="location_service" msgid="2439187616018455546">"សេវាកម្ម​ទីតាំង"</string>
@@ -1372,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"ប្រើ​តាម​លំនាំដើម​សម្រាប់​សកម្មភាព​នេះ។"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"ប្រើ​កម្មវិធី​ផ្សេង"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"សម្អាត​លំនាំដើម​ក្នុង​ការកំណត់​ប្រព័ន្ធ &gt; កម្មវិធី &gt; ទាញ​យក។"</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"សម្អាត​លំនាំដើម​នៅក្នុង \"ការកំណត់​ប្រព័ន្ធ\" បន្ទាប់មក \"កម្មវិធី\" ហើយ \"បានទាញយក\"។"</string>
     <string name="chooseActivity" msgid="8563390197659779956">"ជ្រើស​សកម្មភាព​​"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"ជ្រើស​កម្មវិធី​សម្រាប់​ឧបករណ៍​យូអេសប៊ី"</string>
     <string name="noApplications" msgid="1186909265235544019">"មិន​មាន​​កម្មវិធី​ដែលអាចធ្វើ​សកម្មភាពនេះ​បាន​ទេ។"</string>
@@ -1504,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"កុំ​អនុញ្ញាត"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"បានដកស៊ីមចេញ"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"មិនអាចប្រើបណ្ដាញទូរសព្ទចល័តបានទេ រហូតទាល់តែអ្នកចាប់ផ្ដើមឡើងវិញដោយប្រើស៊ីមដែលមានសុពលភាព។"</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"បានចាក់សោស៊ីមកាត <xliff:g id="CARRIER">%1$s</xliff:g>"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"បានចាក់សោស៊ីមកាត"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"ស៊ីមរបស់អ្នកត្រូវបានចាក់សោ។ អ្នកនឹងត្រូវការកូដ PIN ស៊ីម ដើម្បីប្រើស៊ីមនេះនៅលើឧបករណ៍ផ្សេងទៀត។"</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"មើលកូដ PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"រួចរាល់"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"បានបញ្ចូលស៊ីម"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"ចាប់ផ្ដើម​ឧបករណ៍​របស់​អ្នក​ឡើង​វិញ ដើម្បី​ចូល​ដំណើរការ​បណ្ដាញ​ចល័ត។"</string>
@@ -1946,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"ប្ដូរ"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ការកំណត់"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"កំពុង​ប្ដូរ​ទៅ<xliff:g id="NAME">%1$s</xliff:g>…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"កំពុងប្ដូរទៅអ្នកប្រើប្រាស់ថ្មី…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"កំពុងចេញពីគណនី…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ម្ចាស់"</string>
     <string name="guest_name" msgid="8502103277839834324">"ភ្ញៀវ"</string>
