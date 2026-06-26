@@ -212,6 +212,8 @@ constructor(
         mDismissing = true
     }
 
+    override fun shouldDismissOnShadeCollapse(dialog: SystemUIDialog): Boolean = true
+
     fun dismiss() {
         currentDialog?.dismiss()
     }
