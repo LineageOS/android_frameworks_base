@@ -43,6 +43,7 @@ import static org.junit.Assert.fail;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
+import android.app.AppLockInternal;
 import android.app.PropertyInvalidatedCache;
 import android.content.ComponentName;
 import android.content.Context;
@@ -92,7 +93,6 @@ import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.ArchiveState;
 import com.android.server.pm.pkg.PackageUserState;
 import com.android.server.pm.pkg.PackageUserStateInternal;
-import com.android.server.pm.AppLockPackageHelper;
 import com.android.server.pm.pkg.SuspendParams;
 import com.android.server.pm.verify.developer.DeveloperVerificationStatusInternal;
 import com.android.server.pm.verify.domain.DomainVerificationManagerInternal;
@@ -751,80 +751,91 @@ public class PackageManagerSettingsTests {
 
     @Test
     @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
-    public void generateApplicationInfo_noFlags_appLockSupportedStateFalse() {
+    public void generateApplicationInfo_noFlags_appLockSupportedStateFalse() throws Exception {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
-        AppLockPackageHelper.initializeAppLockSupportedState(
-                InstrumentationRegistry.getInstrumentation().getContext(),
-                Mockito.mock(PackageManagerService.class));
-        final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
-        packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(
-                PACKAGE_NAME_1).hideAsParsed())
-                .setUid(packageSetting.getAppId())
-                .setSystem(true)
-                .hideAsFinal());
+        try (AutoCloseable ignored = mockAppLockSupportedOnDeviceAndUser()) {
+            final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
+            packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(
+                    PACKAGE_NAME_1).hideAsParsed())
+                    .setUid(packageSetting.getAppId())
+                    .setSystem(true)
+                    .hideAsFinal());
 
-        ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
-                packageSetting.getAndroidPackage(), /* flags= */ 0,
-                packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
+            ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
+                    packageSetting.getAndroidPackage(), /* flags= */ 0,
+                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
 
-        Truth.assertThat(appInfo.isAppLockSupported).isFalse();
+            Truth.assertThat(appInfo.isAppLockSupported).isFalse();
+        }
     }
 
     @Test
     @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
-    public void generateApplicationInfo_appLockFlag_headlessApp_appLockSupportedStateFalse() {
+    public void generateApplicationInfo_appLockFlag_headlessApp_appLockSupportedStateFalse()
+            throws Exception {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
-        AppLockPackageHelper.initializeAppLockSupportedState(
-                InstrumentationRegistry.getInstrumentation().getContext(),
-                Mockito.mock(PackageManagerService.class));
-        final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
-        packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(
-                PACKAGE_NAME_1).hideAsParsed())
-                .setUid(packageSetting.getAppId())
-                .setSystem(true)
-                .hideAsFinal());
+        try (AutoCloseable ignored = mockAppLockSupportedOnDeviceAndUser()) {
+            final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
+            packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(
+                    PACKAGE_NAME_1).hideAsParsed())
+                    .setUid(packageSetting.getAppId())
+                    .setSystem(true)
+                    .hideAsFinal());
 
-        ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
-                packageSetting.getAndroidPackage(), PackageManager.GET_APP_LOCK_INFO,
-                packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
+            ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
+                    packageSetting.getAndroidPackage(), PackageManager.GET_APP_LOCK_INFO,
+                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
 
-        Truth.assertThat(appInfo.isAppLockSupported).isFalse();
+            Truth.assertThat(appInfo.isAppLockSupported).isFalse();
+        }
     }
 
     @Test
     @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
-    public void generateApplicationInfo_appLockFlag_appLockSupportedStateTrue() {
+    public void generateApplicationInfo_appLockFlag_appLockSupportedStateTrue() throws Exception {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
-        AppLockPackageHelper.initializeAppLockSupportedState(
-                InstrumentationRegistry.getInstrumentation().getContext(),
-                Mockito.mock(PackageManagerService.class));
-        // Create a fake activity with a launcher entry
-        final IntentFilter intentFilter = new IntentFilter(Intent.ACTION_MAIN);
-        intentFilter.addCategory(Intent.CATEGORY_LAUNCHER);
-        final ParsedIntentInfo intentInfo = Mockito.mock(ParsedIntentInfoImpl.class);
-        when(intentInfo.getIntentFilter()).thenReturn(intentFilter);
-        final List<ParsedIntentInfo> intentList = new ArrayList<>(1);
-        intentList.add(intentInfo);
-        final ParsedActivity parsedActivity = Mockito.mock(ParsedActivityImpl.class);
-        when(parsedActivity.isExported()).thenReturn(true);
-        when(parsedActivity.isEnabled()).thenReturn(true);
-        when(parsedActivity.getIntents()).thenReturn(intentList);
+        try (AutoCloseable ignored = mockAppLockSupportedOnDeviceAndUser()) {
+            // Create a fake activity with a launcher entry
+            final IntentFilter intentFilter = new IntentFilter(Intent.ACTION_MAIN);
+            intentFilter.addCategory(Intent.CATEGORY_LAUNCHER);
+            final ParsedIntentInfo intentInfo = Mockito.mock(ParsedIntentInfoImpl.class);
+            when(intentInfo.getIntentFilter()).thenReturn(intentFilter);
+            final List<ParsedIntentInfo> intentList = new ArrayList<>(1);
+            intentList.add(intentInfo);
+            final ParsedActivity parsedActivity = Mockito.mock(ParsedActivityImpl.class);
+            when(parsedActivity.isExported()).thenReturn(true);
+            when(parsedActivity.isEnabled()).thenReturn(true);
+            when(parsedActivity.getIntents()).thenReturn(intentList);
 
-        final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
-        packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(PACKAGE_NAME_1).addActivity(
-                parsedActivity).hideAsParsed())
-                .setUid(packageSetting.getAppId())
-                .setSystem(true)
-                .hideAsFinal());
+            final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
+            packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(PACKAGE_NAME_1)
+                    .addActivity(parsedActivity).hideAsParsed())
+                    .setUid(packageSetting.getAppId())
+                    .setSystem(true)
+                    .hideAsFinal());
 
-        ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
-                packageSetting.getAndroidPackage(), PackageManager.GET_APP_LOCK_INFO,
-                packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
+            ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
+                    packageSetting.getAndroidPackage(), PackageManager.GET_APP_LOCK_INFO,
+                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
 
-        Truth.assertThat(appInfo.isAppLockSupported).isTrue();
+            Truth.assertThat(appInfo.isAppLockSupported).isTrue();
+        }
+    }
+
+    private AutoCloseable mockAppLockSupportedOnDeviceAndUser() {
+        final AppLockInternal mockAppLockInternal = Mockito.mock(AppLockInternal.class);
+        when(mockAppLockInternal.isAppLockSupportedForDevice()).thenReturn(true);
+        when(mockAppLockInternal.isAppLockSupportedForUser(Mockito.anyInt())).thenReturn(true);
+        LocalServices.removeServiceForTest(AppLockInternal.class);
+        LocalServices.addService(AppLockInternal.class, mockAppLockInternal);
+        AppLockPackageHelper.resetAppLockInternalForTesting();
+        return () -> {
+            LocalServices.removeServiceForTest(AppLockInternal.class);
+            AppLockPackageHelper.resetAppLockInternalForTesting();
+        };
     }
 
     private void populateDefaultSettings(Settings settings) {

@@ -16,13 +16,13 @@
 
 package com.android.server.pm
 
+import android.app.AppLockInternal
 import android.app.StatsManager
 import android.app.admin.DevicePolicyManagerInternal
 import android.app.supervision.SupervisionManagerInternal
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.res.Resources
 import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.content.pm.SigningDetails
@@ -103,12 +103,13 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     val smInternal: SupervisionManagerInternal = mock()
     val dpmInternal: DevicePolicyManagerInternal = mock()
     val mockContext: Context = mock()
-    val mockResources: Resources = mock()
+    val appLockInternal: AppLockInternal = mock()
 
     @Before
     @Throws(Exception::class)
     override fun setup() {
         super.setup()
+        AppLockPackageHelper.resetAppLockInternalForTesting()
 
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.uiAutomation
@@ -116,6 +117,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
         appLockPackageHelper =
             AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
+        whenever(appLockInternal.isAppLockSupportedForDevice()).thenReturn(true)
 
         whenever(mockContext.getSystemService(StatsManager::class.java))
             .thenReturn(mockStatsManager)
@@ -123,10 +125,6 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         // PendingIntent.getActivityAsUser due to mockContext returning null for getPackageName(),
         // and to match the test process UID so that ActivityManagerService allows it.
         whenever(mockContext.packageName).thenReturn(instrumentation.context.packageName)
-        whenever(mockContext.resources).thenReturn(mockResources)
-        whenever(mockResources.getBoolean(com.android.internal.R.bool.config_enableAppLock))
-            .thenReturn(true)
-        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
 
         whenever(mockSnapshot.getPackageStateInternal(eq(EXEMPT_PACKAGE_NAME)))
             .thenReturn(mockPackageStateInternal1)
@@ -165,6 +163,9 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
             .thenReturn(smInternal)
         wheneverStatic { LocalServices.getService(DevicePolicyManagerInternal::class.java) }
             .thenReturn(dpmInternal)
+        whenever(appLockInternal.isAppLockSupportedForUser(anyInt())).thenReturn(true)
+        wheneverStatic { LocalServices.getService(AppLockInternal::class.java) }
+            .thenReturn(appLockInternal)
 
         whenever(mockSnapshot.checkUidSignatures(anyInt(), anyInt())).thenAnswer { invocation ->
             val uid1 = invocation.arguments[0] as Int
@@ -184,6 +185,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @After
     fun tearDown() {
+        AppLockPackageHelper.resetAppLockInternalForTesting()
         // Flush handlers to execute pending background tasks synchronously. This prevents
         // background threads from calling mocked methods after the Mockito session is finished,
         // which can cause ConcurrentModificationException.
@@ -298,6 +300,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     ) {
         whenever(rule.mocks().userManagerInternal.getUserInfo(TEST_USER_ID_1))
             .thenReturn(null)
+        whenever(appLockInternal.isAppLockSupportedForUser(eq(TEST_USER_ID_1))).thenReturn(false)
         setupTestForSetPackageAppLockEnabled(
             deviceSecure = true,
             currentEnabledState
@@ -324,11 +327,13 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @Test
     @Throws(Exception::class)
-    fun setPackageAppLockEnabled_profileUser(
+    fun setPackageAppLockEnabled_appLockNotSupportedForUser(
         @TestParameter currentEnabledState: Boolean,
         @TestParameter newEnabledState: Boolean,
     ) {
-        whenever(userInfo.isFull).thenReturn(false)
+        whenever(appLockInternal.isAppLockSupportedForUser(eq(TEST_USER_ID_1)))
+            .thenReturn(false)
+
         setupTestForSetPackageAppLockEnabled(
             deviceSecure = true,
             currentEnabledState
@@ -344,72 +349,6 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
                 Binder.getCallingPid(),
             )
         ).isEqualTo(!newEnabledState)
-        // Disk write occurs only if the current state was true, as profile users cannot have App
-        // Lock enabled.
-        if (currentEnabledState) {
-            verifyDiskWriteAndPackageUpdate(stateToWrite = false, TEST_PACKAGE_NAME)
-        } else {
-            verifyNoWriteOrPackageUpdate()
-        }
-    }
-
-    @Test
-    @Throws(Exception::class)
-    fun setPackageAppLockEnabled_supervisedUser(
-        @TestParameter currentEnabledState: Boolean,
-        @TestParameter newEnabledState: Boolean,
-    ) {
-        whenever(smInternal.isSupervisionEnabledForUser(eq(TEST_USER_ID_1)))
-            .thenReturn(true)
-        setupTestForSetPackageAppLockEnabled(
-            deviceSecure = true,
-            currentEnabledState
-        )
-
-        assertThat(
-            appLockPackageHelper.setPackageAppLockEnabled(
-                this::mockSnapshot,
-                TEST_PACKAGE_NAME,
-                TEST_USER_ID_1,
-                newEnabledState,
-                Process.SYSTEM_UID,
-                Binder.getCallingPid(),
-            )
-        ).isEqualTo(!newEnabledState)
-        // Disk write occurs only if the current state was true, as supervised users cannot have App
-        // Lock enabled.
-        if (currentEnabledState) {
-            verifyDiskWriteAndPackageUpdate(stateToWrite = false)
-        } else {
-            verifyNoWriteOrPackageUpdate()
-        }
-    }
-
-    @Test
-    @Throws(Exception::class)
-    fun setPackageAppLockEnabled_enterpriseUser(
-        @TestParameter currentEnabledState: Boolean,
-        @TestParameter newEnabledState: Boolean,
-    ) {
-        whenever(dpmInternal.isUserOrganizationManaged(
-            eq(TEST_USER_ID_1))).thenReturn(true)
-        setupTestForSetPackageAppLockEnabled(
-            deviceSecure = true,
-            currentEnabledState
-        )
-
-        assertThat(
-            appLockPackageHelper.setPackageAppLockEnabled(
-                this::mockSnapshot,
-                TEST_PACKAGE_NAME,
-                TEST_USER_ID_1,
-                newEnabledState,
-                Process.SYSTEM_UID,
-                Binder.getCallingPid(),
-            )
-        ).isEqualTo(!newEnabledState)
-        // Disk write occurs only if the current state was true, as enterprise users cannot have App
-        // Lock enabled.
         if (currentEnabledState) {
             verifyDiskWriteAndPackageUpdate(stateToWrite = false)
         } else {
@@ -727,78 +666,8 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     }
 
     @Test
-    fun initializeAppLockSupportedState_configDisabled_setsFalse() {
-        whenever(mockResources.getBoolean(com.android.internal.R.bool.config_enableAppLock))
-            .thenReturn(false)
-        whenever(pms.hasSystemFeature(any(), anyInt())).thenReturn(false)
-
-        appLockPackageHelper =
-            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
-        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
-
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
-            )
-        ).isFalse()
-    }
-
-    @Test
-    fun initializeAppLockSupportedState_resourceNotFound_defaultsToFalse() {
-        whenever(mockResources.getBoolean(com.android.internal.R.bool.config_enableAppLock))
-            .thenThrow(Resources.NotFoundException())
-        whenever(pms.hasSystemFeature(any(), anyInt())).thenReturn(false)
-
-        appLockPackageHelper =
-            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
-        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
-
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
-            )
-        ).isFalse()
-    }
-
-    @Test
-    fun isAppLockSupported_onWatch_false() {
-        whenever(pms.hasSystemFeature(eq(PackageManager.FEATURE_WATCH), anyInt())).thenReturn(true)
-
-        appLockPackageHelper =
-            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
-        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
-
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
-            )
-        ).isFalse()
-    }
-
-    @Test
-    fun isAppLockSupported_onAutomotive_false() {
-        whenever(pms.hasSystemFeature(eq(PackageManager.FEATURE_AUTOMOTIVE), anyInt()))
-            .thenReturn(true)
-
-        appLockPackageHelper =
-            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
-        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
-
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
-            )
-        ).isFalse()
-    }
-
-    @Test
-    fun isAppLockSupported_onTV_false() {
-        whenever(pms.hasSystemFeature(eq(PackageManager.FEATURE_LEANBACK), anyInt()))
-            .thenReturn(true)
-
-        appLockPackageHelper =
-            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
-        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
+    fun isAppLockSupported_appLockNotSupportedForDevice_false() {
+        whenever(appLockInternal.isAppLockSupportedForDevice()).thenReturn(false)
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
@@ -826,31 +695,9 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     }
 
     @Test
-    fun isAppLockSupported_profileUser_false() {
-        whenever(userInfo.isFull).thenReturn(false)
-
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, ArrayList<ParsedActivity?>()
-            )
-        ).isFalse()
-    }
-
-    @Test
-    fun isAppLockSupported_isSupervisedUser_false() {
-        whenever(smInternal.isSupervisionEnabledForUser(eq(TEST_USER_ID_1))).thenReturn(true)
-
-        assertThat(
-            AppLockPackageHelper.isAppLockSupported(
-                TEST_PACKAGE_NAME, TEST_USER_ID_1, ArrayList<ParsedActivity?>()
-            )
-        ).isFalse()
-    }
-
-    @Test
-    fun isAppLockSupported_isEnterpriseUser_false() {
-        whenever(dpmInternal.isUserOrganizationManaged(
-            eq(TEST_USER_ID_1))).thenReturn(true)
+    fun isAppLockSupported_appLockNotSupportedForUser_false() {
+        whenever(appLockInternal.isAppLockSupportedForUser(eq(TEST_USER_ID_1)))
+            .thenReturn(false)
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
@@ -1196,13 +1043,9 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         wheneverStatic { LocalServices.getService(UserManagerInternal::class.java) }
             .thenReturn(mockUmInternal)
 
-        val mockUserInfo1: UserInfo = mock()
-        whenever(mockUserInfo1.isFull).thenReturn(true)
-        val mockUserInfo2: UserInfo = mock()
-        // User 2 is not a full user, and should be skipped
-        whenever(mockUserInfo2.isFull).thenReturn(false)
-        whenever(mockUmInternal.getUserInfo(eq(1))).thenReturn(mockUserInfo1)
-        whenever(mockUmInternal.getUserInfo(eq(2))).thenReturn(mockUserInfo2)
+        whenever(appLockInternal.isAppLockSupportedForUser(eq(1))).thenReturn(true)
+        // User 2 is not App Lock supported, and should be skipped
+        whenever(appLockInternal.isAppLockSupportedForUser(eq(2))).thenReturn(false)
 
         // Mock package states: User 1 has 3 enabled apps
         val mockUserStatePkg1User1: PackageUserStateInternal =
@@ -1256,6 +1099,52 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         assertThat(events).containsExactly(mockEvent1)
     }
 
+    @Test
+    fun onPullAtom_nullUserManagerInternal_returnsPullSkip() {
+        appLockPackageHelper.systemReady()
+        val callbackCaptor = ArgumentCaptor.forClass(StatsManager.StatsPullAtomCallback::class.java)
+
+        verify(mockStatsManager).setPullAtomCallback(
+            eq(FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT),
+            nullable(),
+            any(),
+            callbackCaptor.capture()
+        )
+
+        val callback = callbackCaptor.value
+        wheneverStatic { LocalServices.getService(UserManagerInternal::class.java) }
+            .thenReturn(null)
+
+        val events = ArrayList<StatsEvent>()
+        val result = callback.onPullAtom(FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT, events)
+
+        assertThat(result).isEqualTo(StatsManager.PULL_SKIP)
+        assertThat(events).isEmpty()
+    }
+
+    @Test
+    fun onPullAtom_nullAppLockInternal_returnsPullSkip() {
+        appLockPackageHelper.systemReady()
+        val callbackCaptor = ArgumentCaptor.forClass(StatsManager.StatsPullAtomCallback::class.java)
+
+        verify(mockStatsManager).setPullAtomCallback(
+            eq(FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT),
+            nullable(),
+            any(),
+            callbackCaptor.capture()
+        )
+
+        val callback = callbackCaptor.value
+        wheneverStatic { LocalServices.getService(AppLockInternal::class.java) }
+            .thenReturn(null)
+        AppLockPackageHelper.resetAppLockInternalForTesting()
+
+        val events = ArrayList<StatsEvent>()
+        val result = callback.onPullAtom(FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT, events)
+
+        assertThat(result).isEqualTo(StatsManager.PULL_SKIP)
+        assertThat(events).isEmpty()
+    }
 
     private fun setupTestForSetPackageAppLockEnabled(
         deviceSecure: Boolean,

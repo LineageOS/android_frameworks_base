@@ -137,4 +137,17 @@ public interface AppLockInternal {
          */
         void onPackageLockedStateChanged(@NonNull String packageName, int userId, boolean locked);
     }
+
+    /**
+     * Checks if App Lock is supported on the device.
+     */
+    boolean isAppLockSupportedForDevice();
+
+    /**
+     * Checks if App Lock is supported for the given user.
+     *
+     * @param userId the user ID to check support for.
+     * @return {@code true} if App Lock is supported for the user, {@code false} otherwise.
+     */
+    boolean isAppLockSupportedForUser(int userId);
 }

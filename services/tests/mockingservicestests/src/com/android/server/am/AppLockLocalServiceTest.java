@@ -36,10 +36,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doReturn;
 
 import android.Manifest;
 import android.app.AppGlobals;
 import android.app.AppLockInternal;
+import android.app.admin.DevicePolicyManagerInternal;
+import android.app.supervision.SupervisionManagerInternal;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -49,6 +52,7 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
+import android.content.res.Resources;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -73,6 +77,7 @@ import com.android.server.am.psc.MockUtils;
 import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
+import com.android.server.pm.AppLockPackageHelper;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -143,12 +148,13 @@ public class AppLockLocalServiceTest {
             new ApplicationExitInfoTest.ServiceThreadRule();
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-    private final Context mContext = getInstrumentation().getTargetContext();
+
     private final TestInjector mInjector = new TestInjector();
     private final TestPackageLockedStateListener mListener = new TestPackageLockedStateListener();
     private final List<UserInfo> mUserInfos = new ArrayList<>();
     private final List<String> mInstalledPackagesWithAppLockEnabled1 = new ArrayList<>();
     private final List<String> mInstalledPackagesWithAppLockEnabled2 = new ArrayList<>();
+    private Context mContext;
     private AppLockLocalService mAppLockLocalService;
     private TestHandler mTestHandler;
     private ActivityManagerService mAms;
@@ -175,21 +181,33 @@ public class AppLockLocalServiceTest {
     private ActivityInfo mActivityInfo2;
     @Mock
     private IPackageLockedStateListener mRemoteListener;
+    @Mock
+    private DevicePolicyManagerInternal mDevicePolicyManagerInternal;
+    @Mock
+    private SupervisionManagerInternal mSupervisionManagerInternal;
 
     @Before
     public void setUp() throws Exception {
         PlatformCompatCache.resetForTesting();
+        AppLockPackageHelper.resetAppLockInternalForTesting();
         getInstrumentation().getUiAutomation().adoptShellPermissionIdentity(
                 Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE);
         mMockingSession = mockitoSession().initMocks(this).mockStatic(AppGlobals.class)
                 .strictness(Strictness.LENIENT).startMocking();
         mCloseable = MockitoAnnotations.openMocks(this);
+        mContext = spy(getInstrumentation().getTargetContext());
 
         // Add Local Services
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.removeServiceForTest(UserManagerInternal.class);
         LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
+        LocalServices.removeServiceForTest(DevicePolicyManagerInternal.class);
+        LocalServices.addService(DevicePolicyManagerInternal.class, mDevicePolicyManagerInternal);
+        LocalServices.removeServiceForTest(SupervisionManagerInternal.class);
+        LocalServices.addService(SupervisionManagerInternal.class, mSupervisionManagerInternal);
 
         // Mock static and package manager calls
         when(AppGlobals.getPermissionManager()).thenReturn(mPermissionManager);
@@ -237,9 +255,12 @@ public class AppLockLocalServiceTest {
     @After
     public void tearDown() throws Exception {
         PlatformCompatCache.resetForTesting();
+        AppLockPackageHelper.resetAppLockInternalForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         LocalServices.removeServiceForTest(AppLockInternal.class);
+        LocalServices.removeServiceForTest(DevicePolicyManagerInternal.class);
+        LocalServices.removeServiceForTest(SupervisionManagerInternal.class);
         if (mMockingSession != null) {
             mMockingSession.finishMocking();
         }
@@ -1162,6 +1183,137 @@ public class AppLockLocalServiceTest {
         assertThat(mAppLockLocalService.packageHasQueuedAppLockedJob(TEST_USER_ID_1,
                 TEST_PACKAGE_1)).isFalse();
         assertThat(mListener.mUnlockedPackages).contains(TEST_PACKAGE_1);
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_supported_returnsTrue() {
+        mockDeviceSupported();
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForDevice()).isTrue();
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_watchFeatureEnabled_returnsFalse() {
+        mockDeviceSupport(/* isWatchSupported= */ true, /* isAutomotiveSupported= */ false,
+                /* isLeanbackSupported= */ false, /* isAppLockEnabledByConfig= */ true);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForDevice()).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_automotiveFeatureEnabled_returnsFalse() {
+        mockDeviceSupport(/* isWatchSupported= */ false, /* isAutomotiveSupported= */ true,
+                /* isLeanbackSupported= */ false, /* isAppLockEnabledByConfig= */ true);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForDevice()).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_leanbackFeatureEnabled_returnsFalse() {
+        mockDeviceSupport(/* isWatchSupported= */ false, /* isAutomotiveSupported= */ false,
+                /* isLeanbackSupported= */ true, /* isAppLockEnabledByConfig= */ true);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForDevice()).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_configDisabled_returnsFalse() {
+        mockDeviceSupport(/* isWatchSupported= */ false, /* isAutomotiveSupported= */ false,
+                /* isLeanbackSupported= */ false, /* isAppLockEnabledByConfig= */ false);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForDevice()).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_configResourceNotFound_returnsFalse() {
+        mockDeviceSupport(/* isWatchSupported= */ false, /* isAutomotiveSupported= */ false,
+                /* isLeanbackSupported= */ false, /* isAppLockEnabledByConfig= */ false,
+                /* configResourceNotFound= */ true);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForDevice()).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_supported_returnsTrue() {
+        mockDeviceSupported();
+        mockUserSupported();
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForUser(TEST_USER_ID_1)).isTrue();
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_profileUser_returnsFalse() {
+        mockDeviceSupported();
+        mockUserSupport(/* userFlags= */ UserInfo.FLAG_PROFILE,
+                /* isUserOrganizationManaged= */ false, /* isSupervisedUser= */ false);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForUser(TEST_USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_userOrganizationManaged_returnsFalse() {
+        mockDeviceSupported();
+        mockUserSupport(/* userFlags= */ UserInfo.FLAG_FULL, /* isUserOrganizationManaged= */ true,
+                /* isSupervisedUser= */ false);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForUser(TEST_USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_supervisedUser_returnsFalse() {
+        mockDeviceSupported();
+        mockUserSupport(/* userFlags= */ UserInfo.FLAG_FULL, /* isUserOrganizationManaged= */ false,
+                /* isSupervisedUser= */ true);
+
+        assertThat(mAppLockLocalService.isAppLockSupportedForUser(TEST_USER_ID_1)).isFalse();
+    }
+
+    private void mockDeviceSupported() {
+        mockDeviceSupport(/* isWatchSupported= */ false, /* isAutomotiveSupported= */ false,
+                /* isLeanbackSupported= */ false, /* isAppLockEnabledByConfig= */ true);
+    }
+
+    private void mockUserSupported() {
+        mockUserSupport(/* userFlags= */ UserInfo.FLAG_FULL, /* isUserOrganizationManaged= */ false,
+                /* isSupervisedUser= */ false);
+    }
+
+    private void mockDeviceSupport(boolean isWatchSupported, boolean isAutomotiveSupported,
+            boolean isLeanbackSupported, boolean isAppLockEnabledByConfig) {
+        mockDeviceSupport(isWatchSupported, isAutomotiveSupported, isLeanbackSupported,
+                isAppLockEnabledByConfig, /* configResourceNotFound= */ false);
+    }
+
+    private void mockDeviceSupport(boolean isWatchSupported, boolean isAutomotiveSupported,
+            boolean isLeanbackSupported, boolean isAppLockEnabledByConfig,
+            boolean configResourceNotFound) {
+        PackageManager pm = mock(PackageManager.class);
+        Resources res = mock(Resources.class);
+        doReturn(pm).when(mContext).getPackageManager();
+        doReturn(res).when(mContext).getResources();
+        when(pm.hasSystemFeature(eq(PackageManager.FEATURE_WATCH)))
+                .thenReturn(isWatchSupported);
+        when(pm.hasSystemFeature(eq(PackageManager.FEATURE_AUTOMOTIVE)))
+                .thenReturn(isAutomotiveSupported);
+        when(pm.hasSystemFeature(eq(PackageManager.FEATURE_LEANBACK)))
+                .thenReturn(isLeanbackSupported);
+        if (configResourceNotFound) {
+            when(res.getBoolean(eq(com.android.internal.R.bool.config_enableAppLock)))
+                    .thenThrow(new Resources.NotFoundException());
+        } else {
+            when(res.getBoolean(eq(com.android.internal.R.bool.config_enableAppLock)))
+                    .thenReturn(isAppLockEnabledByConfig);
+        }
+    }
+
+    private void mockUserSupport(int userFlags, boolean isUserOrganizationManaged,
+            boolean isSupervisedUser) {
+        UserInfo userInfo = new UserInfo(TEST_USER_ID_1, "user", userFlags);
+        when(mUserManagerInternal.getUserInfo(eq(TEST_USER_ID_1))).thenReturn(userInfo);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(eq(TEST_USER_ID_1)))
+                .thenReturn(isUserOrganizationManaged);
+        when(mSupervisionManagerInternal.isSupervisionEnabledForUser(eq(TEST_USER_ID_1)))
+                .thenReturn(isSupervisedUser);
     }
 
     private UidRecord setupProcessAndUidRecord(int processState) {

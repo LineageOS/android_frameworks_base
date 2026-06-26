@@ -16,9 +16,11 @@
 
 package com.android.server.security.applock;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
+import android.annotation.RequiresNoPermission;
 import android.app.AppLockInternal;
 import android.content.Context;
 import android.os.Binder;
@@ -45,6 +47,8 @@ public final class AppLockService extends IAppLockManager.Stub {
     private static final String TAG = "AppLockService";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG);
     @NonNull
+    private final Context mContext;
+    @NonNull
     private final AppLockInternal mLocalService;
 
     @Nullable
@@ -53,8 +57,10 @@ public final class AppLockService extends IAppLockManager.Stub {
     @NonNull
     private final Injector mInjector = sInjector == null ? new Injector() : sInjector;
 
-    public AppLockService(AppLockInternal localService) {
+    public AppLockService(@NonNull Context context, @NonNull AppLockInternal localService) {
+        Objects.requireNonNull(context, "context is null");
         Objects.requireNonNull(localService, "AppLockInternal is null");
+        mContext = context;
         mLocalService = localService;
     }
 
@@ -96,6 +102,27 @@ public final class AppLockService extends IAppLockManager.Stub {
         mLocalService.unregisterPackageLockedStateListener(listener);
     }
 
+    @RequiresNoPermission
+    @Override
+    public boolean isAppLockSupportedForDevice() {
+        logDebug("isAppLockSupportedForDevice");
+        return mLocalService.isAppLockSupportedForDevice();
+    }
+
+    @PermissionManuallyEnforced
+    @Override
+    public boolean isAppLockSupportedForUser(int userId) {
+        final int callingUid = mInjector.getCallingUid();
+        final int callingUserId = UserHandle.getUserId(callingUid);
+        if (userId != callingUserId) {
+            mContext.enforceCallingOrSelfPermission(
+                    Manifest.permission.INTERACT_ACROSS_USERS,
+                    "isAppLockSupportedForUser: Cross-user queries require INTERACT_ACROSS_USERS");
+        }
+        logDebug("isAppLockSupportedForUser: userId=" + userId);
+        return mLocalService.isAppLockSupportedForUser(userId);
+    }
+
     private void enforceSystemOrRootUid(String methodName) {
         final int callingUid = mInjector.getCallingUid();
         if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
@@ -119,7 +146,7 @@ public final class AppLockService extends IAppLockManager.Stub {
         @Override
         public void onStart() {
             final AppLockInternal localService = LocalServices.getService(AppLockInternal.class);
-            final AppLockService service = new AppLockService(localService);
+            final AppLockService service = new AppLockService(getContext(), localService);
             publishBinderService(Context.APP_LOCK_SERVICE, service);
         }
     }

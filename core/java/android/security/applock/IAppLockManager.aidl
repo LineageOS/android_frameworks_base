@@ -48,4 +48,16 @@ interface IAppLockManager {
      */
     @PermissionManuallyEnforced
     void unregisterPackageLockedStateListener(IPackageLockedStateListener listener);
+
+    /**
+     * @see AppLockManager#isAppLockSupportedForDevice()
+     */
+    @RequiresNoPermission
+    boolean isAppLockSupportedForDevice();
+
+    /**
+     * @see AppLockManager#isAppLockSupportedForUser(int)
+     */
+    @PermissionManuallyEnforced
+    boolean isAppLockSupportedForUser(int userId);
 }

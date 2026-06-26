@@ -32,6 +32,7 @@ import android.os.RemoteException;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -59,11 +60,19 @@ public class AppLockManagerTest {
     private Executor mExecutor;
 
     private AppLockManager mAppLockManager;
+    private AutoCloseable mAutoCloseable;
 
     @Before
     public void setUp() {
-        MockitoAnnotations.openMocks(this);
+        mAutoCloseable = MockitoAnnotations.openMocks(this);
         mAppLockManager = new AppLockManager(mService);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        if (mAutoCloseable != null) {
+            mAutoCloseable.close();
+        }
     }
 
     @Test
@@ -164,5 +173,37 @@ public class AppLockManagerTest {
 
         assertThrows(RuntimeException.class,
                 () -> mAppLockManager.unregisterPackageLockedStateListener(mListener));
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_delegatesToService() throws RemoteException {
+        when(mService.isAppLockSupportedForDevice()).thenReturn(true);
+
+        assertThat(mAppLockManager.isAppLockSupportedForDevice()).isTrue();
+        verify(mService).isAppLockSupportedForDevice();
+    }
+
+    @Test
+    public void isAppLockSupportedForDevice_remoteException_rethrows() throws RemoteException {
+        when(mService.isAppLockSupportedForDevice()).thenThrow(new RemoteException());
+
+        assertThrows(RuntimeException.class,
+                () -> mAppLockManager.isAppLockSupportedForDevice());
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_delegatesToService() throws RemoteException {
+        when(mService.isAppLockSupportedForUser(TEST_USER_ID)).thenReturn(true);
+
+        assertThat(mAppLockManager.isAppLockSupportedForUser(TEST_USER_ID)).isTrue();
+        verify(mService).isAppLockSupportedForUser(TEST_USER_ID);
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_remoteException_rethrows() throws RemoteException {
+        when(mService.isAppLockSupportedForUser(anyInt())).thenThrow(new RemoteException());
+
+        assertThrows(RuntimeException.class,
+                () -> mAppLockManager.isAppLockSupportedForUser(TEST_USER_ID));
     }
 }
