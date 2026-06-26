@@ -291,23 +291,26 @@ public final class AppLockPackageHelper {
      * @return {@code true} if the UID is platform-signed, {@code false} otherwise
      */
     private boolean isPlatformSigned(@NonNull Computer snapshot, int uid) {
-        return snapshot.checkUidSignatures(uid, Process.SYSTEM_UID)
-                == android.content.pm.PackageManager.SIGNATURE_MATCH;
+        return UserHandle.isSameApp(uid, Process.SYSTEM_UID)
+                || snapshot.checkUidSignatures(uid, Process.SYSTEM_UID)
+                == PackageManager.SIGNATURE_MATCH;
     }
 
     /**
      * Checks if the package has App Lock enabled.
      *
+     * <p>Only called by the system or platform-signed applications.
+     *
      * @param snapshot    Computer snapshot
-     * @param packageName Name of the package to set the App Lock enablement state for
-     * @param userId      User Id to set the App Lock enablement state for
-     * @param callingUid  The Uid of the caller
+     * @param packageName Name of the package being queried for the App Lock state
+     * @param userId      User Id of the user being queried
+     * @param callingUid  The UID of the caller
      * @return {@code true} if App Lock is enabled for the package and user, {@code false} otherwise
+     * @throws SecurityException if the caller isn't the system or a platform-signed application.
      */
     public boolean isPackageAppLockEnabled(@NonNull Computer snapshot, String packageName,
             int userId, int callingUid) {
-        if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
-                && !UserHandle.isSameApp(callingUid, Process.ROOT_UID)
+        if (!UserHandle.isSameApp(callingUid, Process.ROOT_UID)
                 && !isPlatformSigned(snapshot, callingUid)) {
             throw new SecurityException("isPackageAppLockEnabled can only be called by the system"
                     + " or platform-signed apps");
