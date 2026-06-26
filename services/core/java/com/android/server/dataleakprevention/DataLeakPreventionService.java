@@ -187,6 +187,37 @@ public final class DataLeakPreventionService {
         public void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed) {
             // TODO: b/522112506 - implement
         }
+
+        @Override
+        public boolean isDataTransferDataLeakPreventionEnabled(@UserIdInt int userId) {
+            // TODO: Implement user managed check.
+            return false;
+        }
+
+        @Override
+        public boolean isCheckOnClipboardReadRequired(
+                @UserIdInt int userId, @NonNull String sourcePackage) {
+            // TODO: Implement write operation check.
+            return false;
+        }
+
+        @Override
+        public boolean precheckClipboardRead(
+                @NonNull String sourcePackage,
+                @UserIdInt int targetUserId,
+                @NonNull String targetPackage) {
+            // TODO: Implement read operation pre-check.
+            return true;
+        }
+
+        @Override
+        public boolean checkClipboardRead(
+                @NonNull String sourcePackage,
+                @UserIdInt int targetUserId,
+                @NonNull String targetPackage) {
+            // TODO: Implement read operation check.
+            return true;
+        }
     }
 
     /**
