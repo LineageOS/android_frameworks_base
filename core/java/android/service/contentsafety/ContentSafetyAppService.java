@@ -17,6 +17,7 @@
 package android.service.contentsafety;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -39,9 +40,6 @@ import android.util.Slog;
 /**
  * Base class for a service that the
  * {@code android.app.role.RoleManager.ROLE_CONTENT_SAFETY} role holder must implement.
- *
- * <p>When the content safety subsystem is enabled or disabled, {@link #onContentSafetyEnabled()}
- * and {@link #onContentSafetyDisabled()} will be called, respectively.
  *
  * <p>When the content safety subsystem is enabled and an app calls
  * {@link ContentSafetyManager#requestContentClassification}, the system service will call
@@ -130,7 +128,7 @@ public abstract class ContentSafetyAppService extends Service {
      *
      * <p>This is called on the main thread.
      */
-    @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
+    @Hide
     public void onContentSafetyEnabled() {}
 
     /**
@@ -138,7 +136,7 @@ public abstract class ContentSafetyAppService extends Service {
      *
      * <p>This is called on the main thread.
      */
-    @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
+    @Hide
     public void onContentSafetyDisabled() {}
 
     /**
