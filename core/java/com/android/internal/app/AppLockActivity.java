@@ -42,6 +42,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricPrompt;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -87,14 +88,18 @@ import java.util.Objects;
  *         and the request code {@code REQUEST_CODE_SET_SCREEN_LOCK}.</li>
  *     <li>After a screen lock is set (or if one already exists), a user education dialog activity
  *         with the request code {@code REQUEST_CODE_USER_EDUCATION_DIALOG} is shown.</li>
- *     <li>If the target app is a Photos or Files app, a permission review dialog activity with the
- *         request code {@code REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG} will be shown.
+ *     <li>If the target app is a Photos, Files, or Messages app, a permission review dialog
+ *         activity with the request code {@code REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG} will be
+ *         shown.
  *         <ul>
  *             <li><b>Photos App:</b> Identified by its ability to handle an
  *                 {@link android.content.Intent#ACTION_VIEW} intent with {@code image/*} or
  *                 {@code video/*} MIME types.</li>
  *             <li><b>Files App:</b> Identified by its ability to handle the
  *                 {@link DownloadManager#ACTION_VIEW_DOWNLOADS} intent.</li>
+ *             <li><b>Messages App:</b> Identified by its ability to handle the
+ *                 {@link android.content.Intent#ACTION_SENDTO} intent with an {@code sms:},
+ *                 {@code smsto:}, {@code mms:}, or {@code mmsto:} scheme.</li>
  *         </ul>
  *     </li>
  *     <li>Finally, a biometric prompt is displayed to authenticate the user before enabling App
@@ -127,6 +132,7 @@ public class AppLockActivity extends Activity {
 
     private static final String SYSTEM_PACKAGE_NAME = "android";
     private static final int APP_LOCK_STATE_CHANGE_RESULT_TOAST_DURATION = Toast.LENGTH_SHORT;
+    private static final String[] MESSAGES_SCHEMES = {"sms:", "smsto:", "mms:", "mmsto:"};
 
     // Request codes used to identify the originating request.
     private static final int REQUEST_CODE_SET_SCREEN_LOCK = 1;
@@ -639,16 +645,18 @@ public class AppLockActivity extends Activity {
     /**
      * Determines the permission review type required for App Lock on the provided package.
      */
-    public static int getPermissionReviewType(Context context, String packageName) {
+    public static int getPermissionReviewType(Context context, @NonNull String packageName) {
         enforceSystemOrRootUid();
+        Objects.requireNonNull(packageName, "packageName cannot be null");
 
         if (isPhotoApp(context, packageName)) {
             return AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS;
         } else if (isFilesApp(context, packageName)) {
             return AppLockPermissionReviewActivity.REVIEW_TYPE_FILES;
+        } else if (isMessagesApp(context, packageName)) {
+            return AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES;
         }
 
-        // TODO(b/336829748): Add support for Message app disclaimer.
         return AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID;
     }
 
@@ -661,6 +669,25 @@ public class AppLockActivity extends Activity {
         intent.setPackage(packageName);
         return context.getPackageManager().resolveActivity(intent,
                     PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY)) != null;
+    }
+
+    /**
+     * Determines if an app is a "Messages app" by checking if it handles the
+     * {@link Intent#ACTION_SENDTO} intent with an {@code sms:}, {@code smsto:}, {@code mms:}, or
+     * {@code mmsto:} scheme.
+     */
+    private static boolean isMessagesApp(Context context, String packageName) {
+        final PackageManager pm = context.getPackageManager();
+        final Intent intent = new Intent(Intent.ACTION_SENDTO);
+        intent.setPackage(packageName);
+        for (String scheme : MESSAGES_SCHEMES) {
+            intent.setData(Uri.parse(scheme));
+            if (pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(
+                    PackageManager.MATCH_DEFAULT_ONLY)) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

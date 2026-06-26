@@ -256,6 +256,21 @@ public class AppLockActivityTest {
     }
 
     @Test
+    public void getPermissionReviewType_calledBySystem_isMessagesApp_returnsMessagesReviewType(
+            @TestParameter(valuesProvider = MessagesSchemeProvider.class) String scheme) {
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
+                Intent.ACTION_SENDTO.equals(argIntent.getAction())
+                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
+                        && scheme.equals(argIntent.getDataString())),
+                                any(PackageManager.ResolveInfoFlags.class)))
+                                        .thenReturn(resolveInfo);
+
+        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
+        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES);
+    }
+
+    @Test
     public void getPermissionReviewType_calledByUnauthorizedUid_throwsSecurityException(
             @TestParameter(valuesProvider = UnauthorizedUidProvider.class) int callingUid) {
         when(mInjector.getCallingUid()).thenReturn(callingUid);
@@ -685,6 +700,36 @@ public class AppLockActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void onActivityResult_userEducationOk_isMessagesApp_startsPermissionReview(
+            @TestParameter(valuesProvider = MessagesSchemeProvider.class) String scheme) {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        mApplicationInfo.isAppLockSupported = true;
+        mApplicationInfo.isAppLockEnabled = false;
+
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
+                Intent.ACTION_SENDTO.equals(argIntent.getAction())
+                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
+                        && scheme.equals(argIntent.getDataString())),
+                                any(PackageManager.ResolveInfoFlags.class)))
+                                        .thenReturn(resolveInfo);
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG, Activity.RESULT_OK,
+                        /* data= */ null);
+
+                assertThat(activity.mLastRequestCode).isEqualTo(
+                        REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG);
+                assertThat(activity.mStartedIntentForResult).isNotNull();
+                assertThat(activity.mStartedIntentForResult.getComponent().getClassName())
+                        .contains("AppLockPermissionReviewActivity");
+            });
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void onActivityResult_userEducationOk_notReviewableApp_doesNotStartPermissionReview() {
         final Intent intent = createTestAppLockActivityIntent(true);
         mApplicationInfo.isAppLockSupported = true;
@@ -998,6 +1043,14 @@ public class AppLockActivityTest {
                     UserHandle.getUid(TEST_USER_ID, Process.SYSTEM_UID),
                     UserHandle.getUid(TEST_USER_ID, Process.ROOT_UID)
             );
+        }
+    }
+
+    static final class MessagesSchemeProvider implements
+            TestParameter.TestParameterValuesProvider {
+        @Override
+        public List<String> provideValues() {
+            return List.of("sms:", "smsto:", "mms:", "mmsto:");
         }
     }
 }

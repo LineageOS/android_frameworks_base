@@ -3794,8 +3794,10 @@
   <java-symbol type="string" name="app_lock_edu_dialog_enable_app_lock_title" />
   <java-symbol type="string" name="app_lock_edu_dialog_info_ai_disclaimer" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_files" />
+  <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_messages" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_files" />
+  <java-symbol type="string" name="app_lock_permission_review_dialog_title_messages" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_photos" />
   <java-symbol type="string" name="app_lock_settings_promo_dialog_description" />
   <java-symbol type="string" name="app_lock_settings_promo_dialog_title" />

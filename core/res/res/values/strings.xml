@@ -6090,6 +6090,14 @@
     <string name="app_lock_permission_review_dialog_subtitle_files">
         Apps with access to your files
     </string>
+    <!-- Title of the dialog warning the user that locking the current app doesn't prevent other apps from seeing their messages. [CHAR LIMIT=60] -->
+    <string name="app_lock_permission_review_dialog_title_messages">
+        Your messages may still show in other apps
+    </string>
+    <!-- Subtitle introducing the list of other applications that have permission to access the user's messages. [CHAR LIMIT=40] -->
+    <string name="app_lock_permission_review_dialog_subtitle_messages">
+        Apps with access to your messages
+    </string>
     <!-- Label for the button that expands the collapsed list of apps to show all of them. [CHAR LIMIT=20] -->
     <string name="app_lock_permission_review_expand_app_list_button">
         View all
