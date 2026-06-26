@@ -27,6 +27,13 @@ import java.util.List;
 
 /** Local system service interface for {@link DataLeakPreventionService}. */
 public abstract class DataLeakPreventionManagerInternal {
+
+    /**
+     * The minimum size in bytes for a plain text data transfer to be subject to Data Leak
+     * Prevention policies.
+     */
+    public static final int DATA_TRANSFER_THRESHOLD_BYTES = 200;
+
     /**
      * Called when the Data Leak Prevention policy changes for a user.
      *

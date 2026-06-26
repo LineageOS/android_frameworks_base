@@ -18,6 +18,8 @@ package com.android.server.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.when;
+
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
@@ -27,7 +29,10 @@ import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
+import android.content.ClipData;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -35,6 +40,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -45,15 +52,33 @@ import java.util.List;
 public class DataLeakPreventionServiceTest {
 
     private static final int USER_ID_1 = 10;
+    private static final int SOURCE_UID = 1010000;
+    private static final int TARGET_UID = 1020000;
     private static final int USER_ID_UNTRUSTED = 11;
+    private static final int SOURCE_UID_UNTRUSTED = 1110000;
+    private static final String SOURCE_PACKAGE = "com.example.source";
+    private static final String TARGET_PACKAGE = "com.example.target";
+    private static final String RULE_ID = "data transfer rule";
 
     private DataLeakPreventionService mService;
     private DataLeakPreventionManagerInternal mInternalService;
+
+    @Mock
     private Context mContext;
 
+    @Mock
+    private PackageManager mPackageManager;
+
     @Before
-    public void setUp() {
-        mContext = ApplicationProvider.getApplicationContext();
+    public void setUp() throws Exception {
+        MockitoAnnotations.initMocks(this);
+
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mPackageManager.getPackagesForUid(SOURCE_UID))
+                .thenReturn(new String[] {SOURCE_PACKAGE});
+        when(mPackageManager.getPackagesForUid(TARGET_UID))
+                .thenReturn(new String[] {TARGET_PACKAGE});
+
         mService = new DataLeakPreventionService(mContext);
         mInternalService = mService.mLocalService;
     }
@@ -317,7 +342,95 @@ public class DataLeakPreventionServiceTest {
         mInternalService.setScreenCaptureDisallowedUser(0, false);
     }
 
-    private DataLeakPrevention createPolicyWithOneRule(
+    @Test
+    public void isDragAndDropAllowed_userNotManaged_returnsTrue() {
+        setupDataTransferPolicy(true);
+
+        boolean allowed = mInternalService.isDragAndDropAllowed(
+                SOURCE_UID_UNTRUSTED, TARGET_UID, createClipData(201));
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void isDragAndDropAllowed_clipDataNull_returnsTrue() {
+        setupDataTransferPolicy(true);
+
+        boolean allowed = mInternalService.isDragAndDropAllowed(
+                SOURCE_UID, TARGET_UID, null);
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void isDragAndDropAllowed_smallText_returnsTrue() {
+        setupDataTransferPolicy(true);
+
+        boolean allowed = mInternalService.isDragAndDropAllowed(
+                SOURCE_UID, TARGET_UID, createClipData(100));
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void isDragAndDropAllowed_largeTextAllowedRule_returnsTrue() {
+        setupDataTransferPolicy(false);
+
+        boolean allowed = mInternalService.isDragAndDropAllowed(
+                SOURCE_UID, TARGET_UID, createClipData(201));
+
+        assertThat(allowed).isTrue();
+    }
+
+    @Test
+    public void isDragAndDropAllowed_largeTextBlockedRule_returnsFalse() {
+        setupDataTransferPolicy(true);
+
+        boolean allowed = mInternalService.isDragAndDropAllowed(
+                SOURCE_UID, TARGET_UID, createClipData(201));
+
+        assertThat(allowed).isFalse();
+    }
+
+    @Test
+    public void isDragAndDropAllowed_uriAlwaysChecksRule() {
+        setupDataTransferPolicy(true);
+
+        ClipData clipData = ClipData.newRawUri("label",
+                Uri.parse("content://media/external/images/media/1"));
+        boolean allowed = mInternalService.isDragAndDropAllowed(SOURCE_UID, TARGET_UID, clipData);
+
+        assertThat(allowed).isFalse();
+    }
+
+    private static ClipData createClipData(int length) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            sb.append("a");
+        }
+        return ClipData.newPlainText("label", sb.toString());
+    }
+
+    private void setupDataTransferPolicy(boolean shouldBlock) {
+        EnforcementAction enforcementAction =
+                new EnforcementAction(
+                        shouldBlock
+                                ? EnforcementAction.ACCESS_CONTROL_BLOCKED
+                                : EnforcementAction.ACCESS_CONTROL_ALLOWED,
+                        EnforcementAction.REPORTING_DISABLED);
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        RULE_ID,
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        enforcementAction);
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+    }
+
+    private static DataLeakPrevention createPolicyWithOneRule(
             String id,
             SourceMatcher sm,
             DestinationMatcher dm,
@@ -327,11 +440,12 @@ public class DataLeakPreventionServiceTest {
                 Collections.singletonList(new DataLeakPreventionRule(id, sm, dm, tam, ea)));
     }
 
-    private SourceMatcher createSourceMatcher(String... pkgs) {
+    private static SourceMatcher createSourceMatcher(String... pkgs) {
         return new SourceMatcher(new AppMatcher(Arrays.asList(pkgs)));
     }
 
-    private DestinationMatcher createDestinationMatcher(int[] trustedLevels, String... pkgs) {
+    private static DestinationMatcher createDestinationMatcher(
+            int[] trustedLevels, String... pkgs) {
         return new DestinationMatcher(trustedLevels, new AppMatcher(Arrays.asList(pkgs)));
     }
 }
