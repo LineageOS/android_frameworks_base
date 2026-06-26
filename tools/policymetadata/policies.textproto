@@ -606,7 +606,7 @@ policy_metadata {
   }
   allowed_scopes: POLICY_SCOPE_DEVICE
   affected_resource: RESOURCE_DEVICE_WIDE
-  required_permission: "android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE"
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE"
   required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
   allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
   allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
