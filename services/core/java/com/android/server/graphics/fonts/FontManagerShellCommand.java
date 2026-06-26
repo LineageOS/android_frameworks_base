@@ -644,13 +644,9 @@ public class FontManagerShellCommand extends ShellCommand {
 
         // op is "set"
         String value = shell.getNextArg();
-        if (value == null) {
-            writer.println("Fallback name is required for set operation");
-            return 1;
-        }
-
         if (TextUtils.isEmpty(value)) {
             boolean res = mService.resetGenericFamilyMap(Typeface.GENERIC_FAMILY_SANS_SERIF_INDEX);
+            mService.updateSerializedFontMap();
             if (res) {
                 writer.println("success: reset to "
                         + mService.getGenericFamilyMap(Typeface.GENERIC_FAMILY_SANS_SERIF_INDEX));
