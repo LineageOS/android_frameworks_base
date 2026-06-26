@@ -32,7 +32,8 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.log.logcatLogBuffer
-import com.android.systemui.user.data.repository.userRepository
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.user.domain.interactor.userLockedInteractor
 
 val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
 
@@ -74,7 +75,8 @@ val Kosmos.currentAssistantInteractor by
             applicationContext = applicationContext,
             roleManager = roleManager,
             packageManager = packageManager,
-            userRepository = userRepository,
+            selectedUserInteractor = selectedUserInteractor,
+            userLockedInteractor = userLockedInteractor,
             backgroundScope = backgroundScope,
             backgroundExecutor = fakeExecutor,
             agentIconInteractor = realAgentIconInteractor,
