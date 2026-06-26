@@ -16,12 +16,9 @@
 
 package android.media.audiopolicy;
 
-import static android.media.audio.Flags.FLAG_DAP_INJECTION_STARVE_MANAGEMENT;
-import static android.media.audio.Flags.dapInjectionStarveManagement;
 import static android.media.AudioSystem.getDeviceName;
 import static android.media.AudioSystem.isRemoteSubmixDevice;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -316,11 +313,7 @@ public class AudioMix implements Parcelable {
      * </ul>
      * @return the value set with {@link Builder#setPersistent(boolean)}, default is false.
      */
-    @FlaggedApi(FLAG_DAP_INJECTION_STARVE_MANAGEMENT)
     public boolean isPersistent() {
-        if (!dapInjectionStarveManagement()) {
-            return false;
-        }
         return mIsPersistent;
     }
 
@@ -373,9 +366,7 @@ public class AudioMix implements Parcelable {
         mRule.writeToParcel(dest, flags);
         dest.writeStrongBinder(mToken);
         dest.writeInt(mVirtualDeviceId);
-        if (dapInjectionStarveManagement()) {
-            dest.writeBoolean(mIsPersistent);
-        }
+        dest.writeBoolean(mIsPersistent);
     }
 
     public static final @NonNull Parcelable.Creator<AudioMix> CREATOR = new Parcelable.Creator<>() {
@@ -397,9 +388,7 @@ public class AudioMix implements Parcelable {
             mixBuilder.setMixingRule(AudioMixingRule.CREATOR.createFromParcel(p));
             mixBuilder.setToken(p.readStrongBinder());
             mixBuilder.setVirtualDeviceId(p.readInt());
-            if (dapInjectionStarveManagement()) {
-                mixBuilder.setPersistent(p.readBoolean());
-            }
+            mixBuilder.setPersistent(p.readBoolean());
             return mixBuilder.build();
         }
 
@@ -601,7 +590,6 @@ public class AudioMix implements Parcelable {
          * @param isPersistent {@code true} to make the mix persistent.
          * @return the same Builder instance
          */
-        @FlaggedApi(FLAG_DAP_INJECTION_STARVE_MANAGEMENT)
         public @NonNull Builder setPersistent(boolean isPersistent) {
             mIsPersistent = isPersistent;
             return this;
@@ -673,8 +661,7 @@ public class AudioMix implements Parcelable {
                 }
             }
 
-            if (dapInjectionStarveManagement() && mIsPersistent
-                    && ((mRouteFlags & ROUTE_FLAG_RENDER) == ROUTE_FLAG_RENDER)) {
+            if (mIsPersistent && ((mRouteFlags & ROUTE_FLAG_RENDER) == ROUTE_FLAG_RENDER)) {
                 throw new IllegalArgumentException(
                         "AudioMix.Builder.setPersistent(true) called on a RENDER AudioMix");
             }
