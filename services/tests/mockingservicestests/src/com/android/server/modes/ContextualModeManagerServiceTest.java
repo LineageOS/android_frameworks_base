@@ -2086,7 +2086,8 @@ public class ContextualModeManagerServiceTest {
     @Test
     @EnableFlags(FLAG_REFACTOR_MODES_CODE)
     public void testAddAutomaticZenRule_typeManagedCanBeUsedByDeviceOwners() throws Exception {
-        when(mDevicePolicyManagerInternal.isActiveDeviceOwner(anyInt())).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isActiveDeviceManagementApp(anyInt()))
+                .thenReturn(true);
 
         addAutomaticZenRule_restrictedRuleTypeCanBeUsed(AutomaticZenRule.TYPE_MANAGED);
     }
@@ -2157,7 +2158,8 @@ public class ContextualModeManagerServiceTest {
                 .setConfigurationActivity(new ComponentName(mPkg,
                         AutomaticZenRuleActivity.class.getCanonicalName()))
                 .build();
-        when(mDevicePolicyManagerInternal.isActiveDeviceOwner(anyInt())).thenReturn(false);
+        when(mDevicePolicyManagerInternal.isActiveDeviceManagementApp(anyInt()))
+                .thenReturn(false);
 
         IllegalArgumentException expected = assertThrows(IllegalArgumentException.class,
                 () -> mBinderService.addAutomaticZenRule(rule, mPkg, /* fromUser= */ false));
@@ -2469,7 +2471,7 @@ public class ContextualModeManagerServiceTest {
                 .thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isTrue();
-        verify(mDevicePolicyManagerInternal, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManagerInternal, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -2480,7 +2482,7 @@ public class ContextualModeManagerServiceTest {
         final int uid = 123;
 
         when(mPackageManager.getPackageUidAsUser(eq(packageName), anyInt())).thenReturn(uid);
-        when(mDevicePolicyManagerInternal.isActiveDeviceOwner(uid)).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isActiveDeviceManagementApp(uid)).thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isTrue();
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
@@ -2495,12 +2497,13 @@ public class ContextualModeManagerServiceTest {
         final int callingUid = Binder.getCallingUid();
 
         when(mPackageManager.getPackageUidAsUser(eq(packageName), anyInt())).thenReturn(uid);
-        when(mDevicePolicyManagerInternal.isActiveDeviceOwner(callingUid)).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isActiveDeviceManagementApp(callingUid))
+                .thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isFalse();
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
-        verify(mDevicePolicyManagerInternal).isActiveDeviceOwner(uid);
-        verify(mDevicePolicyManagerInternal, never()).isActiveDeviceOwner(callingUid);
+        verify(mDevicePolicyManagerInternal).isActiveDeviceManagementApp(uid);
+        verify(mDevicePolicyManagerInternal, never()).isActiveDeviceManagementApp(callingUid);
     }
 
     @Test

@@ -803,7 +803,7 @@ public class NotificationManagerService extends SystemService {
 
     private AppOpsManager mAppOps;
     private UsageStatsManagerInternal mAppUsageStats;
-    private DevicePolicyManagerInternal mDpm;
+    private DevicePolicyManagerInternal mDpmi;
     private StatsManager mStatsManager;
     private StatsPullAtomCallbackImpl mPullAtomCallback;
     private UiEventLogger mUiEventLogger;
@@ -3097,7 +3097,7 @@ public class NotificationManagerService extends SystemService {
             NotificationUsageStats usageStats, AtomicFile policyFile, AtomicFile rulesFile,
             ActivityManager activityManager, GroupHelper groupHelper, IActivityManager am,
             ActivityTaskManagerInternal atm, UsageStatsManagerInternal appUsageStats,
-            DevicePolicyManagerInternal dpm, IUriGrantsManager ugm,
+            DevicePolicyManagerInternal dpmi, IUriGrantsManager ugm,
             UriGrantsManagerInternal ugmInternal, AppOpsManager appOps,
             NotificationHistoryManager historyManager, StatsManager statsManager,
             ActivityManagerInternal ami,
@@ -3139,7 +3139,7 @@ public class NotificationManagerService extends SystemService {
         mActivityManager = activityManager;
         mAmi = ami;
         mDeviceIdleManager = getContext().getSystemService(DeviceIdleManager.class);
-        mDpm = dpm;
+        mDpmi = dpmi;
         mUm = getContext().getSystemService(UserManager.class);
         mTelecomManager = telecomManager;
         mPowerManager = powerManager;
@@ -7199,11 +7199,12 @@ public class NotificationManagerService extends SystemService {
             int uid = Binder.getCallingUid();
             int userId = UserHandle.getUserId(uid);
             if (rule.getType() == AutomaticZenRule.TYPE_MANAGED) {
-                boolean isDeviceOwner = Binder.withCleanCallingIdentity(
-                        () -> mDpm.isActiveDeviceOwner(uid));
-                if (!isDeviceOwner) {
+                boolean isActiveDeviceManagementApp = Binder.withCleanCallingIdentity(
+                        () -> mDpmi.isActiveDeviceManagementApp(uid));
+                if (!isActiveDeviceManagementApp) {
                     throw new IllegalArgumentException(
-                            "Only Device Owners can use AutomaticZenRules with TYPE_MANAGED");
+                            "Only Device Management apps can use AutomaticZenRules with "
+                                    + "TYPE_MANAGED");
                 }
             } else if (rule.getType() == AutomaticZenRule.TYPE_BEDTIME) {
                 String wellbeingPackage = getContext().getResources().getString(
@@ -7479,10 +7480,8 @@ public class NotificationManagerService extends SystemService {
                 return false;
             }
 
-            // TODO(b/169395065) Figure out if this flow makes sense in Device Owner mode.
             return mConditionProviders.isPackageOrComponentAllowed(pkg, userId)
-                    || (mDpm != null
-                        && (mDpm.isActiveProfileOwner(uid) || mDpm.isActiveDeviceOwner(uid)));
+                    || isDeviceOrProfileManagementApp(uid);
         }
 
         @Override
@@ -10416,8 +10415,7 @@ public class NotificationManagerService extends SystemService {
     private boolean isEnterpriseExempted(ApplicationInfo ai) {
         // Check if the app is an organization admin app
         // TODO(b/234609037): Replace with new DPM APIs to check if organization admin
-        if (mDpm != null && (mDpm.isActiveProfileOwner(ai.uid)
-                || mDpm.isActiveDeviceOwner(ai.uid))) {
+        if (isDeviceOrProfileManagementApp(ai.uid)) {
             return true;
         }
         // Check if an app has been given system exemption
@@ -10427,6 +10425,11 @@ public class NotificationManagerService extends SystemService {
         return mAppOps.checkOpNoThrow(
                 AppOpsManager.OP_SYSTEM_EXEMPT_FROM_DISMISSIBLE_NOTIFICATIONS, ai.uid,
                 ai.packageName) == MODE_ALLOWED;
+    }
+
+    private boolean isDeviceOrProfileManagementApp(int uid) {
+        return mDpmi != null
+                && (mDpmi.isActiveProfileOwner(uid) || mDpmi.isActiveDeviceManagementApp(uid));
     }
 
     private boolean checkUseFullScreenIntentPermission(@NonNull AttributionSource attributionSource,

@@ -16284,7 +16284,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Test
     public void fixOrganizationAdminNotification_withOnGoingFlag_shouldBeNonDismissible()
             throws Exception {
-        when(mDevicePolicyManager.isActiveDeviceOwner(mUid)).thenReturn(true);
+        when(mDevicePolicyManager.isActiveDeviceManagementApp(mUid)).thenReturn(true);
         // Given: a notification has the flag FLAG_ONGOING_EVENT set
         Notification n = new Notification.Builder(mContext, "test")
                 .setOngoing(true)
@@ -17802,7 +17802,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(checker, never()).check(any(), anyInt(), anyInt(), anyBoolean());
         verify(mConditionProviders, never()).isPackageOrComponentAllowed(eq(notReal), anyInt());
         verify(mListeners, never()).isComponentEnabledForPackage(any());
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -17821,7 +17821,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(checker, never()).check(any(), anyInt(), anyInt(), anyBoolean());
         verify(mConditionProviders, never()).isPackageOrComponentAllowed(eq(notReal), anyInt());
         verify(mListeners, never()).isComponentEnabledForPackage(any(), anyInt());
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -17841,7 +17841,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders, never()).isPackageOrComponentAllowed(eq(packageName), anyInt());
         verify(mListeners, never()).isComponentEnabledForPackage(any());
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -17862,7 +17862,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders, never()).isPackageOrComponentAllowed(eq(packageName), anyInt());
         verify(mListeners, never()).isComponentEnabledForPackage(any(), anyInt());
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -17882,7 +17882,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(any());
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -17903,7 +17903,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(any(), anyInt());
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(anyInt());
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(anyInt());
     }
 
     @Test
@@ -17915,14 +17915,14 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final var checker = mService.permissionChecker;
 
         when(mPackageManagerClient.getPackageUidAsUser(eq(packageName), anyInt())).thenReturn(uid);
-        when(mDevicePolicyManager.isActiveDeviceOwner(uid)).thenReturn(true);
+        when(mDevicePolicyManager.isActiveDeviceManagementApp(uid)).thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isTrue();
         verify(mPackageManagerClient).getPackageUidAsUser(eq(packageName), eq(mUserId));
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(packageName);
-        verify(mDevicePolicyManager).isActiveDeviceOwner(uid);
+        verify(mDevicePolicyManager).isActiveDeviceManagementApp(uid);
     }
 
     @Test
@@ -17935,14 +17935,14 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final var checker = mService.permissionChecker;
 
         when(mPackageManagerClient.getPackageUidAsUser(eq(packageName), anyInt())).thenReturn(uid);
-        when(mDevicePolicyManager.isActiveDeviceOwner(uid)).thenReturn(true);
+        when(mDevicePolicyManager.isActiveDeviceManagementApp(uid)).thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isTrue();
         verify(mPackageManagerClient).getPackageUidAsUser(eq(packageName), eq(mUserId));
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(packageName, mUserId);
-        verify(mDevicePolicyManager).isActiveDeviceOwner(uid);
+        verify(mDevicePolicyManager).isActiveDeviceManagementApp(uid);
     }
 
     /**
@@ -17958,15 +17958,15 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final var checker = mService.permissionChecker;
 
         when(mPackageManagerClient.getPackageUidAsUser(eq(packageName), anyInt())).thenReturn(uid);
-        when(mDevicePolicyManager.isActiveDeviceOwner(callingUid)).thenReturn(true);
+        when(mDevicePolicyManager.isActiveDeviceManagementApp(callingUid)).thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isFalse();
         verify(mPackageManagerClient).getPackageUidAsUser(eq(packageName), eq(mUserId));
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(packageName);
-        verify(mDevicePolicyManager).isActiveDeviceOwner(uid);
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(callingUid);
+        verify(mDevicePolicyManager).isActiveDeviceManagementApp(uid);
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(callingUid);
     }
 
     /**
@@ -17983,15 +17983,15 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         final var checker = mService.permissionChecker;
 
         when(mPackageManagerClient.getPackageUidAsUser(eq(packageName), anyInt())).thenReturn(uid);
-        when(mDevicePolicyManager.isActiveDeviceOwner(callingUid)).thenReturn(true);
+        when(mDevicePolicyManager.isActiveDeviceManagementApp(callingUid)).thenReturn(true);
 
         assertThat(mBinderService.isNotificationPolicyAccessGranted(packageName)).isFalse();
         verify(mPackageManagerClient).getPackageUidAsUser(eq(packageName), eq(mUserId));
         verify(checker).check(android.Manifest.permission.MANAGE_NOTIFICATIONS, uid, -1, true);
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(packageName, mUserId);
-        verify(mDevicePolicyManager).isActiveDeviceOwner(uid);
-        verify(mDevicePolicyManager, never()).isActiveDeviceOwner(callingUid);
+        verify(mDevicePolicyManager).isActiveDeviceManagementApp(uid);
+        verify(mDevicePolicyManager, never()).isActiveDeviceManagementApp(callingUid);
     }
 
     @Test
@@ -18010,7 +18010,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(any());
         verify(mListeners, never()).isComponentEnabledForPackage(any(), anyInt());
-        verify(mDevicePolicyManager).isActiveDeviceOwner(uid);
+        verify(mDevicePolicyManager).isActiveDeviceManagementApp(uid);
     }
 
     @Test
@@ -18030,7 +18030,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(mConditionProviders).isPackageOrComponentAllowed(eq(packageName), eq(mUserId));
         verify(mListeners, never()).isComponentEnabledForPackage(any());
         verify(mListeners, never()).isComponentEnabledForPackage(any(), anyInt());
-        verify(mDevicePolicyManager).isActiveDeviceOwner(uid);
+        verify(mDevicePolicyManager).isActiveDeviceManagementApp(uid);
     }
 
     @Test
