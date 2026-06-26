@@ -115,9 +115,7 @@ public class ContextHubService extends IContextHubService.Stub {
 
     private static final int OS_APP_INSTANCE = -1;
 
-    /**
-     * Constants describing an async event from the Context Hub.
-     */
+    /** Constants describing an async event from the Context Hub. */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
