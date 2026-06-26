@@ -168,6 +168,13 @@ flag {
 }
 
 flag {
+    name: "enable_system_routing_permission_check_fix"
+    namespace: "media_better_together"
+    description: "Fixes the system routing permission check in MediaRouter2ServiceImpl."
+    bug: "514739986"
+}
+
+flag {
     name: "enable_all_user_handle_for_bluetooth_route_controller"
     namespace: "media_better_together"
     description: "Use UserHandle.ALL for BluetoothRouteController to support multi-user routing updates."
