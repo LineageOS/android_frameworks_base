@@ -3,13 +3,13 @@
 package com.android.extensions.computercontrol {
 
   public class ComputerControlExtensions {
-    method @RequiresPermission(android.Manifest.permission.ACCESS_COMPUTER_CONTROL) public int getConsentStateForTarget(@NonNull android.content.Context, @NonNull String);
+    method @RequiresPermission("android.permission.ACCESS_COMPUTER_CONTROL") public int getConsentStateForTarget(@NonNull android.content.Context, @NonNull String);
     method @Nullable public static com.android.extensions.computercontrol.ComputerControlExtensions getInstance(@NonNull android.content.Context, int);
     method public int getMaxTargetPackages();
     method public static int getVersion();
-    method @RequiresPermission(android.Manifest.permission.ACCESS_COMPUTER_CONTROL) public boolean isPackageTargetable(@NonNull android.content.Context, @NonNull String);
+    method @RequiresPermission("android.permission.ACCESS_COMPUTER_CONTROL") public boolean isPackageTargetable(@NonNull android.content.Context, @NonNull String);
     method public static boolean isSessionCreationAvailable(@NonNull android.content.Context);
-    method @RequiresPermission(allOf={android.Manifest.permission.ACCESS_COMPUTER_CONTROL, android.Manifest.permission.POST_NOTIFICATIONS}) public void requestSession(@NonNull com.android.extensions.computercontrol.ComputerControlSession.Params, @NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.Callback);
+    method @RequiresPermission(allOf={"android.permission.ACCESS_COMPUTER_CONTROL", android.Manifest.permission.POST_NOTIFICATIONS}) public void requestSession(@NonNull com.android.extensions.computercontrol.ComputerControlSession.Params, @NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.Callback);
     field public static final int CONSENT_ALLOWED = 1; // 0x1
     field public static final int CONSENT_DEFAULT = 2; // 0x2
     field public static final int CONSENT_NOT_ALLOWED = 3; // 0x3
