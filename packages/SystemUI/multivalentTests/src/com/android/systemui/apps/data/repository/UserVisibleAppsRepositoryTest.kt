@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.systemui.keyboard.shortcut.data.repository
+package com.android.systemui.apps.data.repository
 
 import android.content.pm.UserInfo
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.apps.data.repository.realUserVisibleAppsRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.keyboard.shortcut.fakeLauncherApps
 import com.android.systemui.kosmos.testScope
@@ -49,9 +48,7 @@ class UserVisibleAppsRepositoryTest : SysuiTestCase() {
         (pkgName: String, clsName: String) -> Flow<Boolean> =
         { pkgName, clsName ->
             repo.userVisibleApps.map { userVisibleApps ->
-                userVisibleApps.any {
-                    it.componentName.packageName == pkgName && it.componentName.className == clsName
-                }
+                userVisibleApps.any { it.packageName == pkgName && it.className == clsName }
             }
         }
 
@@ -115,8 +112,8 @@ class UserVisibleAppsRepositoryTest : SysuiTestCase() {
             val userOneResult = repo.retrieveUserVisibleApps(UserHandle.of(PRIMARY_USER_ID))
 
             assertThat(userOneResult).hasSize(1)
-            assertThat(userOneResult[0].componentName.packageName).isEqualTo(TEST_PACKAGE_1)
-            assertThat(userOneResult[0].componentName.className).isEqualTo(TEST_CLASS_1)
+            assertThat(userOneResult[0].packageName).isEqualTo(TEST_PACKAGE_1)
+            assertThat(userOneResult[0].className).isEqualTo(TEST_CLASS_1)
         }
 
     private fun switchUser(index: Int) {
