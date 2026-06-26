@@ -16,6 +16,7 @@
 package com.android.server.autofill.ui;
 
 import static android.service.autofill.FillResponse.FLAG_CREDENTIAL_MANAGER_RESPONSE;
+import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME;
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
 import static com.android.server.autofill.Helper.paramsToString;
@@ -763,7 +764,7 @@ final class FillUi {
             try {
                 params.packageName = "android";
                 params.setTitle("Autofill UI"); // Title is set for debugging purposes
-                params.privateFlags |= SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
+                sanitizeLayoutParams(params);
                 if (!mShowing) {
                     params.accessibilityTitle = mContentView.getContext()
                             .getString(R.string.autofill_picker_accessibility_title);
@@ -784,6 +785,43 @@ final class FillUi {
                 Slog.wtf(TAG, "Exception showing window " + params, e);
                 mCallback.onDestroy();
             }
+        }
+
+        /**
+         * Sanitizes WindowManager.LayoutParams sent from the client process over Binder IPC.
+         * Since system_server adds this window, we must defensively treat client parameters
+         * as untrusted inputs to prevent privilege escalation (e.g., overlay hijacking).
+         */
+        private void sanitizeLayoutParams(WindowManager.LayoutParams params) {
+            // Sanitize window type to prevent drawing arbitrary privileged system overlays.
+            // Note that we use server-controlled mFullScreen instead of client's width to prevent
+            // spoofing. This is equivalent because FillUi's mFullScreen sets width to MATCH_PARENT,
+            // which AutofillPopupWindow uses to determine its fullscreen status.
+            params.type = android.view.autofill.Helper.getLayoutType(mFullScreen);
+
+            // Alpha must be opaque to prevent clickjacking/tapjacking.
+            // Default in WindowManager.LayoutParams is 1.0f.
+            params.alpha = 1.0f;
+
+            // Clear other private flags to prevent bypassing safety checks.
+            // Default is configured in PopupWindow#createPopupLayoutParams.
+            params.privateFlags = PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME;
+            // SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS protects security-sensitive system
+            // overlay views from tapjacking by preventing non-system overlays from drawing on top
+            // of this window.
+            params.privateFlags |= SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
+
+            // Sanitize window flags to prevent clickjacking or overlay bypass.
+            // Defaults are configured in PopupWindow#createPopupLayoutParams (via computeFlags).
+            params.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            params.flags &= ~WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
+
+            // LINT.IfChange(sanitize_window_flags)
+            params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+            params.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+            // LINT.ThenChange(
+            // /core/java/android/view/autofill/AutofillPopupWindow.java:set_window_flags
+            // )
         }
 
         /**
