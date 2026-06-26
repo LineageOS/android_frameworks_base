@@ -65,19 +65,17 @@ public abstract class IContextHubWrapper {
     private static final boolean DEBUG = false;
     private static final String TAG = "IContextHubWrapper";
 
-    /**
-     * The callback interface to use in registerCallback.
-     */
+    /** The callback interface to use in registerCallback. */
     public interface ICallback {
         /**
          * @param transactionId The ID of the transaction that completed.
-         * @param success       true if the transaction succeeded.
+         * @param success true if the transaction succeeded.
          */
         void handleTransactionResult(int transactionId, boolean success);
 
         /**
          * @param eventType The Context Hub event type defined by ContextHubService
-         *                  .CONTEXT_HUB_EVENT_*.
+         *     .CONTEXT_HUB_EVENT_*.
          */
         void handleContextHubEvent(int eventType);
 
@@ -95,29 +93,27 @@ public abstract class IContextHubWrapper {
         /**
          * Handles a message from a nanoapp to a ContextHubClient.
          *
-         * @param hostEndpointId            The host endpoint ID of the recipient.
-         * @param message                   The message from the nanoapp.
-         * @param nanoappPermissions        The list of permissions held by the nanoapp.
-         * @param messagePermissions        The list of permissions required to receive the message.
+         * @param hostEndpointId The host endpoint ID of the recipient.
+         * @param message The message from the nanoapp.
+         * @param nanoappPermissions The list of permissions held by the nanoapp.
+         * @param messagePermissions The list of permissions required to receive the message.
          */
-        void handleNanoappMessage(short hostEndpointId, NanoAppMessage message,
-                List<String> nanoappPermissions, List<String> messagePermissions);
+        void handleNanoappMessage(
+                short hostEndpointId,
+                NanoAppMessage message,
+                List<String> nanoappPermissions,
+                List<String> messagePermissions);
 
-        /**
-         * Handles the HAL service death.
-         */
+        /** Handles the HAL service death. */
         void handleServiceDied();
 
-
-        /**
-         * Handles a restart of the service.
-         */
+        /** Handles a restart of the service. */
         void handleServiceRestart();
 
         /**
          * Handles a message delivery status.
          *
-         * @param messageDeliveryStatus     The message delivery status to deliver.
+         * @param messageDeliveryStatus The message delivery status to deliver.
          */
         void handleMessageDeliveryStatus(MessageDeliveryStatus messageDeliveryStatus);
     }
@@ -197,16 +193,15 @@ public abstract class IContextHubWrapper {
         return (proxy == null) ? null : new ContextHubWrapperV1_2(proxy);
     }
 
-    /**
-     * Attempts to connect to the AIDL HAL and returns the proxy IContextHub.
-     */
+    /** Attempts to connect to the AIDL HAL and returns the proxy IContextHub. */
     public static android.hardware.contexthub.IContextHub maybeConnectToAidlGetProxy() {
         android.hardware.contexthub.IContextHub proxy = null;
         final String aidlServiceName =
                 android.hardware.contexthub.IContextHub.class.getCanonicalName() + "/default";
         if (ServiceManager.isDeclared(aidlServiceName)) {
-            proxy = android.hardware.contexthub.IContextHub.Stub.asInterface(
-                    ServiceManager.waitForService(aidlServiceName));
+            proxy =
+                    android.hardware.contexthub.IContextHub.Stub.asInterface(
+                            ServiceManager.waitForService(aidlServiceName));
             if (proxy == null) {
                 Log.e(TAG, "Context Hub AIDL service was declared but was not found");
             }
@@ -245,7 +240,7 @@ public abstract class IContextHubWrapper {
     public android.hardware.contexthub.IEndpointCommunication registerEndpointHub(
             android.hardware.contexthub.IEndpointCallback cb,
             android.hardware.contexthub.HubInfo hubInfo)
-                    throws RemoteException {
+            throws RemoteException {
         throw new UnsupportedOperationException();
     }
 
@@ -263,7 +258,7 @@ public abstract class IContextHubWrapper {
 
     /**
      * @return True if this version of the Contexthub HAL supports WiFi availability setting
-     * notifications.
+     *     notifications.
      */
     public abstract boolean supportsWifiSettingNotifications();
 
@@ -290,7 +285,7 @@ public abstract class IContextHubWrapper {
 
     /**
      * @return True if this version of the Contexthub HAL supports airplane mode setting
-     * notifications.
+     *     notifications.
      */
     public abstract boolean supportsAirplaneModeSettingNotifications();
 
@@ -302,30 +297,23 @@ public abstract class IContextHubWrapper {
     public abstract void onAirplaneModeSettingChanged(boolean enabled);
 
     /**
-     * @return True if this version of the Contexthub HAL supports microphone setting
-     * notifications.
+     * @return True if this version of the Contexthub HAL supports microphone setting notifications.
      */
     public abstract boolean supportsMicrophoneSettingNotifications();
 
-    /**
-     * Notifies the Contexthub implementation of a microphone setting change.
-     */
+    /** Notifies the Contexthub implementation of a microphone setting change. */
     public abstract void onMicrophoneSettingChanged(boolean enabled);
 
     /**
      * @return True if this version of the Contexthub HAL supports BT availability setting
-     * notifications.
+     *     notifications.
      */
     public abstract boolean supportsBtSettingNotifications();
 
-    /**
-     * Notifies the Contexthub implementation of a BT main setting change.
-     */
+    /** Notifies the Contexthub implementation of a BT main setting change. */
     public abstract void onBtMainSettingChanged(boolean enabled);
 
-    /**
-     * Notifies the Contexthub implementation of a BT scanning setting change.
-     */
+    /** Notifies the Contexthub implementation of a BT scanning setting change. */
     public abstract void onBtScanningSettingChanged(boolean enabled);
 
     /**
@@ -345,20 +333,20 @@ public abstract class IContextHubWrapper {
     /**
      * Sends a message to the Context Hub.
      *
-     * @param hostEndpointId         The host endpoint ID of the sender.
-     * @param contextHubId           The ID of the Context Hub to send the message to.
-     * @param message                The message to send.
+     * @param hostEndpointId The host endpoint ID of the sender.
+     * @param contextHubId The ID of the Context Hub to send the message to.
+     * @param message The message to send.
      * @return the result of the message sending.
      */
     @ContextHubTransaction.Result
-    public abstract int sendMessageToContextHub(short hostEndpointId, int contextHubId,
-            NanoAppMessage message) throws RemoteException;
+    public abstract int sendMessageToContextHub(
+            short hostEndpointId, int contextHubId, NanoAppMessage message) throws RemoteException;
 
     /**
      * Sends a transaction status to the Context Hub.
      *
      * @param contextHubId The ID of the context hub to sent the status to.
-     * @param status       The status of the transaction.
+     * @param status The status of the transaction.
      * @return the result of the message sending.
      */
     @ContextHubTransaction.Result
@@ -368,35 +356,29 @@ public abstract class IContextHubWrapper {
     /**
      * Loads a nanoapp on the Context Hub.
      *
-     * @param contextHubId  The ID of the Context Hub to load the nanoapp to.
-     * @param binary        The nanoapp binary to load.
+     * @param contextHubId The ID of the Context Hub to load the nanoapp to.
+     * @param binary The nanoapp binary to load.
      * @param transactionId The transaction ID of this load.
      * @return the result of this load transaction.
      */
     @ContextHubTransaction.Result
-    public abstract int loadNanoapp(int contextHubId, NanoAppBinary binary,
-            int transactionId) throws RemoteException;
+    public abstract int loadNanoapp(int contextHubId, NanoAppBinary binary, int transactionId)
+            throws RemoteException;
 
-    /**
-     * Unloads a nanoapp on the Context Hub. Semantics are similar to loadNanoapp().
-     */
+    /** Unloads a nanoapp on the Context Hub. Semantics are similar to loadNanoapp(). */
     @ContextHubTransaction.Result
-    public abstract int unloadNanoapp(int contextHubId, long nanoappId,
-            int transactionId) throws RemoteException;
+    public abstract int unloadNanoapp(int contextHubId, long nanoappId, int transactionId)
+            throws RemoteException;
 
-    /**
-     * Enables a nanoapp on the Context Hub. Semantics are similar to loadNanoapp().
-     */
+    /** Enables a nanoapp on the Context Hub. Semantics are similar to loadNanoapp(). */
     @ContextHubTransaction.Result
-    public abstract int enableNanoapp(int contextHubId, long nanoappId,
-            int transactionId) throws RemoteException;
+    public abstract int enableNanoapp(int contextHubId, long nanoappId, int transactionId)
+            throws RemoteException;
 
-    /**
-     * Disables a nanoapp on the Context Hub. Semantics are similar to loadNanoapp().
-     */
+    /** Disables a nanoapp on the Context Hub. Semantics are similar to loadNanoapp(). */
     @ContextHubTransaction.Result
-    public abstract int disableNanoapp(int contextHubId, long nanoappId,
-            int transactionId) throws RemoteException;
+    public abstract int disableNanoapp(int contextHubId, long nanoappId, int transactionId)
+            throws RemoteException;
 
     /**
      * Queries a list of nanoapp from the Context hub.
@@ -408,11 +390,10 @@ public abstract class IContextHubWrapper {
     public abstract int queryNanoapps(int contextHubId) throws RemoteException;
 
     /**
-     * Provides the list of preloaded nanoapp IDs on the system. The output of this API must
-     * not change.
+     * Provides the list of preloaded nanoapp IDs on the system. The output of this API must not
+     * change.
      *
-     * @param contextHubId  The context Hub ID.
-     *
+     * @param contextHubId The context Hub ID.
      * @return The list of preloaded nanoapp IDs.
      */
     public abstract long[] getPreloadedNanoappIds(int contextHubId);
@@ -421,7 +402,7 @@ public abstract class IContextHubWrapper {
      * Registers a callback with the Context Hub.
      *
      * @param contextHubId The ID of the Context Hub to register the callback with.
-     * @param callback     The callback to register.
+     * @param callback The callback to register.
      */
     public abstract void registerCallback(int contextHubId, @NonNull ICallback callback)
             throws RemoteException;
@@ -434,19 +415,16 @@ public abstract class IContextHubWrapper {
     public abstract void registerExistingCallback(int contextHubId) throws RemoteException;
 
     /**
-     * Puts the context hub in and out of test mode. Test mode is a clean state
-     * where tests can be executed in the same environment. If enable is true,
-     * this will enable test mode by unloading all nanoapps. If enable is false,
-     * this will disable test mode and reverse the actions of enabling test mode
-     * by loading all preloaded nanoapps. This puts CHRE in a normal state.
+     * Puts the context hub in and out of test mode. Test mode is a clean state where tests can be
+     * executed in the same environment. If enable is true, this will enable test mode by unloading
+     * all nanoapps. If enable is false, this will disable test mode and reverse the actions of
+     * enabling test mode by loading all preloaded nanoapps. This puts CHRE in a normal state.
      *
-     * This should only be used for a test environment, either through a
-     * @TestApi or development tools. This should not be used in a production
-     * environment.
+     * <p>This should only be used for a test environment, either through a @TestApi or development
+     * tools. This should not be used in a production environment.
      *
-     * @param enable If true, put the context hub in test mode. If false, disable
-     *               test mode.
-     * @return       If true, the operation was successful; false otherwise.
+     * @param enable If true, put the context hub in test mode. If false, disable test mode.
+     * @return If true, the operation was successful; false otherwise.
      */
     public abstract boolean setTestMode(boolean enable);
 
@@ -454,8 +432,7 @@ public abstract class IContextHubWrapper {
             implements IBinder.DeathRecipient {
         private android.hardware.contexthub.IContextHub mHub;
 
-        private final Map<Integer, ContextHubAidlCallback> mAidlCallbackMap =
-                    new HashMap<>();
+        private final Map<Integer, ContextHubAidlCallback> mAidlCallbackMap = new HashMap<>();
 
         private Runnable mHandleServiceDeathCallback = null;
         private Runnable mHandleServiceRestartCallback = null;
@@ -476,13 +453,15 @@ public abstract class IContextHubWrapper {
         // to the getPreloadedNanoappIds() HAL API, which is guaranteed to return the same result.
         private final SparseArray<long[]> mPreloadedNanoappIdsCache = new SparseArray<>();
 
-        private class ContextHubAidlCallback extends
-                android.hardware.contexthub.IContextHubCallback.Stub {
+        private class ContextHubAidlCallback
+                extends android.hardware.contexthub.IContextHubCallback.Stub {
             private final int mContextHubId;
             private final ICallback mCallback;
             // 9a17008d-6bf1-445a-9011-6d21bd985b6c
-            private static final byte[] UUID = {-102, 23, 0, -115, 107, -15, 68, 90,
-                                                -112, 17, 109, 33, -67, -104, 91, 108};
+            private static final byte[] UUID = {
+                -102, 23, 0, -115, 107, -15, 68, 90,
+                -112, 17, 109, 33, -67, -104, 91, 108
+            };
             private static final String NAME = "ContextHubService";
 
             ContextHubAidlCallback(int contextHubId, ICallback callback) {
@@ -493,32 +472,37 @@ public abstract class IContextHubWrapper {
             public void handleNanoappInfo(android.hardware.contexthub.NanoappInfo[] appInfo) {
                 List<NanoAppState> nanoAppStateList =
                         ContextHubServiceUtil.createNanoAppStateList(appInfo);
-                mHandler.post(() -> {
-                    mCallback.handleNanoappInfo(nanoAppStateList);
-                });
+                mHandler.post(
+                        () -> {
+                            mCallback.handleNanoappInfo(nanoAppStateList);
+                        });
             }
 
-            public void handleContextHubMessage(android.hardware.contexthub.ContextHubMessage msg,
-                    String[] msgContentPerms) {
-                mHandler.post(() -> {
-                    mCallback.handleNanoappMessage((short) msg.hostEndPoint,
-                            ContextHubServiceUtil.createNanoAppMessage(msg),
-                            new ArrayList<>(Arrays.asList(msg.permissions)),
-                            new ArrayList<>(Arrays.asList(msgContentPerms)));
-                });
+            public void handleContextHubMessage(
+                    android.hardware.contexthub.ContextHubMessage msg, String[] msgContentPerms) {
+                mHandler.post(
+                        () -> {
+                            mCallback.handleNanoappMessage(
+                                    (short) msg.hostEndPoint,
+                                    ContextHubServiceUtil.createNanoAppMessage(msg),
+                                    new ArrayList<>(Arrays.asList(msg.permissions)),
+                                    new ArrayList<>(Arrays.asList(msgContentPerms)));
+                        });
             }
 
             public void handleContextHubAsyncEvent(int evt) {
-                mHandler.post(() -> {
-                    mCallback.handleContextHubEvent(
-                            ContextHubServiceUtil.toContextHubEventFromAidl(evt));
-                });
+                mHandler.post(
+                        () -> {
+                            mCallback.handleContextHubEvent(
+                                    ContextHubServiceUtil.toContextHubEventFromAidl(evt));
+                        });
             }
 
             public void handleTransactionResult(int transactionId, boolean success) {
-                mHandler.post(() -> {
-                    mCallback.handleTransactionResult(transactionId, success);
-                });
+                mHandler.post(
+                        () -> {
+                            mCallback.handleTransactionResult(transactionId, success);
+                        });
             }
 
             public void handleNanSessionRequest(NanSessionRequest request) {
@@ -596,8 +580,8 @@ public abstract class IContextHubWrapper {
         public Pair<List<ContextHubInfo>, List<String>> getContextHubs() throws RemoteException {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
-                return new Pair<List<ContextHubInfo>, List<String>>(new ArrayList<ContextHubInfo>(),
-                        new ArrayList<String>());
+                return new Pair<List<ContextHubInfo>, List<String>>(
+                        new ArrayList<ContextHubInfo>(), new ArrayList<String>());
             }
 
             Set<String> supportedPermissions = new HashSet<>();
@@ -688,7 +672,7 @@ public abstract class IContextHubWrapper {
         public android.hardware.contexthub.IEndpointCommunication registerEndpointHub(
                 android.hardware.contexthub.IEndpointCallback cb,
                 android.hardware.contexthub.HubInfo hubInfo)
-                        throws RemoteException {
+                throws RemoteException {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return null;
@@ -724,8 +708,7 @@ public abstract class IContextHubWrapper {
             onSettingChanged(android.hardware.contexthub.Setting.LOCATION, enabled);
         }
 
-        public void onWifiSettingChanged(boolean enabled) {
-        }
+        public void onWifiSettingChanged(boolean enabled) {}
 
         public void onAirplaneModeSettingChanged(boolean enabled) {
             onSettingChanged(android.hardware.contexthub.Setting.AIRPLANE_MODE, enabled);
@@ -780,33 +763,35 @@ public abstract class IContextHubWrapper {
         }
 
         @ContextHubTransaction.Result
-        public int sendMessageToContextHub(short hostEndpointId, int contextHubId,
-                NanoAppMessage message) {
+        public int sendMessageToContextHub(
+                short hostEndpointId, int contextHubId, NanoAppMessage message) {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return ContextHubTransaction.RESULT_FAILED_BAD_PARAMS;
             }
 
-            Callable<Integer> sendMessage = () -> {
-                try {
-                    var msg = ContextHubServiceUtil.createAidlContextHubMessage(
-                            hostEndpointId, message);
-                    hub.sendMessageToHub(contextHubId, msg);
-                    return ContextHubTransaction.RESULT_SUCCESS;
-                } catch (RemoteException | ServiceSpecificException e) {
-                    return ContextHubTransaction.RESULT_FAILED_UNKNOWN;
-                } catch (IllegalArgumentException e) {
-                    return ContextHubTransaction.RESULT_FAILED_BAD_PARAMS;
-                }
-            };
+            Callable<Integer> sendMessage =
+                    () -> {
+                        try {
+                            var msg =
+                                    ContextHubServiceUtil.createAidlContextHubMessage(
+                                            hostEndpointId, message);
+                            hub.sendMessageToHub(contextHubId, msg);
+                            return ContextHubTransaction.RESULT_SUCCESS;
+                        } catch (RemoteException | ServiceSpecificException e) {
+                            return ContextHubTransaction.RESULT_FAILED_UNKNOWN;
+                        } catch (IllegalArgumentException e) {
+                            return ContextHubTransaction.RESULT_FAILED_BAD_PARAMS;
+                        }
+                    };
 
             // Only process the message normally if not using test mode manager or if
             // the test mode manager call returned false as this indicates it did not
             // process the message.
             boolean useTestModeManager =
                     Flags.reliableMessageTestModeBehavior() && mIsTestModeEnabled.get();
-            if (!useTestModeManager || !mTestModeManager.sendMessageToContextHub(
-                    sendMessage, message)) {
+            if (!useTestModeManager
+                    || !mTestModeManager.sendMessageToContextHub(sendMessage, message)) {
                 try {
                     return sendMessage.call();
                 } catch (Exception e) {
@@ -817,8 +802,8 @@ public abstract class IContextHubWrapper {
         }
 
         @ContextHubTransaction.Result
-        public int sendMessageDeliveryStatusToContextHub(int contextHubId,
-                MessageDeliveryStatus status) {
+        public int sendMessageDeliveryStatusToContextHub(
+                int contextHubId, MessageDeliveryStatus status) {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return ContextHubTransaction.RESULT_FAILED_BAD_PARAMS;
@@ -835,8 +820,8 @@ public abstract class IContextHubWrapper {
         }
 
         @ContextHubTransaction.Result
-        public int loadNanoapp(int contextHubId, NanoAppBinary binary,
-                int transactionId) throws RemoteException {
+        public int loadNanoapp(int contextHubId, NanoAppBinary binary, int transactionId)
+                throws RemoteException {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return ContextHubTransaction.RESULT_FAILED_BAD_PARAMS;
@@ -957,8 +942,10 @@ public abstract class IContextHubWrapper {
 
             ContextHubAidlCallback callback = mAidlCallbackMap.get(contextHubId);
             if (callback == null) {
-                Log.e(TAG, "Could not find existing callback to register for context hub ID = "
-                        + contextHubId);
+                Log.e(
+                        TAG,
+                        "Could not find existing callback to register for context hub ID = "
+                                + contextHubId);
                 return;
             }
 
@@ -992,8 +979,12 @@ public abstract class IContextHubWrapper {
                 hub.setTestMode(enable);
                 return true;
             } catch (RemoteException | ServiceSpecificException e) {
-                Log.e(TAG, "Exception while setting test mode (enable: "
-                        + (enable ? "true" : "false") + "): " + e.getMessage());
+                Log.e(
+                        TAG,
+                        "Exception while setting test mode (enable: "
+                                + (enable ? "true" : "false")
+                                + "): "
+                                + e.getMessage());
                 return false;
             }
         }
@@ -1011,9 +1002,7 @@ public abstract class IContextHubWrapper {
             }
         }
 
-        /**
-         * Links the mHub death handler to this
-         */
+        /** Links the mHub death handler to this */
         private void linkWrapperToHubDeath() {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
@@ -1028,16 +1017,14 @@ public abstract class IContextHubWrapper {
         }
     }
 
-    /**
-     * An abstract call that defines methods common to all HIDL IContextHubWrappers.
-     */
+    /** An abstract call that defines methods common to all HIDL IContextHubWrappers. */
     private abstract static class ContextHubWrapperHidl extends IContextHubWrapper {
         private android.hardware.contexthub.V1_0.IContexthub mHub;
 
         protected ICallback mCallback = null;
 
         protected final Map<Integer, ContextHubWrapperHidlCallback> mHidlCallbackMap =
-                    new HashMap<>();
+                new HashMap<>();
 
         protected class ContextHubWrapperHidlCallback extends IContexthubCallback.Stub {
             private final int mContextHubId;
@@ -1050,7 +1037,8 @@ public abstract class IContextHubWrapper {
 
             @Override
             public void handleClientMsg(ContextHubMsg message) {
-                mCallback.handleNanoappMessage(message.hostEndPoint,
+                mCallback.handleNanoappMessage(
+                        message.hostEndPoint,
                         ContextHubServiceUtil.createNanoAppMessage(message),
                         Collections.emptyList() /* nanoappPermissions */,
                         Collections.emptyList() /* messagePermissions */);
@@ -1058,14 +1046,13 @@ public abstract class IContextHubWrapper {
 
             @Override
             public void handleTxnResult(int transactionId, int result) {
-                mCallback.handleTransactionResult(transactionId,
-                        result == TransactionResult.SUCCESS);
+                mCallback.handleTransactionResult(
+                        transactionId, result == TransactionResult.SUCCESS);
             }
 
             @Override
             public void handleHubEvent(int eventType) {
-                mCallback.handleContextHubEvent(
-                        ContextHubServiceUtil.toContextHubEvent(eventType));
+                mCallback.handleContextHubEvent(ContextHubServiceUtil.toContextHubEvent(eventType));
             }
 
             @Override
@@ -1080,11 +1067,14 @@ public abstract class IContextHubWrapper {
             }
 
             @Override
-            public void handleClientMsg_1_2(android.hardware.contexthub.V1_2.ContextHubMsg message,
+            public void handleClientMsg_1_2(
+                    android.hardware.contexthub.V1_2.ContextHubMsg message,
                     ArrayList<String> messagePermissions) {
-                mCallback.handleNanoappMessage(message.msg_1_0.hostEndPoint,
+                mCallback.handleNanoappMessage(
+                        message.msg_1_0.hostEndPoint,
                         ContextHubServiceUtil.createNanoAppMessage(message.msg_1_0),
-                        message.permissions, messagePermissions);
+                        message.permissions,
+                        messagePermissions);
             }
 
             @Override
@@ -1100,8 +1090,9 @@ public abstract class IContextHubWrapper {
         }
 
         @ContextHubTransaction.Result
-        public int sendMessageToContextHub(short hostEndpointId, int contextHubId,
-                NanoAppMessage message) throws RemoteException {
+        public int sendMessageToContextHub(
+                short hostEndpointId, int contextHubId, NanoAppMessage message)
+                throws RemoteException {
             if (message.isReliable()) {
                 Log.e(TAG, "Reliable messages are only supported with the AIDL HAL");
                 return ContextHubTransaction.RESULT_FAILED_BAD_PARAMS;
@@ -1113,46 +1104,45 @@ public abstract class IContextHubWrapper {
         }
 
         @ContextHubTransaction.Result
-        public int sendMessageDeliveryStatusToContextHub(int contextHubId,
-                MessageDeliveryStatus status) {
+        public int sendMessageDeliveryStatusToContextHub(
+                int contextHubId, MessageDeliveryStatus status) {
             // Only supported on the AIDL implementation.
             return ContextHubTransaction.RESULT_FAILED_NOT_SUPPORTED;
         }
 
         @ContextHubTransaction.Result
-        public int loadNanoapp(int contextHubId, NanoAppBinary binary,
-                int transactionId) throws RemoteException {
+        public int loadNanoapp(int contextHubId, NanoAppBinary binary, int transactionId)
+                throws RemoteException {
             android.hardware.contexthub.V1_0.NanoAppBinary hidlNanoAppBinary =
                     ContextHubServiceUtil.createHidlNanoAppBinary(binary);
-            return ContextHubServiceUtil.toTransactionResult(mHub.loadNanoApp(
-                    contextHubId, hidlNanoAppBinary, transactionId));
+            return ContextHubServiceUtil.toTransactionResult(
+                    mHub.loadNanoApp(contextHubId, hidlNanoAppBinary, transactionId));
         }
 
         @ContextHubTransaction.Result
         public int unloadNanoapp(int contextHubId, long nanoappId, int transactionId)
                 throws RemoteException {
-            return ContextHubServiceUtil.toTransactionResult(mHub.unloadNanoApp(
-                    contextHubId, nanoappId, transactionId));
+            return ContextHubServiceUtil.toTransactionResult(
+                    mHub.unloadNanoApp(contextHubId, nanoappId, transactionId));
         }
 
         @ContextHubTransaction.Result
         public int enableNanoapp(int contextHubId, long nanoappId, int transactionId)
                 throws RemoteException {
-            return ContextHubServiceUtil.toTransactionResult(mHub.enableNanoApp(
-                    contextHubId, nanoappId, transactionId));
+            return ContextHubServiceUtil.toTransactionResult(
+                    mHub.enableNanoApp(contextHubId, nanoappId, transactionId));
         }
 
         @ContextHubTransaction.Result
         public int disableNanoapp(int contextHubId, long nanoappId, int transactionId)
                 throws RemoteException {
-            return ContextHubServiceUtil.toTransactionResult(mHub.disableNanoApp(
-                    contextHubId, nanoappId, transactionId));
+            return ContextHubServiceUtil.toTransactionResult(
+                    mHub.disableNanoApp(contextHubId, nanoappId, transactionId));
         }
 
         @ContextHubTransaction.Result
         public int queryNanoapps(int contextHubId) throws RemoteException {
-            return ContextHubServiceUtil.toTransactionResult(
-                    mHub.queryApps(contextHubId));
+            return ContextHubServiceUtil.toTransactionResult(mHub.queryApps(contextHubId));
         }
 
         public long[] getPreloadedNanoappIds(int contextHubId) {
@@ -1160,16 +1150,18 @@ public abstract class IContextHubWrapper {
         }
 
         public void registerCallback(int contextHubId, ICallback callback) throws RemoteException {
-            mHidlCallbackMap.put(contextHubId,
-                        new ContextHubWrapperHidlCallback(contextHubId, callback));
+            mHidlCallbackMap.put(
+                    contextHubId, new ContextHubWrapperHidlCallback(contextHubId, callback));
             mHub.registerCallback(contextHubId, mHidlCallbackMap.get(contextHubId));
         }
 
         public void registerExistingCallback(int contextHubId) throws RemoteException {
             ContextHubWrapperHidlCallback callback = mHidlCallbackMap.get(contextHubId);
             if (callback == null) {
-                Log.e(TAG, "Could not find existing callback for context hub with ID = "
-                        + contextHubId);
+                Log.e(
+                        TAG,
+                        "Could not find existing callback for context hub with ID = "
+                                + contextHubId);
                 return;
             }
 
@@ -1185,8 +1177,11 @@ public abstract class IContextHubWrapper {
         }
 
         public void onWifiMainSettingChanged(boolean enabled) {}
+
         public void onWifiScanningSettingChanged(boolean enabled) {}
+
         public void onBtMainSettingChanged(boolean enabled) {}
+
         public void onBtScanningSettingChanged(boolean enabled) {}
     }
 
@@ -1222,17 +1217,13 @@ public abstract class IContextHubWrapper {
             return false;
         }
 
-        public void onLocationSettingChanged(boolean enabled) {
-        }
+        public void onLocationSettingChanged(boolean enabled) {}
 
-        public void onWifiSettingChanged(boolean enabled) {
-        }
+        public void onWifiSettingChanged(boolean enabled) {}
 
-        public void onAirplaneModeSettingChanged(boolean enabled) {
-        }
+        public void onAirplaneModeSettingChanged(boolean enabled) {}
 
-        public void onMicrophoneSettingChanged(boolean enabled) {
-        }
+        public void onMicrophoneSettingChanged(boolean enabled) {}
     }
 
     private static class ContextHubWrapperV1_1 extends ContextHubWrapperHidl {
@@ -1269,21 +1260,18 @@ public abstract class IContextHubWrapper {
 
         public void onLocationSettingChanged(boolean enabled) {
             try {
-                mHub.onSettingChanged(Setting.LOCATION,
-                        enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
+                mHub.onSettingChanged(
+                        Setting.LOCATION, enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to send setting change to Contexthub", e);
             }
         }
 
-        public void onWifiSettingChanged(boolean enabled) {
-        }
+        public void onWifiSettingChanged(boolean enabled) {}
 
-        public void onAirplaneModeSettingChanged(boolean enabled) {
-        }
+        public void onAirplaneModeSettingChanged(boolean enabled) {}
 
-        public void onMicrophoneSettingChanged(boolean enabled) {
-        }
+        public void onMicrophoneSettingChanged(boolean enabled) {}
     }
 
     private static class ContextHubWrapperV1_2 extends ContextHubWrapperHidl
@@ -1329,28 +1317,31 @@ public abstract class IContextHubWrapper {
         }
 
         public void onLocationSettingChanged(boolean enabled) {
-            sendSettingChanged(Setting.LOCATION,
-                    enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
+            sendSettingChanged(
+                    Setting.LOCATION, enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
         }
 
         public void onWifiSettingChanged(boolean enabled) {
-            sendSettingChanged(android.hardware.contexthub.V1_2.Setting.WIFI_AVAILABLE,
+            sendSettingChanged(
+                    android.hardware.contexthub.V1_2.Setting.WIFI_AVAILABLE,
                     enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
         }
 
         public void onAirplaneModeSettingChanged(boolean enabled) {
-            sendSettingChanged(android.hardware.contexthub.V1_2.Setting.AIRPLANE_MODE,
+            sendSettingChanged(
+                    android.hardware.contexthub.V1_2.Setting.AIRPLANE_MODE,
                     enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
         }
 
         public void onMicrophoneSettingChanged(boolean enabled) {
-            sendSettingChanged(android.hardware.contexthub.V1_2.Setting.MICROPHONE,
+            sendSettingChanged(
+                    android.hardware.contexthub.V1_2.Setting.MICROPHONE,
                     enabled ? SettingValue.ENABLED : SettingValue.DISABLED);
         }
 
         public void registerCallback(int contextHubId, ICallback callback) throws RemoteException {
-            mHidlCallbackMap.put(contextHubId,
-                        new ContextHubWrapperHidlCallback(contextHubId, callback));
+            mHidlCallbackMap.put(
+                    contextHubId, new ContextHubWrapperHidlCallback(contextHubId, callback));
             mHub.registerCallback_1_2(contextHubId, mHidlCallbackMap.get(contextHubId));
         }
 
