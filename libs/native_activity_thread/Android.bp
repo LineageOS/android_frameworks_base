@@ -97,12 +97,6 @@ rust_defaults {
     rlibs: [
         "libnative_activity_thread_bindgen",
     ],
-    features: select(release_flag("RELEASE_BUILD_EXECUTE_ONLY_MEMORY"), {
-        true: [
-            "build_execute_only_memory",
-        ],
-        default: [],
-    }),
     shared_libs: [
         "libminikin_system_font_bridge",
         "libminikin",
