@@ -1116,7 +1116,7 @@ public class StorageManager {
 
     @Hide
     @Deprecated
-    public final long benchmark(String volId) {
+    public long benchmark(String volId) {
         final CompletableFuture<PersistableBundle> result = new CompletableFuture<>();
         benchmark(volId, new IVoldTaskListener.Stub() {
             @Override
