@@ -54,17 +54,19 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         val bitsetIndices = type.fields.map { it.id }.toMutableList()
         type.trackedParent?.let { bitsetIndices.add(it.id) }
         val bitset =
-            if (bitsetIndices.isNotEmpty()) {
-                BitsetInfo(bitsetIndices)
-            } else {
+            if (type.isImmutable || bitsetIndices.isEmpty()) {
                 null
+            } else {
+                BitsetInfo(bitsetIndices)
             }
 
         val injectedCodeChunks = mutableListOf<String>()
 
-        injectedCodeChunks.add(generateUpdateDirtyStateMethod(type, bitset))
+        if (!type.isImmutable) {
+            injectedCodeChunks.add(generateUpdateDirtyStateMethod(type, bitset))
+        }
 
-        if (type.fields.isNotEmpty()) {
+        if (!type.isImmutable && type.fields.isNotEmpty()) {
             injectedCodeChunks.add(
                 """
                 /** @hide */
@@ -78,7 +80,9 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
 
         injectedCodeChunks.add(generateLogAllMethod(type, bitset))
 
-        injectedCodeChunks.add(generateLogChangesMethod(type, bitset))
+        if (!type.isImmutable) {
+            injectedCodeChunks.add(generateLogChangesMethod(type, bitset))
+        }
 
         if (type.isPolymorphic) {
             injectedCodeChunks.add(generatePolymorphicEntryPointMethods(type))
@@ -118,6 +122,9 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         )
 
         for (field in type.fields.sortedBy { it.id }) {
+            if (field.type.isNestedImmutable) {
+                continue
+            }
             if (field.isNested && field.transform == TransformType.NONE) {
                 if (field.collectionType == CollectionType.NONE) {
                     val forceDirtyVar = "\$ChangeLog_forceDirty_${field.name}"
@@ -167,9 +174,11 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         }
 
         type.trackedParent?.let { parent ->
-            dirtyChecks.add(
-                "if (super.${InjectedNames.updateDirtyStateMethod(parent.type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE})) { ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${parent.id}); }"
-            )
+            if (!parent.type.isImmutable) {
+                dirtyChecks.add(
+                    "if (super.${InjectedNames.updateDirtyStateMethod(parent.type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE})) { ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${parent.id}); }"
+                )
+            }
         }
 
         val checks = dirtyChecks.joinToString(" ")
@@ -214,10 +223,14 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         }
 
         type.trackedParent?.let { parent ->
-            val parentLogChanges =
-                "super.${InjectedNames.logChangesMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
-            val parentLogChangesWrapped = wrapWithParentProtoSections(parentLogChanges, type)
-            switchItems.add(Pair(parent.id, "case ${parent.id}: $parentLogChangesWrapped break;"))
+            val parentLogMethod =
+                if (parent.type.isImmutable) {
+                    "super.${InjectedNames.logAllMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
+                } else {
+                    "super.${InjectedNames.logChangesMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
+                }
+            val parentLogWrapped = wrapWithParentProtoSections(parentLogMethod, type)
+            switchItems.add(Pair(parent.id, "case ${parent.id}: $parentLogWrapped break;"))
         }
 
         val sortedCases = switchItems.sortedBy { it.first }.map { it.second }
@@ -250,11 +263,12 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
     }
 
     private fun generatePolymorphicEntryPointMethods(type: TrackedGraph.Type): String {
-        val logChangesBlock =
-            wrapWithProtoSections(
-                "${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_VARIABLE});",
-                type.entryPointProto,
-            )
+        val updateDirtyStateBlock =
+            if (type.isImmutable) {
+                """return ${InjectedNames.FORCE_DIRTY_VARIABLE};"""
+            } else {
+                """return ${InjectedNames.updateDirtyStateMethod(type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE});"""
+            }
 
         val logAllBlock =
             wrapWithProtoSections(
@@ -262,10 +276,20 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
                 type.entryPointProto,
             )
 
+        val logChangesBlock =
+            if (type.isImmutable) {
+                logAllBlock
+            } else {
+                wrapWithProtoSections(
+                    "${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_VARIABLE});",
+                    type.entryPointProto,
+                )
+            }
+
         return """
                 /** @hide */
                 public boolean ${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) {
-                    return ${InjectedNames.updateDirtyStateMethod(type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE});
+                    $updateDirtyStateBlock
                 }
                 /** @hide */
                 public void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
@@ -331,7 +355,10 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         }
 
         if (field.isNested) {
-            val useLogAll = isLogAll || field.collectionType != CollectionType.NONE
+            val useLogAll =
+                isLogAll ||
+                    field.collectionType != CollectionType.NONE ||
+                    field.type.isNestedImmutable
             val methodName =
                 if (useLogAll) {
                     if (field.isPolymorphic)
