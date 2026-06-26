@@ -1164,10 +1164,8 @@
     <!-- QuickSettings: IME [CHAR LIMIT=NONE] -->
     <!-- QuickSettings: Location [CHAR LIMIT=NONE] -->
     <string name="quick_settings_location_label">Location</string>
-    <!-- QuickSettings: Camera Privacy [CHAR LIMIT=NONE] -->
+    <!-- QuickSettings: Camera [CHAR LIMIT=NONE] -->
     <string name="quick_settings_camera_label">Camera access</string>
-    <!-- QuickSettings: Camera Launcher [CHAR LIMIT=NONE] -->
-    <string name="quick_settings_camera_tile_label">Camera</string>
     <!-- QuickSettings: Microphone [CHAR LIMIT=NONE] -->
     <string name="quick_settings_mic_label">Mic access</string>
     <!-- QuickSettings: Camera or microphone access is allowed. If you update this string, please
