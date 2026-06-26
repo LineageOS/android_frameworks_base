@@ -11,7 +11,9 @@ per-file PowerManagerInternal.java = file:/services/core/java/com/android/server
 
 # BatteryStats
 per-file *BatteryConsumer* = file:/BATTERY_STATS_OWNERS
+per-file *BatteryState* = file:/BATTERY_STATS_OWNERS
 per-file BatteryManager* = file:/BATTERY_STATS_OWNERS
+per-file IBatteryPropertiesRegistrar.aidl = file:/BATTERY_STATS_OWNERS
 per-file PowerMonitor* = file:/BATTERY_STATS_OWNERS
 per-file PowerComponents.java = file:/BATTERY_STATS_OWNERS
 per-file *Stats* = file:/BATTERY_STATS_OWNERS
