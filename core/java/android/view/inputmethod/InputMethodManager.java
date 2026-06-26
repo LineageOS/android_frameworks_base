@@ -3662,7 +3662,6 @@ public final class InputMethodManager {
      * @param allowedPackages {@link List} of allowed IME packages. Set {@code null} to reset after
      *                                    the test run.
      */
-    @FlaggedApi(Flags.FLAG_ENFORCE_DEVICE_POLICY_IME)
     @TestApi
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
     public void setAllowedImesByPolicyForTest(@Nullable List<String> allowedPackages) {
