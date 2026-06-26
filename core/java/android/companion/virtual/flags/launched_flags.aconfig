@@ -76,3 +76,11 @@ flag {
     bug: "371173368"
     is_exported: true
 }
+
+flag {
+    name: "camera_multiple_input_streams"
+    is_exported: true
+    namespace: "virtual_devices"
+    description: "Expose multiple surface for the virtual camera owner for different stream resolution"
+    bug: "341083465"
+}
