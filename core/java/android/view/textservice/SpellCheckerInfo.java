@@ -17,15 +17,18 @@
 package android.view.textservice;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.AttributeSet;
@@ -33,15 +36,28 @@ import android.util.PrintWriterPrinter;
 import android.util.Slog;
 import android.util.Xml;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 
 /**
  * This class is used to specify meta information of a spell checker.
+ *
+ * The XML file specifying metadata for a spell checker service must adhere to the following
+ * constraints:
+ * <ul>
+ * <li>All literal strings and resolved string resources must not exceed 1,000 characters in
+ * length each.</li>
+ * <li>The total size of the XML file must not exceed 204,800 bytes (200 KiB).</li>
+ * <li>The total length of all literal strings, resolved string resources, integers, and resource
+ * IDs must not exceed 204,800 bytes (200 KiB).</li>
+ * </ul>
  */
 public final class SpellCheckerInfo implements Parcelable {
     private static final String TAG = SpellCheckerInfo.class.getSimpleName();
@@ -58,7 +74,32 @@ public final class SpellCheckerInfo implements Parcelable {
     /**
      * The array of subtypes.
      */
-    private final ArrayList<SpellCheckerSubtype> mSubtypes = new ArrayList<>();
+    private ArrayList<SpellCheckerSubtype> mSubtypes = new ArrayList<>();
+
+    /**
+     * The maximum length of any string in a spell checker service resource.
+     */
+    private static final int STRING_MAX_LENGTH = 1000;
+
+    /**
+     * The maximum combined length of all literal strings, resolved string resources, integers, and
+     * resource IDs in a spell checker service resource.
+     */
+    private static final int STRING_MAX_TOTAL_LENGTH = 200 * 1024; // 200 KiB
+
+    /**
+     * The maximum allowed size in bytes for a spell checker service's metadata XML file
+     * (typically {@code spellchecker.xml} referenced by
+     * {@link SpellCheckerSession#SERVICE_META_DATA}).
+     * This limit is enforced to prevent {@link OutOfMemoryError OutOfMemoryErrors}
+     * when the Android system parses spell checker manifests.
+     * <p>
+     * An excessively large metadata file, whether due to misconfiguration or
+     * malicious intent, could consume an unreasonable amount of memory in the
+     * system process, potentially leading to instability or denial of service.
+     * </p>
+     */
+    private static final int MAX_METADATA_SIZE_BYTES = 200 * 1024; // 200 KiB
 
     /**
      * Constructor.
@@ -73,16 +114,18 @@ public final class SpellCheckerInfo implements Parcelable {
         final PackageManager pm = context.getPackageManager();
         int label = 0;
         String settingsActivityComponent = null;
+        final ArrayList<SpellCheckerSubtype> subtypes = new ArrayList<>();
 
         XmlResourceParser parser = null;
         try {
+            final Resources res = pm.getResourcesForApplication(si.applicationInfo);
+            validateXmlMetaData(si, res);
             parser = si.loadXmlMetaData(pm, SpellCheckerSession.SERVICE_META_DATA);
             if (parser == null) {
                 throw new XmlPullParserException("No "
                         + SpellCheckerSession.SERVICE_META_DATA + " meta-data");
             }
 
-            final Resources res = pm.getResourcesForApplication(si.applicationInfo);
             final AttributeSet attrs = Xml.asAttributeSet(parser);
             int type;
             while ((type=parser.next()) != XmlPullParser.END_DOCUMENT
@@ -95,12 +138,14 @@ public final class SpellCheckerInfo implements Parcelable {
                         "Meta-data does not start with spell-checker tag");
             }
 
-            TypedArray sa = res.obtainAttributes(attrs,
-                    com.android.internal.R.styleable.SpellChecker);
-            label = sa.getResourceId(com.android.internal.R.styleable.SpellChecker_label, 0);
-            settingsActivityComponent = sa.getString(
+            final MetadataReadBytesTracker readTracker = new MetadataReadBytesTracker();
+            try (TypedArrayWrapper sa = new TypedArrayWrapper(
+                    res.obtainAttributes(attrs, com.android.internal.R.styleable.SpellChecker),
+                    readTracker)) {
+                label = sa.getResourceId(com.android.internal.R.styleable.SpellChecker_label, 0);
+                settingsActivityComponent = sa.getString(
                     com.android.internal.R.styleable.SpellChecker_settingsActivity);
-            sa.recycle();
+            }
 
             final int depth = parser.getDepth();
             // Parse all subtypes
@@ -112,9 +157,15 @@ public final class SpellCheckerInfo implements Parcelable {
                         throw new XmlPullParserException(
                                 "Meta-data in spell-checker does not start with subtype tag");
                     }
-                    final TypedArray a = res.obtainAttributes(
-                            attrs, com.android.internal.R.styleable.SpellChecker_Subtype);
-                    SpellCheckerSubtype subtype = new SpellCheckerSubtype(
+
+                    final SpellCheckerSubtype subtype;
+
+                    try (TypedArrayWrapper a = new TypedArrayWrapper(
+                            res.obtainAttributes(
+                                attrs,
+                                com.android.internal.R.styleable.SpellChecker_Subtype),
+                            readTracker)) {
+                        subtype = new SpellCheckerSubtype(
                             a.getResourceId(com.android.internal.R.styleable
                                     .SpellChecker_Subtype_label, 0),
                             a.getString(com.android.internal.R.styleable
@@ -125,8 +176,9 @@ public final class SpellCheckerInfo implements Parcelable {
                                     .SpellChecker_Subtype_subtypeExtraValue),
                             a.getInt(com.android.internal.R.styleable
                                     .SpellChecker_Subtype_subtypeId, 0));
-                    a.recycle();
-                    mSubtypes.add(subtype);
+                    }
+
+                    subtypes.add(subtype);
                 }
             }
         } catch (Exception e) {
@@ -138,6 +190,7 @@ public final class SpellCheckerInfo implements Parcelable {
         }
         mLabel = label;
         mSettingsActivityName = settingsActivityComponent;
+        mSubtypes = subtypes;
     }
 
     /**
@@ -285,6 +338,163 @@ public final class SpellCheckerInfo implements Parcelable {
             pw.println(prefix + "    " + "locale=" + st.getLocale()
                     + " languageTag=" + st.getLanguageTag());
             pw.println(prefix + "    " + "extraValue=" + st.getExtraValue());
+        }
+    }
+
+    /**
+     * Validates the XML metadata for a spell checker to prevent OOM errors from excessively large
+     * XML files.
+     *
+     * @param si The ServiceInfo of the spell checker.
+     * @param res The spell checker app resources.
+     * @throws IOException if there's an issue reading the resource.
+     * @throws NameNotFoundException if the application's resources cannot be found.
+     * @throws XmlPullParserException if the metadata file exceeds the size limit.
+     */
+    private static void validateXmlMetaData(@NonNull ServiceInfo si, @NonNull Resources res)
+            throws IOException, NameNotFoundException, XmlPullParserException {
+        final Bundle metaData = si.metaData;
+        if (metaData == null) {
+            // No metadata, skip validation.
+            return;
+        }
+        final int resourceId = metaData.getInt(SpellCheckerSession.SERVICE_META_DATA);
+        if (resourceId == 0) {
+            // No metadata, skip validation.
+            return;
+        }
+
+        if (si.name != null && si.name.length() > STRING_MAX_LENGTH) {
+            throw new XmlPullParserException(
+                    "Spell checker name exceeds "
+                    + STRING_MAX_LENGTH
+                    + " characters (got "
+                    + si.name.length()
+                    + ").");
+        }
+
+        // Validate file size using InputStream.skip()
+        long totalBytesSkipped = 0;
+        // Loop to ensure we skip the required number of bytes, as a single
+        // call to skip() is not guaranteed to skip the full amount.
+        try (InputStream is = res.openRawResource(resourceId)) {
+            while (totalBytesSkipped < MAX_METADATA_SIZE_BYTES) {
+                long bytesSkipped = is.skip(MAX_METADATA_SIZE_BYTES - totalBytesSkipped);
+                if (bytesSkipped <= 0) {
+                    // end of the stream.
+                    break;
+                }
+                totalBytesSkipped += bytesSkipped;
+            }
+
+            // If we successfully skipped exactly MAX_METADATA_SIZE_BYTES
+            if (totalBytesSkipped == MAX_METADATA_SIZE_BYTES) {
+                // try to read one more byte.
+                if (is.read() != -1) {
+                    throw new XmlPullParserException(
+                            "Spell checker service metadata XML file exceeds maximum allowed size "
+                            + "limit of " + MAX_METADATA_SIZE_BYTES + " bytes for " + si.packageName
+                            + ". Spell checker will not be loaded.");
+                }
+            }
+        }
+    }
+
+    /**
+     * A wrapper class for {@link TypedArray} that enforces limits on the size of the metadata
+     * read from the XML. Methods throw an {@link XmlPullParserException} if the limit is surpassed.
+     *
+     * <p>This class works in conjunction with {@link MetadataReadBytesTracker} to:
+     * <ul>
+     *     <li>Limit the length of individual string attributes to at most {@link
+     *     #STRING_MAX_LENGTH} characters.</li>
+     *     <li>Track the total amount of data read from the metadata XML. The
+     *     {@link MetadataReadBytesTracker} ensures that the cumulative size of all attributes
+     *     does not exceed {@link #STRING_MAX_TOTAL_LENGTH}.
+     * </ul>
+     */
+    @Hide
+    @VisibleForTesting
+    public static final class TypedArrayWrapper implements AutoCloseable {
+        /** The underlying {@link TypedArray} to read from. */
+        @NonNull
+        private final TypedArray mTypedArray;
+        /** Tracker for enforcing metadata size limits. */
+        @NonNull
+        private final MetadataReadBytesTracker mReadTracker;
+
+        /**
+         * Creates a {@link TypedArrayWrapper} for parsing attributes of tags.
+         *
+         * @param wrapped The {@link TypedArray} obtained for the tag.
+         * @param readTracker The tracker for monitoring data size.
+         * @return A new {@link TypedArrayWrapper} instance.
+         */
+        @VisibleForTesting
+        public TypedArrayWrapper(
+                @NonNull TypedArray wrapped,
+                @NonNull MetadataReadBytesTracker readTracker) {
+            mTypedArray = wrapped;
+            mReadTracker = readTracker;
+        }
+
+        /** Retrieves an integer value for the attribute at {@code index}. */
+        @VisibleForTesting
+        public int getInt(int index, int defaultValue) throws XmlPullParserException {
+            if (!mTypedArray.hasValue(index)) {
+                return defaultValue;
+            }
+            final int ret = mTypedArray.getInt(index, defaultValue);
+            mReadTracker.onReadBytes(Integer.BYTES);
+            return ret;
+        }
+
+        /** Retrieves the string value for the attribute at {@code index}. */
+        @VisibleForTesting
+        public String getString(int index) throws XmlPullParserException {
+            final String ret = mTypedArray.getString(index);
+            if (ret != null && ret.length() > STRING_MAX_LENGTH) {
+                throw new XmlPullParserException(
+                        "String resources in spell checker exceed the length limit of "
+                                + STRING_MAX_LENGTH + " characters (got " + ret.length() + ").");
+            }
+            mReadTracker.onReadBytes(ret == null ? 0 : ret.length() * Character.BYTES);
+            return ret;
+        }
+
+        /** Retrieves a resource identifier for the attribute at {@code index}. */
+        @VisibleForTesting
+        public int getResourceId(int index, int defaultValue) throws XmlPullParserException {
+            if (!mTypedArray.hasValue(index)) {
+                return defaultValue;
+            }
+            final int ret = mTypedArray.getResourceId(index, defaultValue);
+            mReadTracker.onReadBytes(Integer.BYTES);
+            return ret;
+        }
+
+        @Override
+        public void close() {
+            mTypedArray.recycle();
+        }
+    }
+
+    @Hide
+    @VisibleForTesting
+    public static final class MetadataReadBytesTracker {
+        private int mRemainingBytes = STRING_MAX_TOTAL_LENGTH;
+
+        @VisibleForTesting
+        public MetadataReadBytesTracker() {
+        }
+
+        private void onReadBytes(int bytes) throws XmlPullParserException {
+            mRemainingBytes -= bytes;
+            if (mRemainingBytes < 0) {
+                throw new XmlPullParserException(
+                        "The spell checker service has metadata exceeding the "
+                        + STRING_MAX_TOTAL_LENGTH + " byte limit");
+            }
         }
     }
 }
