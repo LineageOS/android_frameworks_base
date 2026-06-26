@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
@@ -77,7 +78,7 @@ import java.util.concurrent.Executor;
  * <p>You must declare the service in the AndroidManifest of the app hosting the service with the
  * {@link Manifest.permission#BIND_CONTEXT_COMPONENT_SERVICE} permission, and include an intent
  * filter with the necessary action indicating that it is a {@link ContextUnderstanderService}
- * (android.service.personalcontext.UnderstanderService). The application must have the {@link
+ * ({@link #SERVICE_INTERFACE}). The application must have the {@link
  * Manifest.permission#PERSONAL_CONTEXT_RECEIVE_HINTS} and {@link
  * Manifest.permission#PERSONAL_CONTEXT_PUBLISH_INSIGHTS} permissions.
  *
@@ -93,9 +94,9 @@ import java.util.concurrent.Executor;
  *             android:exported="true"
  *             android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"&gt;
  *         &lt;intent-filter&gt;
- *             &lt;action
- *             android:name="android.service.personalcontext.UnderstanderService"
- *             /&gt;
+ *             &lt;action android:name=
+ * "android.service.personalcontext.understander.ContextUnderstanderService" /&gt;
+ *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
  */
@@ -103,6 +104,14 @@ import java.util.concurrent.Executor;
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public abstract class ContextUnderstanderService extends Service {
     // TODO(b/516534291): Make this public.
+
+    /**
+     * The {@link Intent} action that must be declared as handled by the service.
+     */
+    @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
+    @FlaggedApi(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final String SERVICE_INTERFACE =
+            "android.service.personalcontext.understander.ContextUnderstanderService";
 
     private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs = Set.of(
             LegacyRenderTokenDestinationSpec.class,

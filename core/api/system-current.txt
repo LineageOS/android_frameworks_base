@@ -15526,9 +15526,13 @@ package android.service.personalcontext {
     method public void reportInsightEvent(@NonNull android.service.personalcontext.insight.PublishedContextInsight, int, @NonNull android.service.personalcontext.RenderToken);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE) public void setPersonalContextModeEnabled(@NonNull String, boolean);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setUnderstanderEnabled(@NonNull android.content.ComponentName, int, boolean);
     method public void showAttribution(@NonNull android.service.personalcontext.insight.ContextInsight);
     field public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
     field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_AGENT = 1; // 0x1
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_OEM = 2; // 0x2
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_UNKNOWN = 0; // 0x0
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class RenderToken implements Comparable<android.service.personalcontext.RenderToken> android.os.Parcelable {
@@ -15545,6 +15549,12 @@ package android.service.personalcontext {
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.Token> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.allow_understander_registration") public class UnderstanderSettings {
+    ctor public UnderstanderSettings(@NonNull android.content.Context);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @Nullable public static android.content.ComponentName getUnderstanderFromApplicationInfo(@NonNull android.content.pm.PackageManager, @NonNull android.content.pm.ApplicationInfo);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName, int);
   }
 
 }
@@ -16245,6 +16255,7 @@ package android.service.personalcontext.understander {
     method @NonNull public abstract android.service.personalcontext.hint.HintFilter onInitializeFilter();
     method @NonNull @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS) public abstract java.util.List<android.service.personalcontext.insight.ContextInsight> onUnderstand(@NonNull java.util.List<android.service.personalcontext.hint.PublishedContextHint>);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
   }
 
 }

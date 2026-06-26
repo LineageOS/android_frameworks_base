@@ -13950,6 +13950,28 @@ public final class Settings {
         public static final String PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT =
                 "personal_context_mode_enabled_default";
 
+        /**
+         * List of enabled understander components for Personal Context.
+         * The value is a colon-separated list of component names with their type (e.g.
+         * componentName#type).
+         */
+        @Hide
+        @FlaggedApi(
+                android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+        public static final String PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS =
+                "personal_context_enabled_understander_components";
+
+        /**
+         * List of previously enabled understander components for Personal Context.
+         * The value is a colon-separated list of component names with their type (e.g.
+         * componentName#type).
+         */
+        @Hide
+        @FlaggedApi(
+                android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+        public static final String PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS =
+                "personal_context_previously_enabled_understander_components";
+
        /**
          * Setting to determine if the wallet service is available.
          * 1 = available, 0 = unavailable

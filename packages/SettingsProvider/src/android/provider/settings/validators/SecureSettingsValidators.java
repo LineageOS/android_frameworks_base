@@ -22,6 +22,7 @@ import static android.provider.settings.validators.SettingsValidators.ANY_LONG_V
 import static android.provider.settings.validators.SettingsValidators.ANY_STRING_VALIDATOR;
 import static android.provider.settings.validators.SettingsValidators.AUTOFILL_SERVICE_VALIDATOR;
 import static android.provider.settings.validators.SettingsValidators.BOOLEAN_VALIDATOR;
+import static android.provider.settings.validators.SettingsValidators.COLON_HASHTAG_SEPARATED_COMPONENT_AND_TYPE_LIST_VALIDATOR;
 import static android.provider.settings.validators.SettingsValidators.COLON_SEPARATED_COMPONENT_LIST_VALIDATOR;
 import static android.provider.settings.validators.SettingsValidators.COLON_SEPARATED_PACKAGE_LIST_VALIDATOR;
 import static android.provider.settings.validators.SettingsValidators.COMMA_SEPARATED_COMPONENT_LIST_VALIDATOR;
@@ -557,6 +558,10 @@ public class SecureSettingsValidators {
         VALIDATORS.put(Secure.TEXT_SHOW_PASSWORD_PHYSICAL, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Secure.PERSONAL_CONTEXT_ENABLED, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT, BOOLEAN_VALIDATOR);
+        VALIDATORS.put(Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS,
+                COLON_HASHTAG_SEPARATED_COMPONENT_AND_TYPE_LIST_VALIDATOR);
+        VALIDATORS.put(Secure.PERSONAL_CONTEXT_PREVIOUSLY_ENABLED_UNDERSTANDER_COMPONENTS,
+                COLON_HASHTAG_SEPARATED_COMPONENT_AND_TYPE_LIST_VALIDATOR);
         VALIDATORS.put(Secure.IS_WALLET_SERVICE_AVAILABLE, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED, BOOLEAN_VALIDATOR);
         VALIDATORS.put(Secure.IME_SWITCHER_BUTTON_IN_NAVBAR_ENABLED, BOOLEAN_VALIDATOR);

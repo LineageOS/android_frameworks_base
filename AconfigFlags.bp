@@ -1932,6 +1932,7 @@ java_aconfig_library {
 aconfig_declarations {
     name: "android.service.personalcontext.flags-aconfig",
     package: "android.service.personalcontext",
+    exportable: true,
     container: "system",
     srcs: ["core/java/android/service/personalcontext/flags.aconfig"],
 }
@@ -1940,6 +1941,18 @@ java_aconfig_library {
     name: "android.service.personalcontext.flags-aconfig-java",
     aconfig_declarations: "android.service.personalcontext.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
+}
+
+java_aconfig_library {
+    name: "android.service.personalcontext.flags-aconfig-java-export",
+    aconfig_declarations: "android.service.personalcontext.flags-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+    mode: "exported",
+    min_sdk_version: "30",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.permission",
+    ],
 }
 
 // Quick Settings

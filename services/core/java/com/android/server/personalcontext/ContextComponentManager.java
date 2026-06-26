@@ -17,6 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -25,6 +26,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.renderer.InsightRendererService;
 import android.text.TextUtils;
 import android.util.Log;
@@ -37,6 +39,7 @@ import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 import com.android.server.personalcontext.component.client.ServiceClientRefiner;
 import com.android.server.personalcontext.component.client.ServiceClientRefinerLegacy;
 import com.android.server.personalcontext.component.client.ServiceClientRenderer;
@@ -67,7 +70,7 @@ public class ContextComponentManager
             "android.service.personalcontext.RefinerService";
 
     public static final String ACTION_UNDERSTANDER_SERVICE =
-            "android.service.personalcontext.UnderstanderService";
+            "android.service.personalcontext.understander.ContextUnderstanderService";
 
     private static final String TAG = "ContextComponentManager";
 
@@ -83,14 +86,17 @@ public class ContextComponentManager
     private final OperatingModeProvider mOperatingModeProvider;
 
     private final AccessController mAccessController;
+    private final UnderstanderSettings mUnderstanderSettings;
 
     ContextComponentManager(Context context, UserHandle userHandle,
             OperatingModeProvider operatingModeProvider,
-            AccessController accessController) {
+            AccessController accessController,
+            UnderstanderSettings understanderSettings) {
         mContext = context;
         mUserHandle = userHandle;
         mOperatingModeProvider = operatingModeProvider;
         mAccessController = accessController;
+        mUnderstanderSettings = understanderSettings;
     }
 
     /** Registers an in-process refiner. */
@@ -130,6 +136,41 @@ public class ContextComponentManager
         return mOperatingModeProvider.hasProperties(properties);
     }
 
+    private void registerUnderstanderComponent(ServiceInfo serviceInfo) {
+        registerComponent(
+                serviceInfo,
+                AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                        | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                        | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                        | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
+                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
+                        | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                new ServiceClientUnderstander(
+                        mContext, mAccessController, UUID.randomUUID(),
+                        serviceInfo, mUserHandle, mOperatingModeProvider),
+                mUnderstanders,
+                serviceInfo.packageName,
+                mUnderstandersByPackage);
+    }
+
+    private void registerAdditionalUnderstandersFromSetting() {
+        final List<UnderstanderSettings.EnabledUnderstander> enabledComponents =
+                mUnderstanderSettings.getEnabledUnderstanders(mUserHandle.getIdentifier());
+        for (UnderstanderSettings.EnabledUnderstander enabled : enabledComponents) {
+            final ComponentName componentName = enabled.getComponentName();
+            try {
+                ServiceInfo serviceInfo = mContext.getPackageManager().getServiceInfo(
+                        componentName, PackageManager.GET_META_DATA);
+
+                registerUnderstanderComponent(serviceInfo);
+
+                Slog.i(TAG, "Registered additional understander from setting: " + componentName);
+            } catch (PackageManager.NameNotFoundException e) {
+                Slog.w(TAG, "Additional understander service not found: " + componentName, e);
+            }
+        }
+    }
+
     /** Looks for all components in a single package installed on the device and registers each. */
     public void registerComponentsForPackage(String packageName) {
         if (Flags.surfaceBasedWorkflows()) {
@@ -147,27 +188,6 @@ public class ContextComponentManager
                         mRefinersByPackage);
             }
 
-            for (ServiceInfo serviceInfo :
-                    getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
-                registerComponent(
-                        serviceInfo,
-                        AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
-                                | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
-                                | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
-                                | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
-                                | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
-                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
-                        new ServiceClientUnderstander(
-                                mContext,
-                                mAccessController,
-                                UUID.randomUUID(),
-                                serviceInfo,
-                                mUserHandle,
-                                mOperatingModeProvider),
-                        mUnderstanders,
-                        serviceInfo.packageName,
-                        mUnderstandersByPackage);
-            }
         } else {
             for (ServiceInfo serviceInfo : getServiceInfo(ACTION_REFINER_SERVICE, packageName)) {
                 registerComponent(
@@ -187,9 +207,12 @@ public class ContextComponentManager
                         serviceInfo.packageName,
                         mRefinersByPackage);
             }
+        }
 
-            for (ServiceInfo serviceInfo :
-                    getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
+        for (ServiceInfo serviceInfo : getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
+            if (Flags.surfaceBasedWorkflows()) {
+                registerUnderstanderComponent(serviceInfo);
+            } else {
                 registerComponent(
                         serviceInfo,
                         AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
@@ -224,6 +247,8 @@ public class ContextComponentManager
                     serviceInfo.packageName,
                     mRenderersByPackage);
         }
+
+        registerAdditionalUnderstandersFromSetting();
     }
 
     public void unregisterAllComponents(String reason) {
@@ -354,6 +379,21 @@ public class ContextComponentManager
                                 + component);
             }
             return;
+        }
+
+        final ComponentName newComponentName =
+                new ComponentName(serviceInfo.packageName, serviceInfo.name);
+        for (T existingComponent : components.values()) {
+            if (existingComponent instanceof BaseServiceClientComponent) {
+                ComponentName existingName =
+                        ((BaseServiceClientComponent<?>) existingComponent).getComponentName();
+                if (existingName.equals(newComponentName)) {
+                    if (Log.isLoggable(TAG, Log.DEBUG)) {
+                        Slog.d(TAG, "Component already registered: " + existingName);
+                    }
+                    return;
+                }
+            }
         }
 
         if (mAccessController.isServiceAllowed(serviceInfo,

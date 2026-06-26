@@ -40,6 +40,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.role.RoleManager;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -60,6 +61,7 @@ import android.provider.Settings;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.PersonalContextManagerMetadata;
+import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -126,6 +128,12 @@ public class PersonalContextManagerServiceTest {
     @Mock private EmbeddedInsightRenderer mEmbeddedInsightRenderer;
 
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
+    @Mock private UnderstanderSettings mUnderstanderSettings;
+
+    private final List<UnderstanderSettings.EnabledUnderstander> mEnabledUnderstanders =
+            new ArrayList<>();
+    private final List<UnderstanderSettings.EnabledUnderstander>
+            mPreviouslyEnabledUnderstanders = new ArrayList<>();
 
     private FakePermissionEnforcer mFakePermissionEnforcer;
 
@@ -141,6 +149,7 @@ public class PersonalContextManagerServiceTest {
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         mSetFlagsRule.enableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS);
+        setUpUnderstanderSettingsMock();
 
         mLocalServiceKeeperRule.overrideLocalService(
                 PackageManagerInternal.class, mPackageManagerInternal);
@@ -178,6 +187,9 @@ public class PersonalContextManagerServiceTest {
         mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS);
         mContext.addMockSystemService(Context.PERMISSION_ENFORCER_SERVICE, mFakePermissionEnforcer);
 
+        when(mPackageManager.getServiceInfo(any(), anyInt()))
+                .thenThrow(new PackageManager.NameNotFoundException());
+
         mService =
                 spy(
                         new PersonalContextManagerService(
@@ -188,7 +200,8 @@ public class PersonalContextManagerServiceTest {
                                         mAccessController,
                                         executor) -> mEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
-                                mPackageMonitorProxy));
+                                mPackageMonitorProxy,
+                                mUnderstanderSettings));
 
         mLocalService = mService.new LocalService();
 
@@ -973,6 +986,68 @@ public class PersonalContextManagerServiceTest {
                 eq(USER_ID_1), anyInt(), any(), eq(hints), any(), any(), any());
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_updatesSetting() throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+
+        mBinderService.setUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                true);
+
+        // Verify that setUnderstanderEnabled was called on mUnderstanderSettings with true.
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true, USER_ID_1);
+
+        // Verify that it is enabled using the spy itself.
+        assertThat(mUnderstanderSettings.isUnderstanderEnabled(componentName, USER_ID_1))
+                .isTrue();
+        assertThat(mUnderstanderSettings.isUnderstanderPreviouslyEnabled(componentName, USER_ID_1))
+                .isTrue();
+
+        // Now disable it
+        mBinderService.setUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                false);
+
+        // Verify that setUnderstanderEnabled was called on mUnderstanderSettings with false.
+        verify(mUnderstanderSettings).setUnderstanderEnabled(
+                componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT, false, USER_ID_1);
+
+        // Verify that it is disabled using the spy itself.
+        assertThat(mUnderstanderSettings.isUnderstanderEnabled(componentName, USER_ID_1))
+                .isFalse();
+        assertThat(mUnderstanderSettings.isUnderstanderPreviouslyEnabled(componentName, USER_ID_1))
+                .isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_permissionsDenied_throwsSecurityException() {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.revoke(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        assertThrows(
+                SecurityException.class,
+                () -> mBinderService.setUnderstanderEnabled(
+                        mMetadataUser1, componentName,
+                        PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_flagDisabled_throwsUnsupportedOperationException() {
+        mService.onUserStarting(mUser1);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.setUnderstanderEnabled(
+                        mMetadataUser1, componentName,
+                        PersonalContextManager.UNDERSTANDER_TYPE_AGENT, true));
+    }
     private static void assertSecureSetting(Context context, String key, int value) {
         assertWithMessage("%s should be %s", key, value)
                 .that(
@@ -1040,5 +1115,75 @@ public class PersonalContextManagerServiceTest {
         public List<Intent> getBroadcastIntents() {
             return mBroadcastIntents;
         }
+    }
+
+    private void setUpUnderstanderSettingsMock() {
+        mEnabledUnderstanders.clear();
+        mPreviouslyEnabledUnderstanders.clear();
+
+        when(mUnderstanderSettings.isUnderstanderEnabled(any(), anyInt()))
+                .thenAnswer(invocation -> {
+                    ComponentName comp = invocation.getArgument(0);
+                    for (UnderstanderSettings.EnabledUnderstander eu : mEnabledUnderstanders) {
+                        if (eu.getComponentName().equals(comp)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+
+        when(mUnderstanderSettings.isUnderstanderPreviouslyEnabled(any(), anyInt()))
+                .thenAnswer(invocation -> {
+                    ComponentName comp = invocation.getArgument(0);
+                    for (UnderstanderSettings.EnabledUnderstander eu :
+                            mPreviouslyEnabledUnderstanders) {
+                        if (eu.getComponentName().equals(comp)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+
+        when(mUnderstanderSettings.getEnabledUnderstanders(anyInt())).thenAnswer(invocation ->
+                new ArrayList<>(mEnabledUnderstanders));
+
+        when(mUnderstanderSettings.getPreviouslyEnabledUnderstanders(anyInt()))
+                .thenAnswer(invocation -> new ArrayList<>(mPreviouslyEnabledUnderstanders));
+
+        when(mUnderstanderSettings.setUnderstanderEnabled(
+                any(), anyInt(), org.mockito.ArgumentMatchers.anyBoolean(), anyInt()))
+                .thenAnswer(invocation -> {
+                    ComponentName comp = invocation.getArgument(0);
+                    int type = invocation.getArgument(1);
+                    boolean enabled = invocation.getArgument(2);
+                    if (enabled) {
+                        boolean alreadyEnabled = false;
+                        for (UnderstanderSettings.EnabledUnderstander eu : mEnabledUnderstanders) {
+                            if (eu.getComponentName().equals(comp)) {
+                                alreadyEnabled = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyEnabled) {
+                            mEnabledUnderstanders.add(
+                                    new UnderstanderSettings.EnabledUnderstander(comp, type));
+                        }
+                        boolean alreadyPrevEnabled = false;
+                        for (UnderstanderSettings.EnabledUnderstander eu :
+                                mPreviouslyEnabledUnderstanders) {
+                            if (eu.getComponentName().equals(comp)) {
+                                alreadyPrevEnabled = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyPrevEnabled) {
+                            mPreviouslyEnabledUnderstanders.add(
+                                    new UnderstanderSettings.EnabledUnderstander(comp, type));
+                        }
+                    } else {
+                        mEnabledUnderstanders.removeIf(eu -> eu.getComponentName().equals(comp));
+                    }
+                    return true;
+                });
     }
 }
