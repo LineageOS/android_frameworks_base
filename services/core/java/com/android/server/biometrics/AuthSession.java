@@ -1267,6 +1267,11 @@ public final class AuthSession implements IBinder.DeathRecipient {
 
     void pauseAuthentication() {
         Slog.d(TAG, "pauseAuthentication");
+        if (mState == STATE_AUTHENTICATED_PENDING_SYSUI || mState == STATE_AUTH_PENDING_CONFIRM) {
+            Slog.w(TAG, "pauseAuthentication: already authenticated or pending confirm, ignoring");
+            return;
+        }
+
         try {
             mDelayedAuthResumed = false;
             mState = STATE_AUTH_PAUSED;

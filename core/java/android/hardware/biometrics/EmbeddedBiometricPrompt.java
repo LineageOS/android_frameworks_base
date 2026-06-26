@@ -125,6 +125,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     private int mCurrentRotation = -1;
     private int mEmbeddedContentWidth;
     private int mEmbeddedContentHeight;
+    private volatile boolean mAuthenticated = false;
 
     private EmbeddedBiometricPrompt(BiometricPrompt biometricPrompt, Context context,
             IAuthService service, AuthenticationCallback callback) {
@@ -569,6 +570,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             @NonNull @CallbackExecutor Executor executor,
             @StartMode int startMode,
             @NonNull AuthenticationCallback callback) {
+        mAuthenticated = false;
         mAuthenticationCallback = callback;
         mBiometricPrompt.startAuthenticationSessionInternal(
                 cancel, executor, callback, startMode);
@@ -604,6 +606,10 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
      */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
     public void pauseAuthentication() {
+        if (mAuthenticated) {
+            throw new IllegalStateException(
+                    "Cannot pause authentication after user has already authenticated.");
+        }
         if (mBiometricPrompt.getExistingAuthSessionIdInternal() == BIOMETRIC_REQUEST_ID_UNSET) {
             throw new IllegalStateException("Authentication session has not been started.");
         } else if (mService != null) {
@@ -822,6 +828,15 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @Override
     public void onAuthenticationFinished() {
         removeEmbeddedContentIfNeeded();
+    }
+
+    /**
+     * Called from {@link BiometricPrompt} when authentication is successful.
+     */
+    @Hide
+    @Override
+    public void onAuthenticationSucceeded() {
+        mAuthenticated = true;
     }
 
     private void saveEmbeddedContentState() {
