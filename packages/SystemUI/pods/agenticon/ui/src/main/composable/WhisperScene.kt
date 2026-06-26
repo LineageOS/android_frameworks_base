@@ -20,9 +20,12 @@ import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,7 +57,7 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
                 viewModel.launchAgentIntent()
             }
     ) {
-        Box(modifier = Modifier.height(AgentIconDimensions.Height)) {
+        Box(modifier = Modifier.height(AgentIconDimensions.WhisperHeight)) {
             // TODO: b/514310130 - Determine text color based on best contrast with background.
             val (painter, textColor) =
                 if (viewModel.background != null) {
@@ -65,19 +68,31 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
             Image(
                 painter = painter,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.medium),
+                modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.extraLarge),
                 contentScale = ContentScale.Crop,
             )
 
             val text = viewModel.text
             // TODO(b/514310130): Don't transition to scene when text is null?
             if (text != null) {
-                Text(
-                    text = text,
-                    color = textColor,
-                    style = MaterialTheme.typography.labelMedium,
+                Row(
                     modifier = Modifier.padding(horizontal = 12.dp).align(Alignment.Center),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (viewModel.startIcon != null) {
+                        Image(
+                            painter = rememberWhisperIconPainter(viewModel = viewModel),
+                            contentDescription = null,
+                            modifier = Modifier.size(AgentIconDimensions.IconInWhisperHeight),
+                        )
+                    }
+                    Text(
+                        text = text,
+                        color = textColor,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
     }
@@ -105,4 +120,15 @@ private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): 
         }
     }
     return painter
+}
+
+/** Remembers a painter for the whisper icon. */
+@Composable
+private fun rememberWhisperIconPainter(viewModel: WhisperSceneViewModel): Painter {
+    val context = LocalContext.current
+    val drawable by
+        produceState<Drawable?>(initialValue = null, viewModel.startIcon, context) {
+            value = viewModel.loadStartIconDrawable(context)
+        }
+    return rememberDrawablePainter(drawable)
 }

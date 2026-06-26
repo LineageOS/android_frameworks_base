@@ -25,9 +25,9 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
-import com.android.systemui.agenticon.shared.model.AgentTaskOutcomeModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.CommandQueuePodCallback
 import com.android.systemui.commandqueue.CommandQueuePodInterface
@@ -82,14 +82,23 @@ constructor(
             // TODO: b/514310130 - Implement better logging.
             logger.d({ "Received agent task from package=$str1" }) { str1 = packageName }
             val agentTaskUpdate = request.toInternalModel(packageName)
-            val outcome =
+            val result =
                 if (agentTaskUpdate != null) {
                     // TODO: b/514310130 - Only set this if demo mode is disabled.
                     agentIconInteractor.setAgentTask(agentTaskUpdate)
                 } else {
-                    AgentTaskOutcomeModel(wasStateChanged = false, wasEventShown = false)
+                    // TODO: b/515407627 - Support API that lets apps go back to the default icon if
+                    // they provide a null update.
+                    SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
                 }
-            callback.onResult(outcome.toExternalModel())
+            when (result) {
+                is SetAgentTaskResultModel.Error -> {
+                    callback.onError(result.error)
+                }
+                is SetAgentTaskResultModel.Outcome -> {
+                    callback.onResult(result.toExternalModel())
+                }
+            }
         }
     }
 
@@ -116,7 +125,6 @@ constructor(
     }
 
     private fun AgentTaskEvent.toInternalModel(packageName: String): AgentTaskEventModel {
-        // TODO: b/514310130 - Pass along icon.
         return AgentTaskEventModel(
             text = text.toString(),
             background =
@@ -127,11 +135,20 @@ constructor(
                         appPackageName = packageName,
                     )
                 },
+            startIcon =
+                icon?.let {
+                    UntrustedIconModel(
+                        icon = it,
+                        // TODO: b/525214677 - Fill in content description from API.
+                        contentDescription = null,
+                        appPackageName = packageName,
+                    )
+                },
             clickAction = clickAction,
         )
     }
 
-    private fun AgentTaskOutcomeModel.toExternalModel(): AgentTaskOutcome {
+    private fun SetAgentTaskResultModel.Outcome.toExternalModel(): AgentTaskOutcome {
         return AgentTaskOutcome.Builder()
             .setStateChanged(wasStateChanged)
             .setEventShown(wasEventShown)

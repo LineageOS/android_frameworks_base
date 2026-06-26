@@ -16,5 +16,15 @@
 
 package com.android.systemui.agenticon.shared.model
 
-/** Internal model equivalent of [android.agenticon.AgentTaskOutcome]. */
-data class AgentTaskOutcomeModel(val wasStateChanged: Boolean, val wasEventShown: Boolean)
+/** Represents the result to use for [android.app.StatusBarManager.setAgentTask]. */
+sealed interface SetAgentTaskResultModel {
+    /** There was an error. */
+    data class Error(val error: String) : SetAgentTaskResultModel
+
+    /**
+     * The state & events were processed and shown if possible. Internal model equivalent of
+     * [android.agenticon.AgentTaskOutcome].
+     */
+    data class Outcome(val wasStateChanged: Boolean, val wasEventShown: Boolean) :
+        SetAgentTaskResultModel
+}

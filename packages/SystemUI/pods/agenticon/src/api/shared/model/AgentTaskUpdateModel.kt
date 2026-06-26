@@ -30,6 +30,7 @@ data class AgentTaskStateModel(val icon: UntrustedIconModel, val clickAction: Pe
  */
 data class AgentTaskEventModel(
     val text: String,
-    val background: UntrustedIconModel?,
+    val background: UntrustedIconModel? = null,
+    val startIcon: UntrustedIconModel? = null,
     val clickAction: PendingIntent,
 )

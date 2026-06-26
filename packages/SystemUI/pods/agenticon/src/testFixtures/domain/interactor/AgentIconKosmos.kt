@@ -19,9 +19,13 @@ package com.android.systemui.agenticon.domain.interactor
 import android.app.role.roleManager
 import android.content.applicationContext
 import android.content.packageManager
+import android.graphics.drawable.Icon
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.data.repository.createPendingIntent
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
@@ -76,5 +80,23 @@ val Kosmos.currentAssistantInteractor by
             backgroundExecutor = fakeExecutor,
             agentIconInteractor = realAgentIconInteractor,
             logBuffer = agentIconLogger,
+        )
+    }
+
+val Kosmos.defaultAgentIcon by
+    Kosmos.Fixture {
+        UntrustedIconModel(
+            Icon.createWithResource("android", android.R.drawable.ic_menu_add),
+            "Default Icon 1",
+            "com.android.default",
+        )
+    }
+
+val Kosmos.defaultAgentIconState by
+    Kosmos.Fixture {
+        AgentDefaultStateModel(
+            "com.android.default",
+            defaultAgentIcon,
+            createPendingIntent(applicationContext),
         )
     }

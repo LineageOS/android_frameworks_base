@@ -63,6 +63,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     fun execute_textParam_setsWhisperState() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
 
@@ -74,6 +75,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     fun execute_iconCake_setsIconState() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "cake"))
 
@@ -82,31 +84,34 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_unknownIcon_clearsState() =
+    fun execute_unknownIcon_keepsDefaultState() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "unknown"))
 
-            assertThat(kosmos.iconSceneRepository.icon).isNull()
+            assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
         }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_noArgs_clearsState() =
+    fun execute_noArgs_keepsDefaultState() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME))
 
-            assertThat(kosmos.iconSceneRepository.icon).isNull()
+            assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
         }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun execute_clearParam_clearsState() =
+    fun execute_clearParam_goesBackToDefaultState() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
             assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
@@ -114,7 +119,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "-c"))
 
-            assertThat(kosmos.iconSceneRepository.icon).isNull()
+            assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
             assertThat(kosmos.whisperSceneRepository.text).isNull()
         }
 
@@ -123,6 +128,7 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
     fun execute_bothParams_updatesBothStateAndEvent() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
 
