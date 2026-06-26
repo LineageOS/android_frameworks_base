@@ -141,7 +141,7 @@ class DesktopTilingDividerWindowManager(
      *
      * @param relativeLeash the task leash that the TilingDividerView should be shown on top of.
      */
-    fun generateViewHost(relativeLeash: SurfaceControl) {
+    fun generateViewHost(relativeLeash: SurfaceControl, showDivider: Boolean) {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Generating tiling view host.")
         if (this::viewHost.isInitialized) {
             viewHost.release()
@@ -162,36 +162,47 @@ class DesktopTilingDividerWindowManager(
         getDividerBounds(tmpDividerBounds)
         dividerView.setup(this, tmpDividerBounds, handleRegionSize, isDarkMode)
         val dividerAnimatorT = transactionSupplier.get()
-        runningAnimator =
-            ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = DIVIDER_FADE_IN_ALPHA_DURATION
-                addUpdateListener {
-                    dividerAnimatorT.setAlpha(leash, animatedValue as Float).apply()
-                }
-                addListener(
-                    object : AnimatorListenerAdapter() {
-                        override fun onAnimationStart(animation: Animator) {
-                            dividerAnimatorT
-                                .setRelativeLayer(leash, relativeLeash, 1)
-                                .setPosition(
-                                    leash,
-                                    dividerBounds.left.toFloat() - maxRoundedCornerRadius,
-                                    dividerBounds.top.toFloat(),
-                                )
-                                .setAlpha(leash, 0f)
-                                .show(leash)
-                                .apply()
-                        }
-
-                        override fun onAnimationEnd(animation: Animator) {
-                            dividerAnimatorT.setAlpha(leash, 1f).apply()
-                            runningAnimator = null
-                        }
+        if (showDivider) {
+            runningAnimator =
+                ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = DIVIDER_FADE_IN_ALPHA_DURATION
+                    addUpdateListener {
+                        dividerAnimatorT.setAlpha(leash, animatedValue as Float).apply()
                     }
+                    addListener(
+                        object : AnimatorListenerAdapter() {
+                            override fun onAnimationStart(animation: Animator) {
+                                dividerAnimatorT
+                                    .setRelativeLayer(leash, relativeLeash, 1)
+                                    .setPosition(
+                                        leash,
+                                        dividerBounds.left.toFloat() - maxRoundedCornerRadius,
+                                        dividerBounds.top.toFloat(),
+                                    )
+                                    .setAlpha(leash, 0f)
+                                    .show(leash)
+                                    .apply()
+                            }
+
+                            override fun onAnimationEnd(animation: Animator) {
+                                dividerAnimatorT.setAlpha(leash, 1f).apply()
+                                runningAnimator = null
+                            }
+                        }
+                    )
+                }
+            runningAnimator?.start()
+        } else {
+            dividerAnimatorT
+                .setRelativeLayer(leash, relativeLeash, 1)
+                .setPosition(
+                    leash,
+                    dividerBounds.left.toFloat() - maxRoundedCornerRadius,
+                    dividerBounds.top.toFloat(),
                 )
-            }
-        runningAnimator?.start()
-        dividerShown = true
+                .apply()
+        }
+        dividerShown = showDivider
         viewHost = surfaceControlViewHost
         tilingDividerView = dividerView
         updateTouchRegion()

@@ -166,7 +166,7 @@ class DesktopTilingWindowDecoration(
     private var isResizing = false
     @VisibleForTesting var isLaunchInProgress = false
     private var hiddenByOverviewAnimation = false
-    private var hiddenByMinimize = false
+    @VisibleForTesting var hiddenByMinimize = false
     private lateinit var configuration: Configuration
     private var dividerWidth: Int = 0
 
@@ -335,7 +335,11 @@ class DesktopTilingWindowDecoration(
                     return
                 }
                 isTilingManagerInitialised = true
-                notifyScrimController(isVisible = true)
+                if (allTiledTasksVisible()) {
+                    notifyScrimController(isVisible = true)
+                } else {
+                    if (Flags.restoreTilingOnUnminimize()) hiddenByMinimize = true
+                }
 
                 focusTransitionObserver.setLocalFocusTransitionListener(this, mainExecutor)
             }
@@ -379,7 +383,7 @@ class DesktopTilingWindowDecoration(
             }
         // a leash to present the divider on top of, without re-parenting.
         val relativeLeash = leftTaskResizingHelper?.windowDecoration?.taskSurface ?: return null
-        tilingManager?.generateViewHost(relativeLeash)
+        tilingManager?.generateViewHost(relativeLeash, showDivider = !hiddenByMinimize)
         return tilingManager
     }
 
@@ -1121,25 +1125,30 @@ class DesktopTilingWindowDecoration(
         return when (position) {
             SnapPosition.LEFT -> {
                 val rightBound =
-                    if (rightTiledTask == null) {
-                        stableBounds.left + destinationWidth - dividerWidth / 2
-                    } else {
-                        rightTiledTask.bounds.left - dividerWidth
+                    when {
+                        leftTiledTask?.isVisible() == true -> leftTiledTask.bounds.right
+                        rightTiledTask?.isVisible() == true ->
+                            rightTiledTask.bounds.left - dividerWidth
+                        else -> stableBounds.left + destinationWidth - dividerWidth / 2
                     }
                 Rect(stableBounds.left, stableBounds.top, rightBound, stableBounds.bottom)
             }
 
             SnapPosition.RIGHT -> {
                 val leftBound =
-                    if (leftTiledTask == null) {
-                        stableBounds.right - destinationWidth + dividerWidth / 2
-                    } else {
-                        leftTiledTask.bounds.right + dividerWidth
+                    when {
+                        rightTiledTask?.isVisible() == true -> rightTiledTask.bounds.left
+                        leftTiledTask?.isVisible() == true ->
+                            leftTiledTask.bounds.right + dividerWidth
+                        else -> stableBounds.right - destinationWidth + dividerWidth / 2
                     }
                 Rect(leftBound, stableBounds.top, stableBounds.right, stableBounds.bottom)
             }
         }
     }
+
+    private fun AppResizingHelper?.isVisible(): Boolean =
+        this?.let { desktopUserRepositories.current.isVisibleTask(taskInfo.taskId) } ?: false
 
     private fun inflateDividerBounds(displayLayout: DisplayLayout): Rect {
         val stableBounds = Rect()
