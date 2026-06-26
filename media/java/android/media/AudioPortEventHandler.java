@@ -22,6 +22,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
+import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -147,14 +148,20 @@ class AudioPortEventHandler {
                         }
                     }
                 };
-                native_setup(new WeakReference<AudioPortEventHandler>(this));
+                final int status = native_setup(new WeakReference<AudioPortEventHandler>(this));
+                if (status != AudioManager.SUCCESS) {
+                    Log.e(TAG, "init: native_setup failed with status " + status);
+                } else {
+                    Log.i(TAG, "init: AudioPortEventHandler successfully initialized");
+                }
             } else {
+                Log.e(TAG, "init: HandlerThread looper is null");
                 mHandler = null;
             }
         }
     }
 
-    private native void native_setup(Object module_this);
+    private native int native_setup(Object moduleThis);
 
     @Override
     protected void finalize() {
