@@ -17,12 +17,15 @@ package com.android.server.multisensory.playback;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Binder;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.multisensory.MultisensoryManager;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
+import android.util.SparseArray;
 
 import com.android.server.LocalServices;
 import com.android.server.multisensory.MultisensoryServiceScope;
@@ -41,14 +44,36 @@ public final class MultisensoryPlayerDefault {
     private final int mVibratorId;
     private final VibratorManagerInternal mLocalService;
 
+    private final @NonNull AudioAttributes mAudioAttributes;
+    private final SparseArray<MediaPlayer> mTokenMediaPlayers = new SparseArray<>();
+    private MediaPlayer mCurrentPlayer;
+
     private final Binder mBinderToken = new Binder();
 
-    public MultisensoryPlayerDefault(int vibratorId) {
+    public MultisensoryPlayerDefault(int vibratorId, @NonNull AudioAttributes audioAttributes) {
         mVibratorId = vibratorId;
+        mAudioAttributes = audioAttributes;
         mLocalService = LocalServices.getService(VibratorManagerInternal.class);
     }
 
-    /** Vibrates the device for a given multisensory token without performing permission checks. */
+    /** Load the resources of a sound asset for a token. */
+    public void loadTokenSound(
+            @MultisensoryManager.Token int tokenConstant, @NonNull String audioUri) {
+        try {
+            MediaPlayer player = new MediaPlayer();
+            player.setAudioAttributes(mAudioAttributes);
+            player.setDataSource(audioUri);
+            player.prepare();
+            mTokenMediaPlayers.put(tokenConstant, player);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to prepare MediaPlayer for token " + tokenConstant, e);
+        }
+    }
+
+    /**
+     * Vibrates the device and plays audio for a given multisensory token without performing
+     * permission checks.
+     */
     public void play(
             @MultisensoryManager.Token int tokenConstant,
             @NonNull VibrationEffect effect,
@@ -56,9 +81,21 @@ public final class MultisensoryPlayerDefault {
         if (android.os.vibrator.Flags.enableTrustedCallers() && mLocalService != null) {
             final long identity = Binder.clearCallingIdentity();
             try {
+                // Haptics
                 String reason = "haptic effect for multisensory token " + tokenConstant;
                 mLocalService.vibrateWithoutPermissionCheck(
                         mVibratorId, effect, attributes, reason, mBinderToken);
+
+                // Audio
+                MediaPlayer player = mTokenMediaPlayers.get(tokenConstant);
+                if (player != null) {
+                    if (mCurrentPlayer != null && mCurrentPlayer.isPlaying()) {
+                        mCurrentPlayer.pause();
+                    }
+                    player.seekTo(0);
+                    player.start();
+                    mCurrentPlayer = player;
+                }
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -77,6 +114,10 @@ public final class MultisensoryPlayerDefault {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mLocalService.cancelVibrateWithoutPermissionCheck(usageFilter, mBinderToken);
+                if (mCurrentPlayer != null) {
+                    mCurrentPlayer.pause();
+                    mCurrentPlayer.seekTo(0);
+                }
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -95,6 +136,8 @@ public final class MultisensoryPlayerDefault {
         ipw.println("Default Player:");
         ipw.increaseIndent();
         ipw.println("Target Vibrator ID: " + mVibratorId);
+        ipw.println("Prepared MediaPlayer count: " + mTokenMediaPlayers.size());
+        ipw.println("Audio attributes for audio playback: " + mAudioAttributes);
         ipw.decreaseIndent();
     }
 }

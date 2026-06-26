@@ -3011,6 +3011,7 @@ package android.os.multisensory {
 
   @FlaggedApi("android.os.multisensory.enable_multisensory_feedback") public class MultisensoryManager {
     method @NonNull public static int[] getMultisensoryTokens();
+    method @Nullable public static String getSoundResourceForToken(@NonNull android.content.ContentResolver, int);
   }
 
 }

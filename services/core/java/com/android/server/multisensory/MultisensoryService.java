@@ -40,7 +40,6 @@ import androidx.annotation.NonNull;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
-import com.android.server.multisensory.playback.MultisensoryPlayerDefault;
 import com.android.server.multisensory.repository.MultisensoryRepository;
 
 import java.io.FileDescriptor;
@@ -95,12 +94,10 @@ public class MultisensoryService extends IMultisensoryService.Stub {
         try {
             VibratorManager vibratorManager = mContext.getSystemService(VibratorManager.class);
             Vibrator defaultVibrator = vibratorManager.getDefaultVibrator();
+            int defaultVibratorId = defaultVibrator.getId();
             mServiceScope =
-                    new MultisensoryServiceScope(
-                            new MultisensoryRepository(),
-                            new MultisensoryPlayerDefault(defaultVibrator.getId()),
-                            defaultVibrator,
-                            mContext.getContentResolver());
+                    new MultisensoryServiceScope(new MultisensoryRepository(), defaultVibratorId);
+            mServiceScope.initialize(defaultVibrator, mContext.getContentResolver());
         } finally {
             Trace.traceEnd(TRACE_TAG_VIBRATOR);
         }
