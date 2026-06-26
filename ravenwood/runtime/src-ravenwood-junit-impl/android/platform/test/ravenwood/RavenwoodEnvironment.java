@@ -425,6 +425,16 @@ public final class RavenwoodEnvironment {
     private final IntCache mMethodTraceLevel = IntCache.with(
             () -> getIntEnvVar("RAVENWOOD_METHOD_TRACE_LOG", TRACE_LEVEL_EXIT));
 
+    private final IntCache mMaxBugreportsPerTest = IntCache.with(
+            () -> getIntEnvVar("RAVENWOOD_MAX_BUGREPORTS_PER_TEST", 1));
+
+    /**
+     * Returns the maximum number of bugreports allowed per test method.
+     */
+    public int getMaxBugreportsPerTest() {
+        return mMaxBugreportsPerTest.get();
+    }
+
     private static final int DEFAULT_SLOW_TIMEOUT_SECONDS = 10;
 
     /**

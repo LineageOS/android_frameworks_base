@@ -1,6 +1,6 @@
 # Ravenwood Runtime Environment Variables Guide
 
-*Last update: 2026-06-23*
+*Last update: 2026-06-25*
 
 This document provides a comprehensive list of environment variables used by the Ravenwood runtime (`frameworks/base/ravenwood/runtime`) and the Ravenwood test runner script (`frameworks/base/ravenwood/scripts/run-ravenwood-tests.sh`).
 
@@ -39,6 +39,7 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 | [RAVENWOOD_LOG_FLUSH_MODE](#ravenwood_log_flush_mode) | Integer | `1` | None | Controls log flushing (set to 2 to force). |
 | [RAVENWOOD_LOG_OUT](#ravenwood_log_out) | String | Unset | `-l`, `--live-log` / `-T`, `--no-live-log` | Redirects stdout/stderr. |
 | [RAVENWOOD_MAX_ALLOWED_WARNINGS](#ravenwood_max_allowed_warnings) | Integer | `10000` | `-W`, `--max-warnings` | Max warnings allowed before crashing. |
+| [RAVENWOOD_MAX_BUGREPORTS_PER_TEST](#ravenwood_max_bugreports_per_test) | Integer | `1` | None | Max bugreports allowed per test method. |
 | [RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS](#ravenwood_max_test_allowed_warnings) | Integer | `10` | `--max-test-warnings` | Max warnings per test before crashing. |
 | [RAVENWOOD_METHOD_DUMP_REASON_FILTER](#ravenwood_method_dump_reason_filter) | String (Regex) | Unset | None | Filters generated called-methods policy file. |
 | [RAVENWOOD_METHOD_LOG_FILTER](#ravenwood_method_log_filter) | String (Regex) | Unset | None | Filters logged methods. |
@@ -153,6 +154,12 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 *   **Purpose**: Sets a global limit on the number of warnings (e.g., about unsupported API calls) allowed during the entire test suite run. If the warning count exceeds this limit, the Ravenwood process will crash.
 *   **Values**: Integer. Default is `10000`.
 *   **Script Integration**: `-W` / `--max-warnings LIMIT` sets this variable.
+
+### RAVENWOOD_MAX_BUGREPORTS_PER_TEST
+*   **Purpose**: Limits the number of bugreports (thread stack dumps) captured during a single test method execution. This prevents a failing or hanging test from generating excessive bugreports and filling up disk space.
+*   **Values**: Integer. Default is `1`.
+*   **Behavior**: The limit is only enforced during active test method execution. If a bugreport is requested with a JVM crash trigger (e.g., when `RAVENWOOD_DIE_TIMEOUT_SECONDS` expires), the limit is bypassed to ensure the final diagnostic stack dump is recorded.
+*   **Script Integration**: None.
 
 ### RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS
 *   **Purpose**: Sets a limit on the number of warnings allowed within a *single* test method. If a single test generates more than this number of warnings, the process will crash. This prevents a single poorly-behaved test from spamming the results.
