@@ -36,6 +36,7 @@ java_sdk_library {
 
     libs: [
         "framework-annotations-lib",
+        "android-api-legacy-annotations",
     ],
 
     errorprone: {
@@ -83,6 +84,7 @@ java_library_static {
 
     libs: [
         "framework-annotations-lib",
+        "android-api-legacy-annotations",
     ],
 
     errorprone: {
@@ -109,6 +111,7 @@ java_library_static {
     sdk_version: "current",
     libs: [
         "junit",
+        "android-api-legacy-annotations",
     ],
 }
 
