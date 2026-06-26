@@ -301,11 +301,10 @@ constructor(
     val animationsEnabled
         get() = shadeInteractor.isShadeTouchable.dumpWhileCollecting("animationsEnabled")
 
-    /** Whether or not Split Shade is enabled. */
-    val isSplitShade: Flow<Boolean> =
-        shadeModeInteractor.shadeModeFlow
-            .map { shadeMode -> shadeMode is ShadeMode.Split }
-            .distinctUntilChanged()
+    /**
+     * Whether the shade layout is full width (edge to edge) or wide (half-screen notifications).
+     */
+    val isFullWidthShade: Flow<Boolean> = shadeModeInteractor.isFullWidthShadeFlow
 
     /**
      * Whether NSSL should use accordion expansion during the shade expansion gesture.

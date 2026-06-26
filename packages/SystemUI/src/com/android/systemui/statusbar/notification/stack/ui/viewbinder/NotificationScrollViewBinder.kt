@@ -104,7 +104,7 @@ constructor(
             if (Flags.notificationShadeBlur() || Flags.fixNsslBlockingQs()) {
                 launch { viewModel.interactive.collectTraced(view::setInteractive) }
             }
-            launch { viewModel.isSplitShade.collectTraced { view.setSplitShade(it) } }
+            launch { viewModel.isFullWidthShade.collectTraced { view.setFullWidthShade(it) } }
             if (DualShadeFlag.isEnabled) {
                 launch {
                     viewModel.useAccordionExpansion.collectTraced {

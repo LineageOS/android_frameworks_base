@@ -2452,13 +2452,13 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         final int mMinimumPaddings = px(R.dimen.notification_side_paddings_single);
 
         // WHEN: split shade is disabled
-        mStackScroller.setSplitShade(false);
+        mStackScroller.setFullWidthShade(true);
         mStackScroller.updateSidePadding(1000);
         // THEN: side paddings are greater than minimum
         assertThat(mStackScroller.getSidePaddings()).isGreaterThan(mMinimumPaddings);
 
         // WHEN: split shade is enabled
-        mStackScroller.setSplitShade(true);
+        mStackScroller.setFullWidthShade(false);
         mStackScroller.updateSidePadding(1000);
         // THEN: side paddings are equal to minimum
         assertThat(mStackScroller.getSidePaddings()).isEqualTo(mMinimumPaddings);
