@@ -43,6 +43,14 @@ class PolicyIdentifierCompiler() {
 
     // Compiles the given java files, and returns the generated protobuf file
     fun compileExpectSuccess(vararg files: JavaFileObject): PolicyMetadataList {
+        return compileExpectSuccessGetCompilation(*files).second
+    }
+
+    // Compiles the given java files, and returns both the compilation and the generated protobuf
+    // file
+    fun compileExpectSuccessGetCompilation(
+        vararg files: JavaFileObject
+    ): Pair<Compilation, PolicyMetadataList> {
         val allFiles = files.toList() + HIDE_ANNOTATION_FILE
         assertThat(compilerWithoutProcessor.compile(allFiles)).succeeded()
 
@@ -50,7 +58,7 @@ class PolicyIdentifierCompiler() {
         assertThat(compilation).succeeded()
 
         checkNotNull(textProto) { "Generated policies.textproto file is missing" }
-        return textProto.parseProto(PolicyMetadataList::class)
+        return Pair(compilation, textProto.parseProto(PolicyMetadataList::class))
     }
 
     // Compiles the given policies snippet, and checks that the given error is reported.
