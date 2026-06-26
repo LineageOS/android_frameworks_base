@@ -32,6 +32,7 @@ import android.app.BackgroundStartPrivileges;
 import android.content.Context;
 import android.os.Binder;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -44,6 +45,9 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
+
+import java.time.Duration;
+import java.time.Instant;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -251,10 +255,10 @@ public class BackgroundLaunchProcessControllerTests {
     @Test
     public void testGracePeriod() {
         mAppSwitchState = APP_SWITCH_ALLOW;
-        long now = System.currentTimeMillis();
-        mLastStopAppSwitchesTime = now - 10000;
-        mLastActivityLaunchTime = now - 9000;
-        mLastActivityFinishTime = now - 100;
+        Instant now = Instant.now(SystemClock.uptimeClock());
+        mLastStopAppSwitchesTime = now.minus(Duration.ofSeconds(10)).toEpochMilli();
+        mLastActivityLaunchTime = now.minus(Duration.ofSeconds(9)).toEpochMilli();
+        mLastActivityFinishTime = now.minus(Duration.ofMillis(100)).toEpochMilli();
         BalVerdict balVerdict = mController.areBackgroundActivityStartsAllowed(
                 mPid, mUid, mPackageName,
                 mAppSwitchState, mBalCheckConfiguration,
