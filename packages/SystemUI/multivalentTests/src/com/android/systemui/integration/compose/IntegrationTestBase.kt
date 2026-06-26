@@ -23,6 +23,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.testKosmos
 import com.android.systemui.util.ScreenshotOnFailureRule
+import com.android.systemui.util.WakeUpAndUnlockRule
 import org.junit.Rule
 import org.junit.rules.RuleChain
 
@@ -32,7 +33,10 @@ open class IntegrationTestBase : SysuiTestCase() {
         createAndroidComposeRule<ComponentActivity>(
             effectContext = kosmos.testScope.coroutineContext
         )
+    val wakeUpRule = WakeUpAndUnlockRule()
     val screenshotRule = ScreenshotOnFailureRule(composeTestRule)
     // Chain them together and annotate the chain as the JUnit Rule
-    @get:Rule val chain: RuleChain = RuleChain.outerRule(composeTestRule).around(screenshotRule)
+    @get:Rule
+    val chain: RuleChain =
+        RuleChain.outerRule(wakeUpRule).around(composeTestRule).around(screenshotRule)
 }
