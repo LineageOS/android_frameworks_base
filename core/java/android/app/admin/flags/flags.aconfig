@@ -1071,3 +1071,10 @@ flag {
   description: "Policy streamlining for the DEVELOPER_OPTIONS API."
   bug: "491048428"
 }
+
+flag {
+  name: "extend_esid_sn_length"
+  namespace: "enterprise"
+  description: "Extend the length of serial number used in ESID calculation to avoid collisions."
+  bug: "512868337"
+}

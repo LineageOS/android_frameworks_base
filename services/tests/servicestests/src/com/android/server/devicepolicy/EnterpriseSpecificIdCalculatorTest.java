@@ -36,6 +36,7 @@ public class EnterpriseSpecificIdCalculatorTest {
     private static final String ANOTHER_PACKAGE = "org.example.test.another.dpc";
     private static final String SOME_ENTERPRISE_ID = "73456234";
     private static final String ANOTHER_ENTERPRISE_ID = "243441";
+    private static final int PADDED_HW_ID_LENGTH = 16;
 
     private EnterpriseSpecificIdCalculator mEsidCalculator;
 
@@ -103,5 +104,21 @@ public class EnterpriseSpecificIdCalculatorTest {
                 SOME_ENTERPRISE_ID)).isEqualTo("JHU3-6SHH-YLHC-ZGETD-PWNI-7NPQ-S");
         assertThat(mEsidCalculator.calculateEnterpriseId(ANOTHER_PACKAGE,
                 ANOTHER_ENTERPRISE_ID)).isEqualTo("LEF3-QBEC-UQ6O-RIOCX-TQF6-GRLV-F");
+    }
+
+    @Test
+    public void paddingOfSerialNumber_useExtendedSn() {
+        EnterpriseSpecificIdCalculator esidCalculator = new EnterpriseSpecificIdCalculator(
+                SOME_IMEI, NO_MEID, SOME_SERIAL_NUMBER, SOME_MAC_ADDRESS, true);
+        assertThat(esidCalculator.getPaddedSerialNumber().length()).isEqualTo(PADDED_HW_ID_LENGTH);
+    }
+
+    @Test
+    public void truncationOfLongSerialNumber_useExtendedSn() {
+        String longSn = "A".repeat(70);
+        EnterpriseSpecificIdCalculator esidCalculator = new EnterpriseSpecificIdCalculator(
+                SOME_IMEI, NO_MEID, longSn, SOME_MAC_ADDRESS, true);
+        assertThat(esidCalculator.getPaddedSerialNumber().length()).isEqualTo(70);
+        assertThat(esidCalculator.getPaddedSerialNumber()).isEqualTo("A".repeat(70));
     }
 }
