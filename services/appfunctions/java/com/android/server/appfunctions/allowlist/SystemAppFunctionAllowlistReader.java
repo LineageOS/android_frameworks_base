@@ -40,13 +40,14 @@ import android.os.allowlist.AllowlistResponse;
 import android.os.allowlist.SignedPackageMultiMap;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.PackageUtils;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.appfunctions.NamedThreadFactory;
+import com.android.server.appfunctions.PackageUtils;
+import com.android.server.appfunctions.PackageUtilsImpl;
 import com.android.server.appfunctions.ServiceConfig;
 import com.android.server.appfunctions.ServiceConfigImpl;
 
@@ -89,16 +90,25 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
     private final Executor mBackgroundExecutor;
 
+    @NonNull private final Context mContext;
+    @Nullable private final PackageUtils mPackageUtils;
+
+    private volatile String mAllowedTestCaller = null;
+
     @VisibleForTesting
     public SystemAppFunctionAllowlistReader(
+            @NonNull Context context,
             @NonNull PackageManager packageManager,
             @NonNull AllowlistManager allowlistManager,
             @NonNull ServiceConfig serviceConfig,
-            @NonNull Executor backgroundExecutor) {
+            @NonNull Executor backgroundExecutor,
+            @Nullable PackageUtils packageUtils) {
+        mContext = Objects.requireNonNull(context);
         mPackageManager = Objects.requireNonNull(packageManager);
         mAllowlistManager = Objects.requireNonNull(allowlistManager);
-        mCache = new ArrayMap<>();
         mBackgroundExecutor = Objects.requireNonNull(backgroundExecutor);
+        mPackageUtils = packageUtils;
+        mCache = new ArrayMap<>();
     }
 
     /**
@@ -110,6 +120,15 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         synchronized (mCacheLock) {
             mCache.clear();
         }
+    }
+
+    /**
+     * Sets the temporary caller package.
+     *
+     * <p>This should only be used by shell command for testing.
+     */
+    public void setTemporaryCaller(@Nullable String packageName) {
+        mAllowedTestCaller = packageName;
     }
 
     @Override
@@ -142,6 +161,17 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             return AndroidFuture.completedFuture(true);
         }
 
+        if (android.permission.flags.Flags.allowlistV2ChangesEnabled()) {
+            Objects.requireNonNull(mPackageUtils);
+            // TODO(524158227): Only check isPrivilegedOrKnownSigner when the allowlist metadata
+            // says it's required.
+            boolean isPrivOrKnownSigner = mPackageUtils.isPrivilegedOrKnownSigner(agentPackageName);
+            boolean isAllowedTestCaller = agentPackageName.equals(mAllowedTestCaller);
+            if (!isPrivOrKnownSigner && !isAllowedTestCaller) {
+                return AndroidFuture.completedFuture(false);
+            }
+        }
+
         PackageInfo agentPackageInfo = getPackageInfo(agentPackageName, userId);
         if (agentPackageInfo == null) {
             return AndroidFuture.completedFuture(false);
@@ -154,7 +184,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         SignedPackage agentSignedPackage =
                 new SignedPackage(
                         agentPackageName,
-                        PackageUtils.computeSha256DigestBytes(agentLatestCertificate));
+                        android.util.PackageUtils.computeSha256DigestBytes(agentLatestCertificate));
 
         maybeStartAlowlistListener();
         return getValidTargetPackages(agentSignedPackage)
@@ -480,6 +510,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     @Override
     public void dump(@NonNull PrintWriter pw) {
         pw.println("SystemAppFunctionAllowlistReader:");
+        pw.println("  Allowed Test Caller: " + mAllowedTestCaller);
 
         synchronized (mCacheLock) {
             pw.println("  Cache:");
@@ -497,11 +528,15 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         if (sInstance == null) {
             sInstance =
                     new SystemAppFunctionAllowlistReader(
+                            context,
                             context.getPackageManager(),
                             context.getSystemService(AllowlistManager.class),
                             new ServiceConfigImpl(),
                             Executors.newSingleThreadExecutor(
-                                    new NamedThreadFactory("AppFunctionAllowlistReader-Thread")));
+                                    new NamedThreadFactory("AppFunctionAllowlistReader-Thread")),
+                            android.permission.flags.Flags.allowlistV2ChangesEnabled()
+                                    ? new PackageUtilsImpl(context)
+                                    : null);
         }
         return sInstance;
     }

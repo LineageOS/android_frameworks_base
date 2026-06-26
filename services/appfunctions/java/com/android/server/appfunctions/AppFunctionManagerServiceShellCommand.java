@@ -57,6 +57,7 @@ import android.os.Process;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.permission.flags.Flags;
 import android.util.Log;
 
 import com.android.server.appfunctions.allowlist.SystemAppFunctionAllowlistReader;
@@ -166,6 +167,13 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         pw.println();
         pw.println("  purge-allowlist-cache");
         pw.println("    Purges the allowlist cache.");
+        if (Flags.allowlistV2ChangesEnabled()) {
+            pw.println("  set-temporary-caller <PACKAGE_NAME>");
+            pw.println("    Sets a temporary caller package that bypasses"
+                    + " privileged/known-signer checks.");
+            pw.println("  clear-temporary-caller");
+            pw.println("    Clears the temporary caller package.");
+        }
 
         pw.println();
     }
@@ -197,6 +205,16 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     return readAppDescription();
                 case "purge-allowlist-cache":
                     return purgeAllowlistCache();
+                case "set-temporary-caller":
+                    if (!Flags.allowlistV2ChangesEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return setTemporaryCaller();
+                case "clear-temporary-caller":
+                    if (!Flags.allowlistV2ChangesEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return clearTemporaryCaller();
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -682,6 +700,27 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         final PrintWriter pw = getOutPrintWriter();
         SystemAppFunctionAllowlistReader.getInstance(mContext).purgeCache();
         pw.println("Purge allowlist cache");
+        return 0;
+    }
+
+    private int setTemporaryCaller() {
+        final PrintWriter pw = getOutPrintWriter();
+        String packageName = getNextArg();
+        if (packageName == null) {
+            pw.println("Error: Package name required");
+            return -1;
+        }
+        SystemAppFunctionAllowlistReader.getInstance(mContext)
+                .setTemporaryCaller(packageName);
+        pw.println("Set temporary caller to: " + packageName);
+        return 0;
+    }
+
+    private int clearTemporaryCaller() {
+        final PrintWriter pw = getOutPrintWriter();
+        SystemAppFunctionAllowlistReader.getInstance(mContext)
+                .setTemporaryCaller(null);
+        pw.println("Cleared temporary caller");
         return 0;
     }
 
