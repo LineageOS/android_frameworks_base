@@ -124,10 +124,9 @@ public class StateTrackerTraceTest {
                                 matches("FT#layerId#12")));
         verify(
                 () ->
-                        Trace.instantForTrack(
+                        Trace.instant(
                                 eq(Trace.TRACE_TAG_APP),
-                                eq(expectedKey),
-                                matches("FT#UIThread#-?\\d+")));
+                                matches(expectedKey + "#UIThread#-?\\d+")));
 
         mStateTracker.removeState(
                 AppJankStats.WIDGET_CATEGORY_SCROLL,
@@ -162,7 +161,10 @@ public class StateTrackerTraceTest {
         verify(
                 () -> Trace.asyncTraceForTrackBegin(anyLong(), anyString(), anyString(), anyInt()),
                 Mockito.never());
-        verify(() -> Trace.instantForTrack(anyLong(), anyString(), anyString()), Mockito.never());
+        verify(
+                () -> Trace.instantForTrack(eq(Trace.TRACE_TAG_APP), anyString(), anyString()),
+                Mockito.never());
+        verify(() -> Trace.instant(eq(Trace.TRACE_TAG_APP), anyString()), Mockito.never());
 
         mStateTracker.putState(
                 AppJankStats.WIDGET_CATEGORY_SCROLL,
@@ -172,7 +174,10 @@ public class StateTrackerTraceTest {
         verify(
                 () -> Trace.asyncTraceForTrackBegin(anyLong(), anyString(), anyString(), anyInt()),
                 Mockito.never());
-        verify(() -> Trace.instantForTrack(anyLong(), anyString(), anyString()), Mockito.never());
+        verify(
+                () -> Trace.instantForTrack(eq(Trace.TRACE_TAG_APP), anyString(), anyString()),
+                Mockito.never());
+        verify(() -> Trace.instant(eq(Trace.TRACE_TAG_APP), anyString()), Mockito.never());
     }
 
     /** Verify that no trace markers are emitted when tracing is disabled. */
@@ -189,7 +194,10 @@ public class StateTrackerTraceTest {
         verify(
                 () -> Trace.asyncTraceForTrackBegin(anyLong(), anyString(), anyString(), anyInt()),
                 Mockito.never());
-        verify(() -> Trace.instantForTrack(anyLong(), anyString(), anyString()), Mockito.never());
+        verify(
+                () -> Trace.instantForTrack(eq(Trace.TRACE_TAG_APP), anyString(), anyString()),
+                Mockito.never());
+        verify(() -> Trace.instant(eq(Trace.TRACE_TAG_APP), anyString()), Mockito.never());
     }
 
     private static String matches(String regex) {
