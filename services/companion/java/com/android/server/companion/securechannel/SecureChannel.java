@@ -649,6 +649,12 @@ public class SecureChannel {
             byte[] remoteAttestationBytes = readMessage(MessageType.ATTESTATION);
             remoteAttestation = Attestation.forAvf(remoteAttestationBytes);
         }
+        if (DEBUG) {
+            Slog.d(
+                    TAG,
+                    "Remote attestation type: "
+                            + Attestation.typeToString(remoteAttestation.getType()));
+        }
 
         // Verifying remote attestation with public key local binding param
         byte[] remoteChallenge =
