@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.Process
+import android.os.Trace
 import android.view.Choreographer
 import com.android.systemui.Dependency
 import com.android.systemui.Flags
@@ -72,6 +73,7 @@ object SysUIConcurrencyModule {
         thread
             .getLooper()
             .setSlowLogThresholdMs(BG_SLOW_DISPATCH_THRESHOLD, BG_SLOW_DELIVERY_THRESHOLD)
+        thread.looper.setTraceTag(Trace.TRACE_TAG_APP)
         return thread.getLooper()
     }
 
@@ -88,6 +90,7 @@ object SysUIConcurrencyModule {
                 BROADCAST_SLOW_DISPATCH_THRESHOLD,
                 BROADCAST_SLOW_DELIVERY_THRESHOLD,
             )
+        thread.looper.setTraceTag(Trace.TRACE_TAG_APP)
         return thread.getLooper()
     }
 
@@ -101,6 +104,7 @@ object SysUIConcurrencyModule {
         thread
             .getLooper()
             .setSlowLogThresholdMs(LONG_SLOW_DISPATCH_THRESHOLD, LONG_SLOW_DELIVERY_THRESHOLD)
+        thread.looper.setTraceTag(Trace.TRACE_TAG_APP)
         return thread.getLooper()
     }
 
@@ -116,6 +120,7 @@ object SysUIConcurrencyModule {
             NOTIFICATION_INFLATION_SLOW_DISPATCH_THRESHOLD,
             NOTIFICATION_INFLATION_SLOW_DELIVERY_THRESHOLD,
         )
+        looper.setTraceTag(Trace.TRACE_TAG_APP)
         return looper
     }
 
@@ -135,6 +140,7 @@ object SysUIConcurrencyModule {
                         LONG_SLOW_DISPATCH_THRESHOLD,
                         LONG_SLOW_DELIVERY_THRESHOLD,
                     )
+                    looper.setTraceTag(Trace.TRACE_TAG_APP)
                 }
             UiThreadContext(
                 thread.looper,
