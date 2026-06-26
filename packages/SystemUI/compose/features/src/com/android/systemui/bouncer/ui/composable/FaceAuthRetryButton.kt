@@ -62,11 +62,13 @@ fun FaceAuthRetryButton(
             RetryButton(
                 onClick = viewModel::onClicked,
                 isRunning = viewModel.isRunning,
+                isEnabled = viewModel.isEnabled,
                 modifier = Modifier.size(40.dp),
             )
             Spacer(modifier = Modifier.height(12.dp))
-            RetryText(
-                isVisible = !viewModel.isRunning,
+            RetryHintText(
+                // The hint should be shown only if the button is enabled.
+                isVisible = viewModel.isEnabled,
                 isOnWallpaperBackground = isOnWallpaperBackground,
             )
         }
@@ -74,12 +76,17 @@ fun FaceAuthRetryButton(
 }
 
 @Composable
-private fun RetryButton(onClick: () -> Unit, isRunning: Boolean, modifier: Modifier = Modifier) {
+private fun RetryButton(
+    onClick: () -> Unit,
+    isRunning: Boolean,
+    isEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier = modifier) {
         FilledTonalIconButton(
             onClick = onClick,
             modifier = Modifier.fillMaxSize(),
-            enabled = !isRunning,
+            enabled = isEnabled,
             colors =
                 IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -104,7 +111,7 @@ private fun RetryButton(onClick: () -> Unit, isRunning: Boolean, modifier: Modif
 }
 
 @Composable
-private fun RetryText(
+private fun RetryHintText(
     isVisible: Boolean,
     isOnWallpaperBackground: Boolean,
     modifier: Modifier = Modifier,

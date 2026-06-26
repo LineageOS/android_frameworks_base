@@ -37,6 +37,9 @@ constructor(private val faceAuthInteractor: DeviceEntryFaceAuthInteractor) : Hyd
             "FaceAuthRetryButtonViewModel#isRunning"
         )
 
+    val isEnabled: Boolean
+        get() = isVisible && !isRunning
+
     fun onClicked() {
         faceAuthInteractor.onRetryButtonClicked()
     }
