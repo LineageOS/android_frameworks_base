@@ -337,6 +337,21 @@ open class ClockRegistry(
     var isRegistered: Boolean = false
         private set
 
+    fun refreshSettings() {
+        scope.launch(bgDispatcher) {
+            availableClocks["DIGITAL_CLOCK_ATLAS"]?.manager?.let { manager ->
+                if (!manager.isLoaded) return@let
+                manager.unloadPlugin()
+                Thread.sleep(250)
+                manager.loadPlugin()
+            }
+
+            querySettings()
+            triggerOnCurrentClockChanged()
+            triggerOnAvailableClocksChanged()
+        }
+    }
+
     @OpenForTesting
     open fun querySettings() {
         assert.isNotMainThread()
