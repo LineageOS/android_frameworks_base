@@ -115,7 +115,10 @@ constructor(
             .stateIn(
                 scope = backgroundScope,
                 started = SharingStarted.WhileSubscribed(),
-                initialValue = Date(systemClock.currentTimeMillis()),
+                initialValue =
+                    systemClock.currentTimeMillis().let { timestamp ->
+                        if (timestamp == 0L) Date() else Date(timestamp)
+                    },
             )
 
     /**
