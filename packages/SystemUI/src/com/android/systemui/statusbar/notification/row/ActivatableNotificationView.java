@@ -16,8 +16,8 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static com.android.systemui.Flags.lockscreenBlurForNotifications;
 import static com.android.systemui.Flags.notificationBackgroundTintOptimization;
+import static com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide.BOTTOM;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide.TOP;
 
@@ -366,7 +366,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected boolean usesTransparentBackground() {
-        return mIsBlurSupported && (!mOnKeyguard || lockscreenBlurForNotifications());
+        return mIsBlurSupported && (!mOnKeyguard || isLockscreenBlurForNotificationsEnabled());
     }
 
     private boolean shouldBlurBehind() {
