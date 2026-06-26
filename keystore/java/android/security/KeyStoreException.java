@@ -28,6 +28,7 @@ import android.util.Log;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -421,7 +422,8 @@ public class KeyStoreException extends Exception {
 
     @Override
     public String toString() {
-        String errorCodes = String.format(" (public error code: %d internal Keystore code: %d)",
+        String errorCodes = String.format(Locale.ENGLISH,
+                " (public error code: %d internal Keystore code: %d)",
                 getNumericErrorCode(), mErrorCode);
         return super.toString() + errorCodes;
     }
