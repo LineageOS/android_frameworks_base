@@ -235,8 +235,8 @@ public class StateTracker {
             Trace.instantForTrack(
                     TRACE_TAG_APP, stateData.mStateTraceKey, "FT#layerId#" + mLayerId);
         }
-        Trace.instantForTrack(
-                TRACE_TAG_APP, stateData.mStateTraceKey, "FT#UIThread#" + stateData.mVsyncIdStart);
+        Trace.instant(
+                TRACE_TAG_APP, stateData.mStateTraceKey + "#UIThread#" + stateData.mVsyncIdStart);
     }
 
     /** Closes trace markers for tracing started with {@link #traceStateStart(StateData)}. */
