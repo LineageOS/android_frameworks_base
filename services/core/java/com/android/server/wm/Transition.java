@@ -1297,7 +1297,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
     }
 
     private void applyReady() {
-        if (mState < STATE_STARTED) return;
+        if (mState != STATE_STARTED) return;
         // Since some legacy behavior relies on being able to "unready" the old tracker, we need
         // to always re-check the old tracker here even if it had become ready previously.
         final boolean ready = allReady();

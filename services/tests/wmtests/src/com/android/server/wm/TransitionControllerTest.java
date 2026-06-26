@@ -24,6 +24,9 @@ import static com.android.server.wm.Transition.PARALLEL_TYPE_RECENTS;
 import static com.android.server.wm.TransitionController.getCanBeIndependent;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -136,5 +139,66 @@ public class TransitionControllerTest extends WindowTestsBase {
         recent.mDisplayContent = display;
         transition.collect(recent);
         return transition;
+    }
+
+    @Test
+    public void testQueueTransition_timeoutBeforeApply() {
+        final TestTransitionPlayer testPlayer = registerTestTransitionPlayer();
+        final TransitionController controller = testPlayer.mController;
+
+        // Create a first transition to make it collecting.
+        final Transition transition1 = controller.createTransition(TRANSIT_OPEN);
+        // Create a second transition that will be queued.
+        final Transition transition2 = new Transition(TRANSIT_OPEN, 0 /* flags */ , controller,
+                controller.mSyncEngine);
+        final boolean[] doApplyCalled = new boolean[1];
+        final String[] exception = new String[1];
+        final TransitionController.OnStartCollect doApply = (deferred) -> {
+            doApplyCalled[0] = true;
+            // Simulate WindowOrganizerController#applyTaskFragmentTransactionLocked.
+            try {
+                transition2.mReadyTracker.add(new Transition.ReadyCondition("test-condition"));
+                controller.requestStartTransition(transition2, null /* startTask */,
+                        null /* remoteTransition */, null /* displayChange */);
+            } catch (Exception e) {
+                exception[0] = e.toString();
+            }
+        };
+
+        // Queue the second transition.
+        controller.startCollectOrQueue(transition2, doApply);
+        assertFalse(doApplyCalled[0]);
+        assertTrue(controller.isCollecting());
+
+        // Abort the first transition to trigger dequeue of the second transition.
+        // This will call moveToCollecting(transition2) synchronously and post doApply:
+        // finishNow -> mOnIdleListeners -> tryStartCollectFromQueue.
+        transition1.abort();
+
+        // Transition2 is now collecting (sync start happened) but doApply hasn't run yet.
+        assertTrue(controller.isCollecting());
+        assertTrue(transition2.isCollecting());
+        // Still false because it's posted to handler.
+        assertFalse(doApplyCalled[0]);
+
+        // Manually trigger timeout on transition2's sync group before flushing the handler.
+        final BLASTSyncEngine.SyncGroup syncGroup =
+                controller.mSyncEngine.getSyncSet(transition2.getSyncId());
+        assertNotNull(syncGroup);
+        syncGroup.mOnTimeout.run();
+
+        // Verify transition2 is no longer collecting (it timed out and moved to playing).
+        assertFalse(transition2.isCollecting());
+        assertTrue(transition2.isPlaying());
+
+        testPlayer.mLastTransit = null;
+        // Wait for the handlers to run the posted doApply.
+        waitUntilHandlersIdle();
+
+        // Verify that doApply is called and the request is no-op.
+        assertTrue(doApplyCalled[0]);
+        assertNull(exception[0]);
+        // The requestStartTransition from doApply should be no-op because transition2 is playing.
+        assertNotEquals(transition2, testPlayer.mLastTransit);
     }
 }
