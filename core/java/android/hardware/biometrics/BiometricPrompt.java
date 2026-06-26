@@ -176,6 +176,12 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     public static final int DISMISSED_REASON_ERROR_NO_WM = 9;
 
     /**
+     * Dialog is dismissed upon a back gesture from the user.
+     */
+    @Hide
+    public static final int DISMISSED_REASON_ON_BACK_INVOKED = 10;
+
+    /**
      * Dialog is done animating away after user clicked on a fallback option
      */
     @Hide
@@ -201,6 +207,7 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             DISMISSED_REASON_CREDENTIAL_CONFIRMED,
             DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS,
             DISMISSED_REASON_ERROR_NO_WM,
+            DISMISSED_REASON_ON_BACK_INVOKED,
             DISMISSED_REASON_FALLBACK_OPTION_BASE,
             DISMISSED_REASON_FALLBACK_OPTION_MAX})
     @Retention(RetentionPolicy.SOURCE)
@@ -1061,12 +1068,14 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     });
                 } else {
                     mExecutor.execute(() -> {
+                        String errorMessage = mContext.getString(
+                                R.string.biometric_error_user_canceled);
                         if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
                             mEmbeddedPromptCallback.onAuthenticationError(
-                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                                    BIOMETRIC_ERROR_USER_CANCELED, errorMessage);
                         } else {
                             mAuthenticationCallback.onAuthenticationError(
-                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                                    BIOMETRIC_ERROR_USER_CANCELED, errorMessage);
                         }
                     });
                 }
@@ -1077,12 +1086,14 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     });
                 } else {
                     mExecutor.execute(() -> {
+                        String errorMessage = mContext.getString(
+                                R.string.biometric_error_user_canceled);
                         if (embeddedBpApi() && mEmbeddedPromptCallback != null) {
                             mEmbeddedPromptCallback.onAuthenticationError(
-                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                                    BIOMETRIC_ERROR_USER_CANCELED, errorMessage);
                         } else {
                             mAuthenticationCallback.onAuthenticationError(
-                                    BIOMETRIC_ERROR_USER_CANCELED, null /* errString */);
+                                    BIOMETRIC_ERROR_USER_CANCELED, errorMessage);
                         }
                     });
                 }
@@ -1106,6 +1117,10 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                         mEmbeddedPromptCallback.onAuthenticationPaused();
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED) {
                         mEmbeddedPromptCallback.onAuthenticationResumed();
+                    } else if (event == BIOMETRIC_SYSTEM_EVENT_TAPOUT) {
+                        mEmbeddedPromptCallback.onTapOutside();
+                    } else if (event == BIOMETRIC_SYSTEM_EVENT_BACK_PRESSED) {
+                        mEmbeddedPromptCallback.onBackPressed();
                     }
                 } else {
                     mAuthenticationCallback.onSystemEvent(event);

@@ -1308,5 +1308,23 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
          * Called when the authentication session has been resumed.
          */
         public void onAuthenticationResumed() {}
+
+        /**
+         * Called when the user taps outside the bounds of the prompt.
+         *
+         * <p>Note that calling this method does not automatically dismiss the prompt or terminate
+         * the authentication session. If you wish to terminate authentication, you must explicitly
+         * cancel using the {@link android.os.CancellationSignal} provided when starting the
+         * session.
+         */
+        public void onTapOutside() {}
+
+        /**
+         * Called when the user triggers a back gesture or back key press.
+         *
+         * <p>Note that when a back gesture is triggered, the prompt is automatically dismissed
+         * and the authentication session is terminated.
+         */
+        public void onBackPressed() {}
     }
 }
