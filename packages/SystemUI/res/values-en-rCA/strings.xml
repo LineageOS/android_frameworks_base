@@ -984,8 +984,7 @@
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Emergency calls or SOS only"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Satellite networks"</string>
     <string name="accessibility_phone_string_format" msgid="7798841417881811812">"<xliff:g id="CARRIER_NAME">%1$s</xliff:g>, <xliff:g id="SIGNAL_STRENGTH_DESCRIPTION">%2$s</xliff:g>."</string>
-    <!-- no translation found for accessibility_cellular (7720894046853363130) -->
-    <skip />
+    <string name="accessibility_cellular" msgid="7720894046853363130">"Cellular"</string>
     <string name="accessibility_no_signal" msgid="7052827511409250167">"no signal"</string>
     <string name="accessibility_one_bar" msgid="5342012847647834506">"one bar"</string>
     <string name="accessibility_two_bars" msgid="122628483354508429">"two bars"</string>
@@ -1676,8 +1675,6 @@
     <string name="note_task_button_label" msgid="230135078402003532">"Note-taking"</string>
     <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"Note-taking, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"Sharing audio"</string>
-    <string name="dream_time_complication_12_hr_time_format" msgid="4691197486690291529">"h:mm"</string>
-    <string name="dream_time_complication_24_hr_time_format" msgid="6248280719733640813">"kk:mm"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"Allow <xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g> to access all device logs?"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"Allow one-time access"</string>
     <string name="log_access_confirmation_deny" msgid="2389461495803585795">"Don\'t allow"</string>
@@ -1951,11 +1948,24 @@
     <string name="av_live_captions" msgid="802763867449401889">"Live captions"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Some effects may not work with your mic."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Back"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Battery: %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Left: %1$s • Right: %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Left battery: %s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Right battery: %s"</string>
+    <string name="accessibility_hearing_device_battery_level" msgid="3183977983693131333">"Battery: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="8797965076958421047">"Left: <xliff:g id="LEFT_BATTERY_PERCENTAGE">%1$s</xliff:g> • Right: <xliff:g id="RIGHT_BATTERY_PERCENTAGE">%2$s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="7359479985998865443">"Left battery: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="1446512407898715752">"Right battery: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
     <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Hearing Device Control"</string>
+    <string name="accessibility_hearing_device_preset_change" msgid="4110766860269871750">"Change presets"</string>
+    <string name="accessibility_hearing_device_preset_left" msgid="3142614537651358181">"Left presets"</string>
+    <string name="accessibility_hearing_device_preset_right" msgid="8654603669603433427">"Right presets"</string>
+    <string name="accessibility_hearing_device_preset_change_feedback" msgid="5761447854030384829">"Preset: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_left_feedback" msgid="1571183892973339890">"Left preset: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_right_feedback" msgid="3391284021924029981">"Right preset: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_ambient_down" msgid="8839197833974267687">"Surrounding volume down"</string>
+    <string name="accessibility_hearing_device_ambient_up" msgid="4479422517860199455">"Surrounding volume up"</string>
+    <string name="accessibility_hearing_device_ambient_left" msgid="3768985938519432233">"Left side"</string>
+    <string name="accessibility_hearing_device_ambient_right" msgid="4754534291302971726">"Right side"</string>
+    <string name="accessibility_hearing_device_ambient_change_feedback" msgid="1574841452613412805">"Surrounding volume: <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_left_feedback" msgid="5289214478296948579">"Left surrounding volume: <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_right_feedback" msgid="7962900597674530427">"Right surrounding volume: <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Edit"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Move"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Remove all"</string>

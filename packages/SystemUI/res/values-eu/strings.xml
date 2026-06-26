@@ -176,8 +176,7 @@
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Grabatu mikrofono bidezko audioa"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Ezin dira aldatu audio-ezarpenak grabatu bitartean"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Erakutsi aurreko kamera"</string>
-    <!-- no translation found for screen_record_camera_background_color_enabled (4227763970477913160) -->
-    <skip />
+    <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"Erakutsi kameraren atzeko planoa"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Erakutsi ukitutakoa"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Aukeratu grabatzeko aplikazio bat"</string>
     <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Erakutsi hurrengoa"</string>
@@ -489,16 +488,11 @@
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Biratze automatikoa"</string>
     <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Kanpoko pantailak"</string>
     <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Pantaila hedatzeko, aukeratu pantaila bat"</string>
-    <!-- no translation found for wireless_display_suggested (1234011226912740958) -->
-    <skip />
-    <!-- no translation found for wireless_display_other (8856981060628327822) -->
-    <skip />
-    <!-- no translation found for wireless_display_extending (2464931324766676242) -->
-    <skip />
-    <!-- no translation found for wireless_display_connecting (915330261293218426) -->
-    <skip />
-    <!-- no translation found for wireless_display_failed (5151811181829282378) -->
-    <skip />
+    <string name="wireless_display_suggested" msgid="1234011226912740958">"Iradokitakoak"</string>
+    <string name="wireless_display_other" msgid="8856981060628327822">"Pantailak"</string>
+    <string name="wireless_display_extending" msgid="2464931324766676242">"Luzatzen"</string>
+    <string name="wireless_display_connecting" msgid="915330261293218426">"Konektatzen"</string>
+    <string name="wireless_display_failed" msgid="5151811181829282378">"Ezin izan da konektatu"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Biratu pantaila automatikoki"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Kokapena"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Kamera"</string>
@@ -1682,8 +1676,6 @@
     <string name="note_task_button_label" msgid="230135078402003532">"Oharrak idaztea"</string>
     <string name="note_task_shortcut_long_label" msgid="7729325091147319409">"Oharrak idaztea, <xliff:g id="NOTE_TAKING_APP">%1$s</xliff:g>"</string>
     <string name="audio_sharing_description" msgid="8849060142768870004">"Audioa partekatzen"</string>
-    <string name="dream_time_complication_12_hr_time_format" msgid="4691197486690291529">"h:mm"</string>
-    <string name="dream_time_complication_24_hr_time_format" msgid="6248280719733640813">"kk:mm"</string>
     <string name="log_access_confirmation_title" msgid="4843557604739943395">"Gailuko erregistro guztiak erabiltzeko baimena eman nahi diozu <xliff:g id="LOG_ACCESS_APP_NAME">%s</xliff:g> aplikazioari?"</string>
     <string name="log_access_confirmation_allow" msgid="752147861593202968">"Eman behin erabiltzeko baimena"</string>
     <string name="log_access_confirmation_deny" msgid="2389461495803585795">"Ez eman baimenik"</string>
@@ -1957,11 +1949,41 @@
     <string name="av_live_captions" msgid="802763867449401889">"Istanteko azpitituluak"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Baliteke efektu batzuek zure mikrofonoarekin ez funtzionatzea."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Atzera"</string>
-    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Bateria: %s"</string>
-    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Ezkerrekoa: %1$s • Eskuinekoa: %2$s"</string>
-    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Ezkerrekoaren bateria: %s"</string>
-    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Eskuinekoaren bateria: %s"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3183977983693131333) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (8797965076958421047) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (7359479985998865443) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (1446512407898715752) -->
+    <skip />
     <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Entzumen-gailuaren kontrola"</string>
+    <!-- no translation found for accessibility_hearing_device_preset_change (4110766860269871750) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_preset_left (3142614537651358181) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_preset_right (8654603669603433427) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_preset_change_feedback (5761447854030384829) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_preset_left_feedback (1571183892973339890) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_preset_right_feedback (3391284021924029981) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_down (8839197833974267687) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_up (4479422517860199455) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_left (3768985938519432233) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_right (4754534291302971726) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_change_feedback (1574841452613412805) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_left_feedback (5289214478296948579) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_ambient_right_feedback (7962900597674530427) -->
+    <skip />
     <string name="more_options_edit" msgid="6337988646114341329">"Editatu"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Mugitu"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Kendu guztiak"</string>
