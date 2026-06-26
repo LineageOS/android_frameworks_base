@@ -36,14 +36,33 @@ package com.android.internal.vibrator.persistencev2 {
     method public void setInitialSharpness(float);
   }
 
+  public class BeatingControlPoint {
+    ctor public BeatingControlPoint();
+    method public float getAmplitudeScale();
+    method public java.math.BigInteger getDurationMillis();
+    method public void setAmplitudeScale(float);
+    method public void setDurationMillis(java.math.BigInteger);
+  }
+
+  public class BeatingEnvelope {
+    ctor public BeatingEnvelope();
+    method public float getBeatsPerSecond();
+    method public java.util.List<com.android.internal.vibrator.persistencev2.BeatingControlPoint> getControlPoint();
+    method public float getSharpness();
+    method public void setBeatsPerSecond(float);
+    method public void setSharpness(float);
+  }
+
   public class Event {
     ctor public Event();
     method public com.android.internal.vibrator.persistencev2.AdvancedEnvelope getAdvancedEnvelope_optional();
     method public com.android.internal.vibrator.persistencev2.BasicEnvelope getBasicEnvelope_optional();
+    method public com.android.internal.vibrator.persistencev2.BeatingEnvelope getBeatingEnvelope_optional();
     method public com.android.internal.vibrator.persistencev2.Preset getPreset_optional();
     method public int getStartTimeMillis();
     method public void setAdvancedEnvelope_optional(com.android.internal.vibrator.persistencev2.AdvancedEnvelope);
     method public void setBasicEnvelope_optional(com.android.internal.vibrator.persistencev2.BasicEnvelope);
+    method public void setBeatingEnvelope_optional(com.android.internal.vibrator.persistencev2.BeatingEnvelope);
     method public void setPreset_optional(com.android.internal.vibrator.persistencev2.Preset);
     method public void setStartTimeMillis(int);
   }

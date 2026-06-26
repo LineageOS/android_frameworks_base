@@ -42,19 +42,25 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
-@EnableFlags(Flags.FLAG_VIBRATION_XML_APIS_V2)
+@EnableFlags({
+        Flags.FLAG_VIBRATION_XML_APIS_V2,
+        Flags.FLAG_COMPOSITION_API,
+        Flags.FLAG_BEATING_EFFECT_API,
+        Flags.FLAG_NORMALIZED_PWLE_EFFECTS
+})
 public class VibrationEffectXmlSerializationV2Test {
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
-    public void testBasicEnvelope_serializeAndDeserialize() throws Exception {
+    public void testBasicEnvelope() throws Exception {
         VibrationEffect effect = new VibrationEffect.Builder()
                 .addEnvelope(0, VibrationEffect.Envelope.create(
                         new VibrationEffect.BasicEnvelopeBuilder()
                                 .setInitialSharpness(0.5f)
                                 .addControlPoint(1.0f, 0.8f, 100)
+                                .addControlPoint(0.4f, 0.5f, 150)
                                 .addControlPoint(0.0f, 0.2f, 200)
                 ))
                 .build();
@@ -63,12 +69,13 @@ public class VibrationEffectXmlSerializationV2Test {
     }
 
     @Test
-    public void testAdvancedEnvelope_serializeAndDeserialize() throws Exception {
+    public void testAdvancedEnvelope() throws Exception {
         VibrationEffect effect = new VibrationEffect.Builder()
                 .addEnvelope(10, VibrationEffect.Envelope.create(
                         new VibrationEffect.WaveformEnvelopeBuilder()
                                 .setInitialFrequencyHz(150f)
                                 .addControlPoint(0.8f, 150f, 100)
+                                .addControlPoint(0.5f, 120f, 150)
                                 .addControlPoint(0.2f, 100f, 200)
                 ))
                 .build();
@@ -78,41 +85,80 @@ public class VibrationEffectXmlSerializationV2Test {
 
 
     @Test
-    public void testPreset_serializeAndDeserialize() throws Exception {
+    public void testBeatingEnvelope() throws Exception {
         VibrationEffect effect = new VibrationEffect.Builder()
-                .addPreset(30, VibrationEffect.Preset.create(
+                .addEnvelope(20, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
+                        0.7f, 10.0f)
+                        .addControlPoint(1.0f, 100)
+                        .addControlPoint(0.5f, 150)
+                        .addControlPoint(0.0f, 200)
+                        .build())
+                .build();
+
+        assertRoundTrip(effect);
+    }
+
+
+    @Test
+    public void testPreset() throws Exception {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(
                         VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .addPreset(10, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                .addPreset(20, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
                 .build();
 
         assertRoundTrip(effect);
     }
 
     @Test
-    public void testComposition_serializeAndDeserialize() throws Exception {
+    public void testMixedEvents() throws Exception {
         VibrationEffect effect = new VibrationEffect.Builder()
                 .addPreset(0, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .addPreset(10, VibrationEffect.Preset.create(
                         VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                .addPreset(20, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
                 .addEnvelope(50, VibrationEffect.Envelope.create(
                         new VibrationEffect.BasicEnvelopeBuilder()
                                 .setInitialSharpness(0.5f)
                                 .addControlPoint(1.0f, 0.8f, 100)
-                                .addControlPoint(0.0f, 0.2f, 200)
-                ))
+                                .addControlPoint(0.4f, 0.5f, 150)
+                                .addControlPoint(0.0f, 0.2f, 200)))
+                .addEnvelope(500, VibrationEffect.Envelope.create(
+                        new VibrationEffect.WaveformEnvelopeBuilder()
+                                .setInitialFrequencyHz(150.0f)
+                                .addControlPoint(0.5f, 200.0f, 150)
+                                .addControlPoint(0.8f, 150.0f, 100)
+                                .addControlPoint(0.2f, 100.0f, 200)))
+                .addEnvelope(950, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
+                        0.7f, 10.0f)
+                        .addControlPoint(1.0f, 100)
+                        .addControlPoint(0.5f, 150)
+                        .addControlPoint(0.0f, 200)
+                        .build())
                 .build();
 
         assertRoundTrip(effect);
     }
 
     @Test
-    public void testRepeating_serializeAndDeserialize() throws Exception {
+    public void testRepeating() throws Exception {
         VibrationEffect repeatingEffect = new VibrationEffect.Builder()
                 .addPreset(0, VibrationEffect.Preset.create(
                         VibrationEffect.Preset.PRESET_CLICK, 1.0f))
+                .addPreset(10, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
                 .build();
 
         VibrationEffect effect = new VibrationEffect.Builder()
                 .addPreset(0, VibrationEffect.Preset.create(
                         VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                .addPreset(10, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
                 .setRepeatingEffect(50, repeatingEffect, 200)
                 .build();
 
@@ -120,24 +166,140 @@ public class VibrationEffectXmlSerializationV2Test {
     }
 
     @Test
-    public void testPermanentlyRepeating_serializeAndDeserialize() throws Exception {
+    public void testPermanentlyRepeating() throws Exception {
         VibrationEffect repeatingEffect = new VibrationEffect.Builder()
                 .addPreset(0, VibrationEffect.Preset.create(
                         VibrationEffect.Preset.PRESET_CLICK, 1.0f))
+                .addPreset(10, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
                 .build();
 
         VibrationEffect effect = new VibrationEffect.Builder()
-                .setRepeatingEffect(0, repeatingEffect, 100)
+                .addPreset(0, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                .setRepeatingEffect(10, repeatingEffect, 100)
                 .build();
 
         assertRoundTrip(effect);
     }
 
     @Test
-    public void testParseFromXml_success() throws Exception {
+    public void testVibrationEffect_parseFromXml_presets() throws Exception {
         VibrationEffect effect = new VibrationEffect.Builder()
                 .addPreset(0, VibrationEffect.Preset.create(
                         VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .addPreset(10, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                .addPreset(20, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
+                .build();
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name());
+        VibrationEffectSerializer.serializeDocument(serializer, effect);
+
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
+        VibrationEffect parsedEffect = VibrationEffect.parseFromXml(inputStream);
+
+        assertThat(parsedEffect).isEqualTo(effect);
+    }
+
+    @Test
+    public void testVibrationEffect_parseFromXml_basicEnvelope() throws Exception {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addEnvelope(0, VibrationEffect.Envelope.create(
+                        new VibrationEffect.BasicEnvelopeBuilder()
+                                .setInitialSharpness(0.5f)
+                                .addControlPoint(0.8f, 0.6f, 120)
+                                .addControlPoint(0.4f, 0.5f, 100)
+                                .addControlPoint(0.0f, 0.4f, 30)
+                ))
+                .build();
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name());
+        VibrationEffectSerializer.serializeDocument(serializer, effect);
+
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
+        VibrationEffect parsedEffect = VibrationEffect.parseFromXml(inputStream);
+
+        assertThat(parsedEffect).isEqualTo(effect);
+    }
+
+    @Test
+    public void testVibrationEffect_parseFromXml_advancedEnvelope() throws Exception {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addEnvelope(10, VibrationEffect.Envelope.create(
+                        new VibrationEffect.WaveformEnvelopeBuilder()
+                                .setInitialFrequencyHz(150f)
+                                .addControlPoint(0.8f, 150f, 100)
+                                .addControlPoint(0.5f, 120f, 150)
+                                .addControlPoint(0.2f, 100f, 200)
+                ))
+                .build();
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name());
+        VibrationEffectSerializer.serializeDocument(serializer, effect);
+
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
+        VibrationEffect parsedEffect = VibrationEffect.parseFromXml(inputStream);
+
+        assertThat(parsedEffect).isEqualTo(effect);
+    }
+
+    @Test
+    public void testVibrationEffect_parseFromXml_beatingEnvelope() throws Exception {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addEnvelope(20, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
+                        0.7f, 10.0f)
+                        .addControlPoint(1.0f, 100)
+                        .addControlPoint(0.5f, 150)
+                        .addControlPoint(0.0f, 200)
+                        .build())
+                .build();
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        TypedXmlSerializer serializer = Xml.newFastSerializer();
+        serializer.setOutput(outputStream, StandardCharsets.UTF_8.name());
+        VibrationEffectSerializer.serializeDocument(serializer, effect);
+
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray());
+        VibrationEffect parsedEffect = VibrationEffect.parseFromXml(inputStream);
+
+        assertThat(parsedEffect).isEqualTo(effect);
+    }
+
+    @Test
+    public void testVibrationEffect_parseFromXml_mixedEvents() throws Exception {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .addPreset(10, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_TICK, 0.5f))
+                .addPreset(20, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_LOW_TICK, 1.0f))
+                .addEnvelope(50, VibrationEffect.Envelope.create(
+                        new VibrationEffect.BasicEnvelopeBuilder()
+                                .setInitialSharpness(0.5f)
+                                .addControlPoint(1.0f, 0.8f, 100)
+                                .addControlPoint(0.4f, 0.5f, 150)
+                                .addControlPoint(0.0f, 0.2f, 200)))
+                .addEnvelope(500, VibrationEffect.Envelope.create(
+                        new VibrationEffect.WaveformEnvelopeBuilder()
+                                .setInitialFrequencyHz(150.0f)
+                                .addControlPoint(0.5f, 200.0f, 150)
+                                .addControlPoint(0.8f, 150.0f, 100)
+                                .addControlPoint(0.2f, 100.0f, 200)))
+                .addEnvelope(950, new VibrationEffect.Envelope.BeatingEnvelopeBuilder(
+                        0.7f, 10.0f)
+                        .addControlPoint(1.0f, 100)
+                        .addControlPoint(0.5f, 150)
+                        .addControlPoint(0.0f, 200)
+                        .build())
                 .build();
 
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
