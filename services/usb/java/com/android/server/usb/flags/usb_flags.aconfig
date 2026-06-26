@@ -73,6 +73,16 @@ flag {
 }
 
 flag {
+    name: "enable_rndis_host_not_allowed_notification"
+    namespace: "usb_desktop"
+    description: "Enable RNDIS notification logic on UsbHostManager"
+    bug: "489398726"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_usbauth_async_io"
     namespace: "usb_desktop"
     description: "UsbAuthService: Treat all IO as async and handle in dedicated IO channel"

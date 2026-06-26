@@ -21,14 +21,22 @@ import static com.android.internal.util.dump.DumpUtils.writeComponentName;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.hardware.usb.UsbConfiguration;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbInterface;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.os.UserHandle;
 import android.service.ServiceProtoEnums;
 import android.service.usb.UsbConnectionRecordProto;
 import android.service.usb.UsbHostManagerProto;
@@ -38,18 +46,22 @@ import android.util.ArrayMap;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
+import com.android.internal.notification.SystemNotificationChannels;
+import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IndentingPrintWriter;
-import com.android.internal.util.dump.DualDumpOutputStream;
+import com.android.server.usb.descriptors.report.TextReportCanvas;
+import com.android.server.usb.descriptors.tree.UsbDescriptorsTree;
 import com.android.server.usb.descriptors.UsbDescriptor;
 import com.android.server.usb.descriptors.UsbDescriptorParser;
 import com.android.server.usb.descriptors.UsbDeviceDescriptor;
 import com.android.server.usb.descriptors.UsbInterfaceDescriptor;
-import com.android.server.usb.descriptors.report.TextReportCanvas;
-import com.android.server.usb.descriptors.tree.UsbDescriptorsTree;
+import com.android.server.usb.UsbInfoHelper;
 
 import libcore.io.IoUtils;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -85,6 +97,13 @@ public class UsbHostManager {
     // contains generated fingerprints for all connected USB devices
     private final HashMap<String, UsbDeviceFingerprint> mDeviceFingerprints = new HashMap<>();
 
+    @GuardedBy("mLock")
+    // contains connected RNDIS USB devices
+    private final HashSet<String> mRndisDevices = new HashSet<>();
+
+    // whether to show the notification for connected RNDIS USB devices.
+    private final boolean mEnableRndisHostNotAllowedNotification;
+
     // Cache results of aconfig flags to collect fingerprints.
     private boolean mCollectFingerprints;
 
@@ -94,6 +113,8 @@ public class UsbHostManager {
 
     // Caches the value of the USB authorization flag.
     private final boolean mUsingAuthorization;
+
+    private NotificationManager mNotificationManager;
 
     private final Object mSettingsLock = new Object();
 
@@ -286,6 +307,8 @@ public class UsbHostManager {
 
         // Cache whether we are using authorization
         mUsingAuthorization = com.android.server.usb.flags.Flags.enableUsbHostAuthorization();
+        mEnableRndisHostNotAllowedNotification =
+                com.android.server.usb.flags.Flags.enableRndisHostNotAllowedNotification();
     }
 
     void setAuthManager(UsbAuthManager authManager) {
@@ -348,6 +371,72 @@ public class UsbHostManager {
         return clazz == UsbConstants.USB_CLASS_HID
                 && subClass == UsbConstants.USB_INTERFACE_SUBCLASS_BOOT;
 
+    }
+
+    private boolean shouldCollectRndisDevice(UsbDevice device) {
+        // Only collect RNDIS devices if they meet the following criteria:
+        // - Device has only one configuration.
+        // - Allowed protocols are RNDIS and RNDIS+ADB.
+        if (device.getConfigurationCount() != 1) {
+            return false;
+        }
+
+        UsbInfoHelper.DeviceProtocolState state = UsbInfoHelper.checkProtocols(device);
+
+        return state.hasRndis && !state.hasNcm && !state.hasOther;
+    }
+
+    private Notification.Builder createNotificationBuilder(CharSequence title,
+            CharSequence message, PendingIntent pi) {
+        return new Notification.Builder(mContext, SystemNotificationChannels.USB)
+                .setSmallIcon(com.android.internal.R.drawable.stat_sys_adb)
+                .setWhen(0)
+                .setOngoing(true)
+                .setTicker(title)
+                .setDefaults(0)
+                .setColor(mContext.getColor(
+                        com.android.internal.R.color.system_notification_accent_color))
+                .setContentTitle(title)
+                .setContentText(message)
+                .setContentIntent(pi)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+    }
+
+    private void updateRndisNotification() {
+        if (!mEnableRndisHostNotAllowedNotification) {
+            return;
+        }
+        if (mNotificationManager == null) {
+            return;
+        }
+
+        boolean isRndis = false;
+        synchronized (mLock) {
+            isRndis = !mRndisDevices.isEmpty();
+        }
+
+        if (isRndis) {
+            android.content.res.Resources r = mContext.getResources();
+            CharSequence title =
+                    r.getText(com.android.internal.R.string.usb_rndis_unsupported_title);
+            CharSequence message =
+                    r.getText(com.android.internal.R.string.usb_rndis_unsupported_message);
+
+            Intent intent = Intent.makeRestartActivityTask(
+                    new ComponentName("com.android.settings",
+                            "com.android.settings.Settings$UsbDetailsActivity"));
+            PendingIntent pi = PendingIntent.getActivityAsUser(mContext, 0,
+                    intent, PendingIntent.FLAG_IMMUTABLE, null, UserHandle.CURRENT);
+
+            Notification notification = createNotificationBuilder(title, message, pi)
+                    .build();
+
+            mNotificationManager.notifyAsUser(
+                    null, SystemMessage.NOTE_USB_RNDIS_UNSUPPORTED, notification, UserHandle.ALL);
+        } else {
+            mNotificationManager.cancelAsUser(
+                    null, SystemMessage.NOTE_USB_RNDIS_UNSUPPORTED, UserHandle.ALL);
+        }
     }
 
     private void addConnectionRecord(String deviceAddress, int mode, byte[] rawDescriptors) {
@@ -595,6 +684,13 @@ public class UsbHostManager {
                     .deviceAttachedForFixedHandler(newDevice, usbDeviceConnectionHandler);
         }
 
+        if (shouldCollectRndisDevice(newDevice)) {
+            synchronized (mLock) {
+                mRndisDevices.add(deviceAddress);
+            }
+            updateRndisNotification();
+        }
+
         if (DEBUG) {
             Slog.d(TAG, "usbDeviceAuthorized(" + deviceAddress + ") - end");
         }
@@ -699,12 +795,21 @@ public class UsbHostManager {
             getCurrentUserSettings().usbDeviceRemoved(device);
         }
 
+        if (shouldCollectRndisDevice(device)) {
+            synchronized (mLock) {
+                mRndisDevices.remove(deviceAddress);
+            }
+            updateRndisNotification();
+        }
+
         if (DEBUG) {
             Slog.d(TAG, "usbDeviceDeauthorizedInternal(" + deviceAddress + ") - end");
         }
     }
 
     public void systemReady() {
+        mNotificationManager = mContext.getSystemService(NotificationManager.class);
+
         synchronized (mLock) {
             // Create a thread to call into native code to wait for USB host events.
             // This thread will call us back on usbDeviceAdded and usbDeviceRemoved.

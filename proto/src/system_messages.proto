@@ -450,5 +450,9 @@ message SystemMessage {
     // Notify the user that Wi-Fi tethering security level was updated by admin
     // Package: android
     NOTE_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_CHANGED = 1016;
+
+    // Inform the user that the connected RNDIS USB device is not supported
+    // Package: android
+    NOTE_USB_RNDIS_UNSUPPORTED = 1017;
   }
 }
