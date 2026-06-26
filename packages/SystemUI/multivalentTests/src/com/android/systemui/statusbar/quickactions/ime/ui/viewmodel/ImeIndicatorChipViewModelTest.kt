@@ -312,13 +312,13 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
             fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
 
-            sceneInteractor.showOverlay(Overlays.QuickActions, LOGGING_REASON)
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+            sceneInteractor.showOverlay(Overlays.QuickAction, LOGGING_REASON)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickAction)
 
             chip.onClick(context)
             testScope.runCurrent()
 
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickAction)
         }
 
     @Test

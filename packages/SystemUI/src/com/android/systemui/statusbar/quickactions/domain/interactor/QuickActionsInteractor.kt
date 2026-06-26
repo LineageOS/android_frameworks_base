@@ -75,7 +75,7 @@ constructor(
 
     /**
      * The currently active QuickActionPanel. The panel is only considered active if the
-     * Overlays.QuickActions is present in currentOverlays or if it is transitioning in or out.
+     * Overlays.QuickAction is present in currentOverlays or if it is transitioning in or out.
      */
     val activePanel: QuickActionPanelModel?
         get() = repository.activePanel.value.takeIf { isOverlayActive() }
@@ -108,9 +108,9 @@ constructor(
         // Currently, clicking a chip registers as an out-of-bounds click, which dismisses
         // the Shade. Because the Shade is transitioning out, subsequent showOverlay()
         // calls for the chip's new content are rejected.
-        if (Overlays.QuickActions in currentOverlays) {
+        if (Overlays.QuickAction in currentOverlays) {
             sceneInteractor.instantlyHideOverlay(
-                overlay = Overlays.QuickActions,
+                overlay = Overlays.QuickAction,
                 loggingReason = "Switching to different panel in the QuickAction Overlay",
             )
         }
@@ -118,7 +118,7 @@ constructor(
         repository.setActivePanel(panel)
 
         sceneInteractor.showOverlay(
-            overlay = Overlays.QuickActions,
+            overlay = Overlays.QuickAction,
             loggingReason = "QuickActionChipsInteractor.expand",
         )
         setSysUiStateFlagEnabled(true)
@@ -127,7 +127,7 @@ constructor(
     /** Clears the active panel state and hides the overlay. */
     fun close() {
         repository.setActivePanel(null)
-        sceneInteractor.hideOverlay(Overlays.QuickActions, "QuickActionChipsInteractor.close")
+        sceneInteractor.hideOverlay(Overlays.QuickAction, "QuickActionChipsInteractor.close")
         setSysUiStateFlagEnabled(false)
     }
 
@@ -137,8 +137,7 @@ constructor(
      */
     private fun isOverlayActive(): Boolean {
         return with(sceneInteractor.transitionState) {
-            isTransitioningFromOrTo(Overlays.QuickActions) ||
-                Overlays.QuickActions in currentOverlays
+            isTransitioningFromOrTo(Overlays.QuickAction) || Overlays.QuickAction in currentOverlays
         }
     }
 

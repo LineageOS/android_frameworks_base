@@ -17,13 +17,13 @@
 package com.android.systemui.scene
 
 import com.android.systemui.scene.ui.composable.Overlay
-import com.android.systemui.statusbar.quickactions.ui.compose.QuickActionsOverlay
+import com.android.systemui.statusbar.quickactions.ui.compose.QuickActionOverlay
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoSet
 
 @Module
-interface QuickActionsOverlayModule {
+interface QuickActionOverlayModule {
 
-    @Binds @IntoSet fun quickActionsOverlay(overlay: QuickActionsOverlay): Overlay
+    @Binds @IntoSet fun quickActionOverlay(overlay: QuickActionOverlay): Overlay
 }

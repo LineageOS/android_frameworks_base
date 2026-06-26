@@ -523,7 +523,7 @@ public class NotificationShadeWindowControllerImpl
     private void applyFocusableFlag(NotificationShadeWindowState state) {
         boolean isQuickActionsVisible = SceneContainerFlag.isEnabled()
                 && mSceneInteractor.get().getTransitionState().getCurrentOverlays()
-                        .contains(Overlays.QuickActions);
+                        .contains(Overlays.QuickAction);
         boolean panelFocusable = state.notificationShadeFocusable
                 && (state.shadeOrQsExpanded || isQuickActionsVisible);
         if (state.bouncerShowing && (state.keyguardOccluded || state.keyguardNeedsInput)

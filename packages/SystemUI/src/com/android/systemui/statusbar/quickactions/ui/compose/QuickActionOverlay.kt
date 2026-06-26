@@ -69,11 +69,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 
 @SysUISingleton
-class QuickActionsOverlay
+class QuickActionOverlay
 @Inject
 constructor(private val viewModelFactory: QuickActionOverlayViewModel.Factory) : Overlay {
 
-    override val key = Overlays.QuickActions
+    override val key = Overlays.QuickAction
     override val alwaysCompose: Boolean = false
 
     override suspend fun activate(): Nothing {
@@ -82,7 +82,7 @@ constructor(private val viewModelFactory: QuickActionOverlayViewModel.Factory) :
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
-        val viewModel = rememberViewModel("QuickActionsOverlay") { viewModelFactory.create() }
+        val viewModel = rememberViewModel("QuickActionOverlay") { viewModelFactory.create() }
 
         val activeChip = viewModel.activePanel
 
@@ -98,7 +98,7 @@ constructor(private val viewModelFactory: QuickActionOverlayViewModel.Factory) :
                 rememberViewModel("popupViewModel", key = activeChip) {
                     activeChip.panelContentViewModelFactory.create()
                 }
-            QuickActionsPanel(
+            QuickActionPanel(
                 popupViewModel,
                 activeChip.anchorBounds,
                 viewModel::onShadeOverlayBoundsChanged,
@@ -109,7 +109,7 @@ constructor(private val viewModelFactory: QuickActionOverlayViewModel.Factory) :
 }
 
 @Composable
-fun ContentScope.QuickActionsPanel(
+fun ContentScope.QuickActionPanel(
     viewModel: StatusBarPopupViewModel,
     anchorBounds: RectF?,
     onBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit,
@@ -117,7 +117,7 @@ fun ContentScope.QuickActionsPanel(
     onClose: () -> Unit = {},
 ) {
     val density = LocalDensity.current
-    val edgePaddingPx = with(density) { QuickActions.Dimensions.EdgePadding.roundToPx() }
+    val edgePaddingPx = with(density) { QuickAction.Dimensions.EdgePadding.roundToPx() }
 
     val focusRequester = remember { FocusRequester() }
 
@@ -158,7 +158,7 @@ fun ContentScope.QuickActionsPanel(
                 val bounds = coordinates.boundsInWindow()
                 onBoundsChanged(bounds)
             }
-            .element(QuickActions.Elements.Panel)
+            .element(QuickAction.Elements.Panel)
             .focusRequester(focusRequester)
             .focusable()
             // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove
@@ -206,16 +206,14 @@ fun ContentScope.QuickActionsPanel(
                 CalendarPopup(viewModel = viewModel, modifier = panelModifier)
             }
             else ->
-                error(
-                    "Unsupported QuickActions ViewModel type: ${viewModel::class.java.simpleName}"
-                )
+                error("Unsupported QuickAction ViewModel type: ${viewModel::class.java.simpleName}")
         }
     }
 }
 
-object QuickActions {
+object QuickAction {
     object Elements {
-        val Panel = ElementKey("QuickActionsOverlayPanel")
+        val Panel = ElementKey("QuickActionOverlayPanel")
     }
 
     object Dimensions {

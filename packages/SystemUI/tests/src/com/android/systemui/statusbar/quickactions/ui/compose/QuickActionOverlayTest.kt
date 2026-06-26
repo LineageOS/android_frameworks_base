@@ -34,23 +34,23 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class QuickActionsOverlayTest : SysuiTestCase() {
+class QuickActionOverlayTest : SysuiTestCase() {
     @get:Rule val composeRule = createComposeRule()
-    private val kosmos = Kosmos().apply { testCase = this@QuickActionsOverlayTest }
+    private val kosmos = Kosmos().apply { testCase = this@QuickActionOverlayTest }
 
     @Test
-    fun quickActionsPanel_requestsFocusOnDisplay() {
+    fun quickActionPanel_requestsFocusOnDisplay() {
         val viewModel = kosmos.avControlsPopupViewModelFactory.create()
         composeRule.setContent {
             TestContentScope {
-                QuickActionsPanel(
+                QuickActionPanel(
                     viewModel = viewModel,
                     anchorBounds = null,
                     onBoundsChanged = {},
-                    modifier = Modifier.testTag("QuickActionsPanel"),
+                    modifier = Modifier.testTag("QuickActionPanel"),
                 )
             }
         }
-        composeRule.onNodeWithTag("QuickActionsPanel").assertIsFocused()
+        composeRule.onNodeWithTag("QuickActionPanel").assertIsFocused()
     }
 }

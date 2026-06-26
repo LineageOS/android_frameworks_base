@@ -582,6 +582,6 @@ constructor(
         private val MEDIA_SCENES: Set<ContentKey> =
             setOf(Scenes.Shade, Scenes.QuickSettings, Scenes.Lockscreen, Scenes.Communal)
         private val MEDIA_OVERLAYS: Set<ContentKey> =
-            setOf(Overlays.NotificationsShade, Overlays.QuickSettingsShade, Overlays.QuickActions)
+            setOf(Overlays.NotificationsShade, Overlays.QuickSettingsShade, Overlays.QuickAction)
     }
 }

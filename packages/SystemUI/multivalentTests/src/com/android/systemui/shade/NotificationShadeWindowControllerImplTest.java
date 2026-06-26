@@ -395,13 +395,13 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    public void setQuickActionsOverlayVisible_isFocusable_whenSceneContainerIsEnabled() {
+    public void setQuickActionOverlayVisible_isFocusable_whenSceneContainerIsEnabled() {
         SceneInteractor sceneInteractor = org.mockito.Mockito.mock(SceneInteractor.class);
         when(sceneInteractor.getTransitionState()).thenReturn(
                 new com.android.compose.animation.scene.content.state.TransitionState.Idle(
                         com.android.systemui.scene.shared.model.Scenes.Lockscreen,
                         java.util.Set.of(
-                            com.android.systemui.scene.shared.model.Overlays.QuickActions))
+                            com.android.systemui.scene.shared.model.Overlays.QuickAction))
         );
 
         NotificationShadeWindowControllerImpl controller = createController(() -> sceneInteractor);
@@ -423,7 +423,7 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    public void setQuickActionsOverlayNotVisible_notFocusable_whenSceneContainerIsEnabled() {
+    public void setQuickActionOverlayNotVisible_notFocusable_whenSceneContainerIsEnabled() {
         SceneInteractor sceneInteractor = org.mockito.Mockito.mock(SceneInteractor.class);
         when(sceneInteractor.getTransitionState()).thenReturn(
                 new com.android.compose.animation.scene.content.state.TransitionState.Idle(

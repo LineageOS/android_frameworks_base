@@ -57,7 +57,7 @@ import dagger.multibindings.IntoMap
             OccludedSceneModule::class,
             QuickSettingsSceneModule::class,
             ShadeSceneModule::class,
-            QuickActionsOverlayModule::class,
+            QuickActionOverlayModule::class,
             QuickSettingsShadeOverlayModule::class,
             NotificationsShadeOverlayModule::class,
             NotificationsShadeSessionModule::class,
@@ -151,7 +151,7 @@ interface SceneContainerFrameworkModule {
                     listOfNotNull(
                         Overlays.NotificationsShade.takeIf { DualShadeFlag.isEnabled },
                         Overlays.QuickSettingsShade.takeIf { DualShadeFlag.isEnabled },
-                        Overlays.QuickActions.takeIf { StatusBarPopupChips.isEnabled },
+                        Overlays.QuickAction.takeIf { StatusBarPopupChips.isEnabled },
                         Overlays.Bouncer,
                     ),
                 navigationDistances =

@@ -124,7 +124,7 @@ class LargeScreenStatusBarViewModelTest : SysuiTestCase() {
     fun isDateTimeChipHighlighted_calendarPanelActiveOnThisDisplay_true() =
         kosmos.runTest {
             fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
 
             val fakeRepo = kosmos.quickActionChipsRepository
             fakeRepo.setActivePanel(
@@ -143,7 +143,7 @@ class LargeScreenStatusBarViewModelTest : SysuiTestCase() {
     fun isDateTimeChipHighlighted_calendarPanelActiveOnOtherDisplay_false() =
         kosmos.runTest {
             fakeShadeDisplaysRepository.setPendingDisplayId(EXTERNAL_DISPLAY)
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
 
             val fakeRepo = kosmos.quickActionChipsRepository
             fakeRepo.setActivePanel(
@@ -162,7 +162,7 @@ class LargeScreenStatusBarViewModelTest : SysuiTestCase() {
     fun isDateTimeChipHighlighted_otherPanelActive_false() =
         kosmos.runTest {
             fakeShadeDisplaysRepository.setPendingDisplayId(DEFAULT_DISPLAY)
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
 
             val fakeRepo = kosmos.quickActionChipsRepository
             fakeRepo.setActivePanel(
