@@ -46,13 +46,13 @@ import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
+import android.view.AddWindowResult;
 import android.view.DisplayInfo;
 import android.view.IWindow;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
-import android.view.WindowRelayoutResult;
 
 import androidx.test.filters.SmallTest;
 
@@ -467,7 +467,7 @@ public class PresentationControllerTests extends WindowTestsBase {
                 isPrivatePresentation ? TYPE_PRIVATE_PRESENTATION : TYPE_PRESENTATION);
         final IWindow clientWindow = new TestIWindow();
         final int res = mWm.addWindow(session, clientWindow, params, View.VISIBLE, displayId,
-                userId, WindowInsets.Type.defaultVisible(), null, new WindowRelayoutResult());
+                userId, WindowInsets.Type.defaultVisible(), new AddWindowResult());
         assertTrue(res >= WindowManagerGlobal.ADD_OKAY);
         final WindowState window = mWm.windowForClient(session, clientWindow);
         window.mHasSurface = true;
@@ -488,7 +488,7 @@ public class PresentationControllerTests extends WindowTestsBase {
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.TYPE_PRESENTATION);
         return mWm.addWindow(session, clientWindow, params, View.VISIBLE, displayId, userId,
-                WindowInsets.Type.defaultVisible(), null, new WindowRelayoutResult());
+                WindowInsets.Type.defaultVisible(), new AddWindowResult());
     }
 
     private DisplayContent createPresentationDisplay() {

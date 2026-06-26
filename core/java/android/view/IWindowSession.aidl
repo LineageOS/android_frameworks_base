@@ -38,6 +38,7 @@ import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
 import android.view.WindowInputChannelParams;
 import android.view.WindowRelayoutResult;
+import android.view.AddWindowResult;
 import android.window.ClientWindowFrames;
 import android.window.sharedsurface.ISharedAnimationProvider;
 import android.window.InputTransferToken;
@@ -56,10 +57,10 @@ interface IWindowSession {
 
     int addToDisplay(IWindow window, in WindowManager.LayoutParams attrs,
             in int viewVisibility, in int layerStackId, int requestedVisibleTypes,
-            out InputChannel outInputChannel, out WindowRelayoutResult result);
+            out AddWindowResult result);
     int addToDisplayAsUser(IWindow window, in WindowManager.LayoutParams attrs,
             in int viewVisibility, in int layerStackId, in int userId, int requestedVisibleTypes,
-            out InputChannel outInputChannel, out WindowRelayoutResult result);
+            out AddWindowResult result);
 
     /**
      * Removes a clientToken from WMS, which includes unlinking the input channel.

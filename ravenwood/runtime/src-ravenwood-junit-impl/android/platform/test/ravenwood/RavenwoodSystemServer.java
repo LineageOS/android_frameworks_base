@@ -43,6 +43,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.AddWindowResult;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.IWindow;
@@ -368,22 +369,27 @@ public class RavenwoodSystemServer {
             res.insetsState.setDisplayFrame(new Rect(0, 0, width, height));
         }
 
+        private static void fillAddWindowResult(AddWindowResult addWindowResult) {
+            addWindowResult.relayoutResult = new WindowRelayoutResult();
+            var driver = android.app.RavenwoodAppDriver.getInstance();
+            fillWindowRelayoutResult(addWindowResult.relayoutResult,
+                    driver.getDisplayLogicalWidth(),
+                    driver.getDisplayLogicalHeight());
+            InputChannel[] channels = InputChannel.openInputChannelPair("ravenwood-window");
+            addWindowResult.inputChannel = channels[0];
+            channels[1].dispose();
+        }
+
         public static final IWindowSession sIBinder =
                 newExperimentalProxy(IWindowSession.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
                         case "getWindowId" -> (Object) null;
+                        case "addToDisplay" -> {
+                            fillAddWindowResult((AddWindowResult) args[5]);
+                            yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+                        }
                         case "addToDisplayAsUser" -> {
-                            var driver = android.app.RavenwoodAppDriver.getInstance();
-                            fillWindowRelayoutResult((WindowRelayoutResult) args[7],
-                                    driver.getDisplayLogicalWidth(),
-                                    driver.getDisplayLogicalHeight());
-                            InputChannel outInputChannel = (InputChannel) args[6];
-                            if (outInputChannel != null) {
-                                InputChannel[] channels = InputChannel.openInputChannelPair(
-                                        "ravenwood-window");
-                                channels[0].copyTo(outInputChannel);
-                                channels[1].dispose();
-                            }
+                            fillAddWindowResult((AddWindowResult) args[6]);
                             yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
                         }
                         case "relayout", "relayout2" -> {
