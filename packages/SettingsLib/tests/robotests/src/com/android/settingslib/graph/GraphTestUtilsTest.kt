@@ -54,9 +54,12 @@ class GraphTestUtilsTest {
             )
         )
         GraphTestUtils.setRegistryFactories(screen)
-        val factory = PreferenceScreenRegistry.preferenceScreenMetadataFactories?.get("test_screen")
-        assertThat(factory).isNotNull()
-        assertThat(factory?.create(context)).isEqualTo(screen)
+        val apiFactory = PreferenceScreenRegistry.apiPreferenceScreenFactories?.get("test_screen")
+        val uiFactory = PreferenceScreenRegistry.uiPreferenceScreenFactories?.get("test_screen")
+        assertThat(apiFactory).isNotNull()
+        assertThat(apiFactory?.create(context)).isEqualTo(screen)
+        assertThat(uiFactory).isNotNull()
+        assertThat(uiFactory?.create(context)).isEqualTo(screen)
     }
 
     @Test

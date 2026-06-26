@@ -95,7 +95,7 @@ class PreferenceScreenFactory {
         args: Bundle?,
         coroutineScope: CoroutineScope,
     ): PreferenceScreen? {
-        val metadata = PreferenceScreenRegistry.create(context, screenKey, args) ?: return null
+        val metadata = PreferenceScreenRegistry.createForUi(context, screenKey, args) ?: return null
         if (metadata is PreferenceScreenCreator && metadata.hasCompleteHierarchy()) {
             return metadata.createPreferenceScreen(this, coroutineScope)
         }
@@ -113,7 +113,7 @@ class PreferenceScreenFactory {
         keyParameters: ValidatedKeyParameters?,
         coroutineScope: CoroutineScope,
     ): PreferenceScreen? {
-        val metadata = PreferenceScreenRegistry.createWithKeyParameters(context, screenKey, keyParameters) ?: return null
+        val metadata = PreferenceScreenRegistry.createForUiWithKeyParameters(context, screenKey, keyParameters) ?: return null
         if (metadata is PreferenceScreenCreator && metadata.hasCompleteHierarchy()) {
             return metadata.createPreferenceScreen(this, coroutineScope)
         }
@@ -131,12 +131,12 @@ class PreferenceScreenFactory {
             val args = preference.peekExtras()?.getBundle(EXTRA_BINDING_SCREEN_ARGS)
 
             val preferenceScreenMetadata = if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                val parametersSchema = PreferenceScreenRegistry.getScreenParametersSchema(preference.key)
+                val parametersSchema = PreferenceScreenRegistry.getScreenParametersSchemaForUi(preference.key)
                 val keyParameters = args?.let { parametersSchema?.prepare(it) }
 
-                PreferenceScreenRegistry.createWithKeyParameters(context, preference.key, keyParameters)
+                PreferenceScreenRegistry.createForUiWithKeyParameters(context, preference.key, keyParameters)
             } else {
-                PreferenceScreenRegistry.create(context, preference.key, args)
+                PreferenceScreenRegistry.createForUi(context, preference.key, args)
             }
 
             val preferenceScreenCreator = (preferenceScreenMetadata as? PreferenceScreenCreator) ?: return null

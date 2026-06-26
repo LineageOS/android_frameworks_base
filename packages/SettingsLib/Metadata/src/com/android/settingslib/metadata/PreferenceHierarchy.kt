@@ -245,10 +245,10 @@ class PreferenceHierarchy : PreferenceHierarchyNode {
 
     @Deprecated("This method will be removed once the catalyst framework stops passing the arguments as a bundle. Use createPreferenceScreenHierarchyWithKeyParameters instead.")
     private fun createPreferenceScreenHierarchy(screenKey: String, args: Bundle?) =
-        PreferenceHierarchyNode(PreferenceScreenRegistry.create(context, screenKey, args)!!)
+        PreferenceHierarchyNode(PreferenceScreenRegistry.createForUi(context, screenKey, args)!!)
 
     private fun createPreferenceScreenHierarchyWithKeyParameters(screenKey: String, keyParameters: ValidatedKeyParameters?) =
-        PreferenceHierarchyNode(PreferenceScreenRegistry.createWithKeyParameters(context, screenKey, keyParameters)!!)
+        PreferenceHierarchyNode(PreferenceScreenRegistry.createForUiWithKeyParameters(context, screenKey, keyParameters)!!)
 
     /** Extensions to add more preferences to the hierarchy. */
     operator fun PreferenceHierarchy.plusAssign(init: PreferenceHierarchy.() -> Unit) = init(this)

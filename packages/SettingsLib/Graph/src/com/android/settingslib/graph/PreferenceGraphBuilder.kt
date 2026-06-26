@@ -130,7 +130,7 @@ private constructor(
     private val apiContext: ApiContext = PreferenceScreenRegistry.apiContextGenerator(context)
 
     private suspend fun init() {
-        val factories = PreferenceScreenRegistry.preferenceScreenMetadataFactories
+        val factories = PreferenceScreenRegistry.apiPreferenceScreenFactories
         for (screen in request.screens) {
             val screenKey = screen.screenKey
             val factory = factories[screenKey] ?: continue
@@ -212,7 +212,7 @@ private constructor(
 
     private suspend fun addPreferenceScreenFromRegistry(key: String): Boolean {
         val factory =
-            PreferenceScreenRegistry.preferenceScreenMetadataFactories[key] ?: return false
+            PreferenceScreenRegistry.apiPreferenceScreenFactories[key] ?: return false
         return addPreferenceScreen(key, factory)
     }
 

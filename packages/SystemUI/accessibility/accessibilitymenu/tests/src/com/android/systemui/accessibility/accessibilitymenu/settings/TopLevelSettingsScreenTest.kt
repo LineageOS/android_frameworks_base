@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.SharedPreferencesStorage
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.preferencesapi.adapter.ApiAdapterUtils
 import com.android.systemui.accessibility.accessibilitymenu.R
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.TopLevelSettingsScreen
@@ -47,8 +48,10 @@ class TopLevelSettingsScreenTest {
                 name = "a11y_menu_settings_backup",
             )
         PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
+        PreferenceScreenRegistry.uiPreferenceScreenFactories =
             FixedArrayMap(1) { it.put(TopLevelSettingsScreen.KEY) { TopLevelSettingsScreen() } }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            ApiAdapterUtils.wrapFactories(PreferenceScreenRegistry.uiPreferenceScreenFactories)
     }
 
     @Test

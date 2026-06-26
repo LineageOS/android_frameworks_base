@@ -78,11 +78,12 @@ class PreferenceScreenMetadataTest {
                     coroutineScope: CoroutineScope,
                 ) = preferenceHierarchy(context) { +innerScreen.key }
             }
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(2) {
-                it.put(screen.key) { screen }
-                it.put(innerScreen.key) { innerScreen }
-            }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(2) { map ->
+            map.put(screen.key) { screen }
+            map.put(innerScreen.key) { innerScreen }
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         screen
             .launchFragmentScenario()
             .onFragment {
@@ -113,21 +114,22 @@ class PreferenceScreenMetadataTest {
                     coroutineScope: CoroutineScope,
                 ) = preferenceHierarchy(context) { +(innerScreen.key args 0.toArgument()) }
             }
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(2) {
-                it.put(
-                    screen.key,
-                    object : TestParameterizedFactory {
-                        override fun create(context: Context, args: Bundle) = screen
-                    },
-                )
-                it.put(
-                    innerScreen.key,
-                    object : TestParameterizedFactory {
-                        override fun create(context: Context, args: Bundle) = innerScreen
-                    },
-                )
-            }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(2) { map ->
+            map.put(
+                screen.key,
+                object : TestParameterizedFactory {
+                    override fun create(context: Context, args: Bundle) = screen
+                },
+            )
+            map.put(
+                innerScreen.key,
+                object : TestParameterizedFactory {
+                    override fun create(context: Context, args: Bundle) = innerScreen
+                },
+            )
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         screen
             .launchFragmentScenario()
             .onFragment {
@@ -162,23 +164,24 @@ class PreferenceScreenMetadataTest {
                     coroutineScope: CoroutineScope,
                 ) = preferenceHierarchy(context) { +(innerScreen.key withParameters keyParams) }
             }
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(2) {
-                it.put(
-                    screen.key,
-                    object : TestParameterizedFactory {
-                        override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters) = screen
-                        override val parametersSchema = schema
-                    },
-                )
-                it.put(
-                    innerScreen.key,
-                    object : TestParameterizedFactory {
-                        override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters) = innerScreen
-                        override val parametersSchema = schema
-                    },
-                )
-            }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(2) { map ->
+            map.put(
+                screen.key,
+                object : TestParameterizedFactory {
+                    override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters) = screen
+                    override val parametersSchema = schema
+                },
+            )
+            map.put(
+                innerScreen.key,
+                object : TestParameterizedFactory {
+                    override fun createWithKeyParameters(context: Context, keyParameters: ValidatedKeyParameters) = innerScreen
+                    override val parametersSchema = schema
+                },
+            )
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         screen
             .launchFragmentScenario()
             .onFragment {
