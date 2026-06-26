@@ -33,7 +33,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
-import static com.android.window.flags.Flags.FLAG_AOD_TRANSITION;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -304,9 +303,9 @@ public class WallpaperControllerTests extends WindowTestsBase {
         doReturn(true).when(behind.mActivityRecord).fillsParent();
         doReturn(false).when(topTranslucent.mActivityRecord).fillsParent();
 
-        spyOn(mWm.mPolicy);
-        doReturn(true).when(mWm.mPolicy).isKeyguardLocked();
-        doReturn(true).when(mWm.mPolicy).isKeyguardOccluded();
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        doReturn(true).when(keyguardController).isKeyguardLocked(anyInt());
+        doReturn(true).when(keyguardController).isKeyguardOccluded(anyInt());
         final WallpaperController wallpaperController = mDisplayContent.mWallpaperController;
         wallpaperController.adjustWallpaperWindows();
         // Wallpaper is visible because the show-when-locked activity is translucent.
@@ -341,13 +340,10 @@ public class WallpaperControllerTests extends WindowTestsBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_AOD_TRANSITION)
     public void testLauncherInAod_controlsNonShowWhenLockedWallpaper() {
-        spyOn(mWm.mPolicy);
-        doReturn(false).when(mWm.mPolicy).isKeyguardLocked();
-
-        spyOn(mDisplayContent);
-        doReturn(true).when(mDisplayContent).isAodShowing();
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        doReturn(false).when(keyguardController).isKeyguardLocked(anyInt());
+        doReturn(true).when(keyguardController).isAodShowing(anyInt());
 
         final WindowState lockWallpaper = createWallpaperWindow(mDisplayContent);
         lockWallpaper.mToken.asWallpaperToken().setShowWhenLocked(true);

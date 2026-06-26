@@ -3091,12 +3091,7 @@ public class DisplayContentTests extends WindowTestsBase {
         if (Flags.ensureKeyguardDoesTransitionStartingBugFix()) {
             assertThat(transitions.mLastTransit).isNull();
         } else {
-            if (Flags.aodTransition()) {
-                assertThat(transitions.mLastTransit).flags().contains(TRANSIT_FLAG_AOD_APPEARING);
-            } else {
-                assertThat(transitions.mLastTransit).flags().doesNotContain(
-                        TRANSIT_FLAG_AOD_APPEARING);
-            }
+            assertThat(transitions.mLastTransit).flags().contains(TRANSIT_FLAG_AOD_APPEARING);
         }
         transitions.flush();
 
@@ -3152,12 +3147,7 @@ public class DisplayContentTests extends WindowTestsBase {
         assertFalse(keyguardGoingAway.getAsBoolean());
         assertFalse(appVisible.getAsBoolean());
         if (!Flags.ensureKeyguardDoesTransitionStartingBugFix()) {
-            if (Flags.aodTransition()) {
-                assertThat(transitions.mLastTransit).flags().contains(TRANSIT_FLAG_AOD_APPEARING);
-            } else {
-                assertThat(transitions.mLastTransit).flags().doesNotContain(
-                        TRANSIT_FLAG_AOD_APPEARING);
-            }
+            assertThat(transitions.mLastTransit).flags().contains(TRANSIT_FLAG_AOD_APPEARING);
         } else {
             assertThat(transitions.mLastTransit).isNull();
         }
