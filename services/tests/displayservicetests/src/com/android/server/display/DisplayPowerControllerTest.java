@@ -2501,8 +2501,6 @@ public final class DisplayPowerControllerTest {
 
     @Test
     public void stylusUsageStarted_disablesAutomaticBrightnessStrategy() {
-        when(mDisplayManagerFlagsMock.isBlockAutobrightnessChangesOnStylusUsage())
-                .thenReturn(true);
         mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
         mHolder.dpc.setDisplayOffloadSession(mDisplayOffloadSession);
         Settings.System.putInt(mContext.getContentResolver(),

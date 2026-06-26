@@ -45,10 +45,6 @@ public class DisplayManagerFlags {
             com.android.graphics.surfaceflinger.flags.Flags::syncedResolutionSwitch
     );
 
-    private final FlagState mBlockAutobrightnessChangesOnStylusUsage = new FlagState(
-            Flags.FLAG_BLOCK_AUTOBRIGHTNESS_CHANGES_ON_STYLUS_USAGE,
-            Flags::blockAutobrightnessChangesOnStylusUsage
-    );
 
     private final FlagState mGetSupportedRefreshRatesFlagState = new FlagState(
             Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES,
@@ -100,13 +96,6 @@ public class DisplayManagerFlags {
 
     public boolean isSyncedResolutionSwitchEnabled() {
         return mSyncedResolutionSwitch.isEnabled();
-    }
-
-    /**
-     * @return {@code true} if autobrightness is to be blocked when stylus is being used
-     */
-    public boolean isBlockAutobrightnessChangesOnStylusUsage() {
-        return mBlockAutobrightnessChangesOnStylusUsage.isEnabled();
     }
 
     /**
@@ -182,7 +171,6 @@ public class DisplayManagerFlags {
         pw.println("DisplayManagerFlags:");
         pw.println("--------------------");
         pw.println(" " + mSyncedResolutionSwitch);
-        pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
         pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
