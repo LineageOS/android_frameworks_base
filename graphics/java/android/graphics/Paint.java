@@ -755,13 +755,9 @@ public class Paint {
         setTextLocales(LocaleList.getAdjustedDefault());
         resetElegantTextHeight();
         mFontFeatureSettings = null;
-        if (com.android.text.flags.Flags.fixPaintResetInconsistency()) {
-            setFontVariationSettings(null);
-            setFontVariationOverride(null);
-            setTypeface(null);
-        } else {
-            mFontVariationSettings = null;
-        }
+        setFontVariationSettings(null);
+        setFontVariationOverride(null);
+        setTypeface(null);
 
         mShadowLayerRadius = 0.0f;
         mShadowLayerDx = 0.0f;
