@@ -159,6 +159,17 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
+                AdvancedSecurityOverrides.CONTENT_PROTECTION,
+                builder -> {
+                    return builder.get()
+                            .setKey(
+                                    new NoArgsPolicyKey(
+                                            DevicePolicyIdentifiers.CONTENT_PROTECTION_POLICY))
+                            .setEnforcerCallback(
+                                    PolicyEnforcerCallbacks::setContentProtectionPolicy)
+                            .build();
+                });
+        addFactory(
                 AdvancedSecurityOverrides.DEVELOPER_OPTIONS,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
