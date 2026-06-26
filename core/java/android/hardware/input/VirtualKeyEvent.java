@@ -189,6 +189,14 @@ public final class VirtualKeyEvent implements Parcelable {
             KeyEvent.KEYCODE_VOLUME_UP,
             KeyEvent.KEYCODE_LANGUAGE_SWITCH,
             KeyEvent.KEYCODE_ACCESSIBILITY,
+            KeyEvent.KEYCODE_MUHENKAN,
+            KeyEvent.KEYCODE_HENKAN,
+            KeyEvent.KEYCODE_KATAKANA_HIRAGANA,
+            KeyEvent.KEYCODE_ZENKAKU_HANKAKU,
+            KeyEvent.KEYCODE_EISU,
+            KeyEvent.KEYCODE_YEN,
+            KeyEvent.KEYCODE_RO,
+            KeyEvent.KEYCODE_KANA,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SupportedKeycode {
