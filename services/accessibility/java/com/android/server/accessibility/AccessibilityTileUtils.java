@@ -59,9 +59,15 @@ public class AccessibilityTileUtils {
         Intent intent = new Intent(TileService.ACTION_QS_TILE);
         intent.setComponent(componentName);
 
+        long flags = 0;
+        if (Flags.tileUtilsValidatesWithBootAwareFlags()) {
+            flags = PackageManager.MATCH_DIRECT_BOOT_AWARE
+                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
+        }
+
         ResolveInfo resolveInfo = pm.resolveService(intent,
                 intent.resolveTypeIfNeeded(context.getContentResolver()),
-                /* flags= */ 0L,
+                flags,
                 userId,
                 android.os.Process.myUid());
 
