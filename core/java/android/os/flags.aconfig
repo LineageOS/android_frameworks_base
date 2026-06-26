@@ -4,6 +4,13 @@ container: "system"
 
 # keep-sorted start block=yes newline_separated=yes
 flag {
+    name: "admin_states_on_managed_devices"
+    namespace: "users_and_accounts"
+    description: "Grants admin status to all full users on managed devices by default to allow basic device settings management."
+    bug: "516453010"
+}
+
+flag {
     name: "adpf_audio_performance"
     is_exported: false
     namespace: "media_audio"
