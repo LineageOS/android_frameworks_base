@@ -400,6 +400,16 @@ flag {
 }
 
 flag {
+    name: "remote_callback_list_deadlock_resolution"
+    namespace: "backstage_power"
+    description: "Resolve potential deadlock in RemoteCallbackList by running callbacks outside the lock."
+    bug: "525325569"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "remove_app_profiler_pss_collection"
     is_exported: true
     namespace: "backstage_power"
