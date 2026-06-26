@@ -202,6 +202,36 @@ public class ContextHubService extends IContextHubService.Stub {
 
     private final Map<Integer, AtomicLong> mLastRestartTimestampMap = new HashMap<>();
 
+    private final IContextHubWrapper.IHalLifecycleCallback mHalLifecycleCallback =
+            new IContextHubWrapper.IHalLifecycleCallback() {
+                @Override
+                public void handleServiceDied() {
+                    Log.i(TAG, "Context Hub HAL service died");
+                    if (mEndpointManager != null) {
+                        mEndpointManager.onHalDeath();
+                    }
+                }
+
+                @Override
+                public void handleServiceRestart() {
+                    Log.i(TAG, "Recovering from Context Hub HAL restart...");
+                    initExistingCallbacks();
+                    if (mHubInfoRegistry != null) {
+                        mHubInfoRegistry.onHalRestart();
+                    }
+                    if (mEndpointManager != null) {
+                        mEndpointManager.onHalRestart();
+                    }
+                    resetSettings();
+                    for (int contextHubId : mContextHubIdToInfoMap.keySet()) {
+                        mClientManager.forEachClientOfHub(
+                                contextHubId,
+                                ContextHubClientBroker::sendHostEndpointConnectedEvent);
+                    }
+                    Log.i(TAG, "Finished recovering from Context Hub HAL restart");
+                }
+            };
+
     /** Class extending the callback to register with a Context Hub. */
     private class ContextHubServiceCallback implements IContextHubWrapper.ICallback {
         private final int mContextHubId;
@@ -259,30 +289,6 @@ public class ContextHubService extends IContextHubService.Stub {
                         nanoappPermissions,
                         messagePermissions);
             }
-        }
-
-        @Override
-        public void handleServiceDied() {
-            Log.i(TAG, "Context Hub HAL service died");
-            if (mEndpointManager != null) {
-                mEndpointManager.onHalDeath();
-            }
-        }
-
-        @Override
-        public void handleServiceRestart() {
-            Log.i(TAG, "Recovering from Context Hub HAL restart...");
-            initExistingCallbacks();
-            if (mHubInfoRegistry != null) {
-                mHubInfoRegistry.onHalRestart();
-            }
-            if (mEndpointManager != null) {
-                mEndpointManager.onHalRestart();
-            }
-            resetSettings();
-            mClientManager.forEachClientOfHub(
-                    mContextHubId, ContextHubClientBroker::sendHostEndpointConnectedEvent);
-            Log.i(TAG, "Finished recovering from Context Hub HAL restart");
         }
 
         @Override
@@ -366,6 +372,7 @@ public class ContextHubService extends IContextHubService.Stub {
         mHubInfoRegistry = registry;
 
         initDefaultClientMap();
+        mContextHubWrapper.registerHalLifecycleCallback(mHalLifecycleCallback);
 
         initLocationSettingNotifications();
         initWifiSettingNotifications();
