@@ -1228,22 +1228,26 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
     public void onAssociationRemoved(@NonNull AssociationInfo association) {
         final int id = association.getId();
 
-        if (association.isNotifyOnDeviceNearby() && Flags.notifyAssociationRemoved()) {
+        if (Flags.notifyAssociationRemoved()) {
             final int userId = association.getUserId();
             final String packageName = association.getPackageName();
-            final DevicePresenceEvent event = new DevicePresenceEvent(
-                    id, EVENT_ASSOCIATION_REMOVED, /* uuid */ null);
-            // Notify and unbind for the original package that created this association.
-            processNotifyAssociationRemoved(userId, packageName, event,
-                    association.getDeviceProfile(), association.isSelfManaged());
-            // Notify and unbind for non companion app.
-            if (Flags.associationVerification() && association.getPackagesToNotify() != null) {
-                for (String packageToNotify : association.getPackagesToNotify()) {
-                    if (!packageToNotify.equals(packageName)) {
-                        processNotifyAssociationRemoved(userId, packageToNotify, event,
-                                association.getDeviceProfile(), association.isSelfManaged());
+            if (association.isNotifyOnDeviceNearby()) {
+                final DevicePresenceEvent event = new DevicePresenceEvent(
+                        id, EVENT_ASSOCIATION_REMOVED, /* uuid */ null);
+                // Notify and unbind for the original package that created this association.
+                processNotifyAssociationRemoved(userId, packageName, event,
+                        association.getDeviceProfile(), association.isSelfManaged());
+                // Notify and unbind for non companion app.
+                if (Flags.associationVerification() && association.getPackagesToNotify() != null) {
+                    for (String packageToNotify : association.getPackagesToNotify()) {
+                        if (!packageToNotify.equals(packageName)) {
+                            processNotifyAssociationRemoved(userId, packageToNotify, event,
+                                    association.getDeviceProfile(), association.isSelfManaged());
+                        }
                     }
                 }
+            } else if (!shouldBindPackage(userId, packageName)) {
+                mCompanionAppBinder.unbindCompanionApp(userId, packageName);
             }
         }
         // Remove the association from all presence sets.

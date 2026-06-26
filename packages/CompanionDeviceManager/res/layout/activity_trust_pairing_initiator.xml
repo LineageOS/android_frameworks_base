@@ -32,13 +32,13 @@
             style="@style/ContainerLayout">
 
             <ImageView
-                android:id="@+id/header_icon"
+                android:id="@+id/profile_icon"
                 android:layout_width="match_parent"
                 android:layout_height="32dp"
                 android:gravity="center"
                 android:layout_marginTop="18dp"
-                android:src="@drawable/ic_warning"
-                android:contentDescription="@null" />
+                android:visibility="gone"
+                android:importantForAccessibility="no" />
 
             <LinearLayout style="@style/Description">
 
