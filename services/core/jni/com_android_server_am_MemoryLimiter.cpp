@@ -1048,12 +1048,16 @@ private:
                 break;
             }
 
+            if (status.anyRed) {
+                // The next poll timeout is for red limiters.
+                mStatistics.mRedPoll++;
+            }
+
             if (mTestMode) {
                 // If running in test mode, the timeout occurs every second.
                 timeout = TEST_POLL_PERIOD_MS;
             } else if (status.anyRed) {
                 timeout = RED_POLL_PERIOD_MS;
-                mStatistics.mRedPoll++;
             } else {
                 timeout = PID_POLL_PERIOD_MS;
             }
@@ -1068,7 +1072,8 @@ private:
     // evaluates all red Limiters for AnonSwap over-limit.
     void handle_timeout(PollStatus& status) {
         std::vector<Limiter> red;
-        int count = 0;
+        int scrubCount = 0;
+        int redCount = 0;
         status.anyRed = false;
         {
             // This is the list of Limiters that are candidates for AnonSwap events.
@@ -1079,7 +1084,7 @@ private:
                 if (!p.isAlive(mSystem)) {
                     ALOGI_IF(DEBUG, "scrubbing %s", p.toString().c_str());
                     i = forgetLocked(i);
-                    count++;
+                    scrubCount++;
                     continue;
                 }
                 if (p.isRed()) {
@@ -1093,10 +1098,12 @@ private:
                         case AnonSwapState::kTriggered:
                             break;
                         case AnonSwapState::kCold:
+                            ALOGI_IF(mTestMode, "process %s recovering", p.toString().c_str());
                             p.watch(mInotifyFd, mWdMap, mStatistics);
+                            p.resetLimits();
                             break;
                     }
-                    mStatistics.mRedLimiter++;
+                    redCount++;
                 }
                 ++i;
             }
@@ -1119,12 +1126,14 @@ private:
                 }
             }
         }
+        mStatistics.mRedLimiter = redCount;
+
         ALOGI_IF(red.size() > 0, "found %zu anon-swap", red.size());
         for (size_t i = 0; i < red.size(); i++) {
             mCallback.onLimitExceeded(red[i], MonitoredLimit::kAnonSwap);
         }
 
-        ALOGI_IF(DEBUG && count > 0, "scrubbed %d limiters", count);
+        ALOGI_IF(DEBUG && scrubCount > 0, "scrubbed %d limiters", scrubCount);
     }
 
     // Handle a single epoll event.  Return true if the enclosing loop should continue and false
