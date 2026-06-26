@@ -25,6 +25,7 @@ package {
 android_test {
     name: "PlatformComposeCoreTests",
     manifest: "AndroidManifest.xml",
+    defaults: ["MotionTestDefaults"],
     test_suites: ["device-tests"],
     certificate: "platform",
 

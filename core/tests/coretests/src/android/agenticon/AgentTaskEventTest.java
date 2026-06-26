@@ -19,10 +19,13 @@ package android.agenticon;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.os.Parcel;
 
 import androidx.test.InstrumentationRegistry;
@@ -92,5 +95,36 @@ public class AgentTaskEventTest {
         assertEquals("test", fromParcel.getText().toString());
         assertEquals(mActivityPendingIntent, fromParcel.getClickAction());
         parcel.recycle();
+    }
+
+    @Test
+    public void testLargeBitmap_scaledDown() {
+        int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+        int ratioBackground = 8; // MAX_ICON_SIZE_PX is a multiple of 8, so there won't be rounding
+        int ratioIcon = 4;
+        Icon largeIconBackground = Icon.createWithBitmap(
+                Bitmap.createBitmap(maxSize * ratioBackground, maxSize, Bitmap.Config.ARGB_8888)
+        );
+        Icon largeIcon = Icon.createWithBitmap(
+                Bitmap.createBitmap(maxSize * ratioIcon, maxSize, Bitmap.Config.ARGB_8888)
+        );
+
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent)
+                .setIcon(largeIcon)
+                .setTextBackground(largeIconBackground)
+                .build();
+
+        Bitmap scaledBackgroundBitmap = event.getTextBackground().getBitmap();
+        assertTrue(scaledBackgroundBitmap.getWidth() <= maxSize);
+        assertTrue(scaledBackgroundBitmap.getHeight() <= maxSize);
+        assertEquals(
+                ratioBackground,
+                scaledBackgroundBitmap.getWidth() / scaledBackgroundBitmap.getHeight()
+        );
+
+        Bitmap scaledIconBitmap = event.getIcon().getBitmap();
+        assertTrue(scaledIconBitmap.getWidth() <= maxSize);
+        assertTrue(scaledIconBitmap.getHeight() <= maxSize);
+        assertEquals(ratioIcon, scaledIconBitmap.getWidth() / scaledIconBitmap.getHeight());
     }
 }

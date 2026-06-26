@@ -27,20 +27,16 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
 
 /** Repository for [InputRouteManager] interaction logic. */
 class InputDeviceRepository
 @AssistedInject
 constructor(
-    @Assisted private val scope: CoroutineScope,
     @Assisted private val packageName: String?,
     @Assisted private val token: MediaSession.Token?,
     @Assisted private val userHandle: UserHandle?,
@@ -53,7 +49,6 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(
-            scope: CoroutineScope,
             packageName: String?,
             token: MediaSession.Token? = null,
             userHandle: UserHandle? = null,
@@ -65,7 +60,7 @@ constructor(
      *
      * Emits a list of [MediaDeviceModel] whenever the underlying [InputRouteManager] updates.
      */
-    val inputDeviceFlow: StateFlow<List<MediaDeviceModel>> =
+    val inputDeviceFlow: Flow<List<MediaDeviceModel>> =
         callbackFlow {
                 val callback =
                     InputRouteManager.InputDeviceCallback { devices ->
@@ -83,7 +78,6 @@ constructor(
             }
             .distinctUntilChanged()
             .flowOn(backgroundDispatcher)
-            .stateIn(scope, SharingStarted.WhileSubscribed(), emptyList())
 
     /** Selects a device for input routing by its unique ID. */
     fun selectDeviceById(deviceId: String) {

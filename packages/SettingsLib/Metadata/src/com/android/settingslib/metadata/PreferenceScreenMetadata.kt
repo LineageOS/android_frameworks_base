@@ -20,6 +20,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.AnyThread
+import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
 import com.android.settingslib.datastore.ApiContext
 import kotlinx.coroutines.CoroutineScope
@@ -340,4 +341,12 @@ interface ParameterizedPreferenceScreenArgumentsFactory {
 
     /** Returns all possible parameters to create a [PreferenceScreenMetadata]. */
     fun keyParameters(context: Context): Flow<ValidatedKeyParameters>
+}
+
+/** Interface to expose the menu category key to highlight. */
+interface HighlightMenuKeyProvider {
+    /**
+     * A string resource indicates the menu item that should be highlighted on settings home menu.
+     */
+    @get:StringRes val highlightMenuKey: Int
 }

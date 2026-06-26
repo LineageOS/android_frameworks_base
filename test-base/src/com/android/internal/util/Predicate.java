@@ -16,6 +16,8 @@
 
 package com.android.internal.util;
 
+import android.annotation.LegacyPublicApi;
+
 /**
  * A Predicate can determine a true or false value for any input of its
  * parameterized type. For example, a {@code RegexPredicate} might implement
@@ -29,6 +31,7 @@ package com.android.internal.util;
  * @deprecated Use {@code java.util.function.Predicate} instead.
  *             This must not be used outside frameworks/base/test-runner.
  */
+@LegacyPublicApi
 @Deprecated
 public interface Predicate<T> {
 

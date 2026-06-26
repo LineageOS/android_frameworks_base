@@ -16,7 +16,6 @@
 
 package com.android.compose.modifiers
 
-import android.os.Build
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -33,7 +32,6 @@ import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.debugInspectorInfo
 import androidx.compose.ui.unit.LayoutDirection
-import java.util.stream.Collectors
 
 /**
  * Draws a background in a given [shape] and with a [color] or [alpha] that can be animated.
@@ -46,27 +44,12 @@ fun Modifier.animatedBackground(
     color: () -> Color,
     alpha: () -> Float = DefaultAlpha,
     shape: () -> Shape = DefaultShape,
-): Modifier {
-    val callerInfo =
-        // TODO(b/510845728): Remove this.
-        if (Build.IS_USERDEBUG || Build.IS_ENG) {
-            StackWalker.getInstance().walk { frames ->
-                frames
-                    .skip(2)
-                    .limit(5)
-                    .map { "${it.className}.${it.methodName}(${it.fileName}:${it.lineNumber})" }
-                    .collect(Collectors.joining("\n    at "))
-            }
-        } else {
-            null
-        }
-
-    return this.then(
+) =
+    this.then(
         BackgroundElement(
             color = color,
             alpha = alpha,
             shape = shape,
-            callerInfo = callerInfo,
             inspectorInfo =
                 debugInspectorInfo {
                     name = "background"
@@ -74,11 +57,9 @@ fun Modifier.animatedBackground(
                     properties["color"] = color
                     properties["alpha"] = alpha
                     properties["shape"] = shape
-                    properties["callerInfo"] = callerInfo
                 },
         )
     )
-}
 
 private val DefaultAlpha = { 1f }
 private val DefaultShape = { RectangleShape }
@@ -87,18 +68,16 @@ private class BackgroundElement(
     private val color: () -> Color,
     private val alpha: () -> Float,
     private val shape: () -> Shape,
-    private val callerInfo: String?,
     private val inspectorInfo: InspectorInfo.() -> Unit,
 ) : ModifierNodeElement<BackgroundNode>() {
     override fun create(): BackgroundNode {
-        return BackgroundNode(color, alpha, shape, callerInfo)
+        return BackgroundNode(color, alpha, shape)
     }
 
     override fun update(node: BackgroundNode) {
         node.color = color
         node.alpha = alpha
         node.shape = shape
-        node.callerInfo = callerInfo
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -124,7 +103,6 @@ private class BackgroundNode(
     var color: () -> Color,
     var alpha: () -> Float,
     var shape: () -> Shape,
-    var callerInfo: String?,
 ) : DrawModifierNode, Modifier.Node(), ObserverModifierNode {
 
     // Naively cache outline calculation if input parameters are the same, we manually observe
@@ -175,20 +153,7 @@ private class BackgroundNode(
         } else {
             // Manually observe reads so we can directly invalidate the outline when it changes
             // Use tmpOutline to avoid creating an object reference to local var outline
-            try {
-                observeReads {
-                    tmpOutline = currentShape.createOutline(size, layoutDirection, this)
-                }
-            } catch (e: IllegalArgumentException) {
-                throw IllegalArgumentException(
-                    buildString {
-                        appendLine("Error resolving outline for animatedBackground")
-                        appendLine("Shape: $currentShape")
-                        appendLine("Caller info: $callerInfo")
-                    },
-                    e,
-                )
-            }
+            observeReads { tmpOutline = currentShape.createOutline(size, layoutDirection, this) }
             outline = tmpOutline
             tmpOutline = null
         }

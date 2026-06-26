@@ -33,8 +33,8 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_KEYGUARD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
@@ -9995,7 +9995,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void setDeviceOwnerLockScreenInfoCoexistence(ComponentName who,
             String callerPackageName, CharSequence info) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackageName);
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE, caller, UserHandle.USER_ALL);
+        mPermissions.enforce(MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE, caller, UserHandle.USER_ALL);
 
         synchronized (getLockObject()) {
             final EnforcingAdmin admin = getEnforcingAdmin(caller);
@@ -10022,7 +10022,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     private CharSequence getDeviceOwnerLockScreenInfoCoexistence() {
         final CallerIdentity caller = getCallerIdentity();
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE, caller, UserHandle.USER_ALL);
+        mPermissions.enforce(MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE, caller, UserHandle.USER_ALL);
         return mDevicePolicyEngine.getResolvedPolicy(
                 getPolicyDefinitionForIdentifier(Branding.LOCK_SCREEN_MESSAGE),
                 UserHandle.USER_ALL);

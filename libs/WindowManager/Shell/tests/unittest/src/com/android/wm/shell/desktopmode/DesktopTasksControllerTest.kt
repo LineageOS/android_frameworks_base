@@ -2343,30 +2343,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveTaskToDesk_activateDeskFalse_returnsSuccessAndDoesNothing() {
-        val callback = mock<IMoveToDeskCallback>()
-        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 2)
+    fun moveTaskToDesk_activateDeskFalse_doesNotActivateDesk() {
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
-        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = 2)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        val started =
-            controller.moveTaskToDesk(
-                taskId = task.taskId,
-                deskId = 3,
-                transitionSource = UNKNOWN,
-                activateDesk = false,
-                moveToDeskCallback = callback,
-            )
+        controller.moveTaskToDesk(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+            activateDesk = false,
+        )
 
-        assertTrue(started)
-        val arg = argumentCaptor<MoveToDeskResult>()
-        verify(callback).onMoveToDeskResult(arg.capture())
-        assertThat(arg.lastValue.type).isEqualTo(MoveToDeskResultType.SUCCESS)
-
-        // Verify we didn't actually execute transition or activate desk
-        verifyEnterDesktopWCTNotExecuted()
         verify(desksOrganizer, never()).activateDesk(any(), anyInt(), anyBoolean())
+    }
+
+    @Test
+    fun moveTaskToDesk_activateDeskFalse_skipsRemoteListener() {
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+
+        controller.moveTaskToDesk(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+            activateDesk = false,
+        )
+
+        verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
     }
 
     @Test
@@ -5372,6 +5376,39 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH,
+        Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING,
+    )
+    fun handleRequest_fullscreenTask_deskActive_whilePeeking_slideIn_chainsUnpeek() {
+        val deskId = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val fullscreenTask = createFullscreenTask()
+        val topActivityInfo = fullscreenTask.topActivityInfo
+        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(topActivityInfo))
+            .thenReturn(true)
+        whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
+        val transition = Binder()
+
+        val wct = controller.handleRequest(transition, createTransition(fullscreenTask))
+
+        assertThat(wct).isNotNull()
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(eq(wct!!), anyOrNull(), anyOrNull(), eq(DEFAULT_DISPLAY))
+        verify(desktopMixedTransitionHandler)
+            .addPendingMixedTransition(
+                argThat { pending ->
+                    pending is PendingMixedTransition.SlideFromDeskToFullscreen &&
+                        pending.transition == transition &&
+                        pending.isPeeking &&
+                        pending.displayId == DEFAULT_DISPLAY &&
+                        pending.deskId == deskId
+                }
+            )
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun handleRequest_fullscreenTask_deskInactive_slideIn() {
         // Setup default display to be desktop-first that doesn't force fullscreen tasks into
@@ -5971,7 +6008,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.handleRequest(Binder(), createTransition(task))
 
         verify(desksOrganizer, never()).moveTaskToDesk(any(), any(), eq(task), any(), any())
-
     }
 
     @Test

@@ -32,7 +32,7 @@ import java.util.function.Function;
 /**
  * Sentinel interface for destination specifications.
  *
- * Subclasses for this interface describe how to build a conforming {@link ContextInsight} for a
+ * <p>Subclasses for this interface describe how to build a conforming {@link ContextInsight} for a
  * given {@link ContextDestination}.
  *
  * @see android.service.personalcontext.understander.ContextUnderstanderService#onUnderstand
@@ -53,6 +53,7 @@ public abstract class DestinationSpec {
                     DESTINATION_SPEC_TYPE_NOTIFICATION,
                     DESTINATION_SPEC_TYPE_HALO_WHISPER,
                     DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL,
+                    DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DestinationSpecType {}
@@ -64,6 +65,7 @@ public abstract class DestinationSpec {
     static final int DESTINATION_SPEC_TYPE_NOTIFICATION = 4;
     static final int DESTINATION_SPEC_TYPE_HALO_WHISPER = 5;
     static final int DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL = 6;
+    static final int DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL = 7;
 
     private final int mType;
 
@@ -95,12 +97,11 @@ public abstract class DestinationSpec {
         return switch (src.readInt()) {
             case DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN ->
                     LegacyRenderTokenDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL ->
-                    LegacyCatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_CATCH_ALL ->
-                    CatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_NOTIFICATION ->
-                    NotificationDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL -> LegacyCatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_CATCH_ALL -> CatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_NOTIFICATION -> NotificationDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL ->
+                    AugmentedAutofillDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_HALO_WHISPER ->
                     HaloWhisperDestinationSpec.INSTANCE;
             case DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL ->

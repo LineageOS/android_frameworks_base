@@ -17,7 +17,7 @@
 package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
@@ -65,7 +65,7 @@ public class Branding {
                     @PolicyDefinition(
                             allowedScopes = {POLICY_SCOPE_DEVICE},
                             affectedResource = RESOURCE_DEVICE_WIDE,
-                            requiredPermission = MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE,
                             requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
                             allowedDpcTypes =
                                     @AllowedDpcTypes(

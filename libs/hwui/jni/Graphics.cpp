@@ -775,7 +775,7 @@ AshmemPixelAllocator::AshmemPixelAllocator(JNIEnv *env) {
 }
 
 bool AshmemPixelAllocator::allocPixelRef(SkBitmap* bitmap) {
-    mStorage = android::Bitmap::allocateAshmemBitmap(bitmap);
+    mStorage = android::Bitmap::allocateAshmemBitmap(bitmap, true);
     return !!mStorage;
 }
 

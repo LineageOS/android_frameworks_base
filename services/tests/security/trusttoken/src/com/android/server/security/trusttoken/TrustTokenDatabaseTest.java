@@ -275,7 +275,7 @@ public final class TrustTokenDatabaseTest {
                 new Predicate<TrustTokenSetWithKey>() {
                     public boolean test(TrustTokenSetWithKey tokenSet) {
                         return Arrays.equals(
-                                tokenSet.getTokenSet().getTokenSet(), "otherToken".getBytes());
+                                tokenSet.getTokenSet().getEncoded(), "otherToken".getBytes());
                     }
                 };
         assertThat(
@@ -323,7 +323,7 @@ public final class TrustTokenDatabaseTest {
         return new TrustTokenSet.Builder()
                 .setType(TrustTokenSet.TYPE_VERIFIED_DEVICE)
                 .setPublicKey(publicKey.getBytes())
-                .setTokenSet(token.getBytes())
+                .setEncoded(token.getBytes())
                 .setCreatedAt(now)
                 .setExpireAt(now.plus(Duration.ofDays(1)));
     }

@@ -23,6 +23,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.Token;
@@ -44,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -147,6 +149,10 @@ public abstract class ContextInsight {
         Bundle toBundleImpl(boolean includeHints) {
             return new Bundle();
         }
+
+        @Override
+        void writeImplementationDataToParcel(
+                @NonNull Parcel dest, int flags, boolean includeHints) { }
 
         @Override
         public void accept(@NonNull InsightVisitor visitor, int index) {
@@ -304,7 +310,19 @@ public abstract class ContextInsight {
     @Hide
     @NonNull
     public ContextInsight copyWithoutHints() {
-        return ContextInsight.createInsightFromBundle(this.toBundle(/* includeHints= */ false));
+        if (Flags.insightSerializationByParcel()) {
+            Parcel p = Parcel.obtain();
+            try {
+                final int start = p.dataPosition();
+                writeToParcel(p, 0, false);
+                p.setDataPosition(start);
+                return readFromParcel(p);
+            } finally {
+                p.recycle();
+            }
+        } else {
+            return ContextInsight.createInsightFromBundle(this.toBundle(/* includeHints= */ false));
+        }
     }
 
     /**
@@ -327,6 +345,55 @@ public abstract class ContextInsight {
         return createInsightFromBundle(bundle);
     }
 
+    final void writeToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        dest.writeInt(getInsightType());
+        dest.writeString8(mId.toString());
+        dest.writeParcelableArray(mTokens.toArray(new Token[mTokens.size()]), flags);
+        dest.writeLong(mCreationTime.toEpochMilli());
+
+        if (includeHints) {
+            dest.writeParcelableArray(PublishedContextHintWrapper.wrapList(mOriginHints).toArray(
+                    new PublishedContextHintWrapper[mOriginHints.size()]), flags);
+        } else {
+            dest.writeParcelableArray(new PublishedContextHintWrapper[0], flags);
+        }
+
+        if (mPublisherComponentId == null) {
+            dest.writeBoolean(false);
+        } else {
+            dest.writeBoolean(true);
+            dest.writeString8(mPublisherComponentId.toString());
+            dest.writeLong(mPublishedTimestamp.toEpochMilli());
+        }
+
+        writeImplementationDataToParcel(dest, flags, includeHints);
+    }
+
+    abstract void writeImplementationDataToParcel(
+            @NonNull Parcel dest, int flags, boolean includeHints);
+
+    static ContextInsight readFromParcel(@NonNull Parcel src) {
+        final int type = src.readInt();
+        final ConstructorParams constructorParams = new ConstructorParams(src);
+
+        try {
+            return switch (type) {
+                case INSIGHT_TYPE_BUNDLE -> new BundleInsight(constructorParams, src);
+                case INSIGHT_TYPE_ACTIONABLE -> new ActionableInsight(constructorParams, src);
+                case INSIGHT_TYPE_DISPLAY -> new DisplayInsight(constructorParams, src);
+                case INSIGHT_TYPE_COLLECTION -> new InsightCollection(constructorParams, src);
+                case INSIGHT_TYPE_HINT_INVALIDATION ->
+                        new HintInvalidationInsight(constructorParams, src);
+                case INSIGHT_TYPE_LIST -> new ListInsight(constructorParams, src);
+                case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, src);
+                case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, src);
+                default -> ERROR_INSIGHT;
+            };
+        } catch (Exception e) {
+            Log.e(TAG, "Error creating insight", e);
+            return ERROR_INSIGHT;
+        }
+    }
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
@@ -461,6 +528,23 @@ public abstract class ContextInsight {
                     attributionDetails,
                     null,
                     Instant.ofEpochMilli(0));
+        }
+
+        private ConstructorParams(Parcel src) {
+            mId = UUID.fromString(src.readString8());
+            mTokens = Set.of(src.readParcelableArray(null, Token.class));
+            mCreationTime = Instant.ofEpochMilli(src.readLong());
+
+            mOriginHints = PublishedContextHintWrapper.unwrapList(
+                    List.of(src.readParcelableArray(null, PublishedContextHintWrapper.class)));
+            mAttributionDetails = null;
+            if (src.readBoolean()) {
+                mPublisherComponentId = UUID.fromString(src.readString8());
+                mPublishedTimestamp = Instant.ofEpochMilli(src.readLong());
+            } else {
+                mPublisherComponentId = null;
+                mPublishedTimestamp = Instant.ofEpochMilli(0);
+            }
         }
 
         private ConstructorParams(

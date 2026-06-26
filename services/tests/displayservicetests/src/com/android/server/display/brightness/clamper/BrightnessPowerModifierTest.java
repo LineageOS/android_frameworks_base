@@ -466,6 +466,60 @@ public class BrightnessPowerModifierTest {
         assertThat(stateBuilder.getCustomAnimationRate()).isEqualTo(customAnimationRate);
     }
 
+    @Test
+    public void testPowerThrottlingWithPerLevelBrightnessFloor() throws RemoteException {
+        // Setup throttling levels with per-level caps
+        // light: floor 0.3
+        // moderate: floor 0.2
+        // severe: floor not specified (should fall back to global floor 0.1)
+        onDisplayChanged(List.of(
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_LIGHT, 100f, 0.3f),
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_MODERATE, 50f, 0.2f),
+                new ThrottlingLevel(PowerManager.THERMAL_STATUS_SEVERE, 10f)
+        ));
+
+        // Scenario 1: LIGHT throttling, calculated cap is very low (0.03), should clamp to per-level floor (0.3)
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(2000f); // cap = (100/2000)*0.6 = 0.03 -> clamped to 0.3
+        mTestHandler.flush();
+        assertModifierState(DEFAULT_BRIGHTNESS, 0.3f, 0.3f, CUSTOM_ANIMATION_RATE, true);
+
+        // Scenario 2: Transition to MODERATE throttling.
+        // New quota = 50, old power = 2000 -> calculated cap = (50/2000)*0.6 = 0.015 -> clamped to moderate floor (0.2)
+        // Cap changes 0.3 -> 0.2, but already throttled, so should NOT set custom animation rate.
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_MODERATE);
+        mTestHandler.flush();
+        assertModifierState(DEFAULT_BRIGHTNESS, 0.2f, 0.2f, CUSTOM_ANIMATION_RATE_NOT_SET, true);
+
+        // Scenario 2b: Power updates to 1000f.
+        // Calculated cap = (50/1000)*0.6 = 0.03 -> clamped to 0.2.
+        // Cap does not change (remains 0.2), should NOT animate.
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(1000f);
+        mTestHandler.flush();
+        assertModifierState(DEFAULT_BRIGHTNESS, 0.2f, 0.2f, CUSTOM_ANIMATION_RATE_NOT_SET, true);
+
+        // Scenario 3: Transition to SEVERE throttling (no per-level floor, falls back to global floor 0.1)
+        // New quota = 10, old power = 1000 -> calculated cap = (10/1000)*0.6 = 0.006 -> clamped to global floor (0.1)
+        // Cap changes 0.2 -> 0.1, but already throttled, so should NOT set custom animation rate.
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_SEVERE);
+        mTestHandler.flush();
+        assertModifierState(DEFAULT_BRIGHTNESS, 0.1f, 0.1f, CUSTOM_ANIMATION_RATE_NOT_SET, true);
+
+        // Scenario 4: Transition back to LIGHT throttling.
+        // New quota = 100, old power = 1000 -> calculated cap = (100/1000)*0.6 = 0.06 -> clamped to light floor (0.3)
+        // Cap changes 0.1 -> 0.3, but already throttled, so should NOT set custom animation rate.
+        mTestInjector.mCapturedPmicMonitor.setThermalStatus(Temperature.THROTTLING_LIGHT);
+        mTestHandler.flush();
+        assertModifierState(DEFAULT_BRIGHTNESS, 0.3f, 0.3f, CUSTOM_ANIMATION_RATE_NOT_SET, true);
+
+        // Scenario 4b: Power decreases to 60f (under quota 100f, allows relaxing the cap)
+        // Calculated cap = (100/60)*0.3 = 0.5 -> should relax cap to 0.5.
+        // Cap changes 0.3 -> 0.5, but already throttled, so should NOT set custom animation rate.
+        mTestInjector.mCapturedPmicMonitor.setAvgPowerConsumed(60f);
+        mTestHandler.flush();
+        assertModifierState(DEFAULT_BRIGHTNESS, 0.5f, 0.5f, CUSTOM_ANIMATION_RATE_NOT_SET, true);
+    }
+
     private static class TestPmicMonitor extends PmicMonitor {
         private Temperature mCurrentTemperature;
         private float mCurrentAvgPower;

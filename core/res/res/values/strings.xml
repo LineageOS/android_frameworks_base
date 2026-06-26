@@ -6090,6 +6090,14 @@
     <string name="app_lock_permission_review_dialog_subtitle_files">
         Apps with access to your files
     </string>
+    <!-- Title of the dialog warning the user that locking the current app doesn't prevent other apps from seeing their messages. [CHAR LIMIT=60] -->
+    <string name="app_lock_permission_review_dialog_title_messages">
+        Your messages may still show in other apps
+    </string>
+    <!-- Subtitle introducing the list of other applications that have permission to access the user's messages. [CHAR LIMIT=40] -->
+    <string name="app_lock_permission_review_dialog_subtitle_messages">
+        Apps with access to your messages
+    </string>
     <!-- Label for the button that expands the collapsed list of apps to show all of them. [CHAR LIMIT=20] -->
     <string name="app_lock_permission_review_expand_app_list_button">
         View all
@@ -7377,6 +7385,12 @@
 
     <!-- The label of cast to others button for Share Cast feature.  [CHAR LIMIT=30] -->
     <string name="media_route_chooser_share_cast_others">Cast to others</string>
+
+    <!-- Title of notification when an unsupported RNDIS device is connected. [CHAR LIMIT=50] -->
+    <string name="usb_rndis_unsupported_title">USB tethering device will not work</string>
+    <!-- Message of notification when an unsupported RNDIS device is connected. [CHAR LIMIT=NONE] -->
+    <string name="usb_rndis_unsupported_message">The connected device uses an unsupported USB tethering standard. Consider using Wi-Fi instead.</string>
+
 
     <!-- [CHAR LIMIT=NONE] Accessibility description for the draggable divider in activity embedding. -->
     <string name="activity_embedding_divider_drag_handle_description">draggable divider</string>

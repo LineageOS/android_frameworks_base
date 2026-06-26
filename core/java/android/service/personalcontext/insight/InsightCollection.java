@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -70,6 +71,32 @@ public final class InsightCollection extends ContextInsight implements Iterable<
                         Objects.requireNonNullElse(
                                 b.getParcelableArrayList(KEY_INSIGHTS, ContextInsightWrapper.class),
                                 new ArrayList<>())));
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    InsightCollection(
+            @NonNull ContextInsight.ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(
+                baseParams,
+                readInsightsFromParcel(src));
+    }
+
+    private static List<ContextInsight> readInsightsFromParcel(Parcel src) {
+        final int count = src.readInt();
+        final List<ContextInsight> insights = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            insights.add(ContextInsight.readFromParcel(src));
+        }
+        return insights;
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        dest.writeInt(mInsights.size());
+        for (ContextInsight insight : mInsights) {
+            insight.writeToParcel(dest, flags, includeHints);
+        }
     }
 
     @NonNull

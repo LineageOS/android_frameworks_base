@@ -61,6 +61,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.server.companion.association.AssociationStore;
 import com.android.server.companion.transport.CompanionTransportManager;
 import com.android.server.companion.transport.SecureTransport;
+import com.android.server.companion.transport.TestTransport;
 import com.android.server.companion.transport.Transport;
 import com.android.server.companion.utils.CryptoUtils;
 
@@ -76,6 +77,12 @@ public class TrustPairingInitiatorProcessor {
     private final CompanionTransportManager mTransportManager;
     private final PackageManagerInternal mPackageManagerInternal;
     private final ComponentName mTrustPairingInitiatorActivity;
+    @NonNull
+    private final TrustKeyStore mTrustKeyStore;
+
+    @GuardedBy("mLock")
+    private final SparseArray<PairingState> mPairingStates = new SparseArray<>();
+    private final Object mLock = new Object();
 
     private static final class PairingState {
         boolean mLocalConsented;
@@ -89,18 +96,16 @@ public class TrustPairingInitiatorProcessor {
         }
     }
 
-    @GuardedBy("mLock")
-    private final SparseArray<PairingState> mPairingStates = new SparseArray<>();
-    private final Object mLock = new Object();
-
     public TrustPairingInitiatorProcessor(@NonNull Context context,
             @NonNull AssociationStore associationStore,
             @NonNull CompanionTransportManager transportManager,
-            @NonNull PackageManagerInternal packageManagerInternal) {
+            @NonNull PackageManagerInternal packageManagerInternal,
+            @NonNull TrustKeyStore trustKeyStore) {
         mContext = context;
         mAssociationStore = associationStore;
         mTransportManager = transportManager;
         mPackageManagerInternal = packageManagerInternal;
+        mTrustKeyStore = trustKeyStore;
         mTrustPairingInitiatorActivity = createRelative(
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingInitiatorActivity");
@@ -235,6 +240,13 @@ public class TrustPairingInitiatorProcessor {
                             .setTrustTypes(state.mTrustTypes).build());
             AssociationInfo updatedAssociation = mAssociationStore
                     .getAssociationById(associationId);
+            if (mTrustKeyStore != null && updatedAssociation != null) {
+                Transport transport = mTransportManager.getTransport(associationId);
+                if (transport != null && transport.getSessionKey() != null) {
+                    mTrustKeyStore.storeSessionUnique(updatedAssociation.getUserId(),
+                            associationId, transport.getSessionKey());
+                }
+            }
             if (state.mCallback != null) {
                 try {
                     state.mCallback.onDeviceTrusted(updatedAssociation);
@@ -309,9 +321,9 @@ public class TrustPairingInitiatorProcessor {
             return;
         }
 
-        if (transport instanceof SecureTransport) {
-            if (transport.isSecure()) {
-                Slog.i(TAG, "Transport is already secure (or mock secure for CTS), "
+        if (transport instanceof TestTransport || transport instanceof SecureTransport) {
+            if (transport instanceof TestTransport || transport.isSecure()) {
+                Slog.i(TAG, "Transport is already secure (or TestTransport for CTS), "
                         + "directly triggering trust pairing.");
                 onSecureChannelEstablished(associationId, callback, transport, trustTypes);
                 return;
@@ -359,8 +371,8 @@ public class TrustPairingInitiatorProcessor {
         Slog.i(TAG, "onSecureChannelEstablished id=[" + associationId + "]");
         try {
             byte[] sessionUnique = transport.getSessionKey();
-            if (sessionUnique == null && Build.isDebuggable()) {
-                Slog.i(TAG, "Session unique key is null in debug build; "
+            if (sessionUnique == null && transport instanceof TestTransport) {
+                Slog.i(TAG, "Session unique key is null in TestTransport; "
                         + "using mock session key for CTS/TestApp.");
                 sessionUnique = "CTS_TEST_KEY".getBytes();
             }

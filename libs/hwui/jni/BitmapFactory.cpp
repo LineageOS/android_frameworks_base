@@ -6,6 +6,7 @@
 #include <androidfw/ResourceTypes.h>
 #include <cutils/compiler.h>
 #include <fcntl.h>
+#include <hwui/ImageDecoderCommon.h>
 #include <nativehelper/JNIPlatformHelp.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -376,10 +377,10 @@ static jobject doDecode(JNIEnv* env, std::unique_ptr<SkStreamRewindable> stream,
 
     // b/276879147, fallback to RGBA_8888 when decoding HEIF and P010 is not supported.
     if (decodeColorType == kRGBA_1010102_SkColorType &&
-        codec->getEncodedFormat() == SkEncodedImageFormat::kHEIF &&
-        env->CallStaticBooleanMethod(gImageDecoder_class,
-                                     gImageDecoder_isP010SupportedForHEVCMethodID) == JNI_FALSE) {
-        decodeColorType = kN32_SkColorType;
+        codec->getEncodedFormat() == SkEncodedImageFormat::kHEIF) {
+        if (!isP010SupportedForHEVC()) {
+            decodeColorType = kN32_SkColorType;
+        }
     }
 
     sk_sp<SkColorSpace> decodeColorSpace = codec->computeOutputColorSpace(

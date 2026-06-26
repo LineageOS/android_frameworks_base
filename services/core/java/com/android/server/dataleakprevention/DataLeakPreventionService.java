@@ -24,10 +24,15 @@ import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.net.Uri;
+import android.os.UserHandle;
+import android.util.LruCache;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
@@ -35,6 +40,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
+import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +59,10 @@ public final class DataLeakPreventionService {
             Flags.enableDataLeakPrevention()
                     ? LockGuard.installNewLock(LockGuard.INDEX_DATA_LEAK_PREVENTION)
                     : new Object();
+
+    @GuardedBy("getLockObject()")
+    private final LruCache<PreEvaluationKey, List<FastRule>> mPreEvaluationCache =
+            new LruCache<>(4);
 
     @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1;
@@ -83,14 +93,82 @@ public final class DataLeakPreventionService {
             synchronized (getLockObject()) {
                 mCurrentUserId = userId;
                 mCachedPolicy = Collections.unmodifiableList(newRules);
+                mPreEvaluationCache.evictAll();
             }
         }
 
         @Override
         public boolean isDragAndDropAllowed(
                 int sourceUid, int targetUid, @Nullable ClipData clipData) {
-            // TODO: Implement drag/drop handling.
-            return true;
+            // 1. Skips DLP check if there is no clip data.
+            if (clipData == null) {
+                return true;
+            }
+
+            // 2. Skips DLP check if the source user is unmanaged.
+            int sourceUserId = UserHandle.getUserId(sourceUid);
+            synchronized (getLockObject()) {
+                if (sourceUserId != mCurrentUserId) {
+                    return true;
+                }
+            }
+
+            // 3. Skips DLP check if the clip data is small plain text.
+            boolean hasContentUri = false;
+            long totalTextSize = 0;
+            for (int i = 0; i < clipData.getItemCount(); i++) {
+                ClipData.Item item = clipData.getItemAt(i);
+                if (isContentUri(item.getUri())
+                        || (item.getIntent() != null
+                            && isContentUri(item.getIntent().getData()))) {
+                    hasContentUri = true;
+                    break;
+                }
+                if (item.getText() != null) {
+                    totalTextSize += item.getText().length();
+                }
+            }
+            if (!hasContentUri && totalTextSize <= DATA_TRANSFER_THRESHOLD_BYTES) {
+                return true;
+            }
+
+            String[] sourcePackages = mContext.getPackageManager().getPackagesForUid(sourceUid);
+            String[] targetPackages = mContext.getPackageManager().getPackagesForUid(targetUid);
+            if (sourcePackages == null || targetPackages == null) {
+                // This should not happen for drag and drop action. In case it does happen, we
+                // allow the action to proceed.
+                return true;
+            }
+
+            DataLeakPreventionRule rule = null;
+            String sourcePackage = null;
+            String targetPackage = null;
+            int targetUserId = UserHandle.getUserId(targetUid);
+            for (String sPkg : sourcePackages) {
+                for (String tPkg : targetPackages) {
+                    rule =evaluateDataLeakPrevention(sourceUserId, sPkg,
+                            targetUserId, tPkg, TransferAction.ACTION_TYPE_DATA_TRANSFER);
+                    if (rule != null) {
+                        // First match wins.
+                        sourcePackage = sPkg;
+                        targetPackage = tPkg;
+                        break;
+                    }
+                }
+                if (rule != null) {
+                    break;
+                }
+            }
+            if (rule == null) {
+                return true;
+            }
+
+            if (rule.getEnforcementAction().getReporting() == EnforcementAction.REPORTING_ENABLED) {
+                scheduleReportingClipboardEvent(rule, sourcePackage, targetPackage, clipData);
+            }
+
+            return rule.getEnforcementAction().getAccessControl()
+                    != EnforcementAction.ACCESS_CONTROL_BLOCKED;
         }
 
         @Override
@@ -116,6 +194,37 @@ public final class DataLeakPreventionService {
         public void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed) {
             // TODO: b/522112506 - implement
         }
+
+        @Override
+        public boolean isDataTransferDataLeakPreventionEnabled(@UserIdInt int userId) {
+            // TODO: Implement user managed check.
+            return false;
+        }
+
+        @Override
+        public boolean isCheckOnClipboardReadRequired(
+                @UserIdInt int userId, @NonNull String sourcePackage) {
+            // TODO: Implement write operation check.
+            return false;
+        }
+
+        @Override
+        public boolean precheckClipboardRead(
+                @NonNull String sourcePackage,
+                @UserIdInt int targetUserId,
+                @NonNull String targetPackage) {
+            // TODO: Implement read operation pre-check.
+            return true;
+        }
+
+        @Override
+        public boolean checkClipboardRead(
+                @NonNull String sourcePackage,
+                @UserIdInt int targetUserId,
+                @NonNull String targetPackage) {
+            // TODO: Implement read operation check.
+            return true;
+        }
     }
 
     /**
@@ -125,9 +234,9 @@ public final class DataLeakPreventionService {
      * matched.
      *
      * @param userId the ID of the user requesting the evaluation
-     * @param sourcePkg the I package name, or null
+     * @param sourcePkg the source package name
      * @param destUserId the destination user ID
-     * @param destPkg the destination package name, or null
+     * @param destPkg the destination package name
      * @param actionType the transfer action type
      * @return the matching rule, or null if no match found
      */
@@ -170,6 +279,60 @@ public final class DataLeakPreventionService {
         return null;
     }
 
+    /**
+     * Evaluates the given partial event against the cached policy.
+     *
+     * <p>This is an exhaustive evaluation. All matches are returned.
+     *
+     * @param userId the ID of the user requesting the evaluation
+     * @param sourcePkg the source package name
+     * @param actionType the transfer action type
+     * @return the list of ordered matching rules, or null if there is no policy for the given user
+     */
+    @VisibleForTesting
+    @Nullable
+    List<FastRule> preEvaluateDataLeakPrevention(
+            int userId,
+            @NonNull String sourcePkg,
+            @TransferAction.ActionType int actionType) {
+        PreEvaluationKey key = new PreEvaluationKey(sourcePkg, actionType);
+        List<FastRule> activeRules;
+        synchronized (getLockObject()) {
+            if (userId != mCurrentUserId) {
+                return null;
+            }
+            List<FastRule> cached = mPreEvaluationCache.get(key);
+            if (cached != null) {
+                return cached;
+            }
+            activeRules = mCachedPolicy;
+        }
+
+        if (activeRules == null) {
+            return null;
+        }
+
+        List<FastRule> matches = new ArrayList<>();
+        for (int i = 0; i < activeRules.size(); i++) {
+            FastRule rule = activeRules.get(i);
+            if (rule.partiallyMatches(sourcePkg, actionType)) {
+                matches.add(rule);
+            }
+        }
+
+        synchronized (getLockObject()) {
+            if (activeRules == mCachedPolicy) {
+                mPreEvaluationCache.put(key, matches);
+            }
+        }
+        return matches;
+    }
+
+    private void scheduleReportingClipboardEvent(DataLeakPreventionRule rule,
+            String sourcePackage, String targetPackage, ClipData data) {
+        // TODO: Implement reporting.
+    }
+
     /** Lifecycle class for the {@link DataLeakPreventionService}. */
     public static class Lifecycle extends SystemService {
         private final DataLeakPreventionService mService;
@@ -191,5 +354,9 @@ public final class DataLeakPreventionService {
             LockGuard.guard(LockGuard.INDEX_DATA_LEAK_PREVENTION);
         }
         return mLock;
+    }
+
+    private static boolean isContentUri(Uri uri) {
+        return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
     }
 }

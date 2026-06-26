@@ -19,6 +19,7 @@ package android.app;
 import static android.aiseal.Flags.aisealHostApis;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionManager;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2;
+import static android.app.Flags.clockManagerService;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
 import static android.content.pm.PackageManager.FEATURE_AISEAL;
 import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
@@ -50,6 +51,8 @@ import android.app.contentsafety.IContentSafetyManager;
 import android.app.contentsuggestions.ContentSuggestionsManager;
 import android.app.contentsuggestions.IContentSuggestionsManager;
 import android.app.contextualsearch.ContextualSearchManager;
+import android.app.customization.clock.ClockManager;
+import android.app.customization.clock.IClockManagerService;
 import android.app.ecm.EnhancedConfirmationFrameworkInitializer;
 import android.app.job.JobSchedulerFrameworkInitializer;
 import android.app.lskfreset.ILskfResetManager;
@@ -272,6 +275,8 @@ import android.security.IKeyChainManager;
 import android.security.KeyChainManager;
 import android.security.advancedprotection.AdvancedProtectionManager;
 import android.security.advancedprotection.IAdvancedProtectionService;
+import android.security.applock.AppLockManager;
+import android.security.applock.IAppLockManager;
 import android.security.attestationverification.AttestationVerificationManager;
 import android.security.attestationverification.IAttestationVerificationManagerService;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
@@ -988,6 +993,19 @@ public final class SystemServiceRegistry {
                                     ServiceManager.getServiceOrThrow(
                                             Context.VOICE_INTERACTION_MANAGER_SERVICE));
                             return new VoiceInteractionManager(service, ctx);
+                        }
+                    });
+        }
+
+        if (clockManagerService()) {
+            registerService(Context.CLOCK_MANAGER_SERVICE, ClockManager.class,
+                    new CachedServiceFetcher<ClockManager>() {
+                        @Override
+                        public ClockManager createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder b = ServiceManager.getService(Context.CLOCK_MANAGER_SERVICE);
+                            return b == null ? null : new ClockManager(
+                                    IClockManagerService.Stub.asInterface(b), ctx);
                         }
                     });
         }
@@ -2199,6 +2217,22 @@ public final class SystemServiceRegistry {
                     });
         }
 
+        registerService(
+                Context.APP_LOCK_SERVICE,
+                AppLockManager.class,
+                new CachedServiceFetcher<AppLockManager>() {
+                    @Override
+                    public AppLockManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        if (!android.security.Flags.appLockApis()
+                                || !android.security.Flags.appLockCore()) {
+                            throw new ServiceNotFoundException(Context.APP_LOCK_SERVICE);
+                        }
+                        final IBinder b = ServiceManager.getService(Context.APP_LOCK_SERVICE);
+                        return b == null ? null
+                                : new AppLockManager(IAppLockManager.Stub.asInterface(b));
+                    }
+                });
 
         sInitializing = true;
         try {

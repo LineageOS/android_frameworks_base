@@ -75,6 +75,8 @@ constructor(
                 } else {
                     val update = AgentTaskUpdateModel(state = state, event = event)
                     // TODO: b/514310130 - Only set this if demo mode is enabled.
+                    // TODO: b/515407627 - This setter won't work if the default state isn't set.
+                    // Add another command for setting default state during demo mode.
                     interactor.setAgentTask(update)
                 }
             }

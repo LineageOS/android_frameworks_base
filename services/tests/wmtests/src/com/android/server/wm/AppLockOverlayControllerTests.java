@@ -791,8 +791,12 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         // WHEN the overlay becomes visible
         overlay.setVisibleRequested(true);
 
-        // THEN the overlay is NOT finished because it is not an orphan
-        verify(overlay, never()).finishIfPossible(anyString(), anyBoolean());
+        // THEN the overlay is NOT finished synchronously (to avoid re-entrancy)
+        verify(overlay, never()).finishIfPossible(any(), anyBoolean());
+
+        // AND it remains not finished even after the handler runs
+        waitHandlerIdle(mAtm.mH);
+        verify(overlay, never()).finishIfPossible(any(), anyBoolean());
     }
 
     @Test
@@ -809,7 +813,11 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         // WHEN the overlay becomes visible
         overlay.setVisibleRequested(true);
 
-        // THEN the overlay is finished because it is an orphan
+        // THEN the overlay is NOT finished synchronously (to avoid re-entrancy)
+        verify(overlay, never()).finishIfPossible(any(), anyBoolean());
+
+        // BUT it is finished asynchronously once the handler processes the message
+        waitHandlerIdle(mAtm.mH);
         verify(overlay).finishIfPossible(eq("orphaned-app-lock-overlay"), anyBoolean());
     }
 
@@ -827,8 +835,36 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         // WHEN the overlay becomes visible
         overlay.setVisibleRequested(true);
 
-        // THEN the overlay is finished because its target is no longer locked
+        // THEN the overlay is NOT finished synchronously (to avoid re-entrancy)
+        verify(overlay, never()).finishIfPossible(any(), anyBoolean());
+
+        // BUT it is finished asynchronously once the handler processes the message
+        waitHandlerIdle(mAtm.mH);
         verify(overlay).finishIfPossible(eq("orphaned-app-lock-overlay"), anyBoolean());
+    }
+
+    @Test
+    public void onOverlayActivityBecomesVisible_detachedBeforeRunnable_doesNothing() {
+        // GIVEN a registered overlay that is an orphan
+        final Task task = getTestTask();
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+        mAppLockOverlayController.registerActivity(overlay);
+        overlay.setVisibleRequested(false);
+        clearInvocations(overlay);
+
+        // WHEN the overlay becomes visible (posts the runnable)
+        overlay.setVisibleRequested(true);
+
+        // AND the overlay is removed/detached BEFORE the handler runs
+        overlay.removeIfPossible();
+        clearInvocations(overlay);
+
+        // AND we idle the handler
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN the overlay is not finished because it was already detached
+        verify(overlay, never()).finishIfPossible(any(), anyBoolean());
     }
 
     @Test

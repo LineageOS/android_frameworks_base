@@ -96,6 +96,7 @@ import com.android.wm.shell.apptoweb.AppToWebRepository;
 import com.android.wm.shell.apptoweb.AssistContentRequester;
 import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.common.ComponentUtils;
+import com.android.wm.shell.desktopmode.DesktopModeUtils;
 import com.android.wm.shell.common.DisplayChangeController;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -2203,6 +2204,12 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             return decoration.createPropertyValuesHolderForAnimation();
         }
 
+        /**
+         * Notifies that the task resize animation is starting.
+         *
+         * @return {@code true} if the transaction was applied, {@code false} if the transaction was
+         *         not applied (deferring application to the caller).
+         */
         @Override
         public boolean onAnimationStart(int taskId, Transaction t, Rect bounds) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
@@ -2210,15 +2217,30 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 t.apply();
                 return true;
             }
-            decoration.showResizeVeil(t, bounds);
+            final boolean isVeilLess = DesktopModeUtils.isVeilLessResizeAnimationEnabled(
+                    mContext, decoration.getTaskInfo(), mDesktopConfig);
+            if (!isVeilLess) {
+                decoration.showResizeVeil(t, bounds);
+            }
             decoration.setAnimatingTaskResizeOrReposition(true);
-            return true;
+            return !isVeilLess;
         }
 
+        /**
+         * Notifies that the task bounds changed during the resize animation.
+         *
+         * @return {@code true} if the transaction was applied, {@code false} if the transaction was
+         *         not applied (deferring application to the caller).
+         */
         @Override
         public boolean onBoundsChange(int taskId, Transaction t, Rect bounds) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
             if (decoration == null) return false;
+            if (DesktopModeUtils.isVeilLessResizeAnimationEnabled(
+                    mContext, decoration.getTaskInfo(), mDesktopConfig)) {
+                // Suppress solid veil update
+                return false;
+            }
             decoration.updateResizeVeil(t, bounds);
             return true;
         }
@@ -2238,7 +2260,10 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                         decoration.getHasGlobalFocus(),
                         decoration.getExclusionRegion());
             }
-            decoration.hideResizeVeil();
+            if (!DesktopModeUtils.isVeilLessResizeAnimationEnabled(
+                    mContext, decoration.getTaskInfo(), mDesktopConfig)) {
+                decoration.hideResizeVeil();
+            }
             decoration.setAnimatingTaskResizeOrReposition(false);
             decoration.requestFocusMaximizeButton();
         }

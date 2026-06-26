@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
 import com.android.systemui.coroutines.newTracingContext
@@ -424,6 +425,43 @@ private val MAIN_DISPATCHER_SINGLETON by lazy {
     } else {
         AndroidUiDispatcher.Main
     } + newTracingContext("RepeatWhenAttached")
+}
+
+/**
+ * Calls [repeatOnLifecycle] if on the main thread, otherwise falls back to
+ * [coroutineScope]. [repeatOnLifecycle] is not thread-safe and crashes when
+ * observed from a non-main thread because it accesses [LifecycleRegistry]'s
+ * non-thread-safe observer list.
+ *
+ * A plain [coroutineScope] is sufficient for [Lifecycle.State.CREATED] because
+ * [ViewLifecycleOwner] never drops below CREATED while the view is attached —
+ * it only transitions to DESTROYED on detach, at which point [repeatWhenAttached]
+ * cancels the entire scope anyway. So the restart-on-reenter behavior of
+ * [repeatOnLifecycle] is unreachable and [coroutineScope] provides identical
+ * cancel-on-detach semantics.
+ *
+ * For [Lifecycle.State.STARTED], using [coroutineScope] means the block will
+ * keep running even when the window becomes invisible (where [repeatOnLifecycle]
+ * would cancel and restart it). This is an acceptable tradeoff since the
+ * alternative is crashing on a background thread.
+ *
+ * [Lifecycle.State.RESUMED] is not supported off the main thread because the
+ * block would silently lose restart-on-focus-change semantics, which is a more
+ * meaningful behavioral difference.
+ */
+public suspend inline fun LifecycleOwner.repeatOnLifecycleIfOnMainThread(
+    state: Lifecycle.State,
+    crossinline block: suspend CoroutineScope.() -> Unit,
+) {
+    if (Looper.getMainLooper() == Looper.myLooper()) {
+        repeatOnLifecycle(state) { block() }
+    } else {
+        check(state == Lifecycle.State.CREATED || state == Lifecycle.State.STARTED) {
+            "repeatOnLifecycleIfOnMainThread called off the main thread with" +
+                " state=$state. Only CREATED or STARTED are supported off the main thread."
+        }
+        coroutineScope { block() }
+    }
 }
 
 private const val DEFAULT_TRACE_NAME = "repeatWhenAttached"

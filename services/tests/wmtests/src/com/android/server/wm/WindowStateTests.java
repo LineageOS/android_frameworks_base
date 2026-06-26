@@ -112,6 +112,7 @@ import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
 import android.util.ArraySet;
 import android.util.MergedConfiguration;
+import android.view.AddWindowResult;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.IWindow;
@@ -2119,8 +2120,8 @@ public class WindowStateTests extends WindowTestsBase {
         params.flags = FLAG_NOT_FOCUSABLE | FLAG_ALT_FOCUSABLE_IM;
 
         mWm.addWindow(session, client, params, View.VISIBLE, DEFAULT_DISPLAY,
-                0 /* userUd */, WindowInsets.Type.defaultVisible(), null,
-                new WindowRelayoutResult());
+                0 /* userUd */, WindowInsets.Type.defaultVisible(),
+                new AddWindowResult());
         mWm.relayoutWindow(session, client, params, 100, 200, View.VISIBLE, 0, 0, 0,
                 outRelayoutResult, clientSurfaceControl);
         waitHandlerIdle(mWm.mH);

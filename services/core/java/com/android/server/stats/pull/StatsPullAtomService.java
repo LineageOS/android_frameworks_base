@@ -2682,7 +2682,9 @@ public class StatsPullAtomService extends SystemService {
                             managedProcess.mHostingComponentTypes,
                             managedProcess.mHistoricalHostingComponentTypes,
                             dmaBufRssInKilobytes,
-                            ActivityManager.processStateAmToProto(managedProcess.procState)));
+                            ActivityManager.processStateAmToProto(managedProcess.procState),
+                            managedProcess.currentTimeInStateMs,
+                            managedProcess.totalProcessDurationMs));
         }
         // Complement the data with native system processes. Given these measurements can be taken
         // in response to LMKs happening, we want to first collect the managed app stats (to
@@ -2715,7 +2717,9 @@ public class StatsPullAtomService extends SystemService {
                             HOSTING_COMPONENT_TYPE_EMPTY,
                             HOSTING_COMPONENT_TYPE_EMPTY,
                             dmaBufRssInKilobytes,
-                            ActivityManager.processStateAmToProto(PROCESS_STATE_UNKNOWN)));
+                            ActivityManager.processStateAmToProto(PROCESS_STATE_UNKNOWN),
+                            0L,
+                            0L));
         }
         return StatsManager.PULL_SUCCESS;
     }

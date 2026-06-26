@@ -282,6 +282,17 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
     }
 
     @Test
+    fun start_noMatchingUserNotifications_mediaControllerInitFromSession() {
+        setupNotificationMock(userHandle = UserHandle.of(1000))
+        whenever(mNotification.isMediaNotification).thenReturn(true)
+
+        mMediaSwitchingController.start(mCb)
+
+        // Falls back to use a MediaController from a MediaSession.
+        verify(mSessionMediaController).registerCallback(any())
+    }
+
+    @Test
     fun start_withoutPackageName_verifyMediaControllerInit() {
         mMediaSwitchingController = createMediaSwitchingController(packageName = null)
 
@@ -1461,6 +1472,17 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
     }
 
     @Test
+    fun getNotificationLargeIcon_noMatchingUserNotifications_returnsNull() {
+        setupNotificationMock(userHandle = UserHandle.of(1000))
+        mNotification.stub {
+            on { isMediaNotification } doReturn true
+            on { getLargeIcon() } doReturn mock<Icon>()
+        }
+
+        assertThat(mMediaSwitchingController.getNotificationIcon()).isNull()
+    }
+
+    @Test
     @Throws(Exception::class)
     fun getAppIcon_noNotificationIcon_returnsPackageIcon() {
         // no notification icon
@@ -1486,6 +1508,24 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         }
 
         assertThat(mMediaSwitchingController.getAppIcon()).isEqualTo(drawable)
+    }
+
+    @Test
+    @Throws(Exception::class)
+    fun getAppIcon_noMatchingUserNotifications_returnsPackageIcon() {
+        setupNotificationMock(userHandle = UserHandle.of(1000))
+        val notificationDrawable = mock<Drawable>()
+        val icon = mock<Icon> { on { loadDrawable(any()) } doReturn notificationDrawable }
+        mNotification.stub {
+            on { isMediaNotification } doReturn true
+            on { getSmallIcon() } doReturn icon
+        }
+
+        val packageIcon = mock<Drawable>()
+        mContext.prepareCreateContextAsUser(mUserHandle, mContext)
+        whenever(mPackageManager.getApplicationIcon(mPackageName)).thenReturn(packageIcon)
+
+        assertThat(mMediaSwitchingController.getAppIcon()).isEqualTo(packageIcon)
     }
 
     @Test
@@ -2029,7 +2069,7 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
         )
     }
 
-    private fun setupNotificationMock() {
+    private fun setupNotificationMock(userHandle: UserHandle = mUserHandle) {
         val mediaSessionToken =
             mock<MediaSession.Token> { on { binder } doReturn mock<ISessionController>() }
         val mediaSessionBundle =
@@ -2043,6 +2083,7 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
             mock<StatusBarNotification> {
                 on { notification } doReturn mNotification
                 on { packageName } doReturn mPackageName
+                on { user } doReturn userHandle
             }
         val notificationEntry =
             mock<NotificationEntry> { on { this.sbn } doReturn statusBarNotification }

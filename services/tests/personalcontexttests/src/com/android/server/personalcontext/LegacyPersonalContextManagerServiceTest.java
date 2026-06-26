@@ -59,6 +59,7 @@ import android.provider.Settings;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.PersonalContextManagerMetadata;
+import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -125,6 +126,7 @@ public class LegacyPersonalContextManagerServiceTest {
     @Mock private EmbeddedInsightRenderer mEmbeddedInsightRenderer;
 
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
+    @Mock private UnderstanderSettings mUnderstanderSettings;
 
     private FakePermissionEnforcer mFakePermissionEnforcer;
 
@@ -186,7 +188,8 @@ public class LegacyPersonalContextManagerServiceTest {
                                         mAccessController,
                                         executor) -> mEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
-                                mPackageMonitorProxy));
+                                mPackageMonitorProxy,
+                                mUnderstanderSettings));
 
         mLocalService = mService.new LocalService();
 

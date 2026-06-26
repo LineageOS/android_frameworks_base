@@ -1347,9 +1347,7 @@ public final class ViewTreeObserver {
         }
     }
 
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_INSETS_ANIMATION_LIFECYCLE_LISTENER)
-    @UnsupportedAppUsage
-    public void dispatchOnWindowInsetsAnimationPrepare(@NonNull WindowInsetsAnimation animation) {
+    void dispatchOnWindowInsetsAnimationPrepare(@NonNull WindowInsetsAnimation animation) {
         final CopyOnWriteArray<WindowInsetsAnimationListener> listeners =
                 mWindowInsetsAnimationListeners;
         if (listeners != null && listeners.size() > 0) {
@@ -1365,9 +1363,7 @@ public final class ViewTreeObserver {
         }
     }
 
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_INSETS_ANIMATION_LIFECYCLE_LISTENER)
-    @UnsupportedAppUsage
-    public void dispatchOnWindowInsetsAnimationEnd(@NonNull WindowInsetsAnimation animation) {
+    void dispatchOnWindowInsetsAnimationEnd(@NonNull WindowInsetsAnimation animation) {
         final CopyOnWriteArray<WindowInsetsAnimationListener> listeners =
                 mWindowInsetsAnimationListeners;
         if (listeners != null && listeners.size() > 0) {

@@ -21,9 +21,8 @@ import static com.android.server.am.TestUtils.waitUntil;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 
-import android.platform.test.annotations.Presubmit;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.LargeTest;
 
 import org.junit.After;
 import org.junit.BeforeClass;
@@ -38,7 +37,7 @@ import org.junit.runner.RunWith;
  * Build/Install/Run:
  *   atest MemoryLimiterSysTest
  */
-@Presubmit
+@LargeTest
 @RunWith(AndroidJUnit4.class)
 public class MemoryLimiterSysTest {
 
@@ -75,23 +74,22 @@ public class MemoryLimiterSysTest {
         // Wait for the system server to set its limits.  Any limit that is not "max" is okay; it
         // means the system server knows about the test app and is ready to handle "manual"
         // commands.  The test only runs if app limits are configured not "max".
-        assertTrue(waitUntil(() -> helper.currentMemHigh() != sProcessMemoryMax, 5000));
+        assertTrue(waitUntil(() -> helper.currentMemHigh() != sProcessMemoryMax));
 
         // Now test the manual shell command.  This goes through system_server so it cannot be done
         // locally.  Set the limit to 975MB, which is unlikely to be confused with a value from the
         // currently running configuration file.
-        int limitInMB = 975;
-        helper.setSystemManualLimit(limitInMB);
-        long expectedMem = limitInMB * MB;
-        long expectedSwap = expectedMem;
-        helper.expectMemHigh(expectedMem);
-        helper.expectSwapMax(expectedSwap);
+        long limit = 975 * MB;
+        helper.setSystemManualLimit(limit);
+        helper.expectMemHigh(limit);
+        helper.expectSwapMax(limit);
 
         // Now try to exceed the limits.  Set a lower limit (40MB), otherwise the test will time
         // out as the app tries to grow.  Then grow the app and wait for the app to exit.  The
-        // test completes as soon as the process exits, with a maximum wait of 120s.
-        helper.setSystemManualLimit(40);
-        helper.resize(100);
+        // test completes as soon as the process exits, with a maximum wait of 120s.  The long wait
+        // time accommodates the long poll cycle in the system_server MemoryLimiter.
+        helper.setSystemManualLimit(40 * MB);
+        helper.resize(100 * MB);
         assertTrue(helper.waitExited(120_000));
     }
 }

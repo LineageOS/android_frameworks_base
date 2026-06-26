@@ -29,6 +29,7 @@ import android.util.Slog;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.ArrayDeque;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
@@ -144,6 +145,9 @@ public class RemoteCallbackList<E extends IInterface> {
         final Object mCookie;
         final Queue<Consumer<E>> mCallbackQueue;
         int mCurrentState = IBinder.FrozenStateChangeCallback.STATE_UNFROZEN;
+        // Generation counter for state changes, used to abort callback invocation loops
+        // that were started by a previous state change but are running outside the lock.
+        int mStateGeneration = 0;
 
         Interface(E callbackInterface, Object cookie) {
             mBinder = callbackInterface.asBinder();
@@ -155,14 +159,68 @@ public class RemoteCallbackList<E extends IInterface> {
         }
 
         @Override
-        public synchronized void onFrozenStateChanged(@NonNull IBinder who, int state) {
+        public void onFrozenStateChanged(@NonNull IBinder who, int state) {
+            if (Flags.remoteCallbackListDeadlockResolution()) {
+                onFrozenStateChangedUnlocked(state);
+            } else {
+                onFrozenStateChangedLocked(state);
+            }
+        }
+
+        private synchronized void onFrozenStateChangedLocked(int state) {
             if (state == STATE_UNFROZEN && mCallbackQueue != null) {
                 while (!mCallbackQueue.isEmpty()) {
                     Consumer<E> callback = mCallbackQueue.poll();
-                    callback.accept(mInterface);
+                    if (callback != null) {
+                        callback.accept(mInterface);
+                    }
                 }
             }
             mCurrentState = state;
+        }
+
+        private void onFrozenStateChangedUnlocked(int state) {
+            Queue<Consumer<E>> callbacksToInvoke = new ArrayDeque<>();
+            int localGeneration;
+            synchronized (this) {
+                // Increment the generation to signal any older processing loops to abort.
+                mStateGeneration++;
+                localGeneration = mStateGeneration;
+            }
+
+            while (true) {
+                synchronized (this) {
+                    // If the generation changed, a newer state change invocation has started.
+                    // Abort immediately to prevent stale callbacks/state updates.
+                    if (localGeneration != mStateGeneration) {
+                        return;
+                    }
+                    if (state == STATE_UNFROZEN && mCallbackQueue != null) {
+                        while (!mCallbackQueue.isEmpty()) {
+                            Consumer<E> callback = mCallbackQueue.poll();
+                            if (callback != null) {
+                                callbacksToInvoke.offer(callback);
+                            }
+                        }
+                    }
+
+                    if (callbacksToInvoke.isEmpty()) {
+                        mCurrentState = state;
+                        break;
+                    }
+                }
+
+                while (!callbacksToInvoke.isEmpty()) {
+                    Consumer<E> callback = callbacksToInvoke.poll();
+                    if (callback != null) {
+                        try {
+                            callback.accept(mInterface);
+                        } catch (Throwable t) {
+                            Slog.e(TAG, "Error performing callback", t);
+                        }
+                    }
+                }
+            }
         }
 
         void addCallback(@NonNull Consumer<E> callback) {
@@ -170,29 +228,38 @@ public class RemoteCallbackList<E extends IInterface> {
                 callback.accept(mInterface);
                 return;
             }
+            boolean invokeImmediately = false;
             synchronized (this) {
                 if (mCurrentState == STATE_UNFROZEN) {
-                    callback.accept(mInterface);
-                    return;
+                    if (Flags.remoteCallbackListDeadlockResolution()) {
+                        invokeImmediately = true;
+                    } else {
+                        callback.accept(mInterface);
+                        return;
+                    }
+                } else {
+                    switch (mFrozenCalleePolicy) {
+                        case FROZEN_CALLEE_POLICY_ENQUEUE_ALL:
+                            if (mCallbackQueue.size() >= mMaxQueueSize) {
+                                mCallbackQueue.poll();
+                            }
+                            mCallbackQueue.offer(callback);
+                            break;
+                        case FROZEN_CALLEE_POLICY_ENQUEUE_MOST_RECENT:
+                            mCallbackQueue.clear();
+                            mCallbackQueue.offer(callback);
+                            break;
+                        case FROZEN_CALLEE_POLICY_DROP:
+                            // Do nothing. Just ignore the callback.
+                            break;
+                        case FROZEN_CALLEE_POLICY_UNSET:
+                            // Do nothing. Should have returned at the start of the method.
+                            break;
+                    }
                 }
-                switch (mFrozenCalleePolicy) {
-                    case FROZEN_CALLEE_POLICY_ENQUEUE_ALL:
-                        if (mCallbackQueue.size() >= mMaxQueueSize) {
-                            mCallbackQueue.poll();
-                        }
-                        mCallbackQueue.offer(callback);
-                        break;
-                    case FROZEN_CALLEE_POLICY_ENQUEUE_MOST_RECENT:
-                        mCallbackQueue.clear();
-                        mCallbackQueue.offer(callback);
-                        break;
-                    case FROZEN_CALLEE_POLICY_DROP:
-                        // Do nothing. Just ignore the callback.
-                        break;
-                    case FROZEN_CALLEE_POLICY_UNSET:
-                        // Do nothing. Should have returned at the start of the method.
-                        break;
-                }
+            }
+            if (invokeImmediately) {
+                callback.accept(mInterface);
             }
         }
 

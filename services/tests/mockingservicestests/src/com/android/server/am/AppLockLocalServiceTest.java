@@ -27,11 +27,15 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import android.Manifest;
 import android.app.AppGlobals;
@@ -48,6 +52,7 @@ import android.content.pm.UserInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Process;
@@ -57,6 +62,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.Flags;
+import android.security.applock.IPackageLockedStateListener;
 import android.util.SparseArray;
 
 import androidx.annotation.Nullable;
@@ -172,6 +178,8 @@ public class AppLockLocalServiceTest {
     private ActivityInfo mActivityInfo;
     @Mock
     private ActivityInfo mActivityInfo2;
+    @Mock
+    private IPackageLockedStateListener mRemoteListener;
 
     @Before
     public void setUp() throws Exception {
@@ -218,6 +226,7 @@ public class AppLockLocalServiceTest {
         when(mActivityAssistInfo2.getUserId()).thenReturn(TEST_USER_ID_1);
         when(mActivityAssistInfo2.getComponentName()).thenReturn(TEST_COMPONENT_2);
 
+        when(mRemoteListener.asBinder()).thenReturn(mock(IBinder.class));
         // Set up App Lock Enabled users and packages
         mUserInfos.add(TEST_USER_FULL_1);
         mUserInfos.add(TEST_USER_FULL_2);
@@ -937,6 +946,52 @@ public class AppLockLocalServiceTest {
         assertThat(packagesForUser2).containsExactly(TEST_PACKAGE_1);
 
         assertThat(appLockEnabledPackages.get(TEST_USER_ID_3)).isNull();
+    }
+
+    @Test
+    public void registerPackageLockedStateListener_notifiesOnLockedStateChange()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        mAppLockLocalService.registerPackageLockedStateListener(mRemoteListener);
+
+        // 1. Mock package in background/not visible
+        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
+
+        // 2. Enable App Lock
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 3. Verify it notified as locked
+        verify(mRemoteListener).onPackageLockedStateChanged(TEST_PACKAGE_1, TEST_USER_ID_1, true);
+
+        // 4. Authenticate
+        mAppLockLocalService.setAppLockEnabledPackageSuccessfullyAuthenticated(TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 5. Verify it notified as unlocked
+        verify(mRemoteListener).onPackageLockedStateChanged(TEST_PACKAGE_1, TEST_USER_ID_1, false);
+    }
+
+    @Test
+    public void unregisterPackageLockedStateListener_stopsNotifications()
+            throws Exception {
+        mAppLockLocalService.systemServicesReady();
+        mAppLockLocalService.registerPackageLockedStateListener(mRemoteListener);
+        mAppLockLocalService.unregisterPackageLockedStateListener(mRemoteListener);
+
+        // 1. Mock package in background/not visible
+        when(mActivityTaskManagerInternal.getTopVisibleActivities()).thenReturn(List.of());
+        setupProcessAndUidRecord(PROCESS_STATE_IMPORTANT_BACKGROUND);
+
+        // 2. Enable App Lock
+        mAppLockLocalService.handleAppLockEnabled(TEST_PACKAGE_1, TEST_USER_ID_1);
+        mTestHandler.executeRunnables();
+
+        // 3. Verify it was NOT notified
+        verify(mRemoteListener, never()).onPackageLockedStateChanged(anyString(), anyInt(),
+                anyBoolean());
     }
 
     @Test

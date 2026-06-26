@@ -267,7 +267,6 @@ public class LogicalDisplayEventControllerTest {
 
     @EnableFlags({
             Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
-            Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS,
             Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
     })
     @Test
@@ -342,7 +341,6 @@ public class LogicalDisplayEventControllerTest {
 
     @EnableFlags({
             Flags.FLAG_ENABLE_DISPLAY_EVENT_MERGING,
-            Flags.FLAG_DISPLAY_LISTENER_PERFORMANCE_IMPROVEMENTS,
             Flags.FLAG_COMMITTED_STATE_SEPARATE_EVENT,
     })
     @Test

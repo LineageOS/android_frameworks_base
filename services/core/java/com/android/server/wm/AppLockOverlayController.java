@@ -529,7 +529,18 @@ final class AppLockOverlayController {
                 if (isOverlay) {
                     ProtoLog.d(WM_DEBUG_APP_LOCK, "onActivityVisibleRequestedChanged: Overlay is"
                             + " becoming visible %s, checking if it's orphaned", activity);
-                    finishActivityOverlayIfOrphan(activity);
+                    // Post to the handler to avoid synchronous re-entrancy. If the overlay is
+                    // determined to be an orphan (e.g. because the target app was unlocked in the
+                    // background), finishing it synchronously here would destroy and detach it in
+                    // the middle of its own resume path (resumeTopActivity), leading to a
+                    // NullPointerException when the resume loop continues.
+                    mAtmService.mH.post(() -> {
+                        synchronized (mWmService.mGlobalLock) {
+                            if (activity.isAttached()) {
+                                finishActivityOverlayIfOrphan(activity);
+                            }
+                        }
+                    });
                 } else {
                     if (isActivityLockedByAppLock(activity)) {
                         ProtoLog.d(WM_DEBUG_APP_LOCK, "onActivityVisibleRequestedChanged: Locked"

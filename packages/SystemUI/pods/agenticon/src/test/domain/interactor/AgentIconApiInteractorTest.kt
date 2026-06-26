@@ -78,9 +78,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTask_nullStateAndEvent_iconAndWhisperAreNull() =
+    fun setAgentTask_nullStateAndEvent_iconIsDefault_whisperIsNull() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             val update = createAgentTaskUpdate(state = null, event = null)
             val callback = FakeAgentTaskCallback()
@@ -91,7 +92,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
                 userId = 0,
             )
 
-            assertThat(iconSceneRepository.icon).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
             assertThat(whisperSceneRepository.text).isNull()
 
             assertThat(callback.outcome).isNotNull()
@@ -104,6 +105,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     fun setAgentTask_withStateOnly_onlyIconRepoUpdated() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             val icon = createIcon(context)
             val pendingIntent = createPendingIntent(context)
@@ -142,6 +144,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_nullBackground() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             val pendingIntent = createPendingIntent(context)
             val event =
@@ -164,7 +167,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(whisperSceneRepository.clickIntent).isEqualTo(pendingIntent)
             assertThat(whisperSceneRepository.background).isNull()
 
-            assertThat(iconSceneRepository.icon).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
 
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isFalse()
@@ -176,6 +179,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withBackground() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
 
             val background = createIcon(context)
             val event = createAgentTaskEvent(context, textBackground = background)
@@ -194,7 +198,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(receivedBackground.appPackageName).isEqualTo("pkg")
             assertThat(receivedBackground.contentDescription).isNull()
 
-            assertThat(iconSceneRepository.icon).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
 
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isFalse()
@@ -203,9 +207,36 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withStartIcon() =
+        kosmos.runTest {
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+            val whisperStartIcon = createIcon(context)
+            val event = createAgentTaskEvent(context, startIcon = whisperStartIcon)
+            val update = createAgentTaskUpdate(event = event)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.startIcon).isNotNull()
+            val receivedStartIcon = whisperSceneRepository.startIcon!!
+            assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
+            assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedStartIcon.contentDescription).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withStateAndEvent_bothReposUpdated() =
         kosmos.runTest {
             underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
             val state = createAgentTaskState(context)
             val event = createAgentTaskEvent(context)
             val update = createAgentTaskUpdate(state = state, event = event)
@@ -223,5 +254,25 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isTrue()
             assertThat(callback.outcome!!.isEventShown).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_butNoDefault_callbackGetsError() =
+        kosmos.runTest {
+            underTest.start()
+            realAgentIconInteractor.setDefaultAgentState(null)
+
+            val update = createAgentTaskUpdate(state = createAgentTaskState(context), event = null)
+            val callback = FakeAgentTaskCallback()
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = callback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(callback.error).isNotNull()
+            assertThat(callback.outcome).isNull()
         }
 }

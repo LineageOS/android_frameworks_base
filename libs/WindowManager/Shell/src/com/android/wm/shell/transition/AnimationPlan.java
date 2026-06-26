@@ -19,6 +19,7 @@ package com.android.wm.shell.transition;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_MIXPATCHER;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.util.ArrayMap;
 import android.util.Slog;
 import android.window.TransitionInfo;
@@ -68,6 +69,11 @@ public class AnimationPlan {
 
     /** Temporary list of changes which have been assigned by the current planner. */
     final ArrayList<WindowContainerToken> mPlannedSoFar = new ArrayList<>();
+
+    /**
+     * If set, it means this legacy animation is part of the plan (and will apply the startT)
+     */
+    @Nullable ITransitionAnimation mLegacyAnimation = null;
 
     AnimationPlan(@NonNull ShellExecutor mainExecutor,
             @NonNull Predicate<WindowContainerToken> animatingContainers) {

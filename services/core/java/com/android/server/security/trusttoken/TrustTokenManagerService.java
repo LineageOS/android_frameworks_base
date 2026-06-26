@@ -298,7 +298,7 @@ public class TrustTokenManagerService extends SystemService {
                 try {
                     try (var token =
                             new com.google.android.security.trusttoken.TrustToken(
-                                    getTrustAnchor(), setWithKey.getTokenSet().getTokenSet())) {
+                                    getTrustAnchor(), setWithKey.getTokenSet().getEncoded())) {
                         // No exception means the token is valid.
                     } catch (IllegalArgumentException e) {
                         Slog.e(TAG, "Fetched an invalid token: " + e.toString());
@@ -531,7 +531,7 @@ public class TrustTokenManagerService extends SystemService {
                             // Verify the token.
                             try (var token =
                                     new com.google.android.security.trusttoken.TrustToken(
-                                            anchor, tokenSetWithKey.getTokenSet().getTokenSet())) {
+                                            anchor, tokenSetWithKey.getTokenSet().getEncoded())) {
                                 // No exception is good.
                             } catch (IllegalArgumentException e) {
                                 return false;
@@ -706,7 +706,7 @@ public class TrustTokenManagerService extends SystemService {
                         var tokenSet =
                                 new TrustTokenSet.Builder()
                                         .setType(TrustTokenSet.TYPE_VERIFIED_DEVICE)
-                                        .setTokenSet(encoded)
+                                        .setEncoded(encoded)
                                         .setExpireAt(token.getExpirationTime())
                                         .setCreatedAt(token.getIssuedAt())
                                         .setPublicKey(token.getPublicKey())

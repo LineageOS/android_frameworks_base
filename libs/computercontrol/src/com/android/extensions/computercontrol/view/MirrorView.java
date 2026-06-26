@@ -352,8 +352,10 @@ public class MirrorView extends FrameLayout {
         var insets = mWindowInsets.inset(Insets.max(Insets.NONE, mirrorBoundsInsets))
                 .getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
 
-        // 3. Combine with the cropped area insets (from scaling) using Insets.max()
-        return Insets.max(insets, mMirrorSurface.getCroppedAreaAsInsets());
+        // 3. Combine with the cropped area insets (from scaling) using Insets.add() because the
+        // cropped area insets represent content pushed outside the view boundary while view insets
+        // extend inward from the view edge.
+        return Insets.add(insets, mMirrorSurface.getCroppedAreaAsInsets());
     }
 
     private void updateScale() {

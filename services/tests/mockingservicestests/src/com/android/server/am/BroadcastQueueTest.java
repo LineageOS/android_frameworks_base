@@ -75,7 +75,6 @@ import android.content.ComponentName;
 import android.content.IIntentReceiver;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Binder;
 import android.os.Bundle;
@@ -535,6 +534,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
                 callerApp.getPid(), callerApp.info.uid, false, null, null, null, null,
                 AppOpsManager.OP_NONE, options, receivers, callerApp, resultTo,
                 Activity.RESULT_OK, null, resultExtras, ordered, false, false, userId,
+                callerApp.info.uid, callerApp.info.uid,
                 BackgroundStartPrivileges.NONE, false, null, PROCESS_STATE_UNKNOWN,
                 mPlatformCompat);
     }
@@ -2971,5 +2971,77 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         // We can also verify that the receiver was not scheduled on the app thread.
         verify(thread, times(0)).scheduleReceiver(any(), any(), any(), anyInt(),
                 any(), any(), anyBoolean(), anyBoolean(), anyInt(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNGRADE_SELF_BROADCASTS)
+    public void testSelfBroadcast_Redirected() throws Exception {
+        final ProcessRecord app = new ActiveProcBuilder(PACKAGE_RED).build();
+        final IApplicationThread thread = app.getOnewayThread();
+
+        final Intent intent = new Intent(Intent.ACTION_TIME_TICK);
+        final BroadcastFilter receiver = makeRegisteredReceiver(app);
+
+        enqueueBroadcast(makeBroadcastRecord(intent, app, List.of(receiver)));
+
+        waitForIdle();
+
+        // Verify that it was redirected to the client-side queue
+        verify(thread).scheduleSelfBroadcast(any());
+
+        // Verify that the normal queue delivery path was bypassed
+        verify(thread, never()).scheduleRegisteredReceiver(any(), any(), anyInt(), any(), any(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyInt(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNGRADE_SELF_BROADCASTS)
+    public void testSelfBroadcast_DifferentProcess_Registered_NotRedirected() throws Exception {
+        final ProcessRecord senderApp = new ActiveProcBuilder(PACKAGE_RED).build();
+        final ProcessRecord receiverApp = new ActiveProcBuilder(PACKAGE_RED)
+                .setProcessName(PROCESS_RED)
+                .build();
+
+        final IApplicationThread senderThread = senderApp.getOnewayThread();
+        final IApplicationThread receiverThread = receiverApp.getOnewayThread();
+
+        final Intent intent = new Intent(Intent.ACTION_TIME_TICK);
+        final BroadcastFilter receiver = makeRegisteredReceiver(receiverApp);
+
+        enqueueBroadcast(makeBroadcastRecord(intent, senderApp, List.of(receiver)));
+
+        waitForIdle();
+
+        // Verify that it was NOT redirected to the sender's client-side queue
+        verify(senderThread, never()).scheduleSelfBroadcast(any());
+
+        // Verify that it went through the normal queue delivery path to the receiver's process
+        verify(receiverThread).scheduleRegisteredReceiver(any(), any(), anyInt(), any(), any(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyInt(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DOWNGRADE_SELF_BROADCASTS)
+    public void testSelfBroadcast_DifferentProcess_Manifest_NotRedirected() throws Exception {
+        final ProcessRecord senderApp = new ActiveProcBuilder(PACKAGE_RED).build();
+        final ProcessRecord receiverApp = new ActiveProcBuilder(PACKAGE_RED)
+                .setProcessName(PROCESS_RED)
+                .build();
+
+        final IApplicationThread senderThread = senderApp.getOnewayThread();
+
+        final Intent intent = new Intent(Intent.ACTION_TIMEZONE_CHANGED);
+        final ResolveInfo receiver = makeManifestReceiver(PACKAGE_RED, PROCESS_RED,
+                CLASS_RED, UserHandle.USER_SYSTEM);
+
+        enqueueBroadcast(makeBroadcastRecord(intent, senderApp, List.of(receiver)));
+
+        waitForIdle();
+
+        // Verify that it was NOT redirected to the sender's client-side queue
+        verify(senderThread, never()).scheduleSelfBroadcast(any());
+
+        // Verify that it went through the normal queue delivery path to the receiver's process
+        verifyScheduleReceiver(receiverApp, intent);
     }
 }

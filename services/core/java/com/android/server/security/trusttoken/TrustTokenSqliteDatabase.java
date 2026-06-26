@@ -309,7 +309,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                         new TrustTokenSet.Builder()
                                 .setType(type)
                                 .setPublicKey(key.getPublicKey())
-                                .setTokenSet(
+                                .setEncoded(
                                         cursor.getBlob(
                                                 cursor.getColumnIndexOrThrow(
                                                         Schema.TrustToken.TOKEN_SET)))
@@ -338,7 +338,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
             values.put(Schema.TrustToken.WRAPPING_KEY, key.getWrappingKey());
             values.put(Schema.TrustToken.PRIVATE_KEY, key.getPrivateKey());
             values.put(Schema.TrustToken.TYPE, token.getType());
-            values.put(Schema.TrustToken.TOKEN_SET, token.getTokenSet());
+            values.put(Schema.TrustToken.TOKEN_SET, token.getEncoded());
             values.put(Schema.TrustToken.CREATED_AT, token.getCreatedAt().toEpochMilli());
             values.put(Schema.TrustToken.EXPIRE_AT, token.getExpireAt().toEpochMilli());
             try {

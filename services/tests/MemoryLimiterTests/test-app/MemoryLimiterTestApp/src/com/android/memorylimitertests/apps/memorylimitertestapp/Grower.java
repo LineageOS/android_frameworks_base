@@ -16,8 +16,11 @@
 
 package com.android.memorylimitertests.apps.memorylimitertestapp;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.SharedMemory;
-import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.util.Log;
 
@@ -31,35 +34,74 @@ import java.util.concurrent.ThreadLocalRandom;
  * A class that can add or remove "bloat" memory to a process.  The memory is all native so it can
  * grow without hitting the JVM heap limits.
  */
-class Grower implements AutoCloseable {
+public class Grower implements AutoCloseable {
 
     // 1M
-    static final int MEG = 1024 * 1024;
+    private static final int MB = 1024 * 1024;
 
-    // The scale: blocks are 10MB in size.
-    final int mScale = 10;
+    // The block size.  Memory growth requests are truncated to the block size.  The value is
+    // public so that clients can compile against it.  The value must fit with an int.
+    public static final int BLOCK_SIZE = 10 * MB;
+
+    // The context in which this Grower lives.
+    final Context mContext;
 
     // The memory that is currently in use.  This is implemented as a list of 1M arrays.  There
     // is no reason to be fast or efficient.  The array is merely holding memory to bloat the
     // application.
-    final ArrayList<SharedMemory> mMemory = new ArrayList<>();
+    final ArrayList<Block> mMemory = new ArrayList<>();
 
     // The log tag.  Unlike most classes, this is supplied by the constructor.
     final String mTag;
 
-    // An executor for adjusting memory.  The thread pool consists of a single thread, which
-    // serializes jobs.  All memory growth happens asynchronously.
-    ExecutorService mMemoryService = Executors.newFixedThreadPool(1);
+    // The receiver for growth commands.
+    final BroadcastReceiver mReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final String action = intent.getAction();
+            if (action.contains(".MEMORY")) {
+                long size = intent.getLongExtra("size", 0);
+                long delay = intent.getLongExtra("delay", 0);
+                Log.i(mTag, String.format("handling memory size=%d delay=%d", size, delay));
+                setMemory(size, delay);
+            } else if (action.contains(".EXIT")) {
+                // Hard exit.  The test program is testing how the memory limiter responds to
+                // process exits.
+                Log.i(mTag, "handling exit request");
+                System.exit(0);
+            } else {
+                Log.w(mTag, "unexpected intent: " + intent.toString());
+            }
+        }
+    };
 
-    Grower(String tag) {
+    // An executor for adjusting memory.  The thread pool consists of a single thread, which
+    // serializes jobs.  All memory growth happens asynchronously with respect to the application
+    // main thread.
+    final ExecutorService mMemoryService = Executors.newFixedThreadPool(1);
+
+    Grower(Context context, String self, String tag) {
+        mContext = context;
         mTag = tag;
+
+        IntentFilter memFilter = new IntentFilter(self + ".MEMORY");
+        IntentFilter exitFilter = new IntentFilter(self + ".EXIT");
+        int flags = Context.RECEIVER_EXPORTED;
+        mContext.registerReceiver(mReceiver, memFilter, flags);
+        mContext.registerReceiver(mReceiver, exitFilter, flags);
     }
 
     public void close() {
         while (mMemory.size() > 0) {
             deleteBlock();
         }
-        mMemoryService.shutdown();
+        mMemoryService.shutdownNow();
+        mContext.unregisterReceiver(mReceiver);
+    }
+
+    // Convert blocks to MB.
+    private int blocksToMb(int blocks) {
+        return (blocks * BLOCK_SIZE) / MB;
     }
 
     // A function that is called to report status.  The default logs the message; override for
@@ -70,42 +112,62 @@ class Grower implements AutoCloseable {
 
     // Report progress on growth.
     void reportSize() {
-        status(String.format("%dMB", mMemory.size() * mScale));
+        status(String.format("%dMB", blocksToMb(mMemory.size())));
+    }
+
+    // One block of bloat memory. This class exists primarily to wrap the close() method.
+    private static class Block {
+        final int mBytes;
+        final SharedMemory mShared;
+        final ByteBuffer mBuffer;
+
+        Block(int bytes) throws ErrnoException {
+            mBytes = bytes;
+            mShared = SharedMemory.create(null, bytes);
+            mBuffer = mShared.mapReadWrite();
+            tickle();
+        }
+
+        void close() {
+            SharedMemory.unmap(mBuffer);
+            mShared.close();
+        }
+
+        // Touch the memory, forcing it out of swap.
+        void tickle() {
+            for (int i = 0; i < mBytes; i++) {
+                mBuffer.put(i, (byte) ThreadLocalRandom.current().nextInt(0, 256));
+            }
+        }
     }
 
     // Add a block to the bloat memory.  Allocation is in native memory to avoid JVM restrictions.
     // The direct arrays are filled with random numbers to make compaction in zram inefficient.
     private void addBlock() throws ErrnoException {
-        final int bytes = mScale * MEG;
-        SharedMemory mem = SharedMemory.create(null, bytes);
-        ByteBuffer b = mem.mapReadWrite();
-        for (int i = 0; i < bytes; i++) {
-            b.put(i, (byte) ThreadLocalRandom.current().nextInt(0, 256));
-        }
-        mMemory.add(mem);
+        mMemory.add(new Block(BLOCK_SIZE));
     }
 
     // Remove a block from the bloat memory.  The only tricky part is that the shared memory must
     // be closed, or it will linger in the system.
     private void deleteBlock() {
-        SharedMemory mem = mMemory.get(0);
+        Block block = mMemory.get(0);
         mMemory.remove(0);
-        mem.close();
+        block.close();
     }
 
-    // Wait for delay seconds.  Ignore exceptions.  The delay can be zero.
-    private void wait(int delay) {
-        if (delay > 0) {
-            SystemClock.sleep(delay);
+    // Wait for delay milliseconds.  The function throws if the wait was interrupted.
+    private void pause(long delayMs) throws InterruptedException {
+        if (delayMs > 0) {
+            Thread.sleep(delayMs);
         }
     }
 
     // A special adjustment routine that grows without bound.  This is an infinite loop that exits
-    // when the process is killed. This method grows memory in 10MB chunks with a programmable
-    // delay in between.  This causes the growth to be slow enough that the application is not
-    // killed by a system OOM before the MemoryLimiter can get to it.
-    void growForeverJob(int delay) {
-        if (delay < 0) {
+    // when the process is killed. This method grows memory with a programmable delay in between.
+    // This causes the growth to be slow enough that the application is not killed by a system OOM
+    // before the MemoryLimiter can get to it.  The delay has units of milliseconds.
+    private void growForeverJob(long delayMs) {
+        if (delayMs < 0) {
             throw new IllegalArgumentException("delay must be non-negative");
         }
 
@@ -114,65 +176,72 @@ class Grower implements AutoCloseable {
             while (true) {
                 addBlock();
                 reportSize();
-                wait(delay);
+                pause(delayMs);
             }
         } catch (ErrnoException e) {
             Log.e(mTag, "Growth interrupted: " + e);
             status("ERROR");
+        } catch (InterruptedException e) {
+            Log.i(mTag, "Growth interrupted: " + e);
         } finally {
             // This line of code will never execute unless there is some error.
             Log.e(mTag, "Infinite memory growth interrupted");
         }
     }
 
-    void growMemoryToKill(int delay) {
-        var unused = mMemoryService.submit(() -> growForeverJob(delay));
+    void growMemoryToKill(long delayMs) {
+        var unused = mMemoryService.submit(() -> growForeverJob(delayMs));
     }
 
-    // Add <size>MB to the bloat memory.  The delay has units of seconds and is the time between
-    // block allocations.
-    void growMemoryJob(int size, int delay) {
+    // Add size bytes to the bloat memory.  The size is rounded down to a multiple of BLOCK_SIZE.
+    // The delay has units of milliseconds and is the time between block allocations.
+    private void growMemoryJob(long size, long delayMs) {
         if (size < 0) {
             throw new IllegalArgumentException("size must be non-negative");
         }
-        if (delay < 0) {
+        if (delayMs < 0) {
             throw new IllegalArgumentException("delay must be non-negative");
         }
 
-        final int blocks = size / mScale;
-        Log.i(mTag, String.format("Growing memory by %dMB, delay=%ds", size, delay));
+        final int blocks = (int) (size / BLOCK_SIZE);
+        Log.i(mTag, String.format("MEMORY: growing memory by %dMB, delay=%dms",
+                        blocksToMb(blocks), delayMs));
 
         try {
-            status(String.format("Adding %dMB", size));
+            status(String.format("Adding %dMB", blocksToMb(blocks)));
             for (int i = 0; i < blocks; i++) {
                 addBlock();
                 reportSize();
-                wait(delay);
+                pause(delayMs);
             }
             reportSize();
-            Log.i(mTag, String.format("Memory set to %dMB (%d blocks)", size, mMemory.size()));
+            Log.i(mTag, String.format("MEMORY: grew to %dMB", blocksToMb(mMemory.size())));
         } catch (ErrnoException e) {
             Log.e(mTag, "Growth interrupted: " + e);
             status("ERROR");
+        } catch (InterruptedException e) {
+            Log.i(mTag, "Growth interrupted: " + e);
         }
     }
 
-    void growMemory(int size, int delay) {
-        var unused = mMemoryService.submit(() -> growMemoryJob(size, delay));
+    void growMemory(long size, long delayMs) {
+        var unused = mMemoryService.submit(() -> growMemoryJob(size, delayMs));
     }
 
-    // Change the bloat memory to <size> MB.  The target is absolute, not relative.  The delay has
-    // units of seconds and is the time between allocations.
-    void setMemoryJob(int size, int delay) {
+    // Change the bloat memory to be <size> bytes.  The target is absolute, not relative, so bloat
+    // memory can be released.  The size is rounded down to a multiple of BLOCK_SIZE. The delay
+    // has units of milliseconds and is the time between allocations.
+    private void setMemoryJob(long size, long delayMs) {
         if (size < 0) {
             throw new IllegalArgumentException("size must be non-negative");
         }
-        if (delay < 0) {
+        if (delayMs < 0) {
             throw new IllegalArgumentException("delay must be non-negative");
         }
 
-        Log.i(mTag, String.format("Adjusting memory to %dMB, delay=%ds", size, delay));
-        final int blocks = size / mScale;
+        final int blocks = (int) (size / BLOCK_SIZE);
+        Log.i(mTag, String.format("MEMORY: setting memory to %dMB, delay=%dms",
+                blocksToMb(blocks), delayMs));
 
         while (mMemory.size() > blocks) {
             deleteBlock();
@@ -180,17 +249,19 @@ class Grower implements AutoCloseable {
         try {
             for (int j = mMemory.size(); j < blocks; j++) {
                 addBlock();
-                wait(delay);
+                pause(delayMs);
             }
             reportSize();
-            Log.i(mTag, String.format("Memory set to %dMB (%d blocks)", size, mMemory.size()));
+            Log.i(mTag, String.format("MEMORY: set to %dMB", blocksToMb(mMemory.size())));
         } catch (ErrnoException e) {
             Log.e(mTag, "Growth interrupted: " + e);
             status("ERROR");
+        } catch (InterruptedException e) {
+            Log.i(mTag, "Growth interrupted: " + e);
         }
     }
 
-    void setMemory(int size, int delay) {
-        var unused = mMemoryService.submit(() -> setMemoryJob(size, delay));
+    void setMemory(long size, long delayMs) {
+        var unused = mMemoryService.submit(() -> setMemoryJob(size, delayMs));
     }
 }

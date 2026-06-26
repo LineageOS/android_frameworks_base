@@ -31,6 +31,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
+import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 private const val TEST_SCREEN_KEY = "screen_key_2737"
 
 @RunWith(AndroidJUnit4::class)
@@ -104,8 +105,11 @@ class PreferenceHierarchyTest {
     @Test
     fun addParameterizedScreenWithKeyParameters_addsScreen() {
         setCatalystUseKeyParameters(true)
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(1) { it.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory) }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { test ->
+            test.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory)
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         val keyParameters = ValidatedKeyParameters(KeyParametersSchema { }, mock())
         whenever(preferenceScreenMetadataParameterizedFactory.createWithKeyParameters(context, keyParameters)).thenReturn(testScreenMetadata)
         val hierarchy = screen.preferenceHierarchy(context) {
@@ -120,8 +124,11 @@ class PreferenceHierarchyTest {
     @Test
     fun withParameters_addsScreen() {
         setCatalystUseKeyParameters(true)
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(1) { it.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory) }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { test ->
+            test.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory)
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         val keyParameters = ValidatedKeyParameters(KeyParametersSchema { }, mock())
         whenever(preferenceScreenMetadataParameterizedFactory.createWithKeyParameters(context, keyParameters)).thenReturn(testScreenMetadata)
         val hierarchy = screen.preferenceHierarchy(context) {
@@ -136,8 +143,11 @@ class PreferenceHierarchyTest {
     @Test
     fun unaryPlus_withKeyParametersFlagEnabled_addsScreen() {
         setCatalystUseKeyParameters(true)
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(1) { it.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory) }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { test ->
+            test.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory)
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         whenever(preferenceScreenMetadataParameterizedFactory.acceptEmptyArguments()).thenReturn(true)
         whenever(preferenceScreenMetadataParameterizedFactory.create(context)).thenReturn(testScreenMetadata)
         val hierarchy = screen.preferenceHierarchy(context) {
@@ -152,8 +162,11 @@ class PreferenceHierarchyTest {
     @Test
     fun args_addsScreen() {
         setCatalystUseKeyParameters(false)
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(1) { it.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory) }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { test ->
+            test.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory)
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         val args = mock<Bundle>()
         whenever(preferenceScreenMetadataParameterizedFactory.create(context, args)).thenReturn(testScreenMetadata).thenReturn(testScreenMetadata)
         val hierarchy = screen.preferenceHierarchy(context) {
@@ -168,8 +181,11 @@ class PreferenceHierarchyTest {
     @Test
     fun unaryPlus_withKeyParametersFlagDisabled_addsScreen() {
         setCatalystUseKeyParameters(false)
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(1) { it.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory) }
+        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { test ->
+            test.put(TEST_SCREEN_KEY, preferenceScreenMetadataParameterizedFactory)
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
         whenever(preferenceScreenMetadataParameterizedFactory.acceptEmptyArguments()).thenReturn(true)
         whenever(preferenceScreenMetadataParameterizedFactory.create(context)).thenReturn(testScreenMetadata).thenReturn(testScreenMetadata)
         val hierarchy = screen.preferenceHierarchy(context) {

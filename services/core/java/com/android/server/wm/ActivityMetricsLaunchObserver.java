@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.app.ActivityOptions.SourceInfo.SourceType;
 import android.content.ComponentName;
 import android.content.Intent;
 
@@ -145,9 +146,12 @@ public class ActivityMetricsLaunchObserver {
      * @param temperature The temperature at which a launch sequence had started.
      * @param processName The name of the process that the launching activity belongs to.
      * @param uid The uid of the process that the launching activity belongs to.
+     * @param sourceType The {@link ActivityOptions.SourceInfo.SourceType} of the launch.
+     * @param sourceEventUptimeNanos The timestamp of the source event that started the launch,
+     *                               in the {@link android.os.SystemClock#uptimeNanos} timebase.
      */
     public void onActivityLaunched(long id, ComponentName name, @Temperature int temperature,
-            String processName, int uid) {
+            String processName, int uid, @SourceType int sourceType, long sourceEventUptimeNanos) {
     }
 
     /**

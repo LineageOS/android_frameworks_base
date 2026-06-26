@@ -4,6 +4,13 @@ container: "system"
 
 # keep-sorted start block=yes newline_separated=yes
 flag {
+    name: "admin_states_on_managed_devices"
+    namespace: "users_and_accounts"
+    description: "Grants admin status to all full users on managed devices by default to allow basic device settings management."
+    bug: "516453010"
+}
+
+flag {
     name: "adpf_audio_performance"
     is_exported: false
     namespace: "media_audio"
@@ -390,6 +397,16 @@ flag {
     namespace: "bluetooth"
     description: "Guards the Context.sendOrderedBroadcastMultiplePermissions API"
     bug: "345802719"
+}
+
+flag {
+    name: "remote_callback_list_deadlock_resolution"
+    namespace: "backstage_power"
+    description: "Resolve potential deadlock in RemoteCallbackList by running callbacks outside the lock."
+    bug: "525325569"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

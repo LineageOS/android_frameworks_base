@@ -262,6 +262,13 @@ public final class AgentTaskEvent implements Parcelable {
          */
         @NonNull
         public AgentTaskEvent build() {
+            int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+            if (mTextBackground != null) {
+                mTextBackground.scaleDownIfNecessary(maxSize, maxSize);
+            }
+            if (mIcon != null) {
+                mIcon.scaleDownIfNecessary(maxSize, maxSize);
+            }
             return new AgentTaskEvent(mText, mTextBackground, mIcon, mClickAction);
         }
     }

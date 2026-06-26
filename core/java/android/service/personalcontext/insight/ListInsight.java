@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 import java.util.ArrayList;
@@ -61,6 +62,32 @@ public final class ListInsight extends ContextInsight {
             @NonNull List<ContextInsight> insights) {
         super(baseParams);
         mInsights = Collections.unmodifiableList(insights);
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    ListInsight(
+            @NonNull ContextInsight.ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(
+                baseParams,
+                readInsightsFromParcel(src));
+    }
+
+    private static List<ContextInsight> readInsightsFromParcel(Parcel src) {
+        final int count = src.readInt();
+        final List<ContextInsight> insights = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            insights.add(ContextInsight.readFromParcel(src));
+        }
+        return insights;
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        dest.writeInt(mInsights.size());
+        for (ContextInsight insight : mInsights) {
+            insight.writeToParcel(dest, flags, includeHints);
+        }
     }
 
     @Override

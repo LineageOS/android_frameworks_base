@@ -25,3 +25,6 @@ per-file LooperDoctorTest.java = file:/MESSAGE_QUEUE_OWNERS
 
 # Perfetto SDK
 per-file PerfettoTrace*Test.java = file:/PERFETTO_OWNERS
+
+# BatteryStats
+per-file *BatteryState* = file:/BATTERY_STATS_OWNERS

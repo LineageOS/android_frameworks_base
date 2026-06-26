@@ -81,14 +81,6 @@ flag {
 }
 
 flag {
-    name: "enable_kv_backup_logs_from_transport_with_proper_flow_id"
-    namespace: "onboarding"
-    description: "Enables getting the backup manager monitor from the transport "
-            "on KV backup and logging agent logs with the proper flow id."
-    bug: "443738546"
-}
-
-flag {
     name: "enable_synchronous_restore_session_cleanup"
     namespace: "onboarding"
     description: "Make restore session cleanup synchronous to fix flaky backup tests"

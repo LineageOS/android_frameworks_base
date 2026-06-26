@@ -27,6 +27,13 @@ import java.util.List;
 
 /** Local system service interface for {@link DataLeakPreventionService}. */
 public abstract class DataLeakPreventionManagerInternal {
+
+    /**
+     * The minimum size in bytes for a plain text data transfer to be subject to Data Leak
+     * Prevention policies.
+     */
+    public static final int DATA_TRANSFER_THRESHOLD_BYTES = 200;
+
     /**
      * Called when the Data Leak Prevention policy changes for a user.
      *
@@ -98,4 +105,65 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param disallowed {@code true} to disallow screen capture, {@code false} to allow it
      */
     public abstract void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed);
+
+    /**
+     * Checks if data transfer action is managed by Data Leak Prevention policies for the given
+     * user.
+     *
+     * @param userId the ID of the user
+     * @return true if data transfer is managed by Data Leak Prevention policies, false otherwise
+     */
+    public abstract boolean isDataTransferDataLeakPreventionEnabled(@UserIdInt int userId);
+
+    /**
+     * Checks if the clip data requires a read check against Data Leak Prevention policies.
+     *
+     * <p>This method must be called before {@link #precheckClipboardRead(String, int, String)} or
+     * {@link #checkClipboardRead(String, int, String, boolean)}.
+     *
+     * @param userId the ID of the user
+     * @param sourcePackage the package name of the application the data is being copied from
+     * @return true if read of the clipboard should be checked against Data Leak Prevention
+     *         policies, false otherwise
+     */
+    public abstract boolean isCheckOnClipboardReadRequired(
+            @UserIdInt int userId, @NonNull String sourcePackage);
+
+    /**
+     * Pre-checks Data Leak Prevention policy for a clipboard read operation.
+     *
+     * <p>This method should be called after {@link #isCheckOnClipboardReadRequired(int, String)}.
+     *
+     * <p>This check would not result in DLP event being generated or reported. Nor would it result
+     * in any UX being shown to the user.
+     *
+     * @param sourcePackage the package name of the application the data is being copied from
+     * @param targetUserId the ID of the user reading the clipboard
+     * @param targetPackage the package name of the application reading the clipboard
+     * @return true if the clipboard read operation should be allowed or warned due to Data Leak
+     *         Prevention policies, false otherwise
+     */
+    public abstract boolean precheckClipboardRead(
+            @NonNull String sourcePackage,
+            @UserIdInt int targetUserId,
+            @NonNull String targetPackage);
+
+    /**
+     * Checks if the clipboard read operation is allowed by Data Leak Prevention policies.
+     *
+     * <p>This method should be called after {@link #isCheckOnClipboardReadRequired(int, String)}.
+     *
+     * <p>A DLP event may be generated and reported based on the enforcement action in the policy.
+     * In addition, users may see a UX indicating that the clipboard read is blocked or warned.
+     *
+     * @param sourcePackage the package name of the application the data is being copied from
+     * @param targetUserId the ID of the user reading the clipboard
+     * @param targetPackage the package name of the application reading the clipboard
+     * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
+     *         policies, false otherwise
+     */
+    public abstract boolean checkClipboardRead(
+            @NonNull String sourcePackage,
+            @UserIdInt int targetUserId,
+            @NonNull String targetPackage);
 }

@@ -57,16 +57,6 @@ flag {
 }
 
 flag {
-    name: "enable_full_scan_with_media_content_control"
-    namespace: "media_better_together"
-    description: "Allows holders of the MEDIA_CONTENT_CONTROL permission to scan for routes while not in the foreground."
-    bug: "352401364"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_get_transferable_routes"
     is_exported: true
     namespace: "media_solutions"
@@ -95,13 +85,6 @@ flag {
     description: "Enables support for mirroring routes in the MediaRouter2 framework, allowing Output Switcher to offer mirroring routes."
     bug: "479156700"
     is_exported: true
-}
-
-flag {
-    name: "enable_mr2_proxy_invalidation_on_target_uninstall"
-    namespace: "media_better_together"
-    description: "Enables the invalidation of MediaRouter2 proxy instances when the target application being controlled is uninstalled."
-    bug: "331204554"
 }
 
 flag {

@@ -1924,12 +1924,7 @@ class DesktopTasksController(
             transitionSource,
             activateDesk,
         )
-        if (!activateDesk) {
-            // TODO: b/469415370 - Support move to desk without activation
-            val result = MoveToDeskResult().apply { type = MoveToDeskResultType.SUCCESS }
-            moveToDeskCallback?.onMoveToDeskResult(result)
-            return true
-        } else if (moveToDeskCallback != null) {
+        if (activateDesk && moveToDeskCallback != null) {
             // We don't support moveToDeskCallback for activateDesk = true (normal activation)
             return false
         }
@@ -1995,14 +1990,24 @@ class DesktopTasksController(
 
         val initialBounds = getInitialBounds(displayLayout, task, deskId)
         val runOnTransitStart =
-            addDeskActivationChanges(
-                deskId = deskId,
-                wct = wct,
-                newTask = task,
-                pendingTaskBounds = initialBounds,
-                userId = userId,
-                enterReason = transitionSource.getEnterReason(),
-            )
+            if (activateDesk) {
+                addDeskActivationChanges(
+                    deskId = deskId,
+                    wct = wct,
+                    newTask = task,
+                    pendingTaskBounds = initialBounds,
+                    userId = userId,
+                    enterReason = transitionSource.getEnterReason(),
+                )
+            } else {
+                addDeskTransitionWithMovingTaskChanges(
+                    deskId = deskId,
+                    wct = wct,
+                    task = task,
+                    taskBounds = initialBounds,
+                    moveToDeskCallback = moveToDeskCallback,
+                )
+            }
         val exitResult =
             if (
                 activateDesk &&
@@ -2111,7 +2116,18 @@ class DesktopTasksController(
 
         // TODO: b/469415370 - skip adding desk activation transition for drag and drop.
         val runOnTransitStart =
-            addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
+            if (activateDesk) {
+                addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
+            } else {
+                val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
+                addDeskTransitionWithMovingTaskChanges(
+                    deskId = deskId,
+                    wct = wct,
+                    task = task,
+                    taskBounds = taskBounds,
+                    moveToDeskCallback = moveToDeskCallback,
+                )
+            }
 
         val currentDesk = repository.getDeskIdForTask(task.taskId)
         val transition: IBinder =
@@ -5253,6 +5269,12 @@ class DesktopTasksController(
                     null
                 }
             if (
+                enableHomeScreenPeeking() &&
+                    desktopHomeScreenPeekController.isPeeking(task.displayId)
+            ) {
+                desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = task.displayId)
+            }
+            if (
                 shouldAnimateSlideDeskToFullscreen(
                     triggerTask = task,
                     requestType = requestType,
@@ -5265,7 +5287,12 @@ class DesktopTasksController(
                 // fullscreen one. The branch itself handles existing fullscreen task launches, all
                 // other cases will be passed down to other handlers.
                 desktopMixedTransitionHandler.addPendingMixedTransition(
-                    PendingMixedTransition.SlideFromDeskToFullscreen(transition)
+                    PendingMixedTransition.SlideFromDeskToFullscreen(
+                        transition = transition,
+                        isPeeking = desktopHomeScreenPeekController.isPeeking(task.displayId),
+                        displayId = task.displayId,
+                        deskId = activeDeskId,
+                    )
                 )
             } else {
                 // Otherwise the animation doesn't need to be handled by the mixed handler, it's
@@ -5543,6 +5570,62 @@ class DesktopTasksController(
         return runOnTransitStart
     }
 
+    /** Applies the [wct] changes needed when a task is moving to a desk without activating it. */
+    private fun addDeskTransitionWithMovingTaskChanges(
+        deskId: Int,
+        wct: WindowContainerTransaction,
+        task: TaskInfo,
+        taskBounds: Rect?,
+        moveToDeskCallback: IMoveToDeskCallback? = null,
+    ): RunOnTransitStart {
+        val repository = userRepositories.getProfile(task.userId)
+        val displayId = repository.getDisplayForDesk(deskId)
+        val expandedTasksOrderedFrontToBack =
+            repository.getExpandedTasksIdsInDeskOrdered(deskId = deskId)
+        // If we're adding a new Task we might need to minimize an old one.
+        // Since we are not activating the desk, we should minimize immediately.
+        val taskIdToMinimize =
+            getTaskIdToMinimize(
+                expandedTasksOrderedFrontToBack,
+                task.taskId,
+                shouldMinimizeImmediately = true,
+            )
+        if (taskIdToMinimize != null) {
+            val taskToMinimize = shellTaskOrganizer.getRunningTaskInfo(taskIdToMinimize)
+            // TODO(b/365725441): Handle non running task minimization
+            if (taskToMinimize != null) {
+                desksOrganizer.minimizeTask(wct, deskId, taskToMinimize)
+            }
+        }
+
+        return RunOnTransitStart { transition ->
+            desksTransitionObserver.addPendingTransition(
+                DeskTransition.AddTaskToDesk(
+                    token = transition,
+                    userId = task.userId,
+                    displayId = displayId,
+                    deskId = deskId,
+                    taskId = task.taskId,
+                    taskBounds = taskBounds,
+                    minimized = taskIdToMinimize == task.taskId,
+                )
+            )
+            if (taskIdToMinimize != null) {
+                addPendingMinimizeTransition(
+                    transition,
+                    taskIdToMinimize,
+                    MinimizeReason.TASK_LIMIT,
+                )
+            }
+            if (moveToDeskCallback != null) {
+                // TODO: b/469415370 - move callback handling to after transition.
+                moveToDeskCallback.onMoveToDeskResult(
+                    MoveToDeskResult().apply { type = MoveToDeskResultType.SUCCESS }
+                )
+            }
+        }
+    }
+
     /**
      * Applies the [wct] changes needed when a task is first moving to a desk.
      *
@@ -5766,6 +5849,11 @@ class DesktopTasksController(
         if (sourceDisplayId != destinationDisplayId) {
             wct.reorder(taskInfo.token, /* onTop= */ true, /* includeParents= */ true)
         }
+        if (
+            enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(sourceDisplayId)
+        ) {
+            desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = sourceDisplayId)
+        }
         val userId = taskInfo.userId
         val repository = userRepositories.getProfile(userId)
         val sourceDeskId =
@@ -5898,11 +5986,13 @@ class DesktopTasksController(
     private fun getTaskIdToMinimize(
         expandedTasksOrderedFrontToBack: List<Int>,
         newTaskIdInFront: Int?,
-        isDeskSwitch: Boolean = false,
+        shouldMinimizeImmediately: Boolean = false,
     ): Int? {
-        // If it's a desk switch, include the minimized task in the same transition. So when the
-        // user switches the desks, the new desk has the correct task minimized already.
-        if (!isDeskSwitch) return null
+        // If shouldMinimizeImmediately is true, include the minimized task in the same transition.
+        // E.g., when the user switches desks (shouldMinimizeImmediately = true), the desk has the
+        // correct task minimized already. Otherwise, minimization will be handled in a separate
+        // transition by DesktopTasksLimiter.
+        if (!shouldMinimizeImmediately) return null
         val limiter = desktopTasksLimiter.getOrNull() ?: return null
         return limiter.getTaskIdToMinimize(expandedTasksOrderedFrontToBack, newTaskIdInFront)
     }
@@ -6076,7 +6166,11 @@ class DesktopTasksController(
             repository.getExpandedTasksIdsInDeskOrdered(deskId = deskId)
         // If we're adding a new Task we might need to minimize an old one
         val taskIdToMinimize =
-            getTaskIdToMinimize(expandedTasksOrderedFrontToBack, newTaskIdInFront, isDeskSwitch)
+            getTaskIdToMinimize(
+                expandedTasksOrderedFrontToBack,
+                newTaskIdInFront,
+                shouldMinimizeImmediately = isDeskSwitch,
+            )
         if (taskIdToMinimize != null) {
             val taskToMinimize = shellTaskOrganizer.getRunningTaskInfo(taskIdToMinimize)
             // TODO(b/365725441): Handle non running task minimization

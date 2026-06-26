@@ -211,3 +211,13 @@ flag {
     description: "CDM Trust Pairing Flow"
     bug: "498232492"
 }
+
+flag {
+    name: "association_foreground_verification"
+    namespace: "companion"
+    description: "Require caller to be in foreground to associate companion devices."
+    bug: "525133623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

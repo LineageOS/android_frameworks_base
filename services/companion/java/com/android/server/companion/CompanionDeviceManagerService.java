@@ -73,7 +73,6 @@ import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
 import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
-import android.companion.ITrustPairingCallback;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnActionResultListener;
 import android.companion.IOnAssociationsChangedListener;
@@ -82,6 +81,7 @@ import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
 import android.companion.IOnTransportsChangedListener;
 import android.companion.ISystemDataTransferCallback;
+import android.companion.ITrustPairingCallback;
 import android.companion.ObservingDevicePresenceRequest;
 import android.companion.datatransfer.PermissionSyncRequest;
 import android.content.ComponentName;
@@ -102,7 +102,6 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ExceptionUtils;
-import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.content.PackageMonitor;
@@ -135,7 +134,9 @@ import com.android.server.companion.devicetrust.BluetoothPasskeyProvider;
 import com.android.server.companion.devicetrust.RandomKeyProvider;
 import com.android.server.companion.devicetrust.TrustPairingInitiatorProcessor;
 import com.android.server.companion.devicetrust.TrustPairingResponderProcessor;
+import com.android.server.companion.devicetrust.TrustResumptionProcessor;
 import com.android.server.companion.devicetrust.TrustedDeviceProcessor;
+import com.android.server.companion.devicetrust.TrustKeyStore;
 import com.android.server.companion.devicetrust.TrustedDeviceStore;
 import com.android.server.companion.powerexemption.CompanionExemptionProcessor;
 import com.android.server.companion.powerexemption.CompanionExemptionStore;
@@ -161,6 +162,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final SystemDataTransferRequestStore mSystemDataTransferRequestStore;
     private final ObservableUuidStore mObservableUuidStore;
     private final TrustedDeviceStore mTrustedDeviceStore;
+    private final TrustKeyStore mTrustKeyStore;
 
     private final CompanionExemptionProcessor mCompanionExemptionProcessor;
     private final AssociationRequestsProcessor mAssociationRequestsProcessor;
@@ -170,6 +172,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final CompanionAppBinder mCompanionAppBinder;
     private final CompanionTransportManager mTransportManager;
     private final DisassociationProcessor mDisassociationProcessor;
+    private final TrustResumptionProcessor mTrustResumptionProcessor;
     private final CrossDeviceSyncController mCrossDeviceSyncController;
     private final LocalMetadataStore mLocalMetadataStore;
     private final DataSyncProcessor mDataSyncProcessor;
@@ -210,6 +213,7 @@ public class CompanionDeviceManagerService extends SystemService {
         mObservableUuidStore = new ObservableUuidStore();
         mLocalMetadataStore = new LocalMetadataStore();
         mTrustedDeviceStore = new TrustedDeviceStore();
+        mTrustKeyStore = new TrustKeyStore();
         mCompanionExemptionStore = new CompanionExemptionStore();
 
         // Init processors
@@ -237,7 +241,7 @@ public class CompanionDeviceManagerService extends SystemService {
         mDisassociationProcessor = new DisassociationProcessor(context, activityManager,
                 mAssociationStore, packageManagerInternal, mDevicePresenceProcessor,
                 mCompanionAppBinder, mSystemDataTransferRequestStore, mTransportManager,
-                mTrustedDeviceStore, notificationManager);
+                mTrustedDeviceStore, notificationManager, mTrustKeyStore);
 
         mSystemDataTransferProcessor = new SystemDataTransferProcessor(this,
                 packageManagerInternal, mAssociationStore,
@@ -252,10 +256,13 @@ public class CompanionDeviceManagerService extends SystemService {
                 new BluetoothPasskeyProvider(context, mAssociationStore));
 
         mTrustPairingInitiatorProcessor = new TrustPairingInitiatorProcessor(context,
-                mAssociationStore, mTransportManager, packageManagerInternal);
+                mAssociationStore, mTransportManager, packageManagerInternal,
+                mTrustKeyStore);
         mTrustPairingResponderProcessor = new TrustPairingResponderProcessor(context,
                 mAssociationStore, mTransportManager, mCompanionAppBinder,
-                packageManagerInternal);
+                packageManagerInternal, mTrustKeyStore);
+        mTrustResumptionProcessor = new TrustResumptionProcessor(context,
+                mAssociationStore, mTransportManager, mTrustKeyStore);
 
         // TODO(b/279663946): move context sync to a dedicated system service
         mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
@@ -341,6 +348,7 @@ public class CompanionDeviceManagerService extends SystemService {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         executor.execute(() -> {
             mTrustedDeviceProcessor.loadKeysForUser(userId);
+            mTrustKeyStore.readSessionUniqueForUser(userId);
             mCompanionExemptionProcessor.updateAutoRevokeExemptions(userId);
         });
     }
@@ -409,6 +417,7 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
+        @PermissionManuallyEnforced
         public void associate(AssociationRequest request, IAssociationRequestCallback callback,
                 String packageName, int userId) throws RemoteException {
             if (Build.isDebuggable()) {
@@ -418,6 +427,26 @@ public class CompanionDeviceManagerService extends SystemService {
             }
             enforceCallerCanManageAssociationsForPackage(getContext(), userId, packageName,
                     "create associations");
+
+            final int callingUid = Binder.getCallingUid();
+            // Foreground check is bypassed if the caller is system, or it is a self-managed
+            // association, or the caller has the privileged MANAGE_COMPANION_DEVICES permission.
+            if (!(callingUid == SYSTEM_UID
+                    || request.isSelfManaged()
+                    || getContext().checkCallingPermission(MANAGE_COMPANION_DEVICES)
+                            == PERMISSION_GRANTED)) {
+                ActivityManagerInternal amInternal = LocalServices.getService(
+                        ActivityManagerInternal.class);
+                int procState = amInternal.getUidProcessState(callingUid);
+                if (procState != ActivityManager.PROCESS_STATE_TOP) {
+                    if (Flags.associationForegroundVerification()) {
+                        throw new SecurityException("Caller must be in foreground to associate");
+                    } else {
+                        Slog.wtf(TAG, "Companion app association allowed from background: "
+                                + "packageName=" + packageName + ", uid=" + callingUid);
+                    }
+                }
+            }
 
             if (request.isSkipRoleGrant()) {
                 checkCallerCanSkipRoleGrant();

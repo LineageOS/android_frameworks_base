@@ -69,7 +69,6 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             audioManager = audioManager,
             userManager = userManager,
             backgroundDispatcher = testDispatcher,
-            scope = testScope.backgroundScope,
         )
 
     @Test
@@ -290,6 +289,18 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             runCurrent()
 
             verify(localMediaManager).releaseSession()
+        }
+
+    @Test
+    fun getSessionReleaseType_callsLocalMediaManager() =
+        testScope.runTest {
+            repository = createRepository()
+            localMediaManager.stub { on { getSessionReleaseType() } doReturn 1 }
+
+            val type = repository.getSessionReleaseType()
+
+            assertThat(type).isEqualTo(1)
+            verify(localMediaManager).getSessionReleaseType()
         }
 
     @Test

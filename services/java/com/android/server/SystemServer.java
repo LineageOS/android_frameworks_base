@@ -174,6 +174,7 @@ import com.android.server.coverage.CoverageService;
 import com.android.server.cpu.CpuMonitorService;
 import com.android.server.credentials.CredentialManagerService;
 import com.android.server.criticalevents.CriticalEventLog;
+import com.android.server.customization.clock.ClockManagerService;
 import com.android.server.dataleakprevention.DataLeakPreventionService;
 import com.android.server.devicepolicy.DevicePolicyManagerService;
 import com.android.server.devicestate.DeviceStateManagerService;
@@ -266,6 +267,7 @@ import com.android.server.security.AttestationVerificationManagerService;
 import com.android.server.security.FileIntegrityService;
 import com.android.server.security.KeyAttestationApplicationIdProviderService;
 import com.android.server.security.advancedprotection.AdvancedProtectionService;
+import com.android.server.security.applock.AppLockService;
 import com.android.server.security.authenticationpolicy.AuthenticationPolicyService;
 import com.android.server.security.authenticationpolicy.SecureLockDeviceService;
 import com.android.server.security.authenticationpolicy.WatchRangingService;
@@ -1878,6 +1880,15 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
+            if (!isWatch && !isTv && !isAutomotive
+                    && android.security.Flags.appLockApis()
+                    && android.security.Flags.appLockCore()
+                    && context.getResources().getBoolean(R.bool.config_enableAppLock)) {
+                t.traceBegin("StartAppLockService");
+                mSystemServiceManager.startService(AppLockService.Lifecycle.class);
+                t.traceEnd();
+            }
+
         } catch (Throwable e) {
             Slog.e("System", "******************************************");
             Slog.e("System", "************ Failure starting core service");
@@ -2446,6 +2457,12 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             } else {
                 Slog.i(TAG, "Wallpaper service disabled by config");
+            }
+
+            if (android.app.Flags.clockManagerService()) {
+                t.traceBegin("StartClockManagerService");
+                mSystemServiceManager.startService(ClockManagerService.Lifecycle.class);
+                t.traceEnd();
             }
 
             if (android.server.Flags.enableThemeService()) {

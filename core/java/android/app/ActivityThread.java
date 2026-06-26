@@ -92,6 +92,8 @@ import android.content.Context;
 import android.content.IContentProvider;
 import android.content.IIntentReceiver;
 import android.content.Intent;
+import android.content.ReceiverFinishController;
+import android.content.RemoteReceiverFinishController;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ComponentInfo;
@@ -1251,13 +1253,9 @@ public final class ActivityThread extends ClientTransactionHandler
                 CompatibilityInfo compatInfo, int resultCode, String data, Bundle extras,
                 boolean ordered, boolean assumeDelivered, int sendingUser, int processState,
                 int sendingUid, String sendingPackage) {
-            updateProcessState(processState, false);
-            ReceiverData r = new ReceiverData(intent, resultCode, data, extras,
-                    ordered, false, assumeDelivered, mAppThread.asBinder(), sendingUser,
-                    sendingUid, sendingPackage);
-            r.info = info;
-            DebugStore.recordScheduleBroadcastReceive(System.identityHashCode(r), intent);
-            sendMessage(H.RECEIVER, r);
+            ActivityThread.this.scheduleReceiver(intent, info, compatInfo, resultCode, data,
+                    extras, ordered, assumeDelivered, sendingUser, processState, sendingUid,
+                    sendingPackage, RemoteReceiverFinishController.getInstance());
         }
 
         @Override
@@ -1276,6 +1274,15 @@ public final class ActivityThread extends ClientTransactionHandler
                             r.sendingUid, r.sendingPackage);
                 }
             }
+        }
+
+        @Override
+        public final void scheduleSelfBroadcast(SelfBroadcastData data) {
+            if (data == null) {
+                Log.w(TAG, "scheduleSelfBroadcast: Received null broadcast data");
+                return;
+            }
+            SelfBroadcastQueue.getInstance().enqueue(data);
         }
 
         @Override
@@ -1643,30 +1650,9 @@ public final class ActivityThread extends ClientTransactionHandler
                 boolean sticky, boolean assumeDelivered, int sendingUser, int processState,
                 int sendingUid, String sendingPackage)
                 throws RemoteException {
-            updateProcessState(processState, false);
-
-            // We can't modify IIntentReceiver due to UnsupportedAppUsage, so
-            // try our best to shortcut to known subclasses, and alert if
-            // registered using a custom IIntentReceiver that isn't able to
-            // report an expected delivery event
-            if (receiver instanceof LoadedApk.ReceiverDispatcher.InnerReceiver) {
-                ((LoadedApk.ReceiverDispatcher.InnerReceiver) receiver).performReceive(intent,
-                        resultCode, dataStr, extras, ordered, sticky, assumeDelivered, sendingUser,
-                        sendingUid, sendingPackage);
-            } else {
-                if (!assumeDelivered) {
-                    Log.wtf(TAG, "scheduleRegisteredReceiver() called for " + receiver
-                            + " and " + intent + " without mechanism to finish delivery");
-                }
-                if (sendingUid != Process.INVALID_UID || sendingPackage != null) {
-                    Log.wtf(TAG,
-                            "scheduleRegisteredReceiver() called for " + receiver + " and " + intent
-                                    + " from " + sendingPackage + " (UID: " + sendingUid
-                                    + ") without mechanism to propagate the sender's identity");
-                }
-                receiver.performReceive(intent, resultCode, dataStr, extras, ordered, sticky,
-                        sendingUser);
-            }
+            ActivityThread.this.scheduleRegisteredReceiver(receiver, intent, resultCode, dataStr,
+                    extras, ordered, sticky, assumeDelivered, sendingUser, processState,
+                    sendingUid, sendingPackage, RemoteReceiverFinishController.getInstance());
         }
 
         @Override
@@ -5306,6 +5292,88 @@ public final class ActivityThread extends ClientTransactionHandler
     @Hide
     public static Intent getIntentBeingBroadcast() {
         return sCurrentBroadcastIntent.get();
+    }
+
+    /**
+     * Schedules the delivery of a registered broadcast to the specified receiver.
+     *
+     * @param receiver The receiver binder interface.
+     * @param intent The broadcast intent.
+     * @param resultCode The initial result code.
+     * @param dataStr The initial result data.
+     * @param extras The initial result extras.
+     * @param ordered Whether this is an ordered broadcast.
+     * @param sticky Whether this is a sticky broadcast.
+     * @param assumeDelivered Whether to assume the broadcast is delivered immediately.
+     * @param sendingUser The user ID of the sender.
+     * @param processState The process state.
+     * @param sendingUid The UID of the sender.
+     * @param sendingPackage The package name of the sender.
+     * @param finishController Optional controller to intercept receiver completion.
+     * @throws RemoteException If a binder error occurs.
+     */
+    void scheduleRegisteredReceiver(IIntentReceiver receiver, Intent intent,
+            int resultCode, String dataStr, Bundle extras, boolean ordered,
+            boolean sticky, boolean assumeDelivered, int sendingUser, int processState,
+            int sendingUid, String sendingPackage,
+            @NonNull ReceiverFinishController finishController)
+            throws RemoteException {
+        if (processState != ActivityManager.PROCESS_STATE_UNKNOWN) {
+            updateProcessState(processState, false);
+        }
+        if (receiver instanceof LoadedApk.ReceiverDispatcher.InnerReceiver) {
+            ((LoadedApk.ReceiverDispatcher.InnerReceiver) receiver).performReceive(intent,
+                    resultCode, dataStr, extras, ordered, sticky, assumeDelivered, sendingUser,
+                    sendingUid, sendingPackage, finishController);
+        } else {
+            if (!assumeDelivered) {
+                Log.wtf(TAG, "scheduleRegisteredReceiver() called for " + receiver
+                        + " and " + intent + " without mechanism to finish delivery");
+            }
+            if (sendingUid != Process.INVALID_UID || sendingPackage != null) {
+                Log.wtf(TAG,
+                        "scheduleRegisteredReceiver() called for " + receiver + " and " + intent
+                                + " from " + sendingPackage + " (UID: " + sendingUid
+                                + ") without mechanism to propagate the sender's identity");
+            }
+            receiver.performReceive(intent, resultCode, dataStr, extras, ordered, sticky,
+                    sendingUser);
+        }
+    }
+
+    /**
+     * Schedules the delivery of a manifest broadcast to the specified receiver component.
+     *
+     * @param intent The broadcast intent.
+     * @param info The receiver's ActivityInfo.
+     * @param compatInfo The compatibility info.
+     * @param resultCode The initial result code.
+     * @param data The initial result data.
+     * @param extras The initial result extras.
+     * @param ordered Whether this is an ordered broadcast.
+     * @param assumeDelivered Whether to assume the broadcast is delivered immediately.
+     * @param sendingUser The user ID of the sender.
+     * @param processState The process state.
+     * @param sendingUid The UID of the sender.
+     * @param sendingPackage The package name of the sender.
+     * @param finishController Optional controller to intercept receiver completion.
+     */
+    void scheduleReceiver(Intent intent, ActivityInfo info,
+            CompatibilityInfo compatInfo, int resultCode, String data, Bundle extras,
+            boolean ordered, boolean assumeDelivered, int sendingUser, int processState,
+            int sendingUid, String sendingPackage,
+            @NonNull ReceiverFinishController finishController) {
+        if (processState != ActivityManager.PROCESS_STATE_UNKNOWN) {
+            updateProcessState(processState, false);
+        }
+        ReceiverData r = new ReceiverData(intent, resultCode, data, extras,
+                ordered, false, assumeDelivered, mAppThread.asBinder(), sendingUser,
+                sendingUid, sendingPackage);
+        r.info = info;
+        r.compatInfo = compatInfo;
+        r.setFinishController(finishController);
+        DebugStore.recordScheduleBroadcastReceive(System.identityHashCode(r), intent);
+        sendMessage(H.RECEIVER, r);
     }
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)

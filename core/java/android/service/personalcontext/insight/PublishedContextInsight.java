@@ -116,7 +116,15 @@ public final class PublishedContextInsight {
     Bundle toBundle() {
         final Bundle b = new Bundle();
         b.putBundle(KEY_INSIGHT, mInsight.toBundle());
-
         return b;
+    }
+
+    @NonNull
+    static PublishedContextInsight readFromParcel(@NonNull Parcel src) {
+        return new PublishedContextInsight(ContextInsight.readFromParcel(src));
+    }
+
+    void writeToParcel(Parcel dest, int flags) {
+        mInsight.writeToParcel(dest, flags, true);
     }
 }

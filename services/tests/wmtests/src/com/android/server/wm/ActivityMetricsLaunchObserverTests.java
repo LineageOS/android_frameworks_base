@@ -125,7 +125,8 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
     private void verifyOnActivityLaunched(ActivityRecord activity) {
         final ArgumentCaptor<Long> idCaptor = ArgumentCaptor.forClass(Long.class);
         verifyAsync(mLaunchObserver).onActivityLaunched(idCaptor.capture(),
-                eq(activity.mActivityComponent), anyInt(), anyString(), anyInt());
+                eq(activity.mActivityComponent), anyInt(), anyString(), anyInt(), anyInt(),
+                        anyLong());
         final long id = idCaptor.getValue();
         setExpectedStartedId(id, activity);
         mLastLaunchedIds.put(activity.mActivityComponent, id);
@@ -371,7 +372,8 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
         prev.setVisibleRequested(false);
 
         mActivityOptions = ActivityOptions.makeBasic();
-        mActivityOptions.setSourceInfo(SourceInfo.TYPE_LAUNCHER, SystemClock.uptimeMillis() - 10);
+        mActivityOptions.setSourceInfoNanos(SourceInfo.TYPE_LAUNCHER,
+                SystemClock.uptimeNanos() - TimeUnit.MILLISECONDS.toNanos(10));
         onIntentStarted(mTopActivity.intent);
         notifyAndVerifyActivityLaunched(mTopActivity);
         verifyAsync(mLaunchObserver).onActivityLaunchCancelled(eq(getLastStartedId(prev)));

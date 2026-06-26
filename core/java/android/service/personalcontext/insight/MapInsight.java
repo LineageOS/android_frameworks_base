@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 import java.util.Collections;
@@ -56,6 +57,35 @@ public final class MapInsight extends ContextInsight {
             @NonNull Map<String, ContextInsight> insights) {
         super(baseParams);
         mInsights = Collections.unmodifiableMap(insights);
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    MapInsight(
+            @NonNull ContextInsight.ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(
+                baseParams,
+                readInsightsFromParcel(src));
+    }
+
+    private static Map<String, ContextInsight> readInsightsFromParcel(Parcel src) {
+        final int count = src.readInt();
+        final Map<String, ContextInsight> insights = new HashMap<>(count);
+        for (int i = 0; i < count; i++) {
+            final String key = src.readString();
+            final ContextInsight insight = ContextInsight.readFromParcel(src);
+            insights.put(key, insight);
+        }
+        return insights;
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        dest.writeInt(mInsights.size());
+        for (Map.Entry<String, ContextInsight> entry : mInsights.entrySet()) {
+            dest.writeString(entry.getKey());
+            entry.getValue().writeToParcel(dest, flags, includeHints);
+        }
     }
 
     private static Map<String, ContextInsight> extractInsightMapFromBundle(Bundle bundle) {

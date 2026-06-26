@@ -16,6 +16,7 @@
 
 package android.service.personalcontext;
 
+import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.service.personalcontext.PersonalContextManagerMetadata;
@@ -106,4 +107,15 @@ interface IPersonalContextManager {
     oneway void setOperatingMode(
             in PersonalContextManagerMetadata metadata,
             int mode);
+    @EnforcePermission("MANAGE_PERSONAL_CONTEXT_USER_INTERFACE")
+    void registerUserInterfaceService(
+            in PersonalContextManagerMetadata metadata,
+            in ComponentName serviceComponent);
+
+    @EnforcePermission("PERSONAL_CONTEXT_WRITE_SETTINGS")
+    void setUnderstanderEnabled(
+            in PersonalContextManagerMetadata metadata,
+            in ComponentName componentName,
+            int understanderType,
+            boolean enabled);
 }

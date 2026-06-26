@@ -88,7 +88,7 @@ public:
      * The factories that accept const SkBitmap& as a param will copy the contents of the
      * provided bitmap into the newly allocated buffer.
      */
-    static sk_sp<Bitmap> allocateAshmemBitmap(SkBitmap* bitmap);
+    static sk_sp<Bitmap> allocateAshmemBitmap(SkBitmap* bitmap, bool readOnly);
     static sk_sp<Bitmap> allocateHardwareBitmap(const SkBitmap& bitmap);
     static sk_sp<Bitmap> allocateHeapBitmap(SkBitmap* bitmap);
     static sk_sp<Bitmap> allocateHeapBitmap(const SkImageInfo& info);
@@ -225,6 +225,7 @@ public:
                        int32_t quality, SkWStream* stream);
 private:
     static sk_sp<Bitmap> allocateAshmemBitmap(size_t size, const SkImageInfo& i, size_t rowBytes,
+                                              bool readOnly,
                                               uint64_t sourceId = UNDEFINED_SOURCE_ID);
 
     Bitmap(void* address, size_t allocSize, const SkImageInfo& info, size_t rowBytes);

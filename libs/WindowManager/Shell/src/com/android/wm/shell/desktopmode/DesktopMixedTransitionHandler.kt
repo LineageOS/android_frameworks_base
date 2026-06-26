@@ -293,14 +293,31 @@ class DesktopMixedTransitionHandler(
                     finishTransaction,
                     finishCallback,
                 )
-            is PendingMixedTransition.SlideFromDeskToFullscreen ->
-                slideInFromDeskToFullscreenHandler.startAnimation(
-                    transition,
-                    info,
-                    startTransaction,
-                    finishTransaction,
-                    finishCallback,
-                )
+            is PendingMixedTransition.SlideFromDeskToFullscreen -> {
+                if (
+                    pending.isPeeking &&
+                        pending.deskId != null &&
+                        animateUnpeekAndSlideToFullscreen(
+                            transition,
+                            info,
+                            startTransaction,
+                            finishTransaction,
+                            finishCallback,
+                            displayId = pending.displayId,
+                            deskId = pending.deskId,
+                        )
+                ) {
+                    true
+                } else {
+                    slideInFromDeskToFullscreenHandler.startAnimation(
+                        transition,
+                        info,
+                        startTransaction,
+                        finishTransaction,
+                        finishCallback,
+                    )
+                }
+            }
 
             is PendingMixedTransition.RemoteUnpeekTransition ->
                 handleRemoteUnpeekTransition(
@@ -805,6 +822,54 @@ class DesktopMixedTransitionHandler(
         )
     }
 
+    private fun animateUnpeekAndSlideToFullscreen(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+        displayId: Int,
+        deskId: Int,
+    ): Boolean {
+        logV("Fullscreen launch initiating while peeking. Running unpeek first.")
+        desktopHomeScreenPeekTransitionHandler.markTransition(
+            transition,
+            isPeek = false,
+            displayIds = setOf(displayId),
+            deskId = deskId,
+        )
+
+        val syncedFinishCallback = createFinishCallback(animCount = 2, finishCallback)
+
+        val unpeekFinishCallback = TransitionFinishCallback { wct ->
+            logV("Unpeek finished, starting slide-to-fullscreen animation.")
+            val success =
+                slideInFromDeskToFullscreenHandler.startAnimation(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    syncedFinishCallback,
+                )
+
+            if (success) {
+                syncedFinishCallback.onTransitionFinished(wct)
+            } else {
+                logW("Failed to start slide-to-fullscreen animation after unpeek")
+                finishCallback.onTransitionFinished(wct)
+            }
+        }
+
+        return desktopHomeScreenPeekTransitionHandler.startPeekAnimation(
+            transition,
+            info,
+            startTransaction = SurfaceControl.Transaction(),
+            finishTransaction,
+            unpeekFinishCallback,
+            dispatchRemaining = false,
+        )
+    }
+
     private fun handleRemoteUnpeekTransition(
         pending: PendingMixedTransition.RemoteUnpeekTransition,
         transition: IBinder,
@@ -1136,9 +1201,21 @@ class DesktopMixedTransitionHandler(
             val closingTopTransparentTask: Int?,
         ) : PendingMixedTransition()
 
-        /** A transition to slide in a fullscreen task onto the desk place. */
-        data class SlideFromDeskToFullscreen(override val transition: IBinder) :
-            PendingMixedTransition()
+        /**
+         * A transition to slide in a fullscreen task onto the desk place.
+         *
+         * @property isPeeking whether the active desk was in a peeking state when the transition
+         *   was initiated. If true, the mixed handler will chain an unpeek animation before
+         *   delegating to the slide-to-fullscreen handler.
+         * @property displayId the ID of the display where the transition is occurring.
+         * @property deskId the ID of the active desk that is being transitioned from, if any.
+         */
+        data class SlideFromDeskToFullscreen(
+            override val transition: IBinder,
+            val isPeeking: Boolean = false,
+            val displayId: Int = android.view.Display.INVALID_DISPLAY,
+            val deskId: Int? = null,
+        ) : PendingMixedTransition()
 
         /** A remote transition with unpeeking the desktop. */
         data class RemoteUnpeekTransition(

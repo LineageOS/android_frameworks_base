@@ -30,6 +30,9 @@ import android.util.Log;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.android.memorylimitertests.apps.memorylimitertestapp.TestActivity;
+import com.android.memorylimitertests.apps.memorylimitertestapp.TestService;
+
 /**
  * A class that wraps the helper application, used by the various MemoryLimiter tests.
  */
@@ -40,15 +43,8 @@ public class TestApp extends LimiterTarget {
     // Our context, used for sending broadcasts.
     private static Context sContext = ApplicationProvider.getApplicationContext();
 
-    // The test application package and activity name.
-    // LINT.IfChange(testapp)
-    static final String HELPER =
-            "com.android.memorylimitertests.apps.memorylimitertestapp";
-    static final String ACTIVITY = "TestActivity";
-    // Added TestService to manifest
-    // LINT.ThenChange(
-    // /services/tests/MemoryLimiterTests/test-app/MemoryLimiterTestApp/AndroidManifest.xml:testapp
-    // )
+    // The test application package.
+    static final String HELPER = TestActivity.class.getPackageName();
 
     // The group to which this application belongs.
     final TestGroup mGroup;
@@ -74,7 +70,7 @@ public class TestApp extends LimiterTarget {
     static TestApp createApp() throws Exception {
         final String args = "-S -W --dismiss-keyguard";
         final String cmd = String.format("am start-activity %s -n %s/.%s",
-                args, HELPER, ACTIVITY);
+                args, HELPER, TestActivity.class.getSimpleName());
         final String ans = shellCommand(cmd);
         if (!ans.contains("LaunchState: COLD")) {
             // If the app was not launched cold then it did not initialize as expected and the
@@ -100,12 +96,12 @@ public class TestApp extends LimiterTarget {
     // Create a new test service process.
     static TestApp createService() throws Exception {
         final Intent intent = new Intent();
-        intent.setComponent(new ComponentName(HELPER, HELPER + ".TestService"));
+        intent.setComponent(new ComponentName(HELPER, TestService.class.getName()));
         sContext.startService(intent);
 
         String name = HELPER + ":extra";
 
-        if (!waitUntil(() -> TestUtils.findPid(name) > 0, 5000)) {
+        if (!waitUntil(() -> TestUtils.findPid(name) > 0)) {
             throw new IllegalStateException("Extra process failed to start");
         }
         int pid = TestUtils.findPid(name);
@@ -161,8 +157,8 @@ public class TestApp extends LimiterTarget {
         return waitUntil(() -> !exists(), maxWaitMs);
     }
 
-    // Send a request to the application to change its memory.  The size has unit MB.
-    void resize(int size, int delay) {
+    // Send a request to the application to change its memory.  The size is in units of bytes.
+    void resize(long size, long delay) {
         final Intent intent = new Intent(); // SendActivity.this, SendActivity.class);
         intent.setAction(mProcessName + ".MEMORY");
         intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
@@ -171,7 +167,7 @@ public class TestApp extends LimiterTarget {
         sContext.sendBroadcast(intent);
     }
 
-    void resize(int size) {
+    void resize(long size) {
         resize(size, 0);
     }
 
@@ -184,9 +180,11 @@ public class TestApp extends LimiterTarget {
     }
 
     // Configure a manual limit in the system_server limiter.  This is not to be confused with
-    // setting a manual limit in the in-process limiter, which uses a direct API call.
-    void setSystemManualLimit(int limitInMB) {
-        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limitInMB));
+    // setting a manual limit in the in-process limiter, which uses a direct API call.  The limit
+    // that is passed in is in bytes.  This is converted to MB for the shell command.
+    void setSystemManualLimit(long limit) {
+        long limitMb = limit / (1024L * 1024);
+        shellCommand(String.format("am memory-limiter manual %d %d", getPid(), limitMb));
     }
 
     // Force-stop the test app package.
@@ -208,10 +206,10 @@ public class TestApp extends LimiterTarget {
 
         if (blocked) {
             String expected = String.format("ignored=%d", uid);
-            TestUtils.waitUntil(() -> statusContains(expected), 5000);
+            TestUtils.waitUntil(() -> statusContains(expected));
         } else {
             String expected = "ignored=none";
-            TestUtils.waitUntil(() -> statusContains(expected), 5000);
+            TestUtils.waitUntil(() -> statusContains(expected));
         }
     }
 }

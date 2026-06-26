@@ -28,6 +28,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import android.annotation.NonNull;
 import android.graphics.RectF;
@@ -729,6 +732,27 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         assertEquals(3, mWmFinishedTransitions.size());
     }
 
+    @Test
+    public void legacyAnimation() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA = createTestContainer("CtnrA");
+        final TestTransitAnim anim1 = new TestTransitAnim(mMainHandler);
+        final TestPlanner p = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(p);
+        p.mLegacyAnim = anim1;
+
+        final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
+                null /* interest */);
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
+                .build();
+        p.mAcceptAll = anim1;
+        final StubTransaction startTx = spy(new StubTransaction());
+        mMixpatcher.onTransitionReady(transit, info, startTx, mStubTx);
+        // startTx should NOT be applied (normally would be applied by anim but it's mocked)
+        verify(startTx, never()).apply();
+    }
+
     private static WindowContainerToken createTestContainer(@NonNull String name) {
         return WindowContainerToken.createProxy(name);
     }
@@ -828,6 +852,7 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         boolean mDetachAsync = false;
         WindowContainerToken[] mDetach = null;
+        ITransitionAnimation mLegacyAnim = null;
 
         final ArrayList<WindowContainerToken> mDetached = new ArrayList<>();
         final ArrayList<DetachResult> mDetachCB = new ArrayList<>();
@@ -875,6 +900,9 @@ public class TransitionMixpatcherTests extends ShellTestCase {
                 } else if (mAcceptAll != null) {
                     plan.setAnimation(ctnr, mAcceptAll);
                 }
+            }
+            if (mLegacyAnim != null) {
+                plan.mLegacyAnimation = mLegacyAnim;
             }
             // look for containers to detach (all (fullInfo) containers)
             for (int i = fullInfo.getChanges().size() - 1; i >= 0; --i) {

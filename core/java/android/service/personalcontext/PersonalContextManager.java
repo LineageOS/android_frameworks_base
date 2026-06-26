@@ -22,6 +22,7 @@ import android.Manifest;
 import android.annotation.BroadcastBehavior;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -30,6 +31,7 @@ import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
+import android.content.ComponentName;
 import android.content.Context;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
@@ -43,8 +45,6 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
 import android.util.Log;
-
-import androidx.annotation.IntDef;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -225,6 +225,51 @@ public final class PersonalContextManager {
     @Target(ElementType.TYPE_USE)
     @Retention(RetentionPolicy.SOURCE)
     public @interface OperatingMode { }
+
+    /**
+     * Unknown understander type.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final int UNDERSTANDER_TYPE_UNKNOWN = 0;
+
+    /**
+     * Understander type for a personal context understander that is provided by the
+     * user-selected digital assistant on the device, implementing
+     * {@link android.service.personalcontext.understander.ContextUnderstanderService}.
+     *
+     * <p>The user must consent before the understander can participate in the personal
+     * context flow.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final int UNDERSTANDER_TYPE_AGENT = 1;
+
+    /**
+     * Understander type for a personal context understander that is provided by the device
+     * manufacturer, implementing
+     * {@link android.service.personalcontext.understander.ContextUnderstanderService}.
+     *
+     * <p>Like {@link #UNDERSTANDER_TYPE_AGENT}, the user must consent before the understander
+     * can participate in the personal context flow.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final int UNDERSTANDER_TYPE_OEM = 2;
+
+    /**
+     * Types of understanders that can be registered with the
+     * {@link com.android.server.personalcontext.PersonalContextManagerService}.
+     */
+    @Hide
+    @IntDef(prefix = {"UNDERSTANDER_TYPE_"}, value = {
+            UNDERSTANDER_TYPE_UNKNOWN,
+            UNDERSTANDER_TYPE_AGENT,
+            UNDERSTANDER_TYPE_OEM,
+    })
+    @Target(ElementType.TYPE_USE)
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface UnderstanderType { }
 
     /**
      * Sets the current operating mode
@@ -512,6 +557,46 @@ public final class PersonalContextManager {
                             eventType,
                             insight,
                             System.currentTimeMillis()));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+    /**
+     * Registers a {@link UserInterfaceService} to be used by the Personal Context service.
+     *
+     * @param serviceComponent The component name of the service to register.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    public void registerUserInterfaceService(@NonNull ComponentName serviceComponent) {
+        requireNonNull(serviceComponent, "serviceComponent must not be null");
+        try {
+            mService.registerUserInterfaceService(mMetadata, serviceComponent);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets whether an Understander component of the specified type is enabled.
+     *
+     * @param componentName The component name of the understander to enable or disable.
+     * @param type The type of the understander.
+     * @param enabled {@code true} to enable, {@code false} to disable.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    @SystemApi
+    public void setUnderstanderEnabled(
+            @NonNull ComponentName componentName, @UnderstanderType int type, boolean enabled) {
+        requireNonNull(componentName, "componentName must not be null");
+        try {
+            mService.setUnderstanderEnabled(mMetadata, componentName, type, enabled);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

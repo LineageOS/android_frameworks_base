@@ -93,7 +93,11 @@ public final class ContextInsightWrapper implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeBundle(mInsight.toBundle());
+        if (Flags.insightSerializationByParcel()) {
+            mInsight.writeToParcel(dest, flags, true);
+        } else {
+            dest.writeBundle(mInsight.toBundle());
+        }
     }
 
     @NonNull
@@ -101,8 +105,12 @@ public final class ContextInsightWrapper implements Parcelable {
             new Creator<>() {
                 @Override
                 public ContextInsightWrapper createFromParcel(@NonNull Parcel source) {
-                    return new ContextInsightWrapper(
-                            ContextInsight.createInsightFromBundle(source.readBundle()));
+                    if (Flags.insightSerializationByParcel()) {
+                        return new ContextInsightWrapper(ContextInsight.readFromParcel(source));
+                    } else {
+                        return new ContextInsightWrapper(
+                                ContextInsight.createInsightFromBundle(source.readBundle()));
+                    }
                 }
 
                 @Override

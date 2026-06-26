@@ -54,7 +54,8 @@ public class TileServiceUtil {
             @UserIdInt int userId,
             @NonNull ComponentName tileComponent) {
         // A valid service is one with no special mutations.
-        setupPackageManagerForTileService(pm, userId, tileComponent, serviceInfo -> {});
+        setupPackageManagerForTileService(
+                pm, userId, tileComponent, serviceInfo -> {}, true);
     }
 
     /**
@@ -68,11 +69,13 @@ public class TileServiceUtil {
      * @param userId The user ID for the query.
      * @param tileComponent The {@link ComponentName} of the TileService to mock.
      * @param serviceInfoMutator A {@link Consumer} that can modify the default {@link ServiceInfo}.
+     * @param isUserUnlocked Boolean indicator for simulated lock/unlock state.
      */
     public static void setupPackageManagerForTileService(@NonNull PackageManagerInternal pm,
             @UserIdInt int userId,
             @NonNull ComponentName tileComponent,
-            @NonNull Consumer<ServiceInfo> serviceInfoMutator) {
+            @NonNull Consumer<ServiceInfo> serviceInfoMutator,
+            boolean isUserUnlocked) {
         // Create the base ServiceInfo for a valid TileService.
         final ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.exported = true;
@@ -85,9 +88,18 @@ public class TileServiceUtil {
         // Allow the caller to mutate the ServiceInfo to create invalid or custom states.
         serviceInfoMutator.accept(serviceInfo);
 
+        // Without flags - only returns info if user is unlocked
         when(pm.resolveService(
                 argThat(intent -> intent != null && tileComponent.equals(intent.getComponent())),
-                any(), eq(0L), eq(userId), eq(Process.myUid()))).thenReturn(tileResolveInfo);
+                any(), eq(0L), eq(userId), eq(Process.myUid()))).thenReturn(
+                        (isUserUnlocked) ? tileResolveInfo : null);
+
+        // With flags - returns info regardless of unlock state.
+        long flags =
+                PackageManager.MATCH_DIRECT_BOOT_AWARE | PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
+        when(pm.resolveService(
+                argThat(intent -> intent != null && tileComponent.equals(intent.getComponent())),
+                any(), eq(flags), eq(userId), eq(Process.myUid()))).thenReturn(tileResolveInfo);
 
         when(pm.getComponentEnabledSetting(
                 eq(tileComponent), eq(Process.myUid()), eq(userId)))

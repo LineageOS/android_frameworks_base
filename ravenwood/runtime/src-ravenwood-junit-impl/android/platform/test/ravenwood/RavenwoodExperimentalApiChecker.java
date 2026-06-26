@@ -20,6 +20,7 @@ import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 
+import org.junit.runner.Description;
 import org.objectweb.asm.Type;
 
 import java.io.IOException;
@@ -27,8 +28,10 @@ import java.io.PrintWriter;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class RavenwoodExperimentalApiChecker {
     private static final String TAG = RavenwoodDriver.TAG;
@@ -63,10 +66,15 @@ public class RavenwoodExperimentalApiChecker {
     private static volatile int sLogExperimentalApiCallCutoff = -1;
 
     /**
-     * A map with key = "method info", value = "number of times the method was called".
+     * A map with key = "method info", value = "stats about the method call".
      */
     @GuardedBy("sLock")
-    private static final Map<MethodInfo, IntRef> sStats = new HashMap<>();
+    private static final Map<MethodInfo, ApiUsageStats> sStats = new HashMap<>();
+
+    @GuardedBy("sLock")
+    private static Description sLastTestDescription = null;
+    @GuardedBy("sLock")
+    private static String sLastNormalizedTestMethodName = null;
 
     /**
      * These tests modules get experimental APIs enabled by default.
@@ -96,8 +104,10 @@ public class RavenwoodExperimentalApiChecker {
         }
     }
 
-    private static class IntRef {
-        int i = 0;
+    private static class ApiUsageStats {
+        int mCallCount = 0;
+        final Set<String> mTestClasses = new HashSet<>();
+        final Set<String> mTestMethods = new HashSet<>();
     }
 
     public static boolean isExperimentalApiEnabled() {
@@ -112,10 +122,40 @@ public class RavenwoodExperimentalApiChecker {
         return enable == 1;
     }
 
+    /**
+     * Normalize the test method name to get the # of unique test methods.
+     * Note, we ignore the parameters in the test method name. To avoid costly string operations,
+     * we only recompute it when the test description changes.
+     */
+    @GuardedBy("sLock")
+    private static String getNormalizedTestMethodName(@NonNull Description testDesc) {
+        if (testDesc.equals(sLastTestDescription)) {
+            return sLastNormalizedTestMethodName;
+        }
+        String testMethodName = testDesc.getMethodName();
+        String testClassName = testDesc.getClassName();
+        String normalizedMethodName = testMethodName.replaceAll("\\[.*\\]$", "");
+        sLastNormalizedTestMethodName = testClassName + "#" + normalizedMethodName;
+        sLastTestDescription = testDesc;
+        return sLastNormalizedTestMethodName;
+    }
+
     private static void maybeLogExperimentalApiCall(@NonNull MethodInfo mi) {
         int numCalled;
+        Description testDesc = RavenwoodErrorHandler.getCurrentDescription();
+
         synchronized (sLock) {
-            numCalled = (sStats.computeIfAbsent(mi, k -> new IntRef()).i += 1);
+            ApiUsageStats stats = sStats.computeIfAbsent(mi, k -> new ApiUsageStats());
+            stats.mCallCount += 1;
+            numCalled = stats.mCallCount;
+
+            // Count the number of unique test classes and methods using this API.
+            if (testDesc != null) {
+                stats.mTestClasses.add(testDesc.getClassName());
+                if (testDesc.isTest()) {
+                    stats.mTestMethods.add(getNormalizedTestMethodName(testDesc));
+                }
+            }
         }
         var cutoff = sLogExperimentalApiCallCutoff;
         if (cutoff < 0) {
@@ -224,8 +264,15 @@ public class RavenwoodExperimentalApiChecker {
         try (PrintWriter stats = new PrintWriter(file)) {
             synchronized (sLock) {
                 sStats.entrySet().stream()
-                        .sorted((a, b) -> b.getValue().i - a.getValue().i)
-                        .forEach(e -> stats.printf("%s %d\n", e.getKey(), e.getValue().i));
+                        .sorted((a, b) -> b.getValue().mCallCount - a.getValue().mCallCount)
+                        .forEach(e -> {
+                            ApiUsageStats u = e.getValue();
+                            stats.printf("%s %d %d %d\n",
+                                    e.getKey(),
+                                    u.mCallCount,
+                                    u.mTestClasses.size(),
+                                    u.mTestMethods.size());
+                        });
             }
             Log.i(TAG, "Experimental API access stats: file://" + file);
         } catch (IOException e) {

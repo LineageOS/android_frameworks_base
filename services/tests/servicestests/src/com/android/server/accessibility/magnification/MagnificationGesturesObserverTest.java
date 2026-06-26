@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility.magnification;
 
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -34,8 +35,6 @@ import androidx.test.InstrumentationRegistry;
 
 import com.android.server.accessibility.utils.TouchEventGenerator;
 
-import junit.framework.Assert;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,8 +42,6 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.util.List;
 
 /**
  * Tests for MagnificationGesturesObserver.
@@ -57,7 +54,7 @@ public class MagnificationGesturesObserverTest {
     @Mock
     private MagnificationGesturesObserver.Callback mCallback;
     @Captor
-    private ArgumentCaptor<List<MotionEventInfo>> mEventInfoArgumentCaptor;
+    private ArgumentCaptor<MotionEventInfo> mEventInfoArgumentCaptor;
 
     private Context mContext;
     private Instrumentation mInstrumentation;
@@ -151,12 +148,14 @@ public class MagnificationGesturesObserverTest {
         return expectedEvent.toString().contentEquals(actualEvent.toString());
     }
 
-    private static void verifyCacheMotionEvents(List<MotionEventInfo> actualEvents,
+    private static void verifyCacheMotionEvents(MotionEventInfo actualEvents,
             MotionEvent... expectedEvents) {
-        Assert.assertEquals("events size doesn't match", expectedEvents.length,
-                actualEvents.size());
-        for (int i = 0; i < actualEvents.size(); i++) {
-            Assert.assertTrue(compareMotionEvent(expectedEvents[i], actualEvents.get(i).mEvent));
+        MotionEventInfo current = actualEvents;
+        for (MotionEvent expectedEvent : expectedEvents) {
+            assertThat(current).isNotNull();
+            assertThat(compareMotionEvent(expectedEvent, current.getEvent())).isTrue();
+            current = current.getNext();
         }
+        assertThat(current).isNull();
     }
 }

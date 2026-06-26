@@ -89,7 +89,7 @@ package android {
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE = "android.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE";
     field @FlaggedApi("android.security.afl_api") public static final String BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE = "android.permission.BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE";
     field public static final String BIND_KEYGUARD_APPWIDGET = "android.permission.BIND_KEYGUARD_APPWIDGET";
-    field @FlaggedApi("android.app.enable_motion_cues") public static final String BIND_MOTION_CUES_SERVICE = "android.permission.BIND_MOTION_CUES_SERVICE";
+    field public static final String BIND_MOTION_CUES_SERVICE = "android.permission.BIND_MOTION_CUES_SERVICE";
     field public static final String BIND_MUSIC_RECOGNITION_SERVICE = "android.permission.BIND_MUSIC_RECOGNITION_SERVICE";
     field public static final String BIND_NETWORK_RECOMMENDATION_SERVICE = "android.permission.BIND_NETWORK_RECOMMENDATION_SERVICE";
     field public static final String BIND_NOTIFICATION_ASSISTANT_SERVICE = "android.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE";
@@ -173,7 +173,7 @@ package android {
     field @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public static final String DISCOVER_APP_FUNCTIONS = "android.permission.DISCOVER_APP_FUNCTIONS";
     field public static final String DISPATCH_PROVISIONING_MESSAGE = "android.permission.DISPATCH_PROVISIONING_MESSAGE";
     field public static final String DOMAIN_VERIFICATION_AGENT = "android.permission.DOMAIN_VERIFICATION_AGENT";
-    field @FlaggedApi("android.app.enable_motion_cues") public static final String DRAW_MOTION_CUES = "android.permission.DRAW_MOTION_CUES";
+    field public static final String DRAW_MOTION_CUES = "android.permission.DRAW_MOTION_CUES";
     field public static final String DYNAMIC_INSTRUMENTATION = "android.permission.DYNAMIC_INSTRUMENTATION";
     field @FlaggedApi("com.android.window.flags.untrusted_embedding_any_app_permission") public static final String EMBED_ANY_APP_IN_UNTRUSTED_MODE = "android.permission.EMBED_ANY_APP_IN_UNTRUSTED_MODE";
     field @FlaggedApi("android.content.pm.emergency_install_permission") public static final String EMERGENCY_INSTALL_PACKAGES = "android.permission.EMERGENCY_INSTALL_PACKAGES";
@@ -1369,7 +1369,7 @@ package android.app {
   }
 
   public class StatusBarManager {
-    method @FlaggedApi("android.app.enable_motion_cues") @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES) public void endMotionCuesSession();
+    method @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES) public void endMotionCuesSession();
     method @NonNull @RequiresPermission(android.Manifest.permission.STATUS_BAR) public android.app.StatusBarManager.DisableInfo getDisableInfo();
     method @RequiresPermission(android.Manifest.permission.STATUS_BAR) public int getNavBarMode();
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void registerNearbyMediaDevicesProvider(@NonNull android.media.NearbyMediaDevicesProvider);
@@ -1377,7 +1377,7 @@ package android.app {
     method @RequiresPermission(android.Manifest.permission.STATUS_BAR) public void setDisabledForSetup(boolean);
     method @FlaggedApi("android.telecom.flags.release_icon_as_api") @RequiresPermission(android.Manifest.permission.STATUS_BAR) public void setIcon(@NonNull String, @DrawableRes int, int, @Nullable String);
     method @RequiresPermission(android.Manifest.permission.STATUS_BAR) public void setNavBarMode(int);
-    method @FlaggedApi("android.app.enable_motion_cues") @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES) public void startMotionCuesSession(@NonNull android.content.ComponentName, @NonNull android.app.motioncues.MotionCuesSettings);
+    method @RequiresPermission(android.Manifest.permission.DRAW_MOTION_CUES) public void startMotionCuesSession(@NonNull android.content.ComponentName, @NonNull android.app.motioncues.MotionCuesSettings);
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void unregisterNearbyMediaDevicesProvider(@NonNull android.media.NearbyMediaDevicesProvider);
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void updateMediaTapToTransferReceiverDisplay(int, @NonNull android.media.MediaRoute2Info, @Nullable android.graphics.drawable.Icon, @Nullable CharSequence);
     method @RequiresPermission(android.Manifest.permission.MEDIA_CONTENT_CONTROL) public void updateMediaTapToTransferSenderDisplay(int, @NonNull android.media.MediaRoute2Info, @Nullable java.util.concurrent.Executor, @Nullable Runnable);
@@ -2656,45 +2656,45 @@ package android.app.modes {
 
 package android.app.motioncues {
 
-  @FlaggedApi("android.app.enable_motion_cues") public abstract class MotionCuesService extends android.app.Service {
+  public abstract class MotionCuesService extends android.app.Service {
     ctor public MotionCuesService();
-    method @FlaggedApi("android.app.enable_motion_cues") @Nullable @RequiresPermission(android.Manifest.permission.BIND_MOTION_CUES_SERVICE) public final android.os.IBinder onBind(@Nullable android.content.Intent);
-    method @FlaggedApi("android.app.enable_motion_cues") public abstract void onClientConnected();
-    method @FlaggedApi("android.app.enable_motion_cues") public abstract void onClientDisconnected();
-    method @FlaggedApi("android.app.enable_motion_cues") public final void updateBubblePixelPos(float, float);
-    method @FlaggedApi("android.app.enable_motion_cues") public final void updateMotionCuesVisualStyle(@NonNull android.app.motioncues.MotionCuesVisualStyle);
-    field @FlaggedApi("android.app.enable_motion_cues") public static final String EXTRA_API_CALLBACK = "android.app.motioncues.extra.API_CALLBACK";
+    method @Nullable @RequiresPermission(android.Manifest.permission.BIND_MOTION_CUES_SERVICE) public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method public abstract void onClientConnected();
+    method public abstract void onClientDisconnected();
+    method public final void updateBubblePixelPos(float, float);
+    method public final void updateMotionCuesVisualStyle(@NonNull android.app.motioncues.MotionCuesVisualStyle);
+    field public static final String EXTRA_API_CALLBACK = "android.app.motioncues.extra.API_CALLBACK";
     field public static final String SERVICE_INTERFACE = "android.app.motioncues.MotionCuesService";
   }
 
-  @FlaggedApi("android.app.enable_motion_cues") public final class MotionCuesSettings implements android.os.Parcelable {
-    method @FlaggedApi("android.app.enable_motion_cues") public int describeContents();
-    method @FlaggedApi("android.app.enable_motion_cues") public int getHorizontalSpacingDp();
-    method @FlaggedApi("android.app.enable_motion_cues") public int getMarginSizeDp();
-    method @FlaggedApi("android.app.enable_motion_cues") public int getRadiusDp();
-    method @FlaggedApi("android.app.enable_motion_cues") public int getVerticalSpacingDp();
-    method @FlaggedApi("android.app.enable_motion_cues") public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @FlaggedApi("android.app.enable_motion_cues") @NonNull public static final android.os.Parcelable.Creator<android.app.motioncues.MotionCuesSettings> CREATOR;
+  public final class MotionCuesSettings implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getHorizontalSpacingDp();
+    method public int getMarginSizeDp();
+    method public int getRadiusDp();
+    method public int getVerticalSpacingDp();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.motioncues.MotionCuesSettings> CREATOR;
   }
 
-  @FlaggedApi("android.app.enable_motion_cues") public static final class MotionCuesSettings.Builder {
-    ctor @FlaggedApi("android.app.enable_motion_cues") public MotionCuesSettings.Builder();
-    ctor @FlaggedApi("android.app.enable_motion_cues") public MotionCuesSettings.Builder(@NonNull android.app.motioncues.MotionCuesSettings);
-    method @FlaggedApi("android.app.enable_motion_cues") @NonNull public android.app.motioncues.MotionCuesSettings build();
-    method @FlaggedApi("android.app.enable_motion_cues") @NonNull public android.app.motioncues.MotionCuesSettings.Builder setHorizontalSpacingDp(int);
-    method @FlaggedApi("android.app.enable_motion_cues") @NonNull public android.app.motioncues.MotionCuesSettings.Builder setMarginSizeDp(int);
-    method @FlaggedApi("android.app.enable_motion_cues") @NonNull public android.app.motioncues.MotionCuesSettings.Builder setRadiusDp(int);
-    method @FlaggedApi("android.app.enable_motion_cues") @NonNull public android.app.motioncues.MotionCuesSettings.Builder setVerticalSpacingDp(int);
+  public static final class MotionCuesSettings.Builder {
+    ctor public MotionCuesSettings.Builder();
+    ctor public MotionCuesSettings.Builder(@NonNull android.app.motioncues.MotionCuesSettings);
+    method @NonNull public android.app.motioncues.MotionCuesSettings build();
+    method @NonNull public android.app.motioncues.MotionCuesSettings.Builder setHorizontalSpacingDp(int);
+    method @NonNull public android.app.motioncues.MotionCuesSettings.Builder setMarginSizeDp(int);
+    method @NonNull public android.app.motioncues.MotionCuesSettings.Builder setRadiusDp(int);
+    method @NonNull public android.app.motioncues.MotionCuesSettings.Builder setVerticalSpacingDp(int);
   }
 
-  @FlaggedApi("android.app.enable_motion_cues") public final class MotionCuesVisualStyle implements android.os.Parcelable {
-    ctor @FlaggedApi("android.app.enable_motion_cues") public MotionCuesVisualStyle(@NonNull android.app.motioncues.MotionCuesVisualStyle);
-    ctor @FlaggedApi("android.app.enable_motion_cues") public MotionCuesVisualStyle(@ColorInt int, @DrawableRes int);
-    method @FlaggedApi("android.app.enable_motion_cues") public int describeContents();
-    method @FlaggedApi("android.app.enable_motion_cues") @ColorInt public int getColor();
-    method @FlaggedApi("android.app.enable_motion_cues") @DrawableRes public int getShapeRes();
-    method @FlaggedApi("android.app.enable_motion_cues") public void writeToParcel(@NonNull android.os.Parcel, int);
-    field @FlaggedApi("android.app.enable_motion_cues") @NonNull public static final android.os.Parcelable.Creator<android.app.motioncues.MotionCuesVisualStyle> CREATOR;
+  public final class MotionCuesVisualStyle implements android.os.Parcelable {
+    ctor public MotionCuesVisualStyle(@NonNull android.app.motioncues.MotionCuesVisualStyle);
+    ctor public MotionCuesVisualStyle(@ColorInt int, @DrawableRes int);
+    method public int describeContents();
+    method @ColorInt public int getColor();
+    method @DrawableRes public int getShapeRes();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.motioncues.MotionCuesVisualStyle> CREATOR;
   }
 
 }
@@ -5247,6 +5247,7 @@ package android.content.pm {
     method public boolean getInstallAsFullApp(boolean);
     method public boolean getInstallAsInstantApp(boolean);
     method public boolean getInstallAsVirtualPreload();
+    method @FlaggedApi("android.content.pm.get_install_source_info_for_session") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.DEVELOPER_VERIFICATION_AGENT, android.Manifest.permission.INSTALL_PACKAGES}) public android.content.pm.InstallSourceInfo getInstallSourceInfo();
     method public int getPendingUserActionReason();
     method public boolean getRequestDowngrade();
     method @FlaggedApi("android.content.pm.get_resolved_apk_path") @Nullable @RequiresPermission(android.Manifest.permission.READ_INSTALLED_SESSION_PATHS) public String getResolvedBaseApkPath();
@@ -6074,6 +6075,7 @@ package android.graphics.fonts {
     method @NonNull @RequiresPermission(android.Manifest.permission.UPDATE_FONTS) public android.text.FontConfig getFontConfig();
     method @FlaggedApi("com.android.text.flags.insert_font_family") @RequiresPermission(android.Manifest.permission.UPDATE_FONTS) public int updateFontFallbacks(@NonNull java.util.List<android.graphics.fonts.FallbackFontUpdateRequest>);
     method @RequiresPermission(android.Manifest.permission.UPDATE_FONTS) public int updateFontFamily(@NonNull android.graphics.fonts.FontFamilyUpdateRequest, @IntRange(from=0) int);
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int RESULT_ERROR_BASE_FONT_NOT_FOUND = -14; // 0xfffffff2
     field public static final int RESULT_ERROR_DOWNGRADING = -5; // 0xfffffffb
     field public static final int RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE = -1; // 0xffffffff
     field public static final int RESULT_ERROR_FAILED_UPDATE_CONFIG = -6; // 0xfffffffa
@@ -6084,6 +6086,7 @@ package android.graphics.fonts {
     field public static final int RESULT_ERROR_INVALID_FONT_FILE = -3; // 0xfffffffd
     field public static final int RESULT_ERROR_INVALID_FONT_NAME = -4; // 0xfffffffc
     field @FlaggedApi("com.android.text.flags.insert_font_family") public static final int RESULT_ERROR_INVALID_PRIORITY = -12; // 0xfffffff4
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int RESULT_ERROR_OLD_SUPPLEMENTAL_FONT = -13; // 0xfffffff3
     field public static final int RESULT_ERROR_VERIFICATION_FAILURE = -2; // 0xfffffffe
     field public static final int RESULT_ERROR_VERSION_MISMATCH = -8; // 0xfffffff8
     field public static final int RESULT_SUCCESS = 0; // 0x0
@@ -9356,7 +9359,7 @@ package android.media.audiopolicy {
   public class AudioMix implements android.os.Parcelable {
     method public int describeContents();
     method public int getMixState();
-    method @FlaggedApi("android.media.audio.dap_injection_starve_management") public boolean isPersistent();
+    method public boolean isPersistent();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.media.audiopolicy.AudioMix> CREATOR;
     field public static final int MIX_STATE_DISABLED = -1; // 0xffffffff
@@ -9371,7 +9374,7 @@ package android.media.audiopolicy {
     method public android.media.audiopolicy.AudioMix build() throws IllegalArgumentException;
     method @NonNull public android.media.audiopolicy.AudioMix.Builder setDevice(@NonNull android.media.AudioDeviceInfo) throws IllegalArgumentException;
     method @NonNull public android.media.audiopolicy.AudioMix.Builder setFormat(@NonNull android.media.AudioFormat) throws IllegalArgumentException;
-    method @FlaggedApi("android.media.audio.dap_injection_starve_management") @NonNull public android.media.audiopolicy.AudioMix.Builder setPersistent(boolean);
+    method @NonNull public android.media.audiopolicy.AudioMix.Builder setPersistent(boolean);
     method @NonNull public android.media.audiopolicy.AudioMix.Builder setRouteFlags(int) throws IllegalArgumentException;
   }
 
@@ -15524,9 +15527,13 @@ package android.service.personalcontext {
     method public void reportInsightEvent(@NonNull android.service.personalcontext.insight.PublishedContextInsight, int, @NonNull android.service.personalcontext.RenderToken);
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setEnabled(boolean);
     method @RequiresPermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE) public void setPersonalContextModeEnabled(@NonNull String, boolean);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setUnderstanderEnabled(@NonNull android.content.ComponentName, int, boolean);
     method public void showAttribution(@NonNull android.service.personalcontext.insight.ContextInsight);
     field public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
     field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_AGENT = 1; // 0x1
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_OEM = 2; // 0x2
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_UNKNOWN = 0; // 0x0
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class RenderToken implements Comparable<android.service.personalcontext.RenderToken> android.os.Parcelable {
@@ -15543,6 +15550,12 @@ package android.service.personalcontext {
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.Token> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.allow_understander_registration") public class UnderstanderSettings {
+    ctor public UnderstanderSettings(@NonNull android.content.Context);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @Nullable public static android.content.ComponentName getUnderstanderFromApplicationInfo(@NonNull android.content.pm.PackageManager, @NonNull android.content.pm.ApplicationInfo);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public boolean isUnderstanderEnabled(@NonNull android.content.ComponentName, int);
   }
 
 }
@@ -16243,6 +16256,7 @@ package android.service.personalcontext.understander {
     method @NonNull public abstract android.service.personalcontext.hint.HintFilter onInitializeFilter();
     method @NonNull @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS) public abstract java.util.List<android.service.personalcontext.insight.ContextInsight> onUnderstand(@NonNull java.util.List<android.service.personalcontext.hint.PublishedContextHint>);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
+    field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
   }
 
 }

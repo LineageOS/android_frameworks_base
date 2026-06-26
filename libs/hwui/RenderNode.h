@@ -296,15 +296,10 @@ private:
 
     UsageHint mUsageHint = UsageHint::Unknown;
 
-    struct BackdropFilterRegion {
-        sk_sp<SkImageFilter> filter;
-        Rect bounds;
-        SkPath path;
-    };
-
     bool mHasHolePunches;
-    bool mHasBackdropFilters;
-    std::vector<BackdropFilterRegion> mActiveBackdropRegions;
+    // Indicates if any descendants down the display list tree have backdrop filters.
+    // This does NOT include backdrop filters applied directly to this RenderNode itself.
+    bool mContainsBackdropFilters = false;
     StretchMask mStretchMask;
 
     bool mIsTextureView = false;
@@ -328,11 +323,7 @@ public:
 
     bool hasHolePunches() { return mHasHolePunches; }
 
-    bool hasBackdropFilters() const { return mHasBackdropFilters; }
-
-    const std::vector<BackdropFilterRegion>& getActiveBackdropRegions() const {
-        return mActiveBackdropRegions;
-    }
+    bool containsBackdropFilters() const { return mContainsBackdropFilters; }
 
     /**
      * Attach unused displayList to this node for potential future reuse.

@@ -25,11 +25,6 @@ android_ravenwood_test {
     // experimental, and need to be explicitly enabled with this.
     java_resource_dirs: ["ravenwood-javares"],
 
-    // This file is no longer used, but we keep this file so that incremental build will stomp the old file.
-    data: [
-        "ravenwood.sysprop",
-    ],
-
     // If you do _not_ use "import" and use "srcs" instead, and if you use
     // Mockito, you need it.
     //ravenizer: {

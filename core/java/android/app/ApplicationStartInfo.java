@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -208,6 +209,17 @@ public final class ApplicationStartInfo implements Parcelable {
 
     /** Clock monotonic timestamp of surfaceflinger composition complete. */
     public static final int START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE = 7;
+
+    /**
+     * Clock monotonic timestamp of the source event which triggered this start.
+     *
+     * The timestamp is in the {@link android.os.SystemClock#uptimeNanos} timebase.
+     *
+     * Timestamp will only be set when {@link #getStartComponent()} is equal to
+     * {@link #START_COMPONENT_ACTIVITY}.
+     */
+    @FlaggedApi(Flags.FLAG_APP_START_INFO_SOURCE_TIMESTAMP)
+    public static final int START_TIMESTAMP_SOURCE_EVENT = 8;
 
     /** Process was started for an activity component. */
     public static final int START_COMPONENT_ACTIVITY = 1;

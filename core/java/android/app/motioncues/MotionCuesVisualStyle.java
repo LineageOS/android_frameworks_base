@@ -18,11 +18,9 @@ package android.app.motioncues;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.app.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -32,7 +30,6 @@ import android.os.Parcelable;
  * service to the drawing layer.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
 public final class MotionCuesVisualStyle implements Parcelable {
 
     private final @ColorInt int mColor;
@@ -46,7 +43,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      *                 If 0 is provided, a default shape will be used.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public MotionCuesVisualStyle(@ColorInt int color, @DrawableRes int shapeRes) {
         mColor = color;
         mShapeRes = shapeRes;
@@ -58,7 +54,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * @param original The {@link MotionCuesVisualStyle} instance to copy values from.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public MotionCuesVisualStyle(@NonNull MotionCuesVisualStyle original) {
         mColor = original.mColor;
         mShapeRes = original.mShapeRes;
@@ -80,7 +75,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * @return An integer representing the color.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @ColorInt
     public int getColor() {
         return mColor;
@@ -92,21 +86,18 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * @return A vector drawable resource representing the shape.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @DrawableRes
     public int getShapeRes() {
         return mShapeRes;
     }
 
     @Hide
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public int describeContents() {
         return 0;
     }
 
     @Hide
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mColor);
@@ -117,7 +108,6 @@ public final class MotionCuesVisualStyle implements Parcelable {
      * Standard Parcelable CREATOR field.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MOTION_CUES)
     public static final @NonNull Parcelable.Creator<MotionCuesVisualStyle> CREATOR =
             new Parcelable.Creator<MotionCuesVisualStyle>() {
                 @Override

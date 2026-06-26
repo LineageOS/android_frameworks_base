@@ -99,6 +99,15 @@ public final class AppStartInfoTracker {
     static final long APP_START_INFO_HISTORY_LENGTH_MS = TimeUnit.DAYS.toMillis(14);
 
     /**
+     * The maximum allowed window of time in nanoseconds, starting from the process launch
+     * timestamp ({@link ApplicationStartInfo#START_TIMESTAMP_LAUNCH}), during which additional
+     * startup timestamps can be added to the {@link ApplicationStartInfo} record.
+     */
+    @VisibleForTesting
+    static final long START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS =
+            TimeUnit.SECONDS.toNanos(5);
+
+    /**
      * The max number of records that can be present in {@link mInProgressRecords}.
      *
      * The magic number of 5 records is expected to be enough because this covers in progress
@@ -335,7 +344,8 @@ public final class AppStartInfoTracker {
      * Should only be called for Activity launch sequences from an instance of
      * {@link ActivityMetricsLaunchObserver}.
      */
-    void onActivityLaunched(long id, ComponentName name, long temperature, ProcessRecord app) {
+    void onActivityLaunched(long id, ComponentName name, long temperature, ProcessRecord app,
+            int sourceType, long sourceEventUptimeNs) {
         synchronized (mLock) {
             int index = mInProgressRecords.indexOfKey(id);
             if (index < 0) {
@@ -347,6 +357,10 @@ public final class AppStartInfoTracker {
                 return;
             }
             info.setStartType((int) temperature);
+            if (android.app.Flags.appStartInfoSourceTimestamp() && sourceEventUptimeNs > 0) {
+                info.addStartupTimestamp(ApplicationStartInfo.START_TIMESTAMP_SOURCE_EVENT,
+                        sourceEventUptimeNs);
+            }
             addBaseFieldsFromProcessRecord(info, app);
             ApplicationStartInfo newInfo = addStartInfoLocked(info);
             if (newInfo == null) {
@@ -1235,6 +1249,15 @@ public final class AppStartInfoTracker {
             }
         }
 
+        /**
+         * Checks whether a new timestamp with the given key and value is allowed to be added
+         * to the provided {@link ApplicationStartInfo} record.
+         *
+         * @param startInfo The startup info record to which the timestamp is being added.
+         * @param key The key identifying the startup phase/timestamp.
+         * @param timestampNs The timestamp value in nanoseconds.
+         * @return whether adding the timestamp is allowed.
+         */
         private boolean isAddTimestampAllowed(ApplicationStartInfo startInfo, int key,
                 long timestampNs) {
             int startupState = startInfo.getStartupState();
@@ -1247,12 +1270,29 @@ public final class AppStartInfoTracker {
 
             Map<Integer, Long> timestamps = startInfo.getStartupTimestamps();
 
-            if (startupState == ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN) {
-                switch (key) {
-                    case ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN:
-                        // Allowed, continue to confirm it's not already added.
-                        break;
-                    case ApplicationStartInfo.START_TIMESTAMP_INITIAL_RENDERTHREAD_FRAME:
+            if (android.app.Flags.appStartInfo26q4()) {
+                // 1. Reject the timestamp if it exceeds the maximum allowed window
+                // from the process launch.
+                Long launchTimestampNs = timestamps
+                        .get(ApplicationStartInfo.START_TIMESTAMP_LAUNCH);
+                if (launchTimestampNs != null && (timestampNs - launchTimestampNs
+                        > START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS)) {
+                    if (DEBUG) Slog.d(TAG, "Timestamp is after the timeout window from launch.");
+                    return false;
+                }
+
+                // 2. Enforce fully drawn cutoff. Once fully drawn is reported, no more
+                // timestamps are allowed.
+                if (timestamps.containsKey(ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN)) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Fully drawn timestamp already exists, "
+                                + "not accepting new timestamps.");
+                    }
+                    return false;
+                }
+
+                if (startupState == ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN) {
+                    if (key == ApplicationStartInfo.START_TIMESTAMP_INITIAL_RENDERTHREAD_FRAME) {
                         Long firstFrameTimeNs = timestamps
                                 .get(ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
                         if (firstFrameTimeNs == null) {
@@ -1265,14 +1305,39 @@ public final class AppStartInfoTracker {
                             // Initial renderthread frame has to occur before first frame.
                             return false;
                         }
+                    }
+                    // All other keys (including developer custom keys and system keys)
+                    // are allowed after FIRST_FRAME has been drawn, up to the cutoff.
+                }
+            } else {
+                if (startupState == ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN) {
+                    switch (key) {
+                        case ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN:
+                            // Allowed, continue to confirm it's not already added.
+                            break;
+                        case ApplicationStartInfo.START_TIMESTAMP_INITIAL_RENDERTHREAD_FRAME:
+                            Long firstFrameTimeNs = timestamps
+                                    .get(ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
+                            if (firstFrameTimeNs == null) {
+                                // This should never happen. State can't be first frame drawn
+                                // if first frame timestamp was not provided.
+                                return false;
+                            }
 
-                        // Allowed, continue to confirm it's not already added.
-                        break;
-                    case ApplicationStartInfo.START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE:
-                        // Allowed, continue to confirm it's not already added.
-                        break;
-                    default:
-                        return false;
+                            if (timestampNs > firstFrameTimeNs) {
+                                // Initial renderthread frame has to occur before first frame.
+                                return false;
+                            }
+
+                            // Allowed, continue to confirm it's not already added.
+                            break;
+                        case ApplicationStartInfo
+                                .START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE:
+                            // Allowed, continue to confirm it's not already added.
+                            break;
+                        default:
+                            return false;
+                    }
                 }
             }
 

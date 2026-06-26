@@ -30,6 +30,7 @@ import com.android.compose.animation.scene.ObservableTransitionState.Transition.
 import com.android.compose.animation.scene.ObservableTransitionState.Transition.OverlayTransition
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
@@ -56,6 +57,7 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.Locks
 import com.android.systemui.statusbar.notification.stack.domain.interactor.LockscreenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
+import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimClipping
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
@@ -305,6 +307,21 @@ constructor(
             .map { shadeMode -> shadeMode is ShadeMode.Split }
             .distinctUntilChanged()
 
+    /**
+     * Whether NSSL should use accordion expansion during the shade expansion gesture.
+     *
+     * Accordion expansion refers to the stretching visual effect of the notification stack during a
+     * pull-down gesture, where the stack starts compressed (e.g., at 50% of its final height) and
+     * scales up to 100% as the expansion fraction increases.
+     *
+     * This is disabled (returns false) for Dual Shade because it uses a floating card layout, where
+     * NSSL height should expand 1:1 with the container.
+     */
+    val useAccordionExpansion: Flow<Boolean> =
+        shadeModeInteractor.shadeModeFlow
+            .map { shadeMode -> shadeMode != ShadeMode.Dual }
+            .distinctUntilChanged()
+
     data class SidePaddingConfig(
         /** The base side paddings without aligning to the QQS tiles. */
         val basePadding: Int,
@@ -440,18 +457,48 @@ constructor(
     val isCurrentSceneLockscreen =
         sceneInteractor.currentScene.map { it == Scenes.Lockscreen }.distinctUntilChanged()
 
+    /**
+     * Emits the logical child view types that should temporarily bypass the legacy
+     * NotificationStackScrollLayout's standard clipping bounds. We do this to ensure that
+     * notifications can smoothly animate during the shared element transition (e.g., from the
+     * Lockscreen to the Shade) without being incorrectly cropped by the expanding bounds.
+     */
+    val unclippedChildTypes: Flow<Set<NotificationShadeChildType>> =
+        shadeModeInteractor.shadeModeFlow
+            .flatMapLatestConflated { shadeMode ->
+                when (shadeMode) {
+                    is ShadeMode.Dual ->
+                        sceneInteractor.transitionStateFlow.map { transition ->
+                            if (transition.isTransitioning(to = Overlays.NotificationsShade)) {
+                                setOf(
+                                    NotificationShadeChildType.NotificationRow,
+                                    NotificationShadeChildType.Shelf,
+                                    NotificationShadeChildType.SectionHeader,
+                                )
+                            } else {
+                                emptySet()
+                            }
+                        }
+                    else -> flowOf(emptySet())
+                }
+            }
+            .distinctUntilChanged()
+
     val allowScrimClipping: Flow<Boolean> =
         shadeModeInteractor.shadeModeFlow
             .flatMapLatestConflated { shadeMode ->
                 @Suppress("DEPRECATION") // to handle split shade
                 when (shadeMode) {
                     is ShadeMode.Dual ->
-                        // Don't clip notifications while we are opening the DualShade panel to
-                        // enable the shared element transition.
-                        sceneInteractor.transitionStateFlow.map { transition ->
-                            !transition.isTransitioning(to = Overlays.NotificationsShade)
+                        if (dualShadeNsslExpansionFix()) {
+                            flowOf(true)
+                        } else {
+                            // Don't clip notifications while we are opening the DualShade panel to
+                            // enable the shared element transition.
+                            sceneInteractor.transitionStateFlow.map { transition ->
+                                !transition.isTransitioning(to = Overlays.NotificationsShade)
+                            }
                         }
-
                     is ShadeMode.Split -> flowOf(true)
                     is ShadeMode.Single -> shadeInteractor.qsExpansionFlow.map { it < 0.5f }
                 }

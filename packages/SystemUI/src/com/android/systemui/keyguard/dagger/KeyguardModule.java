@@ -41,6 +41,7 @@ import com.android.systemui.CoreStartable;
 import com.android.systemui.Flags;
 import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.bouncer.dagger.BouncerLoggerModule;
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.camera.CameraSensorPrivacyModule;
 import com.android.systemui.classifier.FalsingCollector;
@@ -193,7 +194,8 @@ public interface KeyguardModule {
             KeyguardTransitionBootInteractor transitionBootInteractor,
             WindowManagerOcclusionManager windowManagerOcclusionManager,
             Optional<UiLatencyStatsManager> uiLatencyStatsManager,
-            Lazy<LegacySceneInteractor> sceneInteractor) {
+            Lazy<LegacySceneInteractor> sceneInteractor,
+            Lazy<AlternateBouncerInteractor> alternateBouncerInteractor) {
         return new KeyguardViewMediator(
                 context,
                 uiEventLogger,
@@ -246,7 +248,8 @@ public interface KeyguardModule {
                 transitionBootInteractor,
                 windowManagerOcclusionManager,
                 uiLatencyStatsManager,
-                sceneInteractor);
+                sceneInteractor,
+                alternateBouncerInteractor);
     }
 
     /** */

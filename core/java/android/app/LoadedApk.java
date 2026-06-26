@@ -28,6 +28,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.IIntentReceiver;
 import android.content.Intent;
+import android.content.ReceiverFinishController;
+import android.content.RemoteReceiverFinishController;
 import android.content.ServiceConnection;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
@@ -1907,12 +1909,13 @@ public final class LoadedApk {
                         BroadcastReceiver.PendingResult.guessAssumeDelivered(
                                 BroadcastReceiver.PendingResult.TYPE_REGISTERED, ordered),
                         sendingUser, /*sendingUid=*/ Process.INVALID_UID,
-                        /*sendingPackage=*/ null);
+                        /*sendingPackage=*/ null, RemoteReceiverFinishController.getInstance());
             }
 
             public void performReceive(Intent intent, int resultCode, String data,
                     Bundle extras, boolean ordered, boolean sticky, boolean assumeDelivered,
-                    int sendingUser, int sendingUid, String sendingPackage) {
+                    int sendingUser, int sendingUid, String sendingPackage,
+                    ReceiverFinishController finishController) {
                 final LoadedApk.ReceiverDispatcher rd;
                 if (intent == null) {
                     Log.wtf(TAG, "Null intent received");
@@ -1928,7 +1931,7 @@ public final class LoadedApk {
                 if (rd != null) {
                     rd.performReceive(intent, resultCode, data, extras,
                             ordered, sticky, assumeDelivered, sendingUser,
-                            sendingUid, sendingPackage);
+                            sendingUid, sendingPackage, finishController);
                 } else if (!assumeDelivered) {
                     // The activity manager dispatched a broadcast to a registered
                     // receiver in this process, but before it could be delivered the
@@ -1936,16 +1939,18 @@ public final class LoadedApk {
                     // behalf so that the system's broadcast sequence can continue.
                     if (ActivityThread.DEBUG_BROADCAST) Slog.i(ActivityThread.TAG,
                             "Finishing broadcast to unregistered receiver");
-                    IActivityManager mgr = ActivityManager.getService();
-                    try {
-                        if (extras != null) {
-                            extras.setAllowFds(false);
-                        }
-                        mgr.finishReceiver(mApplicationThread.asBinder(), resultCode, data,
-                                extras, false, intent.getFlags());
-                    } catch (RemoteException e) {
-                        throw e.rethrowFromSystemServer();
+                    if (extras != null) {
+                        extras.setAllowFds(false);
                     }
+                    final BroadcastReceiver.PendingResult unregisteredResult =
+                            new BroadcastReceiver.PendingResult(
+                                    resultCode, data, extras,
+                                    BroadcastReceiver.PendingResult.TYPE_UNREGISTERED,
+                                    ordered, sticky, assumeDelivered,
+                                    mApplicationThread.asBinder(), sendingUser,
+                                    intent != null ? intent.getFlags() : 0,
+                                    sendingUid, sendingPackage);
+                    finishController.finishReceiver(unregisteredResult);
                 }
             }
         }
@@ -2103,9 +2108,11 @@ public final class LoadedApk {
 
         public void performReceive(Intent intent, int resultCode, String data,
                 Bundle extras, boolean ordered, boolean sticky, boolean assumeDelivered,
-                int sendingUser, int sendingUid, String sendingPackage) {
+                int sendingUser, int sendingUid, String sendingPackage,
+                ReceiverFinishController finishController) {
             final Args args = new Args(intent, resultCode, data, extras, ordered,
                     sticky, assumeDelivered, sendingUser, sendingUid, sendingPackage);
+            args.setFinishController(finishController);
             if (intent == null) {
                 Log.wtf(TAG, "Null intent received");
             } else {

@@ -193,8 +193,8 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_LOCALE = "android.permission.MANAGE_DEVICE_POLICY_LOCALE";
     field public static final String MANAGE_DEVICE_POLICY_LOCATION = "android.permission.MANAGE_DEVICE_POLICY_LOCATION";
     field public static final String MANAGE_DEVICE_POLICY_LOCK = "android.permission.MANAGE_DEVICE_POLICY_LOCK";
-    field @FlaggedApi("android.app.admin.flags.lockscreen_info_coexistence") public static final String MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE = "android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE";
     field public static final String MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS = "android.permission.MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS";
+    field @FlaggedApi("android.app.admin.flags.lockscreen_info_coexistence") public static final String MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE = "android.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE";
     field public static final String MANAGE_DEVICE_POLICY_LOCK_TASK = "android.permission.MANAGE_DEVICE_POLICY_LOCK_TASK";
     field public static final String MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS = "android.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS";
     field public static final String MANAGE_DEVICE_POLICY_METERED_DATA = "android.permission.MANAGE_DEVICE_POLICY_METERED_DATA";
@@ -4673,6 +4673,7 @@ package android.app {
     method @Deprecated public android.app.LoaderManager getLoaderManager();
     method @NonNull public String getLocalClassName();
     method public int getMaxNumPictureInPictureActions();
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") public final int getMaxNumPictureInPictureOverlayActions();
     method public final android.media.session.MediaController getMediaController();
     method @NonNull public android.view.MenuInflater getMenuInflater();
     method @NonNull public android.window.OnBackInvokedDispatcher getOnBackInvokedDispatcher();
@@ -5705,6 +5706,7 @@ package android.app {
     field public static final int START_TIMESTAMP_RESERVED_RANGE_DEVELOPER = 30; // 0x1e
     field public static final int START_TIMESTAMP_RESERVED_RANGE_DEVELOPER_START = 21; // 0x15
     field public static final int START_TIMESTAMP_RESERVED_RANGE_SYSTEM = 20; // 0x14
+    field @FlaggedApi("android.app.app_start_info_source_timestamp") public static final int START_TIMESTAMP_SOURCE_EVENT = 8; // 0x8
     field public static final int START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE = 7; // 0x7
     field public static final int START_TYPE_COLD = 1; // 0x1
     field public static final int START_TYPE_HOT = 3; // 0x3
@@ -7821,7 +7823,9 @@ package android.app {
     method @Nullable public android.util.Rational getAspectRatio();
     method @Nullable public android.app.RemoteAction getCloseAction();
     method @Nullable public android.util.Rational getExpandedAspectRatio();
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") @NonNull public java.util.List<android.app.RemoteAction> getOverlayActions();
     method @FlaggedApi("android.app.enable_pip_umo_experience") @Nullable public android.app.RemoteAction getPrimaryAction();
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") @Nullable public android.app.RemoteAction getPrimaryOverlayAction();
     method @Nullable public android.graphics.Rect getSourceRectHint();
     method @Nullable public CharSequence getSubtitle();
     method @Nullable public CharSequence getTitle();
@@ -7841,6 +7845,7 @@ package android.app {
     method @NonNull public android.app.PictureInPictureParams.Builder setAutoEnterEnabled(boolean);
     method @NonNull public android.app.PictureInPictureParams.Builder setCloseAction(@Nullable android.app.RemoteAction);
     method @NonNull public android.app.PictureInPictureParams.Builder setExpandedAspectRatio(@Nullable android.util.Rational);
+    method @FlaggedApi("android.app.enable_pip_overlay_actions") @NonNull public android.app.PictureInPictureParams.Builder setOverlayActions(@Nullable java.util.List<android.app.RemoteAction>, @Nullable android.app.RemoteAction);
     method @NonNull public android.app.PictureInPictureParams.Builder setSeamlessResizeEnabled(boolean);
     method public android.app.PictureInPictureParams.Builder setSourceRectHint(android.graphics.Rect);
     method @NonNull public android.app.PictureInPictureParams.Builder setSubtitle(@Nullable CharSequence);
@@ -14056,6 +14061,7 @@ package android.content.pm {
     method @Nullable public String getInitiatingPackageName();
     method @Nullable public android.content.pm.SigningInfo getInitiatingPackageSigningInfo();
     method @Nullable public String getInstallingPackageName();
+    method @FlaggedApi("android.content.pm.get_install_source_info_for_session") @Nullable public String getOriginalInstallerPackageName();
     method @Nullable public String getOriginatingPackageName();
     method public int getPackageSource();
     method @Nullable public String getUpdateOwnerPackageName();
@@ -18245,7 +18251,7 @@ package android.graphics {
     method public boolean hasGlyph(String);
     method public final boolean isAntiAlias();
     method public final boolean isDither();
-    method @Deprecated @FlaggedApi("com.android.text.flags.deprecate_elegant_text_height_api") public boolean isElegantTextHeight();
+    method @Deprecated public boolean isElegantTextHeight();
     method public final boolean isFakeBoldText();
     method public final boolean isFilterBitmap();
     method public final boolean isLinearText();
@@ -18266,7 +18272,7 @@ package android.graphics {
     method public void setColor(@ColorLong long);
     method public android.graphics.ColorFilter setColorFilter(android.graphics.ColorFilter);
     method public void setDither(boolean);
-    method @Deprecated @FlaggedApi("com.android.text.flags.deprecate_elegant_text_height_api") public void setElegantTextHeight(boolean);
+    method @Deprecated public void setElegantTextHeight(boolean);
     method public void setEndHyphenEdit(int);
     method public void setFakeBoldText(boolean);
     method public void setFilterBitmap(boolean);
@@ -18329,7 +18335,7 @@ package android.graphics {
     field @FlaggedApi("com.android.text.flags.letter_spacing_justification") public static final int TEXT_RUN_FLAG_LEFT_EDGE = 8192; // 0x2000
     field @FlaggedApi("com.android.text.flags.letter_spacing_justification") public static final int TEXT_RUN_FLAG_RIGHT_EDGE = 16384; // 0x4000
     field public static final int UNDERLINE_TEXT_FLAG = 8; // 0x8
-    field @FlaggedApi("com.android.text.flags.vertical_text_layout") public static final int VERTICAL_TEXT_FLAG = 4096; // 0x1000
+    field public static final int VERTICAL_TEXT_FLAG = 4096; // 0x1000
   }
 
   public enum Paint.Align {
@@ -57077,8 +57083,6 @@ package android.view {
     method public void dispatchOnGlobalLayout();
     method public boolean dispatchOnPreDraw();
     method @FlaggedApi("android.view.flags.enable_dispatch_on_scroll_changed") public void dispatchOnScrollChanged();
-    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationEnd(@NonNull android.view.WindowInsetsAnimation);
-    method @FlaggedApi("com.android.window.flags.insets_animation_lifecycle_listener") public void dispatchOnWindowInsetsAnimationPrepare(@NonNull android.view.WindowInsetsAnimation);
     method public boolean isAlive();
     method public void registerFrameCommitCallback(@NonNull Runnable);
     method @Deprecated public void removeGlobalOnLayoutListener(android.view.ViewTreeObserver.OnGlobalLayoutListener);
@@ -58205,7 +58209,7 @@ package android.view.accessibility {
     field public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH = "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH";
     field public static final int EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_MAX_LENGTH = 20000; // 0x4e20
     field public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX = "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX";
-    field @FlaggedApi("android.view.accessibility.a11y_character_in_window_api") public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY = "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY";
+    field public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY = "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY";
     field public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY = "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY";
     field public static final int FLAG_PREFETCH_ANCESTORS = 1; // 0x1
     field public static final int FLAG_PREFETCH_DESCENDANTS_BREADTH_FIRST = 16; // 0x10

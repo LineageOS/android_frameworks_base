@@ -39,7 +39,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.multisensory.logging.MultisensoryPlaybackRecord;
-import com.android.server.multisensory.playback.MultisensoryPlayerDefault;
 import com.android.server.multisensory.playback.MultisensoryRemotePlayerScope;
 import com.android.server.multisensory.repository.MultisensoryRepository;
 import com.android.server.vibrator.VibratorManagerInternal;
@@ -61,7 +60,6 @@ public class MultisensoryServiceScopeTest {
     private final VibratorManagerInternal mVibratorManagerInternal =
             mock(VibratorManagerInternal.class);
     private int mDeviceId;
-    private MultisensoryPlayerDefault mDefaultPlayer;
     private MultisensoryServiceScope mUnderTest;
 
     @Before
@@ -296,13 +294,9 @@ public class MultisensoryServiceScopeTest {
         Context testContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
         VibratorManager vibratorManager = testContext.getSystemService(VibratorManager.class);
         mDeviceId = vibratorManager.getDefaultVibrator().getId();
-        mDefaultPlayer = new MultisensoryPlayerDefault(mDeviceId);
-        mUnderTest =
-                new MultisensoryServiceScope(
-                        mRepository,
-                        mDefaultPlayer,
-                        vibratorManager.getDefaultVibrator(),
-                        testContext.getContentResolver());
+        mUnderTest = new MultisensoryServiceScope(mRepository, mDeviceId);
+        mUnderTest.initialize(
+                vibratorManager.getDefaultVibrator(), testContext.getContentResolver());
     }
 
     private void assertVibrationCall(int token, MultisensoryPlaybackRecord.PlayerType playerType) {

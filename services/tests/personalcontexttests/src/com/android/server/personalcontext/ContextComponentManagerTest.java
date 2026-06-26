@@ -33,6 +33,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -45,6 +46,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.UnderstanderSettings;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -86,7 +88,8 @@ public class ContextComponentManagerTest {
     @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testRegistrationEmptyAtStart() {
         final ContextComponentManager manager = new ContextComponentManager(mock(Context.class),
-                mock(UserHandle.class), mOperatingModeProvider, mAccessController);
+                mock(UserHandle.class), mOperatingModeProvider, mAccessController,
+                mock(UnderstanderSettings.class));
 
         assertThat(manager.getRefiners()).isEmpty();
         assertThat(manager.getRenderers()).isEmpty();
@@ -99,7 +102,8 @@ public class ContextComponentManagerTest {
         when(refiner.getComponentId()).thenReturn(UUID.randomUUID());
 
         final ContextComponentManager manager = new ContextComponentManager(mock(Context.class),
-                mock(UserHandle.class), mOperatingModeProvider, mAccessController);
+                mock(UserHandle.class), mOperatingModeProvider, mAccessController,
+                mock(UnderstanderSettings.class));
         manager.register(refiner);
 
         assertThat(manager.getRefiners()).containsExactly(refiner);
@@ -112,7 +116,8 @@ public class ContextComponentManagerTest {
         when(renderer.getComponentId()).thenReturn(UUID.randomUUID());
 
         final ContextComponentManager manager = new ContextComponentManager(mock(Context.class),
-                mock(UserHandle.class), mOperatingModeProvider, mAccessController);
+                mock(UserHandle.class), mOperatingModeProvider, mAccessController,
+                mock(UnderstanderSettings.class));
         manager.register(renderer);
 
         assertThat(manager.getRenderers()).containsExactly(renderer);
@@ -133,7 +138,8 @@ public class ContextComponentManagerTest {
                 .thenReturn(true);
 
         final ContextComponentManager manager = new ContextComponentManager(mock(Context.class),
-                userHandle, mOperatingModeProvider, mAccessController);
+                userHandle, mOperatingModeProvider, mAccessController,
+                mock(UnderstanderSettings.class));
         manager.register(nonMatchingRenderer);
         manager.register(matchingRenderer);
 
@@ -151,7 +157,8 @@ public class ContextComponentManagerTest {
 
         when(context.getPackageManager()).thenReturn(pm);
 
-        new ContextComponentManager(context, userHandle, mOperatingModeProvider, mAccessController)
+        new ContextComponentManager(context, userHandle, mOperatingModeProvider, mAccessController,
+                mock(UnderstanderSettings.class))
                 .registerComponentsForAllPackages();
 
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
@@ -170,7 +177,8 @@ public class ContextComponentManagerTest {
 
         when(context.getPackageManager()).thenReturn(pm);
 
-        new ContextComponentManager(context, userHandle, mOperatingModeProvider, mAccessController)
+        new ContextComponentManager(context, userHandle, mOperatingModeProvider, mAccessController,
+                mock(UnderstanderSettings.class))
                 .registerComponentsForPackage(packageName);
 
         final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
@@ -200,7 +208,7 @@ public class ContextComponentManagerTest {
         operatingModeProvider.setMode(PersonalContextManager.OPERATING_MODE_TEST);
 
         final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
-                operatingModeProvider, mAccessController);
+                operatingModeProvider, mAccessController, mock(UnderstanderSettings.class));
         manager.registerComponentsForAllPackages();
 
         // Nothing should be registered as the test attribute should be missing.
@@ -234,7 +242,7 @@ public class ContextComponentManagerTest {
         operatingModeProvider.setMode(PersonalContextManager.OPERATING_MODE_TEST);
 
         final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
-                operatingModeProvider, mAccessController);
+                operatingModeProvider, mAccessController, mock(UnderstanderSettings.class));
         manager.registerComponentsForAllPackages();
 
         // The above code reports the same service for all requested service types.
@@ -263,7 +271,7 @@ public class ContextComponentManagerTest {
         when(pm.queryIntentServices(any(), anyInt())).thenReturn(List.of(resolve));
 
         final ContextComponentManager manager = new ContextComponentManager(context, userHandle,
-                mOperatingModeProvider, mAccessController);
+                mOperatingModeProvider, mAccessController, mock(UnderstanderSettings.class));
         manager.registerComponentsForAllPackages();
 
         assertThat(manager.getRefiners()).isEmpty();
@@ -310,5 +318,100 @@ public class ContextComponentManagerTest {
         manager.registerComponentsForAllPackages();
 
         assertThat(manager.getRenderers()).hasSize(1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
+    public void testRegisterUnderstanders_additionalFromSetting_ignoresPackageFilter()
+            throws Exception {
+        final String packageName = "com.whatever";
+        final String differentPackageName = "com.different";
+        final String intentServiceName = "IntentUnderstander";
+        final String settingServiceName = "SettingUnderstander";
+
+        final ComponentName settingComponent = new ComponentName(packageName, settingServiceName);
+
+        final Context context = mock(Context.class);
+        final PackageManager pm = mock(PackageManager.class);
+        final UserHandle userHandle = mock(UserHandle.class);
+
+        when(context.getPackageManager()).thenReturn(pm);
+        when(userHandle.getIdentifier()).thenReturn(10);
+
+        final UnderstanderSettings understanderSettings = mock(UnderstanderSettings.class);
+        when(understanderSettings.getEnabledUnderstanders(eq(10)))
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        settingComponent, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
+
+        final ResolveInfo resolveIntent = new ResolveInfo();
+        resolveIntent.serviceInfo = new ServiceInfo();
+        resolveIntent.serviceInfo.packageName = differentPackageName;
+        resolveIntent.serviceInfo.name = intentServiceName;
+        resolveIntent.serviceInfo.applicationInfo = new ApplicationInfo();
+
+        final ResolveInfo resolveSetting = new ResolveInfo();
+        resolveSetting.serviceInfo = new ServiceInfo();
+        resolveSetting.serviceInfo.packageName = packageName;
+        resolveSetting.serviceInfo.name = settingServiceName;
+        resolveSetting.serviceInfo.applicationInfo = new ApplicationInfo();
+
+        when(pm.queryIntentServices(any(), anyInt()))
+                .thenReturn(List.of(resolveIntent));
+
+        when(pm.getServiceInfo(eq(settingComponent), anyInt()))
+                .thenReturn(resolveSetting.serviceInfo);
+
+        when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                context, userHandle, mOperatingModeProvider, mAccessController,
+                understanderSettings);
+
+        manager.registerComponentsForPackage(differentPackageName);
+
+        assertThat(manager.getUnderstanders()).hasSize(2);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
+    public void testRegisterUnderstanders_duplicateInSetting_ignored() throws Exception {
+        final String packageName = "com.whatever";
+        final String serviceName = "UnderstanderService";
+
+        final ComponentName component = new ComponentName(packageName, serviceName);
+
+        final Context context = mock(Context.class);
+        final PackageManager pm = mock(PackageManager.class);
+        final UserHandle userHandle = mock(UserHandle.class);
+
+        when(context.getPackageManager()).thenReturn(pm);
+        when(userHandle.getIdentifier()).thenReturn(10);
+
+        final UnderstanderSettings understanderSettings = mock(UnderstanderSettings.class);
+        when(understanderSettings.getEnabledUnderstanders(eq(10)))
+                .thenReturn(List.of(new UnderstanderSettings.EnabledUnderstander(
+                        component, PersonalContextManager.UNDERSTANDER_TYPE_OEM)));
+
+        final ResolveInfo resolve = new ResolveInfo();
+        resolve.serviceInfo = new ServiceInfo();
+        resolve.serviceInfo.packageName = packageName;
+        resolve.serviceInfo.name = serviceName;
+        resolve.serviceInfo.applicationInfo = new ApplicationInfo();
+
+        when(pm.queryIntentServices(any(), anyInt()))
+                .thenReturn(List.of(resolve));
+
+        when(pm.getServiceInfo(eq(component), anyInt()))
+                .thenReturn(resolve.serviceInfo);
+
+        when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextComponentManager manager = new ContextComponentManager(
+                context, userHandle, mOperatingModeProvider, mAccessController,
+                understanderSettings);
+
+        manager.registerComponentsForPackage(packageName);
+
+        assertThat(manager.getUnderstanders()).hasSize(1);
     }
 }

@@ -114,15 +114,25 @@ public class MultisensoryServiceScope {
             };
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    MultisensoryServiceScope(
-            @NonNull MultisensoryRepository repository,
-            @NonNull MultisensoryPlayerDefault defaultPlayer,
-            @NonNull Vibrator deviceVibrator,
-            @NonNull ContentResolver contentResolver) {
+    MultisensoryServiceScope(@NonNull MultisensoryRepository repository, int vibratorId) {
         mRepository = repository;
-        mDefaultPlayer = defaultPlayer;
+        mDefaultPlayer = new MultisensoryPlayerDefault(vibratorId, mSonificationAudioAttributes);
         mRemotePlayerScope = new MultisensoryRemotePlayerScope(this::onRemotePlayerDropped);
+    }
+
+    /** Initialize the scope by initializing its internal variables */
+    public void initialize(
+            @NonNull Vibrator deviceVibrator, @NonNull ContentResolver contentResolver) {
         mRepository.initialize(deviceVibrator, contentResolver);
+        int[] tokens = MultisensoryManager.getMultisensoryTokens();
+        synchronized (mLock) {
+            for (int tokenConstant : tokens) {
+                String audioEffect = mRepository.getSoundEffect(tokenConstant);
+                if (audioEffect != null) {
+                    mDefaultPlayer.loadTokenSound(tokenConstant, audioEffect);
+                }
+            }
+        }
     }
 
     private void onRemotePlayerDropped(long droppedPlayerId) {

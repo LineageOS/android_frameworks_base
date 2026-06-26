@@ -392,8 +392,10 @@ package com.android.server.display.config {
 
   public class PowerThrottlingPoint {
     ctor public PowerThrottlingPoint();
+    method public final java.math.BigDecimal getBrightnessFloor();
     method @NonNull public final java.math.BigDecimal getPowerQuotaMilliWatts();
     method @NonNull public final com.android.server.display.config.ThermalStatus getThermalStatus();
+    method public final void setBrightnessFloor(java.math.BigDecimal);
     method public final void setPowerQuotaMilliWatts(@NonNull java.math.BigDecimal);
     method public final void setThermalStatus(@NonNull com.android.server.display.config.ThermalStatus);
   }

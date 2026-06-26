@@ -4620,7 +4620,7 @@
         <p>Protection level: internal|role
         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
         @FlaggedApi(android.app.admin.flags.Flags.FLAG_LOCKSCREEN_INFO_COEXISTENCE) -->
-    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE"
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE"
         android:protectionLevel="internal|role"
         android:featureFlag="android.app.admin.flags.lockscreen_info_coexistence" />
 
@@ -5830,7 +5830,8 @@
     <!-- Allows an application to retrieve state dump information from system services.
     <p>Not for use by third-party applications. -->
     <permission android:name="android.permission.DUMP"
-        android:protectionLevel="signature|privileged|development" />
+        android:protectionLevel="signature|privileged|development"
+        android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- This permission protects a content provider within home/launcher applications, enabling management of home screen metadata such as shortcut placement, launch intents, and labels. -->
     <!-- @FlaggedApi(android.provider.Flags.FLAG_LAUNCHER_DATA_ACCESS) -->
@@ -6176,7 +6177,8 @@
     <!-- @SystemApi @hide Allows an application to collect application operation statistics.
          Not for use by third party apps. -->
     <permission android:name="android.permission.GET_APP_OPS_STATS"
-        android:protectionLevel="signature|privileged|development" />
+        android:protectionLevel="signature|privileged|development"
+        android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- @SystemApi @hide Allows an application to collect historical application operation
          statistics.
@@ -9546,23 +9548,23 @@
         android:protectionLevel="internal|recents|role" />
 
     <!-- Allows an application to perform actions on behalf of users inside of
-         applications.
-         <p>This permission is currently only granted to privileged system apps.
-         <p>Protection level: internal|privileged -->
-    <permission android:name="android.permission.EXECUTE_APP_FUNCTIONS"
-        android:featureFlag="!android.permission.flags.execute_app_functions_known_signer_enabled"
-        android:protectionLevel="internal|privileged" />
-
-    <!-- Allows an application to perform actions on behalf of users inside of
         applications.
         <p>This permission is currently only granted to privileged system apps
         and apps whose certs are listed in config_executeAppFunctionsKnownSigners.
         <p>Protection level: internal|privileged|knownSigner -->
     <permission android:name="android.permission.EXECUTE_APP_FUNCTIONS"
-        android:featureFlag="android.permission.flags.execute_app_functions_known_signer_enabled"
+        android:featureFlag="!android.permission.flags.allowlist_v2_changes_enabled"
         android:protectionLevel="internal|privileged|knownSigner"
         android:knownCerts="@array/config_executeAppFunctionsKnownSigners" />
 
+    <!-- Allows an application to perform actions on behalf of users inside of
+        applications.
+        <p>Note that allowlist checks for AppFunctions API access are enforced at runtime.
+        Depending on the metadata in the allowlist, further requirements may apply.
+        <p>Protection level: normal -->
+    <permission android:name="android.permission.EXECUTE_APP_FUNCTIONS"
+        android:featureFlag="android.permission.flags.allowlist_v2_changes_enabled"
+        android:protectionLevel="normal" />
 
     <!-- Allows an application to display its suggestions using the autofill framework.
          <p>For now, this permission is only granted to the Browser application.
@@ -10552,6 +10554,14 @@
         android:protectionLevel="signature|privileged|recents"
         android:featureFlag="android.service.personalcontext.enable_personal_context_service" />
 
+    <!-- Allows an application to manage the personal context user interface.
+         <p>Protection level: signature|privileged
+         @hide
+    -->
+    <permission android:name="android.permission.MANAGE_PERSONAL_CONTEXT_USER_INTERFACE"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.service.personalcontext.allow_understander_registration" />
+
     <!-- Sets the allowlist for content protection.
         <p>Intended to be used by the holder of SYSTEM_APP_PROTECTION_SERVICE role only.
         <p>Protection level: signature|role
@@ -10561,7 +10571,8 @@
     -->
     <permission android:name="android.permission.SET_CONTENT_PROTECTION_ALLOWLIST"
         android:protectionLevel="signature|role"
-        android:featureFlag="android.view.contentprotection.flags.set_content_protection_allowlist_enabled" />
+        android:featureFlag="android.view.contentprotection.flags.set_content_protection_allowlist_enabled"
+        android:permissionFlags="allowedInPrivateComputeCore" />
 
      <!-- Allows an application to access npu model manager api.
          <p>Protection level: signature|privileged
@@ -10603,21 +10614,17 @@
 
     <!-- @SystemApi Allows an application to draw motion cues.
          <p>Protection level: signature|privileged
-         @FlaggedApi(android.app.Flags.FLAG_ENABLE_MOTION_CUES)
          @hide -->
     <permission
         android:name="android.permission.DRAW_MOTION_CUES"
-        android:protectionLevel="signature|privileged"
-        android:featureFlag="android.app.enable_motion_cues" />
+        android:protectionLevel="signature|privileged" />
 
     <!-- @SystemApi Allows the holder to bind to the motion cues service
          <p>Protection level: signature|privileged
-         @FlaggedApi(android.app.Flags.FLAG_ENABLE_MOTION_CUES)
          @hide -->
     <permission
         android:name="android.permission.BIND_MOTION_CUES_SERVICE"
-        android:protectionLevel="signature|privileged"
-        android:featureFlag="android.app.enable_motion_cues" />
+        android:protectionLevel="signature|privileged" />
     <!-- Allows an application to control sim auto pin management.
          <p>Protection level: signature
          @FlaggedApi(android.security.Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)

@@ -907,7 +907,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @see #refreshWithExtraData(String, Bundle)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_CHARACTER_IN_WINDOW_API)
     public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY =
             "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY";
 

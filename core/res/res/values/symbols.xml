@@ -467,11 +467,13 @@
   <java-symbol type="bool" name="config_enableVirtualDeviceManager" />
   <java-symbol type="array" name="config_localPrivateDisplayPorts" />
   <java-symbol type="array" name="config_localNotStealTopFocusDisplayPorts" />
+  <java-symbol type="array" name="config_executeAppFunctionsKnownSigners" />
   <java-symbol type="integer" name="config_defaultDisplayDefaultColorMode" />
   <java-symbol type="bool" name="config_enableAppWidgetService" />
   <java-symbol type="dimen" name="config_pictureInPictureMinAspectRatio" />
   <java-symbol type="dimen" name="config_pictureInPictureMaxAspectRatio" />
   <java-symbol type="integer" name="config_pictureInPictureMaxNumberOfActions" />
+  <java-symbol type="integer" name="config_pictureInPictureMaxNumberOfOverlayActions" />
   <java-symbol type="integer" name="config_pictureInPictureMaxTitleLength" />
   <java-symbol type="integer" name="config_pictureInPictureMaxSubtitleLength" />
   <java-symbol type="dimen" name="config_pictureInPictureExpandedHorizontalHeight" />
@@ -3793,8 +3795,10 @@
   <java-symbol type="string" name="app_lock_edu_dialog_enable_app_lock_title" />
   <java-symbol type="string" name="app_lock_edu_dialog_info_ai_disclaimer" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_files" />
+  <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_messages" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_files" />
+  <java-symbol type="string" name="app_lock_permission_review_dialog_title_messages" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_title_photos" />
   <java-symbol type="string" name="app_lock_settings_promo_dialog_description" />
   <java-symbol type="string" name="app_lock_settings_promo_dialog_title" />
@@ -6568,6 +6572,9 @@
   <java-symbol type="string" name="usb_apm_usb_suspicious_activity_notification_title" />
   <java-symbol type="string" name="usb_apm_usb_suspicious_activity_notification_text" />
 
+  <java-symbol type="string" name="usb_rndis_unsupported_title" />
+  <java-symbol type="string" name="usb_rndis_unsupported_message" />
+
   <java-symbol type="string" name="prefs_bugreport" />
   <java-symbol type="string" name="key_warning_state" />
   <java-symbol type="integer" name="bugreport_state_unknown" />
@@ -6782,4 +6789,8 @@
 
   <!-- From SubscriptionManager -->
   <java-symbol type="xml" name="carrier_pins" />
+
+  <!-- NPU Manager -->
+  <java-symbol type="string" name="config_defaultNpuModelLoadingPolicy" />
 </resources>
+

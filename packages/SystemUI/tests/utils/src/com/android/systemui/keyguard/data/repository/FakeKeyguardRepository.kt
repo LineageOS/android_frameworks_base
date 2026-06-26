@@ -135,8 +135,7 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
 
     override val onCameraLaunchDetected = MutableStateFlow(CameraLaunchSourceModel())
 
-    override val lockAfterDelayState =
-        MutableStateFlow<LockAfterDelayTimerState>(LockAfterDelayTimerState.INACTIVE)
+    override val lockAfterDelayState = MutableStateFlow(LockAfterDelayTimerState.INACTIVE)
 
     private var _isSignOutButtonOnStatusBarEnabledInConfig: Boolean = false
     override val isSignOutButtonOnStatusBarEnabledInConfig: Boolean

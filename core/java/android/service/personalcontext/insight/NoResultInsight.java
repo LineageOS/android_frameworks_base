@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 
@@ -43,6 +44,18 @@ public final class NoResultInsight extends ContextInsight {
     /** Internal constructor for use by {@link ContextInsight#createInsightFromBundle(Bundle)}. */
     NoResultInsight(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
+    }
+
+    /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
+    NoResultInsight(
+            @NonNull ContextInsight.ConstructorParams baseParams,
+            @NonNull Parcel src) {
+        this(baseParams);
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
+        // Nothing to write.
     }
 
     @Override

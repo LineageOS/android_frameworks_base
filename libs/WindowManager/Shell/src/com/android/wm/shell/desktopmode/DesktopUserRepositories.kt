@@ -148,7 +148,12 @@ class DesktopUserRepositories(
     override fun onUserProfilesChanged(profiles: MutableList<UserInfo>) {
         logD("onUserProfilesChanged profiles=%s", profiles.toString())
         // TODO(b/366397912): Remove all persisted profile data when the profile changes.
-        userIdToProfileIdsMap[userId] = profiles.map { it.id }
+        if (profiles.isEmpty()) return
+        val parentUserId = profiles.find { it.isFull }?.id ?: run {
+            logW("onUserProfilesChanged: Could not find parent user in profiles.")
+            userId
+        }
+        userIdToProfileIdsMap[parentUserId] = profiles.map { it.id }
     }
 
     private fun sanitizeUsers() {
@@ -187,6 +192,13 @@ class DesktopUserRepositories(
     private fun logE(msg: String, vararg arguments: Any?) {
         // protolog:skip-transform
         ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
+    }
+
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
+    private fun logW(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
+        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {

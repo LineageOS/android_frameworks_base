@@ -479,6 +479,39 @@ class KeyguardTransitionInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableSceneContainer
+    fun isInTransitionStateToScene_delayedFinishedStep() =
+        testScope.runTest {
+            val results by
+                collectValues(underTest.isInTransition(edge = Edge.create(AOD, Scenes.Occluded)))
+
+            // Start transitioning lockscreen -> occluded
+            kosmos.setSceneTransition(
+                Transition(from = Scenes.Lockscreen, to = Scenes.Occluded),
+                skipChangeScene = true,
+            )
+
+            // KTF transition starts
+            sendSteps(TransitionStep(AOD, UNDEFINED, 0f, STARTED))
+            runCurrent()
+            assertThat(results).isEqualTo(listOf(false, true))
+
+            // Scene transition moves to occluded -> gone (simulating quick unlock/change)
+            kosmos.setSceneTransition(
+                Transition(from = Scenes.Occluded, to = Scenes.Gone),
+                skipChangeScene = true,
+            )
+            runCurrent()
+
+            // KTF transition finishes
+            sendSteps(TransitionStep(AOD, UNDEFINED, 1f, FINISHED))
+            runCurrent()
+
+            // It should have transitioned to false
+            assertThat(results).isEqualTo(listOf(false, true, false))
+        }
+
+    @Test
     fun isInTransitionFromState() =
         testScope.runTest {
             val results by collectValues(underTest.isInTransition(Edge.create(from = DOZING)))
@@ -1086,6 +1119,8 @@ class KeyguardTransitionInteractorTest : SysuiTestCase() {
 
             kosmos.setSceneTransition(Transition(Scenes.Gone, Scenes.Lockscreen))
             val sendStep1 = TransitionStep(LOCKSCREEN, UNDEFINED, 0f, STARTED)
+            // Don't ignore FINISHED when a transition is in progress from the prior 'to' value,
+            // in this case, Gone
             val sendStep2 = TransitionStep(LOCKSCREEN, UNDEFINED, 1f, FINISHED)
             sendSteps(sendStep1, sendStep2)
             kosmos.setSceneTransition(Idle(Scenes.Gone), skipChangeScene = true)
@@ -1093,7 +1128,7 @@ class KeyguardTransitionInteractorTest : SysuiTestCase() {
             val sendStep4 = TransitionStep(AOD, LOCKSCREEN, 0f, STARTED)
             sendSteps(sendStep3, sendStep4)
 
-            assertEquals(listOf<TransitionStep>(), currentStatesMapped)
+            assertEquals(listOf(sendStep2), currentStatesMapped)
         }
 
     @Test

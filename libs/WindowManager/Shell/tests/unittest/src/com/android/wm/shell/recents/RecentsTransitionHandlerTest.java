@@ -1041,37 +1041,6 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
         assertNull(mRecentsTransitionHandler.findController(transition));
     }
 
-    @Test
-    public void testOnTransitionReady_withDefaultTransitionInfo_cancelsSyntheticTransition() {
-        final IBinder transition = startRecentsTransition(/* synthetic= */ true);
-        TransitionInfo info = createTransitionInfo();
-
-        mRecentsTransitionHandler.startAnimation(
-                transition, info, new StubTransaction(), new StubTransaction(),
-                mock(Transitions.TransitionFinishCallback.class));
-
-        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
-
-        mRecentsTransitionHandler.onTransitionReady(
-                transition, info, new StubTransaction(), new StubTransaction());
-
-        assertThat(mRecentsTransitionHandler.findController(transition)).isNull();
-    }
-
-    @Test
-    public void testOnTransitionReady_withNoStartedAnimation_doesNothing() {
-        final IBinder transition = startRecentsTransition(/* synthetic= */ true);
-        // Empty transition info with no changes
-        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_START_RECENTS_TRANSITION).build();
-
-        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
-
-        mRecentsTransitionHandler.onTransitionReady(
-                transition, info, new StubTransaction(), new StubTransaction());
-
-        assertThat(mRecentsTransitionHandler.findController(transition)).isNotNull();
-    }
-
     private void startTransitionAndMergeThenVerifyCanceled(
             TransitionInfo mergeTransition, boolean useLeashes)
             throws Exception {

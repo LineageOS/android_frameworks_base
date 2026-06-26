@@ -179,6 +179,7 @@ public class ApplicationStartInfoTest {
         final long appStartTimestampService = 4000000;
         final long appStartTimestampBroadcast = 5000000;
         final long appStartTimestampRContentProvider = 6000000;
+        final long appStartTimestampSourceEvent = 123;
 
         ProcessRecord app = makeProcessRecord(
                 APP_1_PID_1,                 // pid
@@ -227,7 +228,7 @@ public class ApplicationStartInfoTest {
         assertEquals(list.size(), 0);
 
         mAppStartInfoTracker.onActivityLaunched(appStartTimestampIntentStarted, COMPONENT,
-                ApplicationStartInfo.START_TYPE_COLD, app);
+                ApplicationStartInfo.START_TYPE_COLD, app, 0, appStartTimestampSourceEvent);
         list.clear();
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
         verifyInProgressRecordsSize(1);
@@ -262,7 +263,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_ERROR,             // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_ACTIVITY);       // start component
+                ApplicationStartInfo.START_COMPONENT_ACTIVITY,        // start component
+                appStartTimestampSourceEvent);                        // source event timestamp
 
         mAppStartInfoTracker.clearProcessStartInfo(true);
 
@@ -275,7 +277,7 @@ public class ApplicationStartInfoTest {
         assertEquals(list.size(), 0);
 
         mAppStartInfoTracker.onActivityLaunched(appStartTimestampIntentStarted, COMPONENT,
-                ApplicationStartInfo.START_TYPE_COLD, app);
+                ApplicationStartInfo.START_TYPE_COLD, app, 0, appStartTimestampSourceEvent);
         list.clear();
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
         verifyInProgressRecordsSize(1);
@@ -305,7 +307,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_ACTIVITY);       // start component
+                ApplicationStartInfo.START_COMPONENT_ACTIVITY,        // start component
+                appStartTimestampSourceEvent);                        // source event timestamp
 
         mAppStartInfoTracker.onActivityLaunchFinished(appStartTimestampIntentStarted, COMPONENT,
                 appStartTimestampActivityLaunchFinished, ApplicationStartInfo.LAUNCH_MODE_STANDARD);
@@ -346,7 +349,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN, // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_ACTIVITY);       // start component
+                ApplicationStartInfo.START_COMPONENT_ACTIVITY,        // start component
+                null);                                                // source event timestamp
 
         // Don't clear records for use in subsequent cases.
 
@@ -378,7 +382,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_SERVICE);        // start component
+                ApplicationStartInfo.START_COMPONENT_SERVICE,         // start component
+                null);                                                // source event timestamp
 
         // Case 5: Create an instance of app1 with a different user started for a broadcast
         sleep(1);
@@ -409,7 +414,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_BROADCAST);      // start component
+                ApplicationStartInfo.START_COMPONENT_BROADCAST,       // start component
+                null);                                                // source event timestamp
 
         // Case 6: User 2 gets removed
         mAppStartInfoTracker.onPackageRemoved(APP_1_PACKAGE_NAME, APP_1_UID_USER_2, false);
@@ -457,7 +463,8 @@ public class ApplicationStartInfoTest {
                 ApplicationStartInfo.STARTUP_STATE_STARTED,           // startup state
                 ApplicationStartInfo.START_TYPE_COLD,                 // state type
                 ApplicationStartInfo.LAUNCH_MODE_STANDARD,            // launch mode
-                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER // start component
+                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, // start component
+                null                                                  // source event timestamp
         );
 
         // Case 8: Save and load again
@@ -519,7 +526,7 @@ public class ApplicationStartInfoTest {
                     Math.min(i + 1, AppStartInfoTracker.MAX_IN_PROGRESS_RECORDS));
 
             mAppStartInfoTracker.onActivityLaunched(startTime, COMPONENT,
-                    ApplicationStartInfo.START_TYPE_COLD, app);
+                    ApplicationStartInfo.START_TYPE_COLD, app, 0, 0L);
             verifyInProgressRecordsSize(
                     Math.min(i + 1, AppStartInfoTracker.MAX_IN_PROGRESS_RECORDS));
 
@@ -927,7 +934,7 @@ public class ApplicationStartInfoTest {
         synchronized (mAppStartInfoTracker.mLock) {
             verifyApplicationStartInfo(mAppStartInfoTracker.mInProgressRecords.valueAt(index),
                     pid, uid, packageUid, definingUid, processName, reason, startupState,
-                    startType, launchMode, ApplicationStartInfo.START_COMPONENT_ACTIVITY);
+                    startType, launchMode, ApplicationStartInfo.START_COMPONENT_ACTIVITY, null);
         }
     }
 
@@ -935,7 +942,7 @@ public class ApplicationStartInfoTest {
             Integer pid, Integer uid, Integer packageUid,
             Integer definingUid, String processName,
             Integer reason, Integer startupState, Integer startType, Integer launchMode,
-            Integer startComponent) {
+            Integer startComponent, Long sourceTimestamp) {
         assertNotNull(info);
 
         if (pid != null) {
@@ -967,6 +974,10 @@ public class ApplicationStartInfoTest {
         }
         if (startComponent != null) {
             assertEquals(startComponent.intValue(), info.getStartComponent());
+        }
+        if (android.app.Flags.appStartInfoSourceTimestamp() && sourceTimestamp != null) {
+            assertEquals(sourceTimestamp.longValue(), info.getStartupTimestamps().get(
+                    ApplicationStartInfo.START_TIMESTAMP_SOURCE_EVENT).longValue());
         }
     }
 
@@ -1088,6 +1099,182 @@ public class ApplicationStartInfoTest {
 
         // Verify callback was invoked
         verify(listener).onApplicationStartInfoComplete(list.get(0));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_26Q4)
+    public void testAddTimestampBeforeFirstFrame() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+
+        // Start the application process (Launch timestamp at 10000L).
+        mAppStartInfoTracker.handleProcessBroadcastStart(
+                10000L, app, buildIntent(COMPONENT), false);
+
+        // Add a developer-defined custom timestamp (key 21) before the first frame is drawn.
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                20000L, 21);
+
+        // Retrieve the start record and verify the custom timestamp was successfully added.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(
+                APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertTrue(list.get(0).getStartupTimestamps().containsKey(21));
+        assertEquals(20000L, list.get(0).getStartupTimestamps().get(21).longValue());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_26Q4)
+    public void testAddTimestampAfterFirstFrameWithinCutoff() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+
+        // Start the application process (Launch timestamp at 10000L).
+        mAppStartInfoTracker.handleProcessBroadcastStart(
+                10000L, app, buildIntent(COMPONENT), false);
+
+        // Add first frame drawn timestamp to transition startup state to FIRST_FRAME_DRAWN.
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
+
+        // Add a developer custom timestamp at a point exactly halfway through the allowed window.
+        long timestampNs = 10000L
+                + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS / 2;
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                timestampNs, 21);
+
+        // Verify that the custom timestamp was successfully accepted and recorded.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(
+                APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertTrue(list.get(0).getStartupTimestamps().containsKey(21));
+        assertEquals(timestampNs, list.get(0).getStartupTimestamps().get(21).longValue());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_26Q4)
+    public void testAddTimestampAfterFullyDrawnRejected() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+
+        // Start the application process (Launch timestamp at 10000L).
+        mAppStartInfoTracker.handleProcessBroadcastStart(
+                10000L, app, buildIntent(COMPONENT), false);
+
+        // Transition startup state to FIRST_FRAME_DRAWN.
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
+
+        // Record fully drawn at 1/3rd of the allowed window.
+        long fullyDrawnTimestampNs = 10000L
+                + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS / 3;
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                fullyDrawnTimestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN);
+
+        // Attempt to add a custom timestamp at 2/3rds of the allowed window (after fully drawn).
+        long timestampNs = 10000L
+                + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS * 2 / 3;
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                timestampNs, 21);
+
+        // Verify that the custom timestamp added after fully drawn was rejected.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(
+                APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertFalse(list.get(0).getStartupTimestamps().containsKey(21));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_26Q4)
+    public void testAddTimestampAfterCutoffRejected() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+
+        // Start the application process (Launch timestamp at 10000L).
+        mAppStartInfoTracker.handleProcessBroadcastStart(
+                10000L, app, buildIntent(COMPONENT), false);
+
+        // Attempt to add a custom timestamp exactly 10 microseconds past the allowed window cutoff.
+        long timestampNs = 10000L
+                + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS + 10000L;
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                timestampNs, 21);
+
+        // Verify that the timestamp was rejected because it exceeded the cutoff window.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(
+                APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertFalse(list.get(0).getStartupTimestamps().containsKey(21));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_26Q4)
+    public void testFullyDrawnWithinCutoff() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+
+        // Start the application process (Launch timestamp at 10000L).
+        mAppStartInfoTracker.handleProcessBroadcastStart(
+                10000L, app, buildIntent(COMPONENT), false);
+
+        // Transition startup state to FIRST_FRAME_DRAWN.
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
+
+        // Record fully drawn exactly 10 microseconds before the allowed window cutoff.
+        long timestampNs = 10000L
+                + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS - 10000L;
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                timestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN);
+
+        // Verify that the fully drawn timestamp was successfully accepted.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(
+                APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertTrue(list.get(0).getStartupTimestamps()
+                .containsKey(ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN));
+        assertEquals(timestampNs, list.get(0).getStartupTimestamps()
+                .get(ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN).longValue());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_26Q4)
+    public void testFullyDrawnAfterCutoffRejected() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1, APP_1_UID, APP_1_UID, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+
+        // Start the application process (Launch timestamp at 10000L).
+        mAppStartInfoTracker.handleProcessBroadcastStart(
+                10000L, app, buildIntent(COMPONENT), false);
+
+        // Transition startup state to FIRST_FRAME_DRAWN.
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
+
+        // Attempt to record fully drawn exactly 10 microseconds after the allowed window cutoff.
+        long timestampNs = 10000L
+                + AppStartInfoTracker.START_INFO_TIMESTAMP_ALLOWED_WINDOW_NANOS + 10000L;
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                timestampNs, ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN);
+
+        // Verify that the fully drawn timestamp was rejected.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(
+                APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertFalse(list.get(0).getStartupTimestamps()
+                .containsKey(ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN));
     }
 
     // TODO: [b/302724778] Remove manual JNI load

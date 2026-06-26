@@ -131,8 +131,8 @@ public class DefaultPlanner implements ITransitionPlanner {
 
         TransitionWindowAnimation transitionWindowAnimation = null;
 
-        final boolean isDreamTransition = TransitionUtil.isDreamTransition(plannableInfo);
-        final int wallpaperTransit = getWallpaperTransitType(plannableInfo);
+        final boolean isDreamTransition = TransitionUtil.isDreamTransition(fullInfo);
+        final int wallpaperTransit = getWallpaperTransitType(fullInfo);
         @ColorInt int backgroundColorForTransition = 0;
         final boolean allowBackground = fullInfo.getChanges().size() > 1
                 && (wallpaperTransit != WALLPAPER_TRANSITION_INTRA_OPEN

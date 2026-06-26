@@ -47,7 +47,7 @@ public class TrustTokenCleanUpService extends JobService {
 
     @Override
     public void onCreate() {
-        mExecutorService = Executors.newSingleThreadExecutor();
+        mExecutorService = Executors.newSingleThreadExecutor(JobHelper.getThreadFactory(TAG));
         mInternal = LocalServices.getService(TrustTokenManagerInternal.class);
     }
 

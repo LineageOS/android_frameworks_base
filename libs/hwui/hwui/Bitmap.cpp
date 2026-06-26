@@ -176,7 +176,7 @@ std::string Bitmap::getAshmemId(const char* tag, uint64_t bitmapId,
                        tag, counter.fetch_add(1), width, height, size, bitmapId, sCmdline);
 }
 
-sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(SkBitmap* bitmap) {
+sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(SkBitmap* bitmap, bool readOnly) {
     const SkImageInfo& info = bitmap->info();
     if (info.colorType() == kUnknown_SkColorType) {
         LOG_ALWAYS_FATAL("unknown bitmap configuration");
@@ -192,7 +192,7 @@ sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(SkBitmap* bitmap) {
         return nullptr;
     }
 
-    auto wrapper = allocateAshmemBitmap(size, info, rowBytes);
+    auto wrapper = allocateAshmemBitmap(size, info, rowBytes, readOnly);
     if (wrapper) {
         wrapper->getSkBitmap(bitmap);
     }
@@ -200,7 +200,7 @@ sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(SkBitmap* bitmap) {
 }
 
 sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info, size_t rowBytes,
-                                          uint64_t sourceId) {
+                                           bool readOnly, uint64_t sourceId) {
 #ifdef __ANDROID__
     // Create new ashmem region with read/write priv
     uint64_t id = getId(PixelStorageType::Ashmem);
@@ -219,7 +219,8 @@ sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info,
         return nullptr;
     }
 
-    if (ashmem_set_prot_region(fd, PROT_READ) < 0) {
+    int prot = readOnly ? PROT_READ : (PROT_READ | PROT_WRITE);
+    if (ashmem_set_prot_region(fd, prot) < 0) {
         ALOGE("ashmem_set_prot_region failed for %s, size: %zu, error: %s", ashmemId.c_str(), size,
               strerror(errno));
         munmap(addr, size);

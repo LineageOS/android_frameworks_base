@@ -183,7 +183,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     private AudioManager mAudioManager;
     private NotificationListener mNotificationListener;
     private boolean mHasFeatureLeanback;
-    private boolean mHasFeatureDesktop;
     private ActivityManagerInternal mActivityManagerInternal;
     private UsageStatsManagerInternal mUsageStatsManagerInternal;
 
@@ -299,8 +298,6 @@ public class MediaSessionService extends SystemService implements Monitor {
                 }, null /* handler */);
         mHasFeatureLeanback = mContext.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_LEANBACK);
-        mHasFeatureDesktop = mContext.getPackageManager().hasSystemFeature(
-                PackageManager.FEATURE_PC);
 
         updateUser();
 
@@ -2427,10 +2424,9 @@ public class MediaSessionService extends SystemService implements Monitor {
                             asSystemService, stream, direction, flags, musicOnly);
                 } else if (isMute) {
                     if (down && keyEvent.getRepeatCount() == 0) {
-                        int muteDirection = mHasFeatureDesktop
-                                ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_TOGGLE_MUTE;
                         dispatchAdjustVolumeLocked(packageName, opPackageName, pid, uid,
-                                asSystemService, stream, muteDirection, flags, musicOnly);
+                                asSystemService, stream, AudioManager.ADJUST_TOGGLE_MUTE, flags,
+                                musicOnly);
                     }
                 }
             }
@@ -2489,9 +2485,7 @@ public class MediaSessionService extends SystemService implements Monitor {
                                     direction = AudioManager.ADJUST_LOWER;
                                     break;
                                 case KeyEvent.KEYCODE_VOLUME_MUTE:
-                                    direction = mHasFeatureDesktop
-                                            ? AudioManager.ADJUST_MUTE
-                                            : AudioManager.ADJUST_TOGGLE_MUTE;
+                                    direction = AudioManager.ADJUST_TOGGLE_MUTE;
                                     break;
                             }
                             record.adjustVolume(packageName, opPackageName, pid, uid,

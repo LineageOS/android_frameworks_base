@@ -21,3 +21,10 @@ flag {
     description: "Initialize the Talisman service eagerly."
     bug: "477486847"
 }
+
+flag {
+    name: "talisman_crash_on_job_errors"
+    namespace: "cross_device_authentication"
+    description: "Whether to crash on errors in background jobs."
+    bug: "477486847"
+}

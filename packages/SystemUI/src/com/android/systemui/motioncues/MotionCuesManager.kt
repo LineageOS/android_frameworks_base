@@ -16,6 +16,7 @@
 
 package com.android.systemui.motioncues
 
+import android.app.Flags
 import android.app.motioncues.IMotionCuesCallback
 import android.app.motioncues.MotionCuesVisualStyle
 import android.app.motioncues.MotionCuesService.SERVICE_INTERFACE
@@ -156,7 +157,13 @@ class MotionCuesManager @Inject constructor(
         }
 
         override fun updateMotionCuesVisualStyle(motionCuesVisualStyle: MotionCuesVisualStyle) {
-            motionCuesUi.updateMotionCuesVisualStyle(motionCuesVisualStyle)
+            if (Flags.motionCuesInitFix()) {
+                mainExecutor.execute {
+                    motionCuesUi.updateMotionCuesVisualStyle(motionCuesVisualStyle)
+                }
+            } else {
+                motionCuesUi.updateMotionCuesVisualStyle(motionCuesVisualStyle)
+            }
         }
     }
 }

@@ -123,6 +123,7 @@ import com.android.server.SystemService;
 import com.android.server.UiThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -185,6 +186,7 @@ public class ClipboardService extends SystemService {
     private final AppOpsManager mAppOps;
     private final ContentCaptureManagerInternal mContentCaptureInternal;
     private final AutofillManagerInternal mAutofillInternal;
+    private final DataLeakPreventionManagerInternal mDlpmInternal;
     private final IBinder mPermissionOwner;
     private final Consumer<ClipData> mClipboardMonitor;
     private final Handler mWorkerHandler;
@@ -237,6 +239,7 @@ public class ClipboardService extends SystemService {
         mAppOps = (AppOpsManager) getContext().getSystemService(Context.APP_OPS_SERVICE);
         mContentCaptureInternal = LocalServices.getService(ContentCaptureManagerInternal.class);
         mAutofillInternal = LocalServices.getService(AutofillManagerInternal.class);
+        mDlpmInternal = LocalServices.getService(DataLeakPreventionManagerInternal.class);
         final IBinder permOwner = mUgmInternal.newUriPermissionOwner("clipboard");
         mPermissionOwner = permOwner;
         if (Build.IS_EMULATOR) {
@@ -363,6 +366,9 @@ public class ClipboardService extends SystemService {
         int primaryClipUid = android.os.Process.NOBODY_UID;
         /** Package of the app that set {@link #primaryClip}. */
         String mPrimaryClipPackage;
+
+        /** Whether Data Leak Prevention check is required on read for this clip. */
+        boolean mDataLeakPreventionCheckOnReadRequired;
 
         /** Uids that have already triggered a toast notification for {@link #primaryClip} */
         final SparseBooleanArray mNotifiedUids = new SparseBooleanArray();
@@ -741,6 +747,22 @@ public class ClipboardService extends SystemService {
                 return null;
             }
             synchronized (mLock) {
+                Clipboard clipboard = getClipboardLocked(intendingUserId, intendingDeviceId);
+                if (clipboard == null) {
+                    return null;
+                }
+
+                if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
+                        && clipboard.mDataLeakPreventionCheckOnReadRequired
+                        && !mDlpmInternal.checkClipboardRead(
+                                clipboard.mPrimaryClipPackage,
+                                intendingUserId,
+                                callingPackage)) {
+                    Slog.i(TAG, "Clipboard read from "
+                            + callingPackage + " is blocked by Data Leak Prevention.");
+                    return null;
+                }
+
                 try {
                     addActiveOwnerLocked(callingUid, intendingUserId, intendingDeviceId,
                             callingPackage);
@@ -752,10 +774,6 @@ public class ClipboardService extends SystemService {
                     return null;
                 }
 
-                Clipboard clipboard = getClipboardLocked(intendingUserId, intendingDeviceId);
-                if (clipboard == null) {
-                    return null;
-                }
                 boolean wasAccessShown = showAccessNotificationLocked(
                         callingPackage, callingUid, intendingUserId, clipboard, deviceId);
                 notifyTextClassifierLocked(clipboard, callingPackage, callingUid);
@@ -787,8 +805,20 @@ public class ClipboardService extends SystemService {
             }
             synchronized (mLock) {
                 Clipboard clipboard = getClipboardLocked(intendingUserId, intendingDeviceId);
-                return (clipboard != null && clipboard.primaryClip != null)
-                        ? clipboard.primaryClip.getDescription() : null;
+                if (clipboard == null || clipboard.primaryClip == null) {
+                    return null;
+                }
+                if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
+                        && clipboard.mDataLeakPreventionCheckOnReadRequired
+                        && !mDlpmInternal.precheckClipboardRead(
+                                clipboard.mPrimaryClipPackage,
+                                intendingUserId,
+                                callingPackage)) {
+                    Slog.i(TAG, "Clip description read from "
+                            + callingPackage + " is blocked by Data Leak Prevention.");
+                    return null;
+                }
+                return clipboard.primaryClip.getDescription();
             }
         }
 
@@ -811,7 +841,18 @@ public class ClipboardService extends SystemService {
             }
             synchronized (mLock) {
                 Clipboard clipboard = getClipboardLocked(intendingUserId, intendingDeviceId);
-                return clipboard != null && clipboard.primaryClip != null;
+                if (clipboard == null || clipboard.primaryClip == null) {
+                    return false;
+                }
+                if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
+                        && clipboard.mDataLeakPreventionCheckOnReadRequired
+                        && !mDlpmInternal.precheckClipboardRead(
+                                clipboard.mPrimaryClipPackage,
+                                intendingUserId,
+                                callingPackage)) {
+                    return false;
+                }
+                return true;
             }
         }
 
@@ -886,11 +927,19 @@ public class ClipboardService extends SystemService {
             }
             synchronized (mLock) {
                 Clipboard clipboard = getClipboardLocked(intendingUserId, intendingDeviceId);
-                if (clipboard != null && clipboard.primaryClip != null) {
-                    CharSequence text = clipboard.primaryClip.getItemAt(0).getText();
-                    return text != null && text.length() > 0;
+                if (clipboard == null || clipboard.primaryClip == null) {
+                    return false;
                 }
-                return false;
+                if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
+                        && clipboard.mDataLeakPreventionCheckOnReadRequired
+                        && !mDlpmInternal.precheckClipboardRead(
+                                clipboard.mPrimaryClipPackage,
+                                intendingUserId,
+                                callingPackage)) {
+                    return false;
+                }
+                CharSequence text = clipboard.primaryClip.getItemAt(0).getText();
+                return text != null && text.length() > 0;
             }
         }
 
@@ -1190,8 +1239,10 @@ public class ClipboardService extends SystemService {
                         if (canCopyIntoProfile) {
                             Clipboard relatedClipboard = getClipboardLocked(id, deviceId);
                             if (relatedClipboard != null) {
+                                boolean checkOnReadRequired = clip != null
+                                        && clipboard.mDataLeakPreventionCheckOnReadRequired;
                                 setPrimaryClipInternalNoClassifyLocked(relatedClipboard, clip, uid,
-                                        sourcePackage);
+                                        sourcePackage, checkOnReadRequired);
                             }
                         }
                     }
@@ -1206,15 +1257,25 @@ public class ClipboardService extends SystemService {
         if (clip != null) {
             startClassificationLocked(clip, clipboard.userId, clipboard.deviceId);
         }
-
-        setPrimaryClipInternalNoClassifyLocked(clipboard, clip, uid, sourcePackage);
+        boolean checkOnReadRequired = clip != null
+                && sourcePackage != null
+                && android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
+                && mDlpmInternal.isDataTransferDataLeakPreventionEnabled(clipboard.userId)
+                && (getClipDataSize(clip)
+                        > DataLeakPreventionManagerInternal.DATA_TRANSFER_THRESHOLD_BYTES
+                    || hasUri(clip))
+                && mDlpmInternal.isCheckOnClipboardReadRequired(clipboard.userId, sourcePackage);
+        setPrimaryClipInternalNoClassifyLocked(clipboard, clip, uid, sourcePackage,
+                checkOnReadRequired);
     }
 
     @GuardedBy("mLock")
     private void setPrimaryClipInternalNoClassifyLocked(Clipboard clipboard,
-            @Nullable ClipData clip, int uid, @Nullable String sourcePackage) {
+            @Nullable ClipData clip, int uid, @Nullable String sourcePackage,
+            boolean checkOnReadRequired) {
         revokeUris(clipboard);
         clipboard.activePermissionOwners.clear();
+        clipboard.mDataLeakPreventionCheckOnReadRequired = checkOnReadRequired;
         if (clip == null && clipboard.primaryClip == null) {
             return;
         }
@@ -1629,6 +1690,14 @@ public class ClipboardService extends SystemService {
         }
     }
 
+    @VisibleForTesting
+    boolean isCheckOnReadRequired(int userId) {
+        synchronized (mLock) {
+            Clipboard clipboard = getClipboardLocked(userId, DEVICE_ID_DEFAULT);
+            return clipboard != null && clipboard.mDataLeakPreventionCheckOnReadRequired;
+        }
+    }
+
     @GuardedBy("mLock")
     private boolean shouldSuppressAccessNotificationForUidLocked(int uid) {
         long elapsedRealtime = SystemClock.elapsedRealtime();
@@ -1935,5 +2004,30 @@ public class ClipboardService extends SystemService {
             }
         }
         return uid;
+    }
+
+    private static int getClipDataSize(ClipData clip) {
+        int size = 0;
+        for (int i = 0; i < clip.getItemCount(); i++) {
+            CharSequence text = clip.getItemAt(i).getText();
+            if (text != null) {
+                size += text.length();
+            }
+        }
+        return size;
+    }
+
+    private static boolean hasUri(ClipData clip) {
+        for (int i = 0; i < clip.getItemCount(); i++) {
+            ClipData.Item item = clip.getItemAt(i);
+            if (item.getUri() != null) {
+                return true;
+            }
+            Intent intent = item.getIntent();
+            if (intent != null && intent.getData() != null) {
+                return true;
+            }
+        }
+        return false;
     }
 }

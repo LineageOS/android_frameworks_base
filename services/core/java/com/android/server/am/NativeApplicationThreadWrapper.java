@@ -30,6 +30,7 @@ import android.app.IUiAutomationConnection;
 import android.app.LoadedApk;
 import android.app.ProfilerInfo;
 import android.app.ReceiverInfo;
+import android.app.SelfBroadcastData;
 import android.app.backup.BackupAnnotations.BackupDestination;
 import android.app.servertransaction.ClientTransaction;
 import android.content.AutofillOptions;
@@ -129,6 +130,9 @@ public class NativeApplicationThreadWrapper implements IApplicationThread {
 
     @Override
     public final void scheduleReceiverList(List<ReceiverInfo> info) throws RemoteException {}
+
+    @Override
+    public final void scheduleSelfBroadcast(SelfBroadcastData data) throws RemoteException {}
 
     @Override
     public final void scheduleCreateBackupAgent(

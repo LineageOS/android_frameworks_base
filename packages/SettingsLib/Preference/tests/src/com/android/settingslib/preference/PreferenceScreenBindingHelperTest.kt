@@ -25,6 +25,7 @@ import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceCategory
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import com.android.settingslib.metadata.PreferenceTitleProvider
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.google.common.truth.Truth.assertThat
@@ -44,8 +45,11 @@ class PreferenceScreenBindingHelperTest {
     @Test
     fun asyncHierarchy() = runTest {
         val screenMetadata = AsyncHierarchyScreen(this)
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(1) { it.put(screenMetadata.key) { screenMetadata } }
+        val factories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { map ->
+            map.put(screenMetadata.key) { screenMetadata }
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = factories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = factories
         screenMetadata.test()
     }
 }

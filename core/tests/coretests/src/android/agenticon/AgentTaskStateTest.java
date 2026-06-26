@@ -24,6 +24,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 
@@ -102,5 +103,22 @@ public class AgentTaskStateTest {
         assertTrue(fromParcel.shouldInterruptPreviousAnimation());
         assertEquals(mActivityPendingIntent, fromParcel.getClickAction());
         parcel.recycle();
+    }
+
+    @Test
+    public void testLargeBitmap_scaledDown() {
+        int maxSize = AgentTaskUpdate.MAX_ICON_SIZE_PX;
+        int ratio = 8; // MAX_ICON_SIZE_PX is a multiple of 8, so there won't be rounding
+        Icon largeIcon = Icon.createWithBitmap(
+                Bitmap.createBitmap(maxSize * ratio, maxSize, Bitmap.Config.ARGB_8888)
+        );
+
+        AgentTaskState state =
+                new AgentTaskState.Builder(largeIcon, "test", mActivityPendingIntent)
+                .build();
+        Bitmap scaledBitmap = state.getIcon().getBitmap();
+        assertTrue(scaledBitmap.getWidth() <= maxSize);
+        assertTrue(scaledBitmap.getHeight() <= maxSize);
+        assertEquals(ratio, scaledBitmap.getWidth() / scaledBitmap.getHeight());
     }
 }

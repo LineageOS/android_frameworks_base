@@ -115,7 +115,6 @@ import com.android.systemui.log.SessionTracker;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.scene.FakeWindowRootViewComponent;
-import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.ui.view.WindowRootView;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.NotificationShadeWindowControllerImpl;
@@ -1893,7 +1892,8 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
                         mKeyguardTransitionBootInteractor,
                         mock(WindowManagerOcclusionManager.class),
                         Optional.of(mUiLatencyStatsManager),
-                        () -> mock(LegacySceneInteractor.class)) {
+                        mKosmos::getSceneInteractor,
+                        mKosmos::getAlternateBouncerInteractor) {
 
                     @Override
                     void postAfterTraversal(Runnable runnable) {

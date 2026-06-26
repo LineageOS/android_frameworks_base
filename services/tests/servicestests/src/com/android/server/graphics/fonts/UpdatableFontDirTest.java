@@ -2464,6 +2464,113 @@ public final class UpdatableFontDirTest {
                                 .toLanguageTags());
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFile() throws Exception {
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        // Supplemental font file has revision 2, which is higher than the preinstalled font.
+        dir.update(Collections.singletonList(
+                newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE)));
+
+        assertThat(dir.getSupplementalPostScriptMap()).containsKey("test");
+        File fontFile = dir.getSupplementalPostScriptMap().get("test");
+        assertThat(mParser.getRevision(fontFile)).isEqualTo(2);
+        assertThat(Os.stat(fontFile.getAbsolutePath()).st_mode & 0777).isEqualTo(0644);
+        File fontDir = fontFile.getParentFile();
+        assertThat(Os.stat(fontDir.getAbsolutePath()).st_mode & 0777).isEqualTo(0711);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFile_updateSupplementalFont() throws Exception {
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        dir.update(Collections.singletonList(
+                newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE)));
+
+        assertThat(dir.getSupplementalPostScriptMap()).containsKey("test");
+        File fontFile = dir.getSupplementalPostScriptMap().get("test");
+        assertThat(mParser.getRevision(fontFile)).isEqualTo(2);
+        assertThat(Os.stat(fontFile.getAbsolutePath()).st_mode & 0777).isEqualTo(0644);
+        File fontDir = fontFile.getParentFile();
+        assertThat(Os.stat(fontDir.getAbsolutePath()).st_mode & 0777).isEqualTo(0711);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFile_missingBaseFont() throws Exception {
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, mConfigSupplier);
+        dir.loadFontFileMap();
+
+        try {
+            dir.update(Collections.singletonList(
+                newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE)));
+            fail("Expected SystemFontException for missing the base font");
+        } catch (FontManagerService.SystemFontException e) {
+            assertThat(e.getErrorCode())
+                    .isEqualTo(FontManager.RESULT_ERROR_BASE_FONT_NOT_FOUND);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallOldSupplementalFontFile_compareWithPreinstalledFont() throws Exception {
+    Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        try {
+            // The supplemental font has the same revision as the preinstalled font.
+            dir.update(Collections.singletonList(
+                newSupplementalFontUpdateRequest("test.ttf,1,test", GOOD_SIGNATURE)));
+            fail("Expected SystemFontException for downgrading from the preinstalled font");
+        } catch (FontManagerService.SystemFontException e) {
+            assertThat(e.getErrorCode())
+                    .isEqualTo(FontManager.RESULT_ERROR_OLD_SUPPLEMENTAL_FONT);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallOldSupplementalFontFile_compareWithExistingSupFont() throws Exception {
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        // Simulate the previous supplemental font update for revision 2.
+        dir.update(Collections.singletonList(
+                newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE)));
+
+        try {
+            // The supplemental font has the same revision as the preinstalled font.
+            dir.update(Collections.singletonList(
+                newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE)));
+            fail("Expected SystemFontException for updating an old supplemental font");
+        } catch (FontManagerService.SystemFontException e) {
+            assertThat(e.getErrorCode())
+                    .isEqualTo(FontManager.RESULT_ERROR_OLD_SUPPLEMENTAL_FONT);
+        }
+    }
+
     private FontUpdateRequest newFontUpdateRequest(String content, String signature)
             throws Exception {
         File file = File.createTempFile("font", "ttf", mCacheDir);
@@ -2544,5 +2651,38 @@ public final class UpdatableFontDirTest {
                 Arrays.asList(fonts),
                 languages != null ? LocaleList.forLanguageTags(languages) : null,
                 FontConfig.FontFamily.VARIANT_DEFAULT);
+    }
+
+    private FontUpdateRequest newSupplementalFontUpdateRequest(String content, String signature)
+            throws Exception {
+        File file = File.createTempFile("font", "ttf", mCacheDir);
+        FileUtils.stringToFile(file, content);
+        return new FontUpdateRequest(
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY),
+                signature.getBytes(),
+                FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE);
+    }
+
+    // Add base fonts to the preinstalled font directory for the supplemental fonts to reference.
+    // Each font is added to a separate family.
+    private Function<Map<String, File>, FontConfig> setPreinstalledFallbackFonts(
+            String... contents) throws Exception {
+        List<FontConfig.FontFamily> families = new ArrayList<>();
+        for (String content : contents) {
+            String[] parts = content.split(",");
+            String fontFileName = parts[0];
+            String postscriptName = parts[2];
+            FileUtils.stringToFile(new File(mPreinstalledFontDirs.get(0), fontFileName), content);
+            FontConfig.FontFamily family = new FontConfig.FontFamily(
+                    Collections.singletonList(newFont(postscriptName)), null,
+                    FontConfig.FontFamily.VARIANT_DEFAULT);
+            families.add(family);
+        }
+        return (map) -> {
+            return new FontConfig(families,
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    Collections.emptyList(), 0, 1);
+        };
     }
 }

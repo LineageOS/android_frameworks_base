@@ -58,21 +58,9 @@
 using namespace android;
 
 jclass gImageDecoder_class;
-jmethodID gImageDecoder_isP010SupportedForHEVCMethodID;
 
-static std::once_flag gHEVCP010Once;
-static bool gHEVCP010Supported = false;
-
-static bool isHEVCP010Supported(JNIEnv* env) {
-    std::call_once(gHEVCP010Once, [env]() {
-        gHEVCP010Supported = env->CallStaticBooleanMethod(
-                gImageDecoder_class, gImageDecoder_isP010SupportedForHEVCMethodID);
-        if (env->ExceptionCheck()) {
-            env->ExceptionClear();
-            gHEVCP010Supported = false;
-        }
-    });
-    return gHEVCP010Supported;
+static jboolean ImageDecoder_nIsP010SupportedForAV1(JNIEnv* env, jobject) {
+    return isP010SupportedForAV1();
 }
 
 static jclass    gSize_class;
@@ -317,14 +305,6 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
     SkColorType defaultColorType = decoder->mCodec->computeOutputColorType(kN32_SkColorType);
     SkEncodedImageFormat format = decoder->mCodec->getEncodedFormat();
 
-    // b/276879147, if decoding HEIF, will need to check for potential issue with P010 support
-    // in computeOutputColorType
-    if (defaultColorType == kRGBA_1010102_SkColorType && format == SkEncodedImageFormat::kHEIF) {
-        if (isHEVCP010Supported(env)) {
-            opts |= DecodeOptions::P10Supported;
-        }
-    }
-
     SkColorType colorType =
             computeOutputColorType(static_cast<ImageDecoderAllocator>(allocator),
                                    defaultColorType,
@@ -391,7 +371,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
 
     sk_sp<Bitmap> nativeBitmap;
     if (allocator == static_cast<jint>(ImageDecoderAllocator::kSharedMemory)) {
-        nativeBitmap = Bitmap::allocateAshmemBitmap(&bm);
+        nativeBitmap = Bitmap::allocateAshmemBitmap(&bm, true);
     } else {
         nativeBitmap = Bitmap::allocateHeapBitmap(&bm);
     }
@@ -585,14 +565,13 @@ static const JNINativeMethod gImageDecoderMethods[] = {
                                                                  (void*) ImageDecoder_nDecodeBitmap },
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
+    { "nIsP010SupportedForAV1", "()Z",                           (void*) ImageDecoder_nIsP010SupportedForAV1 },
 };
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {
     gImageDecoder_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder"));
     gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;Landroid/graphics/ColorSpace;Landroid/graphics/Rect;)V");
     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
-    gImageDecoder_isP010SupportedForHEVCMethodID =
-            GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");
 
     gSize_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/util/Size"));
     gSize_constructorMethodID = GetMethodIDOrDie(env, gSize_class, "<init>", "(II)V");

@@ -709,21 +709,24 @@ final class BroadcastRecord extends Binder {
         if (CollectionUtils.isEmpty(receivers)) {
             return false;
         }
-        // For explicit broadcasts, check if the target component belongs to the caller package.
-        if (targetComp != null) {
-            return targetComp.getPackageName().equals(callerPackage);
+        final ComponentName targetComp = intent.getComponent();
+        if (targetComp != null && !callerPackage.equals(targetComp.getPackageName())) {
+            return false;
         }
-        // For implicit broadcasts, check all the non-skipped registered/manifest receivers belong
-        // to the caller package.
+
+        final String senderProcessName = callerApp.getProcessName();
         boolean hasNonSkipped = false;
+
         for (int i = 0; i < receivers.size(); i++) {
             if (skippedReceivers != null && skippedReceivers.contains(i)) {
                 continue;
             }
             hasNonSkipped = true;
             final Object receiver = receivers.get(i);
-            final String packageName = getReceiverPackageName(receiver);
-            if (!callerPackage.equals(packageName)) {
+
+            // Verify same process
+            final String receiverProcessName = getReceiverProcessNameOrNull(receiver);
+            if (!senderProcessName.equals(receiverProcessName)) {
                 return false;
             }
         }
@@ -858,7 +861,7 @@ final class BroadcastRecord extends Binder {
 
     static @NonNull String getReceiverProcessName(@NonNull Object receiver) {
         if (receiver instanceof BroadcastFilter) {
-            return ((BroadcastFilter) receiver).receiverList.app.processName;
+            return ((BroadcastFilter) receiver).receiverList.app.getProcessName();
         } else /* if (receiver instanceof ResolveInfo) */ {
             return ((ResolveInfo) receiver).activityInfo.processName;
         }
@@ -877,7 +880,7 @@ final class BroadcastRecord extends Binder {
     static @Nullable String getReceiverProcessNameOrNull(@NonNull Object receiver) {
         if (receiver instanceof BroadcastFilter) {
             final ProcessRecord app = ((BroadcastFilter) receiver).receiverList.app;
-            return (app != null) ? app.processName : null;
+            return (app != null) ? app.getProcessName() : null;
         } else /* if (receiver instanceof ResolveInfo) */ {
             return ((ResolveInfo) receiver).activityInfo.processName;
         }

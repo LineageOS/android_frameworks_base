@@ -258,10 +258,8 @@ class MediaRouter2ServiceImpl {
                 AppOpsManager.OP_MEDIA_ROUTING_CONTROL,
                 /* packageName */ null,
                 mOnOpChangedListener);
-        if (Flags.enableMr2ProxyInvalidationOnTargetUninstall()) {
-            mPackageMonitor.register(
-                    mContext, mLooper, UserHandle.ALL, /* externalStorage= */ true);
-        }
+        mPackageMonitor.register(
+                mContext, mLooper, UserHandle.ALL, /* externalStorage= */ true);
 
         mContext.getPackageManager().addOnPermissionsChangeListener(this::onPermissionsChanged);
     }
@@ -1163,10 +1161,12 @@ class MediaRouter2ServiceImpl {
         }
         int callingUid = Binder.getCallingUid();
         String packageName = componentName.getPackageName();
-        String resolvedPackageName =
-                MediaServerUtils.enforcePackageName(mContext, packageName, callingUid);
-        if (!resolvedPackageName.equals(packageName)) {
-            componentName = new ComponentName(resolvedPackageName, componentName.getClassName());
+        if (!MediaServerUtils.isSameApp(packageName, callingUid)) {
+            throw new IllegalArgumentException(
+                    "Component: "
+                            + componentName
+                            + " package name does not match the calling uid: "
+                            + callingUid);
         }
         if (!MediaServerUtils.isValidActivityComponentName(
                 mContext, componentName, action, Binder.getCallingUserHandle())) {
@@ -1521,8 +1521,7 @@ class MediaRouter2ServiceImpl {
         }
 
         boolean enableScanViaMediaContentControl =
-                Flags.enableFullScanWithMediaContentControl()
-                        && routerRecord.mHasMediaContentControlPermission;
+                routerRecord.mHasMediaContentControlPermission;
         if (scanningState == SCANNING_STATE_SCANNING_FULL
                 && !enableScanViaMediaContentControl
                 && !routerRecord.mHasMediaRoutingControl) {
@@ -2159,8 +2158,7 @@ class MediaRouter2ServiceImpl {
         }
 
         boolean enableScanViaMediaContentControl =
-                Flags.enableFullScanWithMediaContentControl()
-                        && managerRecord.mHasMediaContentControl;
+                managerRecord.mHasMediaContentControl;
         if (!managerRecord.mHasMediaRoutingControl
                 && !enableScanViaMediaContentControl
                 && scanningState == SCANNING_STATE_SCANNING_FULL) {

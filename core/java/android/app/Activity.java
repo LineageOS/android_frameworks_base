@@ -3302,6 +3302,23 @@ public class Activity extends ContextThemeWrapper
         return ActivityTaskManager.getMaxNumPictureInPictureActions(this);
     }
 
+    /**
+     * Returns the maximum number of overlay actions that will be displayed in the
+     * picture-in-picture window.
+     *
+     * <p>Any overlay actions set via
+     * {@link PictureInPictureParams.Builder#setOverlayActions(List, RemoteAction)} that exceed
+     * this number will not be shown.</p>
+     *
+     * @return the maximum number of overlay actions.
+     *
+     * @see PictureInPictureParams.Builder#setOverlayActions(List, RemoteAction)
+     */
+    @FlaggedApi(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    public final int getMaxNumPictureInPictureOverlayActions() {
+        return ActivityTaskManager.getMaxNumPictureInPictureOverlayActions(this);
+    }
+
     private boolean isTvImplicitEnterPipProhibited() {
         PackageManager pm = getPackageManager();
         return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)

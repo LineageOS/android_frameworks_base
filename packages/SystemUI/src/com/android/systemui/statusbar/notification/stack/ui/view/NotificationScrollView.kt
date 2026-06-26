@@ -20,6 +20,7 @@ import android.view.View
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.composable.SwipeToExpandCallback
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
+import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationScrollViewModel.HeightSuppressionState
@@ -58,6 +59,9 @@ interface NotificationScrollView {
 
     /** Sets whether the Split Shade layout is enabled. */
     fun setSplitShade(enabled: Boolean)
+
+    /** Sets whether accordion expansion should be used during shade gesture. */
+    fun setUseAccordionExpansion(useAccordion: Boolean)
 
     /** Alpha set on the placeholder composable. */
     fun setPlaceholderAlpha(alpha: Float)
@@ -145,6 +149,12 @@ interface NotificationScrollView {
 
     /** Sets whether the current scene is lockscreen */
     fun setCurrentSceneLockscreen(isCurrentLockscreen: Boolean)
+
+    /**
+     * Sets which child view types should temporarily bypass normal view clipping to prevent
+     * cropping during transitions.
+     */
+    fun setUnclippedChildTypes(types: Set<@JvmSuppressWildcards NotificationShadeChildType>)
 
     /** Sets whether the view is displayed in doze mode. */
     fun setDozing(dozing: Boolean)

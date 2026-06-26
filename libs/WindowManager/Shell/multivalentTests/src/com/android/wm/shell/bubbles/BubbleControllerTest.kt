@@ -1430,41 +1430,6 @@ class BubbleControllerTest {
         assertThat(rootTaskProvider.taskId).isEqualTo(666)
     }
 
-    @Test
-    fun updateNotNotifyingEntry_showInShadeChanges_updatesCachedState() {
-        val bubble = createBubble("key")
-        val entry = createBubbleEntry("key", "package.name")
-        getInstrumentation().runOnMainSync {
-            bubbleData.notificationEntryUpdated(
-                bubble,
-                /* suppressFlyout= */ true,
-                /* showInShade= */ true,
-            )
-        }
-
-        assertThat(bubble.showInShade()).isTrue()
-        val bubbles = bubbleController.asBubbles()
-        assertThat(bubbles.isBubbleNotificationSuppressedFromShade("key", bubble.groupKey))
-            .isFalse()
-
-        getInstrumentation().runOnMainSync {
-            bubble.setSuppressNotification(true)
-            bubbleController.updateNotNotifyingEntry(bubble, entry, /* showInShade= */ false)
-        }
-
-        assertThat(bubble.showInShade()).isFalse()
-        assertThat(bubbles.isBubbleNotificationSuppressedFromShade("key", bubble.groupKey)).isTrue()
-
-        getInstrumentation().runOnMainSync {
-            bubble.setSuppressNotification(false)
-            bubbleController.updateNotNotifyingEntry(bubble, entry, /* showInShade= */ true)
-        }
-
-        assertThat(bubble.showInShade()).isTrue()
-        assertThat(bubbles.isBubbleNotificationSuppressedFromShade("key", bubble.groupKey))
-            .isFalse()
-    }
-
     private fun expandBubbleAndSendIntent(intent: Intent) {
         val bubble = createBubble("key")
         getInstrumentation().runOnMainSync {
@@ -1487,11 +1452,7 @@ class BubbleControllerTest {
         }
     }
 
-    private fun createBubbleEntry(
-        bubbleKey: String = "key",
-        pkgName: String,
-        isDismissable: Boolean = true,
-    ): BubbleEntry {
+    private fun createBubbleEntry(bubbleKey: String = "key", pkgName: String): BubbleEntry {
         val notif =
             Notification.Builder(context)
                 .setBubbleMetadata(Notification.BubbleMetadata.Builder("shortcutId").build())
@@ -1502,12 +1463,11 @@ class BubbleControllerTest {
                 on { key } doReturn bubbleKey
                 on { packageName } doReturn pkgName
                 on { notification } doReturn notif
-                on { user } doReturn UserHandle.of(0)
             }
         return BubbleEntry(
             sbn,
             mock<NotificationListenerService.Ranking>(),
-            isDismissable,
+            /* isDismissable= */ false,
             /* shouldSuppressNotificationDot= */ true,
             /* shouldSuppressNotificationList= */ true,
             /* shouldSuppressPeek= */ true,

@@ -116,7 +116,7 @@ public final class SystemServiceManager implements Dumpable {
 
     private int mCurrentPhase = -1;
 
-    private UserManagerInternal mUserManagerInternal;
+    private volatile UserManagerInternal mUserManagerInternal;
 
     /**
      * Map of started {@link TargetUser TargetUsers} by user id; users are added on start and
@@ -415,7 +415,14 @@ public final class SystemServiceManager implements Dumpable {
      * Called at the beginning of {@code ActivityManagerService.systemReady()}.
      */
     public void preSystemReady() {
-        mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
+        getUserManagerInternal();
+    }
+
+    @Nullable private UserManagerInternal getUserManagerInternal() {
+        if (mUserManagerInternal == null) {
+            mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
+        }
+        return mUserManagerInternal;
     }
 
     @Nullable private TargetUser getTargetUser(@UserIdInt int userId) {
@@ -425,7 +432,9 @@ public final class SystemServiceManager implements Dumpable {
     }
 
     private @NonNull TargetUser newTargetUser(@UserIdInt int userId) {
-        final UserInfo userInfo = mUserManagerInternal.getUserInfo(userId);
+        final UserManagerInternal umi = getUserManagerInternal();
+        Preconditions.checkState(umi != null, "UserManagerInternal is not initialized yet");
+        final UserInfo userInfo = umi.getUserInfo(userId);
         Preconditions.checkState(userInfo != null, "No UserInfo for " + userId);
         return new TargetUser(userInfo);
     }
@@ -904,8 +913,9 @@ public final class SystemServiceManager implements Dumpable {
             TargetUser targetUser = mTargetUsers.get(userId);
 
             if (targetUser == null) {
-                if (mUserManagerInternal != null) {
-                    UserInfo userInfo = mUserManagerInternal.getUserInfo(userId);
+                final UserManagerInternal umi = getUserManagerInternal();
+                if (umi != null) {
+                    UserInfo userInfo = umi.getUserInfo(userId);
                     if (userInfo != null) {
                         targetUser = new TargetUser(userInfo);
                     }

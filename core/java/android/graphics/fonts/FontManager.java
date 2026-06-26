@@ -59,7 +59,8 @@ public class FontManager {
                     RESULT_ERROR_DOWNGRADING, RESULT_ERROR_FAILED_UPDATE_CONFIG,
                     RESULT_ERROR_FONT_UPDATER_DISABLED, RESULT_ERROR_FONT_NOT_FOUND,
                     RESULT_ERROR_INVALID_FONT_FAMILY_NAME_TO_INSERT_BEFORE,
-                    RESULT_ERROR_INVALID_ARGUMENT, RESULT_ERROR_INVALID_PRIORITY})
+                    RESULT_ERROR_INVALID_ARGUMENT, RESULT_ERROR_INVALID_PRIORITY,
+                    RESULT_ERROR_OLD_SUPPLEMENTAL_FONT, RESULT_ERROR_BASE_FONT_NOT_FOUND})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ResultCode {}
 
@@ -155,6 +156,20 @@ public class FontManager {
      */
     @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
     public static final int RESULT_ERROR_INVALID_PRIORITY = -12;
+
+    /**
+     * Indicates that a failure occurred because a supplemental font has the same or older revision
+     * as the base font or the existing supplemental font.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public static final int RESULT_ERROR_OLD_SUPPLEMENTAL_FONT = -13;
+
+    /**
+     * Indicates a failure occurred because an existing non-supplemental font with the same
+     * PostScript name as the supplemental font could not be found.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public static final int RESULT_ERROR_BASE_FONT_NOT_FOUND = -14;
 
     /**
      * Indicates a failure of opening font file.
@@ -312,6 +327,8 @@ public class FontManager {
      * @see #RESULT_ERROR_FAILED_UPDATE_CONFIG
      * @see #RESULT_ERROR_FONT_UPDATER_DISABLED
      * @see #RESULT_ERROR_FONT_NOT_FOUND
+     * @see #RESULT_ERROR_OLD_SUPPLEMENTAL_FONT
+     * @see #RESULT_ERROR_BASE_FONT_NOT_FOUND
      */
     @RequiresPermission(Manifest.permission.UPDATE_FONTS) public @ResultCode int updateFontFamily(
             @NonNull FontFamilyUpdateRequest request, @IntRange(from = 0) int baseVersion) {

@@ -140,12 +140,12 @@ import com.android.systemui.DejankUtils;
 import com.android.systemui.EventLogTags;
 import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.animation.TransitionAnimator;
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.communal.ui.viewmodel.CommunalTransitionViewModel;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.UiBackground;
-import com.android.systemui.display.flags.DisplayComponentRepositoryFlag;
 import com.android.systemui.dreams.DreamOverlayStateController;
 import com.android.systemui.dreams.ui.viewmodel.DreamViewModel;
 import com.android.systemui.dump.DumpManager;
@@ -206,6 +206,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -363,6 +364,7 @@ public class KeyguardViewMediator implements CoreStartable,
     private final Lazy<NotificationShadeDepthController> mNotificationShadeDepthController;
     private final Lazy<ShadeController> mShadeController;
     private final Lazy<LegacySceneInteractor> mSceneInteractor;
+    private final Lazy<AlternateBouncerInteractor> mAlternateBouncerInteractor;
     /*
      * Records the user id on request to go away, for validation when WM calls back to start the
      * exit animation.
@@ -724,7 +726,8 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     /**
-     * Waits for the scene transition to the bouncer to complete before running the result callback.
+     * Waits for the scene transition to the bouncer to complete or alternate bouncer to become
+     * visible before running the result callback.
      */
     private void waitForTransitionToBouncer(Runnable resultCallback) {
         if (!transitionToBouncerWhileSwitchingUsersFlagEnabled()) {
@@ -732,17 +735,44 @@ public class KeyguardViewMediator implements CoreStartable,
                     "waitForTransitionToBouncer not supported when flag is disabled");
         }
 
-        final AtomicReference<Job> jobRef = new AtomicReference<>();
-        jobRef.set(
+        final AtomicBoolean finished = new AtomicBoolean(false);
+        final AtomicReference<Job> bouncerJobRef = new AtomicReference<>();
+        final AtomicReference<Job> alternateBouncerJobRef = new AtomicReference<>();
+
+        // Wait for either job to complete before running the result callback.
+        final Runnable finishWaiting = () -> {
+            if (finished.compareAndSet(false, true)) {
+                resultCallback.run();
+                mHandler.post(() -> {
+                    Job bouncerJob = bouncerJobRef.get();
+                    if (bouncerJob != null) {
+                        bouncerJob.cancel(null);
+                    }
+                    Job alternateBouncerJob = alternateBouncerJobRef.get();
+                    if (alternateBouncerJob != null) {
+                        alternateBouncerJob.cancel(null);
+                    }
+                });
+            }
+        };
+
+        bouncerJobRef.set(
             mJavaAdapter.alwaysCollectFlow(
                 mSceneInteractor.get().getTransitionStateFlow(),
                 (ObservableTransitionState state) -> {
                     if (state.isIdle(Overlays.Bouncer)) {
-                        resultCallback.run();
-                        Job job = jobRef.get();
-                        if (job != null) {
-                            job.cancel(null);
-                        }
+                        finishWaiting.run();
+                    }
+                }
+            )
+        );
+
+        alternateBouncerJobRef.set(
+            mJavaAdapter.alwaysCollectFlow(
+                mAlternateBouncerInteractor.get().isVisible(),
+                (Boolean isVisible) -> {
+                    if (isVisible) {
+                        finishWaiting.run();
                     }
                 }
             )
@@ -1664,7 +1694,8 @@ public class KeyguardViewMediator implements CoreStartable,
             KeyguardTransitionBootInteractor transitionBootInteractor,
             WindowManagerOcclusionManager wmOcclusionManager,
             Optional<UiLatencyStatsManager> uiLatencyStatsManager,
-            Lazy<LegacySceneInteractor> sceneInteractor) {
+            Lazy<LegacySceneInteractor> sceneInteractor,
+            Lazy<AlternateBouncerInteractor> alternateBouncerInteractor) {
         mContext = context;
         mUserTracker = userTracker;
         mFalsingCollector = falsingCollector;
@@ -1706,6 +1737,7 @@ public class KeyguardViewMediator implements CoreStartable,
         mKeyguardInteractor = keyguardInteractor;
         mTransitionBootInteractor = transitionBootInteractor;
         mSceneInteractor = sceneInteractor;
+        mAlternateBouncerInteractor = alternateBouncerInteractor;
 
         mStatusBarStateController = statusBarStateController;
         statusBarStateController.addCallback(this);
@@ -2891,10 +2923,7 @@ public class KeyguardViewMediator implements CoreStartable,
     };
 
     private Looper getHandlerLooper() {
-        if (DisplayComponentRepositoryFlag.INSTANCE.isEagerInitializationEnabled()) {
-            return Looper.getMainLooper();
-        }
-        return Looper.myLooper();
+        return Looper.getMainLooper();
     }
 
     /**

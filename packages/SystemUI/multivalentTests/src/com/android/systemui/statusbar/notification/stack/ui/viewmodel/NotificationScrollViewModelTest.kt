@@ -28,6 +28,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
@@ -54,6 +55,7 @@ import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
+import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_DELAYED_STACK_FADE_IN
@@ -64,8 +66,10 @@ import com.android.systemui.util.state.SynchronouslyObservableState
 import com.android.systemui.util.state.observableStateOf
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -294,7 +298,8 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun allowScrimClipping_toNotifOverlay_false() =
+    @DisableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    fun allowScrimClipping_toNotifOverlay_false_whenFlagDisabled() =
         kosmos.runTest {
             val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
 
@@ -320,7 +325,186 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             assertThat(allowScrimClipping).isFalse()
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    @EnableFlags(FLAG_DUAL_SHADE, FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    fun allowScrimClipping_toNotifOverlay_true_whenFlagEnabled() =
+        kosmos.runTest {
+            val allowScrimClipping by collectLastValue(underTest.allowScrimClipping)
+
+            // GIVEN a transition to NotificationsShade overlay
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Transition.ShowOrHideOverlay(
+                        overlay = Overlays.NotificationsShade,
+                        fromContent = Scenes.Gone,
+                        toContent = Overlays.NotificationsShade,
+                        currentScene = Scenes.Gone,
+                        currentOverlays = flowOf(emptySet()),
+                        progress = flowOf(0.5f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(true),
+                        previewProgress = flowOf(0f),
+                        isInPreviewStage = flowOf(false),
+                    )
+                )
+            )
+            testScope.runCurrent()
+
+            // THEN allowScrimClipping is true
+            assertThat(allowScrimClipping).isTrue()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun unclippedChildTypes_dualShade_transitionToNotifOverlay_emitsUnclippedTypes() =
+        kosmos.runTest {
+            enableDualShade()
+            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+
+            // GIVEN a transition to NotificationsShade overlay
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Transition.ShowOrHideOverlay(
+                        overlay = Overlays.NotificationsShade,
+                        fromContent = Scenes.Gone,
+                        toContent = Overlays.NotificationsShade,
+                        currentScene = Scenes.Gone,
+                        currentOverlays = flowOf(emptySet()),
+                        progress = flowOf(0.5f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(true),
+                        previewProgress = flowOf(0f),
+                        isInPreviewStage = flowOf(false),
+                    )
+                )
+            )
+
+            // THEN we emit the correct unclipped view types for the transition
+            assertThat(unclippedChildTypes)
+                .isEqualTo(
+                    setOf(
+                        NotificationShadeChildType.NotificationRow,
+                        NotificationShadeChildType.Shelf,
+                        NotificationShadeChildType.SectionHeader,
+                    )
+                )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun unclippedChildTypes_dualShade_transitionToQsOverlay_isEmpty() =
+        kosmos.runTest {
+            enableDualShade()
+            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+
+            // GIVEN a transition to QuickSettingsShade overlay
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Transition.ShowOrHideOverlay(
+                        overlay = Overlays.QuickSettingsShade,
+                        fromContent = Scenes.Gone,
+                        toContent = Overlays.QuickSettingsShade,
+                        currentScene = Scenes.Gone,
+                        currentOverlays = flowOf(emptySet()),
+                        progress = flowOf(0.5f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(true),
+                        previewProgress = flowOf(0f),
+                        isInPreviewStage = flowOf(false),
+                    )
+                )
+            )
+
+            // THEN no logical unclipped types are active
+            assertThat(unclippedChildTypes).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun unclippedChildTypes_dualShade_idleNotifOverlay_isEmpty() =
+        kosmos.runTest {
+            enableDualShade()
+            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+
+            // GIVEN idle state on NotificationsShade overlay
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Idle(
+                        currentScene = Scenes.Lockscreen,
+                        currentOverlays = setOf(Overlays.NotificationsShade),
+                    )
+                )
+            )
+
+            // THEN no logical unclipped types are active
+            assertThat(unclippedChildTypes).isEmpty()
+        }
+
+    @Test
+    fun unclippedChildTypes_singleShade_isEmpty() =
+        kosmos.runTest {
+            enableSingleShade()
+            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+
+            // GIVEN a transition to Shade scene
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Transition(
+                        fromScene = Scenes.Gone,
+                        toScene = Scenes.Shade,
+                        currentScene = flowOf(Scenes.Gone),
+                        progress = flowOf(0.5f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(true),
+                    )
+                )
+            )
+
+            // THEN no logical unclipped types are active
+            assertThat(unclippedChildTypes).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    @DisableFlags(FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    fun unclippedChildTypes_dualShade_transitionToNotifOverlay_emitsEvenWhenFlagDisabled() =
+        kosmos.runTest {
+            // GIVEN the fix flag is disabled, the ViewModel remains flag-free and still emits
+            enableDualShade()
+            val unclippedChildTypes by collectLastValue(underTest.unclippedChildTypes)
+
+            // GIVEN a transition to NotificationsShade overlay
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Transition.ShowOrHideOverlay(
+                        overlay = Overlays.NotificationsShade,
+                        fromContent = Scenes.Gone,
+                        toContent = Overlays.NotificationsShade,
+                        currentScene = Scenes.Gone,
+                        currentOverlays = flowOf(emptySet()),
+                        progress = flowOf(0.5f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(true),
+                        previewProgress = flowOf(0f),
+                        isInPreviewStage = flowOf(false),
+                    )
+                )
+            )
+
+            // THEN the ViewModel still emits the set because it is flag-free
+            assertThat(unclippedChildTypes)
+                .isEqualTo(
+                    setOf(
+                        NotificationShadeChildType.NotificationRow,
+                        NotificationShadeChildType.Shelf,
+                        NotificationShadeChildType.SectionHeader,
+                    )
+                )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
     fun suppressHeightUpdates_singleShade_idleQuickSettings_EndHeightOnly() {
         kosmos.runTest {
             enableSingleShade()
@@ -1708,6 +1892,45 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         transitionState.value = Idle(currentScene = targetScene)
         verifyIdleOnTargetScene()
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun useAccordionExpansion_trueForSingleShade() =
+        kosmos.runTest {
+            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+
+            kosmos.enableSingleShade()
+            testScope.runCurrent()
+
+            assertThat(useAccordionExpansion).isTrue()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun useAccordionExpansion_trueForSplitShade() =
+        kosmos.runTest {
+            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+
+            kosmos.enableSplitShade()
+            testScope.runCurrent()
+
+            assertThat(useAccordionExpansion).isTrue()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun useAccordionExpansion_falseForDualShade() =
+        kosmos.runTest {
+            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+
+            kosmos.enableDualShade()
+            testScope.runCurrent()
+
+            assertThat(useAccordionExpansion).isFalse()
+        }
 
     private fun Kosmos.driveShowOverlayTransition(
         currentScene: SceneKey,

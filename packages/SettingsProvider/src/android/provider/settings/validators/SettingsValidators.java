@@ -248,6 +248,9 @@ public class SettingsValidators {
     static final Validator COLON_SEPARATED_COMPONENT_LIST_VALIDATOR =
             new ComponentNameListValidator(":");
 
+    static final Validator COLON_HASHTAG_SEPARATED_COMPONENT_AND_TYPE_LIST_VALIDATOR =
+            new ColonHashtagSeparatedComponentAndTypeListValidator();
+
     static final Validator COLON_SEPARATED_PACKAGE_LIST_VALIDATOR =
             new PackageNameListValidator(":");
 

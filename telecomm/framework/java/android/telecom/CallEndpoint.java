@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -64,6 +65,14 @@ public final class CallEndpoint implements Parcelable {
 
     /** Indicates that the type of endpoint through which call media flows is an external. */
     public static final int TYPE_STREAMING     = 5;
+
+    /**
+     * Used to reset the previous request and go with the system default call endpoint.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_RESET_CALL_ENDPOINT)
+    @NonNull
+    public static final CallEndpoint BASELINE_ENDPOINT =
+            new CallEndpoint("none", 0, new ParcelUuid(UUID.randomUUID()));
 
     /**
      * Error message attached to IllegalArgumentException when the endpoint name or id is null.
@@ -187,6 +196,8 @@ public final class CallEndpoint implements Parcelable {
     @NonNull
     public static String endpointTypeToString(int endpointType) {
         switch (endpointType) {
+            case 0:
+                return "BASELINE";
             case TYPE_EARPIECE:
                 return "EARPIECE";
             case TYPE_BLUETOOTH:

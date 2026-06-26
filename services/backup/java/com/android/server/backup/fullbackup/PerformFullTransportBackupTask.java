@@ -322,19 +322,6 @@ public class PerformFullTransportBackupTask implements BackupRestoreTask, Runnab
                 return;
             }
 
-            // In some cases there may not be a monitor passed in when creating this task. So, if we
-            // don't have one already we ask the transport for a monitor.
-            // TODO(b/380051012): Remove this after rolling out
-            // enable_kv_backup_logs_from_transport_with_proper_flow_id.
-            if (mBackupManagerMonitorEventSender.getMonitor() == null) {
-                try {
-                    mBackupManagerMonitorEventSender
-                            .setMonitor(transport.getBackupManagerMonitor());
-                } catch (RemoteException e) {
-                    Slog.i(TAG, "Failed to retrieve monitor from transport");
-                }
-            }
-
             // We ask the transport which packages should not be put in restricted mode and cache
             // the result in UBMS to be used later when the apps are started for backup.
             setNoRestrictedModePackages(transport, mPackages);

@@ -29,6 +29,7 @@ import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_SYSTEM_
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.Build.VERSION_CODES.BAKLAVA;
+import static android.os.Build.VERSION_CODES.CINNAMON_BUN;
 import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 import static android.os.Process.INVALID_PID;
 import static android.os.Process.INVALID_UID;
@@ -49,6 +50,7 @@ import static com.android.server.wm.WindowContainer.alwaysTruePredicate;
 import static com.android.window.flags.Flags.balAsmOptInNullTopActivity;
 import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
 import static com.android.window.flags.Flags.balUseCommonAllowlistedComponentLogic;
+import static com.android.window.flags.Flags.balRestrictCompanionBal;
 import static com.android.window.flags.Flags.differentDisplayLaunchFocusRestriction;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
@@ -155,6 +157,11 @@ public class BackgroundActivityStartController {
     @EnabledAfter(targetSdkVersion = BAKLAVA)
     @Overridable
     static final long ASM_RESTRICTIONS = 230590090L;
+
+    /** Restrict companion apps from launching activities from the background. */
+    @ChangeId
+    @EnabledAfter(targetSdkVersion = CINNAMON_BUN)
+    private static final long RESTRICT_COMPANION_BAL = 525133623L;
     public static final ActivityOptions ACTIVITY_OPTIONS_SYSTEM_DEFINED =
             ActivityOptions.makeBasic()
                     .setPendingIntentBackgroundActivityStartMode(
@@ -1348,7 +1355,19 @@ public class BackgroundActivityStartController {
         // don't abort if the callingUid has companion device
         final int callingUserId = UserHandle.getUserId(uid);
         if (getService().isAssociatedCompanionApp(callingUserId, uid)) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Companion App").allowNewTask();
+            boolean restrictBal = balRestrictCompanionBal();
+            boolean isCompatChangeEnabled =
+                    CompatChanges.isChangeEnabled(RESTRICT_COMPANION_BAL, uid);
+            Slog.i(TAG, "Companion app check: packageName=" + packageName
+                    + ", uid=" + uid + ", restrictBal=" + restrictBal
+                    + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
+            if (!restrictBal || !isCompatChangeEnabled) {
+                Slog.wtf(TAG, "Companion app BAL allowed: packageName=" + packageName
+                        + ", uid=" + uid + ", restrictBal=" + restrictBal
+                        + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
+                return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT, "Companion App")
+                        .allowNewTask();
+            }
         }
         return BalVerdict.BLOCK;
     };
@@ -1496,8 +1515,21 @@ public class BackgroundActivityStartController {
         // don't abort if the realCallingUid is an associated companion app
         if (getService().isAssociatedCompanionApp(
                 UserHandle.getUserId(state.mRealCallingUid), state.mRealCallingUid)) {
-            return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT,
-                    "realCallingUid is a companion app.").allowNewTask();
+            boolean restrictBal = balRestrictCompanionBal();
+            boolean isCompatChangeEnabled = CompatChanges.isChangeEnabled(
+                    RESTRICT_COMPANION_BAL, state.mRealCallingUid);
+            Slog.i(TAG, "Companion app check (realCallingUid): packageName="
+                    + state.mRealCallingPackage + ", uid=" + state.mRealCallingUid
+                    + ", restrictBal=" + restrictBal
+                    + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
+            if (!restrictBal || !isCompatChangeEnabled) {
+                Slog.wtf(TAG, "Companion app BAL allowed (realCallingUid): packageName="
+                        + state.mRealCallingPackage + ", uid=" + state.mRealCallingUid
+                        + ", restrictBal=" + restrictBal
+                        + ", isCompatChangeEnabled=" + isCompatChangeEnabled);
+                return new BalVerdict(BAL_ALLOW_ALLOWLISTED_COMPONENT,
+                        "realCallingUid is a companion app.").allowNewTask();
+            }
         }
         return BalVerdict.BLOCK;
     };

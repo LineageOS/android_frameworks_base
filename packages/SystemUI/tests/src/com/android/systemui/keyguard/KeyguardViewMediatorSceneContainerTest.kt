@@ -36,6 +36,8 @@ import com.android.keyguard.trustManager
 import com.android.systemui.Flags.FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ActivityTransitionAnimator
+import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
+import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.classifier.falsingCollector
 import com.android.systemui.communal.ui.viewmodel.communalTransitionViewModel
@@ -171,6 +173,7 @@ class KeyguardViewMediatorSceneContainerTest : SysuiTestCase() {
         mock<WindowManagerOcclusionManager>(),
         Optional.empty(),
         { kosmos.sceneInteractor },
+        { kosmos.alternateBouncerInteractor },
       )
     }
 
@@ -202,6 +205,26 @@ class KeyguardViewMediatorSceneContainerTest : SysuiTestCase() {
 
       // Update state to Bouncer
       kosmos.setSceneTransition(Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer)))
+      verify(callback).run()
+    }
+
+  @Test
+  @EnableFlags(FLAG_TRANSITION_TO_BOUNCER_WHILE_SWITCHING_USERS)
+  fun handleUserSwitching_secureUserWithFlag_dismissesKeyguardAndAwaitsAlternateBouncer() =
+    kosmos.runTest {
+      whenever(kosmos.lockPatternUtils.isSecure(USER_ID)).thenReturn(true)
+      kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+
+      // Trigger handleUserSwitching should dismiss keyguard, but not run the callback yet.
+      val callback = mock<Runnable>()
+      underTest.handleUserSwitching(USER_ID, callback)
+      testableLooper.processAllMessages()
+      verify(kosmos.statusBarKeyguardViewManager).dismissAndCollapse()
+      verify(callback, never()).run()
+
+      // Update alternate bouncer state to visible
+      kosmos.fakeKeyguardBouncerRepository.setAlternateVisible(true)
+      testableLooper.processAllMessages()
       verify(callback).run()
     }
 

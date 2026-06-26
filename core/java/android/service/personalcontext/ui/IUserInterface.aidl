@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,16 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.systemui.display.flags
+package android.service.personalcontext.ui;
 
-import com.android.window.flags.Flags
+import android.content.ComponentName;
 
-/** Flags related to [com.android.systemui.display.data.repository.DisplayComponentRepository]. */
-object DisplayComponentRepositoryFlag {
-    /**
-     * Returns true if eager initialization should be enabled for
-     * [com.android.systemui.display.data.repository.DisplayComponentRepository].
-     */
-    fun isEagerInitializationEnabled(): Boolean =
-        Flags.enableConnectedDisplaysWallpaperPresentations()
+/**
+ * Interface for UI service.
+ * @hide
+ */
+interface IUserInterface {
+    oneway void showUnderstanderRegistrationConsent(in ComponentName componentName, int understanderType);
 }

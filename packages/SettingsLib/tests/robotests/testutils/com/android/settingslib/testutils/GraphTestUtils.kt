@@ -35,6 +35,7 @@ import com.android.settingslib.metadata.PreferenceHierarchy
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceRestrictionProvider
 import com.android.settingslib.metadata.PreferenceScreenMetadata
+import com.android.settingslib.metadata.PreferenceScreenMetadataFactory
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SensitivityLevel
@@ -144,12 +145,15 @@ object GraphTestUtils {
      * @param preferenceScreens The preference screens to register.
      */
     fun setRegistryFactories(vararg preferenceScreens: PreferenceScreenMetadata) {
-        PreferenceScreenRegistry.preferenceScreenMetadataFactories =
-            FixedArrayMap(preferenceScreens.size) { screens ->
-                for (preferenceScreen in preferenceScreens) {
-                    screens.put(preferenceScreen.key) { _ -> preferenceScreen }
-                }
+        val factories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(preferenceScreens.size) { screens ->
+            for (preferenceScreen in preferenceScreens) {
+                screens.put(preferenceScreen.key, object : PreferenceScreenMetadataFactory {
+                    override fun create(context: Context) = preferenceScreen
+                })
             }
+        }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = factories
+        PreferenceScreenRegistry.uiPreferenceScreenFactories = factories
     }
 
     /**

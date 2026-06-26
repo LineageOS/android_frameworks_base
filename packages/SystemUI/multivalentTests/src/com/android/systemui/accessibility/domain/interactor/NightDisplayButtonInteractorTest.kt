@@ -61,12 +61,38 @@ class NightDisplayButtonInteractorTest : SysuiTestCase() {
                 .thenReturn(flowOf(NightDisplayState(isActivated = true)))
 
             fakeUserRepository.setSelectedUserInfo(USER_INFOS[0]) // user 100
-
             val state by collectLastValue(underTest.nightDisplayState)
             assertThat(state?.isActivated).isFalse()
 
             fakeUserRepository.setSelectedUserInfo(USER_INFOS[1]) // user 101
             assertThat(state?.isActivated).isTrue()
+        }
+
+    @Test
+    fun nightDisplayState_returnsDefaultStateForNullUser() =
+        kosmos.runTest {
+            val user100 = UserHandle.of(100)
+
+            whenever(nightDisplayRepository.nightDisplayState(eq(user100)))
+                .thenReturn(flowOf(NightDisplayState(isActivated = false)))
+            whenever(
+                    nightDisplayRepository.nightDisplayState(
+                        eq(UserHandle.of(UserHandle.USER_NULL))
+                    )
+                )
+                .thenReturn(flowOf(NightDisplayState()))
+
+            val state by collectLastValue(underTest.nightDisplayState)
+
+            // Set selected user to USER_NULL
+            val nullUserInfo = UserInfo(UserHandle.USER_NULL, "Null user", 0)
+            fakeUserRepository.setUserInfos(USER_INFOS + nullUserInfo)
+            fakeUserRepository.setSelectedUserInfo(nullUserInfo)
+            assertThat(state).isEqualTo(NightDisplayState())
+
+            // Set selected user to user 100
+            fakeUserRepository.setSelectedUserInfo(USER_INFOS[0])
+            assertThat(state?.isActivated).isFalse()
         }
 
     @Test
@@ -88,7 +114,8 @@ class NightDisplayButtonInteractorTest : SysuiTestCase() {
 
             underTest.setNightDisplayActivated(true)
 
-            verify(nightDisplayRepository).setNightDisplayActivated(eq(true), eq(UserHandle.of(100)))
+            verify(nightDisplayRepository)
+                .setNightDisplayActivated(eq(true), eq(UserHandle.of(100)))
         }
 
     @Test
@@ -99,6 +126,19 @@ class NightDisplayButtonInteractorTest : SysuiTestCase() {
             underTest.setNightDisplayActivated(true, user101)
 
             verify(nightDisplayRepository).setNightDisplayActivated(eq(true), eq(user101))
+        }
+
+    @Test
+    fun isNightLightButtonVisible_whenSelectedUserIsNull_isFalse() =
+        kosmos.runTest {
+            val visible by collectLastValue(underTest.isNightLightButtonVisible)
+
+            // Set selected user to USER_NULL
+            val nullUserInfo = UserInfo(UserHandle.USER_NULL, "Null user", 0)
+            fakeUserRepository.setUserInfos(USER_INFOS + nullUserInfo)
+            fakeUserRepository.setSelectedUserInfo(nullUserInfo)
+
+            assertThat(visible).isFalse()
         }
 
     companion object {

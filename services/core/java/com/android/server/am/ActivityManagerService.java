@@ -285,6 +285,7 @@ import android.app.ActivityManagerInternal.BroadcastEventListener;
 import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
 import android.app.ActivityManagerInternal.MediaProjectionTokenEvent;
 import android.app.ActivityManagerInternal.OomAdjReason;
+import android.app.ActivityOptions.SourceInfo.SourceType;
 import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.ActivityThread;
 import android.app.AnrController;
@@ -1293,14 +1294,14 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void onActivityLaunched(long id, ComponentName name, int temperature,
-                String processName, int uid) {
+                String processName, int uid, @SourceType int sourceType, long sourceEventUptimeNs) {
             mAppProfiler.onActivityLaunched();
 
             final String packageName = name.getPackageName();
             synchronized (mGlobalLock) {
                 ProcessRecord record = getProcessRecordLocked(processName, uid);
                 mProcessList.getAppStartInfoTracker().onActivityLaunched(id, name, temperature,
-                        record);
+                        record, sourceType, sourceEventUptimeNs);
             }
 
             if (android.os.profiling.Flags.profilingTriggerColdStart()
@@ -18320,11 +18321,17 @@ public class ActivityManagerService extends IActivityManager.Stub
                 synchronized (mPidsSelfLocked) {
                     for (int i = 0, size = mPidsSelfLocked.size(); i < size; i++) {
                         final ProcessRecord r = mPidsSelfLocked.valueAt(i);
+                        final long nowUptime = SystemClock.uptimeMillis();
+                        final long currentTimeInStateMs =
+                                nowUptime - r.getLastProcStateChangeTime();
+                        final long totalProcessDurationMs = nowUptime - r.getStartUptime();
                         processMemoryStates.add(new ProcessMemoryState(
                                 r.uid, r.getPid(), r.processName, r.getOomAdj(),
                                 r.getSetProcState(), r.mServices.hasForegroundServices(),
                                 r.mProfile.getCurrentHostingComponentTypes(),
-                                r.mProfile.getHistoricalHostingComponentTypes()));
+                                r.mProfile.getHistoricalHostingComponentTypes(),
+                                currentTimeInStateMs,
+                                totalProcessDurationMs));
                     }
                 }
             }
@@ -20768,6 +20775,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                             + ActivityManager.procStateToString(newProcState) + " next pss in "
                             + (app.getNextPssTime() - now) + ": " + app);
                 }
+            }
+
+            if (oldProcState != newProcState) {
+                app.setLastProcStateChangeTime(now);
             }
 
             synchronized (mAppProfiler.mProfilerLock) {

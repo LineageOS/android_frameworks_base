@@ -95,8 +95,8 @@ public final class FastRule {
     /**
      * Checks if a given event matches this rule's criteria.
      *
-     * @param sourcePkg the source package name, or null
-     * @param destPkg the destination package name, or null
+     * @param sourcePkg the source package name
+     * @param destPkg the destination package name
      * @param destTrustedLevel the destination trusted level
      * @param actionType the transfer action type
      * @return true if all criteria match, false otherwise.
@@ -122,6 +122,27 @@ public final class FastRule {
         }
 
         // 4. Check Action
+        if (actionMask != 0 && (actionMask & (1 << actionType)) == 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Checks if a given partial event matches this rule's criteria.
+     *
+     * @param sourcePkg the source package name
+     * @param actionType the transfer action type
+     * @return true if the criteria potentially match, false otherwise
+     */
+    public boolean partiallyMatches(@NonNull String sourcePkg, int actionType) {
+        // 1. Check Source Package
+        if (sourcePkgs != null && !sourcePkgs.contains(sourcePkg)) {
+            return false;
+        }
+
+        // 2. Check Action
         if (actionMask != 0 && (actionMask & (1 << actionType)) == 0) {
             return false;
         }

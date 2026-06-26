@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -163,6 +164,23 @@ public final class InstallSourceInfo implements Parcelable {
      */
     public @PackageInstaller.PackageSourceType int getPackageSource() {
         return mPackageSource;
+    }
+
+    /**
+     * The name of the package that was the original installer of this app.
+     *
+     * <p>This is the package name of the installer that performed the initial installation of the
+     * app on the device. Unlike the installing package name, which can be modified (for example,
+     * by calling {@link PackageManager#setInstallerPackageName(String, String)}), the original
+     * installer package name remains unchanged and represents the entity that first introduced the
+     * app to the system.
+     *
+     * @return The package name of the original installer of this app.
+     */
+    @FlaggedApi(Flags.FLAG_GET_INSTALL_SOURCE_INFO_FOR_SESSION)
+    public @Nullable String getOriginalInstallerPackageName() {
+        // TODO(b/485810863): Implement method
+        return null;
     }
 
     @NonNull

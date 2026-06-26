@@ -1202,6 +1202,8 @@ class ActivityClientController extends IActivityClientController.Stub {
 
         // Truncate the number of actions if necessary.
         params.truncateActions(ActivityTaskManager.getMaxNumPictureInPictureActions(mContext));
+        params.truncateOverlayActions(
+                ActivityTaskManager.getMaxNumPictureInPictureOverlayActions(mContext));
         // Truncate the title and subtitle.
         final int maxTitleLength = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_pictureInPictureMaxTitleLength);

@@ -52,9 +52,8 @@ enum class DecodeOptions : uint32_t {
     Extended = 1 << 1,
     PreferRamOverQuality = 1 << 2,
     HasPostProcess = 1 << 3,
-    P10Supported = 1 << 4,
-    MutableRequired = 1 << 5,
-    UnpremultipliedRequired = 1 << 6,
+    MutableRequired = 1 << 4,
+    UnpremultipliedRequired = 1 << 5,
 
     ftl_last = UnpremultipliedRequired
 };
@@ -66,5 +65,8 @@ SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
 
 bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator allocator,
                              bool requireMutable);
+
+bool isP010SupportedForAV1();
+bool isP010SupportedForHEVC();
 
 }  // namespace android

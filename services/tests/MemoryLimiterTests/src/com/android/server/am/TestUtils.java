@@ -40,6 +40,9 @@ public class TestUtils {
 
     private static final String TAG = "MemoryLimiterTest.TestUtils";
 
+    // The standard delay for most MemoryLimiter actions.  The value is 5s, in milliseconds.
+    public static final long STD_DELAY_MS = 5_000;
+
     // The location of data files on the device.
     private static final String DATA_DIR = "/data/local/tmp/cts/memorylimiter/";
 
@@ -77,12 +80,22 @@ public class TestUtils {
         }
     }
 
+    // Spin with the default timeout.
+    static boolean waitUntil(BooleanSupplier f) {
+        return waitUntil(f, STD_DELAY_MS);
+    }
+
     // Spin until the long value detected by the function matches the expected value.  If there is
     // no match, fail, but do so showing the actual and expected values.
     static void expectThat(LongSupplier l, long expected, long  timeoutMs) {
         if (!waitUntil(() -> l.getAsLong() == expected, timeoutMs)) {
             assertThat(l.getAsLong()).isEqualTo(expected);
         }
+    }
+
+    // Spin with the default timeout.
+    static void expectThat(LongSupplier l, long expected) {
+        expectThat(l, expected, STD_DELAY_MS);
     }
 
     // Prepare the helper group by allowing world access to the cgroup tree for the helper UID.

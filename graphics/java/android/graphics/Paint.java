@@ -16,11 +16,9 @@
 
 package android.graphics;
 
-import static com.android.text.flags.Flags.FLAG_DEPRECATE_ELEGANT_TEXT_HEIGHT_API;
 import static com.android.text.flags.Flags.FLAG_FIX_LINE_HEIGHT_FOR_LOCALE;
 import static com.android.text.flags.Flags.FLAG_LETTER_SPACING_JUSTIFICATION;
 import static com.android.text.flags.Flags.FLAG_TYPEFACE_REDESIGN_READONLY;
-import static com.android.text.flags.Flags.FLAG_VERTICAL_TEXT_LAYOUT;
 
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
@@ -49,7 +47,6 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.text.flags.Flags;
 
 import dalvik.annotation.optimization.CriticalNative;
 import dalvik.annotation.optimization.FastNative;
@@ -305,7 +302,6 @@ public class Paint {
      * class and its subclasses are designed for horizontal text only and does not work for vertical
      * text.
      */
-    @FlaggedApi(FLAG_VERTICAL_TEXT_LAYOUT)
     public static final int VERTICAL_TEXT_FLAG = 0x1000;
 
     /**
@@ -759,13 +755,9 @@ public class Paint {
         setTextLocales(LocaleList.getAdjustedDefault());
         resetElegantTextHeight();
         mFontFeatureSettings = null;
-        if (com.android.text.flags.Flags.fixPaintResetInconsistency()) {
-            setFontVariationSettings(null);
-            setFontVariationOverride(null);
-            setTypeface(null);
-        } else {
-            mFontVariationSettings = null;
-        }
+        setFontVariationSettings(null);
+        setFontVariationOverride(null);
+        setTypeface(null);
 
         mShadowLayerRadius = 0.0f;
         mShadowLayerDx = 0.0f;
@@ -1874,7 +1866,6 @@ public class Paint {
      * fonts designed with corresponding vertical metrics.
      */
     @Deprecated
-    @FlaggedApi(FLAG_DEPRECATE_ELEGANT_TEXT_HEIGHT_API)
     public boolean isElegantTextHeight() {
         return nGetElegantTextHeight(mNativePaint) != ELEGANT_TEXT_HEIGHT_DISABLED;
     }
@@ -1902,13 +1893,9 @@ public class Paint {
      * vertical metrics.
      */
     @Deprecated
-    @FlaggedApi(FLAG_DEPRECATE_ELEGANT_TEXT_HEIGHT_API)
     public void setElegantTextHeight(boolean elegant) {
-        if (Flags.deprecateElegantTextHeightApi() && !elegant
-                && CompatChanges.isChangeEnabled(DEPRECATE_UI_FONT_ENFORCE)) {
-            if (!elegant) {
-                Log.w(TAG, "The elegant text height cannot be turned off.");
-            }
+        if (!elegant && CompatChanges.isChangeEnabled(DEPRECATE_UI_FONT_ENFORCE)) {
+            Log.w(TAG, "The elegant text height cannot be turned off.");
             return;
         }
         nSetElegantTextHeight(mNativePaint,

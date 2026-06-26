@@ -39,6 +39,9 @@ import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.test.mock.MockContentResolver;
 import android.util.AttributeSet;
 
@@ -67,6 +70,8 @@ import java.util.Set;
  */
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityTileUtilsTest {
+    @Rule
+    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private static final String A11Y_FEATURE_PACKAGE = "com.example.test";
     private static final String A11Y_SERVICE_NAME = "TestAccessibilityService";
     private static final String A11Y_SHORTCUT_NAME = "TestAccessibilityShortcut";
@@ -221,7 +226,7 @@ public class AccessibilityTileUtilsTest {
     public void getValidA11yTileServices_tileServiceNotExported_returnsEmptySet() {
         TileServiceUtil.setupPackageManagerForTileService(
                 mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
-                serviceInfo -> serviceInfo.exported = false);
+                serviceInfo -> serviceInfo.exported = false, /* isUserUnlocked= */ true);
         AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
                 mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
         );
@@ -238,7 +243,8 @@ public class AccessibilityTileUtilsTest {
     public void getValidA11yTileServices_tileServiceWrongPermission_returnsEmptySet() {
         TileServiceUtil.setupPackageManagerForTileService(
                 mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
-                serviceInfo -> serviceInfo.permission = "some.wrong.permission");
+                serviceInfo -> serviceInfo.permission = "some.wrong.permission",
+                /* isUserUnlocked= */ true);
         AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
                 mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
         );
@@ -255,7 +261,7 @@ public class AccessibilityTileUtilsTest {
     public void getValidA11yTileServices_tileServiceDisabled_returnsEmptySet() {
         TileServiceUtil.setupPackageManagerForTileService(
                 mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
-                serviceInfo -> serviceInfo.enabled = false);
+                serviceInfo -> serviceInfo.enabled = false, /* isUserUnlocked= */ true);
         AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
                 mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
         );
@@ -272,7 +278,7 @@ public class AccessibilityTileUtilsTest {
     public void getValidA11yTileServices_tileServiceEnabledByDefault_returnsComponent() {
         TileServiceUtil.setupPackageManagerForTileService(
                 mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
-                serviceInfo -> serviceInfo.enabled = true);
+                serviceInfo -> serviceInfo.enabled = true, /* isUserUnlocked= */ true);
         AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
                 mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
         );
@@ -293,7 +299,7 @@ public class AccessibilityTileUtilsTest {
     public void getValidA11yTileServices_tileServiceDisabledByDefault_returnsEmptySet() {
         TileServiceUtil.setupPackageManagerForTileService(
                 mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
-                serviceInfo -> serviceInfo.enabled = false);
+                serviceInfo -> serviceInfo.enabled = false, /* isUserUnlocked= */ true);
         AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
                 mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
         );
@@ -307,6 +313,49 @@ public class AccessibilityTileUtilsTest {
                 USER_ID);
 
         assertThat(result).isEmpty();
+    }
+
+    @DisableFlags(Flags.FLAG_TILE_UTILS_VALIDATES_WITH_BOOT_AWARE_FLAGS)
+    @Test
+    public void getValidA11yTileServices_userLocked_returnsEmptySet() {
+        TileServiceUtil.setupPackageManagerForTileService(
+                mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
+                serviceInfo -> serviceInfo.enabled = true, /* isUserUnlocked= */ false);
+        AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
+                mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
+        );
+        when(mMockPackageManagerInternal.getComponentEnabledSetting(
+                eq(mTileServiceComponent), anyInt(), anyInt()))
+                .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+
+        Set<ComponentName> result = AccessibilityTileUtils.getValidA11yTileServices(
+                mMockContext, mMockPackageManagerInternal,
+                Collections.singletonList(a11yServiceInfo), /* accessibilityShortcutInfos=*/ null,
+                USER_ID);
+
+        assertThat(result).isEmpty();
+    }
+
+    @EnableFlags(Flags.FLAG_TILE_UTILS_VALIDATES_WITH_BOOT_AWARE_FLAGS)
+    @Test
+    public void getValidA11yTileServices_userLocked_returnsComponent() {
+        TileServiceUtil.setupPackageManagerForTileService(
+                mMockPackageManagerInternal, USER_ID, mTileServiceComponent,
+                serviceInfo -> serviceInfo.enabled = true, /* isUserUnlocked= */ false);
+        AccessibilityServiceInfo a11yServiceInfo = createMockAccessibilityServiceInfo(
+                mA11yFeatureComponent, /* tileServiceName= */ mTileServiceComponent
+        );
+        when(mMockPackageManagerInternal.getComponentEnabledSetting(
+                eq(mTileServiceComponent), anyInt(), anyInt()))
+                .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+
+        Set<ComponentName> result = AccessibilityTileUtils.getValidA11yTileServices(
+                mMockContext, mMockPackageManagerInternal,
+                Collections.singletonList(a11yServiceInfo), /* accessibilityShortcutInfos=*/ null,
+                USER_ID);
+
+        assertThat(result).hasSize(1);
+        assertThat(result).contains(mTileServiceComponent);
     }
 
     private AccessibilityShortcutInfo createFakeAccessibilityShortcutInfo(
