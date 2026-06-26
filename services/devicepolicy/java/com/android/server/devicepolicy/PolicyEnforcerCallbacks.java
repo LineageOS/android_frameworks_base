@@ -556,7 +556,7 @@ public final class PolicyEnforcerCallbacks {
                 });
     }
 
-    static CompletableFuture<Boolean> setMtePolicy(
+    public static CompletableFuture<Boolean> setMtePolicy(
             @Nullable Integer mtePolicy,
             @NonNull Context context,
             int userId,

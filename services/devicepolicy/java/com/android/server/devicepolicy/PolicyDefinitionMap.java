@@ -30,7 +30,6 @@ import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_PERMISSIO
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_PERSISTENT_PREFERRED_ACTIVITY;
 import static com.android.server.devicepolicy.PolicyDefinition.KEYGUARD_DISABLED_FEATURES;
 import static com.android.server.devicepolicy.PolicyDefinition.LOCK_TASK;
-import static com.android.server.devicepolicy.PolicyDefinition.MEMORY_TAGGING;
 import static com.android.server.devicepolicy.PolicyDefinition.PACKAGES_SUSPENDED;
 import static com.android.server.devicepolicy.PolicyDefinition.PASSWORD_COMPLEXITY;
 import static com.android.server.devicepolicy.PolicyDefinition.PERMITTED_INPUT_METHODS;
@@ -190,7 +189,6 @@ public class PolicyDefinitionMap {
                 DevicePolicyIdentifiers.PASSWORD_COMPLEXITY_POLICY, PASSWORD_COMPLEXITY);
         policyDefinitions.put(
                 DevicePolicyIdentifiers.PACKAGES_SUSPENDED_POLICY, PACKAGES_SUSPENDED);
-        policyDefinitions.put(DevicePolicyIdentifiers.MEMORY_TAGGING_POLICY, MEMORY_TAGGING);
         policyDefinitions.put(
                 DevicePolicyIdentifiers.CROSS_PROFILE_WIDGET_PROVIDER_POLICY,
                 CROSS_PROFILE_WIDGET_PROVIDER);

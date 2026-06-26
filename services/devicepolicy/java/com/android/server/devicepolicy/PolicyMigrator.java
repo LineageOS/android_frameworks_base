@@ -35,6 +35,7 @@ import android.app.admin.PackageSetPolicyValue;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.StringPolicyValue;
 import android.app.admin.flags.Flags;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.Branding;
 import android.content.ComponentName;
 import android.content.pm.PackageInfo;
@@ -390,7 +391,8 @@ public class PolicyMigrator {
                         if (admin.mtePolicy != 0) {
                             Slog.i(LOG_TAG, "Setting Memory Tagging policy");
                             mDevicePolicyEngine.setGlobalPolicy(
-                                    PolicyDefinition.MEMORY_TAGGING,
+                                    mDelegate.getPolicyDefinitionForIdentifier(
+                                            AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION),
                                     enforcingAdmin,
                                     new IntegerPolicyValue(admin.mtePolicy),
                                     true /* No need to re-set system properties */);

@@ -668,6 +668,64 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "MEMORY_TAGGING_EXTENSION"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls the Memory Tagging Extension (MTE) state.\n\n<p>The MTE is an ARM-specific CPU feature that helps detect memory safety violations. This\npolicy allows enterprise admins to enforce MTE to be always enabled, always disabled, or\nleave it to the user\'s choice.\n\n<p>Note that modifying this hardware-level memory tagging state is a sensitive operation that\naffects the entire device and requires a device reboot to take effect.\n\n<p>Hardware Support: Because MTE is an ARM-specific feature, it is not supported on all\narchitectures (such as x86 devices). If an admin attempts to set this policy to enforce or\ndisable MTE on hardware that lacks MTE support, the system will fail early and throw a {@link\nUnsupportedHardwareException}."
+  type_specific_metadata {
+    enum_metadata {
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.MemoryTaggingExtensionValue"
+      documentation: "Possible values {@link MEMORY_TAGGING_EXTENSION}\n\n@hide"
+      values {
+        field_name {
+          field_name: "MEMORY_TAGGING_EXTENSION_USER_CHOICE"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        documentation: "The user can choose whether the Memory Tagging Extension is enabled or not."
+      }
+      values {
+        field_name {
+          field_name: "MEMORY_TAGGING_EXTENSION_ENFORCED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Memory Tagging Extension is enforced to be enabled."
+      }
+      values {
+        field_name {
+          field_name: "MEMORY_TAGGING_EXTENSION_DISABLED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Memory Tagging Extension is enforced to be disabled."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 0
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MTE"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  feature_flag: "android.app.admin.flags.policy_streamlining_memory_tagging_extension"
+}
+policy_metadata {
+  identifier {
     field_name: "NETWORK_LOGGING"
     class_name: "Reporting"
     package_name: "android.app.admin.policy"
