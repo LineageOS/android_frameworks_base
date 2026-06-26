@@ -56,6 +56,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.appbinding.AppBindingService;
@@ -120,6 +121,9 @@ public final class AllowlistService extends SystemService {
                 }
             };
 
+    @GuardedBy("mLock")
+    private IBinder mActiveBinder;
+
     // When the provider service dies, re-register all listeners once it's reconnected and
     // then notify the listeners.
     private final IBinder.DeathRecipient mProviderDeathRecipient = new IBinder.DeathRecipient() {
@@ -139,8 +143,12 @@ public final class AllowlistService extends SystemService {
                 }
             }
 
-            reRegisterListeners(testRequests, true);
-            reRegisterListeners(nonTestRequests, false);
+            if (!testRequests.isEmpty()) {
+                reRegisterListeners(testRequests, true);
+            }
+            if (!nonTestRequests.isEmpty()) {
+                reRegisterListeners(nonTestRequests, false);
+            }
         }
 
         private void reRegisterListeners(@NonNull List<AllowlistRequest> requests,
@@ -150,12 +158,26 @@ public final class AllowlistService extends SystemService {
                     Slog.w(LOG_TAG, "AllowlistProviderService connection is null after binderDied");
                     return;
                 }
-                // Link to death on the new binder object.
-                try {
-                    service.asBinder().linkToDeath(mProviderDeathRecipient, 0);
-                } catch (RemoteException e) {
-                    Slog.e(LOG_TAG, "Failed to link to death for IAllowlistProviderService");
-                    return;
+
+                synchronized (mLock) {
+                    IBinder binder = service.asBinder();
+                    if (binder == mActiveBinder) {
+                        Slog.i(LOG_TAG,
+                                "Stale binder detected, scheduling re-registration retry...");
+                        BackgroundThread.getHandler().postDelayed(() -> {
+                            reRegisterListeners(requests, isTestRequests);
+                        }, 1000); // Retry after 1 second
+                        return;
+                    }
+
+                    // Link to death on the new binder object.
+                    try {
+                        binder.linkToDeath(mProviderDeathRecipient, 0);
+                        mActiveBinder = binder;
+                    } catch (RemoteException e) {
+                        Slog.e(LOG_TAG, "Failed to link to death for IAllowlistProviderService");
+                        return;
+                    }
                 }
 
                 for (AllowlistRequest request : requests) {
@@ -366,11 +388,18 @@ public final class AllowlistService extends SystemService {
                         // If this is the first listener, when receiving the IBinder, call
                         // linkToDeath so when the binder dies we can re-register listeners.
                         if (isFirstListener) {
-                            try {
-                                service.asBinder().linkToDeath(mProviderDeathRecipient, 0);
-                            } catch (RemoteException e) {
-                                Slog.e(LOG_TAG,
-                                        "Failed to link to death for IAllowlistProviderService");
+                            synchronized (mLock) {
+                                IBinder binder = service.asBinder();
+                                if (binder != mActiveBinder) {
+                                    try {
+                                        binder.linkToDeath(mProviderDeathRecipient, 0);
+                                        mActiveBinder = binder;
+                                    } catch (RemoteException e) {
+                                        Slog.e(LOG_TAG,
+                                                "Failed to link to death for "
+                                                        + "IAllowlistProviderService");
+                                    }
+                                }
                             }
                         }
                     });
