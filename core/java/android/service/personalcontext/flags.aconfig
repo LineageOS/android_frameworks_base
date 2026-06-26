@@ -223,3 +223,10 @@ flag {
     description: "Serializes insights to parcels instead of bundles"
     bug: "476446670"
 }
+
+flag {
+    namespace: "personal_context"
+    name: "recent_view_hint_with_activity_id"
+    description: "Add ActivityId to RecentViewHint"
+    bug: "523153126"
+}
