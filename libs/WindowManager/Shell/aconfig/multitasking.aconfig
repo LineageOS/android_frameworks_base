@@ -397,6 +397,16 @@ flag {
 }
 
 flag {
+    name: "enable_app_handle_menu_animation"
+    namespace: "multitasking"
+    description: "Enables better app handle open and show menu animation"
+    bug: "512207509"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "split_tighter_inner_corner_radius"
     namespace: "multitasking"
     description: "In split-screen the corners closer to divider should have tigher radius"
