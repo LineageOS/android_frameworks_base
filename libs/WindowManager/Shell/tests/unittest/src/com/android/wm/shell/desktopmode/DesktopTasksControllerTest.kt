@@ -5376,6 +5376,39 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH,
+        Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING,
+    )
+    fun handleRequest_fullscreenTask_deskActive_whilePeeking_slideIn_chainsUnpeek() {
+        val deskId = 2
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val fullscreenTask = createFullscreenTask()
+        val topActivityInfo = fullscreenTask.topActivityInfo
+        whenever(desktopModeCompatPolicy.isPackageLaunchInFullscreen(topActivityInfo))
+            .thenReturn(true)
+        whenever(desktopHomeScreenPeekController.isPeeking(anyInt())).thenReturn(true)
+        val transition = Binder()
+
+        val wct = controller.handleRequest(transition, createTransition(fullscreenTask))
+
+        assertThat(wct).isNotNull()
+        verify(desktopHomeScreenPeekController)
+            .addUnpeekToWct(eq(wct!!), anyOrNull(), anyOrNull(), eq(DEFAULT_DISPLAY))
+        verify(desktopMixedTransitionHandler)
+            .addPendingMixedTransition(
+                argThat { pending ->
+                    pending is PendingMixedTransition.SlideFromDeskToFullscreen &&
+                        pending.transition == transition &&
+                        pending.isPeeking &&
+                        pending.displayId == DEFAULT_DISPLAY &&
+                        pending.deskId == deskId
+                }
+            )
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASKBAR_DESK_TO_FULLSCREEN_SWITCH)
     fun handleRequest_fullscreenTask_deskInactive_slideIn() {
         // Setup default display to be desktop-first that doesn't force fullscreen tasks into

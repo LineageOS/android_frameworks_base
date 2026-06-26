@@ -5269,6 +5269,12 @@ class DesktopTasksController(
                     null
                 }
             if (
+                enableHomeScreenPeeking() &&
+                    desktopHomeScreenPeekController.isPeeking(task.displayId)
+            ) {
+                desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = task.displayId)
+            }
+            if (
                 shouldAnimateSlideDeskToFullscreen(
                     triggerTask = task,
                     requestType = requestType,
@@ -5281,7 +5287,12 @@ class DesktopTasksController(
                 // fullscreen one. The branch itself handles existing fullscreen task launches, all
                 // other cases will be passed down to other handlers.
                 desktopMixedTransitionHandler.addPendingMixedTransition(
-                    PendingMixedTransition.SlideFromDeskToFullscreen(transition)
+                    PendingMixedTransition.SlideFromDeskToFullscreen(
+                        transition = transition,
+                        isPeeking = desktopHomeScreenPeekController.isPeeking(task.displayId),
+                        displayId = task.displayId,
+                        deskId = activeDeskId,
+                    )
                 )
             } else {
                 // Otherwise the animation doesn't need to be handled by the mixed handler, it's
@@ -5837,6 +5848,11 @@ class DesktopTasksController(
         // Reorder with including parents to make destination display focused
         if (sourceDisplayId != destinationDisplayId) {
             wct.reorder(taskInfo.token, /* onTop= */ true, /* includeParents= */ true)
+        }
+        if (
+            enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(sourceDisplayId)
+        ) {
+            desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = sourceDisplayId)
         }
         val userId = taskInfo.userId
         val repository = userRepositories.getProfile(userId)

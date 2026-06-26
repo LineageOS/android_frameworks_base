@@ -1119,7 +1119,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 finishCallback = any(),
             )
 
-        peekHandlerStartAnimationCaptor.firstValue.onTransitionFinished(null)
+        peekHandlerStartAnimationCaptor.firstValue.onTransitionFinished(/* wct= */ null)
 
         val slideHandlerFinishCallbackCaptor = argumentCaptor<TransitionFinishCallback>()
         verify(deskSwitchTransitionHandler)
@@ -1132,8 +1132,8 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
         verify(parentFinishCallback, never()).onTransitionFinished(anyOrNull())
 
-        slideHandlerFinishCallbackCaptor.firstValue.onTransitionFinished(null)
-        verify(parentFinishCallback).onTransitionFinished(null)
+        slideHandlerFinishCallbackCaptor.firstValue.onTransitionFinished(/* wct= */ null)
+        verify(parentFinishCallback).onTransitionFinished(/* wct= */ null)
     }
 
     @Test
@@ -1342,6 +1342,162 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         assertThat(mixedHandler.pendingMixedTransitions.size).isEqualTo(1)
         assertThat(mixedHandler.pendingMixedTransitions[0])
             .isEqualTo(PendingMixedTransition.SlideFromDeskToFullscreen(transition = transition))
+    }
+
+    @Test
+    fun startAnimation_slideFromDeskToFullscreen_notPeeking_delegatesToSlideHandler() {
+        mockSlideInStartAnimation(returnValue = true)
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideFromDeskToFullscreen(
+                transition = TRANSITION,
+                isPeeking = false,
+            )
+        )
+        val parentFinishCallback = mock<TransitionFinishCallback>()
+        val info = createTransitionInfo(TRANSIT_CHANGE)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = TRANSITION,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = parentFinishCallback,
+            )
+
+        assertTrue("Should start animation", started)
+        verify(slideInFromDeskToFullscreenHandler)
+            .startAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = eq(startTransaction),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = eq(parentFinishCallback),
+            )
+        verify(desktopHomeScreenPeekTransitionHandler, never())
+            .startPeekAnimation(any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun startAnimation_slideFromDeskToFullscreen_whilePeeking_chainsUnpeekAndSlide() {
+        val fromDeskId = 1
+        val peekHandlerStartAnimationCaptor = mockStartPeekAnimation(returnValue = true)
+        mockSlideInStartAnimation(returnValue = true)
+
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideFromDeskToFullscreen(
+                transition = TRANSITION,
+                isPeeking = true,
+                displayId = DEFAULT_DISPLAY,
+                deskId = fromDeskId,
+            )
+        )
+        val parentFinishCallback = mock<TransitionFinishCallback>()
+        val info = createTransitionInfo(TRANSIT_CHANGE)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = TRANSITION,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = parentFinishCallback,
+            )
+
+        assertTrue("Should start animation", started)
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .markTransition(
+                transition = eq(TRANSITION),
+                isPeek = eq(false),
+                displayIds = eq(setOf(DEFAULT_DISPLAY)),
+                deskId = eq(fromDeskId),
+            )
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .startPeekAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = any(),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = any(),
+                dispatchRemaining = eq(false),
+            )
+        verify(slideInFromDeskToFullscreenHandler, never())
+            .startAnimation(any(), any(), any(), any(), any())
+
+        peekHandlerStartAnimationCaptor.firstValue.onTransitionFinished(/* wct= */ null)
+
+        val slideHandlerFinishCallbackCaptor = argumentCaptor<TransitionFinishCallback>()
+        verify(slideInFromDeskToFullscreenHandler)
+            .startAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = any(),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = slideHandlerFinishCallbackCaptor.capture(),
+            )
+        verify(parentFinishCallback, never()).onTransitionFinished(anyOrNull())
+
+        slideHandlerFinishCallbackCaptor.firstValue.onTransitionFinished(/* wct= */ null)
+        verify(parentFinishCallback).onTransitionFinished(/* wct= */ null)
+    }
+
+    @Test
+    fun startAnimation_slideFromDeskToFullscreen_whilePeeking_unpeekFails_delegatesToSlideHandler() {
+        val fromDeskId = 1
+        mockStartPeekAnimation(returnValue = false)
+        mockSlideInStartAnimation(returnValue = true)
+
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideFromDeskToFullscreen(
+                transition = TRANSITION,
+                isPeeking = true,
+                displayId = DEFAULT_DISPLAY,
+                deskId = fromDeskId,
+            )
+        )
+        val parentFinishCallback = mock<TransitionFinishCallback>()
+        val info = createTransitionInfo(TRANSIT_CHANGE)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+        val finishTransaction = mock<SurfaceControl.Transaction>()
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = TRANSITION,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = parentFinishCallback,
+            )
+
+        assertTrue("Should start animation", started)
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .markTransition(
+                transition = eq(TRANSITION),
+                isPeek = eq(false),
+                displayIds = eq(setOf(DEFAULT_DISPLAY)),
+                deskId = eq(fromDeskId),
+            )
+        verify(desktopHomeScreenPeekTransitionHandler)
+            .startPeekAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = any(),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = any(),
+                dispatchRemaining = eq(false),
+            )
+        verify(slideInFromDeskToFullscreenHandler)
+            .startAnimation(
+                transition = eq(TRANSITION),
+                info = eq(info),
+                startTransaction = eq(startTransaction),
+                finishTransaction = eq(finishTransaction),
+                finishCallback = eq(parentFinishCallback),
+            )
     }
 
     @Test
@@ -1770,6 +1926,19 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     private fun mockDeskSwitchStartAnimation(returnValue: Boolean) {
         whenever(
                 deskSwitchTransitionHandler.startAnimation(
+                    transition = eq(TRANSITION),
+                    info = any(),
+                    startTransaction = any(),
+                    finishTransaction = any(),
+                    finishCallback = any(),
+                )
+            )
+            .thenReturn(returnValue)
+    }
+
+    private fun mockSlideInStartAnimation(returnValue: Boolean) {
+        whenever(
+                slideInFromDeskToFullscreenHandler.startAnimation(
                     transition = eq(TRANSITION),
                     info = any(),
                     startTransaction = any(),
