@@ -8419,4 +8419,9 @@
     <string-array name="config_defaultGenericFamilies">
         <item>roboto</item>
     </string-array>
+
+    <!-- Default NPU model loading policy.
+         Supported values: "status-quo", "turn-taking", "budget" -->
+    <string name="config_defaultNpuModelLoadingPolicy" translatable="false">status-quo</string>
 </resources>
+
