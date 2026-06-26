@@ -48,6 +48,7 @@ import com.android.internal.util.function.QuadFunction;
 import com.android.internal.util.function.TriFunction;
 import com.android.internal.util.function.UndecFunction;
 import com.android.server.LocalServices;
+import com.android.server.accessibility.Flags;
 import com.android.server.pm.PackageManagerService;
 import com.android.server.pm.PackageMetrics;
 import com.android.server.pm.permission.PermissionManagerServiceInternal.CheckPermissionDelegate;
@@ -286,8 +287,24 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         @Override
         public void clearAllOverridePermissionStates(int ownerUid) {
             synchronized (mLock) {
-                mOverridePermissionStates = null;
-                mOwnerUids.clear();
+                if (!Flags.enableConcurrentUiAutomation()) {
+                    mOverridePermissionStates = null;
+                    mOwnerUids.clear();
+                } else {
+                    if (mOverridePermissionStates == null) {
+                        return;
+                    }
+                    for (int i = mOwnerUids.size() - 1; i >= 0; i--) {
+                        if (mOwnerUids.valueAt(i) == ownerUid) {
+                            int uid = mOwnerUids.keyAt(i);
+                            mOverridePermissionStates.remove(uid);
+                            mOwnerUids.removeAt(i);
+                        }
+                    }
+                    if (mOverridePermissionStates.size() == 0) {
+                        mOverridePermissionStates = null;
+                    }
+                }
             }
             PackageManagerService.invalidatePackageInfoCache(
                     PackageMetrics.INVALIDATION_REASON_CLEAR_ALL_OVERRIDE_PERMISSION_STATE);
@@ -350,6 +367,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 useShellDelegate = false;
                 if (!SHELL_PKG.equals(packageName)) {
                     for (int i = 0; i < mShellPermissionDelegates.size(); i++) {
+                        int delegateUid = mShellPermissionDelegates.keyAt(i);
+                        if (Flags.enableConcurrentUiAutomation()
+                                && UserHandle.getUserId(delegateUid) != userId) {
+                            continue;
+                        }
                         ShellDelegate delegate = mShellPermissionDelegates.valueAt(i);
                         if (TextUtils.equals(delegate.mPackageName, packageName)
                                 && isDelegatePermission(delegate, permissionName)) {
