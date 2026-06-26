@@ -43,8 +43,6 @@ import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.gestures.MultiTap;
 import com.android.server.accessibility.gestures.MultiTapAndHold;
 
-import java.util.List;
-
 /**
  * This class handles window magnification in response to touch events and shortcut.
  *
@@ -512,14 +510,14 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
 
         @Override
         public void onGestureCompleted(int gestureId, long lastDownEventTime,
-                List<MotionEventInfo> delayedEventQueue,
+                MotionEventInfo delayedEventQueue,
                 MotionEvent motionEvent) {
             if (DEBUG_DETECTING) {
                 Slog.d(mTag, "onGestureDetected : gesture = "
                         + MagnificationGestureMatcher.gestureIdToString(
                         gestureId));
-                Slog.d(mTag,
-                        "onGestureDetected : delayedEventQueue = " + delayedEventQueue);
+                Slog.d(mTag, "onGestureDetected : delayedEventQueue = "
+                        + MotionEventInfo.dumpToString(delayedEventQueue));
             }
             if (gestureId == MagnificationGestureMatcher.GESTURE_TWO_FINGERS_DOWN_OR_SWIPE
                     && mMagnificationConnectionManager
@@ -538,11 +536,11 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
 
         @Override
         public void onGestureCancelled(long lastDownEventTime,
-                List<MotionEventInfo> delayedEventQueue,
+                MotionEventInfo delayedEventQueue,
                 MotionEvent motionEvent) {
             if (DEBUG_DETECTING) {
-                Slog.d(mTag,
-                        "onGestureCancelled : delayedEventQueue = " + delayedEventQueue);
+                Slog.d(mTag, "onGestureCancelled : delayedEventQueue = "
+                        + MotionEventInfo.dumpToString(delayedEventQueue));
             }
             mMotionEventDispatcherDelegate.sendDelayedMotionEvents(delayedEventQueue,
                     lastDownEventTime);

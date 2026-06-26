@@ -28,8 +28,6 @@ import com.android.internal.R;
 import com.android.server.accessibility.AccessibilityLogUtil;
 import com.android.server.accessibility.AccessibilityMotionEventBuilder;
 
-import java.util.List;
-
 /**
  * Responsible for dispatching delayed events.
  */
@@ -42,7 +40,7 @@ class MotionEventDispatcherDelegate {
     private final int mMultiTapMaxDelay;
     private long mLastDelegatedDownEventTime;
 
-    interface  EventDispatcher {
+    interface EventDispatcher {
         void dispatchMotionEvent(MotionEvent event, MotionEvent rawEvent, int policyFlags);
     }
 
@@ -54,7 +52,7 @@ class MotionEventDispatcherDelegate {
                 R.integer.config_screen_magnification_multi_tap_adjustment);
     }
 
-    void sendDelayedMotionEvents(List<MotionEventInfo> delayedEventQueue,
+    void sendDelayedMotionEvents(MotionEventInfo delayedEventQueue,
             long lastDetectingDownEventTime) {
         if (delayedEventQueue == null) {
             return;
@@ -65,13 +63,13 @@ class MotionEventDispatcherDelegate {
         final long offset = Math.min(
                 SystemClock.uptimeMillis() - lastDetectingDownEventTime, mMultiTapMaxDelay);
 
-        for (MotionEventInfo info : delayedEventQueue) {
-            MotionEvent newEvent = AccessibilityMotionEventBuilder.fromBaseEvent(info.mEvent)
+        MotionEventInfo.consume(delayedEventQueue, info -> {
+            MotionEvent newEvent = AccessibilityMotionEventBuilder.fromBaseEvent(info.getEvent())
                     .setTimeOffset(offset).build();
-            dispatchMotionEvent(newEvent, info.mRawEvent, info.mPolicyFlags);
+            dispatchMotionEvent(newEvent, info.getRawEvent(), info.getPolicyFlags());
             newEvent.recycle();
             info.recycle();
-        }
+        });
     }
 
     void dispatchMotionEvent(MotionEvent event, MotionEvent rawEvent, int policyFlags) {
