@@ -561,7 +561,7 @@ public class AdbDebuggingManager {
                             == 1) {
                         // If adb is currently enabled, then toggle it off and back on to disconnect
                         // any existing sessions.
-                        if (mAdbUsbEnabled) {
+                        if (mAdbUsbEnabled || mAdbWifiEnabled) {
                             try {
                                 SystemService.stop(ADBD);
                                 SystemService.waitForState(
@@ -582,6 +582,8 @@ public class AdbDebuggingManager {
                                 // they want to continue using adb after revoking the grants.
                                 Settings.Global.putInt(
                                         mContentResolver, Settings.Global.ADB_ENABLED, 0);
+                                Settings.Global.putInt(
+                                        mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
                             }
                         }
                     }
