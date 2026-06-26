@@ -882,7 +882,7 @@ public class RavenwoodEnablementTest extends RavenwoodRunnerTestBase {
     com.android.ravenwoodtest.runnercallbacktests.RavenwoodEnablementTest$TestWithLargeTests_Ignore#test1 enable
     com.android.ravenwoodtest.runnercallbacktests.RavenwoodEnablementTest$TestWithLargeTests_Ignore#test2 enable :large
     ** disable
-    """, ignoreLargeTests = true
+    """, excludeLargeTests = true
     )
     // CHECKSTYLE:ON
     public static class TestWithLargeTests_Ignore {
@@ -1028,5 +1028,161 @@ public class RavenwoodEnablementTest extends RavenwoodRunnerTestBase {
         @Test
         public void test2() {
         }
+    }
+
+    @RunWith(BlockJUnit4ClassRunner.class)
+    @android.platform.test.annotations.LargeTest
+    @Expected(value = "testRunStarted: classes\n"
+            + "testSuiteStarted: classes\n"
+            + "testSuiteStarted: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Class_Platform)\n"
+            + "testIgnored: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Class_Platform)\n"
+            + "testSuiteFinished: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Class_Platform)\n"
+            + "testSuiteFinished: classes\n"
+            + "testRunFinished: 0,0,0,1\n"
+            + "", excludeLargeTests = true)
+    public static class TestExcludeLarge_Class_Platform {
+        public TestExcludeLarge_Class_Platform() {}
+        @Test
+        public void test() {}
+    }
+
+    @RunWith(BlockJUnit4ClassRunner.class)
+    @androidx.test.filters.LargeTest
+    @Expected(value = "testRunStarted: classes\n"
+            + "testSuiteStarted: classes\n"
+            + "testSuiteStarted: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Class_AndroidX)\n"
+            + "testIgnored: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Class_AndroidX)\n"
+            + "testSuiteFinished: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Class_AndroidX)\n"
+            + "testSuiteFinished: classes\n"
+            + "testRunFinished: 0,0,0,1\n"
+            + "", excludeLargeTests = true)
+    public static class TestExcludeLarge_Class_AndroidX {
+        public TestExcludeLarge_Class_AndroidX() {}
+        @Test
+        public void test() {}
+    }
+
+    @RunWith(BlockJUnit4ClassRunner.class)
+    @Expected(value = "testRunStarted: classes\n"
+            + "testSuiteStarted: classes\n"
+            + "testSuiteStarted: com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method\n"
+            + "testStarted: testLargePlatform(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testAssumptionFailure: This test is disabled on Ravenwood: "
+            + "testLargePlatform(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testFinished: testLargePlatform(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testStarted: testLargeAndroidX(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testAssumptionFailure: This test is disabled on Ravenwood: "
+            + "testLargeAndroidX(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testFinished: testLargeAndroidX(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testStarted: testNormal(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testFinished: testNormal(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method)\n"
+            + "testSuiteFinished: com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeLarge_Method\n"
+            + "testSuiteFinished: classes\n"
+            + "testRunFinished: 3,0,2,0\n"
+            + "", excludeLargeTests = true)
+    public static class TestExcludeLarge_Method {
+        public TestExcludeLarge_Method() {}
+        @Test
+        public void testNormal() {}
+        @Test
+        @android.platform.test.annotations.LargeTest
+        public void testLargePlatform() {}
+        @Test
+        @androidx.test.filters.LargeTest
+        public void testLargeAndroidX() {}
+    }
+
+    @RunWith(BlockJUnit4ClassRunner.class)
+    @android.platform.test.annotations.FlakyTest
+    @Expected(value = "testRunStarted: classes\n"
+            + "testSuiteStarted: classes\n"
+            + "testSuiteStarted: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Class_Platform)\n"
+            + "testIgnored: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Class_Platform)\n"
+            + "testSuiteFinished: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Class_Platform)\n"
+            + "testSuiteFinished: classes\n"
+            + "testRunFinished: 0,0,0,1\n"
+            + "", excludeFlakyTests = true)
+    public static class TestExcludeFlaky_Class_Platform {
+        public TestExcludeFlaky_Class_Platform() {}
+        @Test
+        public void test() {}
+    }
+
+    @RunWith(BlockJUnit4ClassRunner.class)
+    @androidx.test.filters.FlakyTest
+    @Expected(value = "testRunStarted: classes\n"
+            + "testSuiteStarted: classes\n"
+            + "testSuiteStarted: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Class_AndroidX)\n"
+            + "testIgnored: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Class_AndroidX)\n"
+            + "testSuiteFinished: <init>(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Class_AndroidX)\n"
+            + "testSuiteFinished: classes\n"
+            + "testRunFinished: 0,0,0,1\n"
+            + "", excludeFlakyTests = true)
+    public static class TestExcludeFlaky_Class_AndroidX {
+        public TestExcludeFlaky_Class_AndroidX() {}
+        @Test
+        public void test() {}
+    }
+
+    @RunWith(BlockJUnit4ClassRunner.class)
+    @Expected(value = "testRunStarted: classes\n"
+            + "testSuiteStarted: classes\n"
+            + "testSuiteStarted: com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method\n"
+            + "testStarted: testFlakyPlatform(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testAssumptionFailure: This test is disabled on Ravenwood: "
+            + "testFlakyPlatform(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testFinished: testFlakyPlatform(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testStarted: testFlakyAndroidX(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testAssumptionFailure: This test is disabled on Ravenwood: "
+            + "testFlakyAndroidX(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testFinished: testFlakyAndroidX(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testStarted: testNormal(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testFinished: testNormal(com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method)\n"
+            + "testSuiteFinished: com.android.ravenwoodtest.runnercallbacktests."
+            + "RavenwoodEnablementTest$TestExcludeFlaky_Method\n"
+            + "testSuiteFinished: classes\n"
+            + "testRunFinished: 3,0,2,0\n"
+            + "", excludeFlakyTests = true)
+    public static class TestExcludeFlaky_Method {
+        public TestExcludeFlaky_Method() {}
+        @Test
+        public void testNormal() {}
+        @Test
+        @android.platform.test.annotations.FlakyTest
+        public void testFlakyPlatform() {}
+        @Test
+        @androidx.test.filters.FlakyTest
+        public void testFlakyAndroidX() {}
     }
 }

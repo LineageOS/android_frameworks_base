@@ -40,12 +40,12 @@ public class RavenwoodEnablementCheckerTest {
     }
 
     private static PolicyChecker parse(String text) throws Exception {
-        return parse(text, /* ignoreLargeTests= */ false);
+        return parse(text, /* excludeLargeTests= */ false);
     }
 
-    private static PolicyChecker parse(String text, boolean ignoreLargeTests) throws Exception {
+    private static PolicyChecker parse(String text, boolean excludeLargeTests) throws Exception {
         return RavenwoodEnablementChecker.getTextPolicyCheckerForTest(
-                "[filename]", text, ignoreLargeTests);
+                "[filename]", text, excludeLargeTests);
     }
 
     private static <T> T expectException(String message, Callable<T> c) throws Exception {
@@ -121,7 +121,6 @@ x@ # Invalid char, but this file should be ignored.
         RavenwoodEnablementChecker.overrideInstance(
                 RavenwoodEnablementChecker.RunMode.Normal, /* policyText= */ null,
                 /* overridingPattern= */ null,
-                /* ignoreLargeTests= */ false,
                 /* dumpTestsOnly= */ false
         );
         assertThat(RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()).isFalse();
@@ -137,7 +136,6 @@ x@ # Invalid char, but this file should be ignored.
         RavenwoodEnablementChecker.overrideInstance(
                 RavenwoodEnablementChecker.RunMode.AlsoDisabledTests, /* policyText= */ null,
                 /* overridingPattern= */ null,
-                /* ignoreLargeTests= */ false,
                 /* dumpTestsOnly= */ false
         );
         assertThat(RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()).isTrue();
@@ -153,7 +151,6 @@ x@ # Invalid char, but this file should be ignored.
         RavenwoodEnablementChecker.overrideInstance(
                 RunMode.DisabledOnly, /* policyText= */ null,
                 /* overridingPattern= */ null,
-                /* ignoreLargeTests= */ false,
                 /* dumpTestsOnly= */ false
             );
         assertThat(RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()).isTrue();
@@ -169,7 +166,6 @@ x@ # Invalid char, but this file should be ignored.
         RavenwoodEnablementChecker.overrideInstance(
                 RunMode.DisabledOnly, /* policyText= */ null,
                 /* overridingPattern= */ null,
-                /* ignoreLargeTests= */ false,
                 /* dumpTestsOnly= */ false
         );
         // Raw checker shouldn't be overridden.
