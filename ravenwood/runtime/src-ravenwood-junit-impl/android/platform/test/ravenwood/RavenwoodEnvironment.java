@@ -385,10 +385,7 @@ public final class RavenwoodEnvironment {
         return getEnvVar("RAVENWOOD_FILTER_REGEX", null);
     }
 
-    /** If true, we skip tests marked as "large" in the enablement policy file. */
-    public boolean isSkippingLargeTests() {
-        return getBoolEnvVar("RAVENWOOD_SKIP_LARGE_TESTS");
-    }
+
 
     /**
      * If true, and when we're running disabled tests, a failure from a disabled test will be
@@ -547,6 +544,28 @@ public final class RavenwoodEnvironment {
      */
     public boolean shouldSkipExpectedFailureStack() {
         return mSkipExpectedFailureStack.get();
+    }
+
+    private final BoolCache mExcludeFlakyTests = BoolCache.with(() ->
+            getBoolEnvVar("RAVENWOOD_EXCLUDE_FLAKY_TESTS")
+    );
+
+    private final BoolCache mExcludeLargeTests = BoolCache.with(() ->
+            getBoolEnvVar("RAVENWOOD_EXCLUDE_LARGE_TESTS")
+    );
+
+    /**
+     * @return whether we want to exclude flaky tests.
+     */
+    public boolean isExcludingFlakyTests() {
+        return mExcludeFlakyTests.get();
+    }
+
+    /**
+     * @return whether we want to exclude large tests.
+     */
+    public boolean isExcludingLargeTests() {
+        return mExcludeLargeTests.get();
     }
 
     private final IntCache mMaxAllowedWarnings = IntCache.with(

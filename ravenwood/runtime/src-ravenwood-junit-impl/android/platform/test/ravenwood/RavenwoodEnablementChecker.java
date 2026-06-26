@@ -231,8 +231,9 @@ public abstract class RavenwoodEnablementChecker {
                     RunMode.Normal,
                     getPolicyFiles(),
                     null, // filter regex
-                    false, // skip large tests
-                    false // dump only
+                    false, // dump only
+                    false, // exclude flaky tests
+                    false // exclude large tests
             );
 
     /**
@@ -263,28 +264,49 @@ public abstract class RavenwoodEnablementChecker {
                 getDefaultRunMode(),
                 getPolicyFiles(),
                 RavenwoodEnvironment.getInstance().getRunFilterRegex(),
-                RavenwoodEnvironment.getInstance().isSkippingLargeTests(),
-                RavenwoodEnvironment.getInstance().isDumpingTestsOnly()
+                RavenwoodEnvironment.getInstance().isDumpingTestsOnly(),
+                RavenwoodEnvironment.getInstance().isExcludingFlakyTests(),
+                RavenwoodEnvironment.getInstance().isExcludingLargeTests()
         );
     }
 
+    /**
+     * Override the instance for testing.
+     */
     @VisibleForTesting
     public static void overrideInstance(
             @NonNull RunMode runMode,
             @Nullable String policyText,
             @Nullable String overridingPattern,
-            boolean ignoreLargeTests,
             boolean dumpTestsOnly
+    ) {
+        overrideInstance(runMode, policyText, overridingPattern, dumpTestsOnly,
+                false, false);
+    }
+
+    /**
+     * Override the instance for testing with exclusion flags.
+     */
+    @VisibleForTesting
+    public static void overrideInstance(
+            @NonNull RunMode runMode,
+            @Nullable String policyText,
+            @Nullable String overridingPattern,
+            boolean dumpTestsOnly,
+            boolean excludeFlakyTests,
+            boolean excludeLargeTests
     )  {
         try {
             var parser = new EnablementTextPolicyParser();
             if (policyText != null && !policyText.isEmpty()) {
-                parser.parse("[in-memory]", policyText, ignoreLargeTests);
+                parser.parse("[in-memory]", policyText, excludeLargeTests);
             }
             sInstance = new RavenwoodEnablementCheckerImpl(
                     runMode, parser.getResult(),
                     dumpTestsOnly,
-                    overridingPattern);
+                    overridingPattern,
+                    excludeFlakyTests,
+                    excludeLargeTests);
         } catch (IOException e) {
             SneakyThrow.sneakyThrow(e); // IOException shouldn't happen, but just in case
         }
@@ -347,20 +369,25 @@ public abstract class RavenwoodEnablementChecker {
                 @NonNull RunMode runMode,
                 @NonNull String[] policyFiles,
                 @Nullable String overridingPattern,
-                boolean ignoreLargeTests,
-                boolean dumpTestOnly
+                boolean dumpTestOnly,
+                boolean excludeFlakyTests,
+                boolean excludeLargeTests
         ) {
             this(runMode,
-                    EnablementTextPolicyParser.parsePolicyFiles(policyFiles, ignoreLargeTests),
+                    EnablementTextPolicyParser.parsePolicyFiles(policyFiles, excludeLargeTests),
                     dumpTestOnly,
-                    overridingPattern);
+                    overridingPattern,
+                    excludeFlakyTests,
+                    excludeLargeTests);
         }
 
         RavenwoodEnablementCheckerImpl(
                 @NonNull RunMode runMode,
                 @NonNull PolicyChecker subChecker,
                 boolean dumpTestOnly,
-                @Nullable String overridingPattern) {
+                @Nullable String overridingPattern,
+                boolean excludeFlakyTests,
+                boolean excludeLargeTests) {
             this.mRunMode = runMode;
             var chain = new PolicyCheckerChain();
 
@@ -405,7 +432,7 @@ public abstract class RavenwoodEnablementChecker {
                 });
 
                 // Annotations always win over the text policy file.
-                chain.add(new AnnotationPolicyChecker());
+                chain.add(new AnnotationPolicyChecker(excludeFlakyTests, excludeLargeTests));
 
                 // Text policy changes the default behavior.
                 chain.add(subChecker);
@@ -434,10 +461,10 @@ public abstract class RavenwoodEnablementChecker {
     public static PolicyChecker getTextPolicyCheckerForTest(
             String filename,
             String text,
-            boolean ignoreLargeTests
+            boolean excludeLargeTests
     ) throws Exception {
         var parser = new EnablementTextPolicyParser();
-        parser.parse(filename, text, ignoreLargeTests);
+        parser.parse(filename, text, excludeLargeTests);
         return parser.getResult();
     }
 }
@@ -500,8 +527,57 @@ class SkipAllMethodsPolicyChecker implements PolicyChecker {
  * {@link PolicyChecker} based on annotations.
  */
 class AnnotationPolicyChecker implements PolicyChecker {
+    private static final String[] FLAKY_TEST_ANNOTATIONS = {
+            "android.platform.test.annotations.FlakyTest",
+            "androidx.test.filters.FlakyTest"
+    };
+
+    private static final String[] LARGE_TEST_ANNOTATIONS = {
+            "android.platform.test.annotations.LargeTest",
+            "androidx.test.filters.LargeTest"
+    };
+
+    private final boolean mExcludeFlakyTests;
+    private final boolean mExcludeLargeTests;
+
+    AnnotationPolicyChecker(boolean excludeFlakyTests, boolean excludeLargeTests) {
+        mExcludeFlakyTests = excludeFlakyTests;
+        mExcludeLargeTests = excludeLargeTests;
+    }
+
+    private static boolean hasAnnotationByNames(Class<?> clazz, String... names) {
+        for (var anno : clazz.getAnnotations()) {
+            String annoName = anno.annotationType().getName();
+            for (String name : names) {
+                if (name.equals(annoName)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasAnnotationByNames(Description description, String... names) {
+        for (var anno : description.getAnnotations()) {
+            String annoName = anno.annotationType().getName();
+            for (String name : names) {
+                if (name.equals(annoName)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     public RunPolicy getClassPolicy(@NonNull Class<?> testClass) {
+        if (mExcludeLargeTests && hasAnnotationByNames(testClass, LARGE_TEST_ANNOTATIONS)) {
+            return RunPolicy.NeverRun;
+        }
+        if (mExcludeFlakyTests && hasAnnotationByNames(testClass, FLAKY_TEST_ANNOTATIONS)) {
+            return RunPolicy.NeverRun;
+        }
+
         if (testClass.getAnnotation(EnabledOnRavenwood.class) != null) {
             return RunPolicy.Enabled;
         } else if (testClass.getAnnotation(DisabledOnRavenwood.class) != null) {
@@ -512,8 +588,14 @@ class AnnotationPolicyChecker implements PolicyChecker {
 
     @Override
     public RunPolicy getMethodPolicy(Description description) {
-        // If it's a method, then the method annotation will take precedence.
         if (description.isTest()) {
+            if (mExcludeLargeTests && hasAnnotationByNames(description, LARGE_TEST_ANNOTATIONS)) {
+                return RunPolicy.NeverRun;
+            }
+            if (mExcludeFlakyTests && hasAnnotationByNames(description, FLAKY_TEST_ANNOTATIONS)) {
+                return RunPolicy.NeverRun;
+            }
+
             if (description.getAnnotation(EnabledOnRavenwood.class) != null) {
                 return RunPolicy.Enabled;
             } else if (description.getAnnotation(DisabledOnRavenwood.class) != null) {
@@ -710,12 +792,12 @@ class EnablementTextPolicyParser {
      * Parse given files.
      */
     public static PatternBasedChecker parsePolicyFiles(@NonNull String[] files,
-            boolean ignoreLargeTests
+            boolean excludeLargeTests
     ) {
         var parser = new EnablementTextPolicyParser();
         for (String file : files) {
             try {
-                parser.parse(file, Files.readString(Path.of(file)), ignoreLargeTests);
+                parser.parse(file, Files.readString(Path.of(file)), excludeLargeTests);
             } catch (IOException e) {
                 throw new ParseException("Unabled to read enablement policy", file, e);
             }
@@ -766,7 +848,7 @@ class EnablementTextPolicyParser {
     /**
      * Parse a whole policy file content.
      */
-    void parse(String filename, String text, boolean ignoreLargeTests) throws IOException {
+    void parse(String filename, String text, boolean excludeLargeTests) throws IOException {
         // The first line should be the module name.
         var rd = new BufferedReader(new StringReader(text));
 
@@ -809,7 +891,7 @@ class EnablementTextPolicyParser {
                 }
                 throw new ParseException("Unknown option \"" + v + "\"", filename, n);
             }
-            if (isLarge && ignoreLargeTests) {
+            if (isLarge && excludeLargeTests) {
                 policy = RunPolicy.NeverRun;
             }
 

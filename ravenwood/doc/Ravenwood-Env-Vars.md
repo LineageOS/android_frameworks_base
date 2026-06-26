@@ -49,7 +49,8 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 | [RAVENWOOD_SHOW_PENDING_MESSAGE_MAX](#ravenwood_show_pending_message_max) | Integer | `10` | None | Max pending messages to show on dump. |
 | [RAVENWOOD_SHOW_PENDING_MESSAGE_POSTERS](#ravenwood_show_pending_message_posters) | Boolean | Unset (false) | None | Prints looper pending message posters on dump. |
 | [RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK](#ravenwood_skip_expected_failure_stack) | Boolean | Unset (false) | `--skip-expected-failure-stack` | Skips stack traces for expected failures. |
-| [RAVENWOOD_SKIP_LARGE_TESTS](#ravenwood_skip_large_tests) | Boolean | Unset (false) | `-L`, `--exclude-large` / `-s`, `--smoke` | Skips tests marked as "large" in policy. |
+| [RAVENWOOD_EXCLUDE_LARGE_TESTS](#ravenwood_exclude_large_tests) | Boolean | Unset (false) | `-L`, `--exclude-large` / `-s`, `--smoke` | Excludes `@LargeTest` and `:large` tests. |
+| [RAVENWOOD_EXCLUDE_FLAKY_TESTS](#ravenwood_exclude_flaky_tests) | Boolean | Unset (false) | None (Script always sets) | Excludes `@FlakyTest` tests. |
 | [RAVENWOOD_SLOW_TIMEOUT_SECONDS](#ravenwood_slow_timeout_seconds) | Integer | `10` | `-I`, `--impatient` (sets to 4 or 2) | Timeout to dump stacks of slow tests. |
 | [RAVENWOOD_SYSPROP_OVERRIDE](#ravenwood_sysprop_override) | Array (`key=val`) | Unset | None | Overrides default system properties. |
 | [RAVENWOOD_TEST_ENABLEMENT_POLICY](#ravenwood_test_enablement_policy) | Array (Paths) | Unset | None (Script sets defaults) | Paths to enablement policy files. |
@@ -216,10 +217,15 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 *   **Values**: `1` (suppress stack trace), `0` or unset (always print stack trace).
 *   **Script Integration**: `--skip-expected-failure-stack` sets it to `1`.
 
-### RAVENWOOD_SKIP_LARGE_TESTS
-*   **Purpose**: If enabled, the runtime will automatically skip any tests that are classified as "large" within the enablement policy files.
-*   **Values**: `1` (skip large tests), `0` or unset (run large tests).
+### RAVENWOOD_EXCLUDE_LARGE_TESTS
+*   **Purpose**: If enabled, the runtime will automatically exclude any tests annotated with `@LargeTest` (both `android.platform` and `androidx.test` versions) or classified as `:large` within the enablement policy files.
+*   **Values**: `1` (exclude large tests), `0` or unset (run large tests).
 *   **Script Integration**: `-L` / `--exclude-large` sets it to `1`. It is also implicitly set by `-s` / `--smoke`.
+
+### RAVENWOOD_EXCLUDE_FLAKY_TESTS
+*   **Purpose**: If enabled, the runtime will automatically exclude any tests annotated with `@FlakyTest` (both `android.platform` and `androidx.test` versions).
+*   **Values**: `1` (exclude flaky tests), `0` or unset (run flaky tests).
+*   **Script Integration**: The test runner script always sets this to `1` by default to ensure flaky tests are ignored.
 
 ### RAVENWOOD_SLOW_TIMEOUT_SECONDS
 *   **Purpose**: A soft timeout warning for slow-running tests. If a single test method takes longer than this duration, the Ravenwood runtime will print the stack traces of all threads to the log to help diagnose the slowness, but the test will be allowed to continue running.
