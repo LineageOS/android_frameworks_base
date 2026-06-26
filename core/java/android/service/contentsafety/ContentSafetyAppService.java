@@ -26,6 +26,7 @@ import android.annotation.TestApi;
 import android.app.Service;
 import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.ContentClassificationResult;
+import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.IContentSafetyCallback;
 import android.app.contentsafety.flags.Flags;
 import android.content.Intent;
