@@ -76,6 +76,7 @@ import com.android.systemui.monet.ColorScheme
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
 import com.android.systemui.util.kotlin.JavaAdapter
 import com.android.systemui.util.time.SystemClock
@@ -285,8 +286,8 @@ constructor(
             return MediaController(mContext, mToken)
         } else {
             for (entry in mNotifCollection.getAllNotifs()) {
-                val notification = entry.sbn.notification
-                if (notification.isMediaNotification() && entry.sbn.packageName == mPackageName) {
+                if (isTargetMediaNotification(entry)) {
+                    val notification = entry.sbn.notification
                     val token =
                         notification.extras.getParcelable<MediaSession.Token>(
                             Notification.EXTRA_MEDIA_SESSION
@@ -513,8 +514,8 @@ constructor(
             return null
         }
         for (entry in mNotifCollection.getAllNotifs()) {
-            val notification = entry.sbn.notification
-            if (notification.isMediaNotification() && entry.sbn.packageName == mPackageName) {
+            if (isTargetMediaNotification(entry)) {
+                val notification = entry.sbn.notification
                 val icon = notification.smallIcon
                 if (icon == null) {
                     break
@@ -530,8 +531,8 @@ constructor(
             return null
         }
         for (entry in mNotifCollection.getAllNotifs()) {
-            val notification = entry.sbn.notification
-            if (notification.isMediaNotification() && entry.sbn.packageName == mPackageName) {
+            if (isTargetMediaNotification(entry)) {
+                val notification = entry.sbn.notification
                 val icon = notification.getLargeIcon()
                 if (icon == null) {
                     break
@@ -555,6 +556,13 @@ constructor(
             mCallback.onDeviceListChanged()
             mNeedRefresh = false
         }
+    }
+
+    private fun isTargetMediaNotification(entry: NotificationEntry): Boolean {
+        val notification = entry.sbn.notification
+        return notification.isMediaNotification() &&
+            entry.sbn.packageName == mPackageName &&
+            entry.sbn.user == userHandle
     }
 
     private fun buildMediaItems(devices: MutableList<MediaDevice>) {
