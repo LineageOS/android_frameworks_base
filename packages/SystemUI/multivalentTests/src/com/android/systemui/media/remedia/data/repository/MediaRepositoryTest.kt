@@ -18,6 +18,8 @@ package com.android.systemui.media.remedia.data.repository
 
 import android.content.packageManager
 import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSession
@@ -357,6 +359,35 @@ class MediaRepositoryTest : SysuiTestCase() {
             val entry = underTest.currentMedia.find { it.instanceId == instanceId }!!
             val expectedIcon = Icon.Loaded(secondUserIcon, null)
             assertThat(entry.appIconModel.appIcon).isEqualTo(expectedIcon)
+        }
+    }
+
+    @Test
+    fun loadMediaFromSecondaryProfile_largeIcon_scaledDown() {
+        testScope.runTest {
+            val instanceId = InstanceId.fakeInstanceId(123)
+            val secondUserAppInfo = mock<ApplicationInfo>()
+            val largeBmp = Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888)
+            val largeDrawable = BitmapDrawable(context.resources, largeBmp)
+
+            whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), eq(2)))
+                .thenReturn(secondUserAppInfo)
+            whenever(kosmos.packageManager.getApplicationIcon(secondUserAppInfo))
+                .thenReturn(largeDrawable)
+
+            val secondUserMedia =
+                MediaData().copy(instanceId = instanceId, userId = 2, resumption = true)
+            addCurrentUserMediaEntry(secondUserMedia)
+
+            val entry = underTest.currentMedia.find { it.instanceId == instanceId }!!
+            val appIcon = entry.appIconModel.appIcon
+            assertThat(appIcon).isInstanceOf(Icon.Loaded::class.java)
+
+            val loadedIcon = appIcon as Icon.Loaded
+            val maxPx = context.resources.getDimensionPixelSize(R.dimen.qs_media_app_icon_size)
+
+            assertThat(loadedIcon.drawable.intrinsicWidth).isAtMost(maxPx)
+            assertThat(loadedIcon.drawable.intrinsicHeight).isAtMost(maxPx)
         }
     }
 

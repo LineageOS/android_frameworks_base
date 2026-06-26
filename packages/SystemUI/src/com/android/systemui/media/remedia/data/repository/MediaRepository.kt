@@ -21,6 +21,9 @@ import android.app.WallpaperColors
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.theming.ThemeStyle
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
@@ -506,12 +509,38 @@ constructor(
                         0,
                         userId,
                     )
-                val icon = applicationContext.packageManager.getApplicationIcon(appInfo)
-                Pair(Icon.Loaded(icon, null), true)
+                val originalIcon = applicationContext.packageManager.getApplicationIcon(appInfo)
+                val maxSize =
+                    applicationContext.resources.getDimensionPixelSize(
+                        R.dimen.qs_media_app_icon_size
+                    )
+                val scaledIcon = scaleDrawable(originalIcon, maxSize, maxSize)
+                Pair(Icon.Loaded(scaledIcon, null), true)
             } catch (exception: PackageManager.NameNotFoundException) {
                 Log.w(TAG, "Cannot find icon for package $packageName", exception)
                 Pair(Icon.Resource(R.drawable.ic_music_note, null), false)
             }
+        }
+    }
+
+    private fun scaleDrawable(drawable: Drawable, width: Int, height: Int): Drawable {
+        if (drawable.intrinsicWidth <= width && drawable.intrinsicHeight <= height) {
+            return drawable
+        }
+        if (drawable.intrinsicWidth <= 0 || drawable.intrinsicHeight <= 0) {
+            return drawable
+        }
+        try {
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val oldBounds = drawable.copyBounds()
+            drawable.setBounds(0, 0, width, height)
+            drawable.draw(canvas)
+            drawable.setBounds(oldBounds)
+            return BitmapDrawable(applicationContext.resources, bitmap)
+        } catch (e: OutOfMemoryError) {
+            Log.e(TAG, "Failed to allocate bitmap for scaling drawable", e)
+            return drawable
         }
     }
 
