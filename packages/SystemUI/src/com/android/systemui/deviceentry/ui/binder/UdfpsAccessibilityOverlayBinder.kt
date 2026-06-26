@@ -20,10 +20,10 @@ package com.android.systemui.deviceentry.ui.binder
 import android.annotation.SuppressLint
 import androidx.core.view.isInvisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.Flags
 import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
 import com.android.systemui.deviceentry.ui.viewmodel.UdfpsAccessibilityOverlayViewModel
+import com.android.systemui.lifecycle.repeatOnLifecycleIfOnMainThread
 import com.android.systemui.lifecycle.repeatWhenAttached
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -49,7 +49,7 @@ object UdfpsAccessibilityOverlayBinder {
             assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
             // Repeat on CREATED because we update the visibility of the view
-            repeatOnLifecycle(Lifecycle.State.CREATED) {
+            repeatOnLifecycleIfOnMainThread(Lifecycle.State.CREATED) {
                 view.udfpsAccessibilityOverlayViewModel = viewModel
                 launch { viewModel.visible.collect { visible -> view.isInvisible = !visible } }
             }
