@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import android.app.ActivityOptions.SourceInfo.SourceType;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Handler;
@@ -85,10 +86,10 @@ class LaunchObserverRegistryImpl extends ActivityMetricsLaunchObserver implement
 
     @Override
     public void onActivityLaunched(long id, ComponentName name, int temperature, String processName,
-            int uid) {
+            int uid, @SourceType int sourceType, long sourceEventUptimeNanos) {
         mHandler.sendMessage(PooledLambda.obtainMessage(
                 LaunchObserverRegistryImpl::handleOnActivityLaunched,
-                this, id, name, temperature, processName, uid));
+                this, id, name, temperature, processName, uid, sourceType, sourceEventUptimeNanos));
     }
 
     @Override
@@ -139,10 +140,12 @@ class LaunchObserverRegistryImpl extends ActivityMetricsLaunchObserver implement
     }
 
     private void handleOnActivityLaunched(long id, ComponentName name,
-            @Temperature int temperature, String processName, int uid) {
+            @Temperature int temperature, String processName, int uid,
+            @SourceType int sourceType, long sourceEventUptimeNanos) {
         // Traverse start-to-end to meet the registerLaunchObserver multi-cast order guarantee.
         for (int i = 0; i < mList.size(); i++) {
-            mList.get(i).onActivityLaunched(id, name, temperature, processName, uid);
+            mList.get(i).onActivityLaunched(id, name, temperature, processName, uid, sourceType,
+                    sourceEventUptimeNanos);
         }
     }
 

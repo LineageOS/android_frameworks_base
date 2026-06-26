@@ -5706,6 +5706,7 @@ package android.app {
     field public static final int START_TIMESTAMP_RESERVED_RANGE_DEVELOPER = 30; // 0x1e
     field public static final int START_TIMESTAMP_RESERVED_RANGE_DEVELOPER_START = 21; // 0x15
     field public static final int START_TIMESTAMP_RESERVED_RANGE_SYSTEM = 20; // 0x14
+    field @FlaggedApi("android.app.app_start_info_source_timestamp") public static final int START_TIMESTAMP_SOURCE_EVENT = 8; // 0x8
     field public static final int START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE = 7; // 0x7
     field public static final int START_TYPE_COLD = 1; // 0x1
     field public static final int START_TYPE_HOT = 3; // 0x3

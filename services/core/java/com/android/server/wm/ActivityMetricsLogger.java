@@ -350,6 +350,8 @@ class ActivityMetricsLogger {
         @SourceInfo.SourceType int mSourceType;
         /** The time from the source event (e.g. touch) to {@link #notifyActivityLaunching}. */
         int mSourceEventDelayMs = INVALID_DELAY;
+        /** The system uptime in nanoseconds of the source event (e.g. touch). */
+        long mSourceEventUptimeNs = INVALID_DELAY;
         /** The time from {@link #notifyActivityLaunching} to {@link #notifyTransitionStarting}. */
         int mCurrentTransitionDelayMs;
         /** The time from {@link #notifyActivityLaunching} to {@link #notifyStartingWindowDrawn}. */
@@ -422,7 +424,12 @@ class ActivityMetricsLogger {
             if (sourceInfo != null) {
                 mSourceType = sourceInfo.type;
                 mSourceEventDelayMs = (int) (TimeUnit.NANOSECONDS.toMillis(
-                        launchingState.mStartUptimeNs) - sourceInfo.eventTimeMs);
+                        launchingState.mStartUptimeNs - sourceInfo.eventTimeNs));
+                // If the event time was converted from milliseconds, then it's not sufficiently
+                // precise for nanosecond requiring use cases, so set to 0 to avoid misleading
+                // results.
+                mSourceEventUptimeNs = sourceInfo.isEventTimeConvertedFromMs
+                        ? 0 : sourceInfo.eventTimeNs;
             }
         }
 
@@ -2048,7 +2055,9 @@ class ActivityMetricsLogger {
         mLaunchObserver.onActivityLaunched(info.mLaunchingState.mStartUptimeNs,
                 info.mLastLaunchedActivity.mActivityComponent, temperature,
                 info.mLastLaunchedActivity.processName,
-                info.mLastLaunchedActivity.getUid());
+                info.mLastLaunchedActivity.getUid(),
+                info.mSourceType,
+                info.mSourceEventUptimeNs);
 
         Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
     }
