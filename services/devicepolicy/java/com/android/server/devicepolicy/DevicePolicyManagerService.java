@@ -344,8 +344,6 @@ import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.DevicePolicyStringResource;
-import android.app.admin.dataleakprevention.DataLeakPreventionRules;
-import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.IAuditLogEventsCallback;
@@ -385,6 +383,8 @@ import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.UnsafeStateException;
 import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
+import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
@@ -8359,6 +8359,27 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         if (mInjector.securityLogIsLoggingEnabled()) {
             SecurityLog.writeEvent(SecurityLog.TAG_KEYGUARD_SECURED);
+        }
+    }
+
+    @Override
+    public void reportUserLoginAttempt(int userHandle, int status) {
+        if (!android.app.admin.flags.Flags.userLoginAttemptSecurityLoggingEnabled()) {
+            return;
+        }
+
+        Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
+        Preconditions.checkArgument(status == DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS
+                || status == DevicePolicyManager.LOGIN_ATTEMPT_STATUS_FAILED, "Invalid status");
+
+        final CallerIdentity caller = getCallerIdentity();
+        Preconditions.checkCallAuthorization(hasFullCrossUsersPermission(caller, userHandle));
+        Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(BIND_DEVICE_ADMIN));
+
+        // TODO(b/535140688): We will audit the security log enabling check under MUM
+        //  environment, given it will be a per-user check.
+        if (mInjector.securityLogIsLoggingEnabled()) {
+            SecurityLog.writeEvent(SecurityLog.TAG_USER_LOGIN_ATTEMPT, userHandle, status);
         }
     }
 

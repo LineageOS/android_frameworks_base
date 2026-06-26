@@ -53,3 +53,4 @@ option java_package android.app.admin
 210046 security_nfc_disabled
 210047 security_user_logout                     (user_id|1)
 210048 security_data_leak_prevention_event      (payload|3)
+210049 security_user_login_attempt              (user_id|1),(success|1)
