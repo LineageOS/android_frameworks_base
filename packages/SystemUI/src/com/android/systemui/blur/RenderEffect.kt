@@ -31,7 +31,7 @@ object RenderEffect {
         radiusY: Float,
         edgeTreatment: Shader.TileMode,
     ): PlatformRenderEffect {
-        TrackTracer.instantForGroup(
+        TrackTracer.legacyInstantForGroup(
             RenderEffectTrackPrefix,
             trackName,
             maxOf(radiusX, radiusY).toInt(),
@@ -48,7 +48,7 @@ object RenderEffect {
         inputEffect: PlatformRenderEffect,
         edgeTreatment: Shader.TileMode,
     ): PlatformRenderEffect {
-        TrackTracer.instantForGroup(
+        TrackTracer.legacyInstantForGroup(
             RenderEffectTrackPrefix,
             trackName,
             maxOf(radiusX, radiusY).toInt(),
@@ -59,7 +59,7 @@ object RenderEffect {
     /** Resets the traced blur radius value for [trackName] to 0 */
     @JvmStatic
     fun endTracing(trackName: String) {
-        TrackTracer.instantForGroup(RenderEffectTrackPrefix, trackName, 0)
+        TrackTracer.legacyInstantForGroup(RenderEffectTrackPrefix, trackName, 0)
     }
 
     const val RenderEffectTrackPrefix = "blur-RenderEffect"
