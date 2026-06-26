@@ -149,4 +149,38 @@ class QuickActionsInteractorTest : SysuiTestCase() {
 
             assertThat(kosmos.sysUiState.flags and SYSUI_STATE_QUICK_ACTIONS_SHOWING).isEqualTo(0L)
         }
+
+    @Test
+    fun toggle_noArgs_whenNoActivePanelAndNoLastActivePanel_doesNothing() =
+        kosmos.runTest {
+            underTest.toggle()
+
+            assertThat(underTest.activePanel).isNull()
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+        }
+
+    @Test
+    fun toggle_noArgs_whenNoActivePanelButHasLastActivePanel_expandsLastActivePanel() =
+        kosmos.runTest {
+            underTest.toggle(panel1)
+            underTest.close()
+            assertThat(underTest.activePanel).isNull()
+
+            underTest.toggle()
+
+            assertThat(underTest.activePanel).isEqualTo(panel1)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+        }
+
+    @Test
+    fun toggle_noArgs_whenPanelActive_closesPanel() =
+        kosmos.runTest {
+            underTest.toggle(panel1)
+            assertThat(underTest.activePanel).isEqualTo(panel1)
+
+            underTest.toggle()
+
+            assertThat(underTest.activePanel).isNull()
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+        }
 }

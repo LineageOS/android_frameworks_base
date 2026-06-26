@@ -21,6 +21,7 @@ import com.android.systemui.shade.data.repository.fakeFocusedDisplayRepository
 import com.android.systemui.shade.data.repository.statusBarTouchShadeDisplayPolicy
 import com.android.systemui.shade.domain.interactor.notificationElement
 import com.android.systemui.shade.domain.interactor.qsElement
+import com.android.systemui.shade.domain.interactor.quickActionsElement
 
 val Kosmos.shadeExpansionTargetDisplayInteractor by
     Kosmos.Fixture {
@@ -29,5 +30,6 @@ val Kosmos.shadeExpansionTargetDisplayInteractor by
             focusedDisplayRepository = fakeFocusedDisplayRepository,
             qsShadeElement = { qsElement },
             notificationElement = { notificationElement },
+            quickActionsElement = { quickActionsElement },
         )
     }

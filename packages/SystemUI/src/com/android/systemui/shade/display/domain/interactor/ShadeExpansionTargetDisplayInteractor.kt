@@ -21,6 +21,7 @@ import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.shade.display.StatusBarTouchShadeDisplayPolicy
 import com.android.systemui.shade.domain.interactor.NotificationShadeElement
 import com.android.systemui.shade.domain.interactor.QSShadeElement
+import com.android.systemui.shade.domain.interactor.QuickActionsShadeElement
 import com.android.systemui.shade.domain.interactor.ShadeExpandedStateInteractor.ShadeElement
 import dagger.Lazy
 import javax.inject.Inject
@@ -34,6 +35,7 @@ constructor(
     private val focusedDisplayRepository: FocusedDisplayRepository,
     private val qsShadeElement: Lazy<QSShadeElement>,
     private val notificationElement: Lazy<NotificationShadeElement>,
+    private val quickActionsElement: Lazy<QuickActionsShadeElement>,
 ) {
 
     /** Called when the status bar on the given display is touched/clicked. */
@@ -63,6 +65,11 @@ constructor(
      */
     fun setExpansionIntentForQsElement(displayId: Int) {
         policy.setExpansionIntentForElement(qsShadeElement.get(), displayId)
+    }
+
+    /** Called when we need to move the quickactions shade to a specific display. */
+    fun setExpansionIntentForQuickActionElement(displayId: Int) {
+        policy.setExpansionIntentForElement(quickActionsElement.get(), displayId)
     }
 
     /** Updates the target display for the shade, if necessary. */

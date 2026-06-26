@@ -19,17 +19,15 @@ package com.android.systemui.shade.domain.interactor
 import android.util.Log
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeTraceLogger.traceWaitForExpansion
 import com.android.systemui.shade.domain.interactor.ShadeExpandedStateInteractor.ShadeElement
-import com.android.systemui.util.kotlin.Utils.Companion.combineState
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -45,7 +43,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 interface ShadeExpandedStateInteractor {
     /** Returns the expanded [ShadeElement]. If none is, returns null. */
-    val currentlyExpandedElement: StateFlow<ShadeElement?>
+    val currentlyExpandedElement: ShadeElement?
 
     /** An element from the shade window that can be expanded or collapsed. */
     sealed class ShadeElement {
@@ -63,29 +61,26 @@ private val EXPAND_COLLAPSE_TIMEOUT: Duration = 1.seconds
 class ShadeExpandedStateInteractorImpl
 @Inject
 constructor(
-    shadeInteractor: ShadeInteractor,
-    @Background private val bgScope: CoroutineScope,
+    private val shadeInteractor: ShadeInteractor,
+    private val sceneInteractor: SceneInteractor,
     private val notificationElement: NotificationShadeElement,
     private val qsElement: QSShadeElement,
+    private val quickActionsElement: QuickActionsShadeElement,
 ) : ShadeExpandedStateInteractor {
 
-    override val currentlyExpandedElement: StateFlow<ShadeElement?> =
-        if (SceneContainerFlag.isEnabled) {
-            combineState(
-                shadeInteractor.isShadeAnyExpanded,
-                shadeInteractor.isQsExpanded,
-                bgScope,
-                SharingStarted.Eagerly,
-            ) { isShadeAnyExpanded, isQsExpanded ->
+    override val currentlyExpandedElement: ShadeElement?
+        get() =
+            if (SceneContainerFlag.isEnabled) {
                 when {
-                    isShadeAnyExpanded -> notificationElement
-                    isQsExpanded -> qsElement
+                    shadeInteractor.shadeExpansion > 0f -> notificationElement
+                    shadeInteractor.qsExpansion > 0f -> qsElement
+                    Overlays.QuickAction in sceneInteractor.currentOverlaysAsState ->
+                        quickActionsElement
                     else -> null
                 }
+            } else {
+                null
             }
-        } else {
-            MutableStateFlow(null)
-        }
 }
 
 private suspend fun StateFlow<Float>.waitUntil(f: Float, coroutineContext: CoroutineContext) {
@@ -143,5 +138,17 @@ constructor(
             shadeInteractor.collapseQuickSettingsShade(reason)
             shadeInteractor.qsExpansionFlow.waitUntil(0f, bgContext)
         }
+    }
+}
+
+@SysUISingleton
+class QuickActionsShadeElement @Inject constructor(private val sceneInteractor: SceneInteractor) :
+    ShadeElement() {
+    override suspend fun expand(reason: String) {
+        sceneInteractor.showOverlay(Overlays.QuickAction, reason)
+    }
+
+    override suspend fun collapse(reason: String) {
+        sceneInteractor.hideOverlay(Overlays.QuickAction, reason)
     }
 }

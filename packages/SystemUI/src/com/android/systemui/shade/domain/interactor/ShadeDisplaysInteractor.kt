@@ -178,7 +178,7 @@ constructor(
 
     private suspend fun collapseAndExpandShadeIfNeeded(newDisplayId: Int, reparent: () -> Unit) {
         val previouslyExpandedElement: ShadeElement? =
-            shadeExpandedInteractorLazy.get().currentlyExpandedElement.value
+            shadeExpandedInteractorLazy.get().currentlyExpandedElement
 
         // The next expanded element depends on the reason why the shade is changing window. e.g. if
         // the trigger was a status bar swipe, based on the swipe location we might want to open

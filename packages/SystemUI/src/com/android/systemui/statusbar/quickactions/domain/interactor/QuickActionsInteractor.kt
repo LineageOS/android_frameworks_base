@@ -73,12 +73,23 @@ constructor(
         }
     }
 
+    /** The previously active QuickActionPanel. */
+    private var lastActivePanel: QuickActionPanelModel? = null
+
     /**
      * The currently active QuickActionPanel. The panel is only considered active if the
      * Overlays.QuickAction is present in currentOverlays or if it is transitioning in or out.
      */
     val activePanel: QuickActionPanelModel?
         get() = repository.activePanel.value.takeIf { isOverlayActive() }
+
+    /** Toggles the last active panel. Closes it if already open. */
+    fun toggle() {
+        val panelToToggle = activePanel ?: lastActivePanel
+        if (panelToToggle != null) {
+            toggle(panelToToggle)
+        }
+    }
 
     /** Expands a QuickActionPanel if it isn't currently open. Closes it otherwise. */
     fun toggle(panel: QuickActionPanelModel) {
@@ -116,6 +127,7 @@ constructor(
         }
 
         repository.setActivePanel(panel)
+        lastActivePanel = panel
 
         sceneInteractor.showOverlay(
             overlay = Overlays.QuickAction,

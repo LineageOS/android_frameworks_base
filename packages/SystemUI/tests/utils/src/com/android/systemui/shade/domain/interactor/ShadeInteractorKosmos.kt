@@ -80,12 +80,15 @@ var Kosmos.notificationElement: NotificationShadeElement by
     }
 var Kosmos.qsElement: QSShadeElement by
     Kosmos.Fixture { QSShadeElement(shadeInteractor, testScope.backgroundScope.coroutineContext) }
+var Kosmos.quickActionsElement: QuickActionsShadeElement by
+    Kosmos.Fixture { QuickActionsShadeElement(sceneInteractor) }
 val Kosmos.shadeExpandedStateInteractor by
     Kosmos.Fixture {
         ShadeExpandedStateInteractorImpl(
             shadeInteractor,
-            testScope.backgroundScope,
+            sceneInteractor,
             notificationElement,
             qsElement,
+            quickActionsElement,
         )
     }

@@ -21,6 +21,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.TransitionKeys
 import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
 import com.android.systemui.shade.domain.interactor.ShadeExpandedStateInteractor.ShadeElement
+import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import javax.inject.Inject
 
 /**
@@ -33,6 +34,7 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val shadeExpansionTargetDisplayInteractor: ShadeExpansionTargetDisplayInteractor,
     private val shadeDisplaysInteractor: ShadeDisplaysInteractor,
+    private val quickActionsInteractor: QuickActionsInteractor,
 ) {
 
     /**
@@ -53,11 +55,13 @@ constructor(
             when (shadeElement) {
                 is QSShadeElement -> toggleQuickSettingsShade()
                 is NotificationShadeElement -> toggleNotificationsShade()
+                is QuickActionsShadeElement -> toggleQuickActionsPanel()
             }
         } else {
             when (shadeElement) {
                 is QSShadeElement -> setExpansionIntentForQsElement(displayId)
                 is NotificationShadeElement -> setExpansionIntentForNotificationElement(displayId)
+                is QuickActionsShadeElement -> setExpansionIntentForQuickActionElement(displayId)
             }
         }
     }
@@ -76,11 +80,19 @@ constructor(
         )
     }
 
+    private fun toggleQuickActionsPanel() {
+        quickActionsInteractor.toggle()
+    }
+
     private fun setExpansionIntentForQsElement(displayId: Int) {
         shadeExpansionTargetDisplayInteractor.setExpansionIntentForQsElement(displayId)
     }
 
     private fun setExpansionIntentForNotificationElement(displayId: Int) {
         shadeExpansionTargetDisplayInteractor.setExpansionIntentForNotificationElement(displayId)
+    }
+
+    private fun setExpansionIntentForQuickActionElement(displayId: Int) {
+        shadeExpansionTargetDisplayInteractor.setExpansionIntentForQuickActionElement(displayId)
     }
 }

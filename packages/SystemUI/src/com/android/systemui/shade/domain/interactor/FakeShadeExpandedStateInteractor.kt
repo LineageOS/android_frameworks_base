@@ -16,18 +16,14 @@
 
 package com.android.systemui.shade.domain.interactor
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-
 /** Fake [ShadeExpandedStateInteractor] for tests. */
 class FakeShadeExpandedStateInteractor : ShadeExpandedStateInteractor {
 
-    private val mutableExpandedElement =
-        MutableStateFlow<ShadeExpandedStateInteractor.ShadeElement?>(null)
-    override val currentlyExpandedElement: StateFlow<ShadeExpandedStateInteractor.ShadeElement?>
+    private var mutableExpandedElement: ShadeExpandedStateInteractor.ShadeElement? = null
+    override val currentlyExpandedElement: ShadeExpandedStateInteractor.ShadeElement?
         get() = mutableExpandedElement
 
     fun setState(state: ShadeExpandedStateInteractor.ShadeElement?) {
-        mutableExpandedElement.value = state
+        mutableExpandedElement = state
     }
 }
