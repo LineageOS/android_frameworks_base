@@ -1612,4 +1612,10 @@ public interface AndroidPackage {
     @Hide
     ParsedAllowComponentAccessPolicy getParsedAllowComponentAccessPolicy();
 
+    /**
+     * Returns true if this package is a candidate to be a registered app store.
+     */
+    @Hide
+    boolean isRegisteredAppStoreCandidate();
+
 }

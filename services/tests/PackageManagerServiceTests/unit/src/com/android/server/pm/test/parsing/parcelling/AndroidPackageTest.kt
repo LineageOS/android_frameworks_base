@@ -274,6 +274,7 @@ class AndroidPackageTest : ParcelableComponentTest(AndroidPackage::class, Packag
         AndroidPackage::isPartiallyDirectBootAware,
         AndroidPackage::isPersistent,
         AndroidPackage::isProfileableByShell,
+        AndroidPackage::isRegisteredAppStoreCandidate,
         AndroidPackage::isRequestLegacyExternalStorage,
         AndroidPackage::isRequiredForAllUsers,
         AndroidPackage::isResizeableActivityViaSdkVersion,
