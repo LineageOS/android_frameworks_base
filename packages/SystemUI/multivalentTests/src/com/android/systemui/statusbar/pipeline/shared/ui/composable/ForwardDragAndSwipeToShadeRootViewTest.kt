@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
 import android.view.MotionEvent
 import android.view.View
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -40,7 +39,6 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.kotlin.any
 import org.mockito.kotlin.atLeastOnce
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
@@ -57,7 +55,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
     @get:Rule val composeTestRule = createComposeRule()
 
     private lateinit var legacyView: View
-    private lateinit var onDownCallback: (Offset, IntSize, Boolean) -> Unit
+    private lateinit var onDragStartedCallback: (Offset, IntSize) -> Unit
     private lateinit var motionEventCaptor: ArgumentCaptor<MotionEvent>
 
     private var touchSlop: Float = 5f
@@ -65,12 +63,12 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
     @Before
     fun setUp() {
         legacyView = spy(View(context))
-        onDownCallback = mock()
+        onDragStartedCallback = mock()
         motionEventCaptor = ArgumentCaptor.forClass(MotionEvent::class.java)
     }
 
     @Test
-    fun swipeDown_eventNotConsumed_passesFalseToCallback() {
+    fun drag_exceedsSlop_triggersCallback() {
         composeTestRule.setContent {
             Box(
                 modifier =
@@ -79,52 +77,19 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
                         .forwardDragAndSwipeToShadeRootView(
                             view = legacyView,
                             touchSlop = touchSlop,
-                            onDown = onDownCallback,
+                            onDragStarted = onDragStartedCallback,
                         )
             )
         }
 
         composeTestRule.onNodeWithTag(TEST_TAG).performTouchInput {
             down(center)
+            moveBy(Offset(0f, touchSlop * 2f))
             up()
         }
         composeTestRule.waitForIdle()
 
-        // Verify that isConsumed is accurately reported as false
-        verify(onDownCallback).invoke(any(), any(), eq(false))
-    }
-
-    @Test
-    fun swipeDown_eventConsumedByChild_passesTrueToCallback() {
-        composeTestRule.setContent {
-            Box(
-                modifier =
-                    Modifier.testTag(TEST_TAG)
-                        .size(100.dp)
-                        .forwardDragAndSwipeToShadeRootView(
-                            view = legacyView,
-                            touchSlop = touchSlop,
-                            onDown = onDownCallback,
-                        )
-            ) {
-                // A child that consumes the click event
-                Box(
-                    modifier =
-                        Modifier.testTag(CHILD_TAG).size(50.dp).clickable { /* Consumes the event */
-                        }
-                )
-            }
-        }
-
-        // Perform the touch on the child box
-        composeTestRule.onNodeWithTag(CHILD_TAG).performTouchInput {
-            down(center)
-            up()
-        }
-        composeTestRule.waitForIdle()
-
-        // Verify that isConsumed is accurately reported as true
-        verify(onDownCallback).invoke(any(), any(), eq(true))
+        verify(onDragStartedCallback).invoke(any(), any())
     }
 
     @Test
@@ -137,7 +102,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
                         .forwardDragAndSwipeToShadeRootView(
                             view = legacyView,
                             touchSlop = touchSlop,
-                            onDown = onDownCallback,
+                            onDragStarted = onDragStartedCallback,
                         )
             )
         }
@@ -148,7 +113,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
         }
         composeTestRule.waitForIdle()
 
-        verify(onDownCallback).invoke(any(), any(), eq(false))
+        verify(onDragStartedCallback, never()).invoke(any(), any())
         verify(legacyView, never()).dispatchTouchEvent(any())
     }
 
@@ -162,7 +127,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
                         .forwardDragAndSwipeToShadeRootView(
                             view = legacyView,
                             touchSlop = touchSlop,
-                            onDown = onDownCallback,
+                            onDragStarted = onDragStartedCallback,
                         )
             )
         }
@@ -175,7 +140,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
         }
         composeTestRule.waitForIdle()
 
-        verify(onDownCallback).invoke(any(), any(), eq(false))
+        verify(onDragStartedCallback, never()).invoke(any(), any())
         verify(legacyView, never()).dispatchTouchEvent(any())
     }
 
@@ -186,7 +151,11 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
                 modifier =
                     Modifier.testTag("testBox")
                         .size(100.dp)
-                        .forwardDragAndSwipeToShadeRootView(legacyView, touchSlop, onDownCallback)
+                        .forwardDragAndSwipeToShadeRootView(
+                            view = legacyView,
+                            touchSlop = touchSlop,
+                            onDragStarted = onDragStartedCallback,
+                        )
             )
         }
 
@@ -197,7 +166,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
             up()
         }
 
-        verify(onDownCallback).invoke(any(), any(), eq(false))
+        verify(onDragStartedCallback).invoke(any(), any())
         verify(legacyView, atLeastOnce()).dispatchTouchEvent(motionEventCaptor.capture())
 
         val capturedEvents = motionEventCaptor.allValues
@@ -219,7 +188,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
                         .forwardDragAndSwipeToShadeRootView(
                             view = legacyView,
                             touchSlop = touchSlop,
-                            onDown = onDownCallback,
+                            onDragStarted = onDragStartedCallback,
                         )
             )
         }
@@ -237,7 +206,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
             up()
         }
 
-        verify(onDownCallback).invoke(any(), any(), eq(false))
+        verify(onDragStartedCallback).invoke(any(), any())
         // VERIFY that the exact number of events was dispatched. No more, no less.
         verify(legacyView, times(expectedEventCount))
             .dispatchTouchEvent(motionEventCaptor.capture())
@@ -270,7 +239,7 @@ class ForwardDragAndSwipeToShadeRootViewTest : SysuiTestCase() {
                         .forwardDragAndSwipeToShadeRootView(
                             view = legacyView,
                             touchSlop = touchSlop,
-                            onDown = onDownCallback,
+                            onDragStarted = onDragStartedCallback,
                         )
             )
         }
