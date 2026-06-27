@@ -61,6 +61,7 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.BufferedInputStream;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
@@ -970,12 +971,17 @@ class MemoryLimiter implements AutoCloseable {
             // getConfiguration() accepts a null input.  The configuration is only used to
             // construct the ceiling ProcessLimits, but it is saved for later debug reporting.
             Configuration config = getConfiguration(mInjector.configFile());
-            Limits visible = new Limits(config.memVisible, config.swapVisible);
-            Limits perceptible = ProcessLimits.sUnlimitedLimits;
-            Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
             mConfiguration = config;
-
-            mUserAppLimits = new ProcessLimits(visible, perceptible, notVisible);
+            if (config != null) {
+                // If there is a matching configuration, convert to limits.
+                Limits visible = new Limits(config.memVisible, config.swapVisible);
+                Limits perceptible = ProcessLimits.sUnlimitedLimits;
+                Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
+                mUserAppLimits = new ProcessLimits(visible, perceptible, notVisible);
+            } else {
+                // If there is no matching configuration, limits are ignored.
+                mUserAppLimits = ProcessLimits.sIgnored;
+            }
             mSystemAppLimits = ProcessLimits.sIgnored;
         }
 
@@ -1271,8 +1277,10 @@ class MemoryLimiter implements AutoCloseable {
                 stats = (service != 0) ? getStatistics(service) : "closed";
             }
 
+            final boolean limiting = !mDisableLimits && (mConfiguration != null);
+            final boolean killing = limiting && !mDisableKill && (mConfiguration != null);
             final String a = "enabled limits=%s killing=%s ignored=%s";
-            dumpLine(pw, formatSimple(a, !mDisableLimits, !mDisableKill, ignoredUid()));
+            dumpLine(pw, formatSimple(a, limiting, killing, ignoredUid()));
             dumpLine(pw, mUserAppLimits.toString());
             dumpLine(pw, mUidObserver.toString());
 
@@ -1555,6 +1563,9 @@ class MemoryLimiter implements AutoCloseable {
             // there was no matching limit set.
             return getConfiguration(clist, memTotal);
 
+        } catch (FileNotFoundException e) {
+            Slog.i(TAG, "no config file");
+            return null;
         } catch (IOException e) {
             Slog.e(TAG, "config file: " + e);
             throw new IllegalArgumentException("bad config: " + file, e);
@@ -1611,6 +1622,11 @@ class MemoryLimiter implements AutoCloseable {
      */
     @VisibleForTesting
     static boolean isMemoryLimiterSupported(String configFile) {
+        if (Flags.memoryLimiterLimitStack()) {
+            Slog.i(TAG, "enabling because of stack flag");
+            return true;
+        }
+
         if (!Files.exists(Paths.get(configFile))) {
             Slog.i(TAG, "no config file: " + configFile);
             return false;
