@@ -21,7 +21,6 @@ import com.android.systemui.qs.tiles.impl.airplane.qsAirplaneModeTileConfig
 import com.android.systemui.qs.tiles.impl.alarm.qsAlarmTileConfig
 import com.android.systemui.qs.tiles.impl.battery.qsBatterySaverTileConfig
 import com.android.systemui.qs.tiles.impl.bluetooth.qsBluetoothTileConfig
-import com.android.systemui.qs.tiles.impl.camera.qsCameraTileConfig
 import com.android.systemui.qs.tiles.impl.cast.qsCastTileConfig
 import com.android.systemui.qs.tiles.impl.colorcorrection.qsColorCorrectionTileConfig
 import com.android.systemui.qs.tiles.impl.flashlight.qsFlashlightTileConfig
@@ -44,6 +43,5 @@ fun Kosmos.populateQsTileConfigProvider() {
         putConfig(qsUiModeNightTileConfig.tileSpec, qsUiModeNightTileConfig)
         putConfig(qsBluetoothTileConfig.tileSpec, qsBluetoothTileConfig)
         putConfig(qsCastTileConfig.tileSpec, qsCastTileConfig)
-        putConfig(qsCameraTileConfig.tileSpec, qsCameraTileConfig)
     }
 }

@@ -579,6 +579,75 @@ public class BiometricPromptTest {
                 .build();
     }
 
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testPauseAuthentication_afterSuccessfulAuth_throwsIllegalStateException()
+            throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(mock(EmbeddedBiometricPrompt.EmbeddedContentFactory.class))
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor, callback)
+                .setService(mService)
+                .build();
+
+        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
+                START_MODE_IMMEDIATE, callback);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        biometricServiceReceiverCaptor.getValue().onAuthenticationSucceeded(
+                BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC);
+        mLooper.dispatchAll();
+
+        verify(callback).onAuthenticationSucceeded(any());
+        assertThrows(IllegalStateException.class, prompt::pauseAuthentication);
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testStartAuthenticationSession_resetsAuthenticatedState() throws RemoteException {
+        final ArgumentCaptor<IBiometricServiceReceiver> biometricServiceReceiverCaptor =
+                ArgumentCaptor.forClass(IBiometricServiceReceiver.class);
+        final EmbeddedBiometricPrompt.AuthenticationCallback callback =
+                mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
+
+        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setEmbeddedContentFactory(mock(EmbeddedBiometricPrompt.EmbeddedContentFactory.class))
+                .setExistingAuthSessionId(42L)
+                .setAuthenticationCallback(mExecutor, callback)
+                .setService(mService)
+                .build();
+
+        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
+                START_MODE_IMMEDIATE, callback);
+        mLooper.dispatchAll();
+
+        verify(mService).authenticate(any(), anyLong(), anyInt(),
+                biometricServiceReceiverCaptor.capture(), anyString(), any());
+
+        biometricServiceReceiverCaptor.getValue().onAuthenticationSucceeded(
+                BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC);
+        mLooper.dispatchAll();
+
+        assertThrows(IllegalStateException.class, prompt::pauseAuthentication);
+
+        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
+                START_MODE_IMMEDIATE, callback);
+        mLooper.dispatchAll();
+
+        prompt.pauseAuthentication();
+        verify(mService, times(1)).pauseAuthentication(0L);
+    }
+
     private String generateRandomString(int charNum) {
         final Random random = new Random();
         final StringBuilder longString = new StringBuilder(charNum);

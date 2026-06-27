@@ -19,6 +19,11 @@ package com.android.server.companion.devicetrust;
 import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static android.app.PendingIntent.FLAG_ONE_SHOT;
+import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING;
+import static android.companion.CompanionDeviceManager.TRUST_PAIRING_CANCELED;
+import static android.companion.CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG;
+import static android.companion.CompanionDeviceManager.TRUST_PAIRING_TRANSPORT_NOT_ATTACHED;
+import static android.companion.CompanionDeviceManager.TRUST_PAIRING_UNKNOWN;
 import static android.companion.CompanionResources.EXTRA_ASSOCIATION_ID;
 import static android.companion.CompanionResources.EXTRA_PIN_CODE;
 import static android.companion.CompanionResources.EXTRA_REMOTE_DEVICE_NAME;
@@ -107,7 +112,7 @@ public class TrustPairingResponderProcessor {
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingResponderActivity");
 
-        mTransportManager.addListener(CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
+        mTransportManager.addListener(MESSAGE_REQUEST_TRUST_PAIRING,
                 mOnMessageReceivedListener);
         mTransportManager.addListener(mOnTransportsChangedListener);
     }
@@ -294,7 +299,7 @@ public class TrustPairingResponderProcessor {
             if (transport == null) {
                 Slog.w(TAG, "Transport is null for association id=[" + associationId + "]");
                 postOnTrustPairingFailure(association,
-                        CompanionDeviceManager.TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                        TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
                 return;
             }
 
@@ -309,7 +314,7 @@ public class TrustPairingResponderProcessor {
                 Slog.e(TAG, "Session unique key is null for association id=["
                         + associationId + "]");
                 postOnTrustPairingFailure(association,
-                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                        TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
                 return;
             }
 
@@ -317,7 +322,7 @@ public class TrustPairingResponderProcessor {
                 Slog.e(TAG, "Received INIT message too short for association id=["
                         + associationId + "]");
                 postOnTrustPairingFailure(association,
-                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                        TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
                 return;
             }
             java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(data);
@@ -329,7 +334,7 @@ public class TrustPairingResponderProcessor {
                 Slog.e(TAG, "Received INIT message with incomplete trust types for association id=["
                         + associationId + "]");
                 postOnTrustPairingFailure(association,
-                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                        TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
                 return;
             }
             int[] trustTypes = new int[numTrustTypes];
@@ -349,6 +354,8 @@ public class TrustPairingResponderProcessor {
             extras.putString(EXTRA_PIN_CODE, pinCode);
             extras.putCharSequence(EXTRA_REMOTE_DEVICE_NAME, association.getDisplayName());
             extras.putIntArray(android.companion.CompanionResources.EXTRA_TRUST_TYPES, trustTypes);
+            extras.putString(android.companion.CompanionResources.EXTRA_DEVICE_PROFILE,
+                    association.getDeviceProfile());
             extras.putParcelable(EXTRA_RESULT_RECEIVER,
                     prepareForIpc(mOnTrustPairingConfirmationReceiver));
 
@@ -390,7 +397,7 @@ public class TrustPairingResponderProcessor {
             try {
                 AssociationInfo association = mAssociationStore.getAssociationById(associationId);
                 postOnTrustPairingFailure(association,
-                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                        TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
             } catch (Exception ignored) {
             }
         }
@@ -422,28 +429,42 @@ public class TrustPairingResponderProcessor {
 
                         Transport transport = mTransportManager.getTransport(associationId);
                         if (transport != null) {
-                            try {
-                                transport.sendMessage(
-                                        CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
-                                        new byte[] { TRUST_PAIRING_MSG_ACK });
-                            } catch (Exception e) {
-                                Slog.e(TAG, "Failed to send trust pairing ACK message "
-                                        + "from responder", e);
-                            }
+                            transport.sendMessage(
+                                    MESSAGE_REQUEST_TRUST_PAIRING,
+                                    new byte[] { TRUST_PAIRING_MSG_ACK })
+                                    .whenComplete((res, err) -> {
+                                        if (err != null) {
+                                            Slog.e(TAG, "Remote device failed to respond to trust "
+                                                    + "pairing ACK from responder", err);
+                                            postOnTrustPairingFailure(association,
+                                                    TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                                            synchronized (mLock) {
+                                                mPairingStates.remove(associationId);
+                                            }
+                                        } else {
+                                            synchronized (mLock) {
+                                                PairingState state = mPairingStates.get(associationId);
+                                                if (state != null) {
+                                                    state.mLocalConsented = true;
+                                                    checkAndCompleteTrustPairingLocked(associationId,
+                                                            state);
+                                                } else {
+                                                    Slog.w(TAG, "Pairing state is null when receiving "
+                                                            + "local consent on responder for id=["
+                                                            + associationId + "]");
+                                                    postOnTrustPairingFailure(association,
+                                                            TRUST_PAIRING_UNKNOWN);
+                                                }
+                                            }
+                                        }
+                                    });
                         } else {
                             Slog.w(TAG, "Transport is null when sending trust pairing ACK "
                                     + "from responder");
-                        }
-
-                        synchronized (mLock) {
-                            PairingState state = mPairingStates.get(associationId);
-                            if (state != null) {
-                                state.mLocalConsented = true;
-                                checkAndCompleteTrustPairingLocked(associationId, state);
-                            } else {
-                                Slog.w(TAG, "Pairing state is null when receiving local consent "
-                                        + "on responder for id=["
-                                        + associationId + "]");
+                            postOnTrustPairingFailure(association,
+                                    TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                            synchronized (mLock) {
+                                mPairingStates.remove(associationId);
                             }
                         }
                     } else {
@@ -453,8 +474,7 @@ public class TrustPairingResponderProcessor {
                         Transport transport = mTransportManager.getTransport(associationId);
                         if (transport != null) {
                             try {
-                                transport.sendMessage(
-                                        CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING,
+                                transport.sendMessage(MESSAGE_REQUEST_TRUST_PAIRING,
                                         new byte[] { TRUST_PAIRING_MSG_CANCEL });
                             } catch (Exception e) {
                                 Slog.e(TAG, "Failed to send trust pairing CANCEL message "
@@ -462,8 +482,7 @@ public class TrustPairingResponderProcessor {
                             }
                         }
 
-                        postOnTrustPairingFailure(association,
-                                CompanionDeviceManager.TRUST_PAIRING_CANCELED);
+                        postOnTrustPairingFailure(association, TRUST_PAIRING_CANCELED);
 
                         synchronized (mLock) {
                             mPairingStates.remove(associationId);

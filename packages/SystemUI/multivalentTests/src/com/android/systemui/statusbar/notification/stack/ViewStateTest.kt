@@ -29,20 +29,19 @@ import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator.Companion.TAG_ANIMATOR_TRANSLATION_Y
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator.Companion.Y_TRANSLATION
 import com.android.systemui.statusbar.notification.PropertyData
+import kotlin.math.log2
+import kotlin.math.sqrt
 import org.junit.Assert
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.math.log2
-import kotlin.math.sqrt
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 @UiThreadTest
 class ViewStateTest : SysuiTestCase() {
     private val viewState = ViewState(true /* usePhysicsForMovement */)
-    @get:Rule
-    val animatorTestRule = AnimatorTestRule(this)
+    @get:Rule val animatorTestRule = AnimatorTestRule(this)
 
     @Suppress("DIVISION_BY_ZERO")
     @Test
@@ -84,11 +83,12 @@ class ViewStateTest : SysuiTestCase() {
         viewState.applyToView(animatedView)
         viewState.setYTranslation(100f, "test")
         val animationFilter = AnimationFilter().animateY()
-        val animationProperties = object : AnimationProperties() {
-            override fun getAnimationFilter(): AnimationFilter {
-                return animationFilter
+        val animationProperties =
+            object : AnimationProperties() {
+                override fun getAnimationFilter(): AnimationFilter {
+                    return animationFilter
+                }
             }
-        }
         viewState.animateTo(animatedView, animationProperties)
         Assert.assertTrue(PhysicsPropertyAnimator.isAnimating(animatedView, Y_TRANSLATION))
     }
@@ -100,11 +100,12 @@ class ViewStateTest : SysuiTestCase() {
         viewState.applyToView(animatedView)
         viewState.setYTranslation(100f, "test")
         val animationFilter = AnimationFilter().animateY()
-        val animationProperties = object : AnimationProperties() {
-            override fun getAnimationFilter(): AnimationFilter {
-                return animationFilter
+        val animationProperties =
+            object : AnimationProperties() {
+                override fun getAnimationFilter(): AnimationFilter {
+                    return animationFilter
+                }
             }
-        }
         animationProperties.delay = 100
         viewState.animateTo(animatedView, animationProperties)
         Assert.assertFalse(PhysicsPropertyAnimator.isAnimating(animatedView, Y_TRANSLATION))
@@ -112,17 +113,14 @@ class ViewStateTest : SysuiTestCase() {
             ViewState.getChildTag(animatedView, TAG_ANIMATOR_TRANSLATION_Y) as PropertyData
         Assert.assertTrue(
             "no handler set to cancel delayed animation",
-            propertyData.endedBeforeStartingCleanupHandler != null
+            propertyData.endedBeforeStartingCleanupHandler != null,
         )
         viewState.cancelAnimations(animatedView)
         Assert.assertTrue(
             "Handler is still set after canceling early",
-            propertyData.endedBeforeStartingCleanupHandler == null
+            propertyData.endedBeforeStartingCleanupHandler == null,
         )
-        Assert.assertTrue(
-            "offset not reset after cancelling",
-            propertyData.offset == 0f
-        )
+        Assert.assertTrue("offset not reset after cancelling", propertyData.offset == 0f)
     }
 
     @Test
@@ -132,11 +130,12 @@ class ViewStateTest : SysuiTestCase() {
         viewState.applyToView(animatedView)
         viewState.setYTranslation(100f, "test")
         val animationFilter = AnimationFilter().animateY()
-        val animationProperties = object : AnimationProperties() {
-            override fun getAnimationFilter(): AnimationFilter {
-                return animationFilter
+        val animationProperties =
+            object : AnimationProperties() {
+                override fun getAnimationFilter(): AnimationFilter {
+                    return animationFilter
+                }
             }
-        }
         animationProperties.delay = 100
         viewState.animateTo(animatedView, animationProperties)
         Assert.assertFalse(PhysicsPropertyAnimator.isAnimating(animatedView, Y_TRANSLATION))
@@ -144,17 +143,14 @@ class ViewStateTest : SysuiTestCase() {
             ViewState.getChildTag(animatedView, TAG_ANIMATOR_TRANSLATION_Y) as PropertyData
         Assert.assertTrue(
             "no handler set to cancel delayed animation",
-            propertyData.endedBeforeStartingCleanupHandler != null
+            propertyData.endedBeforeStartingCleanupHandler != null,
         )
         viewState.finishAnimations(animatedView)
         Assert.assertTrue(
             "Handler is still set after canceling early",
-            propertyData.endedBeforeStartingCleanupHandler == null
+            propertyData.endedBeforeStartingCleanupHandler == null,
         )
-        Assert.assertTrue(
-            "offset not reset after cancelling",
-            propertyData.offset == 0f
-        )
+        Assert.assertTrue("offset not reset after cancelling", propertyData.offset == 0f)
     }
 
     @Test
@@ -164,11 +160,12 @@ class ViewStateTest : SysuiTestCase() {
         viewState.applyToView(animatedView)
         viewState.setYTranslation(100f, "test")
         val animationFilter = AnimationFilter().animateY()
-        val animationProperties = object : AnimationProperties() {
-            override fun getAnimationFilter(): AnimationFilter {
-                return animationFilter
+        val animationProperties =
+            object : AnimationProperties() {
+                override fun getAnimationFilter(): AnimationFilter {
+                    return animationFilter
+                }
             }
-        }
         viewState.animateTo(animatedView, animationProperties)
         val tag = animatedView.getTag(TAG_ANIMATOR_TRANSLATION_Y)
         Assert.assertTrue(tag is ValueAnimator)

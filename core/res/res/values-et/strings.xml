@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Kõnepostisõnumid"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"WiFi-kõned"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"SIM-i olek"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"Seda kanalit kasutatakse SIM-i oleku muutmise märguannete jaoks."</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"Turvalisus ja privaatsus"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Kõrge prioriteediga SIM-i olek"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"Partner taotles TTY-režiimi TÄIELIK"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"Partner taotles TTY-režiimi HCO"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Teie organisatsioon haldab seda seadet ja võib jälgida võrguliiklust. Puudutage üksikasjade vaatamiseks."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Rakendused pääsevad teie asukohale juurde"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Lisateabe saamiseks võtke ühendust IT-administraatoriga."</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"WiFi-kuumkoha turvalisust on värskendatud"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"Teie IT-administraator värskendas teie WiFi-kuumkoha turvanõudeid."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"Geotarastamise teenus"</string>
     <string name="country_detector" msgid="7023275114706088854">"Riigi tuvastaja"</string>
     <string name="location_service" msgid="2439187616018455546">"Asukohateenus"</string>
@@ -1372,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Kasuta vaikimisi selleks toiminguks."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Teise rakenduse kasutamine"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Tühjendage vaikeandmed valikutes Süsteemiseaded &gt; Rakendused &gt; Allalaaditud."</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"Vaikeseade eemaldamiseks tehke valikud Süsteemiseaded, Rakendused ja seejärel Allalaaditud."</string>
     <string name="chooseActivity" msgid="8563390197659779956">"Toimingu valimine"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"USB-seadme jaoks rakenduse valimine"</string>
     <string name="noApplications" msgid="1186909265235544019">"Ükski rakendus ei saa seda toimingut teostada."</string>
@@ -1504,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Ära luba"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"SIM on eemaldatud"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Mobiilsidevõrk ei ole saadaval, kuni taaskäivitate seadme koos kehtiva SIM-iga."</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"Operaatori <xliff:g id="CARRIER">%1$s</xliff:g> SIM-kaart on lukus"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM-kaart on lukus"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"Teie SIM on lukustatud. Teises seadmes kasutamiseks vajate SIM-i PIN-koodi."</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"Kuva PIN-kood"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Valmis"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM on lisatud"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Mobiilsidevõrku pääsemiseks taaskäivitage seade."</string>
@@ -1946,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Vaheta"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Seaded"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Üleminek kasutajale <xliff:g id="NAME">%1$s</xliff:g> ..."</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"Uuele kasutajale lülitumine…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Väljalogimine…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Omanik"</string>
     <string name="guest_name" msgid="8502103277839834324">"Külaline"</string>

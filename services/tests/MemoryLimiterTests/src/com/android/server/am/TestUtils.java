@@ -98,6 +98,20 @@ public class TestUtils {
         expectThat(l, expected, STD_DELAY_MS);
     }
 
+    // Wait for the supplier to have a value at least as large as the limit.
+    static void expectAtLeast(LongSupplier l, long expected) {
+        if (!waitUntil(() -> l.getAsLong() >= expected)) {
+            assertThat(l.getAsLong()).isAtLeast(expected);
+        }
+    }
+
+    // Wait for the supplier to have a value at least as large as the limit.
+    static void expectAtMost(LongSupplier l, long expected) {
+        if (!waitUntil(() -> l.getAsLong() <= expected)) {
+            assertThat(l.getAsLong()).isAtMost(expected);
+        }
+    }
+
     // Prepare the helper group by allowing world access to the cgroup tree for the helper UID.
     // The UID is specific to the helper package, so there is no impact to any other functions on
     // the system.  This must be done every time the helper app is started because the cgroup path

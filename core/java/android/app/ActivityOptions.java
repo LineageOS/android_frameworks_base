@@ -599,7 +599,8 @@ public class ActivityOptions extends ComponentOptions {
     private int mRotationAnimationHint = -1;
     private Bundle mAppVerificationBundle;
     private RemoteAnimationAdapter mRemoteAnimationAdapter;
-    private IBinder mLaunchCookie;
+    @Nullable
+    private LaunchCookie mLaunchCookie;
     private RemoteTransition mRemoteTransition;
     private boolean mOverrideTaskTransition;
     private String mSplashScreenThemeResName;
@@ -1388,7 +1389,8 @@ public class ActivityOptions extends ComponentOptions {
         mRotationAnimationHint = opts.getInt(KEY_ROTATION_ANIMATION_HINT, -1);
         mAppVerificationBundle = opts.getBundle(KEY_INSTANT_APP_VERIFICATION_BUNDLE);
         mRemoteAnimationAdapter = opts.getParcelable(KEY_REMOTE_ANIMATION_ADAPTER, android.view.RemoteAnimationAdapter.class);
-        mLaunchCookie = opts.getBinder(KEY_LAUNCH_COOKIE);
+        IBinder cookieBinder = opts.getBinder(KEY_LAUNCH_COOKIE);
+        mLaunchCookie = cookieBinder == null ? null : new LaunchCookie(cookieBinder);
         mRemoteTransition = opts.getParcelable(KEY_REMOTE_TRANSITION, android.window.RemoteTransition.class);
         mOverrideTaskTransition = opts.getBoolean(KEY_OVERRIDE_TASK_TRANSITION);
         mSplashScreenThemeResName = opts.getString(KEY_SPLASH_SCREEN_THEME);
@@ -2089,17 +2091,26 @@ public class ActivityOptions extends ComponentOptions {
     }
 
     /**
-     * An opaque token to use with {@link #setLaunchCookie(LaunchCookie)}.
+     * An opaque token used to track and identify a specific activity launch request.
+     *
+     * <p>When launching an activity, callers can generate a {@link LaunchCookie} and associate
+     * it with the launch options using {@link ActivityOptions#setLaunchCookie(LaunchCookie)}.
+     * The system will track the resulting activity and task created by this launch request.
+     *
+     * <p>This cookie is particularly useful for tracking launches that undergo redirects or
+     * trampolines (where the initial activity immediately starts another activity), as the system
+     * automatically transfers the cookie to the final target activity and task.
+     *
+     * <p>System components and launchers can use this cookie to identify when a specific
+     * launched task has been established, or to guide the placement of the launched task
+     * into a specific display or container.
      */
-    @SuppressLint("UnflaggedApi")
-    @TestApi
+    @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public static final class LaunchCookie implements Parcelable {
 
         @Hide
         public final IBinder binder;
 
-        @SuppressLint("UnflaggedApi")
-        @TestApi
         public LaunchCookie() {
             binder = new Binder();
         }
@@ -2113,15 +2124,11 @@ public class ActivityOptions extends ComponentOptions {
             this.binder = binder;
         }
 
-        @SuppressLint("UnflaggedApi")
-        @TestApi
         @Override
         public int describeContents() {
             return 0;
         }
 
-        @SuppressLint("UnflaggedApi")
-        @TestApi
         @Override
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeStrongBinder(binder);
@@ -2145,8 +2152,6 @@ public class ActivityOptions extends ComponentOptions {
             }
         }
 
-        @SuppressLint("UnflaggedApi")
-        @TestApi
         @NonNull
         public static final Parcelable.Creator<LaunchCookie> CREATOR =
                 new Parcelable.Creator<LaunchCookie>() {
@@ -2178,33 +2183,37 @@ public class ActivityOptions extends ComponentOptions {
     }
 
     /**
-     * Sets a launch cookie that can be used to track the {@link Activity} and task that are
-     * launched as a result of this option. If the launched activity is a trampoline that starts
-     * another activity immediately, the cookie will be transferred to the next activity.
+     * Sets a launch cookie to track the {@link Activity} and task launched as a result of
+     * these options.
      *
-     * @param launchCookie a developer specified identifier for a specific task.
+     * <p>If the launched activity is a trampoline that starts another activity immediately,
+     * the cookie will be transferred to the next activity.
+     *
+     * @param launchCookie the unique cookie to associate with this launch, or {@code null} to clear
      */
-    @SuppressLint("UnflaggedApi")
-    @TestApi
-    public void setLaunchCookie(@NonNull LaunchCookie launchCookie) {
-        setLaunchCookie(launchCookie.binder);
-    }
-
-    /**
-     * Sets a launch cookie that can be used to track the activity and task that are launch as a
-     * result of this option. If the launched activity is a trampoline that starts another activity
-     * immediately, the cookie will be transferred to the next activity.
-     */
-    @Hide
-    public void setLaunchCookie(IBinder launchCookie) {
+    @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void setLaunchCookie(@Nullable LaunchCookie launchCookie) {
         mLaunchCookie = launchCookie;
     }
 
     /**
-     * @return The launch tracking cookie if set or {@code null} otherwise.
+     * Sets a launch cookie that can be used to track the activity and task that are launched as a
+     * result of this option. If the launched activity is a trampoline that starts another activity
+     * immediately, the cookie will be transferred to the next activity.
+     *
+     * @param launchCookie the unique cookie to associate with this launch, or {@code null} to clear
      */
     @Hide
-    public IBinder getLaunchCookie() {
+    public void setLaunchCookie(IBinder launchCookie) {
+        mLaunchCookie = launchCookie == null ? null : new LaunchCookie(launchCookie);
+    }
+
+    /**
+     * Gets the launch cookie associated with these options, if set.
+     * @return The launch tracking cookie if set, or {@code null} otherwise.
+     */
+    @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public @Nullable LaunchCookie getLaunchCookie() {
         return mLaunchCookie;
     }
 
@@ -2567,7 +2576,7 @@ public class ActivityOptions extends ComponentOptions {
             b.putParcelable(KEY_REMOTE_ANIMATION_ADAPTER, mRemoteAnimationAdapter);
         }
         if (mLaunchCookie != null) {
-            b.putBinder(KEY_LAUNCH_COOKIE, mLaunchCookie);
+            b.putBinder(KEY_LAUNCH_COOKIE, mLaunchCookie.binder);
         }
         if (mRemoteTransition != null) {
             b.putParcelable(KEY_REMOTE_TRANSITION, mRemoteTransition);

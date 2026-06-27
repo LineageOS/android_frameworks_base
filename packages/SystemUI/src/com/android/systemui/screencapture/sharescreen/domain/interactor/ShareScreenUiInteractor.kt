@@ -220,7 +220,7 @@ constructor(
             }
 
             val options = ActivityOptions.makeBasic()
-            options.launchCookie = launchCookie.binder
+            options.setLaunchCookie(launchCookie.binder)
             options.setLaunchTaskId(taskId)
 
             // Bring the task to be captured to the front using the new cookie, and finish this

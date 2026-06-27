@@ -1113,6 +1113,45 @@ public class ActivityManagerService extends IActivityManager.Stub
     @GuardedBy("sActiveProcessInfoSelfLocked")
     static final SparseArray<ProcessInfo> sActiveProcessInfoSelfLocked = new SparseArray<>();
 
+    /** Map of process ID to ProcessStateInfo. */
+    final ConcurrentHashMap<Integer, ProcessStateInfo> mProcessStateInfoMap =
+            new ConcurrentHashMap<>();
+
+    /** Immutable info about a process for concurrent readers. */
+    static final class ProcessStateInfo {
+        final int mOomAdj;
+        final int mProcState;
+        final boolean mHasForegroundServices;
+        final long mLastProcStateChangeTime;
+
+        ProcessStateInfo(int oomAdj, int procState, boolean hasForegroundServices,
+                long lastProcStateChangeTime) {
+            mOomAdj = oomAdj;
+            mProcState = procState;
+            mHasForegroundServices = hasForegroundServices;
+            mLastProcStateChangeTime = lastProcStateChangeTime;
+        }
+    }
+
+    /**
+     * Updates the ProcessStateInfo for the given process with new OOM Adj and Proc State.
+     */
+    protected void updateProcessStateInfoMap(int pid, int oomAdj, int procState,
+            long lastProcStateChangeTime) {
+        mProcessStateInfoMap.computeIfPresent(pid,
+                (k, v) -> new ProcessStateInfo(oomAdj, procState, v.mHasForegroundServices,
+                        lastProcStateChangeTime));
+    }
+
+    /**
+     * Updates the ProcessStateInfo for the given process with new foreground services state.
+     */
+    protected void updateProcessForegroundStateInfoMap(int pid, boolean hasForegroundServices) {
+        mProcessStateInfoMap.computeIfPresent(pid,
+                (k, v) -> new ProcessStateInfo(v.mOomAdj, v.mProcState, hasForegroundServices,
+                        v.mLastProcStateChangeTime));
+    }
+
     /**
      * All of the processes we currently have running organized by pid.
      * The keys are the pid running the application.
@@ -1165,8 +1204,11 @@ public class ActivityManagerService extends IActivityManager.Stub
      * method.
      */
     @GuardedBy("this")
-    void addPidLocked(ProcessRecord app) {
+    protected void addPidLocked(ProcessRecord app) {
         final int pid = app.getPid();
+        mProcessStateInfoMap.put(pid, new ProcessStateInfo(
+                app.getSetAdj(), app.getSetProcState(), app.mServices.hasForegroundServices(),
+                app.getLastProcStateChangeTime()));
         synchronized (mPidsSelfLocked) {
             mPidsSelfLocked.doAddInternal(pid, app);
         }
@@ -1186,12 +1228,13 @@ public class ActivityManagerService extends IActivityManager.Stub
      * method.
      */
     @GuardedBy("this")
-    boolean removePidLocked(int pid, ProcessRecord app) {
+    protected boolean removePidLocked(int pid, ProcessRecord app) {
         final boolean removed;
         synchronized (mPidsSelfLocked) {
             removed = mPidsSelfLocked.doRemoveInternal(pid, app);
         }
         if (removed) {
+            mProcessStateInfoMap.remove(pid);
             synchronized (sActiveProcessInfoSelfLocked) {
                 sActiveProcessInfoSelfLocked.remove(pid);
             }
@@ -2858,7 +2901,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     /**
      * Return a new limiter from the controller.
      */
-    MemoryLimiter.Limiter newMemoryLimiter() {
+    protected MemoryLimiter.Limiter newMemoryLimiter() {
         return mMemoryLimiter.newLimiter();
     }
 
@@ -18317,22 +18360,30 @@ public class ActivityManagerService extends IActivityManager.Stub
         @Override
         public List<ProcessMemoryState> getMemoryStateForProcesses() {
             List<ProcessMemoryState> processMemoryStates = new ArrayList<>();
-            synchronized (mProcLock) {
-                synchronized (mPidsSelfLocked) {
-                    for (int i = 0, size = mPidsSelfLocked.size(); i < size; i++) {
-                        final ProcessRecord r = mPidsSelfLocked.valueAt(i);
-                        final long nowUptime = SystemClock.uptimeMillis();
-                        final long currentTimeInStateMs =
-                                nowUptime - r.getLastProcStateChangeTime();
-                        final long totalProcessDurationMs = nowUptime - r.getStartUptime();
-                        processMemoryStates.add(new ProcessMemoryState(
-                                r.uid, r.getPid(), r.processName, r.getOomAdj(),
-                                r.getSetProcState(), r.mServices.hasForegroundServices(),
-                                r.mProfile.getCurrentHostingComponentTypes(),
-                                r.mProfile.getHistoricalHostingComponentTypes(),
-                                currentTimeInStateMs,
-                                totalProcessDurationMs));
+            synchronized (mPidsSelfLocked) {
+                for (int i = 0, size = mPidsSelfLocked.size(); i < size; i++) {
+                    final ProcessRecord r = mPidsSelfLocked.valueAt(i);
+                    final long nowUptime = SystemClock.uptimeMillis();
+                    final ProcessStateInfo info = mProcessStateInfoMap.get(r.getPid());
+                    final int oomAdj = info != null ? info.mOomAdj : INVALID_ADJ;
+                    final int procState = info != null
+                            ? info.mProcState : PROCESS_STATE_NONEXISTENT;
+                    final boolean hasForegroundServices = info != null
+                            && info.mHasForegroundServices;
+                    final long lastProcStateChangeTime = info != null
+                            ? info.mLastProcStateChangeTime : 0;
+                    final long currentTimeInStateMs = lastProcStateChangeTime > 0
+                            ? nowUptime - lastProcStateChangeTime : 0;
+                    final long totalProcessDurationMs = nowUptime - r.getStartUptime();
+                    if (info == null) {
+                        Slog.w(TAG, "ProcessStateInfo missing for active pid " + r.getPid());
                     }
+                    processMemoryStates.add(new ProcessMemoryState(
+                            r.uid, r.getPid(), r.processName, oomAdj,
+                            procState, hasForegroundServices,
+                            r.mProfile.getCurrentHostingComponentTypes(),
+                            r.mProfile.getHistoricalHostingComponentTypes(),
+                            currentTimeInStateMs, totalProcessDurationMs));
                 }
             }
             return processMemoryStates;
@@ -20650,6 +20701,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             mCachedAppOptimizer.onOomAdjustChanged(oldAdj, newAdj, app);
             app.setVerifiedAdj(INVALID_ADJ);
             app.onOomAdjUpdated(newAdj);
+            updateProcessStateInfoMap(app.getPid(), newAdj, app.getSetProcState(),
+                    app.getLastProcStateChangeTime());
         }
 
         @Override
@@ -20803,6 +20856,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
 
                 app.onProcStateUpdated(newProcState);
+
+                updateProcessStateInfoMap(app.getPid(), newOomAdj, newProcState,
+                        app.getLastProcStateChangeTime());
 
                 final boolean oldImportant = oldProcState < PROCESS_STATE_SERVICE;
                 final boolean newImportant = newProcState < PROCESS_STATE_SERVICE;

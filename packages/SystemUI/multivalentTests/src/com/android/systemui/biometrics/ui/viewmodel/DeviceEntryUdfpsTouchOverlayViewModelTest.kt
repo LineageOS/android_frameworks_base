@@ -17,6 +17,7 @@
 package com.android.systemui.biometrics.ui.viewmodel
 
 import android.platform.test.annotations.EnableFlags
+import android.provider.Settings.Secure.SCREEN_OFF_UNLOCK_UDFPS_ENABLED
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -34,6 +35,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.ui.viewmodel.fakeDeviceEntryIconViewModelTransition
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -44,6 +46,7 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
+import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
 import com.android.systemui.statusbar.phone.SystemUIDialogManager
 import com.android.systemui.statusbar.phone.mockSystemUIDialogManager
 import com.android.systemui.testKosmos
@@ -135,7 +138,11 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
     fun transitioningToDozing_shouldHandleTouchesTrue() =
         kosmos.runTest {
             val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
-
+            fakeSecureSettingsRepository.setBoolean(SCREEN_OFF_UNLOCK_UDFPS_ENABLED, true)
+            kosmos.setSceneTransition(
+                Transition(from = Scenes.Gone, to = Scenes.Lockscreen, progress = flowOf(0.5f))
+            )
+            runCurrent()
             fakeKeyguardTransitionRepository.sendTransitionSteps(
                 from = KeyguardState.LOCKSCREEN,
                 to = KeyguardState.DOZING,
@@ -143,6 +150,24 @@ class DeviceEntryUdfpsTouchOverlayViewModelTest : SysuiTestCase() {
             )
 
             assertThat(shouldHandleTouches).isTrue()
+        }
+
+    @Test
+    fun transitioningToDozing_screenOffUdfpsDisabled_shouldHandleTouchesFalse() =
+        kosmos.runTest {
+            val shouldHandleTouches by collectLastValue(underTest.shouldHandleTouches)
+            fakeSecureSettingsRepository.setBoolean(SCREEN_OFF_UNLOCK_UDFPS_ENABLED, false)
+            kosmos.setSceneTransition(
+                Transition(from = Scenes.Gone, to = Scenes.Lockscreen, progress = flowOf(0.5f))
+            )
+            runCurrent()
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.DOZING,
+                testScope = testScope,
+            )
+
+            assertThat(shouldHandleTouches).isFalse()
         }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)

@@ -237,8 +237,14 @@ public class MultisensoryServiceScope {
      * MultisensoryPlayerDefault}.
      *
      * @param tokenConstant Token to play. One of {@link MultisensoryManager}.
+     * @param withAudio If true, play any audio associated with the token
      */
-    public void playToken(@MultisensoryManager.Token int tokenConstant) {
+    public void playToken(@MultisensoryManager.Token int tokenConstant, boolean withAudio) {
+        if (!isAudioAvailableForToken(tokenConstant) || !withAudio) {
+            // Haptics-only tokens play in the default player to avoid Binder call overheads
+            playHapticsOnlyTokenInDefault(tokenConstant);
+            return;
+        }
         VibrationAttributes vibrationAttributes = getVibrationAttributesForToken(tokenConstant);
         AudioAttributes audioAttributes = getAudioAttributesForToken(tokenConstant);
 
@@ -268,6 +274,27 @@ public class MultisensoryServiceScope {
                     new MultisensoryPlaybackRecord(tokenConstant, playerUsed, playbackTimeStamp);
             mRecords.append(record);
         }
+    }
+
+    /**
+     * Play a token that only has haptics with the default player
+     */
+    private void playHapticsOnlyTokenInDefault(@MultisensoryManager.Token int token) {
+        VibrationAttributes vibrationAttributes = getVibrationAttributesForToken(token);
+        long playbackTimeStamp = System.currentTimeMillis();
+        playTokenInDefaultPlayer(token, vibrationAttributes);
+        synchronized (mLock) {
+            MultisensoryPlaybackRecord record =
+                    new MultisensoryPlaybackRecord(
+                            token,
+                            MultisensoryPlaybackRecord.PlayerType.DEFAULT,
+                            playbackTimeStamp);
+            mRecords.append(record);
+        }
+    }
+
+    private boolean isAudioAvailableForToken(@MultisensoryManager.Token int token) {
+        return mRepository.getSoundEffect(token) != null;
     }
 
     /**

@@ -18,6 +18,8 @@ package com.android.server.am;
 
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -25,12 +27,14 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.mock;
 
+import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.ProcessMemoryState;
+import android.content.ComponentName;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManagerInternal;
 import android.os.Process;
@@ -44,8 +48,11 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.am.psc.PlatformCompatCache;
+import com.android.server.am.psc.ProcessRecordInternal;
+import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.compat.PlatformCompat;
+import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -387,8 +394,11 @@ public class ActivityManagerInternalTest {
         app.setStartParams(uid, null, null, startTime, 0);
         app.setLastProcStateChangeTime(stateChangeTime);
 
-        // Add the process to mPidsSelfLocked
+        // Add the process to mPidsSelfLocked and mProcessStateInfoMap
         mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        mAms.mProcessStateInfoMap.put(pid,
+                new ActivityManagerService.ProcessStateInfo(app.getSetAdj(), app.getSetProcState(),
+                        app.mServices.hasForegroundServices(), stateChangeTime));
 
         // Call the method under test via mAmi
         long now = SystemClock.uptimeMillis();
@@ -423,6 +433,107 @@ public class ActivityManagerInternalTest {
 
         assertTrue(targetState.totalProcessDurationMs >= minExpectedDuration);
         assertTrue(targetState.totalProcessDurationMs <= maxExpectedDuration);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private ProcessRecord createProcessRecord(int pid, int uid, String name) {
+        ApplicationInfo ai = new ApplicationInfo();
+        ai.packageName = name;
+
+        ProcessRecord app = new ProcessRecord(mAms, ai, name, uid);
+        app.setPid(pid);
+
+        return app;
+    }
+
+    @Test
+    public void testGetMemoryStateForProcessesReturnsCorrectData() throws Exception {
+        final int pid = 1234;
+        final int uid = 10001;
+        final String processName = "com.test.app";
+        final int adj = 100;
+        final int procState = 2;
+        final boolean hasFgs = true;
+        final long startTime = SystemClock.uptimeMillis() - 5000;
+        final long stateChangeTime = SystemClock.uptimeMillis() - 2000;
+
+        ProcessRecord app = createProcessRecord(pid, uid, processName);
+        app.setStartParams(uid, null, null, startTime, 0);
+        app.setLastProcStateChangeTime(stateChangeTime);
+
+        mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        mAms.mProcessStateInfoMap.put(pid, new ActivityManagerService.ProcessStateInfo(
+                adj, procState, hasFgs, stateChangeTime));
+
+        long now = SystemClock.uptimeMillis();
+        List<ProcessMemoryState> states = mAmi.getMemoryStateForProcesses();
+        long postCallNow = SystemClock.uptimeMillis();
+
+        assertThat(states).isNotNull();
+        assertThat(states).hasSize(1);
+        ProcessMemoryState state = states.get(0);
+        assertThat(state.pid).isEqualTo(pid);
+        assertThat(state.uid).isEqualTo(uid);
+        assertThat(state.processName).isEqualTo(processName);
+        assertThat(state.oomScore).isEqualTo(adj);
+        assertThat(state.procState).isEqualTo(procState);
+        assertThat(state.hasForegroundServices).isEqualTo(hasFgs);
+
+        long minExpectedTimeInState = now - stateChangeTime;
+        long maxExpectedTimeInState = postCallNow - stateChangeTime + 50;
+        assertThat(state.currentTimeInStateMs).isAtLeast(minExpectedTimeInState);
+        assertThat(state.currentTimeInStateMs).isAtMost(maxExpectedTimeInState);
+
+        long minExpectedDuration = now - startTime;
+        long maxExpectedDuration = postCallNow - startTime + 50;
+        assertThat(state.totalProcessDurationMs).isAtLeast(minExpectedDuration);
+        assertThat(state.totalProcessDurationMs).isAtMost(maxExpectedDuration);
+
+        // Clean up mAms internal structures
+        mAms.mPidsSelfLocked.doRemoveInternal(pid, app);
+        mAms.mProcessStateInfoMap.remove(pid);
+    }
+
+    @Test
+    public void testGetMemoryStateForProcessesFallbackWhenMapEntryMissing() throws Exception {
+        final int pid = 1234;
+        final int uid = 10001;
+        final String processName = "com.test.app";
+        final long startTime = SystemClock.uptimeMillis() - 5000;
+        final long stateChangeTime = SystemClock.uptimeMillis() - 2000;
+
+        ProcessRecord app = createProcessRecord(pid, uid, processName);
+        app.setStartParams(uid, null, null, startTime, 0);
+        app.setLastProcStateChangeTime(stateChangeTime);
+
+        mAms.mPidsSelfLocked.doAddInternal(pid, app);
+
+        List<ProcessMemoryState> states = mAmi.getMemoryStateForProcesses();
+
+        assertThat(states).isNotNull();
+        assertThat(states).hasSize(1);
+        ProcessMemoryState state = states.get(0);
+        assertThat(state.pid).isEqualTo(pid);
+        assertThat(state.uid).isEqualTo(uid);
+        assertThat(state.processName).isEqualTo(processName);
+
+        assertThat(state.oomScore).isEqualTo(com.android.server.am.psc.Constants.INVALID_ADJ);
+        assertThat(state.procState).isEqualTo(ActivityManager.PROCESS_STATE_NONEXISTENT);
+        assertThat(state.hasForegroundServices).isFalse();
+        assertThat(state.currentTimeInStateMs).isEqualTo(0);
+
+        // Clean up mAms internal structures
+        mAms.mPidsSelfLocked.doRemoveInternal(pid, app);
+    }
+
+    private static <T> void setFieldValue(Class<?> clazz, Object obj, String fieldName, T val) {
+        try {
+            java.lang.reflect.Field field = clazz.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(obj, val);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     // TODO: [b/302724778] Remove manual JNI load

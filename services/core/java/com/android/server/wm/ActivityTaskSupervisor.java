@@ -2944,7 +2944,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                         }
                         targetActivity.applyOptionsAnimation();
                         if (activityOptions != null && activityOptions.getLaunchCookie() != null) {
-                            targetActivity.mLaunchCookie = activityOptions.getLaunchCookie();
+                            targetActivity.mLaunchCookie = activityOptions.getLaunchCookie().binder;
                             ProtoLog.v(WM_DEBUG_WINDOW_TRANSITIONS,
                                     "Updating launch cookie=%s for start from recents act=%s(%d)",
                                     targetActivity.mLaunchCookie, targetActivity.packageName,

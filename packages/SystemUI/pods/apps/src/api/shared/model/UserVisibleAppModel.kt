@@ -14,11 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.systemui.qs.tiles.impl.camera
+package com.android.systemui.apps.shared.model
 
-import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.qs.qsEventLogger
-import com.android.systemui.statusbar.policy.PolicyModule
+import androidx.annotation.DrawableRes
 
-val Kosmos.qsCameraTileConfig by
-    Kosmos.Fixture { PolicyModule.provideCameraTileConfig(qsEventLogger) }
+data class UserVisibleAppModel(
+    val uid: Int,
+    val packageName: String,
+    val className: String,
+    val launcherLabel: CharSequence,
+    @DrawableRes val applicationIconRes: Int,
+)

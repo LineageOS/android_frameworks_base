@@ -21,6 +21,7 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureMarkupInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.screenRecordCameraInteractor
 import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordParametersInteractor
+import com.android.systemui.screencapture.record.shared.screenRecordingLogger
 
 val Kosmos.screenCaptureOverlayStateInteractor: ScreenCaptureOverlayStateInteractor by
     Kosmos.Fixture {
@@ -29,5 +30,6 @@ val Kosmos.screenCaptureOverlayStateInteractor: ScreenCaptureOverlayStateInterac
             screenCaptureMarkupInteractor,
             screenCaptureRecordParametersInteractor,
             screenRecordCameraInteractor,
+            screenRecordingLogger,
         )
     }

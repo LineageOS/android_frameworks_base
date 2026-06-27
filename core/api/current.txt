@@ -5159,6 +5159,7 @@ package android.app {
 
   public class ActivityOptions {
     method @Nullable public android.graphics.Rect getLaunchBounds();
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @Nullable public android.app.ActivityOptions.LaunchCookie getLaunchCookie();
     method public int getLaunchDisplayId();
     method public boolean getLockTaskMode();
     method public int getPendingIntentBackgroundActivityStartMode();
@@ -5182,6 +5183,7 @@ package android.app {
     method @FlaggedApi("com.android.window.flags.touch_pass_through_opt_in") public void setAllowPassThroughOnTouchOutside(boolean);
     method public android.app.ActivityOptions setAppVerificationBundle(android.os.Bundle);
     method public android.app.ActivityOptions setLaunchBounds(@Nullable android.graphics.Rect);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public void setLaunchCookie(@Nullable android.app.ActivityOptions.LaunchCookie);
     method public android.app.ActivityOptions setLaunchDisplayId(int);
     method public android.app.ActivityOptions setLockTaskEnabled(boolean);
     method @FlaggedApi("com.android.window.flags.enable_require_movable_task_api") @NonNull @RequiresPermission(android.Manifest.permission.REPOSITION_SELF_WINDOWS) public android.app.ActivityOptions setMovableTaskRequired(boolean);
@@ -5199,6 +5201,13 @@ package android.app {
     field public static final int MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE = 4; // 0x4
     field public static final int MODE_BACKGROUND_ACTIVITY_START_DENIED = 2; // 0x2
     field public static final int MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED = 0; // 0x0
+  }
+
+  @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class ActivityOptions.LaunchCookie implements android.os.Parcelable {
+    ctor public ActivityOptions.LaunchCookie();
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.ActivityOptions.LaunchCookie> CREATOR;
   }
 
   public class AlarmManager {
@@ -10017,6 +10026,10 @@ package android.app.contentsafety {
     method @NonNull public android.app.contentsafety.ClassifiableContent.Builder setUri(@NonNull android.net.Uri);
   }
 
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public interface ContentClassificationCallback {
+    method public void onContentClassification(@NonNull android.app.contentsafety.ContentClassificationResult);
+  }
+
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentClassificationResult implements android.os.Parcelable {
     ctor public ContentClassificationResult(@NonNull android.content.LocusId, int);
     method public int describeContents();
@@ -10034,6 +10047,7 @@ package android.app.contentsafety {
     method @FlaggedApi("android.app.contentsafety.flags.content_safety_api_v2") @RequiresPermission("android.permission.CHECK_CONTENT_SAFETY") public void cancelClassification(@NonNull java.util.List<android.content.LocusId>);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @Nullable public android.content.Intent createContentRestrictedIntent(@NonNull android.content.LocusId);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public boolean isContentSafetyEnabled();
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestContentClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.app.contentsafety.ContentClassificationCallback);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void requestContentClassification(@NonNull android.app.contentsafety.ClassifiableContent, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.contentsafety.ContentClassificationResult, Exception>);
     field public static final String ACTION_SHOW_RESTRICTED_CONTENT_DETAILS = "android.app.contentsafety.action.SHOW_RESTRICTED_CONTENT_DETAILS";
     field public static final String EXTRA_CONTENT_LOCUS_ID = "android.app.contentsafety.extra.CONTENT_LOCUS_ID";
@@ -40646,7 +40660,7 @@ package android.provider {
     field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
     field @NonNull public static final android.net.Uri CONTENT_URI;
     field public static final String DIRECTORY_AUTHORITY = "authority";
-    field public static final String DIRECTORY_METADATA = "android.content.PeopleDirectory";
+    field public static final String DIRECTORY_PROPERTY = "android.content.PeopleDirectory";
     field public static final String PACKAGE_NAME = "package_name";
   }
 
@@ -44120,8 +44134,6 @@ package android.service.contentsafety {
     ctor public ContentSafetyAppService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public abstract android.app.contentsafety.ContentClassificationResult onClassifyContent(@NonNull android.app.contentsafety.ClassifiableContent);
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyDisabled();
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyEnabled();
     field public static final String ACTION_CONTENT_SAFETY_APP_SERVICE = "android.app.action.CONTENT_SAFETY_SERVICE";
   }
 

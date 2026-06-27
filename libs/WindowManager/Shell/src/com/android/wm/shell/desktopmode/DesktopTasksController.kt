@@ -7641,7 +7641,7 @@ class DesktopTasksController(
             }
         if (windowingMode == WINDOWING_MODE_FULLSCREEN) {
             dragAndDropFullscreenCookie = Binder()
-            opts.launchCookie = dragAndDropFullscreenCookie
+            opts.setLaunchCookie(dragAndDropFullscreenCookie)
         }
         val wct = WindowContainerTransaction()
         wct.sendPendingIntent(launchIntent, null, opts.toBundle())

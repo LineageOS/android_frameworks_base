@@ -45,7 +45,6 @@ object SubtitleArrayMapping {
         subtitleIdsMap["reverse"] = R.array.tile_states_reverse
         subtitleIdsMap["reduce_brightness"] = R.array.tile_states_reduce_brightness
         subtitleIdsMap["cameratoggle"] = R.array.tile_states_cameratoggle
-        subtitleIdsMap["camera"] = R.array.tile_states_camera
         subtitleIdsMap["mictoggle"] = R.array.tile_states_mictoggle
         subtitleIdsMap["controls"] = R.array.tile_states_controls
         subtitleIdsMap["wallet"] = R.array.tile_states_wallet

@@ -788,9 +788,7 @@ bool BootAnimation::findBootAnimationFileInternal(const std::vector<std::string>
 void BootAnimation::findBootAnimationFile() {
     ATRACE_CALL();
     const bool playDarkAnim = android::base::GetIntProperty("ro.boot.theme", 0) == 1;
-    const std::string productBootanimationFile = PRODUCT_BOOTANIMATION_DIR +
-        android::base::GetProperty("ro.product.bootanim.file", playDarkAnim ?
-            PRODUCT_BOOTANIMATION_DARK_FILE : PRODUCT_BOOTANIMATION_FILE);
+    const std::string productFile = android::base::GetProperty("ro.product.bootanim.file", "");
 
     std::vector<std::string> bootFiles;
     bootFiles.push_back(APEX_BOOTANIMATION_FILE);
@@ -798,7 +796,15 @@ void BootAnimation::findBootAnimationFile() {
         bootFiles.push_back(std::string(PRODUCT_BOOTANIMATION_DIR) +
             (playDarkAnim ? PRODUCT_2026_BOOTANIMATION_DARK_FILE : PRODUCT_2026_BOOTANIMATION_FILE));
     }
-    bootFiles.push_back(productBootanimationFile);
+    if (productFile.empty()) {
+        bootFiles.push_back(std::string(PRODUCT_BOOTANIMATION_DIR) +
+            (playDarkAnim ? PRODUCT_BOOTANIMATION_DARK_FILE : PRODUCT_BOOTANIMATION_FILE));
+    } else {
+        if (playDarkAnim) {
+            bootFiles.push_back(PRODUCT_BOOTANIMATION_DIR + ("dark-" + productFile));
+        }
+        bootFiles.push_back(PRODUCT_BOOTANIMATION_DIR + productFile);
+    }
     bootFiles.push_back(OEM_BOOTANIMATION_FILE);
     bootFiles.push_back(SYSTEM_BOOTANIMATION_FILE);
     static const std::vector<std::string> shutdownFiles = {

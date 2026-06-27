@@ -89,9 +89,7 @@ constructor(
 
     private suspend fun List<UserHandle>.getUserVisibleApps(): List<AppModel> {
         return this.flatMap { profile ->
-            userVisibleAppsRepository.retrieveUserVisibleApps(profile).map {
-                it.applicationInfo.toAppModel(packageManager)
-            }
+            userVisibleAppsRepository.retrieveUserVisibleApps(profile).map { it.toAppModel() }
         }
     }
 }

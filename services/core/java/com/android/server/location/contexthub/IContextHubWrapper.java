@@ -104,18 +104,21 @@ public abstract class IContextHubWrapper {
                 List<String> nanoappPermissions,
                 List<String> messagePermissions);
 
-        /** Handles the HAL service death. */
-        void handleServiceDied();
-
-        /** Handles a restart of the service. */
-        void handleServiceRestart();
-
         /**
          * Handles a message delivery status.
          *
          * @param messageDeliveryStatus The message delivery status to deliver.
          */
         void handleMessageDeliveryStatus(MessageDeliveryStatus messageDeliveryStatus);
+    }
+
+    /** The callback interface to use for HAL lifecycle events. */
+    public interface IHalLifecycleCallback {
+        /** Handles the HAL service death. */
+        void handleServiceDied();
+
+        /** Handles a restart of the service. */
+        void handleServiceRestart();
     }
 
     /**
@@ -408,6 +411,13 @@ public abstract class IContextHubWrapper {
             throws RemoteException;
 
     /**
+     * Registers a callback for HAL lifecycle events.
+     *
+     * @param callback The callback to register.
+     */
+    public void registerHalLifecycleCallback(IHalLifecycleCallback callback) {}
+
+    /**
      * Registers an existing callback with the Context Hub.
      *
      * @param contextHubId The ID of the Context Hub to register the callback with.
@@ -434,8 +444,7 @@ public abstract class IContextHubWrapper {
 
         private final Map<Integer, ContextHubAidlCallback> mAidlCallbackMap = new HashMap<>();
 
-        private Runnable mHandleServiceDeathCallback = null;
-        private Runnable mHandleServiceRestartCallback = null;
+        private IHalLifecycleCallback mHalLifecycleCallback = null;
 
         // Use this thread in case where the execution requires to be on a service thread.
         // For instance, AppOpsManager.noteOp requires the UPDATE_APP_OPS_STATS permission.
@@ -554,10 +563,10 @@ public abstract class IContextHubWrapper {
         @Override
         public void binderDied() {
             Log.i(TAG, "Context Hub AIDL HAL died");
-            if (mHandleServiceDeathCallback != null) {
-                mHandleServiceDeathCallback.run();
+            if (mHalLifecycleCallback != null) {
+                mHalLifecycleCallback.handleServiceDied();
             } else {
-                Log.e(TAG, "mHandleServiceDeathCallback is not set");
+                Log.e(TAG, "mHalLifecycleCallback is not set");
             }
 
             setHub(maybeConnectToAidlGetProxy());
@@ -568,10 +577,10 @@ public abstract class IContextHubWrapper {
             }
             linkWrapperToHubDeath();
 
-            if (mHandleServiceRestartCallback != null) {
-                mHandleServiceRestartCallback.run();
+            if (mHalLifecycleCallback != null) {
+                mHalLifecycleCallback.handleServiceRestart();
             } else {
-                Log.e(TAG, "mHandleServiceRestartCallback is not set");
+                Log.e(TAG, "mHalLifecycleCallback is not set");
             }
 
             mIsTestModeEnabled.set(false);
@@ -956,14 +965,17 @@ public abstract class IContextHubWrapper {
             }
         }
 
+        @Override
+        public void registerHalLifecycleCallback(IHalLifecycleCallback callback) {
+            mHalLifecycleCallback = callback;
+        }
+
         public void registerCallback(int contextHubId, ICallback callback) {
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return;
             }
 
-            mHandleServiceDeathCallback = callback::handleServiceDied;
-            mHandleServiceRestartCallback = callback::handleServiceRestart;
             mAidlCallbackMap.put(contextHubId, new ContextHubAidlCallback(contextHubId, callback));
             registerExistingCallback(contextHubId);
         }

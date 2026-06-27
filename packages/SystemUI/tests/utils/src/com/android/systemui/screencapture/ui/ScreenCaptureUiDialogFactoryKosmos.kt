@@ -20,6 +20,7 @@ import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.common.screenCaptureUiComponentBuilder
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
+import com.android.systemui.screencapture.ui.viewmodel.legacyScreenCaptureUiDialogViewModelFactory
 import com.android.systemui.screencapture.ui.viewmodel.screenCaptureUiDialogViewModelFactory
 import com.android.systemui.screencapture.ui.viewmodel.screenCaptureUiViewModelFactory
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
@@ -28,6 +29,7 @@ var Kosmos.screenCaptureUiDialogFactory by
     Kosmos.Fixture {
         ScreenCaptureUiDialogFactory(
             appContext = applicationContext,
+            legacyDialogViewModelFactory = legacyScreenCaptureUiDialogViewModelFactory,
             dialogViewModelFactory = screenCaptureUiDialogViewModelFactory,
             viewModelFactory = screenCaptureUiViewModelFactory,
             componentBuilders =

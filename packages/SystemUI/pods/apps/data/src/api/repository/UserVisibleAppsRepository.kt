@@ -17,18 +17,30 @@
 package com.android.systemui.apps.data.repository
 
 import android.annotation.WorkerThread
-import android.content.pm.LauncherActivityInfo
 import android.os.UserHandle
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import kotlinx.coroutines.flow.Flow
 
-/** A repository for fetching apps that are visible to the user. */
+/**
+ * A repository for fetching entry points (activities) that appear as individual "apps" to the user.
+ *
+ * **Note:** While a user perceives each icon in their launcher or app drawer as a distinct "app," a
+ * single application package (APK) can declare multiple launcher entry points. Therefore, this
+ * repository tracks individual launchable activities (represented by [UserVisibleAppModel]),
+ * meaning a single package name may appear multiple times in the returned lists.
+ */
 interface UserVisibleAppsRepository {
-    /** A flow emitting which apps are currently visible to the user. */
-    val userVisibleApps: Flow<List<LauncherActivityInfo>>
+    /**
+     * A flow emitting the list of launchable activities currently visible to the user as distinct
+     * app icons.
+     */
+    val userVisibleApps: Flow<List<UserVisibleAppModel>>
 
     /**
-     * Fetches which apps are currently visible to the provided user. Should be invoked on a
-     * background thread because it could make a binder call.
+     * Fetches the list of launchable activities currently visible to the provided user.
+     *
+     * Should be invoked on a background thread because it performs binder calls to system services
+     * to resolve the underlying activity components.
      */
-    @WorkerThread fun retrieveUserVisibleApps(userHandle: UserHandle): List<LauncherActivityInfo>
+    @WorkerThread fun retrieveUserVisibleApps(userHandle: UserHandle): List<UserVisibleAppModel>
 }

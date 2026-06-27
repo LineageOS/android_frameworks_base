@@ -81,8 +81,10 @@ public abstract class RavenwoodRunnerTestBase {
         RunMode runMode() default RunMode.Normal;
         String enablementPolicy() default "";
         String overridingRegex() default "";
-        boolean ignoreLargeTests() default false;
+
         boolean dumpTestsOnly() default false;
+        boolean excludeFlakyTests() default false;
+        boolean excludeLargeTests() default false;
     }
 
     private static final AtomicReference<Throwable> sError = new AtomicReference<>();
@@ -158,8 +160,9 @@ public abstract class RavenwoodRunnerTestBase {
                 expected.runMode(),
                 expected.enablementPolicy(),
                 expected.overridingRegex(),
-                expected.ignoreLargeTests(),
-                expected.dumpTestsOnly());
+                expected.dumpTestsOnly(),
+                expected.excludeFlakyTests(),
+                expected.excludeLargeTests());
 
         sError.set(null);
 

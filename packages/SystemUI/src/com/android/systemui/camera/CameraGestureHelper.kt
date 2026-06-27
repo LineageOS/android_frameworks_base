@@ -19,7 +19,6 @@ package com.android.systemui.camera
 import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.IActivityTaskManager
-import android.app.StatusBarManager
 import android.app.admin.DevicePolicyManager
 import android.content.ContentResolver
 import android.content.Context
@@ -33,7 +32,6 @@ import com.android.systemui.ActivityIntentHelper
 import com.android.systemui.camera.domain.interactor.CameraNotifyWarmUpInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.Flags
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.settings.DisplayTracker
 import com.android.systemui.shared.system.ActivityManagerKt.isInForeground
@@ -151,11 +149,9 @@ constructor(
                     Log.w("CameraGestureHelper", "Unable to start camera activity", e)
                 }
             }
-        } else if (Flags.qsCameraTile() && source == StatusBarManager.CAMERA_LAUNCH_SOURCE_QS_TILE) {
-            activityStarter.postStartActivityDismissingKeyguard(intent, 0)
         } else {
-            // We need to delay starting the activity because ResolverActivity finishes itself
-            // if launched from behind the lock-screen.
+            // We need to delay starting the activity because ResolverActivity finishes itself if
+            // launched from behind the lock-screen.
             activityStarter.startActivity(intent, false /* dismissShade */)
         }
 

@@ -405,7 +405,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @VisibleForTesting
     final SparseArray<AccessibilityUserState> mUserStates = new SparseArray<>();
 
-    private final UiAutomationManager mUiAutomationManager = new UiAutomationManager(mLock);
+    private final UiAutomationManager mUiAutomationManager =
+            Flags.enableConcurrentUiAutomation()
+                    ? null
+                    : new UiAutomationManager(mLock, UserHandle.USER_ALL);
     private final ProxyManager mProxyManager;
     private final AccessibilityTraceManager mTraceManager;
     private final CaptioningManagerImpl mCaptioningManagerImpl;
@@ -676,7 +679,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         mMagnificationProcessor = new MagnificationProcessor(mMagnificationController);
         mCaptioningManagerImpl = new CaptioningManagerImpl(mContext);
         mProxyManager = new ProxyManager(mLock, mA11yWindowManager, mContext, mMainHandler,
-                mUiAutomationManager, this);
+                this);
         mFlashNotificationsController = new FlashNotificationsController(mContext);
         mUmi = LocalServices.getService(UserManagerInternal.class);
         mInputManager = context.getSystemService(InputManager.class);
@@ -1097,7 +1100,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     public AccessibilityUserState getUserStateLocked(int userId) {
         AccessibilityUserState state = mUserStates.get(userId);
         if (state == null) {
-            state = new AccessibilityUserState(userId, mContext, this);
+            state = new AccessibilityUserState(userId, mContext, this, mLock);
             mUserStates.put(userId, state);
         }
         return state;
@@ -1574,7 +1577,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             Client client = new Client(callback, Binder.getCallingUid(), userState, deviceId);
             final int state;
             if (isProxyedClient) {
-                state = mProxyManager.getStateLocked(deviceId);
+                state = mProxyManager.getStateLocked(deviceId, resolvedUserId);
             } else if (resolvedUserId == mCurrentUserId) {
                 state = getClientStateLocked(userState);
             } else {
@@ -1724,13 +1727,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 wm.computeWindowsForAccessibility(displayId);
                 // The App side sends a event to notify that the window visible or focused,
                 // but the window information in framework is not updated yet, so we postpone it.
-                if (postponeWindowStateEvent(event)) {
+                if (postponeWindowStateEvent(event, resolvedUserId)) {
                     return;
                 }
             }
 
             synchronized (mLock) {
-                dispatchAccessibilityEventLocked(event);
+                dispatchAccessibilityEventLocked(event, resolvedUserId);
             }
         }
 
@@ -1739,14 +1742,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
     }
 
-    private void dispatchAccessibilityEventLocked(AccessibilityEvent event) {
+    @GuardedBy("mLock")
+    private void dispatchAccessibilityEventLocked(AccessibilityEvent event, @UserIdInt int userId) {
         if (mProxyManager.isProxyedDisplay(event.getDisplayId())) {
             mProxyManager.sendAccessibilityEventLocked(event);
         } else {
-            notifyAccessibilityServicesDelayedLocked(event, false);
-            notifyAccessibilityServicesDelayedLocked(event, true);
+            notifyAccessibilityServicesDelayedLocked(event, false, userId);
+            notifyAccessibilityServicesDelayedLocked(event, true, userId);
         }
-        mUiAutomationManager.sendAccessibilityEventLocked(event);
+        getUiAutomationManagerLocked(userId).sendAccessibilityEventLocked(event);
     }
 
     private void sendAccessibilityEventToInputFilter(AccessibilityEvent event) {
@@ -1870,7 +1874,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
             // The automation service can suppress other services.
             final AccessibilityUserState userState = getUserStateLocked(resolvedUserId);
-            if (mUiAutomationManager.suppressingAccessibilityServicesLocked()) {
+            if (getUiAutomationManagerLocked(resolvedUserId)
+                    .suppressingAccessibilityServicesLocked()) {
                 return Collections.emptyList();
             }
 
@@ -1997,7 +2002,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
         synchronized (mLock) {
             changeCurrentUserForTestAutomationIfNeededLocked(userId);
-            mUiAutomationManager.registerUiTestAutomationServiceLocked(owner, serviceClient,
+            getUiAutomationManagerLocked(userId)
+                    .registerUiTestAutomationServiceLocked(owner, serviceClient,
                     mContext, accessibilityServiceInfo, sIdCounter++, mMainHandler,
                     mSecurityPolicy, this, getTraceManager(), mWindowManagerService,
                     getSystemActionPerformer(), mA11yWindowManager, flags);
@@ -2013,7 +2019,21 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     FLAGS_ACCESSIBILITY_MANAGER, "serviceClient=" + serviceClient);
         }
         synchronized (mLock) {
-            mUiAutomationManager.unregisterUiTestAutomationServiceLocked(serviceClient);
+            // Find the UiAutomationManager that owns the serviceClient. We cannot rely on
+            // getCallingUserId() because a privileged caller (e.g., Shell) might be
+            // unregistering a service that was registered for another user.
+            UiAutomationManager uiAutomationManager = null;
+            for (int i = 0; i < mUserStates.size(); i++) {
+                AccessibilityUserState userState = mUserStates.valueAt(i);
+                if (userState.mUiAutomationManager.ownsServiceClient(serviceClient)) {
+                    uiAutomationManager = userState.mUiAutomationManager;
+                    break;
+                }
+            }
+            if (uiAutomationManager == null) {
+                uiAutomationManager = getUiAutomationManagerLocked(UserHandle.getCallingUserId());
+            }
+            uiAutomationManager.unregisterUiTestAutomationServiceLocked(serviceClient);
             restoreCurrentUserAfterTestAutomationIfNeededLocked();
         }
     }
@@ -2738,7 +2758,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
     private int getClientStateLocked(AccessibilityUserState userState) {
         return userState.getClientStateLocked(
-            mUiAutomationManager.canIntrospect(),
+            getUiAutomationManagerLocked(userState.mUserId).canIntrospect(),
             mTraceManager.getTraceStateForAccessibilityManagerClientState());
     }
 
@@ -3165,11 +3185,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      *
      * @param event The event.
      * @param isDefault True to notify default listeners, not default services.
+     * @param userId The user ID.
      */
     private void notifyAccessibilityServicesDelayedLocked(AccessibilityEvent event,
-            boolean isDefault) {
+            boolean isDefault, @UserIdInt int userId) {
         try {
-            AccessibilityUserState state = getCurrentUserStateLocked();
+            AccessibilityUserState state = getUserStateLocked(userId);
             for (int i = 0, count = state.mBoundServices.size(); i < count; i++) {
                 AccessibilityServiceConnection service = state.mBoundServices.get(i);
 
@@ -3217,8 +3238,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
 
         relevantEventTypes |= isClientInPackageAllowlist(
-                mUiAutomationManager.getServiceInfo(), client)
-                ? mUiAutomationManager.getRelevantEventTypes()
+                getUiAutomationManagerLocked(userState.mUserId).getServiceInfo(), client)
+                ? getUiAutomationManagerLocked(userState.mUserId).getRelevantEventTypes()
                 : 0;
         return relevantEventTypes;
     }
@@ -3453,6 +3474,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
     }
 
+    @GuardedBy("mLock")
     private void updateServicesLocked(AccessibilityUserState userState) {
         Map<ComponentName, AccessibilityServiceConnection> componentNameToServiceMap =
                 userState.mComponentNameToServiceMap;
@@ -3478,7 +3500,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
 
             if (userState.mEnabledServices.contains(componentName)
-                    && !mUiAutomationManager.suppressingAccessibilityServicesLocked()) {
+                    && !getUiAutomationManagerLocked(userState.mUserId)
+                            .suppressingAccessibilityServicesLocked()) {
                 // Skip the component since it may be crashed.
                 if (userState.getCrashedServicesLocked().contains(componentName)) {
                     continue;
@@ -3651,11 +3674,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     private void updateInputFilter(AccessibilityUserState userState) {
-        if (mUiAutomationManager.suppressingAccessibilityServicesLocked()) return;
-
         boolean setInputFilter = false;
         AccessibilityInputFilter inputFilter = null;
         synchronized (mLock) {
+            if (getUiAutomationManagerLocked(userState.mUserId)
+                    .suppressingAccessibilityServicesLocked()) {
+                return;
+            }
             int flags = 0;
             if (userState.isMagnificationSingleFingerTripleTapEnabledLocked()) {
                 flags |= AccessibilityInputFilter
@@ -3837,6 +3862,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * @param userState the new user state
      * @param forceUpdate whether to force an update of the app Clients.
      */
+    @GuardedBy("mLock")
     private void onUserStateChangedLocked(AccessibilityUserState userState, boolean forceUpdate) {
         Slog.v(LOG_TAG, TextUtils.formatSimple(
                 "onUserStateChangedLocked for userId: %d, forceUpdate: %s",
@@ -3886,7 +3912,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         // binding we do an update pass after each bind event, so we run this
         // code and register the callback if needed.
 
-        boolean observingWindows = mUiAutomationManager.canRetrieveInteractiveWindowsLocked()
+        boolean observingWindows = getUiAutomationManagerLocked(userState.mUserId)
+                .canRetrieveInteractiveWindowsLocked()
                 || mProxyManager.canRetrieveInteractiveWindowsLocked();
         List<AccessibilityServiceConnection> boundServices = userState.mBoundServices;
         final int boundServiceCount = boundServices.size();
@@ -4007,9 +4034,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         return somethingChanged;
     }
 
+    @GuardedBy("mLock")
     private void updateAccessibilityEnabledSettingLocked(AccessibilityUserState userState) {
-        final boolean isA11yEnabled = mUiAutomationManager.canIntrospect()
-                || userState.isHandlingAccessibilityEventsLocked();
+        final boolean isA11yEnabled =
+                getUiAutomationManagerLocked(userState.mUserId).canIntrospect()
+                        || userState.isHandlingAccessibilityEventsLocked();
         final long identity = Binder.clearCallingIdentity();
         try {
             Settings.Secure.putIntForUser(mContext.getContentResolver(),
@@ -4084,7 +4113,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     private void updateTouchExplorationLocked(AccessibilityUserState userState) {
-        boolean touchExplorationEnabled = mUiAutomationManager.isTouchExplorationEnabledLocked();
+        boolean touchExplorationEnabled = getUiAutomationManagerLocked(userState.mUserId)
+                .isTouchExplorationEnabledLocked();
         boolean serviceHandlesDoubleTapEnabled = false;
         boolean requestMultiFingerGestures = false;
         boolean requestTwoFingerPassthrough = false;
@@ -4229,12 +4259,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         return false;
     }
 
+    @GuardedBy("mLock")
     private void updateMagnificationLocked(AccessibilityUserState userState) {
         if (userState.mUserId != mCurrentUserId) {
             return;
         }
 
-        if (mUiAutomationManager.suppressingAccessibilityServicesLocked()
+        if (getUiAutomationManagerLocked(userState.mUserId).suppressingAccessibilityServicesLocked()
                 && mMagnificationController.isFullScreenMagnificationControllerInitialized()) {
             getMagnificationController().getFullScreenMagnificationController().unregisterAll();
             return;
@@ -5776,7 +5807,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             for (int i = 0; i < userCount; i++) {
                 mUserStates.valueAt(i).dump(fd, pw, args);
             }
-            if (mUiAutomationManager.isUiAutomationRunningLocked()) {
+            if (mUiAutomationManager != null
+                    && mUiAutomationManager.isUiAutomationRunningLocked()) {
                 mUiAutomationManager.dumpUiAutomationService(fd, pw, args);
                 pw.println();
             }
@@ -5875,6 +5907,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     @Override
+    @GuardedBy("mLock")
     public void updateWindowsForAccessibilityCallbackLocked() {
         updateWindowsForAccessibilityCallbackLocked(getUserStateLocked(mCurrentUserId));
     }
@@ -5887,6 +5920,33 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @Override
     public RemoteCallbackList<IAccessibilityManagerClient> getCurrentUserClientsLocked() {
         return getCurrentUserState().mUserClients;
+    }
+
+    @GuardedBy("mLock")
+    private UiAutomationManager getUiAutomationManagerLocked(@UserIdInt int userId) {
+        if (Flags.enableConcurrentUiAutomation()) {
+            return getUserStateLocked(userId).getUiAutomationManager();
+        } else {
+            return mUiAutomationManager;
+        }
+    }
+
+    @Override
+    @GuardedBy("mLock")
+    public boolean canUiAutomationIntrospectLocked(@UserIdInt int userId) {
+        return getUiAutomationManagerLocked(userId).canIntrospect();
+    }
+
+    @Override
+    @GuardedBy("mLock")
+    public int getUiAutomationRelevantEventTypesLocked(@UserIdInt int userId) {
+        return getUiAutomationManagerLocked(userId).getRelevantEventTypes();
+    }
+
+    @Override
+    @GuardedBy("mLock")
+    public AccessibilityServiceInfo getUiAutomationServiceInfoLocked(@UserIdInt int userId) {
+        return getUiAutomationManagerLocked(userId).getServiceInfo();
     }
 
     @Override
@@ -6279,6 +6339,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         int mLastSentRelevantEventTypes;
         int mUid;
         int mDeviceId = DEVICE_ID_DEFAULT;
+        final int mUserId;
 
         private Client(IAccessibilityManagerClient callback, int clientUid,
                 AccessibilityUserState userState, int deviceId) {
@@ -6286,6 +6347,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mPackageNames = mPackageManager.getPackagesForUid(clientUid);
             mUid = clientUid;
             mDeviceId = deviceId;
+            mUserId = userState.mUserId;
             synchronized (mLock) {
                 if (mProxyManager.isProxyedDeviceId(deviceId)) {
                     mLastSentRelevantEventTypes =
@@ -7143,10 +7205,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
         private final AccessibilityEvent mPendingEvent;
         private final int mWindowId;
+        private final int mUserId;
 
-        SendWindowStateChangedEventRunnable(@NonNull AccessibilityEvent event) {
+        SendWindowStateChangedEventRunnable(@NonNull AccessibilityEvent event,
+                @UserIdInt int userId) {
             mPendingEvent = event;
             mWindowId = event.getRealWindowId();
+            mUserId = userId;
         }
 
         @Override
@@ -7157,9 +7222,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
         }
 
+        @GuardedBy("mLock")
         private void sendPendingEventLocked() {
             mSendWindowStateChangedEventRunnables.remove(this);
-            dispatchAccessibilityEventLocked(mPendingEvent);
+            int userId = Flags.enableConcurrentUiAutomation() ? mUserId : mCurrentUserId;
+            dispatchAccessibilityEventLocked(mPendingEvent, userId);
         }
 
         private int getWindowId() {
@@ -7392,9 +7459,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * {@link AccessibilityEvent#TYPE_WINDOW_STATE_CHANGED}
      * which doesn't have the corresponding window until the window is added or timeout.
      *
+     * @param event The event.
+     * @param userId The user ID.
      * @return {@code true} if the event is postponed.
      */
-    private boolean postponeWindowStateEvent(AccessibilityEvent event) {
+    private boolean postponeWindowStateEvent(AccessibilityEvent event, @UserIdInt int userId) {
         synchronized (mLock) {
             final int resolvedWindowId = mA11yWindowManager.resolveParentWindowIdLocked(
                     event.getRealWindowId());
@@ -7402,7 +7471,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 return false;
             }
             final SendWindowStateChangedEventRunnable pendingRunnable =
-                    new SendWindowStateChangedEventRunnable(new AccessibilityEvent(event));
+                    new SendWindowStateChangedEventRunnable(new AccessibilityEvent(event), userId);
             mMainHandler.postDelayed(pendingRunnable,
                     POSTPONE_WINDOW_STATE_CHANGED_EVENT_TIMEOUT_MILLIS);
             mSendWindowStateChangedEventRunnables.add(pendingRunnable);

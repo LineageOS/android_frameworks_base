@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
+import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.largescreen.ui.compose.LargeScreenCaptureContent
+import com.android.systemui.screencapture.record.smallscreen.ui.compose.LegacySmallScreenCaptureRecordContent
 import com.android.systemui.screencapture.record.smallscreen.ui.compose.SmallScreenCaptureRecordContent
 import com.android.systemui.screencapture.record.ui.viewmodel.ScreenCaptureRecordViewModel
 import dagger.Lazy
@@ -32,8 +34,10 @@ import javax.inject.Inject
 class ScreenCaptureRecordContent
 @Inject
 constructor(
+    private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     private val screenCaptureRecordViewModelFactory: ScreenCaptureRecordViewModel.Factory,
     private val largeScreenCaptureContent: Lazy<LargeScreenCaptureContent>,
+    private val legacySmallScreenCaptureRecordContent: Lazy<LegacySmallScreenCaptureRecordContent>,
     private val smallScreenCaptureRecordContent: Lazy<SmallScreenCaptureRecordContent>,
 ) : ScreenCaptureContent {
 
@@ -47,7 +51,12 @@ constructor(
                 if (viewModel.isLargeScreen) {
                     largeScreenCaptureContent.get()
                 } else {
-                    smallScreenCaptureRecordContent.get()
+                    if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+                            smallScreenCaptureRecordContent
+                        } else {
+                            legacySmallScreenCaptureRecordContent
+                        }
+                        .get()
                 }
             }
             .Content()

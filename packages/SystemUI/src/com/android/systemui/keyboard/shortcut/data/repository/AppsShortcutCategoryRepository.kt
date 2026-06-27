@@ -17,8 +17,8 @@
 package com.android.systemui.keyboard.shortcut.data.repository
 
 import android.content.Context
-import android.content.pm.LauncherActivityInfo
 import com.android.systemui.apps.data.repository.UserVisibleAppsRepository
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyboard.shortcut.shared.model.Shortcut
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategory
@@ -30,7 +30,6 @@ import com.android.systemui.res.R
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 class AppsShortcutCategoryRepository
@@ -64,19 +63,19 @@ constructor(
         }
 
     private fun convertLauncherActivityInfoToShortcutModel(
-        activityInfos: List<LauncherActivityInfo>
+        activityInfos: List<UserVisibleAppModel>
     ): List<Shortcut> {
         return activityInfos.map { activityInfo ->
             Shortcut(
-                label = activityInfo.label.toString(),
+                label = activityInfo.launcherLabel.toString(),
                 commands = emptyList(),
                 icon =
                     ShortcutIcon(
-                        packageName = activityInfo.applicationInfo.packageName,
-                        resourceId = activityInfo.applicationInfo.iconRes,
+                        packageName = activityInfo.packageName,
+                        resourceId = activityInfo.applicationIconRes,
                     ),
-                pkgName = activityInfo.componentName.packageName,
-                className = activityInfo.componentName.className,
+                pkgName = activityInfo.packageName,
+                className = activityInfo.className,
             )
         }
     }

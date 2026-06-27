@@ -42,11 +42,17 @@ class NoopDeviceEntryFaceAuthInteractor @Inject constructor() : DeviceEntryFaceA
     override val isBypassEnabled: Flow<Boolean> = flowOf(false)
     override val isCameraPrivacyInterfering: StateFlow<Boolean> = MutableStateFlow(false)
 
+    override val canFaceAuthRunFlow: StateFlow<Boolean> = MutableStateFlow(false)
+
     override fun canFaceAuthRun(): Boolean = false
+
+    override val isAuthRunningFlow: StateFlow<Boolean> = MutableStateFlow(false)
 
     override fun isAuthRunning(): Boolean = false
 
     override fun isDetectRunning(): Boolean = false
+
+    override val isFaceAuthEnabledAndEnrolledFlow: StateFlow<Boolean> = MutableStateFlow(false)
 
     override fun isFaceAuthEnabledAndEnrolled(): Boolean = false
 
@@ -69,6 +75,8 @@ class NoopDeviceEntryFaceAuthInteractor @Inject constructor() : DeviceEntryFaceA
     override fun onNotificationPanelClicked() {}
 
     override fun onSwipeUpOnBouncer() {}
+
+    override fun onRetryButtonClicked() {}
 
     override fun onSecureLockDeviceBiometricAuthRequested() {}
 

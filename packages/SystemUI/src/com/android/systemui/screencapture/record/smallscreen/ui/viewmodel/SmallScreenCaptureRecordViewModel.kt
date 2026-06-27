@@ -35,9 +35,11 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarge
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
+import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTooltipsInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTransformationInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
 import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screencapture.record.smallscreen.domain.interactor.RecordDetailsStateInteractor
@@ -77,6 +79,7 @@ constructor(
     recordDetailsTargetInteractor: RecordDetailsTargetInteractor,
     private val recordDetailsStateInteractor: RecordDetailsStateInteractor,
     private val screenRecordCameraInteractor: ScreenRecordCameraInteractor,
+    private val cameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
     private val uiEventLogger: UiEventLogger,
     private val defaultDetailsPopupType: Details,
 ) : HydratedActivatable(), DrawableLoaderViewModel by drawableLoaderViewModel {
@@ -99,6 +102,7 @@ constructor(
         recordDetailsTargetInteractor: RecordDetailsTargetInteractor,
         recordDetailsStateInteractor: RecordDetailsStateInteractor,
         screenRecordCameraInteractor: ScreenRecordCameraInteractor,
+        cameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
         uiEventLogger: UiEventLogger,
     ) : this(
         bgContext,
@@ -116,6 +120,7 @@ constructor(
         recordDetailsTargetInteractor,
         recordDetailsStateInteractor,
         screenRecordCameraInteractor,
+        cameraTooltipsInteractor,
         uiEventLogger,
         Details.Invisible,
     )
@@ -199,6 +204,10 @@ constructor(
         !isRecording && !recordDetailsParametersViewModel.shouldShowFrontCamera
     }
     val isTransient: Boolean by screenCaptureCameraTransformationInteractor::isTransforming
+    val tooltip: CameraTooltip by
+        cameraTooltipsInteractor.tooltip.hydratedStateOf(
+            "ScreenCaptureRecordSmallScreenViewModel#tooltip"
+        )
 
     override suspend fun onActivated() {
         coroutineScope {
@@ -281,6 +290,10 @@ constructor(
             uiEventLogger.log(ScreenRecordEvent.SCREEN_RECORD_RECORDING_STARTED)
         }
         dismiss()
+    }
+
+    fun setTooltip(cameraTooltip: CameraTooltip) {
+        cameraTooltipsInteractor.setTooltip(cameraTooltip)
     }
 
     private suspend fun startRecording() {

@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"भ्वाइस मेल म्यासेजहरू"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Wi-Fi कल"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"SIM को स्थिति"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"यो च्यानल SIM को स्थिति परिवर्तन भएको कुरा जानकारी दिने नोटिफिकेसनहरू पठाउन प्रयोग गरिन्छ।"</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"सुरक्षा तथा गोपनीयता"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"उच्च प्राथमिकता रहेको SIM को स्थिति"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"सहकर्मी अनुरोध गरियो। TTY मोड पूर्ण"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"सहकर्मी अनुरोध गरियो। TTY मोड HCO"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"तपाईंको संगठनले यस डिभाइसको व्यवस्थापन गर्दछ र नेटवर्क ट्राफिकको अनुगमन गर्न सक्छ। विवरणहरूका लागि ट्याप गर्नुहोस्।"</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"एपहरूले तपाईंको स्थान प्रयोग गर्न सक्छन्"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"थप जानकारी प्राप्त गर्न आफ्ना IT प्रशासकसँग सम्पर्क गर्नुहोस्"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Wi-Fi हटस्पटको सुरक्षासम्बन्धी अपडेट गरिएको छ"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"तपाईंका IT एड्मिनले तपाईंको Wi-Fi हटस्पटका सुरक्षासम्बन्धी मापदण्डहरू अपडेट गर्नुभएको छ।"</string>
     <string name="geofencing_service" msgid="3826902410740315456">"जियोफेन्सिङ सेवा"</string>
     <string name="country_detector" msgid="7023275114706088854">"देश पत्ता लगाउने सुविधा"</string>
     <string name="location_service" msgid="2439187616018455546">"लोकेसन सर्भिस"</string>
@@ -1372,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"यस कार्यको लागि पूर्वनिर्धारितबाट प्रयोग गर्नुहोस्।"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"अर्को एप प्रयोग गर्नुहोस्"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"प्रणाली सेटिङहरूमा पूर्वनिर्धारितलाई हटाउनुहोस् &gt; एपहरू &gt; डाउनलोड।"</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"सिस्टम सेटिङ, त्यसपछि एपहरू अनि डाउनलोड गरिएका एपहरूमा गई डिफल्ट एप हटाउनुहोस्।"</string>
     <string name="chooseActivity" msgid="8563390197659779956">"एउटा कार्यको चयन गर्नुहोस्"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"USB उपकरणको लागि एउटा एप छान्नुहोस्"</string>
     <string name="noApplications" msgid="1186909265235544019">"कुनै पनि एपहरूले यो कार्य गर्न सक्दैनन्।"</string>
@@ -1504,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"कहिल्यै अनुमति नदिनुहोस्"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"SIM कार्ड हटाइयो"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"तपाईंले वैध SIM कार्ड हालेर डिभाइस रिस्टार्ट गरेपछि मात्र मोबाइल नेटवर्क उपलब्ध हुने छ।"</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"<xliff:g id="CARRIER">%1$s</xliff:g> SIM कार्ड लक गरिएको छ"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM कार्ड लक गरिएको छ"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"तपाईंको SIM लक गरिएको छ। तपाईंले अर्को डिभाइसमा यो SIM प्रयोग गर्न SIM को PIN हाल्नु पर्ने हुन्छ।"</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"PIN हेर्नुहोस्"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"भयो"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM कार्ड हालियो"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"मोबाइल नेटवर्क पहुँच गर्न तपाईँको उपकरण पुनःस्टार्ट गर्नुहोस्।"</string>
@@ -1946,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"बदल्नुहोस्"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"सेटिङ"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"बदलेर <xliff:g id="NAME">%1$s</xliff:g> बनाइँदै छ…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"नयाँ प्रयोगकर्ताका रूपमा बदलिँदै छ…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"साइन आउट गरिँदै छ…"</string>
     <string name="owner_name" msgid="8713560351570795743">"मालिक"</string>
     <string name="guest_name" msgid="8502103277839834324">"अतिथि"</string>

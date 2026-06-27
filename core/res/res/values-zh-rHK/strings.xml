@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"留言訊息"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Wi-Fi 通話"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"SIM 卡狀態"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"此頻道用於 SIM 卡狀態變更通知。"</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"安全性與私隱權"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"重要 SIM 卡狀態"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"對方曾要求 TTY 完整模式"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"對方曾要求 TTY 模式 (HCO)"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"你的機構會管理此裝置，並可能會監控網絡流量。輕按即可瞭解詳情。"</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"應用程式可存取你的位置"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"請聯絡你的 IT 管理員以瞭解詳情"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Wi-Fi 熱點安全性設定已更新"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"IT 管理員已更新 Wi-Fi 熱點安全規定。"</string>
     <string name="geofencing_service" msgid="3826902410740315456">"地理圍欄服務"</string>
     <string name="country_detector" msgid="7023275114706088854">"國家/地區偵測器"</string>
     <string name="location_service" msgid="2439187616018455546">"定位服務"</string>
@@ -1372,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"設定用於執行這項操作。"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"使用不同的應用程式"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"前往 [系統設定] &gt; [應用程式] &gt; [已下載] 清除預設值。"</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"去「系統設定」㩒 [應用程式]，再㩒 [已下載]，就可以清除預設值。"</string>
     <string name="chooseActivity" msgid="8563390197659779956">"選擇操作"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"選取要以 USB 裝置存取的應用程式"</string>
     <string name="noApplications" msgid="1186909265235544019">"沒有應用程式可執行這項操作。"</string>
@@ -1504,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"絕不允許"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"已移除 SIM 卡"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"你必須重新啟動並新增有效的 SIM 卡，才能使用流動網絡。"</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"<xliff:g id="CARRIER">%1$s</xliff:g> SIM 卡已鎖定"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM 卡已鎖定"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM 卡已鎖定。如要在另一部裝置上使用，你需要輸入 SIM 卡 PIN。"</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"查看 PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"完成"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"已新增 SIM 卡"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"重新啟動裝置，才能使用流動網絡。"</string>
@@ -1946,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"切換"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"設定"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"正在切換至<xliff:g id="NAME">%1$s</xliff:g>…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"正在切換至新使用者…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"正在登出…"</string>
     <string name="owner_name" msgid="8713560351570795743">"擁有者"</string>
     <string name="guest_name" msgid="8502103277839834324">"訪客"</string>

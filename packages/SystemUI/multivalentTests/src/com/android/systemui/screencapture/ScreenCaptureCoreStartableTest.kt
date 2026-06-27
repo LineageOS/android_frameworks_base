@@ -60,6 +60,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
+@EnableFlags(Flags.FLAG_SCREEN_REACTIONS_NEW_EDU)
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -70,6 +71,7 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
             screenCaptureUiDialogFactory =
                 mock<ScreenCaptureUiDialogFactory> {
                     on { create(any(), any()) } doReturn mock<SystemUIDialog>()
+                    on { createJoinedDialog(any(), any()) } doReturn mock<SystemUIDialog>()
                 }
             postRecordingShelfFactory =
                 mock<PostRecordingShelf.Factory> {
@@ -109,7 +111,7 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
             underTest.start()
             screenCaptureUiInteractor.show(ScreenCaptureUiParameters.Record())
 
-            verify(screenCaptureUiDialogFactory).create(displayCaptor.capture(), any())
+            verify(screenCaptureUiDialogFactory).createJoinedDialog(displayCaptor.capture(), any())
             assertThat(displayCaptor.lastValue.displayId).isEqualTo(display2.displayId)
         }
 
@@ -125,7 +127,7 @@ class ScreenCaptureCoreStartableTest : SysuiTestCase() {
             underTest.start()
             screenCaptureUiInteractor.show(ScreenCaptureUiParameters.Record())
 
-            verify(screenCaptureUiDialogFactory).create(displayCaptor.capture(), any())
+            verify(screenCaptureUiDialogFactory).createJoinedDialog(displayCaptor.capture(), any())
             assertThat(displayCaptor.lastValue.displayId).isEqualTo(display1.displayId)
         }
 

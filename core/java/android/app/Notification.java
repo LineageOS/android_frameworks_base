@@ -15487,7 +15487,9 @@ public class Notification implements Parcelable
      * <p>If the Notification does not have a {@link CompactContent}, then this method will
      * return a {@link ResolvedBasicCompactContent}.
      * <ul>
-     *     <li>The icon will be as if the app provided {@link CompactIcon#auto()}.
+     *     <li>The icon will be as if the app provided {@link CompactIcon#auto()}, unless the app
+     *     does not target {@link Build.VERSION_CODES#CINNAMON_BUN}, in which case it will be
+     *     the value of {@link #getSmallIcon()}.
      *     <li>The text will be a {@link Metric.MetricValue} populated based on the data in the
      *     Notification, using the following ordered list of checks:
      *     <ol>
@@ -15532,7 +15534,7 @@ public class Notification implements Parcelable
             }
         }
 
-        CompactContent defaultContent = getDefaultCompactContent(builder);
+        CompactContent defaultContent = getDefaultCompactContent(context, builder);
         return CompactContentResolver.resolveCompactContent(context, this, builder, defaultContent);
     }
 
@@ -15541,7 +15543,14 @@ public class Notification implements Parcelable
      * have a CompactContent...").
      */
     @FlaggedApi(Flags.FLAG_API_NOTIFICATION_CHIP)
-    private BasicCompactContent getDefaultCompactContent(Builder builder) {
+    @SuppressWarnings("AndroidFrameworkCompatChange") // Cannot use CompatChange -- client side
+    // code, plus the SDK check is on a different package than the caller.
+    private BasicCompactContent getDefaultCompactContent(Context context, Builder builder) {
+        ApplicationInfo appInfo = requireNonNull(getApplicationInfo(context));
+        CompactIcon compactIcon = appInfo.targetSdkVersion >= Build.VERSION_CODES.CINNAMON_BUN
+                ? CompactIcon.auto()
+                : CompactIcon.useSmallIcon();
+
         CompactText compactText;
         if (getShortCriticalText() != null) {
             compactText = CompactText.useShortCriticalText();
@@ -15559,7 +15568,7 @@ public class Notification implements Parcelable
             compactText = CompactText.none();
         }
 
-        return new BasicCompactContent(CompactIcon.auto(), compactText);
+        return new BasicCompactContent(compactIcon, compactText);
     }
 
     @FlaggedApi(Flags.FLAG_API_NOTIFICATION_CHIP)
@@ -15606,12 +15615,8 @@ public class Notification implements Parcelable
                 Notification notification, CompactIcon icon) {
             ApplicationInfo appInfo = requireNonNull(notification.getApplicationInfo(context));
             if (icon.mWhich == CompactIcon.ICON_AUTO) {
-                boolean useSmall = notification.extras.getBoolean(EXTRA_PREFER_SMALL_ICON, true);
-                return useSmall
-                        ? new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_SMALL_ICON,
-                                notification.getSmallIcon())
-                        : new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON,
-                                Icon.createWithResource(appInfo.packageName, appInfo.icon));
+                return new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON,
+                        Icon.createWithResource(appInfo.packageName, appInfo.icon));
             } else if (icon.mWhich == CompactIcon.ICON_SMALL) {
                 return new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_SMALL_ICON,
                         notification.getSmallIcon());

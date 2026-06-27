@@ -337,6 +337,19 @@ private fun ContentScope.QuickSettingsContainer(
 
     LaunchedEffectWithLifecycle(Unit) { contentViewModel.detectIsShadeTouchable() }
 
+    val fadeInDelay =
+        LocalResources.current.getInteger(
+            R.integer.quick_settings_shade_overlay_content_transition_fade_in_delay
+        )
+    val fadeInDuration =
+        LocalResources.current.getInteger(
+            R.integer.quick_settings_shade_overlay_content_transition_fade_in_duration
+        )
+    val fadeOutDuration =
+        LocalResources.current.getInteger(
+            R.integer.quick_settings_shade_overlay_content_transition_fade_out_duration
+        )
+
     val animatedTransitionState = remember { SeekableTransitionState(currentTargetState) }
     val contentTransition =
         rememberTransition(animatedTransitionState, "QuickSettingsContentTransition")
@@ -361,7 +374,10 @@ private fun ContentScope.QuickSettingsContainer(
                 .onLayoutRectChanged { currentHeight = it.height }
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
-        transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
+        transitionSpec = {
+            fadeIn(tween(fadeInDuration, delayMillis = fadeInDelay)) togetherWith
+                fadeOut(tween(fadeOutDuration))
+        },
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {

@@ -510,8 +510,11 @@ else
     done
 fi
 
+# Always exclude flaky tests
+run export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+
 if (( $exclude_large_tests )) ; then
-    run export RAVENWOOD_SKIP_LARGE_TESTS=1
+    run export RAVENWOOD_EXCLUDE_LARGE_TESTS=1
 fi
 
 
@@ -530,7 +533,8 @@ fi
 echo "RAVENWOOD_RUN_DISABLED_TESTS=$RAVENWOOD_RUN_DISABLED_TESTS"
 echo "RAVENWOOD_FILTER_REGEX=$RAVENWOOD_FILTER_REGEX"
 echo "RAVENWOOD_HIDE_DISABLED_TESTS=$RAVENWOOD_HIDE_DISABLED_TESTS"
-echo "RAVENWOOD_SKIP_LARGE_TESTS=$RAVENWOOD_SKIP_LARGE_TESTS"
+echo "RAVENWOOD_EXCLUDE_LARGE_TESTS=$RAVENWOOD_EXCLUDE_LARGE_TESTS"
+echo "RAVENWOOD_EXCLUDE_FLAKY_TESTS=$RAVENWOOD_EXCLUDE_FLAKY_TESTS"
 echo "RAVENWOOD_DUMP_TESTS_ONLY=$RAVENWOOD_DUMP_TESTS_ONLY"
 echo "RAVENWOOD_BUGREPORT_DIR=$RAVENWOOD_BUGREPORT_DIR"
 echo "RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=$RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK"
@@ -543,34 +547,7 @@ echo "RAVENWOOD_STAT_FILE_MARKER=$RAVENWOOD_STAT_FILE_MARKER"
 
 
 
-# Exclusion filter annotations
-exclude_annos=()
-# Always ignore flaky tests
-exclude_annos+=(
-    "android.platform.test.annotations.FlakyTest"
-    "androidx.test.filters.FlakyTest"
-)
-# Maybe ignore large tests
-if (( $exclude_large_tests )) ; then
-    exclude_annos+=(
-        "android.platform.test.annotations.LargeTest"
-        "androidx.test.filters.LargeTest"
-    )
-fi
 
-# Add per-module arguments
-extra_args+=("--")
-
-# Need to add the following two options for each module.
-# But we can't add it to non-ravenwood tests, so use $raven_targets
-# instead of $targets.
-for module in "${raven_targets[@]}" ; do
-    for anno in "${exclude_annos[@]}" ; do
-        extra_args+=(
-            "--module-arg $module:exclude-annotation:$anno"
-            )
-    done
-done
 
 set +e # Do not exit even if the atest command fails
 run $dry_run ${ATEST:-atest} --class-level-report $atest_opts "${targets[@]}" "${extra_args[@]}"

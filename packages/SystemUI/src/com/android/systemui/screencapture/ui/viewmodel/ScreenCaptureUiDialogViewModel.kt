@@ -30,12 +30,23 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-class ScreenCaptureUiDialogViewModel
+interface ScreenCaptureUiDialogViewModel {
+
+    val visibleTransitionState: TransitionState<ScreenCaptureUiDialogVisibilityState>
+
+    val isDismissed: Boolean
+
+    fun show()
+
+    fun dismiss()
+}
+
+class LegacyScreenCaptureUiDialogViewModel
 @AssistedInject
 constructor(
     interactor: ScreenCaptureUiInteractor,
     overlayInteractor: ScreenCaptureOverlayStateInteractor,
-) : HydratedActivatable() {
+) : HydratedActivatable(), ScreenCaptureUiDialogViewModel {
 
     val isLargeScreen: Boolean by
         interactor.isLargeScreen.hydratedStateOf("ScreenCaptureUiDialogViewModel#isLargeScreen")
@@ -50,11 +61,13 @@ constructor(
                 }
             }
             .hydratedStateOf("ScreenCaptureUiDialogViewModel#cancelOnTouchOutside", false)
-    var isDismissed: Boolean = false
+    override var isDismissed: Boolean = false
         private set
 
-    private val _visibleTransitionState = MutableTransitionState(false)
-    val visibleTransitionState: TransitionState<Boolean> = _visibleTransitionState
+    private val _visibleTransitionState =
+        MutableTransitionState(ScreenCaptureUiDialogVisibilityState.invisible)
+    override val visibleTransitionState: TransitionState<ScreenCaptureUiDialogVisibilityState> =
+        _visibleTransitionState
 
     fun onTouchEvent(dialog: SystemUIDialog, motionEvent: MotionEvent): Boolean {
         if (motionEvent.action != MotionEvent.ACTION_OUTSIDE) return false
@@ -63,22 +76,19 @@ constructor(
         return true
     }
 
-    fun dismiss() {
-        _visibleTransitionState.targetState = false
+    override fun dismiss() {
+        _visibleTransitionState.targetState = ScreenCaptureUiDialogVisibilityState.invisible
         isDismissed = true
     }
 
-    fun show() {
+    override fun show() {
         isDismissed = false
-        _visibleTransitionState.targetState = true
-    }
-
-    fun setupDismiss(dialog: SystemUIDialog) {
-        dialog.setDismissOverride {}
+        _visibleTransitionState.targetState =
+            ScreenCaptureUiDialogVisibilityState(shouldShowToolbar = true, shouldShowOverlay = true)
     }
 
     @AssistedFactory
     interface Factory {
-        fun create(): ScreenCaptureUiDialogViewModel
+        fun create(): LegacyScreenCaptureUiDialogViewModel
     }
 }

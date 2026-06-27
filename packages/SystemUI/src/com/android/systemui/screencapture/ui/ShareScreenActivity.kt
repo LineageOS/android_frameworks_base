@@ -58,6 +58,7 @@ import com.android.systemui.screencapture.sharescreen.ScreenCaptureShareScreenUi
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenSessionManager
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenUiInteractor
 import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -81,7 +82,8 @@ constructor(
 ) : ComponentActivity() {
 
     // Controls the visibility and animation state of the Compose UI.
-    private val visibleState = MutableTransitionState(false)
+    private val visibleState =
+        MutableTransitionState(ScreenCaptureUiDialogVisibilityState.invisible)
     private var interactor: ShareScreenUiInteractor? = null
     private var hasAnnouncedCancel = false
     private var sessionId: Long = -1
@@ -94,7 +96,7 @@ constructor(
         sessionId = sessionManager.createSession()
 
         setupWindow()
-        visibleState.targetState = true
+        visibleState.targetState = visibleState.currentState.copy(shouldShowToolbar = true)
 
         val uid = intent.getIntExtra(EXTRA_HOST_APP_UID, -1)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME)
@@ -203,7 +205,7 @@ constructor(
                             .launchIn(this)
                     }
 
-                    if (!visibleState.targetState && transition.isIdle) {
+                    if (!visibleState.targetState.shouldShowToolbar && transition.isIdle) {
                         // Dismiss the activity only after the exit animation has completed.
                         SideEffect { finishAndRemoveTask() }
                     }
@@ -302,7 +304,7 @@ constructor(
     }
 
     private fun hide() {
-        visibleState.targetState = false
+        visibleState.targetState = visibleState.currentState.copy(shouldShowToolbar = false)
     }
 
     companion object {

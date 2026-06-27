@@ -18,6 +18,7 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.intelligence.rules.shared.model.AppModel
 
@@ -52,6 +53,15 @@ object InstalledAppHelper {
         return AppModel(
             uid = this.uid,
             label = this.loadLabel(packageManager).toString(),
+            packageName = this.packageName,
+        )
+    }
+
+    /** Transforms [UserVisibleAppModel] into an internal representation of an app. */
+    fun UserVisibleAppModel.toAppModel(): AppModel {
+        return AppModel(
+            uid = this.uid,
+            label = this.launcherLabel.toString(),
             packageName = this.packageName,
         )
     }

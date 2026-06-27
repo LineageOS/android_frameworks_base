@@ -26,3 +26,13 @@ flag {
     }
 }
 
+flag {
+    name: "boot_animation_unify"
+    namespace: "systemui"
+    description: "Combine fixed-color and themed variants to conserve storage."
+    bug: "526660195"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

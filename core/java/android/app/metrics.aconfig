@@ -1,10 +1,2 @@
 package: "android.app"
 container: "system"
-
-
-flag {
-     namespace: "system_performance"
-     name: "log_app_restart_occurred"
-     description: "Controls whether to log the AppRestartOccurred atom"
-     bug: "403793304"
-}

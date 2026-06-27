@@ -19,7 +19,7 @@ package com.android.systemui.screencapture.common
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureOverlayStateInteractor
-import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
+import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUiDialog
 import com.android.systemui.screencapture.ui.ScreenCaptureUiDialogFactory
 import dagger.BindsInstance
 import dagger.Subcomponent
@@ -47,7 +47,7 @@ interface ScreenCaptureComponent {
 
     fun screenCaptureOverlayStateInteractor(): ScreenCaptureOverlayStateInteractor
 
-    fun screenRecordOverlayUi(): ScreenCaptureOverlayUi
+    fun screenCaptureOverlayUiDialog(): ScreenCaptureOverlayUiDialog
 
     fun screenCaptureStartableSet(): Set<ScreenCaptureStartable>
 

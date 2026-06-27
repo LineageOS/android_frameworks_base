@@ -110,7 +110,7 @@
 
     <!-- Tiles native to System UI -->
     <string name="quick_settings_tiles_stock" translatable="false">
-        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell,battery_charging,ime,camera
+        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell,battery_charging,ime
     </string>
 
     <!-- The tiles to display in QuickSettings -->
@@ -1026,6 +1026,15 @@
     <!-- Time (in ms) to delay the bouncer views from showing when passive auth may be used for
     device entry. -->
     <integer name="primary_bouncer_passive_auth_delay">500</integer>
+
+    <!-- Delay in milliseconds for the fade in transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_in_delay">0</integer>
+
+    <!-- Duration in milliseconds for the fade in transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_in_duration">500</integer>
+
+    <!-- Duration in milliseconds for the fade out transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_out_duration">500</integer>
 
     <!--
     The package name of the app store app. If empty, features using this should be gracefully

@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER
 import com.android.systemui.Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
@@ -37,11 +38,13 @@ import com.android.systemui.authentication.shared.model.AuthenticationMethodMode
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pin
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Sim
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
-import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.deviceentry.shared.FaceAuthUiEvent
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.Flags.FULL_SCREEN_USER_SWITCHER
 import com.android.systemui.flags.fakeFeatureFlagsClassic
+import com.android.systemui.inputdevice.data.repository.fake
+import com.android.systemui.inputdevice.data.repository.pointerDeviceRepository
+import com.android.systemui.keyguard.data.repository.fakeBiometricSettingsRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.shared.model.DismissAction
@@ -65,10 +68,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -489,8 +489,51 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
 
             assertThat(kosmos.fakeUserRepository.logOutWithUserManagerCallCount)
                 .isEqualTo(logoutToSystemUserCount)
-            assertThat(sceneInteractor.currentOverlaysAsState)
-                .doesNotContain(Overlays.Bouncer)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.Bouncer)
+        }
+
+    @Test
+    @DisableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_flagDisabled_returnsFalse() =
+        kosmos.runTest {
+            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            runCurrent()
+
+            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_noPointerConnected_returnsFalse() =
+        kosmos.runTest {
+            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(false)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            runCurrent()
+
+            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_faceAuthNotEnrolled_returnsFalse() =
+        kosmos.runTest {
+            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
+            runCurrent()
+
+            assertThat(underTest.isFaceAuthRetryButtonSupported).isFalse()
+        }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_RETRY_BUTTON_ON_BOUNCER)
+    fun isFaceAuthRetryButtonSupported_allConditionsMet_returnsTrue() =
+        kosmos.runTest {
+            kosmos.pointerDeviceRepository.fake.setIsAnyPointerConnected(true)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            runCurrent()
+
+            assertThat(underTest.isFaceAuthRetryButtonSupported).isTrue()
         }
 
     private fun authMethodsToTest(): List<AuthenticationMethodModel> {

@@ -18,14 +18,22 @@ package com.android.server.location.contexthub;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
+import android.hardware.contexthub.HubEndpoint;
+import android.hardware.contexthub.HubEndpointInfo;
+import android.hardware.contexthub.IContextHubEndpoint;
+import android.hardware.contexthub.IContextHubEndpointCallback;
+import android.hardware.contexthub.IEndpointCommunication;
 import android.hardware.location.ContextHubInfo;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.util.Pair;
@@ -37,6 +45,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
@@ -45,6 +54,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -57,6 +67,7 @@ public class ContextHubServiceTest {
             InstrumentationRegistry.getInstrumentation().getTargetContext();
     @Mock private IContextHubWrapper mMockContextHubWrapper;
     @Mock private ContextHubInfo mMockContextHubInfo;
+    @Mock private IEndpointCommunication mMockEndpointCommunication;
     @Rule public final MockitoRule mockito = MockitoJUnit.rule();
 
     @Before
@@ -112,13 +123,10 @@ public class ContextHubServiceTest {
 
     @Test
     public void testConstructorRegistersNotificationsAndHandlesSettings() {
-        when(mMockContextHubWrapper.supportsLocationSettingNotifications())
-                .thenReturn(false);
+        when(mMockContextHubWrapper.supportsLocationSettingNotifications()).thenReturn(false);
         when(mMockContextHubWrapper.supportsWifiSettingNotifications()).thenReturn(false);
-        when(mMockContextHubWrapper.supportsAirplaneModeSettingNotifications())
-                .thenReturn(false);
-        when(mMockContextHubWrapper.supportsMicrophoneSettingNotifications())
-                .thenReturn(false);
+        when(mMockContextHubWrapper.supportsAirplaneModeSettingNotifications()).thenReturn(false);
+        when(mMockContextHubWrapper.supportsMicrophoneSettingNotifications()).thenReturn(false);
         when(mMockContextHubWrapper.supportsBtSettingNotifications()).thenReturn(false);
 
         new ContextHubService(mContext, mMockContextHubWrapper);
@@ -130,5 +138,89 @@ public class ContextHubServiceTest {
         verify(mMockContextHubWrapper, never()).onMicrophoneSettingChanged(anyBoolean());
         verify(mMockContextHubWrapper, never()).onBtScanningSettingChanged(anyBoolean());
         verify(mMockContextHubWrapper, never()).onBtMainSettingChanged(anyBoolean());
+    }
+
+    @Test
+    public void testConstructorRegistersLifecycleCallback() {
+        new ContextHubService(mContext, mMockContextHubWrapper);
+        verify(mMockContextHubWrapper).registerHalLifecycleCallback(any());
+    }
+
+    @Test
+    public void testConstructorRegistersLifecycleCallback_noHubs() throws RemoteException {
+        Pair<List<ContextHubInfo>, List<String>> emptyHubInfo =
+                new Pair<>(Collections.emptyList(), Collections.emptyList());
+        when(mMockContextHubWrapper.getContextHubs()).thenReturn(emptyHubInfo);
+
+        new ContextHubService(mContext, mMockContextHubWrapper);
+        verify(mMockContextHubWrapper).registerHalLifecycleCallback(any());
+    }
+
+    @Test
+    public void testLifecycleCallback_handleServiceDied_noContextHub_doesNotCrash()
+            throws RemoteException {
+        Pair<List<ContextHubInfo>, List<String>> emptyHubInfo =
+                new Pair<>(Collections.emptyList(), Collections.emptyList());
+        when(mMockContextHubWrapper.getContextHubs()).thenReturn(emptyHubInfo);
+
+        ArgumentCaptor<IContextHubWrapper.IHalLifecycleCallback> captor =
+                ArgumentCaptor.forClass(IContextHubWrapper.IHalLifecycleCallback.class);
+        new ContextHubService(mContext, mMockContextHubWrapper);
+        verify(mMockContextHubWrapper).registerHalLifecycleCallback(captor.capture());
+
+        IContextHubWrapper.IHalLifecycleCallback callback = captor.getValue();
+        assertThat(callback).isNotNull();
+
+        // Should not crash even if mEndpointManager is null (which it is in this test setup)
+        callback.handleServiceDied();
+    }
+
+    @Test
+    public void testLifecycleCallback_handleServiceDied_withContextHub_notifiesRegisteredEndpoints()
+            throws RemoteException {
+        // Mock wrapper to allow EndpointManager initialization
+        when(mMockContextHubWrapper.registerEndpointHub(any(), any()))
+                .thenReturn(mMockEndpointCommunication);
+        when(mMockEndpointCommunication.requestSessionIdRange(anyInt()))
+                .thenReturn(new int[] {0, 10});
+
+        ArgumentCaptor<IContextHubWrapper.IHalLifecycleCallback> captor =
+                ArgumentCaptor.forClass(IContextHubWrapper.IHalLifecycleCallback.class);
+        ContextHubService service = new ContextHubService(mContext, mMockContextHubWrapper);
+        verify(mMockContextHubWrapper).registerHalLifecycleCallback(captor.capture());
+        IContextHubWrapper.IHalLifecycleCallback lifecycleCallback = captor.getValue();
+        assertThat(lifecycleCallback).isNotNull();
+
+        IContextHubEndpointCallback mockEndpointCallback = mock(IContextHubEndpointCallback.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockEndpointCallback.asBinder()).thenReturn(mockBinder);
+
+        HubEndpointInfo endpointInfo =
+                new HubEndpointInfo(
+                        "test_endpoint",
+                        1, /* version */
+                        "test_tag",
+                        Collections.emptyList(),
+                        null /* sharedDataSupportVersion */);
+
+        IContextHubEndpoint endpoint =
+                service.registerEndpoint(
+                        endpointInfo, mockEndpointCallback, "test_package", "test_attribution");
+        assertThat(endpoint).isNotNull();
+
+        HubEndpointInfo destEndpointInfo =
+                new HubEndpointInfo(
+                        "dest_endpoint",
+                        1, /* version */
+                        "dest_tag",
+                        Collections.emptyList(),
+                        null);
+
+        int sessionId = endpoint.openSession(destEndpointInfo, "test_service");
+
+        lifecycleCallback.handleServiceDied();
+
+        verify(mockEndpointCallback)
+                .onSessionClosed(sessionId, HubEndpoint.REASON_ENDPOINT_STOPPED);
     }
 }

@@ -48,6 +48,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.fold.ui.viewmodel.FoldPostureViewModel
+import com.android.systemui.inputdevice.domain.interactor.PointerDeviceInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardMediaKeyInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -108,6 +109,7 @@ constructor(
     val secureLockDeviceViewModelFactory: SecureLockDeviceBiometricAuthContentViewModel.Factory,
     val foldPostureViewModelFactory: FoldPostureViewModel.Factory,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
+    pointerDeviceInteractor: PointerDeviceInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
     private val _selectedUserImage = MutableStateFlow<Bitmap?>(null)
     val selectedUserImage: StateFlow<Bitmap?> = _selectedUserImage.asStateFlow()
@@ -257,6 +259,20 @@ constructor(
      */
     val isFoldSplitRequired: Boolean
         get() = isFoldSplitRequired(authMethodViewModel)
+
+    /** Whether `FaceAuthRetryButton` should be composed. */
+    val isFaceAuthRetryButtonSupported: Boolean by
+        if (Flags.faceUnlockRetryButtonOnBouncer())
+                combine(
+                    pointerDeviceInteractor.isAnyPointerDeviceConnected,
+                    faceAuthInteractor.isFaceAuthEnabledAndEnrolledFlow,
+                ) { isAnyPointerDeviceConnected, isFaceAuthEnabledAndEnrolled ->
+                    isAnyPointerDeviceConnected && isFaceAuthEnabledAndEnrolled
+                }
+            else {
+                flowOf(false)
+            }
+            .hydratedStateOf("isRetryFaceAuthButtonSupported", false)
 
     override suspend fun onActivated(): Nothing {
         coroutineScope {

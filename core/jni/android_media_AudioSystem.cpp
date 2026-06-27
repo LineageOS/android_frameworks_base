@@ -1961,16 +1961,17 @@ android_media_AudioSystem_stopAudioSource(JNIEnv *env, jobject clazz, jint handl
     return nativeToJavaStatus(status);
 }
 
-static void
-android_media_AudioSystem_eventHandlerSetup(JNIEnv *env, jobject thiz, jobject weak_this)
-{
+static jint android_media_AudioSystem_eventHandlerSetup(JNIEnv* env, jobject thiz,
+                                                        jobject weak_this) {
     ALOGV("eventHandlerSetup");
 
     sp<JNIAudioPortCallback> callback = new JNIAudioPortCallback(env, thiz, weak_this);
 
-    if (AudioSystem::addAudioPortCallback(callback) == NO_ERROR) {
+    status_t status = AudioSystem::addAudioPortCallback(callback);
+    if (status == NO_ERROR) {
         setJniCallback(env, thiz, callback);
     }
+    return nativeToJavaStatus(status);
 }
 
 static void
@@ -3641,7 +3642,7 @@ static const JNINativeMethod gMethods[] = {
 };
 
 static const JNINativeMethod gEventHandlerMethods[] =
-        {MAKE_JNI_NATIVE_METHOD("native_setup", "(Ljava/lang/Object;)V",
+        {MAKE_JNI_NATIVE_METHOD("native_setup", "(Ljava/lang/Object;)I",
                                 android_media_AudioSystem_eventHandlerSetup),
          MAKE_JNI_NATIVE_METHOD_AUTOSIG("native_finalize",
                                         android_media_AudioSystem_eventHandlerFinalize)};

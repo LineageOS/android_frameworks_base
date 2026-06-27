@@ -18,6 +18,7 @@ package com.android.systemui.screencapture.record.smallscreen.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModel
+import com.android.systemui.screencapture.record.camera.domain.interactor.screenCaptureCameraTooltipsInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.screenRecordCameraInteractor
 
 val Kosmos.cameraBackgroundPickerViewModelFactory by
@@ -27,6 +28,7 @@ val Kosmos.cameraBackgroundPickerViewModelFactory by
                 return CameraBackgroundPickerViewModel(
                     drawableLoaderViewModel = drawableLoaderViewModel,
                     cameraInteractor = screenRecordCameraInteractor,
+                    screenCaptureCameraTooltipsInteractor = screenCaptureCameraTooltipsInteractor,
                 )
             }
         }

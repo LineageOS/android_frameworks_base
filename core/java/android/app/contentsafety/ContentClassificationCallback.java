@@ -14,7 +14,23 @@
  * limitations under the License.
  */
 
-package com.android.systemui.qs.tiles.impl.camera.domain.model
+package android.app.contentsafety;
 
-/** Data model for the camera tile. */
-data class CameraTileModel(val enabled: Boolean)
+import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API;
+
+import android.annotation.FlaggedApi;
+import android.annotation.NonNull;
+
+/**
+ * Callback for receiving content classification results.
+ */
+@SuppressWarnings("GenericCallbacks")
+@FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+public interface ContentClassificationCallback {
+    /**
+     * Called when the content has been classified.
+     *
+     * @param result the result of the classification
+     */
+    void onContentClassification(@NonNull ContentClassificationResult result);
+}

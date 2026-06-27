@@ -43,7 +43,10 @@ import com.android.systemui.screencapture.common.ScreenCaptureUiComponent
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiState
+import com.android.systemui.screencapture.ui.viewmodel.LegacyScreenCaptureUiDialogViewModel
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogViewModel
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogViewModelImpl
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiViewModel
 import com.android.systemui.statusbar.phone.EdgeToEdgeDialogDelegate
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -58,8 +61,9 @@ private const val WINDOW_TYPE = WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_P
 class ScreenCaptureUiDialogFactory
 @Inject
 constructor(
-    @Application private val appContext: Context,
-    private val dialogViewModelFactory: ScreenCaptureUiDialogViewModel.Factory,
+    @param:Application private val appContext: Context,
+    private val legacyDialogViewModelFactory: LegacyScreenCaptureUiDialogViewModel.Factory,
+    private val dialogViewModelFactory: ScreenCaptureUiDialogViewModelImpl.Factory,
     private val viewModelFactory: ScreenCaptureUiViewModel.Factory,
     private val componentBuilders:
         Map<
@@ -71,8 +75,53 @@ constructor(
     private val dialogFactory: SystemUIDialogFactory,
 ) {
 
+    fun createJoinedDialog(display: Display, type: ScreenCaptureType): SystemUIDialog {
+        val dialogViewModel = dialogViewModelFactory.create(type)
+        return dialogFactory
+            .create(
+                context =
+                    appContext.createWindowContext(
+                        /* display= */ display,
+                        // TODO(b/427481098) Change to TYPE_SCREENSHOT
+                        /* type= */ WINDOW_TYPE,
+                        /* options= */ null,
+                    ),
+                theme = R.style.Theme_SystemUI_Dialog_ScreenCapture,
+                dialogDelegate =
+                    EdgeToEdgeDialogDelegate(
+                        shouldStashTaskbar = false,
+                        shouldDismissOnShadeCollapse = false,
+                    ),
+                dismissOnDeviceLock = true,
+                isTransient = !dialogViewModel.isLargeScreen,
+            ) { dialog: SystemUIDialog ->
+                LaunchedEffect(dialogViewModel) { dialogViewModel.activate() }
+                dialog.DialogContent(
+                    dialogViewModel = dialogViewModel,
+                    type = type,
+                    display = display,
+                )
+            }
+            .apply {
+                setupWindow(window!!)
+                setCancelable(false)
+                setCanceledOnTouchOutside(false)
+                setDismissOverride {
+                    if (
+                        dialogViewModel.visibleTransitionState.isIdleAt(
+                            ScreenCaptureUiDialogVisibilityState.invisible
+                        )
+                    ) {
+                        dismissImmediately()
+                    } else {
+                        dialogViewModel.dismiss()
+                    }
+                }
+            }
+    }
+
     fun create(display: Display, type: ScreenCaptureType): SystemUIDialog {
-        val dialogViewModel = dialogViewModelFactory.create()
+        val dialogViewModel = legacyDialogViewModelFactory.create()
         return dialogFactory
             .create(
                 context =
@@ -104,7 +153,11 @@ constructor(
                 setCancelable(false)
                 setCanceledOnTouchOutside(false)
                 setDismissOverride {
-                    if (dialogViewModel.visibleTransitionState.isIdleAt(false)) {
+                    if (
+                        dialogViewModel.visibleTransitionState.isIdleAt(
+                            ScreenCaptureUiDialogVisibilityState.invisible
+                        )
+                    ) {
                         dismissImmediately()
                     } else {
                         dialogViewModel.dismiss()
@@ -143,7 +196,7 @@ constructor(
         // Wait until parameters are passed down to Compose
         val parameters = parametersState ?: return
 
-        val transition: Transition<Boolean> =
+        val transition: Transition<ScreenCaptureUiDialogVisibilityState> =
             rememberTransition(dialogViewModel.visibleTransitionState)
         val builder: ScreenCaptureUiComponent.Builder =
             componentBuilders.getValue(parameters.screenCaptureType)

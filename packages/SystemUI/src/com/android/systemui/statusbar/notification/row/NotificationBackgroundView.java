@@ -163,7 +163,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (mDrawDismissButtonCutout) {
                 canvas.clipPath(calculateDismissButtonCutoutPath(backgroundBounds));
             }
-            if (lockscreenBlurForNotifications() && mBlurDrawable != null) {
+            if (lockscreenBlurForNotifications() && mBlurDrawable != null && mShouldBlurBehind) {
                 mBlurDrawable.setBounds(backgroundBounds);
                 mBlurDrawable.draw(canvas);
             }
@@ -319,6 +319,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
             // If we don't need to render blur, making the drawable invisible will stop ViewRootImpl
             // from dispatching its bounds to SF.
             mBlurDrawable.setVisible(mShouldBlurBehind, false);
+            if (!mShouldBlurBehind) {
+                mBlurDrawable.setBounds(0, 0, 0, 0);
+                mBlurDrawable.setCornerRadius(0);
+            }
         }
     }
 
@@ -553,7 +557,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 }
             }
         }
-        if (mBlurDrawable != null) {
+        if (mBlurDrawable != null && mShouldBlurBehind) {
             mBlurDrawable.setCornerRadius(mCornerRadii[0], mCornerRadii[1],
                     mCornerRadii[2], mCornerRadii[3], mCornerRadii[4], mCornerRadii[5],
                     mCornerRadii[6], mCornerRadii[7]);

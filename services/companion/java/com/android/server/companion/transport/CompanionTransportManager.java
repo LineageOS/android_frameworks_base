@@ -16,8 +16,10 @@
 
 package com.android.server.companion.transport;
 
+import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PCC;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PERMISSION_RESTORE;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUSTED_DEVICE;
+import static android.companion.CompanionDeviceManager.TRUST_TYPE_PROACTIVE_ASSISTANCE;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -35,6 +37,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.util.ArrayUtils;
 import com.android.server.companion.association.AssociationStore;
 
 import java.io.FileDescriptor;
@@ -214,6 +217,18 @@ public class CompanionTransportManager {
             for (int i = 0; i < associationIds.length; i++) {
                 int associationId = associationIds[i];
                 if (mTransports.contains(associationId)) {
+                    if (messageType == MESSAGE_ONEWAY_PCC) {
+                        AssociationInfo association = mAssociationStore.getAssociationById(
+                                associationId);
+                        if (association == null || !association.isTrusted()
+                                || !ArrayUtils.contains(association.getTrustTypes(),
+                                        TRUST_TYPE_PROACTIVE_ASSISTANCE)) {
+                            Slog.w(TAG, "Association id=[" + associationId
+                                    + "] is not trusted or TRUST_TYPE_PROACTIVE_ASSISTANCE "
+                                    + "is not enabled; skipping MESSAGE_ONEWAY_PCC.");
+                            continue;
+                        }
+                    }
                     futures.put(associationId,
                             mTransports.get(associationId).sendMessage(messageType, data));
                 }

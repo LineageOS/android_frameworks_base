@@ -18,6 +18,8 @@ package com.android.server.multisensory;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -123,12 +125,12 @@ public class MultisensoryServiceScopeTest {
 
         // Then, the results from the dropped player are ignored.
         // If they were not ignored, playToken would try to use the (dropped) remote player.
-        playToken(token);
+        playToken(token, true);
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
 
         // When the backup player finally reports back, then its results are properly registered
         backupPlayer.flushLoadResults();
-        playToken(token);
+        playToken(token, true);
         assertEquals(token, backupPlayer.getLastTokenPlayed());
     }
 
@@ -173,7 +175,7 @@ public class MultisensoryServiceScopeTest {
         mUnderTest.registerRemotePlayer(mRemotePlayer);
 
         // If load fails with exception, playing a token should fallback to default player
-        playToken(token);
+        playToken(token, true);
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
 
@@ -192,7 +194,7 @@ public class MultisensoryServiceScopeTest {
     @Test
     public void playToken_withoutRemotePlayer_playsWithDefaultPlayer() {
         int token = MultisensoryManager.TOKEN_UNLOCK;
-        playToken(token);
+        playToken(token, true);
 
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
@@ -208,7 +210,7 @@ public class MultisensoryServiceScopeTest {
 
         mRemotePlayer.triggerBinderDied();
 
-        playToken(token);
+        playToken(token, true);
 
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
@@ -222,9 +224,30 @@ public class MultisensoryServiceScopeTest {
         mUnderTest.registerRemotePlayer(mRemotePlayer);
         mRemotePlayer.flushLoadResults();
 
-        playToken(token);
+        playToken(token, true);
 
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.REMOTE);
+    }
+
+    @Test
+    public void playToken_withRemotePlayerAndHapticsOnlyToken_playsWithDefaultPlayer()
+            throws RemoteException {
+        // Given a haptics-only token (i.e., with no sound effect)
+        int token = MultisensoryManager.TOKEN_DRAG_INDICATOR_CONTINUOUS;
+        String audioResource = mRepository.getSoundEffect(token);
+        assertNull(audioResource);
+
+        // When a remote player is successfully registered and all resources are loaded
+        mRemotePlayer.setLoadResultForToken(
+                token, MultisensoryRemotePlayerScope.LOAD_RESULT_SUCCESS);
+        mUnderTest.registerRemotePlayer(mRemotePlayer);
+        mRemotePlayer.flushLoadResults();
+
+        // When the token is played
+        playToken(token, true);
+
+        // The haptics-only token bypasses the remote player and plays in the default player
+        assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
 
     @Test
@@ -236,7 +259,7 @@ public class MultisensoryServiceScopeTest {
         mUnderTest.registerRemotePlayer(mRemotePlayer);
         mRemotePlayer.flushLoadResults();
 
-        playToken(token);
+        playToken(token, true);
 
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
@@ -250,8 +273,28 @@ public class MultisensoryServiceScopeTest {
         mUnderTest.registerRemotePlayer(mRemotePlayer);
         mRemotePlayer.flushLoadResults();
 
-        playToken(token);
+        playToken(token, true);
 
+        assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
+    }
+
+    @Test
+    public void playToken_withoutAudio_playsOnlyHapticsWithDefaultPlayer() throws RemoteException {
+        // Given a token with audio
+        int token = MultisensoryManager.TOKEN_UNLOCK;
+        String audioResource = mRepository.getSoundEffect(token);
+        assertNotNull(audioResource);
+
+        // When a remote player is successfully registered and all resources are loaded
+        mRemotePlayer.setLoadResultForToken(
+                token, MultisensoryRemotePlayerScope.LOAD_RESULT_SUCCESS);
+        mUnderTest.registerRemotePlayer(mRemotePlayer);
+        mRemotePlayer.flushLoadResults();
+
+        // When the token is played without its audio resource
+        playToken(token, false);
+
+        // Haptics are played with the default player
         assertVibrationCall(token, MultisensoryPlaybackRecord.PlayerType.DEFAULT);
     }
 
@@ -321,10 +364,10 @@ public class MultisensoryServiceScopeTest {
         }
     }
 
-    private void playToken(int token) {
+    private void playToken(int token, boolean withAudio) {
         clearInvocations(mVibratorManagerInternal);
         mRemotePlayer.clearLastPlayed();
-        mUnderTest.playToken(token);
+        mUnderTest.playToken(token, withAudio);
     }
 
     /**

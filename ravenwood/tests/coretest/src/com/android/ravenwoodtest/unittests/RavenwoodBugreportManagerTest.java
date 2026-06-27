@@ -21,6 +21,7 @@ import android.os.Looper;
 import android.platform.test.ravenwood.RavenwoodBugreportManager;
 
 import org.junit.Test;
+import org.junit.runner.Description;
 
 public class RavenwoodBugreportManagerTest {
     @Test
@@ -43,36 +44,82 @@ public class RavenwoodBugreportManagerTest {
 
     @Test
     public void testBugreportWithPendingSyncBarriers() throws Exception {
-        RavenwoodBugreportManager.resetLastBugreportFile();
-
-        int t1;
-        int t2;
-        t1 = Looper.getMainLooper().getQueue().postSyncBarrier();
+        // Bypass limit for this test because it needs to take 2 bugreports
+        Description dummyDesc = Description.createSuiteDescription("dummy");
+        RavenwoodBugreportManager.exitTestMethod(dummyDesc);
         try {
-            t2 = Looper.getMainLooper().getQueue().postSyncBarrier();
+            RavenwoodBugreportManager.resetLastBugreportFile();
+
+            int t1;
+            int t2;
+            t1 = Looper.getMainLooper().getQueue().postSyncBarrier();
             try {
+                t2 = Looper.getMainLooper().getQueue().postSyncBarrier();
+                try {
+                    RavenwoodBugreportManager.doBugreport(
+                            "Test: making sure sync barriers are included",
+                            null, null,
+                            /* killself=*/ false);
+                } finally {
+                    Looper.getMainLooper().getQueue().removeSyncBarrier(t2);
+                }
+            } finally {
+                Looper.getMainLooper().getQueue().removeSyncBarrier(t1);
+            }
+
+            // Take another bugreport, and make sure these tokens are not set.
+            RavenwoodBugreportManager.resetLastBugreportFile();
+            {
                 RavenwoodBugreportManager.doBugreport(
-                        "Test: making sure sync barriers are included",
+                        "Test: making sure sync barriers are _not_ included",
                         null, null,
                         /* killself=*/ false);
-            } finally {
-                Looper.getMainLooper().getQueue().removeSyncBarrier(t2);
+
+                var bugreport = RavenwoodBugreportManager.readLastBugreportFile();
+                assertThat(bugreport).doesNotContain("syncBarrierToken=[" + t1 + "]");
+                assertThat(bugreport).doesNotContain("syncBarrierToken=[" + t2 + "]");
             }
         } finally {
-            Looper.getMainLooper().getQueue().removeSyncBarrier(t1);
+            // Restore limit
+            RavenwoodBugreportManager.enterTestMethod(dummyDesc);
         }
+    }
 
-        // Take another bugreport, and make sure these tokens are not set.
+    @Test
+    public void testBugreportLimit() throws Exception {
+        // Since we are running as a test, the runner already called enterTestMethod.
+        // The limit should be active.
+
+        // Reset to clean state
         RavenwoodBugreportManager.resetLastBugreportFile();
-        {
-            RavenwoodBugreportManager.doBugreport(
-                    "Test: making sure sync barriers are _not_ included",
-                    null, null,
-                    /* killself=*/ false);
 
-            var bugreport = RavenwoodBugreportManager.readLastBugreportFile();
-            assertThat(bugreport).doesNotContain("syncBarrierToken=[" + t1 + "]");
-            assertThat(bugreport).doesNotContain("syncBarrierToken=[" + t2 + "]");
-        }
+        // First bugreport in this test method should succeed
+        RavenwoodBugreportManager.doBugreport("First BG", null, null, false);
+        assertThat(RavenwoodBugreportManager.readLastBugreportFile()).contains("First BG");
+
+        // Second bugreport in this test method should be skipped (limit is 1 by default)
+        RavenwoodBugreportManager.resetLastBugreportFile();
+        RavenwoodBugreportManager.doBugreport("Second BG", null, null, false);
+
+        // It should have been skipped, so last file is still null.
+        assertThat(RavenwoodBugreportManager.hasLastBugreportFile()).isFalse();
+
+        // Now simulate exiting the test method
+        Description dummyDesc = Description.createSuiteDescription("dummy");
+        RavenwoodBugreportManager.exitTestMethod(dummyDesc);
+
+        // Now we are outside, limit should NOT apply.
+        // We should be able to take multiple bugreports.
+
+        RavenwoodBugreportManager.resetLastBugreportFile();
+        RavenwoodBugreportManager.doBugreport("Outside 1", null, null, false);
+        assertThat(RavenwoodBugreportManager.readLastBugreportFile()).contains("Outside 1");
+
+        RavenwoodBugreportManager.resetLastBugreportFile();
+        RavenwoodBugreportManager.doBugreport("Outside 2", null, null, false);
+        assertThat(RavenwoodBugreportManager.readLastBugreportFile()).contains("Outside 2");
+
+        // Re-enter to restore state for the runner's finally block
+        RavenwoodBugreportManager.enterTestMethod(dummyDesc);
     }
 }

@@ -664,6 +664,49 @@ public final class ContentSafetyManager {
         }
     }
 
+    /**
+     * Requests classification of the specified content.
+     *
+     * <p>When content safety is enabled, this method determines if the specified content is
+     * appropriate based on the user's settings.
+     *
+     * <p>If the content is classified, the result provided to the callback will have a
+     * classification type of {@link ContentClassificationResult#TYPE_ALLOWED}, {@link
+     * ContentClassificationResult#TYPE_WARNING}, or {@link
+     * ContentClassificationResult#TYPE_BLOCKED}. If the content could not be classified or if
+     * content safety is disabled, the classification type will be {@link
+     * ContentClassificationResult#TYPE_UNCLASSIFIED}.
+     *
+     * @param content the content to be classified
+     * @param executor the executor on which to run the callback
+     * @param callback the callback to receive the classification result
+     */
+    @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
+    public void requestContentClassification(
+            @NonNull ClassifiableContent content,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull ContentClassificationCallback callback) {
+
+        if (!isContentSafetyEnabled()) {
+            executor.execute(
+                    () ->
+                            callback.onContentClassification(
+                                     new ContentClassificationResult(
+                                             content.getId(),
+                                             ContentClassificationResult.TYPE_UNCLASSIFIED)));
+            return;
+        }
+
+        try {
+            mRestrictionService.requestClassification(
+                    mContext.getUserId(),
+                    content,
+                    new ClassificationCallbackDelegate(executor, content.getId(), callback));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     private static class ContentSafetyCallbackDelegate extends IContentSafetyCallback.Stub {
         private final Executor mExecutor;
         private final OutcomeReceiver<ContentClassificationResult, Exception> mCallback;
@@ -685,6 +728,34 @@ public final class ContentSafetyManager {
             Binder.withCleanCallingIdentity(() ->
                     mExecutor.execute(
                             () -> mCallback.onError(new IllegalStateException(message))));
+        }
+    }
+
+    private static class ClassificationCallbackDelegate extends IContentSafetyCallback.Stub {
+        private final Executor mExecutor;
+        private final LocusId mLocusId;
+        private final ContentClassificationCallback mCallback;
+
+        ClassificationCallbackDelegate(@NonNull Executor executor,
+                @NonNull LocusId locusId,
+                @NonNull ContentClassificationCallback callback) {
+            mExecutor = executor;
+            mLocusId = locusId;
+            mCallback = callback;
+        }
+
+        @Override
+        public void onResult(ContentClassificationResult result) {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(() -> mCallback.onContentClassification(result)));
+        }
+
+        @Override
+        public void onError(int error, String message) {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(() -> mCallback.onContentClassification(
+                            new ContentClassificationResult(mLocusId,
+                                    ContentClassificationResult.TYPE_UNCLASSIFIED))));
         }
     }
 

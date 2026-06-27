@@ -110,11 +110,11 @@ public class MultisensoryService extends IMultisensoryService.Stub {
 
     @Override
     @RequiresNoPermission
-    public void playToken(int tokenConstant) throws RemoteException {
+    public void playToken(int tokenConstant, boolean withAudio) throws RemoteException {
         Trace.traceBegin(TRACE_TAG_VIBRATOR, "MultisensoryService#playToken");
         try {
             if (isInitialized()) {
-                mServiceScope.playToken(tokenConstant);
+                mServiceScope.playToken(tokenConstant, withAudio);
             } else {
                 Slog.w(
                         TAG,

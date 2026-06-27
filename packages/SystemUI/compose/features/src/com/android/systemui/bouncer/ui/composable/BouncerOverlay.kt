@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.overscroll
@@ -30,13 +31,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
-import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
@@ -48,8 +49,10 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.layout.ContainerConfig
 import com.android.compose.layout.containerize
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerUserActionsViewModel
+import com.android.systemui.bouncer.ui.viewmodel.FaceAuthRetryButtonViewModel
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.rememberViewModel
@@ -80,6 +83,7 @@ constructor(
     private val actionsViewModelFactory: BouncerUserActionsViewModel.Factory,
     private val contentViewModelFactory: BouncerOverlayContentViewModel.Factory,
     private val dialogFactory: SystemUIDialog.Factory,
+    private val faceAuthRetryButtonViewModelFactory: FaceAuthRetryButtonViewModel.Factory,
 ) : Overlay {
     override val key = Overlays.Bouncer
 
@@ -100,6 +104,7 @@ constructor(
         BouncerOverlay(
             viewModel = rememberViewModel("BouncerOverlay") { contentViewModelFactory.create() },
             dialogFactory = dialogFactory,
+            faceAuthRetryButtonViewModelFactory = faceAuthRetryButtonViewModelFactory,
             modifier = modifier.element(Bouncer.Elements.Root),
         )
 }
@@ -108,14 +113,14 @@ constructor(
 private fun ContentScope.BouncerOverlay(
     viewModel: BouncerOverlayContentViewModel,
     dialogFactory: SystemUIDialog.Factory,
+    faceAuthRetryButtonViewModelFactory: FaceAuthRetryButtonViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
     val isBlurSupported = viewModel.isBlurCurrentlySupported
     val context = LocalContext.current
     val config = LocalConfiguration.current
-    val backgroundColor = remember(isBlurSupported, config) {
-        Color(context.surfaceColor(isBlurSupported))
-    }
+    val backgroundColor =
+        remember(isBlurSupported, config) { Color(context.surfaceColor(isBlurSupported)) }
 
     DisposableEffect(Unit) { onDispose { viewModel.onUiDestroyed() } }
     val containerLayout = calculateContainerLayout()
@@ -160,6 +165,13 @@ private fun ContentScope.BouncerOverlay(
                     .fillMaxSize()
                     // No-op if containerization is enabled as insets will be already consumed.
                     .windowInsetsPadding(insets),
+            )
+        }
+        if (viewModel.isFaceAuthRetryButtonSupported) {
+            FaceAuthRetryButton(
+                viewModelFactory = faceAuthRetryButtonViewModelFactory,
+                isOnWallpaperBackground = isContainerized,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 36.dp),
             )
         }
     }

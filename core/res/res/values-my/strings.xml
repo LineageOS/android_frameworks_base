@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"အသံမေးလ် မက်ဆေ့ဂျ်များ"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Wi-Fi ခေါ်ဆိုမှု"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"ဆင်းမ်ကတ် အခြေအနေ"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"ဤချန်နယ်ကို ဆင်းမ်ကတ်အခြေအနေပြောင်းလဲမှု အကြောင်းကြားချက်အတွက် သုံးသည်။"</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"စက်နှင့်အချက်အလက်လုံခြုံရေး"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"အထူးဦးစားပေး ဆင်းမ်ကတ်အခြေအနေ"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"အခြားစက်မှ TTY မုဒ် FULL ပြုရန် တောင်းဆို၏"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"အခြားစက်မှ TTY မုဒ် HCO ပြုရန် တောင်းဆို၏"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"ဤစက်ပစ္စည်းကို သင်၏ အဖွဲ့အစည်းက စီမံပြီး ကွန်ရက်အသွားအလာကို စောင့်ကြည့်နိုင်ပါသည်။ ထပ်မံလေ့လာရန် တို့ပါ။"</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"အက်ပ်များက သင်၏တည်နေရာကို ကြည့်နိုင်သည်"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"ပိုမိုလေ့လာရန် သင်၏ IT စီမံခန့်ခွဲသူကို ဆက်သွယ်ပါ"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Wi-Fi ဟော့စပေါ့လုံခြုံရေး အပ်ဒိတ်လုပ်ပြီး"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"သင်၏ IT စီမံခန့်ခွဲသူက Wi-Fi ဟော့စပေါ့လုံခြုံရေးသတ်မှတ်ချက်များ အပ်ဒိတ်လုပ်ထားသည်။"</string>
     <string name="geofencing_service" msgid="3826902410740315456">"ဘူမိနယ်ခြားစည်း ဝန်ဆောင်မှု"</string>
     <string name="country_detector" msgid="7023275114706088854">"နိုင်ငံ ရှာဖွေစနစ်"</string>
     <string name="location_service" msgid="2439187616018455546">"တည်နေရာဝန်ဆောင်မှု"</string>
@@ -1372,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"ဤလှုပ်ရှားမှုအတွက် မူရင်းအတိုင်း အသုံးပြုပါ။"</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"အခြား အက်ပ်ကို သုံးပါ"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"စနစ် ဆက်တင် ထဲမှာ ပုံသေကို ရှင်းလိုက်ပါ &gt; အက်ပ်များ &gt; ဒေါင်းလုဒ် လုပ်ပြီး။"</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"စနစ်ဆက်တင်များ၌ မူရင်းကို ရှင်းပြီးနောက် အက်ပ်များ &gt; ဒေါင်းလုဒ်များသို့ သွားပါ။"</string>
     <string name="chooseActivity" msgid="8563390197659779956">"လုပ်စရာ တစ်ခု ရွေးချယ်ပါ"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"USB ကိရိယာ အတွက် အက်ပ်တစ်ခု ရွေးပါ"</string>
     <string name="noApplications" msgid="1186909265235544019">"မည်သည့်အက်ပ်ကမျှ ဤလုပ်ဆောင်ချက်ကို မလုပ်ကိုင်နိုင်ပါ။"</string>
@@ -1490,7 +1485,7 @@
     <string name="decline" msgid="6490507610282145874">"လက်မခံပါ"</string>
     <string name="select_character" msgid="3352797107930786979">"စာရိုက်ထည့်ရန်"</string>
     <string name="sms_control_title" msgid="4748684259903148341">"စာတိုပို့စနစ်(SMS)ဖြင့် စာများ ပို့သည်"</string>
-    <string name="sms_control_message" msgid="6574313876316388239">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; မှ စာ အမြောက်အများ ပို့နေပါသည်။ ဒီအပလီကေးရှင်းကို ဆက်လက်ပြီး လုပ်ဆောင်ရန် ခွင့်ပြုပါမလား"</string>
+    <string name="sms_control_message" msgid="6574313876316388239">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; မှ စာ အမြောက်အမြား ပို့နေပါသည်။ ဒီအပလီကေးရှင်းကို ဆက်လက်ပြီး လုပ်ဆောင်ရန် ခွင့်ပြုပါမလား"</string>
     <string name="sms_control_yes" msgid="4858845109269524622">"ခွင့်ပြုရန်"</string>
     <string name="sms_control_no" msgid="4845717880040355570">"ငြင်းပယ်ရန်"</string>
     <string name="sms_short_code_confirm_message" msgid="1385416688897538724">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; မှ &lt;b&gt;<xliff:g id="DEST_ADDRESS">%2$s</xliff:g>&lt;/b&gt; ကို စာတို ပို့ချင်ပါသည်"</string>
@@ -1504,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"ဘယ်တော့မှခွင့်မပြုပါ"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"ဆင်းမ်ဖယ်ရှားလိုက်သည်"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"မှန်ကန်သောဆင်းမ်ကတ်ဖြင့် ပြန်မစမချင်း မိုဘိုင်းကွန်ရက်ကို ရနိုင်မည်မဟုတ်ပါ။"</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"<xliff:g id="CARRIER">%1$s</xliff:g> ဆင်းမ်လော့ခ်ချထားသည်"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"ဆင်းမ်လော့ခ်ချထားသည်"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"သင့်ဆင်းမ်ကတ်ကို လော့ခ်ချထားသည်။ ၎င်းကို အခြားစက်တွင် သုံးရန် ဆင်းမ်ကတ်ပင်နံပါတ် လိုအပ်ပါမည်။"</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"ပင်နံပါတ်ကြည့်ရန်"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"ပြီးပါပြီ"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"ဆင်းမ်ထည့်လိုက်သည်"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"မိုးဘိုင်းကွန်ရက်ကို ဆက်သွယ်ရန် စက်ကို ပြန် စ ပါ"</string>
@@ -1946,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"ပြောင်းရန်"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ဆက်တင်များ"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g>သို့ ပြောင်းနေသည်…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"အသုံးပြုသူအသစ် ပြောင်းနေသည်…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"ထွက်နေသည်…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ပိုင်ရှင်"</string>
     <string name="guest_name" msgid="8502103277839834324">"ဧည့်သည်"</string>
@@ -2743,13 +2733,13 @@
     <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"လုံခြုံရေးနှင့် ကိုယ်ရေးအချက်အလက်လုံခြုံမှု"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"စခရင်ဖွင့်ပြီး USB ပြန်လည်ချိတ်ဆက်ပါ"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"USB ချိတ်ဆက်ရန်အတွက် စခရင်ဖွင့်ပါ"</string>
-    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"‘အဆင့်မြင့်ကာကွယ်ရေး’ ဖြင့် USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
-    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"‘အဆင့်မြင့်ကာကွယ်ရေး’ ဖြင့် USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
-    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"‘အဆင့်မြင့်ကာကွယ်ရေး’ ဖြင့် အမြန်အားသွင်းရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
-    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"‘အဆင့်မြင့်ကာကွယ်ရေး’ ဖြင့် အမြန်အားသွင်းရန် (သို့) USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"‘အဆင့်မြင့်အကာအကွယ်’ ဖြင့် USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"‘အဆင့်မြင့်အကာအကွယ်’ ဖြင့် USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"‘အဆင့်မြင့်အကာအကွယ်’ ဖြင့် အမြန်အားသွင်းရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"‘အဆင့်မြင့်အကာအကွယ်’ ဖြင့် အမြန်အားသွင်းရန် (သို့) USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_silence_action_text" msgid="5495539757631669634">"အသံတိတ်ရန်"</string>
     <string name="usb_apm_usb_notification_silenced_title" msgid="5114203793430169863">"အကြောင်းကြားချက်များ အသံတိတ်ထားသည်"</string>
-    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"သင့်စက်ပစ္စည်းကို ပြန်မစမချင်း ‘အဆင့်မြင့်ကာကွယ်ရေး’ USB အကြောင်းကြားချက်များကို ရရှိမည်မဟုတ်ပါ"</string>
+    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"သင့်စက်ပစ္စည်းကို ပြန်မစမချင်း ‘အဆင့်မြင့်အကာအကွယ်’ USB အကြောင်းကြားချက်များကို ရရှိမည်မဟုတ်ပါ"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_title" msgid="3461195995882871461">"သံသယဖြစ်ဖွယ် USB လုပ်ဆောင်ချက်"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_text" msgid="5772698072220844779">"USB ဒေတာအချက်ပြမှုကို ပိတ်လိုက်ပါပြီ"</string>
     <string name="fingerprint_frr_notification_title" msgid="3668331918920659093">"‘လက်ဗွေသုံး လော့ခ်ဖွင့်ခြင်း’ တွင် ပြဿနာရှိနေသလား။"</string>

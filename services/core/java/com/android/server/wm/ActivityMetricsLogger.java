@@ -1517,9 +1517,7 @@ class ActivityMetricsLogger {
 
         logAppStartMemoryStateCapture(info);
 
-        if (android.app.Flags.logAppRestartOccurred()) {
-            logAppRestartOccurred(info);
-        }
+        logAppRestartOccurred(info);
     }
 
     private boolean isIncrementalLoading(String packageName, int userId) {

@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Thư thoại"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Gọi qua Wi-Fi"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"Trạng thái SIM"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"Kênh này dùng để gửi thông báo về sự thay đổi trạng thái của SIM."</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"Tính bảo mật và quyền riêng tư"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Trạng thái SIM có mức ưu tiên cao"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"TTY theo yêu cầu của thiết bị ngang hàng ở chế độ ĐẦY ĐỦ"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"TTY theo yêu cầu của thiết bị ngang hàng ở chế độ HCO"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Tổ chức của bạn sẽ quản lý thiết bị này và có thể theo dõi lưu lượng truy cập mạng. Nhấn để biết chi tiết."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Ứng dụng có thể truy cập vào thông tin vị trí của bạn"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Hãy liên hệ với quản trị viên CNTT để tìm hiểu thêm"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Đã cập nhật tính năng bảo mật của điểm phát sóng Wi-Fi"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"Quản trị viên CNTT đã cập nhật các yêu cầu bảo mật đối với điểm phát sóng Wi-Fi của bạn."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"Dịch vụ khoanh vùng địa lý"</string>
     <string name="country_detector" msgid="7023275114706088854">"Trình phát hiện quốc gia"</string>
     <string name="location_service" msgid="2439187616018455546">"Dịch vụ vị trí"</string>
@@ -821,8 +817,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Đưa thiết bị sang phải"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Nhìn thẳng vào camera của bạn"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Không thấy khuôn mặt. Hãy cầm điện thoại ngang tầm mắt."</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Không phát hiện được khuôn mặt."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Thiết bị di chuyển quá nhiều. Giữ yên thiết bị."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Thiết bị di chuyển quá nhiều. Giữ chắc thiết bị."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Vui lòng đăng ký lại khuôn mặt của bạn."</string>
@@ -1373,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Sử dụng theo mặc định đối với tác vụ này."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Sử dụng một ứng dụng khác"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Xóa mặc định trong Cài đặt hệ thống &gt; Ứng dụng &gt; Đã tải xuống."</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"Xoá chế độ mặc định trong phần Cài đặt hệ thống, sau đó chọn Ứng dụng rồi chọn Đã tải xuống."</string>
     <string name="chooseActivity" msgid="8563390197659779956">"Chọn một tác vụ"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Chọn ứng dụng cho thiết bị USB"</string>
     <string name="noApplications" msgid="1186909265235544019">"Không ứng dụng nào có thể thực hiện tác vụ này."</string>
@@ -1505,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Không bao giờ cho phép"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"Đã xoá SIM"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Bạn sẽ không dùng được mạng di động cho đến khi khởi động lại bằng một SIM hợp lệ."</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"Thẻ SIM <xliff:g id="CARRIER">%1$s</xliff:g> đã bị khoá"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"Thẻ SIM đã bị khoá"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM của bạn đã bị khoá. Bạn sẽ cần có mã PIN của SIM để dùng SIM này trên một thiết bị khác."</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"Xem mã PIN"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Xong"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"Đã thêm SIM"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Khởi động lại thiết bị của bạn để truy cập mạng di động."</string>
@@ -1947,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Chuyển"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Cài đặt"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Đang chuyển sang <xliff:g id="NAME">%1$s</xliff:g>…"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"Đang chuyển sang người dùng mới…"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Đang đăng xuất…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Chủ sở hữu"</string>
     <string name="guest_name" msgid="8502103277839834324">"Khách"</string>

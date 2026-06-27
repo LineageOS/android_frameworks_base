@@ -126,10 +126,8 @@
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Talepostmeldinger"</string>
     <string name="notification_channel_wfc" msgid="9048240466765169038">"Wifi-anrop"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"SIM-status"</string>
-    <!-- no translation found for notification_channel_sim_desc (6372496391263317063) -->
-    <skip />
-    <!-- no translation found for sim_notifications_substitute_app_name (5157017916100785498) -->
-    <skip />
+    <string name="notification_channel_sim_desc" msgid="6372496391263317063">"Denne kanalen brukes til varsler om endringer i SIM-kortstatusen."</string>
+    <string name="sim_notifications_substitute_app_name" msgid="5157017916100785498">"Sikkerhet og personvern"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"SIM-status er satt til høy prioritet"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"Motpart ba om TTY-modus FULL"</string>
     <string name="peerTtyModeHco" msgid="5626377160840915617">"Motpart ba om TTY-modus HCO"</string>
@@ -250,10 +248,8 @@
     <string name="network_logging_notification_text" msgid="1327373071132562512">"Organisasjonen din kontrollerer denne enheten og kan overvåke nettverkstrafikk. Trykk for å få mer informasjon."</string>
     <string name="location_changed_notification_title" msgid="3620158742816699316">"Apper har tilgang til posisjonen din"</string>
     <string name="location_changed_notification_text" msgid="7158423339982706912">"Kontakt IT-administratoren din for å finne ut mer"</string>
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_title (370633363481145980) -->
-    <skip />
-    <!-- no translation found for wifi_tethering_minimum_security_level_changed_text (6433733317151938652) -->
-    <skip />
+    <string name="wifi_tethering_minimum_security_level_changed_title" msgid="370633363481145980">"Sikkerheten for wifi-sonen er oppdatert"</string>
+    <string name="wifi_tethering_minimum_security_level_changed_text" msgid="6433733317151938652">"IT-administratoren har oppdatert sikkerhetskravene for wifi-sonen."</string>
     <string name="geofencing_service" msgid="3826902410740315456">"Geogjerdetjeneste"</string>
     <string name="country_detector" msgid="7023275114706088854">"Landsoppdagelse"</string>
     <string name="location_service" msgid="2439187616018455546">"Posisjonstjeneste"</string>
@@ -821,8 +817,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Flytt enheten til høyre"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Se mer direkte på kameraet"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Kan ikke se ansiktet ditt. Hold telefonen i øyehøyde."</string>
-    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Fant ikke noe ansikt."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"For mye bevegelse. Hold telefonen stødig."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"For mye bevegelse. Hold enheten i ro."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Registrer ansiktet ditt på nytt."</string>
@@ -1373,8 +1368,7 @@
     <string name="alwaysUse" msgid="3153558199076112903">"Bruk som standardvalg."</string>
     <string name="use_a_different_app" msgid="4987790276170972776">"Bruk en annen app"</string>
     <string name="clearDefaultHintMsg" msgid="1325866337702524936">"Fjern app angitt som standard i systeminnstillingene &gt; Apper &gt; Nedlastet."</string>
-    <!-- no translation found for clearDefaultHintMsg_accessibility (8076003088615543746) -->
-    <skip />
+    <string name="clearDefaultHintMsg_accessibility" msgid="8076003088615543746">"Fjern app angitt som standard i systeminnstillingene, så Apper og deretter Nedlastet."</string>
     <string name="chooseActivity" msgid="8563390197659779956">"Velg en handling"</string>
     <string name="chooseUsbActivity" msgid="2096269989990986612">"Velg en app for USB-enheten"</string>
     <string name="noApplications" msgid="1186909265235544019">"Ingen apper kan gjøre dette."</string>
@@ -1505,14 +1499,10 @@
     <string name="sms_short_code_confirm_never_allow" msgid="2688828813521652079">"Aldri tillat"</string>
     <string name="sim_removed_title" msgid="1349026474932481037">"SIM-kortet er tatt ut"</string>
     <string name="sim_removed_message" msgid="8469588437451533845">"Mobilnettverket er utilgjengelig frem til du starter enheten på nytt med et gyldig SIM-kort."</string>
-    <!-- no translation found for sim_protection_title (1157118234001018076) -->
-    <skip />
-    <!-- no translation found for sim_protection_title_no_carrier (6363386608119013784) -->
-    <skip />
-    <!-- no translation found for sim_protection_notification_text (2869735217400160800) -->
-    <skip />
-    <!-- no translation found for sim_protection_view_pin (7225702397892970166) -->
-    <skip />
+    <string name="sim_protection_title" msgid="1157118234001018076">"SIM-kortet fra <xliff:g id="CARRIER">%1$s</xliff:g> er låst"</string>
+    <string name="sim_protection_title_no_carrier" msgid="6363386608119013784">"SIM-kortet er låst"</string>
+    <string name="sim_protection_notification_text" msgid="2869735217400160800">"SIM-kortet er låst. Du trenger PIN-koden for SIM-kortet for å bruke det på en annen enhet."</string>
+    <string name="sim_protection_view_pin" msgid="7225702397892970166">"Se PIN-koden"</string>
     <string name="sim_done_button" msgid="6464250841528410598">"Ferdig"</string>
     <string name="sim_added_title" msgid="2976783426741012468">"SIM-kortet er lagt til"</string>
     <string name="sim_added_message" msgid="6602906609509958680">"Start enheten på nytt for å få tilgang til det mobile nettverket."</string>
@@ -1947,8 +1937,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Bytt"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Innstillinger"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Bytter til <xliff:g id="NAME">%1$s</xliff:g> …"</string>
-    <!-- no translation found for user_switching_message_new_user (4618393752161559104) -->
-    <skip />
+    <string name="user_switching_message_new_user" msgid="4618393752161559104">"Bytter til ny bruker …"</string>
     <string name="user_logging_out_message" msgid="2968888364742643174">"Logger av …"</string>
     <string name="owner_name" msgid="8713560351570795743">"Eier"</string>
     <string name="guest_name" msgid="8502103277839834324">"Gjest"</string>

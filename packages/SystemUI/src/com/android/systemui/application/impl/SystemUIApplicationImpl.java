@@ -41,6 +41,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.compose.foundation.ComposeFoundationFlags;
 import androidx.compose.ui.ComposeUiFlags;
 import androidx.compose.ui.ExperimentalComposeUiApi;
+import androidx.compose.ui.platform.AndroidUiDispatcher;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.compose.ui.platform.ComposeView_androidKt;
 
@@ -65,6 +66,8 @@ import com.android.wm.shell.dagger.HasWMComponent;
 
 import com.airbnb.lottie.Lottie;
 import com.airbnb.lottie.LottieConfig;
+
+import kotlin.coroutines.CoroutineContext;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayDeque;
@@ -135,6 +138,11 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
         TimingsTraceLog log = new TimingsTraceLog("SystemUIBootTiming",
                 Trace.TRACE_TAG_APP);
         log.traceBegin("DependencyInjection");
+        // AndroidUiDispatcher.Main will issue runBlocking command to main thread if it's not
+        // initialized on the main thread - blocking and deadlocking setup threads.
+        // Prepare it here - on main thread - so injection continues smoothly across all threads.
+        CoroutineContext dispatcher = AndroidUiDispatcher.Companion.getMain();
+        Log.d(TAG, "Setting up AndroidUiDispatcher.Main: " + dispatcher);
         // Initialize Compose debug context BEFORE anything else to ensure the policy is set before
         // ComposeView is attached to a window.
         ComposeDebugInitializer.INSTANCE.init();

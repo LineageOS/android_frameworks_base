@@ -106,11 +106,13 @@ import android.hardware.input.InputManager;
 import android.hardware.input.InputManagerGlobal;
 import android.hardware.input.KeyGestureEvent;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.LocaleList;
+import android.os.Looper;
 import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -188,6 +190,7 @@ import org.mockito.internal.util.reflection.FieldReader;
 import org.mockito.internal.util.reflection.FieldSetter;
 import org.mockito.stubbing.Answer;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -227,6 +230,8 @@ public class AccessibilityManagerServiceTest {
     private static final int FAKE_SYSTEMUI_UID = 1000;
 
     private static final int TEST_DISPLAY = Display.DEFAULT_DISPLAY + 1;
+    private static final int TEST_USER_ID_1 = 100;
+    private static final int TEST_USER_ID_2 = 101;
     private static final String TARGET_MAGNIFICATION = MAGNIFICATION_CONTROLLER_NAME;
     private static final ComponentName TARGET_ALWAYS_ON_A11Y_SERVICE =
             new ComponentName("FakePackage", "AlwaysOnA11yService");
@@ -390,7 +395,7 @@ public class AccessibilityManagerServiceTest {
         FieldSetter.setField(mA11yms,
                 AccessibilityManagerService.class.getDeclaredField("mInputFilter"), mInputFilter);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mTestableContext.getUserId(), mTestableContext, mA11yms);
+                mTestableContext.getUserId(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         AccessibilityManager am = mTestableContext.getSystemService(AccessibilityManager.class);
         mA11yManagerServiceOnDevice = (IAccessibilityManager) new FieldReader(am,
@@ -452,6 +457,53 @@ public class AccessibilityManagerServiceTest {
                 mMockA11yWindowManager,
                 mMockActivityTaskManagerInternal);
         mAccessibilityServiceConnection.bindLocked();
+    }
+
+    @Test
+    public void testUnregisterUiTestAutomationService_findsCorrectManager() throws Exception {
+        IAccessibilityServiceClient mockClient = mock(IAccessibilityServiceClient.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockClient.asBinder()).thenReturn(mockBinder);
+
+        AccessibilityUserState userState1 = new AccessibilityUserState(TEST_USER_ID_1,
+                mTestableContext, mA11yms, new Object());
+        AccessibilityUserState userState2 = new AccessibilityUserState(TEST_USER_ID_2,
+                mTestableContext, mA11yms, new Object());
+
+        Object lock = new Object();
+        UiAutomationManager uiAutomationManager1 = new UiAutomationManager(lock, TEST_USER_ID_1);
+        UiAutomationManager uiAutomationManager2 = new UiAutomationManager(lock, TEST_USER_ID_2);
+
+        Field uiAutomationManagerField = AccessibilityUserState.class
+                .getDeclaredField("mUiAutomationManager");
+        uiAutomationManagerField.setAccessible(true);
+        uiAutomationManagerField.set(userState1, uiAutomationManager1);
+        uiAutomationManagerField.set(userState2, uiAutomationManager2);
+
+        mA11yms.mUserStates.put(TEST_USER_ID_1, userState1);
+        mA11yms.mUserStates.put(TEST_USER_ID_2, userState2);
+
+        KeyEventDispatcher mockKeyEventDispatcher = mock(KeyEventDispatcher.class);
+        when(mMockSystemSupport.getKeyEventDispatcher()).thenReturn(mockKeyEventDispatcher);
+
+        // Register the service on User 101's manager.
+        IBinder mockOwner = new Binder();
+        AccessibilityServiceInfo info = new AccessibilityServiceInfo();
+
+        uiAutomationManager2.registerUiTestAutomationServiceLocked(
+                mockOwner, mockClient, mTestableContext, info, 1,
+                new Handler(Looper.getMainLooper()),
+                mMockSecurityPolicy, mMockSystemSupport, mA11yms.getTraceManager(),
+                mMockWindowManagerService, mMockSystemActionPerformer, mMockA11yWindowManager, 0);
+
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        assertTrue(uiAutomationManager2.isUiAutomationRunningLocked());
+        assertFalse(uiAutomationManager1.isUiAutomationRunningLocked());
+
+        mA11yms.unregisterUiTestAutomationService(mockClient);
+
+        assertFalse(uiAutomationManager2.isUiAutomationRunningLocked());
     }
 
     @SmallTest
@@ -1886,7 +1938,7 @@ public class AccessibilityManagerServiceTest {
         String colorInversionTile =
                 AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME.flattenToString();
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         userState.updateShortcutTargetsLocked(Set.of(daltonizerTile), QUICK_SETTINGS);
         mA11yms.mUserStates.put(userState.mUserId, userState);
 
@@ -2169,7 +2221,7 @@ public class AccessibilityManagerServiceTest {
         final String otherPrevious = TARGET_MAGNIFICATION;
         final String serviceRestored = TARGET_STANDARD_A11Y_SERVICE_NAME;
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         putShortcutSettingForUser(HARDWARE, "", userState.mUserId);
@@ -2193,7 +2245,7 @@ public class AccessibilityManagerServiceTest {
         mTestableContext.getOrCreateTestableResources().addOverride(
                 R.string.config_defaultAccessibilityService, serviceDefault);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
 
@@ -2221,7 +2273,7 @@ public class AccessibilityManagerServiceTest {
         mTestableContext.getOrCreateTestableResources().addOverride(
                 R.string.config_defaultAccessibilityService, serviceDefault);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         putShortcutSettingForUser(HARDWARE, "", userState.mUserId);
@@ -2246,7 +2298,7 @@ public class AccessibilityManagerServiceTest {
         mTestableContext.getOrCreateTestableResources().addOverride(
                 R.string.config_defaultAccessibilityService, serviceDefault);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
 
@@ -2269,7 +2321,7 @@ public class AccessibilityManagerServiceTest {
     public void onNavButtonNavigation_migratesGestureTargets() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         userState.updateShortcutTargetsLocked(
@@ -2292,7 +2344,7 @@ public class AccessibilityManagerServiceTest {
     public void onNavButtonNavigation_gestureTargets_noButtonTargets_navBarButtonMode() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         userState.updateShortcutTargetsLocked(Set.of(), SOFTWARE);
@@ -2312,7 +2364,7 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void onGestureNavigation_floatingMenuMode() {
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         ShortcutUtils.setButtonMode(
@@ -2330,7 +2382,7 @@ public class AccessibilityManagerServiceTest {
     @EnableFlags(FLAG_ALLOW_A11Y_BUTTON_ON_LARGE_SCREEN)
     public void onGestureButtonMode_gestureNavigation_floatingMenuMode() {
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
 
         ShortcutUtils.setButtonMode(
@@ -2347,7 +2399,7 @@ public class AccessibilityManagerServiceTest {
     @EnableFlags(FLAG_ALLOW_A11Y_BUTTON_ON_LARGE_SCREEN)
     public void onGestureButtonMode_navBarNavigation_navBarMode() {
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
 
         ShortcutUtils.setButtonMode(
@@ -2367,7 +2419,7 @@ public class AccessibilityManagerServiceTest {
         mTestableContext.getOrCreateTestableResources().addOverride(
                 com.android.internal.R.bool.config_navBarCanMove, false);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         ShortcutUtils.setButtonMode(
@@ -2385,7 +2437,7 @@ public class AccessibilityManagerServiceTest {
     public void onNavigation_gestureNavigation_gestureButtonMode_migratesTargetsToGesture() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         setupShortcutTargetServices(userState);
         userState.updateShortcutTargetsLocked(Set.of(
@@ -2410,7 +2462,7 @@ public class AccessibilityManagerServiceTest {
     public void showAccessibilityTargetSelection_navBarNavigationMode_softwareExtra() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         Settings.Secure.putIntForUser(mTestableContext.getContentResolver(),
                 NAVIGATION_MODE, NAV_BAR_MODE_3BUTTON, userState.mUserId);
@@ -2426,7 +2478,7 @@ public class AccessibilityManagerServiceTest {
     public void showAccessibilityTargetSelection_gestureNavigationMode_gestureExtra() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         Settings.Secure.putIntForUser(mTestableContext.getContentResolver(),
                 NAVIGATION_MODE, NAV_BAR_MODE_GESTURAL, userState.mUserId);
@@ -2530,7 +2582,7 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void getShortcutTypeForGenericShortcutCalls_gestureNavigationMode_gestureType() {
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         Settings.Secure.putIntForUser(mTestableContext.getContentResolver(),
                 NAVIGATION_MODE, NAV_BAR_MODE_GESTURAL, userState.mUserId);
@@ -2542,7 +2594,7 @@ public class AccessibilityManagerServiceTest {
     @Test
     public void getShortcutTypeForGenericShortcutCalls_buttonNavigationMode_softwareType() {
         final AccessibilityUserState userState = new AccessibilityUserState(
-                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms);
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
         mA11yms.mUserStates.put(userState.mUserId, userState);
         Settings.Secure.putIntForUser(mTestableContext.getContentResolver(),
                 NAVIGATION_MODE, NAV_BAR_MODE_3BUTTON, userState.mUserId);

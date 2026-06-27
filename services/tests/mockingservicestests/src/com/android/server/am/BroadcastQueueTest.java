@@ -2951,7 +2951,8 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         // Create a broadcast record with a manifest receiver.
         final Intent intent = new Intent(Intent.ACTION_TIME_TICK);
         final Object receiver = makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN);
-        final BroadcastRecord record = makeBroadcastRecord(intent, app, List.of(receiver));
+        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_ORANGE).build();
+        final BroadcastRecord record = makeBroadcastRecord(intent, callerApp, List.of(receiver));
 
         // Spy on the record to mock getReceiverIntent().
         final BroadcastRecord recordSpy = spy(record);

@@ -86,10 +86,12 @@ public final class RavenwoodRunnerState {
         RavenwoodEnablementChecker.getInstance().assumeShouldRunTestMethod(description);
         RavenwoodDriver.enterTestMethod(description);
         RavenwoodErrorHandler.enterTestMethod(description);
+        RavenwoodBugreportManager.enterTestMethod(description);
     }
 
     /** Called when a test method finishes */
     public void exitTestMethod(Description description) {
+        RavenwoodBugreportManager.exitTestMethod(description);
         RavenwoodErrorHandler.exitTestMethod(description);
     }
 
