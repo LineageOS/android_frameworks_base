@@ -3940,16 +3940,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         return mParsedAllowComponentAccessPolicy;
     }
 
-    @Override
-    public boolean isRegisteredAppStoreCandidate() {
-        return getBoolean2(Booleans2.REGISTERED_APP_STORE_CANDIDATE);
-    }
-
-    @Override
-    public PackageImpl setRegisteredAppStoreCandidate(boolean value) {
-        return setBoolean2(Booleans2.REGISTERED_APP_STORE_CANDIDATE, value);
-    }
-
     /**
      * Flags used for a internal bitset. These flags should never be persisted or exposed outside
      * of this class. It is expected that PackageCacher explicitly clears itself whenever the
@@ -4092,7 +4082,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
                 APEX,
                 UPDATABLE_SYSTEM,
                 HAS_PCC_COMPONENTS,
-                REGISTERED_APP_STORE_CANDIDATE,
         })
         public @interface Flags {}
 
@@ -4100,6 +4089,5 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         private static final long APEX = 1L << 1;
         private static final long UPDATABLE_SYSTEM = 1L << 2;
         private static final long HAS_PCC_COMPONENTS = 1L << 3;
-        private static final long REGISTERED_APP_STORE_CANDIDATE = 1L << 4;
     }
 }
