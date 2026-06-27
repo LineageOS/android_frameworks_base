@@ -5159,6 +5159,7 @@ package android.app {
 
   public class ActivityOptions {
     method @Nullable public android.graphics.Rect getLaunchBounds();
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @Nullable public android.app.ActivityOptions.LaunchCookie getLaunchCookie();
     method public int getLaunchDisplayId();
     method public boolean getLockTaskMode();
     method public int getPendingIntentBackgroundActivityStartMode();
@@ -5182,6 +5183,7 @@ package android.app {
     method @FlaggedApi("com.android.window.flags.touch_pass_through_opt_in") public void setAllowPassThroughOnTouchOutside(boolean);
     method public android.app.ActivityOptions setAppVerificationBundle(android.os.Bundle);
     method public android.app.ActivityOptions setLaunchBounds(@Nullable android.graphics.Rect);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public void setLaunchCookie(@Nullable android.app.ActivityOptions.LaunchCookie);
     method public android.app.ActivityOptions setLaunchDisplayId(int);
     method public android.app.ActivityOptions setLockTaskEnabled(boolean);
     method @FlaggedApi("com.android.window.flags.enable_require_movable_task_api") @NonNull @RequiresPermission(android.Manifest.permission.REPOSITION_SELF_WINDOWS) public android.app.ActivityOptions setMovableTaskRequired(boolean);
@@ -5199,6 +5201,13 @@ package android.app {
     field public static final int MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE = 4; // 0x4
     field public static final int MODE_BACKGROUND_ACTIVITY_START_DENIED = 2; // 0x2
     field public static final int MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED = 0; // 0x0
+  }
+
+  @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") public static final class ActivityOptions.LaunchCookie implements android.os.Parcelable {
+    ctor public ActivityOptions.LaunchCookie();
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.ActivityOptions.LaunchCookie> CREATOR;
   }
 
   public class AlarmManager {

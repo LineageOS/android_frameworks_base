@@ -2153,7 +2153,8 @@ final class ActivityRecord extends WindowToken {
             mHandoverTaskDisplayArea = daToken != null
                     ? (TaskDisplayArea) WindowContainer.fromBinder(daToken.asBinder()) : null;
             mHandoverLaunchDisplayId = options.getLaunchDisplayId();
-            mLaunchCookie = options.getLaunchCookie();
+            mLaunchCookie = options.getLaunchCookie() != null
+                    ? options.getLaunchCookie().binder : null;
             mLaunchRootTask = options.getLaunchRootTask();
             if (mLaunchCookie != null) {
                 ProtoLog.v(WM_DEBUG_WINDOW_TRANSITIONS,

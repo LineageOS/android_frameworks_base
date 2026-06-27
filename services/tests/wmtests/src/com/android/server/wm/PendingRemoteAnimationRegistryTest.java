@@ -87,7 +87,8 @@ public class PendingRemoteAnimationRegistryTest {
         ActivityOptions opts = ActivityOptions.makeBasic();
         opts = mRegistry.overrideOptionsIfNeeded("com.android.test", opts);
         assertNotNull(opts);
-        assertEquals(mLaunchCookie, opts.getLaunchCookie());
+        assertEquals(mLaunchCookie, opts.getLaunchCookie() != null
+                ? opts.getLaunchCookie().binder : null);
     }
 
     @Test
