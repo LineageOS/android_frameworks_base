@@ -67,6 +67,7 @@ object Bouncer {
     object Elements {
         val Root = ElementKey("BouncerRoot")
         val Background = ElementKey("BouncerBackground")
+        val BottomButtons = ElementKey("BouncerBottomButtons")
         val Content = ElementKey("BouncerContent")
     }
 

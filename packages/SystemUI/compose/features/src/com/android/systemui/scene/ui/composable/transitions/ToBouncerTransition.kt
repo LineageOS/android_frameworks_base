@@ -59,9 +59,11 @@ fun TransitionBuilder.toBouncerTransition(viewModel: ToBouncerTransitionViewMode
 
         translateUpDelayed(Bouncer.Elements.Content, awaitDelay, delayFractionOfTransition)
         fadeInDelayed(Bouncer.Elements.Content, awaitDelay, delayFractionOfTransition)
+        fadeInDelayed(Bouncer.Elements.BottomButtons, awaitDelay, delayFractionOfTransition)
     } else {
         translate(Bouncer.Elements.Content, y = BOUNCER_INITIAL_TRANSLATION)
         fade(Bouncer.Elements.Content)
+        fade(Bouncer.Elements.BottomButtons)
     }
 }
 

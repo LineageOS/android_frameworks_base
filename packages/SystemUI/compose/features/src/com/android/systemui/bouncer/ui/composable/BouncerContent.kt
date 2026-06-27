@@ -188,7 +188,10 @@ fun ContentScope.BouncerContentLayout(
             Dialog(bouncerViewModel = viewModel, dialogFactory = dialogFactory)
         }
 
-        BottomButtons(viewModel, Modifier.align(Alignment.BottomStart))
+        BottomButtons(
+            viewModel,
+            Modifier.element(Bouncer.Elements.BottomButtons).align(Alignment.BottomStart),
+        )
     }
 }
 
