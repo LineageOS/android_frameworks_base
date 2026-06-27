@@ -61,26 +61,26 @@ public final class InputChannel implements Parcelable {
     @UnsupportedAppUsage
     public static final @android.annotation.NonNull Parcelable.Creator<InputChannel> CREATOR
             = new Parcelable.Creator<InputChannel>() {
-        public InputChannel createFromParcel(Parcel source) {
-            InputChannel result = new InputChannel();
-            result.readFromParcel(source);
-            return result;
-        }
+                @Override
+                public InputChannel createFromParcel(Parcel source) {
+                    return new InputChannel(nativeReadFromParcel(source));
+                }
 
-        public InputChannel[] newArray(int size) {
-            return new InputChannel[size];
-        }
+                @Override
+                public InputChannel[] newArray(int size) {
+                    return new InputChannel[size];
+                }
     };
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     // The address of the native object.
-    private long mPtr; // used by native code
+    private final long mPtr; // used by native code
 
     private static native long[] nativeOpenInputChannelPair(String name);
 
     private static native long nativeGetFinalizer();
     private native void nativeDispose(long channel);
-    private native long nativeReadFromParcel(Parcel parcel);
+    private static native long nativeReadFromParcel(Parcel parcel);
     private native void nativeWriteToParcel(Parcel parcel, long channel);
     private native long nativeDup(long channel);
     private native IBinder nativeGetToken(long channel);
@@ -95,37 +95,23 @@ public final class InputChannel implements Parcelable {
     }
 
     private void checkValid() {
-        if (mPtr == 0 || !nativeIsValid(mPtr)) {
+        if (!nativeIsValid(mPtr)) {
             throw new UninitializedException(
                 "InputChannel is not initialized or has already been disposed");
         }
     }
 
     /**
-     * Creates an uninitialized input channel.
-     * It can be initialized by reading from a Parcel or by transferring the state of
-     * another input channel into this one.
+     * Creates an input channel.
+     *
+     * @param nativeChannel the native channel object.
      */
-    @UnsupportedAppUsage
-    public InputChannel() {
-    }
-
-    /**
-     *  Set Native input channel object from native space.
-     *  @param nativeChannel the native channel object.
-     */
-    private void setNativeInputChannel(long nativeChannel) {
+    private InputChannel(long nativeChannel) {
         if (nativeChannel == 0) {
             throw new IllegalArgumentException("Attempting to set native input channel to null.");
         }
-        if (mPtr != 0) {
-            throw new IllegalArgumentException("Already has native input channel.");
-        }
-        if (DEBUG) {
-            Slog.d(TAG, "setNativeInputChannel : " +  String.format("%x", nativeChannel));
-        }
-        RegistryHolder.sRegistry.registerNativeAllocation(this, nativeChannel);
         mPtr = nativeChannel;
+        RegistryHolder.sRegistry.registerNativeAllocation(this, nativeChannel);
     }
 
     /**
@@ -146,10 +132,8 @@ public final class InputChannel implements Parcelable {
         }
         InputChannel channels[] = new InputChannel[2];
         long[] nativeChannels = nativeOpenInputChannelPair(name);
-        for (int i = 0; i< 2; i++) {
-            channels[i] = new InputChannel();
-            channels[i].setNativeInputChannel(nativeChannels[i]);
-        }
+        channels[0] = new InputChannel(nativeChannels[0]);
+        channels[1] = new InputChannel(nativeChannels[1]);
         return channels;
     }
 
@@ -180,24 +164,12 @@ public final class InputChannel implements Parcelable {
      */
     public InputChannel dup() {
         checkValid();
-        InputChannel target = new InputChannel();
-        target.setNativeInputChannel(nativeDup(mPtr));
-        return target;
+        return new InputChannel(nativeDup(mPtr));
     }
 
     @Override
     public int describeContents() {
         return Parcelable.CONTENTS_FILE_DESCRIPTOR;
-    }
-
-    public void readFromParcel(Parcel in) {
-        if (in == null) {
-            throw new IllegalArgumentException("in must not be null");
-        }
-        long nativeIn = nativeReadFromParcel(in);
-        if (nativeIn != 0) {
-            setNativeInputChannel(nativeIn);
-        }
     }
 
     /**
