@@ -17,6 +17,8 @@
 package android.media.tv.extension.analog;
 
 /**
+ * @deprecated This AIDL interface is deprecated. Please use picture quality settings for color
+ *             system capability.
  * @hide
  */
 interface IAnalogAttributeInterface {
