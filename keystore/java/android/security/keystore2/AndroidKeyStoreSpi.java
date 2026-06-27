@@ -303,7 +303,8 @@ public class AndroidKeyStoreSpi extends KeyStoreSpi {
         if (KeyProperties.KEY_ALGORITHM_EC.equalsIgnoreCase(keyAlgorithm)) {
             specBuilder =
                     new KeyProtection.Builder(
-                            KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY);
+                            KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_VERIFY
+                            | KeyProperties.PURPOSE_AGREE_KEY);
             // Authorized to be used with any digest (including no digest).
             // MD5 was never offered for Android Keystore for ECDSA.
             specBuilder.setDigests(
