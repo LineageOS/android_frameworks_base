@@ -97,7 +97,8 @@ import java.util.function.BiFunction;
 public class BroadcastRecordTest {
     private static final String TAG = "BroadcastRecordTest";
 
-    private static final int USER0 = UserHandle.USER_SYSTEM;
+    private static final int USER_0 = UserHandle.USER_SYSTEM;
+    private static final int USER_10 = 10;
     private static final String PACKAGE1 = "pkg1";
     private static final String PACKAGE2 = "pkg2";
     private static final String PACKAGE3 = "pkg3";
@@ -1014,13 +1015,13 @@ public class BroadcastRecordTest {
 
     private BroadcastRecord createBroadcastRecord(Intent intent,
             List<ResolveInfo> receivers) {
-        return createBroadcastRecord(receivers, USER0, intent, null /* filterExtrasForReceiver */,
+        return createBroadcastRecord(receivers, USER_0, intent, null /* filterExtrasForReceiver */,
                 null /* options */, false);
     }
 
     private BroadcastRecord createOrderedBroadcastRecord(Intent intent,
             List<ResolveInfo> receivers) {
-        return createBroadcastRecord(receivers, USER0, intent, null /* filterExtrasForReceiver */,
+        return createBroadcastRecord(receivers, USER_0, intent, null /* filterExtrasForReceiver */,
                 null /* options */, true);
     }
 
@@ -1136,7 +1137,7 @@ public class BroadcastRecordTest {
                 false, // serialized
                 false, // sticky
                 false, // initialSticky
-                USER0,
+                USER_0,
                 callingUid,
                 realCallingUid,
                 BackgroundStartPrivileges.NONE,
@@ -1249,5 +1250,52 @@ public class BroadcastRecordTest {
 
         // Now it should be true because PACKAGE2 is ignored via the SparseArray.
         assertThat(r.isSelfBroadcast(skipped)).isTrue();
+    }
+
+    private BroadcastFilter createBroadcastFilter(ProcessRecord app, String packageName) {
+        final ReceiverList receiverList = new ReceiverList(mService, app, 0, APP_UID, USER_0,
+                Mockito.mock(IIntentReceiver.class));
+        return new BroadcastFilter(new android.content.IntentFilter(), receiverList, packageName,
+                null, null, null, APP_UID, USER_0, false, false, true, new ApplicationInfo(),
+                mPlatformCompat);
+    }
+
+    @Test
+    public void testIsSelfBroadcast_differentUser_manifestReceiver() {
+        final int receiverUid = UserHandle.getUid(USER_10, getAppId(1));
+        final List<Object> receivers = List.of(
+                createResolveInfo(PACKAGE1, receiverUid)
+        );
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_differentProcessInstance_registeredReceiver() {
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
+        final ProcessRecord receiverApp = createMockProcessRecord(PACKAGE1);
+
+        final List<Object> receivers = List.of(
+                createBroadcastFilter(receiverApp, PACKAGE1)
+        );
+
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_sameProcessInstance_registeredReceiver() {
+        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
+
+        final List<Object> receivers = List.of(
+                createBroadcastFilter(callerApp, PACKAGE1)
+        );
+
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
+        assertThat(r.isSelfBroadcast(null)).isTrue();
     }
 }
