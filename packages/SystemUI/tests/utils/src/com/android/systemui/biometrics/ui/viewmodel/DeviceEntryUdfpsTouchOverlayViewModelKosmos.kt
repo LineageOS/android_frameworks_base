@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics.ui.viewmodel
 
+import android.content.res.mainResources
 import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.keyguard.ui.viewmodel.deviceEntryIconViewModel
@@ -23,6 +24,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
+import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
 import com.android.systemui.statusbar.phone.mockSystemUIDialogManager
 import com.android.systemui.util.mockito.mock
 
@@ -34,5 +36,7 @@ val Kosmos.deviceEntryUdfpsTouchOverlayViewModel by Fixture {
         secureLockDeviceInteractor = { secureLockDeviceInteractor },
         logger = mock<DeviceEntryIconLogger>(),
         sceneInteractor = { sceneInteractor },
+        secureSettings = secureSettingsRepository,
+        resources = mainResources,
     )
 }
