@@ -24,6 +24,7 @@ import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companio
 import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companion.NOTIFICATION_PANEL_CLICKED
 import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companion.PICK_UP_GESTURE_TRIGGERED
 import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companion.QS_EXPANDED
+import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companion.RETRY_BUTTON_CLICKED
 import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companion.SWIPE_UP_ON_BOUNCER
 import com.android.systemui.deviceentry.shared.FaceAuthApiRequestReason.Companion.UDFPS_POINTER_DOWN
 import com.android.systemui.deviceentry.shared.InternalFaceAuthReasons.ALL_AUTHENTICATORS_REGISTERED
@@ -73,6 +74,7 @@ import com.android.systemui.deviceentry.shared.InternalFaceAuthReasons.USER_SWIT
     QS_EXPANDED,
     PICK_UP_GESTURE_TRIGGERED,
     ACCESSIBILITY_ACTION,
+    RETRY_BUTTON_CLICKED,
 )
 annotation class FaceAuthApiRequestReason {
     companion object {
@@ -83,6 +85,7 @@ annotation class FaceAuthApiRequestReason {
         const val PICK_UP_GESTURE_TRIGGERED =
             "Face auth due to pickup gesture triggered when the device is awake and not from AOD."
         const val ACCESSIBILITY_ACTION = "Face auth due to an accessibility action."
+        const val RETRY_BUTTON_CLICKED = "Face auth triggered due to retry button clicked"
     }
 }
 
@@ -229,7 +232,9 @@ constructor(private val id: Int, val reason: String, var extraInfo: Int = 0) :
     @UiEvent(doc = DISPLAY_OFF) FACE_AUTH_DISPLAY_OFF(1461, DISPLAY_OFF),
     @UiEvent(doc = CAMERA_AVAILABLE_CHANGED)
     FACE_AUTH_CAMERA_AVAILABLE_CHANGED(1623, CAMERA_AVAILABLE_CHANGED),
-    @UiEvent(doc = SIM_PIN_SUCCESS) FACE_AUTH_SIM_PIN_SUCCESS(2403, SIM_PIN_SUCCESS);
+    @UiEvent(doc = SIM_PIN_SUCCESS) FACE_AUTH_SIM_PIN_SUCCESS(2403, SIM_PIN_SUCCESS),
+    @UiEvent(doc = RETRY_BUTTON_CLICKED)
+    FACE_AUTH_TRIGGERED_RETRY_BUTTON_CLICKED(2897, RETRY_BUTTON_CLICKED);
 
     override fun getId(): Int = this.id
 
@@ -247,6 +252,7 @@ private val apiRequestReasonToUiEvent =
         PICK_UP_GESTURE_TRIGGERED to FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
         PICK_UP_GESTURE_TRIGGERED to FaceAuthUiEvent.FACE_AUTH_TRIGGERED_PICK_UP_GESTURE_TRIGGERED,
         ACCESSIBILITY_ACTION to FaceAuthUiEvent.FACE_AUTH_ACCESSIBILITY_ACTION,
+        RETRY_BUTTON_CLICKED to FaceAuthUiEvent.FACE_AUTH_TRIGGERED_RETRY_BUTTON_CLICKED,
     )
 
 /** Converts the [reason] to the corresponding [FaceAuthUiEvent]. */

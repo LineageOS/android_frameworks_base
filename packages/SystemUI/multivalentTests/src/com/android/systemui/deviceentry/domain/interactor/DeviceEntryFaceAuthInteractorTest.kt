@@ -1020,6 +1020,38 @@ class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTes
                 .isEqualTo(Pair(FaceAuthUiEvent.FACE_AUTH_SIM_PIN_SUCCESS, true))
         }
 
+    @Test
+    fun faceAuthIsRequestedWhenRetryButtonClicked() =
+        kosmos.runTest {
+            underTest.start()
+            underTest.onRetryButtonClicked()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value)
+                .isEqualTo(Pair(FaceAuthUiEvent.FACE_AUTH_TRIGGERED_RETRY_BUTTON_CLICKED, false))
+        }
+
+    @Test
+    fun isAuthRunningFlow_providesSameValueFromRepository() =
+        kosmos.runTest {
+            assertThat(underTest.isAuthRunningFlow)
+                .isSameInstanceAs(faceAuthRepository.isAuthRunning)
+        }
+
+    @Test
+    fun canFaceAuthRunFlow_providesSameValueFromRepository() =
+        kosmos.runTest {
+            assertThat(underTest.canFaceAuthRunFlow)
+                .isSameInstanceAs(faceAuthRepository.canRunFaceAuth)
+        }
+
+    @Test
+    fun isFaceAuthEnabledAndEnrolledFlow_providesSameValueFromRepository() =
+        kosmos.runTest {
+            assertThat(underTest.isFaceAuthEnabledAndEnrolledFlow)
+                .isSameInstanceAs(fakeBiometricSettingsRepository.isFaceAuthEnrolledAndEnabled)
+        }
+
     companion object {
         private const val primaryUserId = 1
         private val primaryUser = UserInfo(primaryUserId, "test user", UserInfo.FLAG_PRIMARY)

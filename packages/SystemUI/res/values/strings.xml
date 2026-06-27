@@ -4012,6 +4012,8 @@
 
     <!-- Accessibility action informing the user how they can retry face authentication [CHAR LIMIT=NONE] -->
     <string name="retry_face">Retry face authentication</string>
+    <!-- Label under an icon button to retry unlock with face [CHAR_LIMIT=50] -->
+    <string name="retry_unlock_with_face_button">Retry unlock with face</string>
 
     <!-- Message to tell the user to wait while systemui attempts to load a set of
          recommended controls [CHAR_LIMIT=60] -->
