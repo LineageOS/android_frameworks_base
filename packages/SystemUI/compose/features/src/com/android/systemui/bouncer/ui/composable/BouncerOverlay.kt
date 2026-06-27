@@ -157,7 +157,7 @@ private fun ContentScope.BouncerOverlay(
             BouncerContent(
                 viewModel,
                 dialogFactory,
-                Modifier.element(Bouncer.Elements.Content)
+                Modifier
                     // TODO(b/393516240): Use the same sysuiResTag() as views instead.
                     .testTag(Bouncer.Elements.Content.testTag)
                     .overscroll(verticalOverscrollEffect)
