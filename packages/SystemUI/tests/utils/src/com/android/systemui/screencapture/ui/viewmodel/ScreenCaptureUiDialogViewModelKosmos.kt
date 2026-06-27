@@ -17,19 +17,32 @@
 package com.android.systemui.screencapture.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.domain.interactor.screenCaptureOverlayStateInteractor
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 
-val Kosmos.screenCaptureUiDialogViewModelFactory by
+val Kosmos.legacyScreenCaptureUiDialogViewModelFactory by
     Kosmos.Fixture {
-        object : ScreenCaptureUiDialogViewModel.Factory {
-            override fun create(): ScreenCaptureUiDialogViewModel =
-                ScreenCaptureUiDialogViewModel(
+        object : LegacyScreenCaptureUiDialogViewModel.Factory {
+            override fun create(): LegacyScreenCaptureUiDialogViewModel =
+                LegacyScreenCaptureUiDialogViewModel(
                     interactor = screenCaptureUiInteractor,
                     overlayInteractor = screenCaptureOverlayStateInteractor,
                 )
         }
     }
 
-val Kosmos.screenCaptureUiDialogViewModel by
-    Kosmos.Fixture { screenCaptureUiDialogViewModelFactory.create() }
+val Kosmos.screenCaptureUiDialogViewModelFactory by
+    Kosmos.Fixture {
+        object : ScreenCaptureUiDialogViewModelImpl.Factory {
+            override fun create(type: ScreenCaptureType): ScreenCaptureUiDialogViewModelImpl =
+                ScreenCaptureUiDialogViewModelImpl(
+                    type = type,
+                    interactor = screenCaptureUiInteractor,
+                    overlayInteractor = screenCaptureOverlayStateInteractor,
+                )
+        }
+    }
+
+val Kosmos.screenCaptureUiDialogViewModel: ScreenCaptureUiDialogViewModel by
+    Kosmos.Fixture { screenCaptureUiDialogViewModelFactory.create(ScreenCaptureType.RECORD) }

@@ -22,8 +22,10 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
+import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTooltipsInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
 import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.map
@@ -33,6 +35,7 @@ class CameraBackgroundPickerViewModel
 constructor(
     private val drawableLoaderViewModel: DrawableLoaderViewModel,
     private val cameraInteractor: ScreenRecordCameraInteractor,
+    private val screenCaptureCameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
 ) :
     HydratedActivatable(),
     PickerViewModel<CameraBackground>,
@@ -48,6 +51,7 @@ constructor(
                     )
 
                 is CameraBackground.Enabled -> {
+                    screenCaptureCameraTooltipsInteractor.setTooltip(CameraTooltip.ChangeShape)
                     PickerOptionViewModel.Color(Color(background.color), background)
                 }
             }

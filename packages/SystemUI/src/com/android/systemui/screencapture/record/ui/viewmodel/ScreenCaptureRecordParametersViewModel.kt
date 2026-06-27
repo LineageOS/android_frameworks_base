@@ -21,7 +21,9 @@ import androidx.compose.runtime.getValue
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraHintInteractor
+import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTooltipsInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordParametersInteractor
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
@@ -44,6 +46,7 @@ constructor(
     screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     recordDetailsTargetInteractor: RecordDetailsTargetInteractor,
     private val screenCaptureCameraHintInteractor: ScreenCaptureCameraHintInteractor,
+    private val screenCaptureCameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
     private val uiEventLogger: UiEventLogger,
 ) : HydratedActivatable() {
 
@@ -70,6 +73,9 @@ constructor(
                 shouldShowCamera = value,
                 isRecording = screenRecordingServiceInteractor.status.value.isRecording,
             )
+            if (value) {
+                screenCaptureCameraTooltipsInteractor.setTooltip(CameraTooltip.Adjust)
+            }
             interactor.shouldShowFrontCamera = value
         }
 

@@ -42,24 +42,25 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-private const val TAG = "ScreenCapture"
-
 @SysUISingleton
 class ScreenCaptureCoreStartable
 @Inject
 constructor(
-    @Application private val appScope: CoroutineScope,
-    @Application private val context: Context,
+    @param:Application private val appScope: CoroutineScope,
+    @param:Application private val context: Context,
     private val screenCaptureComponentInteractor: ScreenCaptureComponentInteractor,
     private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
     private val screenCaptureTargetDisplayInteractor: ScreenCaptureTargetDisplayInteractor,
@@ -74,7 +75,11 @@ constructor(
 
     override fun start() {
         appScope.launch { screenCaptureComponentInteractor.initialize() }
-        ScreenCaptureType.entries.forEach { observeUiState(it) }
+        if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+            ScreenCaptureType.entries.forEach { observeBetterUiState(it) }
+        } else {
+            ScreenCaptureType.entries.forEach { observeUiState(it) }
+        }
         setupSmallScreenPostRecordings()
         setupLargeScreenPostRecordings()
         broadcastDispatcher.registerReceiver(
@@ -115,6 +120,42 @@ constructor(
             .launchIn(appScope)
     }
 
+    private data class ComponentWithOverlayVisibility(
+        val component: ScreenCaptureComponent,
+        val isOverlayVisible: Boolean,
+    )
+
+    private fun observeBetterUiState(type: ScreenCaptureType) {
+        combine(
+                screenCaptureUiInteractor.uiState(type).onEach {
+                    screenCaptureTracingInteractor.beginVisibilityChangeSection(it)
+                },
+                screenCaptureComponentInteractor.screenCaptureComponent(type).flatMapLatest {
+                    component ->
+                    component?.screenCaptureOverlayStateInteractor()?.isVisible?.map { isVisible ->
+                        ComponentWithOverlayVisibility(
+                            component = component,
+                            isOverlayVisible = isVisible,
+                        )
+                    } ?: flowOf(null)
+                },
+            ) { uiState, componentWithOverlayVisibility ->
+                componentWithOverlayVisibility?.component?.takeIf {
+                    uiState is ScreenCaptureUiState.Visible ||
+                        componentWithOverlayVisibility.isOverlayVisible
+                }
+            }
+            .distinctUntilChanged()
+            .flatMapLatest { component ->
+                if (component == null) return@flatMapLatest emptyFlow()
+                screenCaptureTargetDisplayInteractor.targetDisplay.mapLatest { display ->
+                    showUi(type, component, display)
+                    screenCaptureUiInteractor.hide(type)
+                }
+            }
+            .launchIn(appScope)
+    }
+
     /**
      * Shows the UI and suspends until it's dismissed. Cancelling the suspension dismisses the UI
      */
@@ -124,7 +165,12 @@ constructor(
         display: Display,
     ) {
         val factory = screenCaptureComponent.screenCaptureUiDialogFactory()
-        val dialog = factory.create(display = display, type = type)
+        val dialog =
+            if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
+                factory.createJoinedDialog(display = display, type = type)
+            } else {
+                factory.create(display = display, type = type)
+            }
         suspendCancellableCoroutine { invocation ->
             dialog.setOnDismissListener {
                 if (invocation.isActive) {
@@ -180,7 +226,7 @@ constructor(
             .isVisible
             .mapLatest { visible ->
                 if (visible) {
-                    screenRecordOverlayUi().show()
+                    screenCaptureOverlayUiDialog().show()
                 }
             }
             .launchInTraced("ScreenCaptureOverlayStateInteractor#show", coroutineScope())

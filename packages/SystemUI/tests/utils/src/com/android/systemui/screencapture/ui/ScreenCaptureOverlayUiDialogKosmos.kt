@@ -23,9 +23,9 @@ import com.android.systemui.screencapture.record.camera.ui.viewmodel.screenCaptu
 import com.android.systemui.screencapture.ui.viewmodel.screenCaptureOverlayUiDialogViewModelFactory
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 
-val Kosmos.screenCaptureOverlayUi: ScreenCaptureOverlayUi by
+val Kosmos.screenCaptureOverlayUiDialog: ScreenCaptureOverlayUiDialog by
     Kosmos.Fixture {
-        ScreenCaptureOverlayUi(
+        ScreenCaptureOverlayUiDialog(
             context = applicationContext,
             dialogFactory = systemUIDialogFactory,
             dialogViewModelFactory = screenCaptureOverlayUiDialogViewModelFactory,

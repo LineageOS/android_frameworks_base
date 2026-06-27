@@ -26,22 +26,33 @@ sealed interface CameraTooltip {
     val title: Text?
     val message: Text?
 
+    val logName: String
+
     data object Invisible : CameraTooltip {
         override val icon: Icon? = null
         override val title: Text? = null
         override val message: Text? = null
+        override val logName: String = "invisible"
     }
 
-    data object Adjust : CameraTooltip {
+    sealed interface Visible : CameraTooltip {
+        override val icon: Icon
+        override val title: Text
+        override val message: Text
+    }
+
+    data object Adjust : Visible {
         override val icon: Icon = Icon.Resource(R.drawable.ic_pinch, null)
         override val title: Text = Text.Resource(R.string.screen_record_tooltip_adjust_title)
         override val message: Text = Text.Resource(R.string.screen_record_tooltip_adjust_message)
+        override val logName: String = "adjust"
     }
 
-    data object ChangeShape : CameraTooltip {
+    data object ChangeShape : Visible {
         override val icon: Icon = Icon.Resource(R.drawable.ic_touch, null)
         override val title: Text = Text.Resource(R.string.screen_record_tooltip_change_shape_title)
         override val message: Text =
             Text.Resource(R.string.screen_record_tooltip_change_shape_message)
+        override val logName: String = "change-shape"
     }
 }

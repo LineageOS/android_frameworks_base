@@ -22,6 +22,7 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.ScreenRecordingLog
 import com.android.systemui.screencapture.record.camera.data.model.StreamConfiguration
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.camera.shared.model.CameraState
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
 import javax.inject.Inject
@@ -31,7 +32,7 @@ private const val TAG = "ScreenRecording"
 
 class ScreenRecordingLogger
 @Inject
-constructor(@ScreenRecordingLog private val logBuffer: LogBuffer) {
+constructor(@param:ScreenRecordingLog private val logBuffer: LogBuffer) {
 
     fun startingScreenRecording(parameters: ScreenRecordingParameters, delay: Duration) {
         logBuffer.log(
@@ -149,6 +150,43 @@ constructor(@ScreenRecordingLog private val logBuffer: LogBuffer) {
             LogLevel.DEBUG,
             { str1 = cameraState.name },
             { "cameraStateChanged [state=$str1]" },
+        )
+    }
+
+    fun overlayVisibilityChanged(
+        isMarkupVisible: Boolean,
+        isCameraVisible: Boolean,
+        isOverlayVisible: Boolean,
+    ) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                bool1 = isMarkupVisible
+                bool2 = isCameraVisible
+                bool3 = isOverlayVisible
+            },
+            {
+                "overlayVisibilityChanged [isMarkupVisible=$bool1, isCameraVisible=$bool2, isOverlayVisible=$bool3]"
+            },
+        )
+    }
+
+    fun cameraTooltipShown(cameraTooltip: CameraTooltip) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { str1 = cameraTooltip.logName },
+            { "cameraTooltipChanged [tooltip=$str1]" },
+        )
+    }
+
+    fun cameraTooltipRequested(cameraTooltip: CameraTooltip) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { str1 = cameraTooltip.logName },
+            { "cameraTooltipRequested [tooltip=$str1]" },
         )
     }
 }

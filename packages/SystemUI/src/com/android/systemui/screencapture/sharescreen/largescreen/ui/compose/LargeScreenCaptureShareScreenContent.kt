@@ -37,6 +37,7 @@ import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 import com.android.systemui.screencapture.ui.LocalShareScreenActivity
 import com.android.systemui.screencapture.ui.ShareScreenActivity
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import javax.inject.Inject
 
 // Dimensions for system bitmap capture.
@@ -53,7 +54,8 @@ private val STANDARD_ACCELERATE = CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f)
 class LargeScreenCaptureShareScreenContent
 @Inject
 constructor(
-    @ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
+    @param:ScreenCaptureUi
+    private val visibilityTransition: Transition<ScreenCaptureUiDialogVisibilityState>,
     private val screenCaptureShareScreenViewModelFactory: ScreenCaptureShareScreenViewModel.Factory,
 ) : ScreenCaptureContent {
 
@@ -119,7 +121,7 @@ constructor(
         val targetOffsetPx = with(density) { 20.dp.roundToPx() }
 
         visibilityTransition.AnimatedVisibility(
-            visible = { it },
+            visible = { it.shouldShowToolbar },
             enter =
                 slideInVertically(
                     animationSpec = tween(durationMillis = 300, easing = EMPHASIZED_DECELERATE),
