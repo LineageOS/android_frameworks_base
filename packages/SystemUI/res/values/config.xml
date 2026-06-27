@@ -1027,6 +1027,15 @@
     device entry. -->
     <integer name="primary_bouncer_passive_auth_delay">500</integer>
 
+    <!-- Delay in milliseconds for the fade in transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_in_delay">0</integer>
+
+    <!-- Duration in milliseconds for the fade in transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_in_duration">500</integer>
+
+    <!-- Duration in milliseconds for the fade out transition animation of the Quick Settings shade overlay. -->
+    <integer name="quick_settings_shade_overlay_content_transition_fade_out_duration">500</integer>
+
     <!--
     The package name of the app store app. If empty, features using this should be gracefully
     disabled.
