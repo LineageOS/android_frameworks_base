@@ -88,6 +88,7 @@ public class AccessibilityUserState {
     private static final String LOG_TAG = AccessibilityUserState.class.getSimpleName();
 
     final int mUserId;
+    final UiAutomationManager mUiAutomationManager;
 
     // Non-transient state.
 
@@ -206,10 +207,12 @@ public class AccessibilityUserState {
     }
 
     AccessibilityUserState(int userId, @NonNull Context context,
-            @NonNull ServiceInfoChangeListener serviceInfoChangeListener) {
+            @NonNull ServiceInfoChangeListener serviceInfoChangeListener,
+            @NonNull Object lock) {
         mUserId = userId;
         mContext = context;
         mServiceInfoChangeListener = serviceInfoChangeListener;
+        mUiAutomationManager = new UiAutomationManager(lock, mUserId);
         mFocusStrokeWidthDefaultValue = mContext.getResources().getDimensionPixelSize(
                 R.dimen.accessibility_focus_highlight_stroke_width);
         mFocusColorDefaultValue = mContext.getResources().getColor(
@@ -231,6 +234,10 @@ public class AccessibilityUserState {
 
     boolean isHandlingAccessibilityEventsLocked() {
         return !mBoundServices.isEmpty() || !mBindingServices.isEmpty();
+    }
+
+    UiAutomationManager getUiAutomationManager() {
+        return mUiAutomationManager;
     }
 
     void onSwitchToAnotherUserLocked() {
@@ -705,6 +712,9 @@ public class AccessibilityUserState {
             AccessibilityManagerService.Client client = (AccessibilityManagerService.Client)
                     mUserClients.getRegisteredCallbackCookie(i);
             pw.append(Arrays.toString(client.mPackageNames));
+        }
+        if (mUiAutomationManager.isUiAutomationRunningLocked()) {
+            mUiAutomationManager.dumpUiAutomationService(fd, pw, args);
         }
         pw.println("}]");
     }

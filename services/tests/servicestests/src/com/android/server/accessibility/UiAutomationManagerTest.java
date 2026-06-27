@@ -39,14 +39,10 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.hardware.display.DisplayManager;
-import android.hardware.display.DisplayManagerGlobal;
 import android.os.IBinder;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.view.Display;
-import android.view.DisplayInfo;
-import android.view.DisplayAdjustments;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -66,8 +62,10 @@ import org.mockito.MockitoAnnotations;
  */
 public class UiAutomationManagerTest {
     static final int SERVICE_ID = 42;
+    private static final int TEST_USER_ID = 100;
 
-    final UiAutomationManager mUiAutomationManager = new UiAutomationManager(new Object());
+    final UiAutomationManager mUiAutomationManager =
+            new UiAutomationManager(new Object(), TEST_USER_ID);
 
     MessageCapturingHandler mMessageCapturingHandler;
 

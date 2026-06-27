@@ -23,6 +23,7 @@ import android.accessibilityservice.IAccessibilityServiceClient;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
+import android.annotation.UserIdInt;
 import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Context;
@@ -57,12 +58,13 @@ class UiAutomationManager {
     private final Object mLock;
 
     private UiAutomationService mUiAutomationService;
+    private IAccessibilityServiceClient mServiceClient;
 
     private AbstractAccessibilityServiceConnection.SystemSupport mSystemSupport;
 
     private int mUiAutomationFlags;
 
-    UiAutomationManager(Object lock) {
+    UiAutomationManager(Object lock, @UserIdInt int userId) {
         mLock = lock;
     }
 
@@ -120,6 +122,7 @@ class UiAutomationManager {
 
         mUiAutomationFlags = flags;
         mSystemSupport = systemSupport;
+        mServiceClient = serviceClient;
         // Ignore registering UiAutomation if it is not allowed to use the accessibility
         // subsystem.
         if (!useAccessibility()) {
@@ -155,6 +158,16 @@ class UiAutomationManager {
                         + " not registered!");
             }
             destroyUiAutomationService();
+        }
+    }
+
+    boolean ownsServiceClient(IAccessibilityServiceClient serviceClient) {
+        if (serviceClient == null) {
+            return false;
+        }
+        synchronized (mLock) {
+            return mServiceClient != null
+                    && mServiceClient.asBinder() == serviceClient.asBinder();
         }
     }
 
@@ -239,6 +252,7 @@ class UiAutomationManager {
                 }
             }
             mUiAutomationFlags = 0;
+            mServiceClient = null;
             mSystemSupport.onClientChangeLocked(false);
         }
     }
