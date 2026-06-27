@@ -306,9 +306,6 @@ public class StatusBarManager {
     @Hide
     public static final int CAMERA_LAUNCH_SOURCE_QUICK_AFFORDANCE = 3;
 
-    @Hide
-    public static final int CAMERA_LAUNCH_SOURCE_QS_TILE = 4;
-
     /**
      * Broadcast action: sent to apps that hold the status bar permission when
      * KeyguardManager#setPrivateNotificationsAllowed() is changed.
