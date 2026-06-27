@@ -1097,9 +1097,6 @@ public final class Bitmap implements Parcelable {
     @NonNull
     public static Bitmap createScaledAshmemBitmap(
             @NonNull Bitmap src, int dstWidth, int dstHeight, boolean filter) {
-        if (!Flags.scaleBitmapDirectlyToAshmem()) {
-            return createScaledBitmap(src, dstWidth, dstHeight, filter);
-        }
         src.checkRecycled("Can't copy a recycled bitmap");
 
         boolean isHardware = src.getConfig() == Config.HARDWARE;
