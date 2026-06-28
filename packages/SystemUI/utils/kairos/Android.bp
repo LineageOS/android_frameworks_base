@@ -60,4 +60,5 @@ android_robolectric_test {
     ],
     platform_apis: true,
     instrumentation_for: "kairos-test-app",
+    test_suites: ["general-tests"],
 }
