@@ -172,12 +172,12 @@ internal class MuxDeferredNode<W, K, V, R>(
                 val branchDepthTracker = newBranch.upstream.depthTracker
                 if (branchDepthTracker.snapshotIsDirect) {
                     depthTracker.addDirectUpstream(
-                        oldDepth = null,
+                        oldDepth = -1,
                         newDepth = branchDepthTracker.snapshotDirectDepth,
                     )
                 } else {
                     depthTracker.addIndirectUpstream(
-                        oldDepth = null,
+                        oldDepth = -1,
                         newDepth = branchDepthTracker.snapshotIndirectDepth,
                     )
                     depthTracker.updateIndirectRoots(
@@ -374,7 +374,7 @@ private class MuxDeferredActivator<W, K, V, R>(
                     if (
                         muxNode.depthTracker.setIsIndirectRoot(false) or
                             muxNode.depthTracker.addIndirectUpstream(
-                                oldDepth = null,
+                                oldDepth = -1,
                                 newDepth = patchesConn.depthTracker.snapshotIndirectDepth,
                             ) or
                             rootsChanged

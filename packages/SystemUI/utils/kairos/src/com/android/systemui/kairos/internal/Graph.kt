@@ -112,8 +112,8 @@ internal class DepthTracker {
 
     // adds an upstream connection, and recalcs depth
     // returns true if depth has changed
-    fun addDirectUpstream(oldDepth: Int?, newDepth: Int): Boolean {
-        if (oldDepth != null) {
+    fun addDirectUpstream(oldDepth: Int, newDepth: Int): Boolean {
+        if (oldDepth >= 0) {
             dirty_directUpstreamDepths.add(oldDepth, -1)
         }
         dirty_directUpstreamDepths.add(newDepth, 1)
@@ -121,7 +121,7 @@ internal class DepthTracker {
     }
 
     private fun recalcDepth(): Boolean {
-        val newDepth = dirty_directUpstreamDepths.maxKey()?.let { it + 1 } ?: 0
+        val newDepth = dirty_directUpstreamDepths.maxKeyOrDefault(-1) + 1
 
         val isDirect = dirty_directUpstreamDepths.isNotEmpty()
         val isDirectChanged = dirty_depthIsDirect != isDirect
@@ -132,7 +132,7 @@ internal class DepthTracker {
     }
 
     private fun recalcIndirDepth(): Boolean {
-        val newDepth = dirty_indirectUpstreamDepths?.maxKey()?.let { it + 1 } ?: 0
+        val newDepth = (dirty_indirectUpstreamDepths?.maxKeyOrDefault(-1) ?: -1) + 1
         return (!dirty_depthIsDirect && !dirty_isIndirectRoot && newDepth != dirty_indirectDepth)
             .also { dirty_indirectDepth = newDepth }
     }
@@ -142,11 +142,11 @@ internal class DepthTracker {
         return recalcDepth()
     }
 
-    fun addIndirectUpstream(oldDepth: Int?, newDepth: Int): Boolean =
+    fun addIndirectUpstream(oldDepth: Int, newDepth: Int): Boolean =
         if (oldDepth == newDepth) {
             false
         } else {
-            if (oldDepth != null) {
+            if (oldDepth >= 0) {
                 dirty_indirectUpstreamDepths?.add(oldDepth, -1)
                 if (dirty_indirectUpstreamDepths?.isNotEmpty() == false) {
                     dirty_indirectUpstreamDepths = null
@@ -577,7 +577,7 @@ internal fun scheduleAll(
 internal class SmallIntMap {
     private var array = IntArray(8) // key-value pairs: [k0, v0, k1, v1, ...]
     private var size = 0
-    private var cachedMaxKey: Int? = null
+    private var cachedMaxKey: Int = -1
 
     fun add(key: Int, delta: Int) {
         for (i in 0 until size) {
@@ -599,7 +599,7 @@ internal class SmallIntMap {
             array[size * 2] = key
             array[size * 2 + 1] = delta
             size++
-            cachedMaxKey = if (cachedMaxKey == null) key else maxOf(cachedMaxKey!!, key)
+            cachedMaxKey = if (cachedMaxKey == -1) key else maxOf(cachedMaxKey, key)
         }
     }
 
@@ -614,7 +614,7 @@ internal class SmallIntMap {
 
     private fun recomputeMaxKey() {
         if (size == 0) {
-            cachedMaxKey = null
+            cachedMaxKey = -1
             return
         }
         var max = array[0]
@@ -633,7 +633,8 @@ internal class SmallIntMap {
 
     fun isNotEmpty(): Boolean = size > 0
 
-    fun maxKey(): Int? = cachedMaxKey
+    fun maxKeyOrDefault(defaultValue: Int): Int =
+        if (cachedMaxKey == -1) defaultValue else cachedMaxKey
 
     override fun toString() = buildString {
         append("{")
