@@ -369,22 +369,12 @@ internal class DownstreamSet {
     val muxMovers = MutableScatterSet<MuxDeferredNode<*, *, *, *>>(initialCapacity = 0)
     val nodes = MutableScatterSet<SchedulableNode>(initialCapacity = 0)
 
-    fun add(schedulable: Schedulable) {
-        when (schedulable) {
-            is Schedulable.S -> stateWriters.add(schedulable.state)
-            is Schedulable.M -> muxMovers.add(schedulable.muxMover)
-            is Schedulable.N -> nodes.add(schedulable.node)
-            is Schedulable.O -> outputs.add(schedulable.output)
-        }
+    fun add(target: SchedulableTarget) {
+        target.addTo(this)
     }
 
-    fun remove(schedulable: Schedulable) {
-        when (schedulable) {
-            is Schedulable.S -> error("WTF: latches are never removed")
-            is Schedulable.M -> muxMovers.remove(schedulable.muxMover)
-            is Schedulable.N -> nodes.remove(schedulable.node)
-            is Schedulable.O -> outputs.remove(schedulable.output)
-        }
+    fun remove(target: SchedulableTarget) {
+        target.removeFrom(this)
     }
 
     fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
@@ -468,15 +458,10 @@ internal class DownstreamSet {
     }
 }
 
-// TODO: remove this indirection
-internal sealed interface Schedulable {
-    data class S constructor(val state: StateSource<*>) : Schedulable
+internal sealed interface SchedulableTarget {
+    fun addTo(downstreamSet: DownstreamSet)
 
-    data class M constructor(val muxMover: MuxDeferredNode<*, *, *, *>) : Schedulable
-
-    data class N constructor(val node: SchedulableNode) : Schedulable
-
-    data class O constructor(val output: Output<*>) : Schedulable
+    fun removeFrom(downstreamSet: DownstreamSet)
 }
 
 internal fun DownstreamSet.isEmpty() =

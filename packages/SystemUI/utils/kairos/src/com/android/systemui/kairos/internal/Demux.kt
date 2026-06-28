@@ -37,8 +37,6 @@ internal class DemuxNode<W, K, A>(
         nameData.forceInit()
     }
 
-    val schedulable = Schedulable.N(this)
-
     lateinit var upstreamConnection: NodeConnection<MapK<*, K, A>>
     private var epoch: Long = Long.MIN_VALUE
 
@@ -146,7 +144,7 @@ internal class DemuxNode<W, K, A>(
         if (deactivate) {
             lifecycle.lifecycleState = DemuxLifecycleState.Inactive(spec)
             upstreamConnection.removeDownstreamAndDeactivateIfNeeded(
-                downstream = schedulable,
+                downstream = this,
                 evalScope = evalScope,
             )
         }
@@ -185,16 +183,16 @@ internal class DemuxNode<W, K, A>(
         override fun getPushEvent(logIndent: Int, evalScope: EvalScope): A =
             getPushEvent(logIndent, evalScope, key)
 
-        override fun addDownstream(downstream: Schedulable) {
+        override fun addDownstream(downstream: SchedulableTarget) {
             downstreamSet.add(downstream)
         }
 
-        override fun removeDownstream(downstream: Schedulable) {
+        override fun removeDownstream(downstream: SchedulableTarget) {
             downstreamSet.remove(downstream)
         }
 
         override fun removeDownstreamAndDeactivateIfNeeded(
-            downstream: Schedulable,
+            downstream: SchedulableTarget,
             evalScope: EvalScope,
         ) {
             downstreamSet.remove(downstream)
@@ -260,7 +258,7 @@ internal class DemuxActivator<W, K, A>(
 
     fun activate(evalScope: EvalScope, lifecycle: DemuxLifecycle<K, A>): DemuxNode<W, K, A>? {
         val demux = DemuxNode(nameData, storeFactory.create(numKeys), lifecycle, this)
-        return upstream.activate(evalScope, demux.schedulable)?.let { (conn, needsEval) ->
+        return upstream.activate(evalScope, demux)?.let { (conn, needsEval) ->
             demux.apply {
                 upstreamConnection = conn
                 if (needsEval) {

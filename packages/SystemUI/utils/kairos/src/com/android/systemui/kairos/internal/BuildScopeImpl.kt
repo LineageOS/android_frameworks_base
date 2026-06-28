@@ -279,7 +279,7 @@ internal class BuildScopeImpl(
             truncateToScope(this@observeInternal, nameData + "truncateToScope")
                 .init
                 .connect(initScope = stateScope.evalScope)
-                .activate(evalScope = stateScope.evalScope, outputNode.schedulable)
+                .activate(evalScope = stateScope.evalScope, outputNode)
                 ?.let { (conn, needsEval) ->
                     outputNode.upstream = conn
                     if (!subRef.compareAndSet(null, Maybe.present(outputNode))) {
@@ -398,7 +398,7 @@ internal class BuildScopeImpl(
         deferAction {
             newChildBuildScope.deathSignal.init
                 .connect(stateScope.evalScope)
-                .activate(stateScope.evalScope, outputNode.schedulable)
+                .activate(stateScope.evalScope, outputNode)
                 ?.let { (conn, needsEval) ->
                     outputNode.upstream = conn
                     if (needsEval) {

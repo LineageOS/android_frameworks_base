@@ -46,8 +46,7 @@ internal inline fun <K, V> activatedIncremental(
     val (patches, changes) = calmUpdates(getPatches, nameData, store)
     evalScope.scheduleOutput(
         OneShot(nameData + "activateIncremental") {
-            changes.activate(evalScope = this, downstream = Schedulable.S(store))?.let {
-                (connection, needsEval) ->
+            changes.activate(evalScope = this, downstream = store)?.let { (connection, needsEval) ->
                 store.upstreamConnection = connection
                 if (needsEval) {
                     store.schedule(0, this)

@@ -99,7 +99,7 @@ internal class MuxPromptNode<W, K, V, R>(
             switchedIn.remove(k)?.let { branchNode: BranchNode ->
                 val conn: NodeConnection<V> = branchNode.upstream
                 severed.add(conn)
-                conn.removeDownstream(downstream = branchNode.schedulable)
+                conn.removeDownstream(downstream = branchNode)
                 if (conn.depthTracker.snapshotIsDirect) {
                     depthTracker.removeDirectUpstream(conn.depthTracker.snapshotDirectDepth)
                 } else {
@@ -117,7 +117,7 @@ internal class MuxPromptNode<W, K, V, R>(
             switchedIn.remove(k)?.let { oldBranch: BranchNode ->
                 val conn: NodeConnection<V> = oldBranch.upstream
                 severed.add(conn)
-                conn.removeDownstream(downstream = oldBranch.schedulable)
+                conn.removeDownstream(downstream = oldBranch)
                 if (conn.depthTracker.snapshotIsDirect) {
                     depthTracker.removeDirectUpstream(conn.depthTracker.snapshotDirectDepth)
                 } else {
@@ -130,7 +130,7 @@ internal class MuxPromptNode<W, K, V, R>(
 
             // add new
             val newBranch = BranchNode(k)
-            newUpstream.activate(evalScope, newBranch.schedulable)?.let { (conn, needsEval) ->
+            newUpstream.activate(evalScope, newBranch)?.let { (conn, needsEval) ->
                 newBranch.upstream = conn
                 switchedIn[k] = newBranch
                 if (needsEval) {
@@ -187,14 +187,14 @@ internal class MuxPromptNode<W, K, V, R>(
         // Process branch nodes
         switchedIn.forEach { _, branchNode ->
             branchNode.upstream.removeDownstreamAndDeactivateIfNeeded(
-                downstream = branchNode.schedulable,
+                downstream = branchNode,
                 evalScope = evalScope,
             )
         }
         // Process patch node
         patches?.let { patches ->
             patches.upstream.removeDownstreamAndDeactivateIfNeeded(
-                downstream = patches.schedulable,
+                downstream = patches,
                 evalScope = evalScope,
             )
         }
@@ -224,8 +224,6 @@ internal class MuxPromptNode<W, K, V, R>(
     override fun toString(): String = "${this::class.simpleName}@$hashString[$nameData]"
 
     inner class PatchNode : SchedulableNode {
-
-        val schedulable = Schedulable.N(this)
 
         lateinit var upstream: NodeConnection<FastIterable<K, EventsImpl<V>?>>
 
@@ -351,7 +349,7 @@ private class MuxPromptActivator<W, K, V, R>(
                 // Setup patches connection
                 val patchNode = PatchNode()
                 getPatches(evalScope)
-                    .activate(evalScope = evalScope, downstream = patchNode.schedulable)
+                    .activate(evalScope = evalScope, downstream = patchNode)
                     ?.let { (conn, needsEval) ->
                         patchNode.upstream = conn
                         patches = patchNode

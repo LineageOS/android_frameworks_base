@@ -24,13 +24,11 @@ internal class Output<A>(
     val onDeath: () -> Unit = {},
     val onDeactivated: () -> Unit = {},
     val onEmit: EvalScope.(A) -> Unit,
-) {
+) : SchedulableTarget {
 
     init {
         nameData.forceInit()
     }
-
-    val schedulable = Schedulable.O(this)
 
     var upstream: NodeConnection<A>? = null
     var result: Any? = NoResult
@@ -56,6 +54,14 @@ internal class Output<A>(
             checkNotNull(upstream) { "output scheduled with null upstream" }
                 .getPushEvent(logIndent, evalScope)
         evalScope.scheduleOutput(this)
+    }
+
+    override fun addTo(downstreamSet: DownstreamSet) {
+        downstreamSet.outputs.add(this)
+    }
+
+    override fun removeFrom(downstreamSet: DownstreamSet) {
+        downstreamSet.outputs.remove(this)
     }
 
     override fun toString(): String = "${super.toString()}[$nameData]"

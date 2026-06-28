@@ -40,9 +40,7 @@ internal class MuxDeferredNode<W, K, V, R>(
     val spec: MuxActivator<W, K, V, R>,
     val combiner: EvalScope.(MuxResult<W, K, V>) -> R,
     val patchesConnectionCanRevive: Boolean = true,
-) : MuxNode<W, K, V, R>(nameData, lifecycle) {
-
-    val schedulable = Schedulable.M(this)
+) : MuxNode<W, K, V, R>(nameData, lifecycle), SchedulableTarget {
     var patches: NodeConnection<FastIterable<K, EventsImpl<V>?>>? = null
     var patchData: FastIterable<K, EventsImpl<V>?>? = null
 
@@ -77,11 +75,16 @@ internal class MuxDeferredNode<W, K, V, R>(
     }
 
     override fun die(evalScope: EvalScope) {
-        patches?.removeDownstreamAndDeactivateIfNeeded(
-            downstream = schedulable,
-            evalScope = evalScope,
-        )
+        patches?.removeDownstreamAndDeactivateIfNeeded(downstream = this, evalScope = evalScope)
         patches = null
+    }
+
+    override fun addTo(downstreamSet: DownstreamSet) {
+        downstreamSet.muxMovers.add(this)
+    }
+
+    override fun removeFrom(downstreamSet: DownstreamSet) {
+        downstreamSet.muxMovers.remove(this)
     }
 
     private fun compactIfNeeded(evalScope: EvalScope) {
@@ -97,15 +100,12 @@ internal class MuxDeferredNode<W, K, V, R>(
         // Process branch nodes
         switchedIn.forEach { _, branchNode ->
             branchNode.upstream.removeDownstreamAndDeactivateIfNeeded(
-                downstream = branchNode.schedulable,
+                downstream = branchNode,
                 evalScope = evalScope,
             )
         }
         // Process patch node
-        patches?.removeDownstreamAndDeactivateIfNeeded(
-            downstream = schedulable,
-            evalScope = evalScope,
-        )
+        patches?.removeDownstreamAndDeactivateIfNeeded(downstream = this, evalScope = evalScope)
     }
 
     // MOVE phase
@@ -134,7 +134,7 @@ internal class MuxDeferredNode<W, K, V, R>(
             switchedIn.remove(k)?.let { branchNode: BranchNode ->
                 val conn = branchNode.upstream
                 severed.add(conn)
-                conn.removeDownstream(downstream = branchNode.schedulable)
+                conn.removeDownstream(downstream = branchNode)
                 if (conn.depthTracker.snapshotIsDirect) {
                     depthTracker.removeDirectUpstream(conn.depthTracker.snapshotDirectDepth)
                 } else {
@@ -152,7 +152,7 @@ internal class MuxDeferredNode<W, K, V, R>(
             switchedIn.remove(k)?.let { branchNode ->
                 val conn = branchNode.upstream
                 severed.add(conn)
-                conn.removeDownstream(downstream = branchNode.schedulable)
+                conn.removeDownstream(downstream = branchNode)
                 if (conn.depthTracker.snapshotIsDirect) {
                     depthTracker.removeDirectUpstream(conn.depthTracker.snapshotDirectDepth)
                 } else {
@@ -165,7 +165,7 @@ internal class MuxDeferredNode<W, K, V, R>(
 
             // add new
             val newBranch = BranchNode(k)
-            newUpstream.activate(evalScope, newBranch.schedulable)?.let { (conn, _) ->
+            newUpstream.activate(evalScope, newBranch)?.let { (conn, _) ->
                 newBranch.upstream = conn
                 switchedIn[k] = newBranch
                 val branchDepthTracker = newBranch.upstream.depthTracker
@@ -352,7 +352,7 @@ private class MuxDeferredActivator<W, K, V, R>(
                 // Setup patches connection; deferring allows for a recursive connection, where
                 // muxNode is downstream of itself via patches.
                 val (patchesConn, needsEval) =
-                    getPatches(evalScope).activate(evalScope, downstream = muxNode.schedulable)
+                    getPatches(evalScope).activate(evalScope, downstream = muxNode)
                         ?: run {
                             // Turns out we can't connect to patches, so update our depth
                             muxNode.depthTracker.setIsIndirectRoot(false)
