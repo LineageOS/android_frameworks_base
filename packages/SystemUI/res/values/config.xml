@@ -20,6 +20,9 @@
 <!-- These resources are around just to allow their values to be customized
      for different hardware and product builds. -->
 <resources>
+    <!-- Whether the statusbar ringer icons (vibrate and mute) are supported. -->
+    <bool name="config_statusbar_ringer_icon_supported">true</bool>
+
     <!-- Component to be used as the recents implementation.  Must implement the
      RecentsImplementation interface.  This name is in the ComponentName flattened format
      (package/class)  -->
