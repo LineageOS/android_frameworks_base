@@ -24,6 +24,7 @@ import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toNameData
+import java.util.Collections.singletonMap
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CompletableDeferred
@@ -1175,8 +1176,8 @@ internal fun <A : Any?, B> BuildScope.applyLatestSpec(
     val (events, result) =
         applyLatestSpecForKey(
             nameData + "applyLatestSpecForKey",
-            events.mapCheap { spec -> mapOf(Unit to Maybe.present(spec)) },
-            initialSpecs = mapOf(Unit to initialSpec),
+            events.mapCheap { spec -> singletonMap(Unit, Maybe.present(spec)) },
+            initialSpecs = singletonMap(Unit, initialSpec),
             numKeys = 1,
         )
     val outEvents: Events<B> =
