@@ -57,11 +57,11 @@ internal class Output<A>(
     }
 
     override fun addTo(downstreamSet: DownstreamSet) {
-        downstreamSet.outputs.add(this)
+        downstreamSet.addOutput(this)
     }
 
     override fun removeFrom(downstreamSet: DownstreamSet) {
-        downstreamSet.outputs.remove(this)
+        downstreamSet.removeOutput(this)
     }
 
     override fun toString(): String = "${super.toString()}[$nameData]"

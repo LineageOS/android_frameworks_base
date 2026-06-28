@@ -18,6 +18,7 @@ package com.android.systemui.kairos.internal
 
 import androidx.collection.MutableScatterSet
 import androidx.collection.ScatterSet
+import androidx.collection.emptyScatterSet
 import androidx.collection.mutableScatterSetOf
 import com.android.systemui.kairos.internal.util.Bag
 import com.android.systemui.kairos.internal.util.fastForEach
@@ -364,13 +365,65 @@ internal class DepthTracker {
  */
 internal class DownstreamSet {
 
-    val outputs = MutableScatterSet<Output<*>>(initialCapacity = 0)
-    val stateWriters = ArrayList<StateSource<*>>(/* initialCapacity= */ 0)
-    val muxMovers = MutableScatterSet<MuxDeferredNode<*, *, *, *>>(initialCapacity = 0)
-    val nodes = MutableScatterSet<SchedulableNode>(initialCapacity = 0)
+    private var _outputs: MutableScatterSet<Output<*>>? = null
+    private var _stateWriters: ArrayList<StateSource<*>>? = null
+    private var _muxMovers: MutableScatterSet<MuxDeferredNode<*, *, *, *>>? = null
+    private var _nodes: MutableScatterSet<SchedulableNode>? = null
+
+    val outputs: ScatterSet<Output<*>>
+        get() = _outputs ?: emptyScatterSet()
+
+    val stateWriters: List<StateSource<*>>
+        get() = _stateWriters ?: emptyList()
+
+    val muxMovers: ScatterSet<MuxDeferredNode<*, *, *, *>>
+        get() = _muxMovers ?: emptyScatterSet()
+
+    val nodes: ScatterSet<SchedulableNode>
+        get() = _nodes ?: emptyScatterSet()
+
+    fun isEmpty(): Boolean =
+        (_nodes?.isEmpty() ?: true) &&
+            (_outputs?.isEmpty() ?: true) &&
+            (_muxMovers?.isEmpty() ?: true) &&
+            (_stateWriters?.isEmpty() ?: true)
 
     fun add(target: SchedulableTarget) {
         target.addTo(this)
+    }
+
+    fun addMuxMover(target: MuxDeferredNode<*, *, *, *>) {
+        val set =
+            _muxMovers
+                ?: mutableScatterSetOf<MuxDeferredNode<*, *, *, *>>().also { _muxMovers = it }
+        set.add(target)
+    }
+
+    fun removeMuxMover(target: MuxDeferredNode<*, *, *, *>) {
+        _muxMovers?.remove(target)
+    }
+
+    fun addSchedulableNode(target: SchedulableNode) {
+        val set = _nodes ?: mutableScatterSetOf<SchedulableNode>().also { _nodes = it }
+        set.add(target)
+    }
+
+    fun removeSchedulableNode(target: SchedulableNode) {
+        _nodes?.remove(target)
+    }
+
+    fun addOutput(target: Output<*>) {
+        val set = _outputs ?: mutableScatterSetOf<Output<*>>().also { _outputs = it }
+        set.add(target)
+    }
+
+    fun removeOutput(output: Output<*>) {
+        _outputs?.remove(output)
+    }
+
+    fun addStateWriter(target: StateSource<*>) {
+        val list = _stateWriters ?: ArrayList<StateSource<*>>(2).also { _stateWriters = it }
+        list.add(target)
     }
 
     fun remove(target: SchedulableTarget) {
@@ -378,7 +431,7 @@ internal class DownstreamSet {
     }
 
     fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
-        nodes.forEach { node -> node.adjustDirectUpstream(scheduler, oldDepth, newDepth) }
+        _nodes?.forEach { node -> node.adjustDirectUpstream(scheduler, oldDepth, newDepth) }
     }
 
     fun moveIndirectUpstreamToDirect(
@@ -387,7 +440,7 @@ internal class DownstreamSet {
         oldIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
         newDirectDepth: Int,
     ) {
-        nodes.forEach { node ->
+        _nodes?.forEach { node ->
             node.moveIndirectUpstreamToDirect(
                 scheduler,
                 oldIndirectDepth,
@@ -395,7 +448,7 @@ internal class DownstreamSet {
                 newDirectDepth,
             )
         }
-        muxMovers.forEach { mover ->
+        _muxMovers?.forEach { mover ->
             mover.moveIndirectPatchNodeToDirect(scheduler, oldIndirectSet)
         }
     }
@@ -407,10 +460,12 @@ internal class DownstreamSet {
         removals: ScatterSet<MuxDeferredNode<*, *, *, *>>,
         additions: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
-        nodes.forEach { node ->
+        _nodes?.forEach { node ->
             node.adjustIndirectUpstream(scheduler, oldDepth, newDepth, removals, additions)
         }
-        muxMovers.forEach { mover -> mover.adjustIndirectPatchNode(scheduler, removals, additions) }
+        _muxMovers?.forEach { mover ->
+            mover.adjustIndirectPatchNode(scheduler, removals, additions)
+        }
     }
 
     fun moveDirectUpstreamToIndirect(
@@ -419,7 +474,7 @@ internal class DownstreamSet {
         newIndirectDepth: Int,
         newIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
-        nodes.forEach { node ->
+        _nodes?.forEach { node ->
             node.moveDirectUpstreamToIndirect(
                 scheduler,
                 oldDirectDepth,
@@ -427,7 +482,7 @@ internal class DownstreamSet {
                 newIndirectSet,
             )
         }
-        muxMovers.forEach { mover ->
+        _muxMovers?.forEach { mover ->
             mover.moveDirectPatchNodeToIndirect(scheduler, newIndirectSet)
         }
     }
@@ -437,24 +492,24 @@ internal class DownstreamSet {
         depth: Int,
         indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
-        nodes.forEach { node -> node.removeIndirectUpstream(scheduler, depth, indirectSet) }
-        muxMovers.forEach { mover -> mover.removeIndirectPatchNode(scheduler, indirectSet) }
-        outputs.forEach { output -> output.kill() }
-        stateWriters.fastForEach { writer -> writer.kill() }
+        _nodes?.forEach { node -> node.removeIndirectUpstream(scheduler, depth, indirectSet) }
+        _muxMovers?.forEach { mover -> mover.removeIndirectPatchNode(scheduler, indirectSet) }
+        _outputs?.forEach { output -> output.kill() }
+        _stateWriters?.fastForEach { writer -> writer.kill() }
     }
 
     fun removeDirectUpstream(scheduler: Scheduler, depth: Int) {
-        nodes.forEach { node -> node.removeDirectUpstream(scheduler, depth) }
-        muxMovers.forEach { mover -> mover.removeDirectPatchNode(scheduler) }
-        outputs.forEach { output -> output.kill() }
-        stateWriters.fastForEach { writer -> writer.kill() }
+        _nodes?.forEach { node -> node.removeDirectUpstream(scheduler, depth) }
+        _muxMovers?.forEach { mover -> mover.removeDirectPatchNode(scheduler) }
+        _outputs?.forEach { output -> output.kill() }
+        _stateWriters?.fastForEach { writer -> writer.kill() }
     }
 
     fun clear() {
-        outputs.clear()
-        stateWriters.clear()
-        muxMovers.clear()
-        nodes.clear()
+        _outputs = null
+        _stateWriters = null
+        _muxMovers = null
+        _nodes = null
     }
 }
 
@@ -463,9 +518,6 @@ internal sealed interface SchedulableTarget {
 
     fun removeFrom(downstreamSet: DownstreamSet)
 }
-
-internal fun DownstreamSet.isEmpty() =
-    nodes.isEmpty() && outputs.isEmpty() && muxMovers.isEmpty() && stateWriters.isEmpty()
 
 @Suppress("NOTHING_TO_INLINE") internal inline fun DownstreamSet.isNotEmpty() = !isEmpty()
 

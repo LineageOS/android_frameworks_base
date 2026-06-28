@@ -41,6 +41,7 @@ internal class MuxDeferredNode<W, K, V, R>(
     val combiner: EvalScope.(MuxResult<W, K, V>) -> R,
     val patchesConnectionCanRevive: Boolean = true,
 ) : MuxNode<W, K, V, R>(nameData, lifecycle), SchedulableTarget {
+
     var patches: NodeConnection<FastIterable<K, EventsImpl<V>?>>? = null
     var patchData: FastIterable<K, EventsImpl<V>?>? = null
 
@@ -80,11 +81,11 @@ internal class MuxDeferredNode<W, K, V, R>(
     }
 
     override fun addTo(downstreamSet: DownstreamSet) {
-        downstreamSet.muxMovers.add(this)
+        downstreamSet.addMuxMover(this)
     }
 
     override fun removeFrom(downstreamSet: DownstreamSet) {
-        downstreamSet.muxMovers.remove(this)
+        downstreamSet.removeMuxMover(this)
     }
 
     private fun compactIfNeeded(evalScope: EvalScope) {

@@ -135,7 +135,7 @@ internal class StateSource<S>(init: Lazy<S>, val nameData: NameData) :
     }
 
     override fun addTo(downstreamSet: DownstreamSet) {
-        downstreamSet.stateWriters.add(this)
+        downstreamSet.addStateWriter(this)
     }
 
     override fun removeFrom(downstreamSet: DownstreamSet) {

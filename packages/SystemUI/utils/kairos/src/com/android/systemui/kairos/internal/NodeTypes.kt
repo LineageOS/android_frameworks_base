@@ -60,11 +60,11 @@ internal sealed interface SchedulableNode : SchedulableTarget {
     fun removeDirectUpstream(scheduler: Scheduler, depth: Int)
 
     override fun addTo(downstreamSet: DownstreamSet) {
-        downstreamSet.nodes.add(this)
+        downstreamSet.addSchedulableNode(this)
     }
 
     override fun removeFrom(downstreamSet: DownstreamSet) {
-        downstreamSet.nodes.remove(this)
+        downstreamSet.removeSchedulableNode(this)
     }
 }
 
