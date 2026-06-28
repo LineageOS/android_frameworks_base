@@ -36,5 +36,31 @@ internal fun <A> TransactionalImpl<A>.sample(evalScope: EvalScope): Lazy<A> =
     when (this) {
         is TransactionalImpl.Const -> value
         is TransactionalImpl.Impl ->
-            cache.getOrPut(evalScope) { evalScope.deferAsync { evalScope.block() } }
+            cache.getOrPut(evalScope) {
+                DeferredTransactional(this, evalScope).also { evalScope.deferAction(it) }
+            }
     }
+
+internal class DeferredTransactional<A>(
+    private val node: TransactionalImpl.Impl<A>,
+    private val evalScope: EvalScope,
+) : Lazy<A>, DeferredAction {
+    private var _value: Any? = NoValue
+
+    override val value: A
+        get() {
+            if (_value === NoValue) {
+                _value = node.block(evalScope)
+            }
+            @Suppress("UNCHECKED_CAST")
+            return _value as A
+        }
+
+    override fun isInitialized(): Boolean = _value !== NoValue
+
+    override fun run() {
+        value
+    }
+}
+
+private object NoValue
