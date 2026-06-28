@@ -125,6 +125,9 @@
     <uses-permission android:name="android.permission.READ_INSTALL_SESSIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.TRIGGER_LOST_MODE" />
+    <!-- Permission required for CTS test - SessionTest -->
+    <uses-permission android:name="android.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES" />
+
     <!-- ACCESS_BACKGROUND_LOCATION is needed for testing purposes only. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- ACCESS_MTP is needed for testing purposes only. -->
