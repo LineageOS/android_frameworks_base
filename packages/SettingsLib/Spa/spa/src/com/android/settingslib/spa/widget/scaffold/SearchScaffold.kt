@@ -49,6 +49,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.currentStateAsState
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
@@ -87,6 +90,10 @@ fun SearchScaffold(
     ActivityTitle(title)
     var isSearchMode by rememberSaveable { mutableStateOf(false) }
     val viewModel: SearchScaffoldViewModel = viewModel()
+    var hasFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(isSearchMode) {
+        if (!isSearchMode) hasFocused = false
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -100,6 +107,8 @@ fun SearchScaffold(
                 isSearchMode = isSearchMode,
                 onSearchModeChange = { isSearchMode = it },
                 searchState = viewModel.searchState,
+                shouldRequestFocus = !hasFocused,
+                onFocusRequested = { hasFocused = true },
             )
         },
         containerColor = MaterialTheme.colorScheme.settingsBackground,
@@ -133,12 +142,16 @@ private fun SearchableTopAppBar(
     isSearchMode: Boolean,
     onSearchModeChange: (Boolean) -> Unit,
     searchState: TextFieldState,
+    shouldRequestFocus: Boolean,
+    onFocusRequested: () -> Unit,
 ) {
     if (isSearchMode) {
         SearchTopAppBar(
             state = searchState,
             onClose = { onSearchModeChange(false) },
             actions = actions,
+            shouldRequestFocus = shouldRequestFocus,
+            onFocusRequested = onFocusRequested,
         )
     } else {
         SettingsTopAppBar(title, scrollBehavior, isFirstLayerPageWhenEmbedded) {
@@ -155,10 +168,18 @@ private fun SearchableTopAppBar(
 private fun SearchTopAppBar(
     state: TextFieldState, // Changed from query: TextFieldValue
     onClose: () -> Unit,
+    shouldRequestFocus: Boolean,
+    onFocusRequested: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     CustomizedTopAppBarWithTitleScalable(
-        title = { SearchBox(state) },
+        title = {
+            SearchBox(
+                state = state,
+                shouldRequestFocus = shouldRequestFocus,
+                onFocusRequested = onFocusRequested,
+            )
+        },
         navigationIcon = { CollapseAction(onClose) },
         actions = {
             if (state.text.isNotEmpty()) {
@@ -171,11 +192,19 @@ private fun SearchTopAppBar(
 }
 
 @Composable
-private fun SearchBox(state: TextFieldState) {
+private fun SearchBox(
+    state: TextFieldState,
+    shouldRequestFocus: Boolean,
+    onFocusRequested: () -> Unit,
+) {
     val focusRequester = remember { FocusRequester() }
     val textStyle = MaterialTheme.typography.bodyLarge
     val hideKeyboardAction = hideKeyboardAction()
     val interactionSource = remember { MutableInteractionSource() }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
+    val isResumed = lifecycleState == Lifecycle.State.RESUMED
     val activeIndication = if (enableFocusRings()) {
         ripple(
             focusRingShape = SettingsShape.CornerMedium,
@@ -220,8 +249,11 @@ private fun SearchBox(state: TextFieldState) {
         ),
     )
 
-    LaunchedEffect(focusRequester) {
-        focusRequester.requestFocus()
+    LaunchedEffect(focusRequester, isResumed, shouldRequestFocus) {
+        if (isResumed && shouldRequestFocus) {
+            focusRequester.requestFocus()
+            onFocusRequested()
+        }
     }
 }
 
@@ -229,7 +261,12 @@ private fun SearchBox(state: TextFieldState) {
 @Composable
 private fun SearchTopAppBarPreview() {
     SettingsTheme {
-        SearchTopAppBar(state = TextFieldState(), onClose = {}) {}
+        SearchTopAppBar(
+            state = TextFieldState(),
+            onClose = {},
+            shouldRequestFocus = false,
+            onFocusRequested = {},
+        )
     }
 }
 

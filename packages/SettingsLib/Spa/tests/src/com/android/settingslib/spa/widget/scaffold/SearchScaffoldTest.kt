@@ -27,6 +27,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -137,6 +144,38 @@ class SearchScaffoldTest {
     private fun onClearButton() = composeTestRule.onNodeWithContentDescription(
         context.getString(R.string.abc_searchview_description_clear)
     )
+
+    @Test
+    fun focusBehavior_dependsOnLifecycle() {
+        lateinit var fakeLifecycleOwner: FakeLifecycleOwner
+        composeTestRule.runOnUiThread {
+            fakeLifecycleOwner = FakeLifecycleOwner(Lifecycle.State.STARTED)
+        }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides fakeLifecycleOwner) {
+                SearchScaffold(title = TITLE) { _, _ -> }
+            }
+        }
+
+        clickSearchButton()
+        onSearchHint().assertIsNotFocused()
+
+        composeTestRule.runOnUiThread {
+            fakeLifecycleOwner.setCurrentState(Lifecycle.State.RESUMED)
+        }
+        onSearchHint().assertIsFocused()
+    }
+
+    private class FakeLifecycleOwner(initialState: Lifecycle.State) : LifecycleOwner {
+        private val registry = LifecycleRegistry(this)
+        init {
+            registry.currentState = initialState
+        }
+        override val lifecycle: Lifecycle = registry
+        fun setCurrentState(state: Lifecycle.State) {
+            registry.currentState = state
+        }
+    }
 
     private companion object {
         const val TITLE = "title"
