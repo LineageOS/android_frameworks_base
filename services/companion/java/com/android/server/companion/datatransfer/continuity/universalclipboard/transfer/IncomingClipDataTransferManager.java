@@ -155,7 +155,8 @@ public class IncomingClipDataTransferManager {
             EncodedClipData encodedClipData =
                     new EncodedClipData.Builder().readFromChunks(Arrays.asList(chunks)).build();
             if (encodedClipData != null) {
-                return mClipDataEncoder.decode(encodedClipData);
+                return mClipDataEncoder.decode(
+                        encodedClipData.description(), encodedClipData.items());
             }
         } catch (IOException e) {
             Slog.e(TAG, "Failed to decode ClipData from chunks", e);

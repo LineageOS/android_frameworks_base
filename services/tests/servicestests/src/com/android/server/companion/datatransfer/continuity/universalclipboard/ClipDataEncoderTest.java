@@ -31,6 +31,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -54,11 +55,12 @@ public class ClipDataEncoderTest {
 
     @Test
     public void testEncode() {
-        ClipData.Item item = new ClipData.Item.Builder()
-                .setText(TEXT)
-                .setHtmlText(HTML_TEXT)
-                .setUri(URI)
-                .build();
+        ClipData.Item item =
+                new ClipData.Item.Builder()
+                        .setText(TEXT)
+                        .setHtmlText(HTML_TEXT)
+                        .setUri(URI)
+                        .build();
 
         ClipDescription description =
                 new ClipDescription("label", new String[] {ClipDescription.MIMETYPE_TEXT_HTML});
@@ -72,8 +74,9 @@ public class ClipDataEncoderTest {
         EncodedClipData encoded = mEncoder.encode(clipData);
 
         assertNotNull(encoded);
-        assertTrue(encoded.isSensitive());
-        assertEquals(TIMESTAMP, encoded.timestampMs());
+        assertNotNull(encoded.description());
+        assertTrue(encoded.description().isSensitive());
+        assertEquals(TIMESTAMP, encoded.description().timestampMs());
         assertEquals(1, encoded.items().size());
 
         EncodedClipDataItem encodedItem = encoded.items().get(0);
@@ -85,8 +88,11 @@ public class ClipDataEncoderTest {
     public void testDecode_hasItem_willDecode() {
         EncodedClipData encoded =
                 new EncodedClipData.Builder()
-                        .setIsSensitive(true)
-                        .setTimestampMs(TIMESTAMP)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setIsSensitive(true)
+                                        .setTimestampMs(TIMESTAMP)
+                                        .build())
                         .addItem(
                                 new EncodedClipDataItem.Builder()
                                         .setText(TEXT)
@@ -95,7 +101,7 @@ public class ClipDataEncoderTest {
                         .addItem(new EncodedClipDataItem.Builder().setUri(URI).build())
                         .build();
 
-        ClipData decoded = mEncoder.decode(encoded);
+        ClipData decoded = mEncoder.decode(encoded.description(), encoded.items());
 
         assertNotNull(decoded);
         assertEquals(2, decoded.getItemCount());
@@ -123,10 +129,13 @@ public class ClipDataEncoderTest {
     public void testDecode_noItems_returnsNull() {
         EncodedClipData encoded =
                 new EncodedClipData.Builder()
-                        .setIsSensitive(false)
-                        .setTimestampMs(TIMESTAMP)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setIsSensitive(false)
+                                        .setTimestampMs(TIMESTAMP)
+                                        .build())
                         .build();
 
-        assertNull(mEncoder.decode(encoded));
+        assertNull(mEncoder.decode(encoded.description(), encoded.items()));
     }
 }
