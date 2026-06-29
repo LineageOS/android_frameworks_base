@@ -579,8 +579,7 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
                     userListeners.getBroadcastItem(i).onSettingsChanged(oldSettings, newSettings);
                 }
             } catch (RemoteException e) {
-                // This is not expected to happen for local services.
-                throw new RuntimeException(e);
+                Slog.w(TAG, "Error while broadcasting settings changes", e);
             } finally {
                 userListeners.finishBroadcast();
             }
