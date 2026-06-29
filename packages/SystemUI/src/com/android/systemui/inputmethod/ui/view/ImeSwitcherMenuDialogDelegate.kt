@@ -87,7 +87,7 @@ constructor(
                     token = dialog.context.windowContextToken
                     // TODO(b/447071845): Consider converting buttonGravity into state flow to
                     // handle changes while dialog is open.
-                    gravity = resolveGravity(entryPoint, buttonGravity)
+                    gravity = resolveGravity(entryPoint)
                     x = defaultOffset
                     y = defaultOffset
                     privateFlags =
@@ -149,7 +149,7 @@ constructor(
         get() = currentDialog?.isShowing == true
 
     /** Resolves the gravity for the IME Switcher Menu. */
-    private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int, buttonGravity: Int): Int {
+    private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int): Int {
         val gravity =
             if (Flags.imeSwitcherMenuPosition()) {
                 when (entryPoint) {

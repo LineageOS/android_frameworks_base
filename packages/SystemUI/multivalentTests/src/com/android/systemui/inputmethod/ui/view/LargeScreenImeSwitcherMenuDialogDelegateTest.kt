@@ -138,7 +138,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
     @Test
     fun dialog_hasBottomEndGravity_forDefaultEntryPoint_inGestureMode() {
         verifyDialogGravity(
-            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_IMS_NAVIGATION_BAR,
             expectedBaseGravity = Gravity.BOTTOM or Gravity.END,
             navigationMode = WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL,
         )
@@ -151,7 +151,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
     @Test
     fun dialog_hasBottomStartGravity_forDefaultEntryPoint_in3ButtonMode() {
         verifyDialogGravity(
-            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_SYSUI_NAVIGATION_BAR,
             expectedBaseGravity = Gravity.BOTTOM or Gravity.START,
             navigationMode = WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON,
         )
@@ -171,6 +171,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
         expectedBaseGravity: Int,
         navigationMode: Int? = null,
     ) {
+        // TODO(532875500): remove navigationMode after flag imeSwitcherMenuPosition is rolled out.
         runTestAndDismiss {
             if (navigationMode != null) {
                 whenever(kosmos.navigationModeController.navigationMode).thenReturn(navigationMode)
