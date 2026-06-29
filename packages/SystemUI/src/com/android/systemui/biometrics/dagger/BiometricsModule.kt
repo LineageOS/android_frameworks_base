@@ -24,9 +24,7 @@ import com.android.internal.R
 import com.android.launcher3.icons.IconProvider
 import com.android.systemui.CoreStartable
 import com.android.systemui.biometrics.AuthController
-import com.android.systemui.biometrics.AuthControllerUiManager
 import com.android.systemui.biometrics.EllipseOverlapDetectorParams
-import com.android.systemui.biometrics.PhoneAuthControllerUiManager
 import com.android.systemui.biometrics.UdfpsUtils
 import com.android.systemui.biometrics.data.repository.BiometricStatusRepository
 import com.android.systemui.biometrics.data.repository.BiometricStatusRepositoryImpl
@@ -98,10 +96,6 @@ interface BiometricsModule {
     @Binds
     @SysUISingleton
     fun biometricStatusRepository(impl: BiometricStatusRepositoryImpl): BiometricStatusRepository
-
-    @Binds
-    @SysUISingleton
-    fun bindsAuthControllerUiManager(impl: PhoneAuthControllerUiManager): AuthControllerUiManager
 
     @Binds
     @SysUISingleton

@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.systemui.biometrics
+package com.android.systemui.biometrics.prompt.ui
 
-/** Provides a float that represents the resolution scale(if the controller is for UDFPS). */
-interface ScaleFactorProvider {
-    /** Returns a float representing the scaled resolution(if the controller is for UDFPS). */
-    fun provide(): Float
+import com.android.systemui.dagger.SysUISingleton
+import dagger.Binds
+import dagger.Module
+
+/** Binds the default implementation of AuthControllerUiManager. */
+@Module
+interface BiometricsUIModule {
+    @Binds
+    @SysUISingleton
+    fun bindAuthControllerUiManager(impl: PhoneAuthControllerUiManager): AuthControllerUiManager
 }

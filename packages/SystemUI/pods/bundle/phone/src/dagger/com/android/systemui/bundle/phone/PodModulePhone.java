@@ -18,6 +18,7 @@ package com.android.systemui.bundle.phone;
 
 import com.android.systemui.agenticon.AgentIconModule;
 import com.android.systemui.agenticon.ui.AgentIconUiModule;
+import com.android.systemui.biometrics.prompt.ui.BiometricsUIModule;
 import com.android.systemui.brightness.BrightnessModule;
 import com.android.systemui.graphics.ImageLoaderModule;
 import com.android.systemui.headline.ui.HeadlineModule;
@@ -45,6 +46,7 @@ import dagger.Module;
             AgentIconModule.class,
             AgentIconUiModule.class,
             AirplaneModeModule.class,
+            BiometricsUIModule.class,
             BrightnessModule.class,
             EmptyShadeModule.class,
             HeadlineModule.class,

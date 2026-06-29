@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.biometrics
+package com.android.systemui.biometrics.prompt.ui
 
 import android.content.Context
 import android.hardware.biometrics.BiometricAuthenticator.Modality
