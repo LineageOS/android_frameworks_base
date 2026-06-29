@@ -58,16 +58,7 @@ public class DifferentDisplayLaunchCheck {
 
     boolean shouldBeBlocked(BalState state, int uid, WindowProcessController callerApp,
             BalExemptionCheck... checks) {
-        int targetDisplayId = state.mCheckedOptions.getLaunchDisplayId();
-        if (targetDisplayId == Display.INVALID_DISPLAY) { // quick return for empty display target
-            return false;
-        }
-        for (BalExemptionCheck check : checks) {
-            if (check.evaluate(state).allows()) {
-                return false;
-            }
-        }
-        if (targetingSameDisplay(callerApp, targetDisplayId)) {
+        if (excludedByInitialChecks(state, callerApp, checks)) {
             return false;
         }
 
@@ -89,9 +80,27 @@ public class DifferentDisplayLaunchCheck {
         }
     }
 
+    /* quick initial checks/exemptions to verify if the main logic should be even run */
+    private static boolean excludedByInitialChecks(BalState state,
+            WindowProcessController callerApp, BalExemptionCheck[] checks) {
+        int targetDisplayId = state.mCheckedOptions.getLaunchDisplayId();
+        if (targetDisplayId == Display.INVALID_DISPLAY) { // quick return for empty display target
+            return true;
+        }
+        if (callerApp != null && callerApp.isInstrumenting()) {
+            return true;
+        }
+        for (BalExemptionCheck check : checks) {
+            if (check.evaluate(state).allows()) {
+                return true;
+            }
+        }
+        return targetingSameDisplay(callerApp, targetDisplayId);
+    }
+
     private static boolean targetingSameDisplay(WindowProcessController callerApp,
             int targetDisplayId) {
-        int callerDisplayId = android.view.Display.INVALID_DISPLAY;
+        int callerDisplayId = Display.INVALID_DISPLAY;
         if (callerApp != null) {
             TaskDisplayArea tda = callerApp.getTopActivityDisplayArea();
             if (tda != null) {

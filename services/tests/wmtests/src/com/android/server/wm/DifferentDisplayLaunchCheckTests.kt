@@ -109,6 +109,15 @@ class DifferentDisplayLaunchCheckTests {
     }
 
     @Test
+    fun testInstrumenting_shouldNotBeBlocked() {
+        callerApp.stub { on { isInstrumenting } doReturn true }
+        val blocked = check.shouldBeBlocked(
+            state, state.mCallingUid, state.mCallerApp, checkAllowlisted
+        )
+        assertThat(blocked).isFalse()
+    }
+
+    @Test
     fun testAllowlisted_shouldNotBeBlocked() {
         checkAllowlisted.stub {
             on { evaluate(any()) } doReturn BalVerdict(
