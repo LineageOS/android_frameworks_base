@@ -66,10 +66,9 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         if (android.os.vibrator.Flags.hapticsFallbackSupport()
                 && Build.VERSION.SDK_INT_FULL >= HAPTICS_FALLBACK_SDK_FULL_THRESHOLD) {
             mSegmentAdapters = Arrays.asList(
-                    // Convert BeatingSegments to BasicPwleSegments.
-                    // It should be before VibrationFallbackAdapter to allow PWLE fallback to take
-                    // effect.
-                    new BeatingToBasicPwleSegmentAdapter(),
+                    // Convert BeatingSegments to advanced PwleSegments, or fallback to
+                    // StepSegments.
+                    new BeatingSegmentAdapter(),
                     // Updates primitive delays to hardware supported pauses.
                     // It should be before VibrationFallbackAdapter to convert relative delays to
                     // absolute pause first before applying fallback.
@@ -105,8 +104,9 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
                     new PrimitiveDelayAdapter(),
                     // Add extra ramp down segments as needed
                     new RampDownAdapter(settings.getRampDownDuration()),
-                    // Convert BeatingSegments to BasicPwleSegments
-                    new BeatingToBasicPwleSegmentAdapter(),
+                    // Convert BeatingSegments to advanced PwleSegments, or fallback to
+                    // StepSegments.
+                    new BeatingSegmentAdapter(),
                     // Convert BasicPwleSegments to PwleSegments based on device capabilities
                     new BasicToPwleSegmentAdapter(),
                     // Split Pwle segments based on their duration and device supported limits

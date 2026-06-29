@@ -21,6 +21,7 @@ import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
+import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.StepSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.Log;
@@ -127,12 +128,20 @@ final class VibrationFallbackTracker {
 
     /** Records that the vibration was truncated due to overall duration limits. */
     void recordTruncation(long originalDuration, long newDuration) {
-        String message = "BasicPWLE vibration fallback truncated from " + originalDuration
-                + " ms to " + newDuration + " ms due to overall duration limit.";
-        Slog.w(mTag != null ? mTag : "VibrationFallbackAdapter", message);
+        String message =
+                "Vibration fallback truncated from "
+                        + originalDuration
+                        + " ms to "
+                        + newDuration
+                        + " ms due to overall duration limit.";
+        Slog.w(mTag != null ? mTag : "UnknownTrackerTag", message);
         if (this != NO_OP) {
-            addReason("truncated from " + originalDuration + " to " + newDuration
-                    + " ms due to duration limit");
+            addReason(
+                    "truncated from "
+                            + originalDuration
+                            + " to "
+                            + newDuration
+                            + " ms due to duration limit");
         }
     }
 
@@ -222,6 +231,7 @@ final class VibrationFallbackTracker {
             boolean hasPrebaked = false;
             boolean hasPreset = false;
             boolean hasNonBinaryStep = false;
+            boolean hasBeating = false;
 
             for (VibrationEffectSegment segment : segments) {
                 if (segment instanceof PrimitiveSegment) {
@@ -240,12 +250,15 @@ final class VibrationFallbackTracker {
                     hasPrebaked = true;
                 } else if (segment instanceof PresetSegment) {
                     hasPreset = true;
+                } else if (segment instanceof BeatingSegment) {
+                    hasBeating = true;
                 }
             }
 
             if (hasPrimitive) return "Primitive";
             if (hasPreset) return "Preset";
             if (hasPwle || hasBasicPwle) return "PWLE";
+            if (hasBeating) return "Beating";
             if (hasPrebaked) return "Prebaked";
             if (hasStep) {
                 return hasNonBinaryStep ? "Waveform" : "OnOff";
@@ -255,8 +268,11 @@ final class VibrationFallbackTracker {
 
         @Override
         public String toString() {
-            return segments.toString() + ", size: " + segments.size()
-                    + ", repeatIndex: " + repeatIndex;
+            return segments.toString()
+                    + ", size: "
+                    + segments.size()
+                    + ", repeatIndex: "
+                    + repeatIndex;
         }
     }
 
