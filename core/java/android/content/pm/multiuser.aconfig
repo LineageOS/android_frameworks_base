@@ -396,16 +396,6 @@ flag {
 }
 
 flag {
-    name: "remove_explicit_call_to_start_home_activity"
-    namespace: "multiuser"
-    description: "Remove explicit call to start home activity during user switch."
-    bug: "494638791"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "singleton_process_permission_feature"
     namespace: "multiuser"
     description: "Gates all changes for the singleton process and permission feature."

@@ -4250,16 +4250,7 @@ public class WindowManagerService extends IWindowManager.Stub
             mRoot.mTaskSupervisor.mStartingUsers.add(uss);
             final Runnable switchUserRunnable = () -> {
                 switchUserInternal(newUserId);
-                if (android.multiuser.Flags.removeExplicitCallToStartHomeActivity()) {
-                    mAtmService.mInternal.switchUser(newUserId, uss);
-                    mAtmService.mInternal.resumeTopActivities(false /* scheduleIdle */);
-                } else {
-                    // TODO: Remove the moveUserToForeground() method when cleaning up the flag.
-                    // Note: There won't be any need to check isBootCompleted to prevent duplicate
-                    // HOME launch in the new path, because resumeTopActivities falls back to
-                    // startHomeActivity only when a HOME is not already running.
-                    moveUserToForeground(newUserId, uss, "startUserSwitchTransition");
-                }
+                moveUserToForeground(newUserId, uss, "startUserSwitchTransition");
             };
 
             final TransitionController controller = mAtmService.getTransitionController();
