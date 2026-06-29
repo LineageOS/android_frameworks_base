@@ -21,6 +21,7 @@
     <xs:choice>
       <xs:element name="basicEnvelope" type="BasicEnvelope"/>
       <xs:element name="advancedEnvelope" type="AdvancedEnvelope"/>
+      <xs:element name="beatingEnvelope" type="BeatingEnvelope"/>
       <xs:element name="preset" type="Preset"/>
     </xs:choice>
     <xs:attribute name="startTimeMillis" type="xs:int" use="required"/>
@@ -39,6 +40,14 @@
     </xs:sequence>
     <xs:attribute name="initialFrequency" type="NonNegativeDouble" use="optional"/>
   </xs:complexType>
+  <xs:complexType name="BeatingEnvelope">
+    <xs:sequence>
+      <xs:element name="controlPoint" type="BeatingControlPoint" minOccurs="1"
+                  maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="sharpness" type="UnitInterval" use="required"/>
+    <xs:attribute name="beatsPerSecond" type="xs:float" use="required"/>
+  </xs:complexType>
   <xs:complexType name="BasicControlPoint">
     <xs:attribute name="intensity" type="UnitInterval" use="required"/>
     <xs:attribute name="sharpness" type="UnitInterval" use="required"/>
@@ -47,6 +56,10 @@
   <xs:complexType name="AdvancedControlPoint">
     <xs:attribute name="amplitude" type="UnitInterval" use="required"/>
     <xs:attribute name="frequencyHz" type="NonNegativeDouble" use="required"/>
+    <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="BeatingControlPoint">
+    <xs:attribute name="amplitudeScale" type="UnitInterval" use="required"/>
     <xs:attribute name="durationMillis" type="xs:nonNegativeInteger" use="required"/>
   </xs:complexType>
   <xs:complexType name="Preset">

@@ -34,6 +34,7 @@ public final class XmlConstants {
     public static final String TAG_EVENT = "event";
     public static final String TAG_BASIC_ENVELOPE = "basicEnvelope";
     public static final String TAG_ADVANCED_ENVELOPE = "advancedEnvelope";
+    public static final String TAG_BEATING_ENVELOPE = "beatingEnvelope";
     public static final String TAG_PRESET = "preset";
     public static final String TAG_CONTROL_POINT = "controlPoint";
 
@@ -44,9 +45,11 @@ public final class XmlConstants {
     public static final String ATTRIBUTE_INITIAL_SHARPNESS = "initialSharpness";
     public static final String ATTRIBUTE_INITIAL_FREQUENCY = "initialFrequency";
     public static final String ATTRIBUTE_SHARPNESS = "sharpness";
+    public static final String ATTRIBUTE_BEATS_PER_SECOND = "beatsPerSecond";
     public static final String ATTRIBUTE_INTENSITY = "intensity";
     public static final String ATTRIBUTE_SCALE = "scale";
     public static final String ATTRIBUTE_AMPLITUDE = "amplitude";
+    public static final String ATTRIBUTE_AMPLITUDE_SCALE = "amplitudeScale";
     public static final String ATTRIBUTE_FREQUENCY_HZ = "frequencyHz";
     public static final String ATTRIBUTE_PRESET_ENUM = "presetEnum";
 
