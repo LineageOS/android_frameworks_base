@@ -121,6 +121,7 @@ import static android.net.NetworkTemplate.MATCH_CARRIER;
 import static android.net.NetworkTemplate.MATCH_MOBILE;
 import static android.net.NetworkTemplate.MATCH_WIFI;
 import static android.net.netstats.provider.NetworkStatsProvider.QUOTA_UNLIMITED;
+import static android.os.PerfettoCategories.NET_POLICY_CATEGORY;
 import static android.os.Trace.TRACE_TAG_NETWORK;
 import static android.provider.Settings.Global.NETPOLICY_OVERRIDE_ENABLED;
 import static android.provider.Settings.Global.NETPOLICY_QUOTA_ENABLED;
@@ -265,6 +266,7 @@ import android.util.Xml;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
 import com.android.internal.notification.SystemNotificationChannels;
 import com.android.internal.os.SomeArgs;
@@ -1174,7 +1176,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                     new OnSubscriptionsChangedListener() {
                         @Override
                         public void onSubscriptionsChanged() {
-                            updateNetworksInternal();
+                            updateNetworksInternal("subscriptionManager.onSubscriptionsChanged");
                         }
                     });
 
@@ -1456,7 +1458,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
 
             synchronized (mNetworkPoliciesSecondLock) {
                 updateNetworkRulesNL();
-                updateNetworkEnabledNL();
+                updateNetworkEnabledNL("networkStatsManager.onThresholdReached");
                 updateNotificationsNL();
             }
         }
@@ -1488,9 +1490,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
 
             final NetworkTemplate template = intent.getParcelableExtra(EXTRA_NETWORK_TEMPLATE, android.net.NetworkTemplate.class);
             if (ACTION_SNOOZE_WARNING.equals(intent.getAction())) {
-                performSnooze(template, TYPE_WARNING);
+                performSnooze(template, TYPE_WARNING, Process.INVALID_UID, null);
             } else if (ACTION_SNOOZE_RAPID.equals(intent.getAction())) {
-                performSnooze(template, TYPE_RAPID);
+                performSnooze(template, TYPE_RAPID, Process.INVALID_UID, null);
             }
         }
     };
@@ -1947,11 +1949,15 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
         public void onReceive(Context context, Intent intent) {
             // on background handler thread, and verified NETWORK_STACK
             // permission above.
-            updateNetworksInternal();
+            updateNetworksInternal("iConnectivityManager.onReceive");
         }
     };
 
     private void updateNetworksInternal() {
+        updateNetworksInternal(null);
+    }
+
+    private void updateNetworksInternal(String source) {
         // Get all of our cross-process communication with telephony out of
         // the way before we acquire internal locks.
         updateSubscriptions();
@@ -1960,7 +1966,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             synchronized (mNetworkPoliciesSecondLock) {
                 ensureActiveCarrierPolicyAL();
                 normalizePoliciesNL();
-                updateNetworkEnabledNL();
+                updateNetworkEnabledNL(source);
                 updateNetworkRulesNL();
                 updateNotificationsNL();
             }
@@ -1969,7 +1975,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
 
     @VisibleForTesting
     void updateNetworks() throws InterruptedException {
-        updateNetworksInternal();
+        updateNetworksInternal("updateNetworks");
         final CountDownLatch latch = new CountDownLatch(1);
         mHandler.post(() -> {
             latch.countDown();
@@ -2138,7 +2144,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
 
                     // update network and notification rules, as the data cycle changed and it's
                     // possible that we should be triggering warnings/limits now
-                    handleNetworkPoliciesUpdateAL(true);
+                    handleNetworkPoliciesUpdateAL(true, "carrierConfigManager");
                 }
             }
         }
@@ -2152,54 +2158,112 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
      *                                update.
      */
     @GuardedBy({"mUidRulesFirstLock", "mNetworkPoliciesSecondLock"})
-    void handleNetworkPoliciesUpdateAL(boolean shouldNormalizePolicies) {
+    void handleNetworkPoliciesUpdateAL(boolean shouldNormalizePolicies, String source) {
+        handleNetworkPoliciesUpdateAL(shouldNormalizePolicies, source, Process.INVALID_UID, null);
+    }
+
+    /**
+     * Handles all tasks that need to be run after a new network policy has been set, or an existing
+     * one has been updated.
+     *
+     * @param shouldNormalizePolicies true iff network policies need to be normalized after the
+     *                                update.
+     * @param source the origin of the update, for telemetry.
+     * @param uid the UID of the caller, or {@link Process#INVALID_UID} if not applicable.
+     * @param callingPackage the package name of the caller, or null if not applicable.
+     */
+    @GuardedBy({"mUidRulesFirstLock", "mNetworkPoliciesSecondLock"})
+    void handleNetworkPoliciesUpdateAL(boolean shouldNormalizePolicies,
+            String source, int uid, @Nullable String callingPackage) {
         if (shouldNormalizePolicies) {
             normalizePoliciesNL();
         }
-        updateNetworkEnabledNL();
+        updateNetworkEnabledNL(source, uid, callingPackage);
         updateNetworkRulesNL();
         updateNotificationsNL();
         writePolicyAL();
     }
 
-    /**
-     * Proactively control network data connections when they exceed
-     * {@link NetworkPolicy#limitBytes}.
-     */
+    @VisibleForTesting
+    boolean isPerfettoTracingEnabled() {
+        return NET_POLICY_CATEGORY.isEnabled();
+    }
+
     @GuardedBy("mNetworkPoliciesSecondLock")
     void updateNetworkEnabledNL() {
+        updateNetworkEnabledNL(null);
+    }
+
+    @GuardedBy("mNetworkPoliciesSecondLock")
+    void updateNetworkEnabledNL(String source) {
+        updateNetworkEnabledNL(source, Process.INVALID_UID, null /* callingPackage */);
+    }
+
+    /**
+     * Proactively control network data connections when they exceed {@link
+     * NetworkPolicy#limitBytes}.
+     *
+     * @param source the origin of the update, for telemetry.
+     * @param uid of the caller, or {@link Process#INVALID_UID} if not applicable.
+     * @param callingPackage of the caller, or null if not applicable.
+     */
+    @GuardedBy("mNetworkPoliciesSecondLock")
+    void updateNetworkEnabledNL(String source, int uid, @Nullable String callingPackage) {
         if (LOGV) Slog.v(TAG, "updateNetworkEnabledNL()");
-        Trace.traceBegin(TRACE_TAG_NETWORK, "updateNetworkEnabledNL");
 
-        // TODO: reset any policy-disabled networks when any policy is removed
-        // completely, which is currently rare case.
-
-        final long startTime = mStatLogger.getTime();
-
-        for (int i = mNetworkPolicy.size()-1; i >= 0; i--) {
-            final NetworkPolicy policy = mNetworkPolicy.valueAt(i);
-            // shortcut when policy has no limit
-            if (policy.limitBytes == LIMIT_DISABLED || !policy.hasCycle()) {
-                setNetworkTemplateEnabled(policy.template, true);
-                continue;
+        final boolean perfettoTracingEnabled = isPerfettoTracingEnabled();
+        if (perfettoTracingEnabled) {
+            final var trace = PerfettoTrace.begin(NET_POLICY_CATEGORY, "updateNetworkEnabledNL");
+            if (source != null) {
+                trace.addArg("src", source);
             }
-
-            final Pair<ZonedDateTime, ZonedDateTime> cycle = NetworkPolicyManager
-                    .cycleIterator(policy).next();
-            final long start = cycle.first.toInstant().toEpochMilli();
-            final long end = cycle.second.toInstant().toEpochMilli();
-            final long totalBytes = getTotalBytes(policy.template, start, end);
-
-            // disable data connection when over limit and not snoozed
-            final boolean overLimitWithoutSnooze = policy.isOverLimit(totalBytes)
-                    && policy.lastLimitSnooze < start;
-            final boolean networkEnabled = !overLimitWithoutSnooze;
-
-            setNetworkTemplateEnabled(policy.template, networkEnabled);
+            if (uid != Process.INVALID_UID) {
+                trace.addArg("uid", uid);
+            }
+            if (callingPackage != null) {
+                trace.addArg("pkg", callingPackage);
+            }
+            trace.emit();
+        } else {
+            Trace.traceBegin(TRACE_TAG_NETWORK, "updateNetworkEnabledNL");
         }
 
-        mStatLogger.logDurationStat(Stats.UPDATE_NETWORK_ENABLED, startTime);
-        Trace.traceEnd(TRACE_TAG_NETWORK);
+        try {
+            // TODO: reset any policy-disabled networks when any policy is removed
+            // completely, which is currently rare case.
+
+            final long startTime = mStatLogger.getTime();
+
+            for (int i = mNetworkPolicy.size() - 1; i >= 0; i--) {
+                final NetworkPolicy policy = mNetworkPolicy.valueAt(i);
+                // shortcut when policy has no limit
+                if (policy.limitBytes == LIMIT_DISABLED || !policy.hasCycle()) {
+                    setNetworkTemplateEnabled(policy.template, true);
+                    continue;
+                }
+
+                final Pair<ZonedDateTime, ZonedDateTime> cycle = NetworkPolicyManager
+                        .cycleIterator(policy).next();
+                final long start = cycle.first.toInstant().toEpochMilli();
+                final long end = cycle.second.toInstant().toEpochMilli();
+                final long totalBytes = getTotalBytes(policy.template, start, end);
+
+                // disable data connection when over limit and not snoozed
+                final boolean overLimitWithoutSnooze = policy.isOverLimit(totalBytes)
+                        && policy.lastLimitSnooze < start;
+                final boolean networkEnabled = !overLimitWithoutSnooze;
+
+                setNetworkTemplateEnabled(policy.template, networkEnabled);
+            }
+
+            mStatLogger.logDurationStat(Stats.UPDATE_NETWORK_ENABLED, startTime);
+        } finally {
+            if (perfettoTracingEnabled) {
+                PerfettoTrace.end(NET_POLICY_CATEGORY).emit();
+            } else {
+                Trace.traceEnd(TRACE_TAG_NETWORK);
+            }
+        }
     }
 
     /**
@@ -3436,12 +3500,14 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
     public void setNetworkPolicies(NetworkPolicy[] policies) {
         setNetworkPolicies_enforcePermission();
 
+        final int callingUid = Binder.getCallingUid();
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mUidRulesFirstLock) {
                 synchronized (mNetworkPoliciesSecondLock) {
                     normalizePoliciesNL(policies);
-                    handleNetworkPoliciesUpdateAL(false);
+                    handleNetworkPoliciesUpdateAL(false, "setNetworkPolicies", callingUid,
+                            null /* callingPackage */);
                 }
             }
         } finally {
@@ -3559,15 +3625,17 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
     public void snoozeLimit(NetworkTemplate template) {
         snoozeLimit_enforcePermission();
 
+        final int callingUid = Binder.getCallingUid();
         final long token = Binder.clearCallingIdentity();
         try {
-            performSnooze(template, TYPE_LIMIT);
+            performSnooze(template, TYPE_LIMIT, callingUid, null /* callingPackage */);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
     }
 
-    void performSnooze(NetworkTemplate template, int type) {
+    void performSnooze(NetworkTemplate template, int type, int callingUid,
+            @Nullable String callingPackage) {
         final long currentTime = mClock.millis();
         synchronized (mUidRulesFirstLock) {
             synchronized (mNetworkPoliciesSecondLock) {
@@ -3591,7 +3659,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                         throw new IllegalArgumentException("unexpected type");
                 }
 
-                handleNetworkPoliciesUpdateAL(true);
+                handleNetworkPoliciesUpdateAL(true, "performSnooze", callingUid, callingPackage);
             }
         }
     }
@@ -4079,16 +4147,18 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             Objects.requireNonNull(plan);
         }
 
+        final int callingUid = Binder.getCallingUid();
         final long token = Binder.clearCallingIdentity();
         try {
-            setSubscriptionPlansInternal(subId, plans, expirationDurationMillis, callingPackage);
+            setSubscriptionPlansInternal(subId, plans, expirationDurationMillis, callingPackage,
+                    callingUid, "setSubscriptionPlans");
         } finally {
             Binder.restoreCallingIdentity(token);
         }
     }
 
     private void setSubscriptionPlansInternal(int subId, SubscriptionPlan[] plans,
-            long expirationDurationMillis, String callingPackage) {
+            long expirationDurationMillis, String callingPackage, int callingUid, String source) {
         synchronized (mUidRulesFirstLock) {
             synchronized (mNetworkPoliciesSecondLock) {
                 mSubscriptionPlans.put(subId, plans);
@@ -4132,7 +4202,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                         : 0;
                 mSubscriptionPlansExpirationTime.put(subId, expirationTime);
 
-                handleNetworkPoliciesUpdateAL(true);
+                handleNetworkPoliciesUpdateAL(true, source, callingUid, callingPackage);
 
                 final Intent intent = new Intent(
                         SubscriptionManager.ACTION_SUBSCRIPTION_PLANS_CHANGED);
@@ -4251,7 +4321,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                         mNetworkPolicy.valueAt(i).clearSnooze();
                     }
 
-                    handleNetworkPoliciesUpdateAL(true);
+                    handleNetworkPoliciesUpdateAL(true, "dumpUnsnooze");
 
                     fout.println("Cleared snooze timestamps");
                     return;
@@ -5929,7 +5999,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                         // Some providers might hit the limit reached event prior to others. Thus,
                         // re-calculate and update interface quota for every provider is needed.
                         updateNetworkRulesNL();
-                        updateNetworkEnabledNL();
+                        updateNetworkEnabledNL("statsProviderWarningOrLimitReached");
                         updateNotificationsNL();
                     }
                     return true;
@@ -5949,7 +6019,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
 
                     synchronized (mNetworkPoliciesSecondLock) {
                         updateNetworkRulesNL();
-                        updateNetworkEnabledNL();
+                        updateNetworkEnabledNL("msgLimitReached");
                         updateNotificationsNL();
                     }
                     return true;
@@ -6083,7 +6153,8 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                                 if (LOGD) Slog.d(TAG, "Clearing expired subscription plans.");
                                 setSubscriptionPlansInternal(subId, new SubscriptionPlan[]{},
                                         0 /* expirationDurationMillis */,
-                                        (String) msg.obj /* callingPackage */);
+                                        (String) msg.obj /* callingPackage */,
+                                        Process.INVALID_UID, "clearSubscriptionPlans");
                             } else {
                                 if (LOGD) Slog.d(TAG, "Ignoring stale CLEAR_SUBSCRIPTION_PLANS.");
                             }
