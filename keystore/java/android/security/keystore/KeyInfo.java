@@ -16,7 +16,6 @@
 
 package android.security.keystore;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -288,7 +287,6 @@ public class KeyInfo implements KeySpec {
      * @see KeyGenParameterSpec.Builder#setUnlockedDeviceRequired(boolean)
      * @see KeyProtection.Builder#setUnlockedDeviceRequired(boolean)
      */
-    @FlaggedApi(android.security.Flags.FLAG_KEYINFO_UNLOCKED_DEVICE_REQUIRED)
     public boolean isUnlockedDeviceRequired() {
         return mUnlockedDeviceRequired;
     }
