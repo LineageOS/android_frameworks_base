@@ -145,6 +145,7 @@ import static android.view.Display.INVALID_DISPLAY;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.BIND_APPLICATION_DELAY_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.HOSTING_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.HOSTING_TYPE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.HOSTING_ZYGOTE_VARIANT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PROCESS_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PROCESS_START_DELAY_MS;
@@ -5988,6 +5989,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             final long bindApplicationDelay = app.getBindApplicationTime()
                     - app.getStartUptime();
             final long startDelay = SystemClock.uptimeMillis() - app.getStartUptime();
+            final int hostingZygoteVariant = hostingRecord.isNativeService()
+                    ? PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE
+                    : PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
 
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .instant(PROC_LIFECYCLE_CATEGORY, "process_start")
@@ -6002,15 +6006,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                     .addField(HOSTING_NAME, hostingRecord.getName())
                     .addField(HOSTING_TYPE,
                             HostingRecord.getHostingTypeIdStatsd(hostingRecord.getType()))
+                    .addField(HOSTING_ZYGOTE_VARIANT, hostingZygoteVariant)
                     .addField(TRIGGER_TYPE,
                             HostingRecord.getTriggerTypeForStatsd(hostingRecord.getTriggerType()))
                     .endNested()
                     .endProto()
                     .emit();
-
-            final int hostingZygoteVariant = hostingRecord.isNativeService()
-                    ? PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE
-                    : PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_LEGACY;
 
             FrameworkStatsLog.write(
                     FrameworkStatsLog.PROCESS_START_TIME,
