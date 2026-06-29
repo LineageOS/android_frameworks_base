@@ -60,6 +60,8 @@ public final class LooperDoctor {
             sMaxQueueLength = l.findVarHandle(LooperDoctor.class, "mMaxQueueLength", long.class);
             sThreadRef = l.findStaticVarHandle(LooperDoctor.class, "sThreadRefValue",
                     LooperDoctorThread.class);
+            sLastTriggerTimeMs = l.findVarHandle(LooperDoctor.class, "mLastTriggerTimeMs",
+                    long.class);
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -79,6 +81,12 @@ public final class LooperDoctor {
         return (long) sMaxQueueLength.getOpaque(this);
     }
 
+    // Minimum interval between triggers.
+    private final long mMinTriggerIntervalMs;
+    @SuppressWarnings("UnusedVariable") // Accessed via sLastTriggerTimeMs VarHandle
+    private volatile long mLastTriggerTimeMs = 0;
+    private static final VarHandle sLastTriggerTimeMs;
+
     // Maximum amount of time we allow a handler to run before we consider it
     // to have timed out.
     private final long mMaxHandlerRuntimeMs;
@@ -89,17 +97,20 @@ public final class LooperDoctor {
     private static final long MESSAGE_DEADLINE_MS_DEFAULT = 5_000;
     private static final long MAX_QUEUE_LENGTH_DEFAULT = 1_000;
     private static final long MAX_HANDLER_RUNTIME_MS_DEFAULT = 500;
+    private static final long MIN_TRIGGER_INTERVAL_MS_DEFAULT = 60 * 60 * 1000L; // 1 hour
 
     private LooperDoctor(Builder builder) {
         mLateMessageThresholdMs = builder.mLateMessageThresholdMs;
         mMaxQueueLength = builder.mMaxQueueLength;
         mMaxHandlerRuntimeMs = builder.mMaxHandlerRuntimeMs;
+        mMinTriggerIntervalMs = builder.mMinTriggerIntervalMs;
     }
 
     public static class Builder {
         private long mLateMessageThresholdMs = MESSAGE_DEADLINE_MS_DEFAULT;
         private long mMaxQueueLength = MAX_QUEUE_LENGTH_DEFAULT;
         private long mMaxHandlerRuntimeMs = MAX_HANDLER_RUNTIME_MS_DEFAULT;
+        private long mMinTriggerIntervalMs = MIN_TRIGGER_INTERVAL_MS_DEFAULT;
 
         /**
          * How late a Message can be before we trigger data collection.
@@ -129,6 +140,16 @@ public final class LooperDoctor {
         public Builder setMaxHandlerRuntimeMs(long runtime) {
             if (runtime > 0) {
                 mMaxHandlerRuntimeMs = runtime;
+            }
+            return this;
+        }
+
+        /**
+         * Minimum interval between triggers. Set to 0 to disable throttling.
+         */
+        public Builder setMinTriggerIntervalMs(long intervalMs) {
+            if (intervalMs >= 0) {
+                mMinTriggerIntervalMs = intervalMs;
             }
             return this;
         }
@@ -177,7 +198,7 @@ public final class LooperDoctor {
      */
     public LooperDoctorAlarm notifyLooperStartedLooping(Thread looperThread) {
         maybeStartLooperDoctorThread();
-        return LooperDoctorThread.addAlarm(looperThread);
+        return LooperDoctorThread.addAlarm(this, looperThread);
     }
 
     // Leave the LooperDoctor Thread running for now.
@@ -222,9 +243,11 @@ public final class LooperDoctor {
             deadline = msg.enqueueTime;
         }
         if (now - deadline > mLateMessageThresholdMs) {
-            if (isMqTracingEnabled()) {
-                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
-                        PERFETTO_TRIGGER_WAIT_MS);
+            if (checkAndSetTriggerTime(now)) {
+                if (isMqTracingEnabled()) {
+                    PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_MESSAGE,
+                            PERFETTO_TRIGGER_WAIT_MS);
+                }
             }
         }
     }
@@ -237,9 +260,12 @@ public final class LooperDoctor {
     public void checkMessageQueueLength(long count) {
         long maxQueueLength = (long) sMaxQueueLength.getOpaque(this);
         if (count > maxQueueLength) {
-            if (isMqTracingEnabled()) {
-                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
-                        PERFETTO_TRIGGER_WAIT_MS);
+            long now = SystemClock.uptimeMillis();
+            if (checkAndSetTriggerTime(now)) {
+                if (isMqTracingEnabled()) {
+                    PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH,
+                            PERFETTO_TRIGGER_WAIT_MS);
+                }
             }
             // This is to keep from re-alerting on the same threshold breach.
             // We use cmpxchg to make sure concurrent threads don't multiply
@@ -251,10 +277,27 @@ public final class LooperDoctor {
         }
     }
 
+    private boolean checkAndSetTriggerTime(long now) {
+        long minInterval = mMinTriggerIntervalMs;
+        if (minInterval <= 0) {
+            return true;
+        }
+        while (true) {
+            long lastTrigger = (long) sLastTriggerTimeMs.getVolatile(this);
+            if (lastTrigger != 0 && now - lastTrigger < minInterval) {
+                return false;
+            }
+            if (sLastTriggerTimeMs.compareAndSet(this, lastTrigger, now)) {
+                return true;
+            }
+        }
+    }
+
     public static class LooperDoctorAlarm {
         public static final VarHandle sWhen;
         public volatile long mWhen = LooperDoctorThread.WAKEUP_NEVER;
         public Thread mLooperThread = null;
+        public LooperDoctor mDoctor = null;
 
         static {
             try {
@@ -361,19 +404,24 @@ public final class LooperDoctor {
                         continue;
                     }
                     if (alarmWhen <= now) {
-                        if (isMqTracingEnabled()) {
-                            // skipFrames=0 is used because we are sampling another thread (the
-                            // looper thread) from the LooperDoctor watchdog thread. The returned
-                            // stack trace starts directly with the looper thread's frames,
-                            // without any helper frames from the calling watchdog thread. Skipping
-                            // frames would cause us to lose the actual top execution frames of
-                            // the looper thread.
-                            PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
-                                    LOOPER_DOCTOR_EVENT_LATE_HANDLER,
-                                    alarm.mLooperThread.getStackTrace(),
-                                    0).emit();
-                            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
-                                    PERFETTO_TRIGGER_WAIT_MS);
+                        LooperDoctor doctor = alarm.mDoctor;
+                        if (doctor != null && isMqTracingEnabled()) {
+                            if (doctor.checkAndSetTriggerTime(now)) {
+                                // skipFrames=0 is used because we are sampling another
+                                // thread (the looper thread) from the LooperDoctor
+                                // watchdog thread. The returned stack trace starts
+                                // directly with the looper thread's frames, without
+                                // any helper frames from the calling watchdog thread.
+                                // Skipping frames would cause us to lose the actual
+                                // top execution frames of the looper thread.
+                                PerfettoTrace.expensiveDebugCallStack(
+                                        PerfettoCategories.MQ_CATEGORY,
+                                        LOOPER_DOCTOR_EVENT_LATE_HANDLER,
+                                        alarm.mLooperThread.getStackTrace(),
+                                        0).emit();
+                                PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
+                                        PERFETTO_TRIGGER_WAIT_MS);
+                            }
                         }
                         // cmpxchg in case we race with the looper
                         // If this fails we can expect a new alarm was set.
@@ -405,8 +453,9 @@ public final class LooperDoctor {
             }
         }
 
-        private static LooperDoctorAlarm addAlarm(Thread looperThread) {
+        private static LooperDoctorAlarm addAlarm(LooperDoctor doctor, Thread looperThread) {
             LooperDoctorAlarm alarm = new LooperDoctorAlarm();
+            alarm.mDoctor = doctor;
             alarm.mLooperThread = looperThread;
             LooperDoctorThread.sList.add(alarm);
             return alarm;
