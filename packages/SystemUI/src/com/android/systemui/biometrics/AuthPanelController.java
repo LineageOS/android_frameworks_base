@@ -211,7 +211,7 @@ public class AuthPanelController extends ViewOutlineProvider {
         return mContainerHeight;
     }
 
-    AuthPanelController(Context context, View panelView) {
+    public AuthPanelController(Context context, View panelView) {
         mContext = context;
         mPanelView = panelView;
         mCornerRadius = context.getResources()

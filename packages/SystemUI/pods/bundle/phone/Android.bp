@@ -20,6 +20,7 @@ phone_dagger_modules = [
     // go/keep-sorted start
     "com.android.systemui.agenticon.ui_dagger",
     "com.android.systemui.agenticon_dagger",
+    "com.android.systemui.auth.biometrics.prompt.ui_dagger",
     "com.android.systemui.brightness_dagger",
     "com.android.systemui.dump_dagger",
     "com.android.systemui.graphics_dagger",
@@ -63,6 +64,7 @@ phone_api_modules = [
     "com.android.systemui.agenticon_api",
     "com.android.systemui.apps.data_api",
     "com.android.systemui.apps_api",
+    "com.android.systemui.auth.biometrics.prompt.ui_api",
     "com.android.systemui.brightness_api",
     "com.android.systemui.commandqueue_api",
     "com.android.systemui.common.shared.colors_api",

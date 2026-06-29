@@ -43,7 +43,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 
 /** Create [FingerprintSensorPropertiesInternal] for a test. */
-internal fun fingerprintSensorPropertiesInternal(
+fun fingerprintSensorPropertiesInternal(
     ids: List<Int> = listOf(0),
     strong: Boolean = true,
     sensorType: Int = FingerprintSensorProperties.TYPE_REAR,
@@ -78,7 +78,7 @@ internal fun fingerprintSensorPropertiesInternal(
 }
 
 /** Create [FaceSensorPropertiesInternal] for a test. */
-internal fun faceSensorPropertiesInternal(
+fun faceSensorPropertiesInternal(
     ids: List<Int> = listOf(1),
     strong: Boolean = true,
 ): List<FaceSensorPropertiesInternal> {
@@ -114,7 +114,7 @@ internal fun faceSensorPropertiesInternal(
 }
 
 @Authenticators.Types
-internal fun Collection<SensorPropertiesInternal?>.extractAuthenticatorTypes(): Int {
+fun Collection<SensorPropertiesInternal?>.extractAuthenticatorTypes(): Int {
     var authenticators = Authenticators.EMPTY_SET
     mapNotNull { it?.sensorStrength }
         .forEach { strength ->
@@ -131,7 +131,7 @@ internal fun Collection<SensorPropertiesInternal?>.extractAuthenticatorTypes(): 
     return authenticators
 }
 
-internal fun promptInfo(
+fun promptInfo(
     logoRes: Int = -1,
     logoBitmap: Bitmap? = null,
     logoDescription: String? = null,
@@ -163,7 +163,7 @@ internal fun promptInfo(
     return info
 }
 
-internal fun TestScope.updateSfpsIndicatorRequests(
+fun TestScope.updateSfpsIndicatorRequests(
     kosmos: Kosmos,
     mContext: SysuiTestableContext,
     primaryBouncerRequest: Boolean? = null,
@@ -204,7 +204,7 @@ internal fun TestScope.updateSfpsIndicatorRequests(
     runCurrent()
 }
 
-internal fun updatePrimaryBouncer(
+fun updatePrimaryBouncer(
     kosmos: Kosmos,
     mContext: SysuiTestableContext,
     isShowing: Boolean,
