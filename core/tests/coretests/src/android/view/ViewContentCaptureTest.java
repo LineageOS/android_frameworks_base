@@ -18,17 +18,39 @@ package android.view;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import android.content.ContentCaptureOptions;
+import android.content.Context;
+import android.graphics.Rect;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.RemoteException;
 import android.provider.DeviceConfig;
 import android.util.ArrayMap;
 import android.util.SparseArray;
+import android.view.autofill.AutofillId;
+import android.view.contentcapture.ContentCaptureDoubleBuffer;
+import android.view.contentcapture.ContentCaptureManager;
 import android.view.contentcapture.ContentCaptureSession;
+import android.view.contentcapture.ContentCaptureTestHelper;
 import android.view.contentcapture.FakeContentCaptureSession;
+import android.view.contentcapture.IContentCaptureDirectManager;
+import android.view.contentcapture.IContentCaptureManager;
+import android.view.contentcapture.MainContentCaptureSession;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.MediumTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
+
+import com.android.internal.os.IResultReceiver;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -38,6 +60,8 @@ import org.junit.runner.RunWith;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 @MediumTest
@@ -48,6 +72,18 @@ public class ViewContentCaptureTest {
             ViewContentCaptureTestActivity.class, false, false);
 
     private ViewContentCaptureTestActivity mActivity;
+    private static volatile CountDownLatch sCommitLatch;
+
+    private void waitForCommit() {
+        if (sCommitLatch == null) return;
+        try {
+            if (!sCommitLatch.await(5, TimeUnit.SECONDS)) {
+                throw new AssertionError("Timed out waiting for content capture commit");
+            }
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     @After
     public void tearDown() throws Exception {
@@ -188,5 +224,444 @@ public class ViewContentCaptureTest {
                 throw new RuntimeException(e);
             }
         });
+    }
+
+    private MainContentCaptureSession setupSessionV2() {
+        final MainContentCaptureSession[] sessionRef = new MainContentCaptureSession[1];
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            ContentCaptureOptions options = new ContentCaptureOptions(
+                    1, 0, 0, 0, 0, false, ContentCaptureSession.VERSION_2,
+                    new ContentCaptureOptions.ContentProtectionOptions(), null, new ArrayMap<>());
+            ViewContentCaptureTestActivity.sContentCaptureOptions = options;
+
+            IContentCaptureManager mockService = mock(IContentCaptureManager.class);
+            IContentCaptureDirectManager mockDirectManager =
+                    mock(IContentCaptureDirectManager.class);
+            IBinder mockBinder = mock(IBinder.class);
+            when(mockDirectManager.asBinder()).thenReturn(mockBinder);
+            when(mockBinder.queryLocalInterface(any())).thenReturn(mockDirectManager);
+
+            try {
+                doAnswer(invocation -> {
+                    IResultReceiver receiver = invocation.getArgument(5);
+                    Bundle data = new Bundle();
+                    data.putBinder("binder", mockBinder);
+                    receiver.send(0, data);
+                    return null;
+                }).when(mockService).startSession(
+                        any(),
+                        any(),
+                        any(),
+                        anyInt(),
+                        anyInt(),
+                        any()
+                );
+                doAnswer(invocation -> {
+                    if (sCommitLatch != null) {
+                        sCommitLatch.countDown();
+                    }
+                    return null;
+                }).when(mockDirectManager).onContentCaptureFrameCommit(any(), anyInt());
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+
+            Context targetContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+            ContentCaptureManager manager =
+                     new ContentCaptureManager(targetContext, mockService, options);
+            ViewContentCaptureTestActivity.sCustomContentCaptureManager = manager;
+
+            sessionRef[0] = (MainContentCaptureSession) manager.getMainContentCaptureSession();
+        });
+        return sessionRef[0];
+    }
+
+
+
+    @Test
+    public void testContentCaptureV2_initialAppearance() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final LinearLayout[] rootRef = new LinearLayout[1];
+        final View[] viewRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout r = new LinearLayout(mActivity);
+            r.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            r.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(r);
+            rootRef[0] = r;
+
+            View v = new View(mActivity);
+            v.layout(0, 0, 100, 100);
+            v.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            r.addView(v);
+            viewRef[0] = v;
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int rootOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                rootRef[0].getAutofillId());
+        assertThat(rootOffset).isNotEqualTo(0);
+
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                viewRef[0].getAutofillId());
+        assertThat(viewOffset).isNotEqualTo(0);
+
+        AutofillId parentId = ContentCaptureTestHelper.getParentId(doubleBuffer, viewOffset);
+        assertThat(parentId).isEqualTo(rootRef[0].getAutofillId());
+    }
+
+    @Test
+    public void testContentCaptureV2_viewImportanceFilter() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final LinearLayout[] rootRef = new LinearLayout[1];
+        final View[] viewRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+            rootRef[0] = root;
+
+            View view = new View(mActivity);
+            view.layout(0, 0, 100, 100);
+            view.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+
+            root.addView(view);
+            viewRef[0] = view;
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int rootOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                rootRef[0].getAutofillId());
+        assertThat(rootOffset).isNotEqualTo(0);
+
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                viewRef[0].getAutofillId());
+        assertThat(viewOffset).isEqualTo(0);
+    }
+
+    @Test
+    public void testContentCaptureV2_dynamicImportanceChange() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final View[] viewRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+
+            View v = new View(mActivity);
+            v.layout(0, 0, 100, 100);
+            v.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+            root.addView(v);
+            viewRef[0] = v;
+        });
+
+        waitForCommit();
+
+        // 1. Change importance to YES
+        sCommitLatch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            viewRef[0].setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            viewRef[0].requestLayout();
+            viewRef[0].invalidate();
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                viewRef[0].getAutofillId());
+        assertThat(viewOffset).isNotEqualTo(0);
+
+        // 2. Change importance back to NO
+        sCommitLatch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            viewRef[0].setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+            viewRef[0].requestLayout();
+            viewRef[0].invalidate();
+        });
+
+        waitForCommit();
+
+        viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                viewRef[0].getAutofillId());
+        assertThat(viewOffset).isEqualTo(0);
+    }
+
+    @Test
+    public void testContentCaptureV2_viewRemoval() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final LinearLayout[] rootRef = new LinearLayout[1];
+        final View[] viewRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout r = new LinearLayout(mActivity);
+            r.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            r.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(r);
+            rootRef[0] = r;
+
+            View v = new View(mActivity);
+            v.layout(0, 0, 100, 100);
+            v.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            r.addView(v);
+            viewRef[0] = v;
+        });
+
+        waitForCommit();
+
+        // Remove view
+        sCommitLatch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            rootRef[0].removeView(viewRef[0]);
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                viewRef[0].getAutofillId());
+        assertThat(viewOffset).isEqualTo(0);
+    }
+
+    @Test
+    public void testContentCaptureV2_layoutPositionShift() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final View[] viewRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+
+            View v = new View(mActivity);
+            v.setLayoutParams(new ViewGroup.LayoutParams(100, 100));
+            v.layout(0, 0, 100, 100);
+            v.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.addView(v);
+            viewRef[0] = v;
+        });
+
+        waitForCommit();
+
+        // Shift position
+        sCommitLatch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            viewRef[0].offsetLeftAndRight(50);
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                viewRef[0].getAutofillId());
+        assertThat(viewOffset).isNotEqualTo(0);
+
+        Rect rect = ContentCaptureTestHelper.getBounds(doubleBuffer, viewOffset);
+        assertThat(rect.left).isEqualTo(50);
+        assertThat(rect.right).isEqualTo(150);
+    }
+
+    @Test
+    public void testContentCaptureV2_parentClippingAndRelativeBounds() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final LinearLayout[] rootRef = new LinearLayout[1];
+        final View[] leafRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+            rootRef[0] = root;
+
+            LinearLayout intermediate = new LinearLayout(mActivity);
+            intermediate.layout(0, 0, 500, 500);
+            intermediate.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
+            intermediate.setPadding(50, 50, 0, 0);
+            root.addView(intermediate);
+
+            View l = new View(mActivity);
+            l.layout(10, 10, 110, 110);
+            l.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            intermediate.addView(l);
+            leafRef[0] = l;
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int leafOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                leafRef[0].getAutofillId());
+        assertThat(leafOffset).isNotEqualTo(0);
+
+        AutofillId parentId = ContentCaptureTestHelper.getParentId(doubleBuffer, leafOffset);
+        assertThat(parentId).isEqualTo(rootRef[0].getAutofillId());
+
+        Rect rect = ContentCaptureTestHelper.getBounds(doubleBuffer, leafOffset);
+        assertThat(rect.left).isEqualTo(50);
+        assertThat(rect.top).isEqualTo(50);
+    }
+
+    @Test
+    public void testContentCaptureV2_customSelfReportingViews() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final View[] customViewRef = new View[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+
+            View v = new View(mActivity) {
+                @Override
+                public boolean isContentCaptureSelfReportingEnabled() {
+                    return false;
+                }
+            };
+            v.layout(0, 0, 100, 100);
+            v.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.addView(v);
+            customViewRef[0] = v;
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                customViewRef[0].getAutofillId());
+        assertThat(viewOffset).isEqualTo(0);
+    }
+
+    @Test
+    public void testContentCaptureV2_editTextTypingUpdates() {
+        MainContentCaptureSession session = setupSessionV2();
+        mActivity = mActivityRule.launchActivity(null);
+
+        final EditText[] editTextRef = new EditText[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+
+            EditText et = new EditText(mActivity);
+            et.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.addView(et);
+            et.requestFocus();
+            editTextRef[0] = et;
+        });
+
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        sCommitLatch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().sendStringSync("A");
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                editTextRef[0].getAutofillId());
+        assertThat(viewOffset).isNotEqualTo(0);
+
+        String text = ContentCaptureTestHelper.getText(doubleBuffer, viewOffset);
+        assertThat(text).isEqualTo("A");
+    }
+
+    @Test
+    public void testContentCaptureV2_passwordEditTextInitialAppearanceDoesNotReportText() {
+        MainContentCaptureSession session = setupSessionV2();
+        sCommitLatch = new CountDownLatch(1);
+        mActivity = mActivityRule.launchActivity(null);
+
+        final EditText[] editTextRef = new EditText[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+
+            EditText et = new EditText(mActivity);
+            et.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            et.setText("hunter2");
+            et.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.addView(et);
+            editTextRef[0] = et;
+        });
+
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                editTextRef[0].getAutofillId());
+        assertThat(viewOffset).isNotEqualTo(0);
+
+        String text = ContentCaptureTestHelper.getText(doubleBuffer, viewOffset);
+        assertThat(text).isNull();
+    }
+
+    @Test
+    public void testContentCaptureV2_passwordEditTextTypingDoesNotReportText() {
+        MainContentCaptureSession session = setupSessionV2();
+        mActivity = mActivityRule.launchActivity(null);
+
+        final EditText[] editTextRef = new EditText[1];
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            LinearLayout root = new LinearLayout(mActivity);
+            root.layout(0, 0, 1000, 1000);
+            mActivity.setContentView(root);
+
+            EditText et = new EditText(mActivity);
+            et.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            et.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_YES);
+            root.addView(et);
+            et.requestFocus();
+            editTextRef[0] = et;
+        });
+
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        sCommitLatch = new CountDownLatch(1);
+        InstrumentationRegistry.getInstrumentation().sendStringSync("A");
+        waitForCommit();
+
+        ContentCaptureDoubleBuffer doubleBuffer = session.mContentCaptureFrameDoubleBuffer;
+        int viewOffset = ContentCaptureTestHelper.findNodeOffset(doubleBuffer,
+                editTextRef[0].getAutofillId());
+        assertThat(viewOffset).isNotEqualTo(0);
+
+        String text = ContentCaptureTestHelper.getText(doubleBuffer, viewOffset);
+        assertThat(text).isNull();
     }
 }

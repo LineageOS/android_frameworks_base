@@ -210,6 +210,7 @@ import android.view.autofill.AutofillManager;
 import android.view.autofill.AutofillValue;
 import android.view.contentcapture.ContentCaptureContext;
 import android.view.contentcapture.ContentCaptureManager;
+import android.view.contentcapture.ContentCaptureNodeProperties;
 import android.view.contentcapture.ContentCaptureSession;
 import android.view.displayhash.DisplayHash;
 import android.view.displayhash.DisplayHashManager;
@@ -4124,6 +4125,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * |-------|-------|-------|-------|
      *                               1  PFLAG5_LAST_IS_OPAQUE
      *                              1   PFLAG5_SHOULD_FAKE_FOCUS
+     *                             1    PFLAG5_CONTENT_CAPTURE_2_ADDED_TO_VIEW_HIERARCHY
+     *                            1     PFLAG5_CONTENT_CAPTURE_2_INITIAL_PROVIDE_CALL
+     *                           1      PFLAG5_CONTENT_CAPTURE_2_REMOVED_FROM_VIEW_HIERARCHY
+     *                          1       PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY
      * |-------|-------|-------|-------|
      */
 
@@ -4136,6 +4141,28 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Indicates whether we should dispatch a compat fake focus event on window attach.
      */
     private static final int PFLAG5_SHOULD_FAKE_FOCUS = 0x00000002;
+
+    /**
+     * Flag indicating whether the view has been added to the content capture view hierarchy.
+     */
+    private static final int PFLAG5_CONTENT_CAPTURE_2_ADDED_TO_VIEW_HIERARCHY = 0x00000004;
+
+    /**
+     * Flag indicating whether the initial provideContentCapture2Structure() call has been made.
+     */
+    private static final int PFLAG5_CONTENT_CAPTURE_2_INITIAL_PROVIDE_CALL = 0x00000008;
+
+    /**
+     * Indicates whether this View was reported to and then removed from Content Capture View
+     * hierarchy.
+     */
+    private static final int PFLAG5_CONTENT_CAPTURE_2_REMOVED_FROM_VIEW_HIERARCHY = 0x00000010;
+
+    /**
+     * Tracks whether the View's bounds should be updated in Content Capture 2 hierarchy before the
+     * next ContentCapture frame is created.
+     */
+    private static final int PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY = 0x00000020;
 
     /* End of masks for mPrivateFlags5 */
 
@@ -10497,10 +10524,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             // Ignore reset because it was never explicitly set before.
             return;
         }
+        if (Objects.equals(mAutofillId, id)) {
+            return;
+        }
+
+        handleAppearDisappearContentCapture2(false);
+
         mAutofillId = id;
         if (id != null) {
             mAutofillViewId = id.getViewId();
             mPrivateFlags3 |= PFLAG3_AUTOFILLID_EXPLICITLY_SET;
+
+            handleAppearDisappearContentCapture2(true);
         } else {
             mAutofillViewId = NO_ID;
             mPrivateFlags3 &= ~PFLAG3_AUTOFILLID_EXPLICITLY_SET;
@@ -10525,6 +10560,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         } else if (Log.isLoggable(AUTOFILL_LOG_TAG, Log.VERBOSE)) {
             Log.v(AUTOFILL_LOG_TAG, "resetAutofillId() for " + mAutofillViewId);
         }
+
+        handleAppearDisappearContentCapture2(false);
+
         mAutofillId = null;
         mAutofillViewId = NO_ID;
         mPrivateFlags3 &= ~PFLAG3_AUTOFILLID_EXPLICITLY_SET;
@@ -10934,12 +10972,28 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @attr ref android.R.styleable#View_importantForContentCapture
      */
     public void setImportantForContentCapture(@ContentCaptureImportance int mode) {
+        int oldMode = getImportantForContentCapture();
+        if (oldMode == mode) {
+            return;
+        }
+
         // Reset first
         mPrivateFlags4 &= ~PFLAG4_IMPORTANT_FOR_CONTENT_CAPTURE_MASK;
         // Then set again
         // NOTE: the important for content capture values were the first flags added and are set in
         // the rightmost position, so we don't need to shift them
         mPrivateFlags4 |= (mode & PFLAG4_IMPORTANT_FOR_CONTENT_CAPTURE_MASK);
+        // Clear cached importance value
+        mPrivateFlags4 &= ~PFLAG4_CONTENT_CAPTURE_IMPORTANCE_IS_CACHED;
+
+        // Trigger V2 tracking
+        if (mode == IMPORTANT_FOR_CONTENT_CAPTURE_YES
+                || mode == IMPORTANT_FOR_CONTENT_CAPTURE_YES_EXCLUDE_DESCENDANTS) {
+            handleAppearDisappearContentCapture2(true);
+        } else if (mode == IMPORTANT_FOR_CONTENT_CAPTURE_NO
+                || mode == IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS) {
+            handleAppearDisappearContentCapture2(false);
+        }
     }
 
     /**
@@ -11068,6 +11122,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * </ol>
      */
     private void notifyAppearedOrDisappearedForContentCaptureIfNeeded(boolean appeared) {
+        handleAppearDisappearContentCapture2(appeared);
+
         AttachInfo ai = mAttachInfo;
         // Skip it while the view is being laid out for the first time
         if (ai != null && !ai.mReadyForContentCaptureUpdates) return;
@@ -11151,6 +11207,260 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
+    /**
+     * Handles the reporting of appear/disappear events of this View to Content Capture 2.
+     * @param appear Whether the View is to be appearing or disappearing.
+     */
+    private void handleAppearDisappearContentCapture2(boolean appear) {
+        final AttachInfo attachInfo = mAttachInfo;
+        if (attachInfo == null || !isContentCaptureSelfReportingEnabled()) return;
+
+        final ContentCaptureManager ccm = attachInfo.getContentCaptureManager(mContext);
+        if (ccm == null) return;
+
+        final ContentCaptureSession session = getContentCaptureSession();
+        if (session == null
+                || session.getContentCaptureVersion() != ContentCaptureSession.VERSION_2) return;
+
+        if (appear) {
+            if (isImportantForContentCapture()) {
+                final boolean isRecycledWithoutRelayout =
+                        getContentCaptureRemovedFromViewHierarchy()
+                        && getVisibility() == VISIBLE
+                        && !isLayoutRequested();
+                final boolean layoutSatisfactory = isLaidOut()
+                        || isRecycledWithoutRelayout;
+
+                if (!getContentCaptureAddedToViewHierarchy() && layoutSatisfactory
+                        && getVisibility() == View.VISIBLE) {
+                    attachInfo.contentCapture2AddOrRemoveView(this, true);
+                }
+            }
+        } else {
+            if (getContentCaptureAddedToViewHierarchy()
+                    && !getContentCaptureRemovedFromViewHierarchy()) {
+                attachInfo.contentCapture2AddOrRemoveView(this, false);
+            }
+        }
+    }
+
+    /**
+     * Returns whether this View automatically reports its lifecycle events and layout bounds
+     * to the Content Capture Version 2.
+     *
+     * <p>By default, this method returns {@code true}, which instructs the Android View system to
+     * automatically track this view's visibility, position, layout bounds, and structural changes
+     * and report them directly to the active {@link ContentCaptureSession}.</p>
+     *
+     * <p>Views can override this method to return {@code false} to disable this automatic
+     * monitoring and take full manual control over when and how their properties are reported. This
+     * is particularly useful for Views that participate in hybrid hierarchies that can nest Views
+     * and Virtual Views bidirectionally. By disabling this behavior, the View itself can choose
+     * its own parent id and report the relative bounds to that parent in the Content Capture
+     * hierarchy.</p>
+     *
+     * <h4>Important for Content Capture Status and Self Reporting</h4>
+     *
+     * <p>{@link #setImportantForContentCapture(int)} can influence whether this View is reported to
+     * the Content Capture entirely, e.g. {@link #IMPORTANT_FOR_CONTENT_CAPTURE_NO} also disables
+     * self reporting. However, not being important for Content Capture influences how descendant
+     * nodes are reported. If this View were to be set as <b>NOT</b> important for Content Capture,
+     * its children will skip this View while finding their parent id and relative bounds to that
+     * parent. Therefore, if this View needs to still act as a parent to its children in Content
+     * Capture hierarchy, but needs to control how itself is reported, overriding this method and
+     * returning {@code false} is recommended.</p>
+     *
+     * <p><b>Note:</b> If this method returns {@code false}, the view is fully responsible for
+     * notifying the system about its lifecycle and property updates by calling methods such as
+     * {@link ContentCaptureSession#notifyNodeAppearedOrChanged(AutofillId,
+     * ContentCaptureNodeProperties)} and {@link ContentCaptureSession#notifyNodeDisappeared(
+     * AutofillId)} on the main thread.</p>
+     *
+     * This methods belongs to Content Capture Version 2.
+     *
+     * @return {@code true} if automatic self-reporting is enabled (default), {@code false}
+     *         otherwise.
+     *
+     * @see ContentCaptureSession#getContentCaptureVersion()
+     * @see ContentCaptureSession#VERSION_2
+     */
+    @FlaggedApi(android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public boolean isContentCaptureSelfReportingEnabled() {
+        return true;
+    }
+
+    /**
+     * Populates the properties of this {@link View} for Content Capture version 2.
+     *
+     * <p>This method is called when a view that is eligible for content capture is initially
+     * registered and appeared on the screen, or when its properties are explicitly requested to be
+     * repopulated. The populated {@link ContentCaptureNodeProperties} is subsequently sent to the
+     * intelligence service through {@link ContentCaptureSession#notifyNodeAppearedOrChanged(
+     * AutofillId, ContentCaptureNodeProperties)}.</p>
+     *
+     * <p>The default implementation of this method computes and sets the most relevant properties,
+     * such as the layout bounds relative to the nearest content-capture-important parent, the
+     * parent's AutofillId, and the view's content description. Subclasses overriding this method
+     * should call the super implementation
+     * ({@code super.onProvideContentCaptureNodeProperties(properties)}) to populate these default
+     * properties, and then modify them as appropriate.</p>
+     *
+     * <p><b>Note for Virtual Views: </b>Views that host a virtual view structure (such as web
+     * pages) must only populate the node properties representing the host view itself and return
+     * immediately. They must subsequently report virtual child node events on the main (UI) thread
+     * by calling:
+     * <ul>
+     *   <li>{@link ContentCaptureSession#notifyNodeAppearedOrChanged(AutofillId,
+     *       ContentCaptureNodeProperties)} when virtual nodes appear or their properties change
+     *   </li>
+     *   <li>{@link ContentCaptureSession#notifyNodeDisappeared(AutofillId)} when virtual nodes
+     *       disappear</li>
+     * </ul>
+     * </p>
+     *
+     * @see ContentCaptureSession#getContentCaptureVersion()
+     * @see ContentCaptureSession#VERSION_2
+     */
+    @FlaggedApi(android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void onProvideContentCaptureNodeProperties(
+            @NonNull ContentCaptureNodeProperties properties) {
+        if (mAttachInfo != null) {
+            RectF rect = mAttachInfo.mTmpTransformRect;
+            AutofillId parentId = calculateContentCapture2Bounds(rect);
+            properties.setParentId(parentId);
+            properties.setBounds((int) rect.left, (int) rect.top, (int) rect.right,
+                    (int) rect.bottom);
+        }
+
+        CharSequence contentDescription = getContentDescription();
+        if (contentDescription != null) {
+            properties.setContentDescription(contentDescription);
+        }
+    }
+
+    /**
+     * Calculates the layout bounds of this View relative to the closest important parent for
+     * Content Capture, applying transformation matrices and intermediate parent clipping.
+     *
+     * @param outRect A mutable RectF object to store the calculated bounds in.
+     * @return The AutofillId of the closest important parent for Content Capture, or {@code null}
+     *         if the root has been reached.
+     */
+    private AutofillId calculateContentCapture2Bounds(RectF outRect) {
+        outRect.set(0, 0, getWidth(), getHeight());
+        View current = this;
+        View importantParent = null;
+
+        while (true) {
+            if (!current.hasIdentityMatrix()) {
+                current.getMatrix().mapRect(outRect);
+            }
+
+            int left = current.getLeft();
+            int top = current.getTop();
+            ViewParent parent = current.getParent();
+
+            if (parent instanceof View viewParent) {
+                int dx = left - viewParent.getScrollX();
+                int dy = top - viewParent.getScrollY();
+                outRect.offset(dx, dy);
+
+                if (viewParent.isImportantForContentCapture()) {
+                    importantParent = viewParent;
+                    break;
+                }
+
+                current = viewParent;
+            } else {
+                // Reached root
+                break;
+            }
+        }
+
+        return (importantParent != null) ? importantParent.getAutofillId() : null;
+    }
+
+    /**
+     * Manages the automatic reporting of this View's node properties and layout bounds to
+     * Content Capture version 2.
+     *
+     * <p>This method is invoked by {@link ViewRootImpl} during the Content Capture flush cycle.</p>
+     *
+     * <p>Operation logic:</p>
+     * <ol>
+     *   <li>On the initial call (or after being re-added to the hierarchy), it delegates to
+     *       {@link #onProvideContentCaptureNodeProperties(ContentCaptureNodeProperties)} to gather
+     *       initial properties (including bounds and parent ID) and reports the node via
+     *       {@link ContentCaptureSession#notifyNodeAppearedOrChanged}.</li>
+     *   <li>On subsequent calls, if automatic reporting is enabled (see
+     *       {@link #isContentCaptureSelfReportingEnabled()}), it recalculates the relative bounds
+     *       and reports the updated coordinates via
+     *       {@link ContentCaptureSession#notifyNodeBoundsChanged}.</li>
+     * </ol>
+     *
+     * @param properties A recycled properties object used as a temporary container to collect
+     *                   data before reporting.
+     */
+    void provideContentCaptureNodeProperties(
+            @NonNull ContentCaptureNodeProperties properties) {
+        if (!isContentCaptureSelfReportingEnabled()
+                || !getContentCaptureAddedToViewHierarchy()
+                // make sure that Views are marked dirty when they are added.
+                || !isContentCapture2BoundsDirty()
+                || !isAttachedToWindow()) {
+            return;
+        }
+
+        setContentCapture2BoundsDirty(false);
+
+        ContentCaptureSession session = getContentCaptureSession();
+        if (session == null) return;
+
+        if (!getContentCaptureInitialProvideCalled()) {
+            onProvideContentCaptureNodeProperties(properties);
+            setContentCaptureInitialProvideCalled(true);
+
+            session.notifyNodeAppearedOrChanged(getAutofillId(), properties);
+        } else {
+            // find the closest important parent and the relative bounds
+            // properties comes completely reset at this point.
+            RectF rect = mAttachInfo.mTmpTransformRect;
+            calculateContentCapture2Bounds(rect);
+            properties.setBounds((int) rect.left, (int) rect.top,
+                    (int) rect.right, (int) rect.bottom);
+            session.notifyNodeAppearedOrChanged(getAutofillId(), properties);
+        }
+    }
+
+    /**
+     * Returns a reusable {@link ContentCaptureNodeProperties} instance associated with this
+     * view's window, or null if the view is not currently attached.
+     */
+    @Hide
+    @Nullable
+    protected ContentCaptureNodeProperties getContentCaptureNodeProperties() {
+        return mAttachInfo != null ? mAttachInfo.getContentCaptureNodeProperties() : null;
+    }
+
+    /**
+     * Sets whether the View's bounds have changed and need to be reported to the Content Capture 2
+     * session.
+     */
+    private void setContentCapture2BoundsDirty(boolean isDirty) {
+        if (isDirty) {
+            mPrivateFlags5 |= PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY;
+        } else {
+            mPrivateFlags5 &= ~PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY;
+        }
+    }
+
+    /**
+     * @return true if the View's bounds have changed and need to be reported to Content Capture 2.
+     */
+    private boolean isContentCapture2BoundsDirty() {
+        return (mPrivateFlags5 & PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY) != 0;
+    }
+
     private void makeParentImportantAndNotifyAppearedEventIfNeed() {
         // If view sent the appeared event to Content Capture, Content Capture also
         // would like to receive its parents' appeared events. So checks its parents
@@ -11180,6 +11490,49 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     private boolean getNotifiedContentCaptureDisappeared() {
         return (mPrivateFlags4 & PFLAG4_NOTIFIED_CONTENT_CAPTURE_DISAPPEARED) != 0;
+    }
+
+    /**
+     * Sets whether this View has been added to the Content Capture 2 View hierarchy.
+     */
+    void setContentCaptureAddedToViewHierarchy(boolean added) {
+        if (added) {
+            mPrivateFlags5 |= PFLAG5_CONTENT_CAPTURE_2_ADDED_TO_VIEW_HIERARCHY;
+            mPrivateFlags5 &= ~PFLAG5_CONTENT_CAPTURE_2_REMOVED_FROM_VIEW_HIERARCHY;
+            mPrivateFlags5 |= PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY;
+        } else {
+            mPrivateFlags5 &= ~PFLAG5_CONTENT_CAPTURE_2_ADDED_TO_VIEW_HIERARCHY;
+            mPrivateFlags5 |= PFLAG5_CONTENT_CAPTURE_2_REMOVED_FROM_VIEW_HIERARCHY;
+            mPrivateFlags5 &= ~PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY;
+            setContentCaptureInitialProvideCalled(false);
+        }
+    }
+
+    /**
+     * @return true if this View is currently part of the Content Capture 2 View hierarchy.
+     */
+    boolean getContentCaptureAddedToViewHierarchy() {
+        return (mPrivateFlags5 & PFLAG5_CONTENT_CAPTURE_2_ADDED_TO_VIEW_HIERARCHY) != 0;
+    }
+
+    /**
+     * Returns true if the view was added to content capture view hierarchy at least once but it is
+     * currently removed from the hierarchy.
+     */
+    private boolean getContentCaptureRemovedFromViewHierarchy() {
+        return (mPrivateFlags5 & PFLAG5_CONTENT_CAPTURE_2_REMOVED_FROM_VIEW_HIERARCHY) != 0;
+    }
+
+    private void setContentCaptureInitialProvideCalled(boolean isCalled) {
+        if (isCalled) {
+            mPrivateFlags5 |= PFLAG5_CONTENT_CAPTURE_2_INITIAL_PROVIDE_CALL;
+        } else {
+            mPrivateFlags5 &= ~PFLAG5_CONTENT_CAPTURE_2_INITIAL_PROVIDE_CALL;
+        }
+    }
+
+    private boolean getContentCaptureInitialProvideCalled() {
+        return (mPrivateFlags5 & PFLAG5_CONTENT_CAPTURE_2_INITIAL_PROVIDE_CALL) != 0;
     }
 
     /**
@@ -12308,6 +12661,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         } else {
             notifyViewAccessibilityStateChangedIfNeeded(
                     AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION);
+        }
+
+        if (getContentCaptureAddedToViewHierarchy()) {
+            final ContentCaptureSession session = getContentCaptureSession();
+            if (session != null) {
+                // No need to check whether CCAPI2 is enabled because
+                // `getContentCaptureAddedToViewHierarchy() == true` guarantees it
+                ContentCaptureNodeProperties properties = getContentCaptureNodeProperties();
+                if (properties != null) {
+                    properties.clear();
+                    properties.setContentDescription(contentDescription);
+                    session.notifyNodeAppearedOrChanged(getAutofillId(), properties);
+                }
+            }
         }
     }
 
@@ -20995,6 +21362,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 invalidateParentIfNeeded();
             }
             notifySubtreeAccessibilityStateChangedIfNeeded();
+            if (mAttachInfo != null) {
+                mAttachInfo.contentCapture2MarkViewForUpdate(this);
+            }
         }
     }
 
@@ -21043,6 +21413,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 invalidateParentIfNeeded();
             }
             notifySubtreeAccessibilityStateChangedIfNeeded();
+            if (mAttachInfo != null) {
+                mAttachInfo.contentCapture2MarkViewForUpdate(this);
+            }
         }
     }
 
@@ -21115,6 +21488,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             if (!awakenScrollBars()) {
                 postInvalidateOnAnimation();
             }
+            if (mAttachInfo != null) {
+                mAttachInfo.contentCapture2MarkViewForUpdate(this, true);
+            }
+
         }
     }
 
@@ -26132,7 +26509,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
             mPrivateFlags |= PFLAG_HAS_BOUNDS;
 
-
             if (sizeChanged) {
                 sizeChange(newWidth, newHeight, oldWidth, oldHeight);
             }
@@ -26185,7 +26561,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     private void sizeChange(int newWidth, int newHeight, int oldWidth, int oldHeight) {
-        if (mAttachInfo != null) {
+        final AttachInfo ai = mAttachInfo;
+        if (ai != null) {
             boolean isSmall;
             int size = newWidth * newHeight;
             float percent = size / mAttachInfo.mDisplayPixelCount;
@@ -26200,6 +26577,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 mSizeBasedFrameRateCategoryAndReason = category | FRAME_RATE_CATEGORY_REASON_LARGE;
             }
             mPrivateFlags4 |= PFLAG4_HAS_MOVED;
+            ai.contentCapture2MarkViewForUpdate(this);
         }
 
         onSizeChanged(newWidth, newHeight, oldWidth, oldHeight);
@@ -32935,9 +33313,24 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         SparseArray<ArrayList<Object>> mContentCaptureInteractionEvents;
 
         /**
+         * Set of Views that are marked to be updated for Content Capture 2.
+         */
+        ArraySet<View> mViewsToUpdateContentCapture2;
+
+        /**
+         * Set of AutofillIds that are marked to be removed for Content Capture 2.
+         */
+        ArraySet<AutofillId> mAutofillIdsToRemoveContentCapture2;
+
+        /**
          * Cached reference to the {@link ContentCaptureManager}.
          */
         ContentCaptureManager mContentCaptureManager;
+
+        /**
+         * Cached reference to the {@link android.view.contentcapture.MainContentCaptureSession}.
+         */
+        ContentCaptureSession mMainContentCaptureSession;
 
         /**
          * Listener used to fit content on window level.
@@ -32983,6 +33376,22 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
          * The number of pixels in the display (width * height).
          */
         final float mDisplayPixelCount;
+
+        /**
+         * Reusable ContentCaptureNodeProperties instance.
+         */
+        ContentCaptureNodeProperties mContentCaptureNodeProperties;
+
+        /**
+         * Returns a lazily-initialized, reusable ContentCaptureNodeProperties instance.
+         */
+        @NonNull
+        ContentCaptureNodeProperties getContentCaptureNodeProperties() {
+            if (mContentCaptureNodeProperties == null) {
+                mContentCaptureNodeProperties = new ContentCaptureNodeProperties();
+            }
+            return mContentCaptureNodeProperties;
+        }
 
         /**
          * Creates a new set of attachment information with the specified
@@ -33034,6 +33443,80 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             return mContentCaptureManager;
         }
 
+        /**
+         * Returns the MainContentCaptureSession, caching it if necessary.
+         */
+        @Nullable
+        ContentCaptureSession getMainContentCaptureSession(@NonNull Context context) {
+            if (mMainContentCaptureSession != null) {
+                return mMainContentCaptureSession;
+            }
+            ContentCaptureManager ccm = getContentCaptureManager(context);
+            if (ccm != null) {
+                mMainContentCaptureSession = ccm.getMainContentCaptureSession();
+            }
+            return mMainContentCaptureSession;
+        }
+
+        /**
+         * Report to Content Capture 2 that the given View is either added to or removed from the
+         * View hierarchy. If the View is added, it is also included in the list of Views to be
+         * processed for Content Capture 2 updates at the end of the frame.
+         *
+         * @param v View that is added or removed.
+         * @param added Whether the View was added.
+         */
+        void contentCapture2AddOrRemoveView(View v, boolean added) {
+            ContentCaptureSession session = getMainContentCaptureSession(v.mContext);
+
+            // in the View system we are piggybacking behind MainContentCaptureSession's own
+            // debouncing logic for creating a ContentCaptureFrame. Unbundled toolkits will not
+            // have access to ContentCaptureFrame commit timings but they can still implement
+            // their own debounce and event pooling logic.
+            if (session != null) {
+                session.internalScheduleNodesCommit();
+            }
+
+            if (added) {
+                ArraySet<View> updateSet = ensureViewsToUpdateContentCapture2();
+                updateSet.add(v);
+            } else {
+                ArraySet<AutofillId> removeSet = ensureAutofillIdsToRemoveContentCapture2();
+                removeSet.add(v.getAutofillId());
+            }
+            v.setContentCaptureAddedToViewHierarchy(added);
+        }
+
+        /**
+         * Marks the given View to be updated at the end of the Content Capture Frame. This is
+         * usually used by Views that have their bounds changed. If the View is already marked
+         * for an update, or if it is not added to Content Capture 2 hierarhcy currently, this
+         * function returns early.
+         * @param v View to be processed at the end of the Content Capture Frame.
+         */
+        void contentCapture2MarkViewForUpdate(View v) {
+            contentCapture2MarkViewForUpdate(v, false);
+        }
+
+        void contentCapture2MarkViewForUpdate(View v, boolean invalidateChildren) {
+            if (v.isContentCaptureSelfReportingEnabled() && !v.isContentCapture2BoundsDirty()
+                    && v.getContentCaptureAddedToViewHierarchy()) {
+                ArraySet<View> updateSet = ensureViewsToUpdateContentCapture2();
+                updateSet.add(v);
+                v.setContentCapture2BoundsDirty(true);
+                ContentCaptureSession session = getMainContentCaptureSession(v.mContext);
+                if (session != null) { // unnecessary since CC2 is obviously enabled but be safe
+                    session.internalScheduleNodesCommit();
+                }
+            }
+            if (invalidateChildren && v instanceof ViewGroup vg) {
+                int count = vg.getChildCount();
+                for (int i = 0; i < count; i++) {
+                    contentCapture2MarkViewForUpdate(vg.getChildAt(i), false);
+                }
+            }
+        }
+
         void delayNotifyContentCaptureInsetsEvent(@NonNull Insets insets) {
             if (mContentCaptureManager == null) {
                 return;
@@ -33081,7 +33564,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             return mContentCaptureInteractionEvents.get(sessionId);
         }
 
-
         /**
          * Returns a map of session id to list of events by creating a new map if necessary.
          *
@@ -33102,6 +33584,32 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             }
 
             return sessionEvents;
+        }
+
+        /**
+         * Returns the set of Views to be updated for Content Capture 2, creating it if it doesn't
+         * exist.
+         */
+        @NonNull
+        private ArraySet<View> ensureViewsToUpdateContentCapture2() {
+            if (mViewsToUpdateContentCapture2 == null) {
+                mViewsToUpdateContentCapture2 = new ArraySet<>();
+            }
+
+            return mViewsToUpdateContentCapture2;
+        }
+
+        /**
+         * Returns the set of AutofillIds to be removed for Content Capture 2, creating it if it
+         * doesn't exist.
+         */
+        @NonNull
+        private ArraySet<AutofillId> ensureAutofillIdsToRemoveContentCapture2() {
+            if (mAutofillIdsToRemoveContentCapture2 == null) {
+                mAutofillIdsToRemoveContentCapture2 = new ArraySet<>();
+            }
+
+            return mAutofillIdsToRemoveContentCapture2;
         }
 
         @Nullable

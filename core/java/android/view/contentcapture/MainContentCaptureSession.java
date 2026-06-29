@@ -204,7 +204,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      */
     @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    @Nullable
+    @NonNull
     public final ConcurrentLinkedQueue<ContentCaptureEvent> mEventProcessQueue;
 
     /**
@@ -332,6 +332,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         mUiHandler = uiHandler;
         mContentCaptureHandler = contentCaptureHandler;
         mSystemServerInterface = systemServerInterface;
+        mEventProcessQueue = new ConcurrentLinkedQueue<>();
         mSessionStateReceiver = new SessionStateReceiver(this);
         mFrameScheduler = frameScheduler;
 
@@ -342,12 +343,10 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         if (isContentCaptureVersion1()) {
             final int logHistorySize = mManager.mOptions.logHistorySize;
             mFlushHistory = logHistorySize > 0 ? new LocalLog(logHistorySize) : null;
-            mEventProcessQueue = new ConcurrentLinkedQueue<>();
             mOnNodeTreeCommitListeners = null;
         } else {
             // If the current version isn't 1, it must be 2 so we use the `else` statement.
             mFlushHistory = null;
-            mEventProcessQueue = null;
             initializeSharedMemory(mCurrentSharedMemorySize);
             mOnNodeTreeCommitListeners = new ArrayList<>();
         }
@@ -947,7 +946,6 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     private void flushIfNeeded(@FlushReason int reason) {
         checkOnContentCaptureThread();
         // Drain the UI-thread queue into the buffer
-        if (mEventProcessQueue == null) return;
         final List<ContentCaptureEvent> batchEvents = clearBufferEvents();
         for (int i = 0; i < batchEvents.size(); i++) {
             sendEvent(batchEvents.get(i));
@@ -1222,9 +1220,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
         mDirectServiceInterface = null;
         mContentProtectionEventProcessor = null;
-        if (mEventProcessQueue != null) {
-            mEventProcessQueue.clear();
-        }
+        mEventProcessQueue.clear();
     }
 
     // TODO(b/122454205): once we support multiple sessions, we might need to move some of these
@@ -1464,7 +1460,6 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      * clear the buffer events then starting sending out current event.
      */
     private void enqueueEvent(@NonNull final ContentCaptureEvent event, boolean forceFlush) {
-        if (mEventProcessQueue == null) return;
         if (forceFlush || mEventProcessQueue.size() >= mManager.mOptions.maxBufferSize - 1) {
             // The buffer events are cleared in the same thread first to prevent new events
             // being added during the time of context switch. This would disrupt the sequence

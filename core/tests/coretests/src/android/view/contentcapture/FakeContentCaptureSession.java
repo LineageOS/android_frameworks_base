@@ -22,15 +22,21 @@ import android.content.ComponentName;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.IBinder;
+import android.util.Pair;
 import android.util.SparseArray;
 import android.view.autofill.AutofillId;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 // Cannot use @Spy because we need to pass the session id on constructor
 public class FakeContentCaptureSession extends ContentCaptureSession {
     public int mVersion = VERSION_1;
+    public final List<Pair<AutofillId, ContentCaptureNodeProperties>> mNodeUpdates =
+            new ArrayList<>();
+    public final List<AutofillId> mNodeDisappearances = new ArrayList<>();
+    public final List<Runnable> mCommitListeners = new ArrayList<>();
     public int mInternalNotifyViewTreeEventStartedCount = 0;
     public int mInternalNotifyViewTreeEventFinishedCount = 0;
     public int mInternalNotifyViewAppearedCount = 0;
@@ -183,20 +189,26 @@ public class FakeContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    public void internalAddOnNodesCommitListener(@NonNull Runnable listener) {}
+    public void internalAddOnNodesCommitListener(@NonNull Runnable listener) {
+        mCommitListeners.add(listener);
+    }
 
     @Override
-    public void internalRemoveOnNodesCommitListener(@NonNull Runnable listener) {}
+    public void internalRemoveOnNodesCommitListener(@NonNull Runnable listener) {
+        mCommitListeners.remove(listener);
+    }
 
     @Override
     public void internalScheduleNodesCommit() {}
 
     @Override
     public void notifyNodeAppearedOrChanged(@NonNull AutofillId id,
-            @Nullable ContentCaptureNodeProperties properties) {}
-
-
+            @Nullable ContentCaptureNodeProperties properties) {
+        mNodeUpdates.add(new Pair<>(id, properties));
+    }
 
     @Override
-    public void notifyNodeDisappeared(@NonNull AutofillId id) {}
+    public void notifyNodeDisappeared(@NonNull AutofillId id) {
+        mNodeDisappearances.add(id);
+    }
 }
