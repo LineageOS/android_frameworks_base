@@ -35,8 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -132,11 +132,7 @@ fun BatteryCanvas(
             for (glyph in glyphs) {
                 // Move the glyph to the right spot
                 val verticalOffset = (BatteryFrame.innerHeight - glyph.height) / 2
-                inset(
-                    // Never try and inset more than half of the available size - see b/400246091.
-                    minOf(horizontalOffset, size.width / 2),
-                    minOf(verticalOffset, size.height / 2),
-                ) {
+                translate(left = horizontalOffset, top = verticalOffset) {
                     glyph.draw(this, colors)
                 }
 
@@ -446,11 +442,7 @@ fun BatteryBody(
             for (glyph in glyphs) {
                 // Move the glyph to the right spot
                 val verticalOffset = (BatteryFrame.innerHeight - glyph.height) / 2
-                inset(
-                    // Never try and inset more than half of the available size - see b/400246091.
-                    minOf(horizontalOffset, size.width / 2),
-                    minOf(verticalOffset, size.height / 2),
-                ) {
+                translate(left = horizontalOffset, top = verticalOffset) {
                     glyph.draw(this, colors)
                 }
                 horizontalOffset += glyph.width + INTER_GLYPH_PADDING_PX
