@@ -79,6 +79,7 @@ import com.android.server.LocalServices;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.input.KeyboardMetricsCollector.KeyboardConfigurationEvent;
 import com.android.server.inputmethod.InputMethodManagerInternal;
+import com.android.server.utils.Slogf;
 
 import libcore.io.Streams;
 
@@ -854,6 +855,14 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
             int deviceId = mConfiguredKeyboards.keyAt(i);
             KeyboardConfiguration config = mConfiguredKeyboards.valueAt(i);
             if (isVirtualDevice(deviceId)) {
+                continue;
+            }
+            InputDevice device = getInputDevice(deviceId);
+            if (device == null || !device.isExternal()) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "Skipping layout notification check for internal keyboard: %s",
+                            (device != null ? device.getName() : deviceId));
+                }
                 continue;
             }
             // If we have a keyboard with no selected layouts, we should always show missing
