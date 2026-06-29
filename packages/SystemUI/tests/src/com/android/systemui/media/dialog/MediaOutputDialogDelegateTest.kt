@@ -476,6 +476,13 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
         verify(mediaSwitchingController, never()).updateCurrentColorScheme(any(), any())
     }
 
+    @Test
+    fun shouldStashTaskbar_returnsFalse() {
+        mediaOutputDialogDelegate = createDelegate()
+        val dialog = mediaOutputDialogDelegate.createDialog()
+        assertThat(mediaOutputDialogDelegate.shouldStashTaskbar(dialog)).isFalse()
+    }
+
     private fun createDelegate(useSystemColors: Boolean = true): MediaOutputDialogDelegate =
         MediaOutputDialogDelegate(
             false,
