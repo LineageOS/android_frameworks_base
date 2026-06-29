@@ -25,6 +25,7 @@ android_library {
         "SettingsLibPreference",
         "SettingsLibSettingsTheme",
         "androidx.preference_preference",
+        "com.google.android.material_material",
     ],
 
     sdk_version: "system_current",
