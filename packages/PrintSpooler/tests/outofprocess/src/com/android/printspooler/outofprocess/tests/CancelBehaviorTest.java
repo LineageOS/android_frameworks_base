@@ -21,7 +21,6 @@ import static android.print.test.Utils.eventually;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.print.PrintAttributes;
@@ -74,7 +73,6 @@ public class CancelBehaviorTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled(com.android.printspooler.flags.Flags.FLAG_UPDATED_BUTTON_LAYOUT)
     public void cancelButtonCancelsJob() throws Throwable {
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
 
