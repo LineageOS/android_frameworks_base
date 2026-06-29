@@ -43,8 +43,6 @@ import com.android.systemui.communal.data.db.CommunalWidgetItem
 import com.android.systemui.communal.data.db.defaultWidgetPopulation
 import com.android.systemui.communal.data.model.CommunalWidgetId
 import com.android.systemui.communal.data.model.SuppressionReason
-import com.android.systemui.communal.data.repository.CommunalSettingsRepository
-import com.android.systemui.communal.data.repository.communalSettingsRepository
 import com.android.systemui.communal.nano.CommunalHubState
 import com.android.systemui.communal.proto.toByteArray
 import com.android.systemui.communal.shared.model.CommunalWidgetContentModel
@@ -65,7 +63,6 @@ import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -787,6 +784,29 @@ class CommunalWidgetRepositoryLocalImplTest(flags: FlagsParameterization) : Sysu
             setAppWidgetIds(listOf(11, 12))
 
             // Restore widgets.
+            underTest.restoreWidgets(mapOf(Pair(1, 11), Pair(2, 12)))
+            runCurrent()
+
+            // Verify widget 1 and 2 are restored with the main user.
+            verify(communalWidgetDao).restoreCommunalHubState(communalHubStateCaptor.capture())
+            val restoredWidgets = communalHubStateCaptor.firstValue.widgets.toList()
+            assertThat(restoredWidgets).hasSize(2)
+
+            val restoredWidget1 = restoredWidgets[0]
+            assertThat(restoredWidget1.widgetId).isEqualTo(11)
+            assertThat(restoredWidget1.userSerialNumber).isEqualTo(testUserSerialNumber(mainUser))
+
+            val restoredWidget2 = restoredWidgets[1]
+            assertThat(restoredWidget2.widgetId).isEqualTo(12)
+            assertThat(restoredWidget2.userSerialNumber).isEqualTo(testUserSerialNumber(mainUser))
+        }
+
+    @Test
+    fun restoreWidgets_mainUserSerialNumberZero_restoredAsMainEvenIfBackupManagerReturnsNull() =
+        kosmos.runTest {
+            backupUtils.writeBytesToDisk(fakeState.toByteArray())
+            setAppWidgetIds(listOf(11, 12))
+            whenever(kosmos.backupManager.getUserForAncestralSerialNumber(0)).thenReturn(null)
             underTest.restoreWidgets(mapOf(Pair(1, 11), Pair(2, 12)))
             runCurrent()
 
