@@ -375,6 +375,9 @@ public abstract class Transport {
                 }
             });
         }
+        if (event == SUCCESSFUL_CONNECTION && mOnTransportConnected != null) {
+            mOnTransportConnected.onConnected(this);
+        }
     }
 
     @TransportEvent
@@ -494,5 +497,17 @@ public abstract class Transport {
     @FunctionalInterface
     interface OnTransportClosedListener {
         void onClosed(Transport transport);
+    }
+
+    private OnTransportConnectedListener mOnTransportConnected;
+
+    void setOnTransportConnectedListener(OnTransportConnectedListener callback) {
+        this.mOnTransportConnected = callback;
+    }
+
+    // Interface to pass transport to the transport manager to notify when connected.
+    @FunctionalInterface
+    interface OnTransportConnectedListener {
+        void onConnected(Transport transport);
     }
 }

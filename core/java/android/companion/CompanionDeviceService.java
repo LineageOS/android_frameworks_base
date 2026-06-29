@@ -356,15 +356,28 @@ public abstract class CompanionDeviceService extends Service {
     }
 
     /**
-     * Called by the system when trust pairing fails.
+     * Called by the system when trust session establishment or trust pairing fails.
      *
-     * @param associationInfo The association for which trust pairing failed.
-     * @param errorCode The error code indicating the reason for failure.
+     * @param associationInfo The association for which trust establishment failed. Note that
+     *                        if trust resumption failed, this {@link AssociationInfo} will reflect
+     *                        that the device is no longer trusted (i.e.
+     *                        {@link AssociationInfo#isTrusted()} will return {@code false}).
+     * @param errorCode The error code indicating the reason for failure. One of:
+     *                  <ul>
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_UNKNOWN}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_CANCELED}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_PIN_CODE_NOT_MATCHING}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_RESUMPTION_FAILED}
+     *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_OUT_OF_BAND_PAIRING_FAILED}
+     *                  </ul>
      */
     @MainThread
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public void onTrustPairingFailure(@NonNull AssociationInfo associationInfo,
-            @CompanionDeviceManager.TrustPairingErrorCode int errorCode) {
+    public void onDeviceTrustFailure(@NonNull AssociationInfo associationInfo,
+            @CompanionDeviceManager.TrustErrorCode int errorCode) {
         // Do nothing. Companion apps can override this function.
     }
 
@@ -439,10 +452,10 @@ public abstract class CompanionDeviceService extends Service {
         }
 
         @Override
-        public void onTrustPairingFailure(@NonNull AssociationInfo association,
+        public void onDeviceTrustFailure(@NonNull AssociationInfo association,
                  int errorCode) {
             mMainHandler.postAtFrontOfQueue(
-                    () -> mService.onTrustPairingFailure(association, errorCode));
+                    () -> mService.onDeviceTrustFailure(association, errorCode));
         }
     }
 }

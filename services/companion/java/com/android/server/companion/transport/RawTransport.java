@@ -71,6 +71,8 @@ class RawTransport extends Transport {
                 }
             }
         }).start();
+
+        eventCallback(SUCCESSFUL_CONNECTION);
     }
 
     @Override

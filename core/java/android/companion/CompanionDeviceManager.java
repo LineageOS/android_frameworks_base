@@ -206,40 +206,50 @@ public final class CompanionDeviceManager {
     public static final String REASON_CANCELED = "canceled";
 
     @Hide
-    @IntDef(prefix = {"TRUST_PAIRING_"}, value = {
-            TRUST_PAIRING_UNKNOWN,
-            TRUST_PAIRING_TRANSPORT_NOT_ATTACHED,
-            TRUST_PAIRING_CANCELED,
-            TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG,
-            TRUST_PAIRING_PIN_CODE_NOT_MATCHING,
-            TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST
+    @IntDef(prefix = {"ERROR_TRUST_"}, value = {
+            ERROR_TRUST_UNKNOWN,
+            ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED,
+            ERROR_TRUST_PAIRING_CANCELED,
+            ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG,
+            ERROR_TRUST_PAIRING_PIN_CODE_NOT_MATCHING,
+            ERROR_TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST,
+            ERROR_TRUST_RESUMPTION_FAILED,
+            ERROR_TRUST_OUT_OF_BAND_PAIRING_FAILED
     })
     @Retention(RetentionPolicy.SOURCE)
-    public @interface TrustPairingErrorCode {}
+    public @interface TrustErrorCode {}
 
     /** Unknown error for trust pairing. */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public static final int TRUST_PAIRING_UNKNOWN = 0;
+    public static final int ERROR_TRUST_UNKNOWN = 0;
 
     /** The transport was not attached for trust pairing. */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public static final int TRUST_PAIRING_TRANSPORT_NOT_ATTACHED = 1;
+    public static final int ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED = 1;
 
     /** The trust pairing dialog was cancelled by the user or implicitly. */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public static final int TRUST_PAIRING_CANCELED = 2;
+    public static final int ERROR_TRUST_PAIRING_CANCELED = 2;
 
     /** Failed to create or send pairing dialog for trust pairing. */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public static final int TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG = 3;
+    public static final int ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG = 3;
 
     /** The PIN code confirmed by the user did not match. */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public static final int TRUST_PAIRING_PIN_CODE_NOT_MATCHING = 4;
+    public static final int ERROR_TRUST_PAIRING_PIN_CODE_NOT_MATCHING = 4;
 
     /** The association does not exist. */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    public static final int TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST = 5;
+    public static final int ERROR_TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST = 5;
+
+    /** The trust resumption failed. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int ERROR_TRUST_RESUMPTION_FAILED = 6;
+
+    /** The out of band pairing failed. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int ERROR_TRUST_OUT_OF_BAND_PAIRING_FAILED = 7;
 
     @Hide
     @IntDef(prefix = {"TRUST_TYPE_"}, value = {
@@ -616,7 +626,7 @@ public final class CompanionDeviceManager {
 
     /**
      * Callback for applications to receive updates about and the outcome of
-     * {@link requestDeviceTrustPairing()}
+     * {@link #requestDeviceTrustPairing}
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     public abstract static class TrustPairingCallback {
@@ -652,9 +662,20 @@ public final class CompanionDeviceManager {
         public abstract void onDeviceTrusted(@NonNull AssociationInfo associationInfo);
 
         /**
-         * Invoked if the trust pairing could not be created.
+         * Invoked if the trust pairing could not be created or explicitly failed.
+         *
+         * @param errorCode One of:
+         *                  <ul>
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_UNKNOWN}
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED}
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_CANCELED}
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG}
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_PIN_CODE_NOT_MATCHING}
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST}
+         *                  <li>{@link CompanionDeviceManager#ERROR_TRUST_OUT_OF_BAND_PAIRING_FAILED}
+         *                  </ul>
          */
-        public abstract void onFailure(@TrustPairingErrorCode int errorCode);
+        public abstract void onFailure(@TrustErrorCode int errorCode);
     }
 
 
@@ -2910,7 +2931,7 @@ public final class CompanionDeviceManager {
         }
 
         @Override
-        public void onFailure(@TrustPairingErrorCode int errorCode) {
+        public void onFailure(@TrustErrorCode int errorCode) {
             mExecutor.execute(() -> mCallback.onFailure(errorCode));
         }
     }
