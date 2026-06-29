@@ -227,7 +227,7 @@ class DeskSwitchTransitionHandler(
         var isFadeInStarted = false
 
         // Now actually start the animations.
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "startAnimation: changes=%s", changes.toString())
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "startAnimation: changes=%s", changes)
         snapController.onDeskSwitchAnimationStarting(
             changes.displayId,
             changes.fromDeskId,
@@ -306,8 +306,8 @@ class DeskSwitchTransitionHandler(
                         WM_SHELL_DESKTOP_MODE,
                         "tick(%f): fromAnimBounds=%s toAnimBounds=%s fadeOut=%f fadeIn=%f",
                         animFraction,
-                        fromDeskAnimBounds.toString(),
-                        toDeskAnimBounds.toString(),
+                        fromDeskAnimBounds,
+                        toDeskAnimBounds,
                         fadeOutProgress,
                         fadeInProgress,
                     )
