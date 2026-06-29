@@ -196,7 +196,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             return
         }
 
-        val groupedPolicies = policies.groupBy { it.identifier.className }
+        val groupedPolicies = policies.groupBy { it.identifier.className.stripSubClasses() }
         for ((className, policiesForClass) in groupedPolicies) {
             val policyMetadata =
                 PolicyMetadataList.newBuilder().addAllPolicyMetadata(policiesForClass).build()
@@ -241,4 +241,6 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
 
     private fun fullPolicyName(policy: PolicyMetadata) =
         "${policy.identifier.packageName}.${policy.identifier.className}.${policy.identifier.fieldName}"
+
+    private fun String.stripSubClasses() = this.substringBefore(".", missingDelimiterValue = this)
 }
