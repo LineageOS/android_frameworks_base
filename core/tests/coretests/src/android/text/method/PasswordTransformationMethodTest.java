@@ -23,9 +23,7 @@ import static org.junit.Assert.assertTrue;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.text.ShowSecretsSetting;
@@ -37,8 +35,6 @@ import android.widget.EditText;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
-
-import com.android.text.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
@@ -99,7 +95,6 @@ public class PasswordTransformationMethodTest {
 
     @Test
     @DisableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
-    @DisableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnTextChanged_GuardsDisabled_UsesLegacySetting() {
         setPasswordsVisibility(true, false, false);
 
@@ -116,7 +111,6 @@ public class PasswordTransformationMethodTest {
 
     @Test
     @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnTextChanged_GuardsEnabled_NoSpan_UsesTouchSetting() {
         setPasswordsVisibility(false, true, false);
 
@@ -133,7 +127,6 @@ public class PasswordTransformationMethodTest {
 
     @Test
     @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnTextChanged_GuardsEnabled_WithPhysicalSpan_UsesPhysicalSetting() {
         setPasswordsVisibility(false, false, true);
 
@@ -155,7 +148,6 @@ public class PasswordTransformationMethodTest {
 
     @Test
     @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnTextChanged_GuardsEnabled_MixedInput_UsesCorrectSettings() {
         // Touch is ON, Physical is OFF
         setPasswordsVisibility(false, true, false);
@@ -210,7 +202,6 @@ public class PasswordTransformationMethodTest {
 
     @Test
     @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testOnTextChanged_MultipleCharactersInserted_NoVisibleSpanAdded() {
         setPasswordsVisibility(false, true, false);
 
@@ -228,7 +219,6 @@ public class PasswordTransformationMethodTest {
 
     @Test
     @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
-    @EnableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testPhysicalInputSpan_OnReplace_DoesNotExpand() {
         setPasswordsVisibility(false, true, false);
 

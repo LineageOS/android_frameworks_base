@@ -1174,7 +1174,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testRestore_onlyLegacyPasswordSetting_migratesToTouch() {
         mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
@@ -1202,7 +1201,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testRestore_onlyTouchPasswordSetting_migratesToLegacy() {
         mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
@@ -1232,7 +1230,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testRestore_bothPasswordSettings_touchArrivesFirst_prioritizesTouch() {
         mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
@@ -1278,7 +1275,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     public void testRestore_bothPasswordSettings_legacyArrivesFirst_prioritizesTouch() {
         mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);

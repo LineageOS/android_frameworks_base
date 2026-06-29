@@ -58,7 +58,7 @@ import com.android.systemui.user.data.model.SelectedUserModel
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
-import com.android.text.flags.Flags as TextFlags
+
 import com.google.common.truth.Truth.assertThat
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
@@ -686,7 +686,6 @@ class PasswordBouncerViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(
         Flags.FLAG_MORE_INDICATORS_AND_BUTTONS_ON_PASSWORD_BOUNCER,
-        TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL,
     )
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     fun textObfuscationMode_isHidden_whenRequiredAndNotRevealed() =

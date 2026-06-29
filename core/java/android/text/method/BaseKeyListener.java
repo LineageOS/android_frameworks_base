@@ -38,7 +38,6 @@ import android.widget.TextView;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.text.flags.Flags;
 
 import java.text.BreakIterator;
 
@@ -557,7 +556,6 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
         // Then removed to prevent slowing down the editor with newly attached spans.
         PhysicalInputSpan physicalInputSpan = null;
         if (event.getDeviceId() >= 0
-                && Flags.splitShowPasswordsToTouchAndPhysical()
                 && CompatChanges.isChangeEnabled(
                         ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)) {
             physicalInputSpan = new PhysicalInputSpan();

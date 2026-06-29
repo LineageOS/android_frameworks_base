@@ -19,8 +19,6 @@ package com.android.systemui.bouncer.domain.interactor
 import android.compat.testing.PlatformCompatChangeRule
 import android.content.res.Configuration
 import android.content.testableContext
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.provider.Settings.Global.ONE_HANDED_KEYGUARD_SIDE
 import android.text.ShowSecretsSetting
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,7 +57,7 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.transitionState
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeGlobalSettings
-import com.android.text.flags.Flags as TextFlags
+
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -504,7 +502,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(bouncerExpansion).isEqualTo(1f)
         }
 
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun withHardwareKeyboard_physicalInputOff_obfuscatesImmediately() =
@@ -519,7 +516,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(isRequired).isTrue()
         }
 
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun withHardwareKeyboard_physicalInputOn_revealsBriefly() =
@@ -534,7 +530,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(isRequired).isFalse()
         }
 
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun noHardwareKeyboard_touchInputOff_obfuscatesImmediately() =
@@ -549,7 +544,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(isRequired).isTrue()
         }
 
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun noHardwareKeyboard_touchInputOn_revealsBriefly() =
@@ -564,7 +558,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(isRequired).isFalse()
         }
 
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun withHardwareKeyboard_settingChangeTriggersCallback() =
@@ -584,7 +577,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(isRequired).isFalse()
         }
 
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @DisableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun withHardwareKeyboard_compatDisabled_fallsBackToLegacy() =
@@ -599,22 +591,7 @@ class BouncerInteractorTest : SysuiTestCase() {
             assertThat(isRequired).isFalse()
         }
 
-    @DisableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
-    @Test
-    fun withHardwareKeyboard_flagDisabled_compatEnabled_fallsBackToLegacy() =
-        kosmos.runTest {
-            configureShowPasswordsSettings(touch = false, physical = true)
-            val config = Configuration()
-            config.keyboard = Configuration.KEYBOARD_QWERTY
-            kosmos.fakeConfigurationRepository.onConfigurationChange(config)
 
-            val isRequired by collectLastValue(underTest.isPasswordObfuscationRequired)
-            testScope.runCurrent()
-            assertThat(isRequired).isFalse()
-        }
-
-    @EnableFlags(TextFlags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
     fun noHardwareKeyboard_settingChangeTriggersCallback() =

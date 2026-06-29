@@ -161,4 +161,11 @@ flag {
     bug: "488948336"
 }
 
-
+#OWNER=cschlosser TARGET=26Q4
+flag {
+    name: "deprecate_legacy_show_password"
+    namespace: "text"
+    description: "Feature flag gating the deprecation of the legacy Settings.System.TEXT_SHOW_PASSWORD setting."
+    bug: "453646234"
+    is_exported: true
+}
