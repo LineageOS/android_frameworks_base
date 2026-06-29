@@ -82,22 +82,36 @@ constructor(
             // TODO: b/514310130 - Implement better logging.
             logger.d({ "Received agent task from package=$str1" }) { str1 = packageName }
             val agentTaskUpdate = request.toInternalModel(packageName)
-            val result =
-                if (agentTaskUpdate != null) {
-                    // TODO: b/514310130 - Only set this if demo mode is disabled.
-                    agentIconInteractor.setAgentTask(agentTaskUpdate)
-                } else {
-                    // TODO: b/515407627 - Support API that lets apps go back to the default icon if
-                    // they provide a null update.
-                    SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
-                }
-            when (result) {
-                is SetAgentTaskResultModel.Error -> {
-                    callback.onError(result.error)
-                }
-                is SetAgentTaskResultModel.Outcome -> {
-                    callback.onResult(result.toExternalModel())
-                }
+            if (agentTaskUpdate != null) {
+                // TODO: b/514310130 - Only set this if demo mode is disabled.
+                val outcome = agentIconInteractor.setAgentTask(agentTaskUpdate)
+                invokeAgentTaskCallback(callback, outcome)
+            } else {
+                // TODO: b/515407627 - Support API that lets apps go back to the default icon if
+                // they provide a null update.
+                invokeAgentTaskCallback(
+                    callback,
+                    result =
+                        SetAgentTaskResultModel.Outcome(
+                            wasStateChanged = false,
+                            wasEventShown = false,
+                        ),
+                )
+            }
+        }
+    }
+
+    /** Invokes [callback] with the given [result]. */
+    private fun invokeAgentTaskCallback(
+        callback: IAgentTaskCallback,
+        result: SetAgentTaskResultModel,
+    ) {
+        when (result) {
+            is SetAgentTaskResultModel.Error -> {
+                callback.onError(result.error)
+            }
+            is SetAgentTaskResultModel.Outcome -> {
+                callback.onResult(result.toExternalModel())
             }
         }
     }

@@ -19,9 +19,10 @@ package com.android.systemui.agenticon.data.repository
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Deferred
 
 @SysUISingleton
 class AgentIconRepository @Inject constructor() {
@@ -39,6 +40,9 @@ class AgentIconRepository @Inject constructor() {
     /**
      * An interruptable job that holds a timer that will trigger a transition back from the Whisper
      * scene after the timer has run out.
+     *
+     * This job should be completed with the correct result value based on whether the whisper
+     * and/or state was shown.
      */
-    var whisperTimeoutJob: Job? = null
+    var whisperTimeoutJob: Deferred<SetAgentTaskResultModel>? = null
 }

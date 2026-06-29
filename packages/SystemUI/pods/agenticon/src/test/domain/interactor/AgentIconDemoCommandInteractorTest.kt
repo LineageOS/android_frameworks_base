@@ -23,12 +23,15 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.executeShellCommand
 import com.android.systemui.statusbar.commandline.isCommandRegistered
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -115,9 +118,13 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
             assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+
+            advanceTimeBy(5.seconds)
+            runCurrent()
             assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
 
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "-c"))
+            runCurrent()
 
             assertThat(kosmos.iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
             assertThat(kosmos.whisperSceneRepository.text).isNull()
@@ -133,6 +140,10 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
 
             assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+
+            advanceTimeBy(5.seconds)
+            runCurrent()
+
             assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
         }
 }
