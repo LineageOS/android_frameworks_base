@@ -239,6 +239,14 @@ flag {
 }
 
 flag {
+  name: "physical_scrolling_horizontal"
+  namespace: "systemui"
+  description: "Enables physical scrolling for horizontal scrollers"
+  bug: "528299103"
+}
+
+
+flag {
   name: "forward_text_selection_to_systemui"
   namespace: "toolkit"
   description: "Forward text selection to SysUI for TextClassification"
