@@ -20,6 +20,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
+import android.hardware.camera2.params.SessionConfiguration;
 import android.view.Surface;
 
 import com.android.internal.camera.flags.Flags;
