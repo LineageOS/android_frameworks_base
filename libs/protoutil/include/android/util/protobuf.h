@@ -18,6 +18,7 @@
 #define ANDROID_UTIL_PROTOBUF_H
 
 #include <stdint.h>
+#include <stddef.h>
 
 namespace android {
 namespace util {

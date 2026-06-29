@@ -50,10 +50,13 @@ cc_defaults {
 
 cc_library {
     name: "libprotoutil",
+    host_supported: true,
+    vendor_available: true,
 
     defaults: ["libprotoutil_defaults"],
 
     export_include_dirs: ["include"],
+    export_shared_lib_headers: ["libutils"],
 
     min_sdk_version: "30",
     apex_available: [
