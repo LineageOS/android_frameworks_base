@@ -387,6 +387,12 @@ enum TriggerType {
   TRIGGER_TYPE_JOB = 4;
 }
 
+enum HostingZygoteVariant {
+  HOSTING_ZYGOTE_VARIANT_UNKNOWN = 0;
+  HOSTING_ZYGOTE_VARIANT_LEGACY = 1;
+  HOSTING_ZYGOTE_VARIANT_NATIVE = 2;
+}
+
 enum OomChangeReasonEnum {
   OOM_ADJ_REASON_NONE = 0;
   OOM_ADJ_REASON_ACTIVITY = 1;
@@ -524,6 +530,9 @@ message AndroidProcessStartEvent {
 
   // The trigger type for the process start.
   optional TriggerType trigger_type = 8;
+
+  // Whether the process was spawned from the native or legacy zygote variant.
+  optional HostingZygoteVariant hosting_zygote_variant = 9;
 }
 
 // This can be delayed for up to 15s in some cases. It should typically
