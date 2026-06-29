@@ -98,6 +98,9 @@ public class DynamicSystemService extends IDynamicSystemService.Stub {
                     continue;
                 }
                 DiskInfo disk = volume.getDisk();
+                if (disk == null || !disk.isSd()) {
+                    continue;
+                }
                 long mega = disk.size >> 20;
                 Slog.i(TAG, volume.getPath() + ": " + mega + " MB");
                 if (mega < MINIMUM_SD_MB) {
