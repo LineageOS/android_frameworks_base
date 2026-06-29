@@ -715,6 +715,94 @@ class BroadcastSinkControllerTest {
         verify(localLeBroadcastSinkProfile).startSearchingForSources(eq(emptyList()), eq(null))
     }
 
+    @Test
+    fun handleSyncFailure_asyncFailure_schedulesRetry() {
+        // Step 1: Sync succeeds synchronously, targeting TEST_BROADCAST_ID
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify it attempted sync
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+
+        // Clear mock invocations to verify retry invocation count
+        clearInvocations(localLeBroadcastSinkProfile)
+
+        // Step 2: Trigger asynchronous sync failure callback
+        sinkCallback.onSourceStreamSyncFailed(TEST_BROADCAST_ID, BluetoothStatusCodes.ERROR_UNKNOWN)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify sync is NOT executed immediately on callback, and callback is not notified
+        verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
+        verify(callback, never()).onSourceStreamSyncFailed(anyInt(), anyInt())
+
+        // Step 3: Advance looper time by 5 seconds to trigger scheduled retry
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
+
+        // Verify retry initiated sync again
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+    }
+
+    @Test
+    fun handleSyncFailure_reachedMaxRetryLimit_abortsAndClearsTarget() {
+        // Setup: Start sync to TEST_BROADCAST_ID
+        `when`(captioningManager.isSystemAudioCaptioningEnabled).thenReturn(true)
+        `when`(localLeBroadcastAssistantProfile.connectedDevices).thenReturn(listOf(device))
+        val receiveState = mockReceiveState(TEST_BROADCAST_ID)
+        `when`(localLeBroadcastAssistantProfile.getAllSources(device))
+            .thenReturn(listOf(receiveState))
+        `when`(localLeBroadcastSinkProfile.syncSourceStream(anySettings()))
+            .thenReturn(BluetoothStatusCodes.SUCCESS)
+
+        controller.reconcileLocalSinkState()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify initial sync attempt
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+
+        // We will trigger failure and retry 3 times (MAX_RETRY_LIMIT is 3)
+        // Failure 1 -> retry count becomes 1
+        clearInvocations(localLeBroadcastSinkProfile)
+        sinkCallback.onSourceStreamSyncFailed(TEST_BROADCAST_ID, BluetoothStatusCodes.ERROR_UNKNOWN)
+        shadowOf(Looper.getMainLooper()).idle()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+
+        // Failure 2 -> retry count becomes 2
+        clearInvocations(localLeBroadcastSinkProfile)
+        sinkCallback.onSourceStreamSyncFailed(TEST_BROADCAST_ID, BluetoothStatusCodes.ERROR_UNKNOWN)
+        shadowOf(Looper.getMainLooper()).idle()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+
+        // Failure 3 -> retry count becomes 3
+        clearInvocations(localLeBroadcastSinkProfile)
+        sinkCallback.onSourceStreamSyncFailed(TEST_BROADCAST_ID, BluetoothStatusCodes.ERROR_UNKNOWN)
+        shadowOf(Looper.getMainLooper()).idle()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
+        verify(localLeBroadcastSinkProfile).syncSourceStream(anySettings())
+
+        // Failure 4 -> should abort (since retry count is 3 >= MAX_RETRY_LIMIT)
+        clearInvocations(localLeBroadcastSinkProfile)
+        sinkCallback.onSourceStreamSyncFailed(TEST_BROADCAST_ID, BluetoothStatusCodes.ERROR_UNKNOWN)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // Verify it notifies callbacks of ultimate failure (only once on final abort)
+        verify(callback, times(1))
+            .onSourceStreamSyncFailed(eq(TEST_BROADCAST_ID), eq(BluetoothStatusCodes.ERROR_UNKNOWN))
+
+        // Advance looper to confirm no 4th retry is scheduled
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(RETRY_DELAY_MS))
+        verify(localLeBroadcastSinkProfile, never()).syncSourceStream(anySettings())
+    }
+
     companion object {
         private const val SYSTEM_UID = 1000
         private const val TEST_BROADCAST_ID = 123
