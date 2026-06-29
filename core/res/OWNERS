@@ -103,3 +103,6 @@ per-file res/values/locale_config.xml = file:/platform/external/icu:/OWNERS
 
 # Peripheral customization
 per-file res/xml/peripheral_customization_apps.xml = file:platform/frameworks/native:/services/hidservice/OWNERS
+
+# Carrier-preset SIM PIN database
+per-file res/xml/carrier_pins.xml = eranm@google.com,simonjw@google.com,jtomljanovic@google.com,fferracioli@google.com
