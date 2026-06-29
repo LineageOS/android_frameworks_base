@@ -36,6 +36,7 @@ import androidx.annotation.NonNull;
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
 import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut.ShortcutId;
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
 
 import java.util.List;
@@ -71,7 +72,7 @@ public class A11yMenuAdapter extends BaseAdapter {
 
     @Override
     public long getItemId(int position) {
-        return mShortcutDataList.get(position).getId();
+        return mShortcutDataList.get(position).getId().getStableId();
     }
 
     @Override
@@ -144,7 +145,7 @@ public class A11yMenuAdapter extends BaseAdapter {
         ImageButton shortcutIconButton = convertView.findViewById(R.id.shortcutIconBtn);
         TextView shortcutLabel = convertView.findViewById(R.id.shortcutLabel);
 
-        if (shortcutItem.getId() == A11yMenuShortcut.ShortcutId.UNSPECIFIED_ID_VALUE.ordinal()) {
+        if (shortcutItem.getId() == ShortcutId.UNSPECIFIED_ID_VALUE) {
             // Sets empty shortcut icon and label when the shortcut is ADD_ITEM.
             shortcutIconButton.setImageResource(android.R.color.transparent);
             shortcutIconButton.setBackground(null);

@@ -270,9 +270,9 @@ public class AccessibilityMenuServiceTest {
 
         List<AccessibilityNodeInfo> buttons = getGridButtonList();
         AccessibilityNodeInfo brightnessUpButton = findGridButtonInfo(buttons,
-                String.valueOf(ShortcutId.ID_BRIGHTNESS_UP_VALUE.ordinal()));
+                ShortcutId.ID_BRIGHTNESS_UP_VALUE.name());
         AccessibilityNodeInfo brightnessDownButton = findGridButtonInfo(buttons,
-                String.valueOf(ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.ordinal()));
+                ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.name());
 
         BrightnessInfo brightnessInfo = displayManager.getDisplay(
                 context.getDisplayId()).getBrightnessInfo();
@@ -319,9 +319,9 @@ public class AccessibilityMenuServiceTest {
 
         List<AccessibilityNodeInfo> buttons = getGridButtonList();
         AccessibilityNodeInfo volumeUpButton = findGridButtonInfo(buttons,
-                String.valueOf(ShortcutId.ID_VOLUME_UP_VALUE.ordinal()));
+                ShortcutId.ID_VOLUME_UP_VALUE.name());
         AccessibilityNodeInfo volumeDownButton = findGridButtonInfo(buttons,
-                String.valueOf(ShortcutId.ID_VOLUME_DOWN_VALUE.ordinal()));
+                ShortcutId.ID_VOLUME_DOWN_VALUE.name());
 
         try {
             int min = audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC);
@@ -355,7 +355,7 @@ public class AccessibilityMenuServiceTest {
     public void testAssistantButton_opensVoiceAssistant() throws Throwable {
         openMenu();
         AccessibilityNodeInfo assistantButton = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_ASSISTANT_VALUE.ordinal()));
+                ShortcutId.ID_ASSISTANT_VALUE.name());
         Intent expectedIntent = new Intent(Intent.ACTION_VOICE_COMMAND);
         ComponentName componentName = expectedIntent.resolveActivity(
                 sInstrumentation.getContext().getPackageManager());
@@ -375,7 +375,7 @@ public class AccessibilityMenuServiceTest {
     public void testAccessibilitySettingsButton_opensAccessibilitySettings() throws Throwable {
         openMenu();
         AccessibilityNodeInfo settingsButton = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_A11YSETTING_VALUE.ordinal()));
+                ShortcutId.ID_A11YSETTING_VALUE.name());
         Intent expectedIntent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
         String expectedPackage = expectedIntent.resolveActivity(
                 sInstrumentation.getContext().getPackageManager()).getPackageName();
@@ -393,7 +393,7 @@ public class AccessibilityMenuServiceTest {
     public void testPowerButton_performsGlobalAction() throws Throwable {
         openMenu();
         AccessibilityNodeInfo button = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_POWER_VALUE.ordinal()));
+                ShortcutId.ID_POWER_VALUE.name());
 
         button.performAction(CLICK_ID);
         TestUtils.waitUntil("Did not detect Power action being performed.",
@@ -406,7 +406,7 @@ public class AccessibilityMenuServiceTest {
     public void testRecentButton_performsGlobalAction() throws Throwable {
         openMenu();
         AccessibilityNodeInfo button = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_RECENT_VALUE.ordinal()));
+                ShortcutId.ID_RECENT_VALUE.name());
 
         button.performAction(CLICK_ID);
         TestUtils.waitUntil("Did not detect Recents action being performed.",
@@ -419,7 +419,7 @@ public class AccessibilityMenuServiceTest {
     public void testLockButton_performsGlobalAction() throws Throwable {
         openMenu();
         AccessibilityNodeInfo button = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_LOCKSCREEN_VALUE.ordinal()));
+                ShortcutId.ID_LOCKSCREEN_VALUE.name());
 
         button.performAction(CLICK_ID);
         TestUtils.waitUntil("Did not detect Lock action being performed.",
@@ -432,7 +432,7 @@ public class AccessibilityMenuServiceTest {
     public void testQuickSettingsButton_performsGlobalAction() throws Throwable {
         openMenu();
         AccessibilityNodeInfo button = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_QUICKSETTING_VALUE.ordinal()));
+                ShortcutId.ID_QUICKSETTING_VALUE.name());
 
         button.performAction(CLICK_ID);
         TestUtils.waitUntil("Did not detect Quick Settings action being performed.",
@@ -445,7 +445,7 @@ public class AccessibilityMenuServiceTest {
     public void testNotificationsButton_performsGlobalAction() throws Throwable {
         openMenu();
         AccessibilityNodeInfo button = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_NOTIFICATION_VALUE.ordinal()));
+                ShortcutId.ID_NOTIFICATION_VALUE.name());
 
         button.performAction(CLICK_ID);
         TestUtils.waitUntil("Did not detect Notifications action being performed.",
@@ -458,7 +458,7 @@ public class AccessibilityMenuServiceTest {
     public void testScreenshotButton_performsGlobalAction() throws Throwable {
         openMenu();
         AccessibilityNodeInfo button = findGridButtonInfo(getGridButtonList(),
-                String.valueOf(ShortcutId.ID_SCREENSHOT_VALUE.ordinal()));
+                ShortcutId.ID_SCREENSHOT_VALUE.name());
 
         button.performAction(CLICK_ID);
         TestUtils.waitUntil("Did not detect Screenshot action being performed.",
@@ -510,9 +510,9 @@ public class AccessibilityMenuServiceTest {
 
             List<AccessibilityNodeInfo> buttons = getGridButtonList();
             AccessibilityNodeInfo brightnessUpButton = findGridButtonInfo(buttons,
-                    String.valueOf(ShortcutId.ID_BRIGHTNESS_UP_VALUE.ordinal()));
+                    ShortcutId.ID_BRIGHTNESS_UP_VALUE.name());
             AccessibilityNodeInfo brightnessDownButton = findGridButtonInfo(buttons,
-                    String.valueOf(ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.ordinal()));
+                    ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.name());
 
             assertThat(brightnessUpButton).isNull();
             assertThat(brightnessDownButton).isNull();
@@ -536,9 +536,9 @@ public class AccessibilityMenuServiceTest {
 
             List<AccessibilityNodeInfo> buttons = getGridButtonList();
             AccessibilityNodeInfo volumeUpButton = findGridButtonInfo(buttons,
-                    String.valueOf(ShortcutId.ID_VOLUME_UP_VALUE.ordinal()));
+                    ShortcutId.ID_VOLUME_UP_VALUE.name());
             AccessibilityNodeInfo volumeDownButton = findGridButtonInfo(buttons,
-                    String.valueOf(ShortcutId.ID_VOLUME_DOWN_VALUE.ordinal()));
+                    ShortcutId.ID_VOLUME_DOWN_VALUE.name());
 
             assertThat(volumeUpButton).isNull();
             assertThat(volumeDownButton).isNull();

@@ -27,19 +27,29 @@ import java.util.Map;
 public class A11yMenuShortcut {
 
     public enum ShortcutId {
-        UNSPECIFIED_ID_VALUE,
-        ID_ASSISTANT_VALUE,
-        ID_A11YSETTING_VALUE,
-        ID_POWER_VALUE,
-        ID_VOLUME_DOWN_VALUE,
-        ID_VOLUME_UP_VALUE,
-        ID_RECENT_VALUE,
-        ID_BRIGHTNESS_DOWN_VALUE,
-        ID_BRIGHTNESS_UP_VALUE,
-        ID_LOCKSCREEN_VALUE,
-        ID_QUICKSETTING_VALUE,
-        ID_NOTIFICATION_VALUE,
-        ID_SCREENSHOT_VALUE
+        UNSPECIFIED_ID_VALUE(0),
+        ID_ASSISTANT_VALUE(1),
+        ID_A11YSETTING_VALUE(2),
+        ID_POWER_VALUE(3),
+        ID_VOLUME_DOWN_VALUE(4),
+        ID_VOLUME_UP_VALUE(5),
+        ID_RECENT_VALUE(6),
+        ID_BRIGHTNESS_DOWN_VALUE(7),
+        ID_BRIGHTNESS_UP_VALUE(8),
+        ID_LOCKSCREEN_VALUE(9),
+        ID_QUICKSETTING_VALUE(10),
+        ID_NOTIFICATION_VALUE(11),
+        ID_SCREENSHOT_VALUE(12);
+
+        private final int mStableId;
+
+        ShortcutId(int stableId) {
+            mStableId = stableId;
+        }
+
+        public int getStableId() {
+            return mStableId;
+        }
     }
 
     private static final String TAG = "A11yMenuShortcut";
@@ -127,7 +137,7 @@ public class A11yMenuShortcut {
     );
 
     /** Shortcut id used to identify. */
-    private int mShortcutId = ShortcutId.UNSPECIFIED_ID_VALUE.ordinal();
+    private ShortcutId mShortcutId = ShortcutId.UNSPECIFIED_ID_VALUE;
 
     // Resource IDs of shortcut button and label.
     public int imageSrc;
@@ -135,30 +145,23 @@ public class A11yMenuShortcut {
     public int imgContentDescription;
     public int labelText;
 
-    public A11yMenuShortcut(int id) {
+    public A11yMenuShortcut(ShortcutId id) {
         setId(id);
     }
 
     /**
-     * Sets Id to shortcut, checks the value first and updates shortcut resources. It will set id to
-     * default value {@link ShortcutId.UNSPECIFIED_ID_VALUE} if invalid.
+     * Sets Id to shortcut and updates shortcut resources.
      *
      * @param id id set to shortcut
      */
-    public void setId(int id) {
-        mShortcutId = id;
-
-        if (id < ShortcutId.UNSPECIFIED_ID_VALUE.ordinal()
-                || id > ShortcutId.values().length) {
-            mShortcutId = ShortcutId.UNSPECIFIED_ID_VALUE.ordinal();
-            Log.w(
-                    TAG, String.format(
-                            "setId to default UNSPECIFIED_ID as id is invalid. "
-                                    + "Max value is %d while id is %d",
-                            ShortcutId.values().length, id
-                    ));
+    public void setId(ShortcutId id) {
+        if (id == null) {
+            Log.w(TAG, "setId to default UNSPECIFIED_ID as id is null");
+            mShortcutId = ShortcutId.UNSPECIFIED_ID_VALUE;
+        } else {
+            mShortcutId = id;
         }
-        int[] resources = sShortcutResource.getOrDefault(ShortcutId.values()[id], new int[] {
+        int[] resources = sShortcutResource.getOrDefault(mShortcutId, new int[] {
                 R.drawable.ic_add_32dp,
                 android.R.color.darker_gray,
                 R.string.empty_content,
@@ -170,7 +173,7 @@ public class A11yMenuShortcut {
         labelText = resources[LABEL_TEXT_INDEX];
     }
 
-    public int getId() {
+    public ShortcutId getId() {
         return mShortcutId;
     }
 
@@ -190,6 +193,6 @@ public class A11yMenuShortcut {
 
     @Override
     public int hashCode() {
-        return mShortcutId;
+        return mShortcutId.hashCode();
     }
 }
