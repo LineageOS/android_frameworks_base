@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -124,8 +126,24 @@ fun PowerMenu(
                 Column {
                     viewModel.visibleActions.forEachIndexed { index, action ->
                         key(action.key) {
+                            val rowShape =
+                                when {
+                                    viewModel.visibleActions.size == 1 -> menuShape
+                                    index == 0 ->
+                                        RoundedCornerShape(
+                                            topStart = PowerMenuConstants.CornerRadiusLarge,
+                                            topEnd = PowerMenuConstants.CornerRadiusSmall,
+                                        )
+                                    index == viewModel.visibleActions.size - 1 ->
+                                        RoundedCornerShape(
+                                            bottomStart = PowerMenuConstants.CornerRadiusLarge,
+                                            bottomEnd = PowerMenuConstants.CornerRadiusLarge,
+                                        )
+                                    else -> RectangleShape
+                                }
                             ActionRow(
                                 viewModel = action,
+                                shape = rowShape,
                                 modifier =
                                     if (index == 0) {
                                         Modifier.focusRequester(focusRequester)
@@ -146,7 +164,11 @@ fun PowerMenu(
 }
 
 @Composable
-private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier = Modifier) {
+private fun ActionRow(
+    viewModel: GlobalActionUiState.Visible,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
     var isMultiLine by remember { mutableStateOf(false) }
     val fontScale = LocalDensity.current.fontScale
     val baseRowHeight =
@@ -167,7 +189,8 @@ private fun ActionRow(viewModel: GlobalActionUiState.Visible, modifier: Modifier
                 .clickable(
                     role = Role.Button,
                     onClick = viewModel.onClick,
-                    indication = ripple(bounded = true, radius = Dp.Unspecified),
+                    indication =
+                        ripple(bounded = true, radius = Dp.Unspecified, focusRingShape = shape),
                     interactionSource = remember { MutableInteractionSource() },
                 )
                 .padding(horizontal = PowerMenuConstants.ActionHorizontalPadding),
