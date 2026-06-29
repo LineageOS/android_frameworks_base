@@ -1,0 +1,150 @@
+{
+    "jsonVersion": "v0.1.0",
+    "hapticObjectDTO": {
+        "type": "advanced_pwle_haptic",
+        "name": "pwle_advanced_envelope4_sharpness0.7_bps3",
+        "initialFrequency": 140.0,
+        "elementArray": [
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.024984175278096616,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0981665473825808,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.21433071799159867,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.9876883405951378,
+                "durationMs": 90
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.1699797305996506,
+                "durationMs": 110
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.06423382321356201,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 33
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.06511737182535773,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.1777315241205726,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.8910065241883678,
+                "durationMs": 77
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0971958169895216,
+                "durationMs": 130
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.06868799445009538,
+                "durationMs": 34
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 33
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.11047047211409029,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.7199127256179353,
+                "durationMs": 76
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.44666446245683,
+                "durationMs": 70
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 67
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.09127294745715846,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.15153346577232363,
+                "durationMs": 32
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.09993670111238703,
+                "durationMs": 28
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.14990505166857998,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.45399049973954725,
+                "durationMs": 30
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.550773748029831,
+                "durationMs": 37
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.21999891434440877,
+                "durationMs": 80
+            },
+            {
+                "frequencyHz": 140.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 33
+            }
+        ]
+    }
+}
