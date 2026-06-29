@@ -283,3 +283,13 @@ flag {
     description: "Enables the new View callbacks and dispatch logic for rotary input hardware navigation."
     bug: "517816222"
 }
+
+flag {
+    name: "prevent_locally_managed_window_config_leak"
+    namespace: "systemui"
+    description: "Prevent locally managed windows like SelectionToolbar from updating the global ViewRootImpl configuration"
+    bug: "495496055"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

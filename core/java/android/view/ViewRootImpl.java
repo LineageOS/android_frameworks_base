@@ -7392,9 +7392,12 @@ public final class ViewRootImpl implements ViewParent,
             ci.applyToConfiguration(mNoncompatDensity, overrideConfig);
         }
 
-        synchronized (sConfigCallbacks) {
-            for (int i=sConfigCallbacks.size()-1; i>=0; i--) {
-                sConfigCallbacks.get(i).onConfigurationChanged(globalConfig);
+        if (!android.view.flags.Flags.preventLocallyManagedWindowConfigLeak()
+                || !mWindowLayout.isLocallyManaged()) {
+            synchronized (sConfigCallbacks) {
+                for (int i=sConfigCallbacks.size()-1; i>=0; i--) {
+                    sConfigCallbacks.get(i).onConfigurationChanged(globalConfig);
+                }
             }
         }
 
