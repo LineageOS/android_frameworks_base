@@ -306,7 +306,10 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                             mediaAlertVm.setBounds(rawBounds)
                             mediaHunPlacedHeight = coords.size.height.toFloat()
                         }
-                        .onUnplaced { mediaAlertVm.setBounds(null) },
+                        .onUnplaced { mediaAlertVm.setBounds(null) }
+                        .mediaHunSwipeToDismiss(
+                            onDismissed = { mediaAlertVm.onSwipeDismissed() }
+                        ),
             )
         }
     }
