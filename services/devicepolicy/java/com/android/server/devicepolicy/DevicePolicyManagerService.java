@@ -15287,6 +15287,27 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
+        @Nullable
+        public UserPackage getDeviceManagementApp() {
+            if (mDeviceAdmins.hasDeviceOwner()) {
+                return UserPackage.of(mDeviceAdmins.getDeviceOwnerUserId(),
+                        mDeviceAdmins.getDeviceOwnerPackageName());
+            }
+            ActiveAdmin copePo = mDeviceAdmins.getProfileOwnerOfOrganizationOwnedDevice();
+            if (copePo != null) {
+                return UserPackage.of(copePo.getUserHandle().getIdentifier(),
+                        copePo.info.getPackageName());
+            }
+            String deviceController = mDeviceAdmins.getDeviceControllerPackageName();
+            if (deviceController != null) {
+                return UserPackage.of(UserHandle.USER_SYSTEM, deviceController);
+            }
+            return null;
+        }
+
+
+
+        @Override
         public boolean isActiveProfileOwner(int uid) {
             return mDeviceAdmins.isProfileOwner(
                     new CallerIdentity(Process.INVALID_PID, uid, null, null));

@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.UserPackage;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.os.UserManager.EnforcingUser;
@@ -281,6 +282,18 @@ public abstract class DevicePolicyManagerInternal {
      */
     @UserIdInt
     public abstract int getDeviceOwnerUserId();
+
+    /**
+     * Returns the {@link UserPackage} of the device management app.
+     *
+     * <p>A device management app can be a device owner, a profile owner of an organization-owned
+     * device, or a multiuser management device controller.
+     *
+     * @return The {@link UserPackage} of the device management app, or {@code null} if there is
+     * none.
+     */
+    @Nullable
+    public abstract UserPackage getDeviceManagementApp();
 
     /**
      * Returns whether the given package is a device owner or a profile owner in the calling user.
