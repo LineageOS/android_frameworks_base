@@ -29,6 +29,9 @@
       "name": "CtsVirtualDevicesComputerControlTests"
     },
     {
+      "name": "ComputerControlTests"
+    },
+    {
       "name": "CtsHardwareTestCases_cts_tests",
       "file_patterns": ["Virtual[^/]*\\.java"]
     },
