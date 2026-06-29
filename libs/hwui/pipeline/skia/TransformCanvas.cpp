@@ -17,14 +17,25 @@
 
 #include "FunctorDrawable.h"
 #include "HolePunch.h"
+#include "RenderNodeDrawable.h"
 #include "SkData.h"
 #include "SkDrawable.h"
 #include "SkMatrix.h"
 #include "SkPaint.h"
-#include "SkRect.h"
 #include "SkRRect.h"
+#include "SkRect.h"
 
 using namespace android::uirenderer::skiapipeline;
+
+TransformCanvas::TransformCanvas(SkCanvas* target, SkBlendMode blendmode)
+        : SkPaintFilterCanvas(target), mWrappedCanvas(target), mHolePunchBlendMode(blendmode) {
+    mPreviousInHolePunchPass = RenderNodeDrawable::isInHolePunchPass();
+    RenderNodeDrawable::setInHolePunchPass(true);
+}
+
+TransformCanvas::~TransformCanvas() {
+    RenderNodeDrawable::setInHolePunchPass(mPreviousInHolePunchPass);
+}
 
 void TransformCanvas::onDrawAnnotation(const SkRect& rect, const char* key, SkData* value) {
     if (HOLE_PUNCH_ANNOTATION == key) {

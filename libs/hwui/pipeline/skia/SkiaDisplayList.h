@@ -162,7 +162,7 @@ public:
         recorder->reset(&mDisplayList, bounds);
     }
 
-    void draw(SkCanvas* canvas) { mDisplayList.draw(canvas); }
+    void draw(SkCanvas* canvas) const { mDisplayList.draw(canvas); }
 
     void output(std::ostream& output, uint32_t level) const;
 

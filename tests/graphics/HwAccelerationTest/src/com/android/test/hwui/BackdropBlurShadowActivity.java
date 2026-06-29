@@ -65,6 +65,7 @@ public class BackdropBlurShadowActivity extends Activity {
             @Override
             public void getOutline(View view, Outline outline) {
                 outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                outline.setAlpha(0.9f);
             }
         });
         mBlurView.setClipToOutline(true);
