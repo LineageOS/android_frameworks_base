@@ -1429,7 +1429,7 @@
     <string name="hearing_devices_settings_button">Settings</string>
 
     <!-- QuickSettings: Notes tile. The label of a quick settings tile for launching the default notes taking app. [CHAR LIMIT=NONE] -->
-    <string name="quick_settings_notes_label">Note-taking</string>
+    <string name="quick_settings_notes_label">Notes</string>
 
     <!-- QuickSettings: Keyboard tile. The label of a quick settings tile for showing a UI where users can switch input methods or keyboard layouts. [CHAR LIMIT=NONE] -->
     <string name="quick_settings_keyboard_label">Keyboard</string>
@@ -4394,10 +4394,10 @@
     </string>
 
     <!-- [CHAR LIMIT=30] Label used to open Note Task -->
-    <string name="note_task_button_label">Note-taking</string>
+    <string name="note_task_button_label">Notes</string>
 
     <!-- [CHAR LIMIT=25] Long label used by Note Task Shortcut -->
-    <string name="note_task_shortcut_long_label">Note-taking, <xliff:g id="note_taking_app" example="Note-taking App">%1$s</xliff:g></string>
+    <string name="note_task_shortcut_long_label">Notes, <xliff:g id="note_taking_app" example="Notes App">%1$s</xliff:g></string>
 
     <!-- [CHAR LIMIT=NONE] Output switch chip text during broadcasting -->
     <string name="audio_sharing_description">Sharing audio</string>

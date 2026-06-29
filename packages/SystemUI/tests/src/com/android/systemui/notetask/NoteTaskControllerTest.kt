@@ -985,8 +985,8 @@ internal class NoteTaskControllerTest : SysuiTestCase() {
     // endregion
 
     private companion object {
-        const val NOTE_TASK_SHORT_LABEL = "Note-taking"
-        const val NOTE_TASK_LONG_LABEL = "Note-taking, App"
+        const val NOTE_TASK_SHORT_LABEL = "Notes"
+        const val NOTE_TASK_LONG_LABEL = "Notes, App"
         const val NOTE_TASK_ACTIVITY_NAME = "NoteTaskActivity"
         const val NOTE_TASK_PACKAGE_NAME = "com.android.note.app"
         const val NOTE_TASK_UID = 123456
