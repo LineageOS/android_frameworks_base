@@ -18,15 +18,15 @@ package com.android.server.wm.flicker.rotation
 
 import android.platform.test.annotations.PlatinumTest
 import android.platform.test.annotations.Presubmit
-import androidx.test.filters.RequiresDevice
 import android.tools.ScenarioBuilder
 import android.tools.ScenarioImpl
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.traces.component.ComponentNameMatcher
 import android.view.WindowManager
+import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.SeamlessRotationAppHelper
 import com.android.server.wm.flicker.testapp.ActivityOptions
 import org.junit.FixMethodOrder
@@ -106,7 +106,7 @@ class SeamlessAppRotationTest(flicker: FlickerTest) : RotationTransition(flicker
                         mapOf(
                             ActivityOptions.SeamlessRotation.EXTRA_STARVE_UI_THREAD to
                                 flicker.starveUiThread.toString()
-                        )
+                        ),
                 )
             }
         }
@@ -197,7 +197,7 @@ class SeamlessAppRotationTest(flicker: FlickerTest) : RotationTransition(flicker
     @Presubmit
     @Test
     fun focusDoesNotChange() {
-        flicker.assertEventLog { this.focusDoesNotChange() }
+        flicker.assertFocus { this.focusDoesNotChange() }
     }
 
     @Test
@@ -227,13 +227,12 @@ class SeamlessAppRotationTest(flicker: FlickerTest) : RotationTransition(flicker
             get() =
                 scenario.getConfigValue<Boolean>(
                     ActivityOptions.SeamlessRotation.EXTRA_STARVE_UI_THREAD
-                )
-                    ?: false
+                ) ?: false
 
         @JvmStatic
         protected fun createConfig(
             sourceConfig: FlickerTest,
-            starveUiThread: Boolean
+            starveUiThread: Boolean,
         ): FlickerTest {
             val originalScenario = sourceConfig.initialize("createConfig") as ScenarioImpl
             val nameExt = if (starveUiThread) "_BUSY_UI_THREAD" else ""
@@ -247,7 +246,7 @@ class SeamlessAppRotationTest(flicker: FlickerTest) : RotationTransition(flicker
                     .withDescriptionOverride(originalScenario.description)
                     .withExtraConfig(
                         ActivityOptions.SeamlessRotation.EXTRA_STARVE_UI_THREAD,
-                        starveUiThread
+                        starveUiThread,
                     )
                     .withDescriptionOverride("${originalScenario.description}$nameExt")
             return FlickerTest(newConfig)

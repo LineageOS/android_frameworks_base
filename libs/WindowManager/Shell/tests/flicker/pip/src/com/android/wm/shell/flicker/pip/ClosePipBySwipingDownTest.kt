@@ -93,7 +93,7 @@ class ClosePipBySwipingDownTest(flicker: FlickerTest) : ClosePipTransition(flick
     @Presubmit
     @Test
     fun focusDoesNotChange() {
-        flicker.assertEventLog { this.focusDoesNotChange() }
+        flicker.assertFocus { this.focusDoesNotChange() }
     }
 
     @Test

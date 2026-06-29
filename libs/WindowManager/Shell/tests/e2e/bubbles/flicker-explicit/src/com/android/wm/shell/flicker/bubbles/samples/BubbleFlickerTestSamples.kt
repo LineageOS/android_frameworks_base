@@ -16,8 +16,8 @@
 
 package com.android.wm.shell.flicker.bubbles.samples
 
-import android.tools.flicker.subject.events.EventLogSubject
 import android.tools.flicker.subject.layers.LayersTraceSubject
+import android.tools.flicker.subject.protolog.ProtoLogSubject
 import android.tools.flicker.subject.wm.WindowManagerTraceSubject
 import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
 
@@ -41,10 +41,10 @@ fun recordTraceWithTransitionRuleSample() {
     val layersTraceSubject =
         LayersTraceSubject(reader.readLayersTrace() ?: error("Failed to read Layers trace"))
 
-    // Extract [EventLogSubject]
-    val eventLogSubject =
-        EventLogSubject(
-            reader.readEventLogTrace() ?: error("Failed to read event log trace"),
+    // Extract [ProtoLogSubject]
+    val protoLogSubject =
+        ProtoLogSubject(
+            reader.readProtoLogTrace() ?: error("Failed to read ProtoLog trace"),
             reader,
         )
 

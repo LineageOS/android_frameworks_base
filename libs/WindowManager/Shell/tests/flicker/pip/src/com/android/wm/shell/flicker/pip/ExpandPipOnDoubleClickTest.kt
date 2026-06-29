@@ -139,7 +139,7 @@ class ExpandPipOnDoubleClickTest(flicker: FlickerTest) : PipTransition(flicker) 
     @Presubmit
     @Test
     fun focusDoesNotChange() {
-        flicker.assertEventLog { this.focusDoesNotChange() }
+        flicker.assertFocus { this.focusDoesNotChange() }
     }
 
     companion object {
