@@ -68,6 +68,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -88,6 +89,7 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
 import android.content.pm.UserInfo.UserInfoFlag;
 import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.ServiceSpecificException;
@@ -245,7 +247,7 @@ public final class UserManagerServiceMockedTest {
 
     @Before
     @UiThreadTest // Needed to initialize main handler
-    public void setFixtures() {
+    public void setFixtures() throws Exception {
         mSpiedContext = spy(mRealContext);
 
         // Disable binder caches in this process.
@@ -272,6 +274,7 @@ public final class UserManagerServiceMockedTest {
         mockDisallowRemovingLastAdminUser(false);
 
         doReturn(mSpyResources).when(Resources::getSystem);
+        mockConfigWithEmptyUserTypes();
 
         mTestDir.mkdirs();
         // Must construct UserManagerService in the UiThread
@@ -2529,6 +2532,18 @@ public final class UserManagerServiceMockedTest {
 
     private void mockIsLowRamDevice(boolean isLowRamDevice) {
         doReturn(isLowRamDevice).when(ActivityManager::isLowRamDeviceStatic);
+    }
+
+    private void mockConfigWithEmptyUserTypes() throws Exception {
+        XmlResourceParser parser = mock(XmlResourceParser.class);
+        when(parser.next()).thenReturn(
+                XmlResourceParser.START_TAG,
+                XmlResourceParser.END_DOCUMENT
+        );
+        when(parser.getName()).thenReturn("user-types");
+        when(parser.getEventType()).thenReturn(XmlResourceParser.END_DOCUMENT);
+        doReturn(parser).when(mSpyResources).getXml(
+                com.android.internal.R.xml.config_user_types);
     }
 
     private void mockDeviceDemoMode(boolean enabled) {
