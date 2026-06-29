@@ -724,9 +724,19 @@ final class BroadcastRecord extends Binder {
             hasNonSkipped = true;
             final Object receiver = receivers.get(i);
 
-            // Verify same process
-            final String receiverProcessName = getReceiverProcessNameOrNull(receiver);
-            if (!senderProcessName.equals(receiverProcessName)) {
+            // Verify same process instance
+            if (receiver instanceof BroadcastFilter filter) {
+                if (filter.receiverList.app != callerApp) {
+                    return false;
+                }
+            } else if (receiver instanceof ResolveInfo info) {
+                if (UserHandle.getUserId(info.activityInfo.getUid()) != callerApp.userId) {
+                    return false;
+                }
+                if (!senderProcessName.equals(info.activityInfo.processName)) {
+                    return false;
+                }
+            } else {
                 return false;
             }
         }
