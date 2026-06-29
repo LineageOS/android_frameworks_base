@@ -136,22 +136,25 @@ static jboolean android_view_RenderNode_setProjectionReceiver(CRITICAL_JNI_PARAM
     return SET_AND_DIRTY(setProjectionReceiver, shouldRecieve, RenderNode::GENERIC);
 }
 
-static jboolean android_view_RenderNode_setOutlineRoundRect(CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr,
-        jint left, jint top, jint right, jint bottom, jfloat radius, jfloat alpha) {
+static jboolean android_view_RenderNode_setOutlineRoundRect(
+        CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr, jint left, jint top, jint right, jint bottom,
+        jfloat radius, jfloat alpha, jboolean outerShadowOnly) {
     RenderNode* renderNode = reinterpret_cast<RenderNode*>(renderNodePtr);
     if (renderNode->mutateStagingProperties().mutableOutline().setRoundRect(
-                left, top, right, bottom, radius, alpha)) {
+                left, top, right, bottom, radius, alpha, outerShadowOnly)) {
         renderNode->setPropertyFieldsDirty(RenderNode::GENERIC);
         return true;
     }
     return false;
 }
 
-static jboolean android_view_RenderNode_setOutlinePath(CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr,
-        jlong outlinePathPtr, jfloat alpha) {
+static jboolean android_view_RenderNode_setOutlinePath(
+        CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr, jlong outlinePathPtr, jfloat alpha,
+        jboolean outerShadowOnly) {
     RenderNode* renderNode = reinterpret_cast<RenderNode*>(renderNodePtr);
     SkPath* outlinePath = AsSkPath(outlinePathPtr);
-    if (renderNode->mutateStagingProperties().mutableOutline().setPath(outlinePath, alpha)) {
+    if (renderNode->mutateStagingProperties().mutableOutline().setPath(outlinePath, alpha,
+                                                                       outerShadowOnly)) {
         renderNode->setPropertyFieldsDirty(RenderNode::GENERIC);
         return true;
     }
@@ -811,8 +814,8 @@ static const JNINativeMethod gMethods[] = {
         {"nSetProjectBackwards", "(JZ)Z", (void*)android_view_RenderNode_setProjectBackwards},
         {"nSetProjectionReceiver", "(JZ)Z", (void*)android_view_RenderNode_setProjectionReceiver},
 
-        {"nSetOutlineRoundRect", "(JIIIIFF)Z", (void*)android_view_RenderNode_setOutlineRoundRect},
-        {"nSetOutlinePath", "(JJF)Z", (void*)android_view_RenderNode_setOutlinePath},
+        {"nSetOutlineRoundRect", "(JIIIIFFZ)Z", (void*)android_view_RenderNode_setOutlineRoundRect},
+        {"nSetOutlinePath", "(JJFZ)Z", (void*)android_view_RenderNode_setOutlinePath},
         {"nSetOutlineEmpty", "(J)Z", (void*)android_view_RenderNode_setOutlineEmpty},
         {"nSetOutlineNone", "(J)Z", (void*)android_view_RenderNode_setOutlineNone},
         {"nClearStretch", "(J)Z", (void*)android_view_RenderNode_clearStretch},

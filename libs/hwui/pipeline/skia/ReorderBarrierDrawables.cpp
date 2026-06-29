@@ -233,6 +233,11 @@ void EndReorderBarrierDrawable::drawShadow(SkCanvas* canvas, const RenderNode* c
         casterPath = &tmpPath;
     }
 
+    bool outerShadowOnly = casterProperties.getOutline().getOuterShadowOnly();
+    if (outerShadowOnly && casterPath) {
+        canvas->clipPath(*casterPath, SkClipOp::kDifference, true);
+    }
+
     const Vector3 lightPos = LightingInfo::getLightCenter();
     SkPoint3 skiaLightPos = SkPoint3::Make(lightPos.x, lightPos.y, lightPos.z);
     SkPoint3 zParams;

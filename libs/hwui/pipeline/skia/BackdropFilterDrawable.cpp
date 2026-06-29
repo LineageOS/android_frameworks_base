@@ -47,7 +47,8 @@ void BackdropFilterDrawable::forceDraw(SkCanvas* canvas) const {
     if (mInReorderingSection && properties.getZ() > MathUtils::NON_ZERO_EPSILON) {
         EndReorderBarrierDrawable::ShadowInfo shadowInfo;
         if (EndReorderBarrierDrawable::computeShadowInfo(mTargetRenderNode, shadowInfo)) {
-            // TODO: Use difference clip to keep the shadow outside the blur bounds.
+            bool outerShadowOnly = properties.getOutline().getOuterShadowOnly();
+            SkAutoCanvasRestore acr(canvas, outerShadowOnly);
             EndReorderBarrierDrawable::drawShadow(canvas, mTargetRenderNode, shadowInfo);
         }
     }
