@@ -890,7 +890,7 @@ public class DataManager {
 
     @VisibleForTesting
     @WorkerThread
-    void addOrUpdateConversationInfo(@NonNull ShortcutInfo shortcutInfo) {
+    public void addOrUpdateConversationInfo(@NonNull ShortcutInfo shortcutInfo) {
         UserData userData = getUnlockedUserData(shortcutInfo.getUserId());
         if (userData == null) {
             return;

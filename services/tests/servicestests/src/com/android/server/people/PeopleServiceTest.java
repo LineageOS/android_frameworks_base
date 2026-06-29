@@ -17,11 +17,18 @@
 package com.android.server.people;
 
 import static android.app.people.ConversationStatus.ACTIVITY_GAME;
+import static android.app.people.ConversationStatus.AVAILABILITY_AVAILABLE;
+import static android.content.ContentResolver.SCHEME_CONTENT;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -29,8 +36,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.annotation.Nullable;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.Person;
 import android.app.people.ConversationChannel;
 import android.app.people.ConversationStatus;
 import android.app.people.IConversationListener;
@@ -41,13 +50,17 @@ import android.app.prediction.AppPredictionSessionId;
 import android.app.prediction.AppTarget;
 import android.app.prediction.IPredictionCallback;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutServiceInternal;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.os.test.TestLooper;
 import android.provider.DeviceConfig;
 import android.testing.AndroidTestingRunner;
@@ -59,6 +72,7 @@ import androidx.test.InstrumentationRegistry;
 import com.android.internal.config.sysui.SystemUiDeviceConfigFlags;
 import com.android.server.LocalServices;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.uri.UriGrantsManagerInternal;
 
 import org.junit.After;
 import org.junit.Before;
@@ -83,6 +97,7 @@ public final class PeopleServiceTest {
     private static final int USER_ID = 0;
     private static final String CONVERSATION_ID_1 = "12";
     private static final String CONVERSATION_ID_2 = "123";
+    private static final String SHARE_SHORTCUT_ID = "shareShortcut";
 
     private PeopleServiceInternal mServiceInternal;
     private PeopleService.LocalService mLocalService;
@@ -95,6 +110,8 @@ public final class PeopleServiceTest {
     PackageManagerInternal mPackageManagerInternal;
     @Mock
     NotificationManagerInternal mNotificationManagerInternal;
+    @Mock
+    UriGrantsManagerInternal mUriGrantsManagerInternal;
 
     @Mock
     private Context mMockContext;
@@ -123,6 +140,9 @@ public final class PeopleServiceTest {
         LocalServices.addService(ShortcutServiceInternal.class, mShortcutServiceInternal);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.addService(NotificationManagerInternal.class, mNotificationManagerInternal);
+        LocalServices.addService(UriGrantsManagerInternal.class, mUriGrantsManagerInternal);
+
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
 
         mPeopleService = new TestablePeopleService(mContext);
         mTestableLooper = TestableLooper.get(this);
@@ -154,6 +174,16 @@ public final class PeopleServiceTest {
         LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.removeServiceForTest(NotificationManagerInternal.class);
+        LocalServices.removeServiceForTest(UriGrantsManagerInternal.class);
+    }
+
+    private Person buildPerson() {
+        return new Person.Builder()
+                .setBot(false)
+                .setIcon(Icon.createWithResource(mContext, android.R.drawable.sym_def_app_icon))
+                .setName("BubbleBot")
+                .setImportant(true)
+                .build();
     }
 
     @Test
@@ -276,6 +306,65 @@ public final class PeopleServiceTest {
                 eq(conversationChannel));
         assertEquals(conversationChannel.getShortcutInfo().getId(), CONVERSATION_ID_1);
         assertThat(conversationChannel.getStatuses()).containsExactly(status);
+    }
+
+    @Test
+    public void testAddOrUpdateStatus() throws Exception {
+        mPeopleService.getDataManager().onUserUnlocked(mContext.getUserId());
+
+        ShortcutInfo shortcut = buildShortcutInfo(mContext.getPackageName(), mContext.getUserId(),
+                SHARE_SHORTCUT_ID,
+                buildPerson());
+        mPeopleService.getDataManager().addOrUpdateConversationInfo(shortcut);
+
+        ConversationStatus cs = new ConversationStatus.Builder("id", ACTIVITY_GAME)
+                .setAvailability(AVAILABILITY_AVAILABLE)
+                .build();
+        mIPeopleManager.addOrUpdateStatus(mContext.getPackageName(), mContext.getUserId(),
+                SHARE_SHORTCUT_ID, cs);
+
+        List<ConversationStatus> statuses = mPeopleManager.getStatuses(SHARE_SHORTCUT_ID);
+
+        assertTrue(statuses.contains(cs));
+    }
+
+    private ShortcutInfo buildShortcutInfo(String packageName, int userId, String id,
+            @Nullable Person person) {
+        Context mockContext = mock(Context.class);
+        when(mockContext.getPackageName()).thenReturn(packageName);
+        when(mockContext.getUserId()).thenReturn(userId);
+        when(mockContext.getUser()).thenReturn(UserHandle.of(userId));
+        ShortcutInfo.Builder builder = new ShortcutInfo.Builder(mockContext, id)
+                .setShortLabel(id)
+                .setLongLived(true)
+                .setIntent(new Intent("TestIntent"));
+        if (person != null) {
+            builder.setPersons(new Person[]{person});
+        }
+        return builder.build();
+    }
+
+    @Test
+    public void testAddOrUpdateStatus_invalidIcon() throws Exception {
+        mPeopleService.getDataManager().onUserUnlocked(mContext.getUserId());
+
+        ShortcutInfo shortcut = buildShortcutInfo(mContext.getPackageName(), mContext.getUserId(),
+                SHARE_SHORTCUT_ID,
+                buildPerson());
+        mPeopleService.getDataManager().addOrUpdateConversationInfo(shortcut);
+
+        ConversationStatus cs = new ConversationStatus.Builder("id", ACTIVITY_GAME)
+                .setIcon(Icon.createWithContentUri(Uri.fromParts(SCHEME_CONTENT, "hi", "Bye")))
+                .setAvailability(AVAILABILITY_AVAILABLE)
+                .build();
+        when(mUriGrantsManagerInternal.checkGrantUriPermission(
+                anyInt(), any(), any(), anyInt(), anyInt())).thenThrow(
+                        new SecurityException("not yours"));
+        assertThrows(SecurityException.class, () -> mIPeopleManager.addOrUpdateStatus(
+                mContext.getPackageName(), mContext.getUserId(), SHARE_SHORTCUT_ID, cs));
+
+        List<ConversationStatus> statuses = mPeopleManager.getStatuses(SHARE_SHORTCUT_ID);
+        assertThat(statuses).doesNotContain(cs);
     }
 
     private void registerListener(String conversationId,
