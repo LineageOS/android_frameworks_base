@@ -119,6 +119,7 @@ import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.IntegerPolicyValue;
 import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
 import android.app.admin.PasswordMetrics;
+import android.app.admin.PolicyIdentifier;
 import android.app.admin.PreferentialNetworkServiceConfig;
 import android.app.admin.SystemAuthority;
 import android.app.admin.SystemUpdatePolicy;
@@ -141,7 +142,6 @@ import android.content.pm.StringParceledListSlice;
 import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.hardware.usb.UsbManager;
-import android.app.admin.PolicyIdentifier;
 import android.net.ProfileNetworkPreference;
 import android.net.Uri;
 import android.net.wifi.WifiSsid;
@@ -160,6 +160,7 @@ import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.security.KeyChain;
@@ -182,6 +183,7 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.devicepolicy.DevicePolicyManagerService.RestrictionsListener;
 import com.android.server.devicepolicy.handlers.PolicyDefinitionFactory;
 import com.android.server.locksettings.EscrowTokenStateChangeCallback;
@@ -245,6 +247,9 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     // TODO replace all instances of this with explicit {@link #mServiceContext}.
     @Deprecated
@@ -10032,5 +10037,55 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Verify that we reached later part of the method.
         assertThat(callbackCalled.get()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(
+            android.app.dataleakprevention.flags.Flags
+                    .FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testSetScreenCaptureDisabled_flagEnabled() throws Exception {
+        DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+
+        try {
+            mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+            setupDeviceOwner();
+
+            dpm.setScreenCaptureDisabled(admin1, true);
+
+            verify(dlpManager).setScreenCaptureDisallowedUser(
+                    eq(UserHandle.USER_ALL), eq(true));
+
+            dpm.setScreenCaptureDisabled(admin1, false);
+
+            verify(dlpManager).setScreenCaptureDisallowedUser(
+                    eq(UserHandle.USER_ALL), eq(false));
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    @Test
+    @DisableFlags(
+            android.app.dataleakprevention.flags.Flags
+                    .FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testSetScreenCaptureDisabled_flagDisabled() throws Exception {
+        DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+
+        try {
+            mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+            setupDeviceOwner();
+
+            dpm.setScreenCaptureDisabled(admin1, true);
+
+            verify(dlpManager, never()).setScreenCaptureDisallowedUser(anyInt(), anyBoolean());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
     }
 }
