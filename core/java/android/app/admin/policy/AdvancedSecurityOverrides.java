@@ -20,12 +20,14 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
@@ -36,7 +38,9 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.UnsupportedHardwareException;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -160,6 +164,69 @@ public class AdvancedSecurityOverrides {
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> UNTRUSTED_APPS =
             new PolicyIdentifier<>("UNTRUSTED_APPS");
+
+    /** The user can choose whether the Memory Tagging Extension is enabled or not. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
+    public static final int MEMORY_TAGGING_EXTENSION_USER_CHOICE =
+            DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY;
+
+    /** Memory Tagging Extension is enforced to be enabled. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
+    public static final int MEMORY_TAGGING_EXTENSION_ENFORCED = DevicePolicyManager.MTE_ENABLED;
+
+    /** Memory Tagging Extension is enforced to be disabled. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
+    public static final int MEMORY_TAGGING_EXTENSION_DISABLED = DevicePolicyManager.MTE_DISABLED;
+
+    /** Possible values {@link #MEMORY_TAGGING_EXTENSION} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"MEMORY_TAGGING_EXTENSION_"},
+            value = {
+                MEMORY_TAGGING_EXTENSION_USER_CHOICE,
+                MEMORY_TAGGING_EXTENSION_ENFORCED,
+                MEMORY_TAGGING_EXTENSION_DISABLED,
+            })
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
+    public @interface MemoryTaggingExtensionValue {}
+
+    /**
+     * Policy that controls the Memory Tagging Extension (MTE) state.
+     *
+     * <p>The MTE is an ARM-specific CPU feature that helps detect memory safety violations. This
+     * policy allows enterprise admins to enforce MTE to be always enabled, always disabled, or
+     * leave it to the user's choice.
+     *
+     * <p>Note that modifying this hardware-level memory tagging state is a sensitive operation that
+     * affects the entire device and requires a device reboot to take effect.
+     *
+     * <p>Hardware Support: Because MTE is an ARM-specific feature, it is not supported on all
+     * architectures (such as x86 devices). If an admin attempts to set this policy to enforce or
+     * disable MTE on hardware that lacks MTE support, {@link DevicePolicyManager#setPolicy} will
+     * throw an {@link UnsupportedHardwareException}.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_MTE,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = MemoryTaggingExtensionValue.class,
+            defaultValue = MEMORY_TAGGING_EXTENSION_USER_CHOICE,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> MEMORY_TAGGING_EXTENSION =
+            new PolicyIdentifier<>("MEMORY_TAGGING_EXTENSION");
 
     /** Application verification is enforced and the user can not turn it off. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)

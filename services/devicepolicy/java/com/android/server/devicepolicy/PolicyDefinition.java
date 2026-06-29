@@ -387,14 +387,6 @@ public final class PolicyDefinition<V> {
                     new PackageSetPolicySerializer(),
                     Flags::packagesSuspendedInEngineV2);
 
-    static PolicyDefinition<Integer> MEMORY_TAGGING =
-            new PolicyDefinition<>(
-                    new NoArgsPolicyKey(DevicePolicyIdentifiers.MEMORY_TAGGING_POLICY),
-                    new TopPriority<>(List.of(EnforcingAdmin.DPC_AUTHORITY)),
-                    PolicyEnforcerCallbacks::setMtePolicy,
-                    new IntegerPolicySerializer(),
-                    Flags::memoryTaggingInEngineV2);
-
     static PolicyDefinition<Set<String>> CROSS_PROFILE_WIDGET_PROVIDER =
             new PolicyDefinition<>(
                     new NoArgsPolicyKey(

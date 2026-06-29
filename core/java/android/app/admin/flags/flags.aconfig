@@ -1017,6 +1017,14 @@ flag {
 }
 
 flag {
+    name: "policy_streamlining_memory_tagging_extension"
+    namespace: "enterprise"
+    description: "Enables Memory Tagging Extension policy streamlining"
+    bug: "492871766"
+    is_exported: true
+}
+
+flag {
   name: "use_admin_record"
   is_exported: false
   namespace: "enterprise"

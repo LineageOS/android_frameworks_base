@@ -380,6 +380,7 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.Branding;
 import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
@@ -16044,7 +16045,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             @NonNull String identifier) {
         Objects.requireNonNull(identifier);
         if (MEMORY_TAGGING_POLICY.equals(identifier)) {
-            return (PolicyDefinition<V>) PolicyDefinition.MEMORY_TAGGING;
+            return (PolicyDefinition<V>) mPolicyDefinitionMap.getPolicyDefinitionForIdentifier(
+                    identifier);
         } else {
             return (PolicyDefinition<V>) getPolicyDefinitionForRestrictionLegacy(identifier);
         }
@@ -23610,7 +23612,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mPermissions.enforce(MANAGE_DEVICE_POLICY_MTE, caller);
             final EnforcingAdmin admin = getEnforcingAdmin(caller);
             mDevicePolicyEngine.setOrRemoveGlobalPolicy(
-                    PolicyDefinition.MEMORY_TAGGING,
+                    getPolicyDefinitionForIdentifier(
+                            AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION),
                     admin,
                     IntegerPolicyValue.createIfNotDefault(
                             flags, DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY));
@@ -23623,17 +23626,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
-    public void setMtePolicyBySystem(
-            @NonNull String systemEntity, int policy) {
+    public void setMtePolicyBySystem(@NonNull String systemEntity, int policy) {
         Objects.requireNonNull(systemEntity);
         checkMteSupportedAndAllowedPolicy(policy);
 
-        Preconditions.checkCallAuthorization(isSystemUid(getCallerIdentity()),
+        Preconditions.checkCallAuthorization(
+                isSystemUid(getCallerIdentity()),
                 "Only system services can call setMtePolicyBySystem");
 
         EnforcingAdmin admin = EnforcingAdmin.createSystemEnforcingAdmin(systemEntity);
         mDevicePolicyEngine.setOrRemoveGlobalPolicy(
-                PolicyDefinition.MEMORY_TAGGING,
+                getPolicyDefinitionForIdentifier(
+                        AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION),
                 admin,
                 IntegerPolicyValue.createIfNotDefault(
                         policy, DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY));
@@ -23666,10 +23670,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         mPermissions.enforce(MANAGE_DEVICE_POLICY_MTE, caller, UserHandle.USER_ALL);
 
         synchronized (getLockObject()) {
-            final Integer policyFromAdmin = mDevicePolicyEngine.getResolvedPolicy(
-                    PolicyDefinition.MEMORY_TAGGING, UserHandle.USER_ALL);
+            final Integer policyFromAdmin =
+                    mDevicePolicyEngine.getResolvedPolicy(
+                            getPolicyDefinitionForIdentifier(
+                                    AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION),
+                            UserHandle.USER_ALL);
 
-            return (policyFromAdmin != null ? policyFromAdmin
+            return (policyFromAdmin != null
+                    ? policyFromAdmin
                     : DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY);
         }
     }

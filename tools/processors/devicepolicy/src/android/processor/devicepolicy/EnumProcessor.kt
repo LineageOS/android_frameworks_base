@@ -75,7 +75,11 @@ class EnumProcessor(processingEnv: ProcessingEnvironment) :
 
         // These enum values are allowed to use 0 for backwards compatibility reasons.
         val LEGACY_POLICY_ENUM_WITH_ZERO_VALUE_ALLOWED =
-            setOf("AUTO_TIME_USER_CHOICE", "AUTO_TIME_ZONE_USER_CHOICE")
+            setOf(
+                "AUTO_TIME_USER_CHOICE",
+                "AUTO_TIME_ZONE_USER_CHOICE",
+                "MEMORY_TAGGING_EXTENSION_USER_CHOICE",
+            )
 
         /** Find the first value matching a predicate on the key. */
         fun <K, V> Map<K, V>.firstValue(filter: (K) -> Boolean): V {
@@ -293,8 +297,7 @@ class EnumProcessor(processingEnv: ProcessingEnvironment) :
         if (count > 1) {
             printError(
                 element,
-                "In @EnumResolutionMechanism, a single resolution mechanism " +
-                "can be selected.",
+                "In @EnumResolutionMechanism, a single resolution mechanism " + "can be selected.",
             )
             return false
         }
@@ -302,8 +305,7 @@ class EnumProcessor(processingEnv: ProcessingEnvironment) :
         if (count == 0) {
             printError(
                 element,
-                "In @EnumResolutionMechanism, a resolution mechanism must " +
-                "be set.",
+                "In @EnumResolutionMechanism, a resolution mechanism must " + "be set.",
             )
             return false
         }
