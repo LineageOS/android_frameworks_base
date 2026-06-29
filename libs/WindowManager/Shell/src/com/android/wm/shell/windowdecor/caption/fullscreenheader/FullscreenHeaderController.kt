@@ -180,6 +180,7 @@ class FullscreenHeaderController(
     private var openByDefaultDialog: OpenByDefaultDialog? = null
     private var layoutMenu: LayoutMenu? by
         Delegates.observable(null) { _, _, _ -> updateMenuOpenState() }
+    private var focusButtonOnLayoutMenuClose = false
 
     private var manageWindowsMenu: DesktopHeaderManageWindowsMenu? by
         Delegates.observable(null) { _, _, _ -> updateMenuOpenState() }
@@ -348,7 +349,6 @@ class FullscreenHeaderController(
 
             updateViewHolder(useFocusedStyle = params.hasGlobalFocus)
 
-
             notifyCaptionStateChanged()
             return captionLayout
         }
@@ -437,6 +437,8 @@ class FullscreenHeaderController(
     /** Create and display layout menu window */
     override fun createLayoutMenu() {
         if (isLayoutMenuActive) return
+        val shouldFocus = viewHolder.isExitFullscreenButtonFocused
+        focusButtonOnLayoutMenuClose = shouldFocus
         desktopModeUiEventLogger.log(
             taskInfo,
             DesktopUiEventEnum.DESKTOP_WINDOW_MAXIMIZE_BUTTON_REVEAL_MENU,
@@ -473,6 +475,9 @@ class FullscreenHeaderController(
                         onLayoutMenuClickedListener = { closeLayoutMenu() },
                     )
                 }
+        if (shouldFocus) {
+            layoutMenu?.requestWindowFocus()
+        }
     }
 
     /** Set whether the header's exit fullscreen button is hovered. */
@@ -503,6 +508,9 @@ class FullscreenHeaderController(
             // Request the accessibility service to refocus on the exit fullscreen button after
             // closing the menu.
             a11yFocusExitFullscreenButton()
+            if (focusButtonOnLayoutMenuClose) {
+                viewHolder.focusExitFullscreenButton()
+            }
         }
         layoutMenu = null
     }

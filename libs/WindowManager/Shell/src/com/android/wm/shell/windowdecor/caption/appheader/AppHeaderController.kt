@@ -161,6 +161,7 @@ class AppHeaderController(
     private var openByDefaultDialog: OpenByDefaultDialog? = null
     private var layoutMenu: LayoutMenu? = null
     private var manageWindowsMenu: DesktopHeaderManageWindowsMenu? = null
+    private var focusButtonOnLayoutMenuClose = false
 
     override val layoutMenuController = this
     override val handleMenuController = this
@@ -354,6 +355,8 @@ class AppHeaderController(
     /** Create and display layout menu window */
     override fun createLayoutMenu() {
         if (isLayoutMenuActive) return
+        val shouldFocus = viewHolder.isMaximizeButtonFocused
+        focusButtonOnLayoutMenuClose = shouldFocus
         desktopModeUiEventLogger.log(
             taskInfo,
             DesktopUiEventEnum.DESKTOP_WINDOW_MAXIMIZE_BUTTON_REVEAL_MENU,
@@ -389,6 +392,9 @@ class AppHeaderController(
                         onLayoutMenuClickedListener = { closeLayoutMenu() },
                     )
                 }
+        if (shouldFocus) {
+            layoutMenu?.requestWindowFocus()
+        }
     }
 
     /** Set whether the header's maximize button is hovered. */
@@ -419,6 +425,9 @@ class AppHeaderController(
             // Request the accessibility service to refocus on the maximize button after closing
             // the menu.
             a11yFocusMaximizeButton()
+            if (focusButtonOnLayoutMenuClose) {
+                viewHolder.focusMaximizeButton()
+            }
         }
         layoutMenu = null
     }
