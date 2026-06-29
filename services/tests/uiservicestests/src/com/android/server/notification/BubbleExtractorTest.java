@@ -180,7 +180,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         when(mActivityManager.isLowRamDevice()).thenReturn(false);
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -196,7 +196,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertTrue(r.canBubble());
     }
@@ -211,7 +211,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertTrue(r.canBubble());
     }
@@ -226,7 +226,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -242,7 +242,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -258,7 +258,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -274,7 +274,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -290,7 +290,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -307,7 +307,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertTrue(r.canBubble());
     }
@@ -323,7 +323,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertFalse(r.getNotification().isBubbleNotification());
@@ -345,7 +345,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
         r.setFlagBubbleRemoved(true);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertTrue(r.canBubble());
         assertNotNull(r.getNotification().getBubbleMetadata());
@@ -362,7 +362,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpShortcutBubble(true /* isValid */, mUser);
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertTrue(r.canBubble());
         assertNotNull(r.getNotification().getBubbleMetadata());
@@ -379,7 +379,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpIntentBubble(true /* isValid */, mUser);
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertTrue(r.canBubble());
         assertNotNull(r.getNotification().getBubbleMetadata());
@@ -397,7 +397,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
         r.setShortcutInfo(null);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -415,7 +415,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
         r.setShortcutInfo(null);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -432,7 +432,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
 
         // Shortcut here is for the notification not the bubble
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -448,7 +448,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         when(mActivityManager.isLowRamDevice()).thenReturn(false);
 
         NotificationRecord r = getNotificationRecord(false /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -468,7 +468,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         r.setShortcutInfo(null);
         r.getNotification().extras.putString(Notification.EXTRA_TEMPLATE, null);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -488,7 +488,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         r.userDemotedAppFromConvoSpace(true);
         r.getNotification().extras.putString(Notification.EXTRA_TEMPLATE, null);
 
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -505,7 +505,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         setUpIntentBubble(true /* isValid */, mUser);
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -523,7 +523,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
         when(mPendingIntent.getIntent()).thenReturn(null);
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());
@@ -543,7 +543,7 @@ public class BubbleExtractorTest extends UiServiceTestCase {
                 .thenReturn(null);
 
         NotificationRecord r = getNotificationRecord(true /* bubble */, mUser);
-        mBubbleExtractor.process(r);
+        mBubbleExtractor.process(null, r);
 
         assertFalse(r.canBubble());
         assertNull(r.getNotification().getBubbleMetadata());

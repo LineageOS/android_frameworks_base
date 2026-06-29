@@ -265,7 +265,7 @@ public class GroupHelper {
 
     /**
      * Called when a notification is newly posted. Checks whether that notification, and all other
-     * active notifications should be grouped or ungrouped atuomatically, and returns whether.
+     * active notifications should be grouped or ungrouped automatically, and returns whether.
      * @param record The posted notification.
      * @param autogroupSummaryExists Whether a summary for this notification already exists.
      * @return Whether the provided notification should be autogrouped synchronously.
@@ -280,16 +280,37 @@ public class GroupHelper {
                     return false;
                 }
             }
-            if (!sbn.isAppGroup()) {
-                sbnToBeAutogrouped = maybeGroupWithSections(record, autogroupSummaryExists);
+
+            if (nmContextualDisplayLaunch() && (isBundled(record) || isHighlighted(record))) {
+                if (autogroupSummaryExists) {
+                    // This will trigger the autogroup summary's flags to be updated
+                    maybeGroupWithSections(record, autogroupSummaryExists, false);
+                } else {
+                    // autogroup this notification and add the summary for it
+                    onChannelUpdated(record);
+                }
+                return true;
             } else {
-                maybeUngroupOnAppGrouped(record);
+                if (!sbn.isAppGroup()) {
+                    sbnToBeAutogrouped = maybeGroupWithSections(
+                            record, autogroupSummaryExists, !nmContextualDisplayLaunch());
+                } else {
+                    maybeUngroupOnAppGrouped(record, !nmContextualDisplayLaunch());
+                }
             }
 
         } catch (Exception e) {
             Slog.e(TAG, "Failure processing new notification", e);
         }
         return sbnToBeAutogrouped;
+    }
+
+    boolean isHighlighted(NotificationRecord r) {
+        return r != null && r.getImportance() == IMPORTANCE_MAX;
+    }
+
+    boolean isBundled(NotificationRecord r) {
+        return r != null && r.getChannel().isBundleChannel();
     }
 
     /**
@@ -420,12 +441,12 @@ public class GroupHelper {
      * And stores the list of upgrouped notifications & their flags
      */
     private boolean maybeGroupWithSections(NotificationRecord record,
-            boolean autogroupSummaryExists) {
+            boolean autogroupSummaryExists, boolean requestSort) {
         final StatusBarNotification sbn = record.getSbn();
         boolean sbnToBeAutogrouped = false;
         final NotificationSectioner sectioner = getSection(record);
         if (sectioner == null) {
-            maybeUngroupOnNonGroupableUpdate(record);
+            maybeUngroupOnNonGroupableUpdate(record, requestSort);
             if (DEBUG) {
                 Slog.i(TAG, "Skipping autogrouping for " + record + " no valid section found.");
             }
@@ -442,7 +463,7 @@ public class GroupHelper {
             if (DEBUG) {
                 Slog.i(TAG, "Section changed for: " + record);
             }
-            maybeUngroupOnSectionChanged(record, prevSectionKey);
+            maybeUngroupOnSectionChanged(record, prevSectionKey, requestSort);
         }
 
         synchronized (mAggregatedNotifications) {
@@ -487,11 +508,15 @@ public class GroupHelper {
                 // add notification to aggregate group
                 for (String keyToGroup : ungrouped.keySet()) {
                     if (keyToGroup.equals(record.getKey())) {
-                        // Autogrouping for the posted notification is to be done synchronously.
                         sbnToBeAutogrouped = true;
+                        // Autogrouping for the posted notification is to be done synchronously.
+                        if (nmContextualDisplayLaunch()) {
+                            mCallback.addAutoGroup(keyToGroup, fullAggregateGroupKey.toString(),
+                                    false, false);
+                        }
                     } else {
                         mCallback.addAutoGroup(keyToGroup, fullAggregateGroupKey.toString(),
-                                true);
+                                !nmContextualDisplayLaunch(), true);
                     }
                 }
 
@@ -537,8 +562,8 @@ public class GroupHelper {
      * A notification was added that was previously part of a valid section and needs to trigger
      * GH state cleanup.
      */
-    private void maybeUngroupOnNonGroupableUpdate(NotificationRecord record) {
-        maybeUngroupWithSections(record, getPreviousValidSectionKey(record));
+    private void maybeUngroupOnNonGroupableUpdate(NotificationRecord record, boolean requestSort) {
+        maybeUngroupWithSections(record, getPreviousValidSectionKey(record), requestSort);
     }
 
     /**
@@ -546,8 +571,8 @@ public class GroupHelper {
      * GH state cleanup.
      */
     private void maybeUngroupOnSectionChanged(NotificationRecord record,
-            FullyQualifiedGroupKey prevSectionKey) {
-        maybeUngroupWithSections(record, prevSectionKey);
+            FullyQualifiedGroupKey prevSectionKey, boolean requestSort) {
+        maybeUngroupWithSections(record, prevSectionKey, requestSort);
         if (record.getGroupKey().equals(prevSectionKey.toString())) {
             record.setOverrideGroupKey(null);
         }
@@ -557,7 +582,7 @@ public class GroupHelper {
      * A notification was added that is app-grouped.
      * @return true if the notification was previously auto-grouped
      */
-    private boolean maybeUngroupOnAppGrouped(NotificationRecord record) {
+    private boolean maybeUngroupOnAppGrouped(NotificationRecord record, boolean requestSort) {
         FullyQualifiedGroupKey currentSectionKey = getSectionGroupKeyWithFallback(record);
 
         // The notification was part of a different section => trigger regrouping
@@ -569,7 +594,7 @@ public class GroupHelper {
             currentSectionKey = prevSectionKey;
         }
 
-        return maybeUngroupWithSections(record, currentSectionKey);
+        return maybeUngroupWithSections(record, currentSectionKey, requestSort);
     }
 
     /**
@@ -588,7 +613,7 @@ public class GroupHelper {
      * @return true if the notification was previously auto-grouped and was ungrouped by this method
      */
     private boolean maybeUngroupWithSections(NotificationRecord record,
-            @Nullable FullyQualifiedGroupKey fullAggregateGroupKey) {
+            @Nullable FullyQualifiedGroupKey fullAggregateGroupKey, boolean requestSort) {
         boolean wasUnAggregated = false;
         if (fullAggregateGroupKey == null) {
             if (DEBUG) {
@@ -635,7 +660,7 @@ public class GroupHelper {
                     Slog.i(TAG, "maybeUngroup removeAutoGroup: " + record);
                 }
 
-                mCallback.removeAutoGroup(sbn.getKey());
+                mCallback.removeAutoGroup(sbn.getKey(), requestSort);
 
                 if (aggregatedNotificationsAttrs.isEmpty()) {
                     if (DEBUG) {
@@ -767,7 +792,7 @@ public class GroupHelper {
                     }
                     moveNotificationsToNewSection(record.getUserId(), pkgName,
                             List.of(new NotificationMoveOp(record, null, fullAggregateGroupKey)),
-                            Map.of(record.getKey(), REGROUP_REASON_BUNDLE));
+                            Map.of(record.getKey(), REGROUP_REASON_BUNDLE), true);
                     return;
                 }
             }
@@ -811,7 +836,7 @@ public class GroupHelper {
                 }
             }
             aggregateUngroupedNotifications(fullAggregateGroupKey, record.getKey(),
-                    ungrouped, hasSummary, sectioner.mSummaryId);
+                    ungrouped, hasSummary, sectioner.mSummaryId, true);
             return true;
         }
         return false;
@@ -1071,7 +1096,7 @@ public class GroupHelper {
                         }
                         continue;
                     }
-                    if (maybeUngroupOnAppGrouped(r)) {
+                    if (maybeUngroupOnAppGrouped(r, true)) {
                         // Cleanup override group key here so that onNotificationPostedWithDelay
                         // has the right state synchronously
                         r.setOverrideGroupKey(null);
@@ -1122,14 +1147,15 @@ public class GroupHelper {
                 }
             }
 
-            regroupNotifications(userId, pkgName, notificationsToCheck, regroupingReasonMap);
+            regroupNotifications(userId, pkgName, notificationsToCheck, regroupingReasonMap, true);
         }
     }
 
     /**
      * Called when an individual notification's channel is updated (moved to a new channel),
-     * so that this helper can adjust the aggregate groups by moving children
-     * if their section has changed.
+     * or if something else about the notification has changed such that it is moving into or out of
+     * a section that always autogrouped, so that this helper can adjust the aggregate groups by
+     * moving children if their section has changed.
      * see {@link #onNotificationPostedWithDelay(NotificationRecord, List, Map)}
      *
      * @param record the notification which had its channel updated
@@ -1145,7 +1171,7 @@ public class GroupHelper {
             ArrayMap<String, Integer> regroupReasons = new ArrayMap<>();
             regroupReasons.put(record.getKey(), REGROUP_REASON_BUNDLE);
             regroupNotifications(record.getUserId(), record.getSbn().getPackageName(),
-                    notificationsToCheck, regroupReasons);
+                    notificationsToCheck, regroupReasons, !nmContextualDisplayLaunch());
         }
     }
 
@@ -1165,14 +1191,14 @@ public class GroupHelper {
             regroupNotifications(record.getUserId(), record.getSbn().getPackageName(),
                     notificationsToCheck, Map.of(record.getKey(),
                         originalSummaryExists ? REGROUP_REASON_UNBUNDLE_ORIGINAL_GROUP
-                            : REGROUP_REASON_UNBUNDLE));
+                            : REGROUP_REASON_UNBUNDLE), !nmContextualDisplayLaunch());
         }
     }
 
     @GuardedBy("mAggregatedNotifications")
     private void regroupNotifications(int userId, String pkgName,
             ArrayMap<String, NotificationRecord> notificationsToCheck,
-            Map<String, Integer> regroupReasons) {
+            Map<String, Integer> regroupReasons, boolean needsSort) {
         // The list of notification operations required after the channel update
         final ArrayList<NotificationMoveOp> notificationsToMove = new ArrayList<>();
 
@@ -1195,7 +1221,8 @@ public class GroupHelper {
 
         // Batch move to new section
         if (!notificationsToMove.isEmpty()) {
-            moveNotificationsToNewSection(userId, pkgName, notificationsToMove, regroupReasons);
+            moveNotificationsToNewSection(
+                    userId, pkgName, notificationsToMove, regroupReasons, needsSort);
         }
     }
 
@@ -1336,7 +1363,7 @@ public class GroupHelper {
     @GuardedBy("mAggregatedNotifications")
     private void moveNotificationsToNewSection(final int userId, final String pkgName,
             final List<NotificationMoveOp> notificationsToMove,
-            final Map<String, Integer> regroupReasons) {
+            final Map<String, Integer> regroupReasons, boolean needsSort) {
         record GroupUpdateOp(FullyQualifiedGroupKey groupKey, NotificationRecord record,
                              boolean hasSummary) { }
         // Bundled operations to apply to groups affected by the channel update
@@ -1427,7 +1454,7 @@ public class GroupHelper {
 
             NotificationRecord triggeringNotification = groupsToUpdate.get(groupKey).record;
             boolean hasSummary = groupsToUpdate.get(groupKey).hasSummary;
-            //Group needs to be created/updated
+            // Group needs to be created/updated
             NotificationSectioner sectioner = getSection(triggeringNotification);
             final int autogroupAtCount =
                     sectioner != null ? sectioner.mAutogroupAtCount : mAutoGroupAtCount;
@@ -1437,7 +1464,7 @@ public class GroupHelper {
                     continue;
                 }
                 aggregateUngroupedNotifications(groupKey, triggeringNotification.getKey(),
-                        ungrouped, hasSummary, sectioner.mSummaryId);
+                        ungrouped, hasSummary, sectioner.mSummaryId, needsSort);
             } else {
                 // Remove empty groups
                 if (aggregatedNotificationsAttrs.isEmpty() && hasSummary) {
@@ -1629,7 +1656,7 @@ public class GroupHelper {
     @GuardedBy("mAggregatedNotifications")
     private void aggregateUngroupedNotifications(FullyQualifiedGroupKey fullAggregateGroupKey,
             String triggeringNotifKey, Map<String, NotificationAttributes> ungrouped,
-            final boolean hasSummary, int summaryId) {
+            final boolean hasSummary, int summaryId, boolean needSort) {
         final ArrayMap<String, NotificationAttributes> aggregatedNotificationsAttrs =
                 mAggregatedNotifications.getOrDefault(fullAggregateGroupKey, new ArrayMap<>());
         aggregatedNotificationsAttrs.putAll(ungrouped);
@@ -1640,7 +1667,7 @@ public class GroupHelper {
 
         // add notification to aggregate group
         for (String key: ungrouped.keySet()) {
-            mCallback.addAutoGroup(key, fullAggregateGroupKey.toString(), true);
+            mCallback.addAutoGroup(key, fullAggregateGroupKey.toString(), needSort, needSort);
         }
 
         //cleanup mUngroupedAbuseNotifications
@@ -1708,7 +1735,10 @@ public class GroupHelper {
                         if (DEBUG) {
                             Log.i(TAG, "Aggregate notification (sparse group): " + r);
                         }
-                        mCallback.addAutoGroup(r.getKey(), fullAggregateGroupKey.toString(), true);
+                        // this method is only called 'on delay', so we'll need to ask for a
+                        // sort and listener update
+                        mCallback.addAutoGroup(
+                                r.getKey(), fullAggregateGroupKey.toString(), true, true);
                         aggregatedNotificationsAttrs.put(r.getKey(),
                             new NotificationAttributes(r.getFlags(),
                                 r.getNotification().getSmallIcon(), r.getNotification().color,
@@ -1734,7 +1764,10 @@ public class GroupHelper {
                         if (DEBUG) {
                             Log.i(TAG, "Aggregate ungrouped (sparse group): " + r);
                         }
-                        mCallback.addAutoGroup(r.getKey(), fullAggregateGroupKey.toString(), true);
+                        // this method is only called 'on delay', so we'll need to ask for a
+                        // sort and listener update
+                        mCallback.addAutoGroup(
+                                r.getKey(), fullAggregateGroupKey.toString(), true, true);
                         aggregatedNotificationsAttrs.put(r.getKey(),ungrouped.get(r.getKey()));
                     }
                 }
@@ -2113,8 +2146,9 @@ public class GroupHelper {
     }
 
     protected interface Callback {
-        void addAutoGroup(String key, String groupName, boolean requestSort);
-        void removeAutoGroup(String key);
+        void addAutoGroup(String key, String groupName, boolean requestSort,
+                boolean notifyListeners);
+        void removeAutoGroup(String key, boolean requestSort);
 
         void addAutoGroupSummary(int userId, String pkg, String triggeringKey, String groupName,
                 int summaryId, NotificationAttributes summaryAttr);

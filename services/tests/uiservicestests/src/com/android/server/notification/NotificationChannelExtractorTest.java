@@ -16,7 +16,6 @@
 
 package com.android.server.notification;
 
-import static android.app.Notification.CATEGORY_ALARM;
 import static android.app.NotificationManager.IMPORTANCE_HIGH;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
 
@@ -40,7 +39,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.app.Flags;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.PendingIntent;
@@ -49,9 +47,7 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 
 import com.android.internal.compat.IPlatformCompat;
@@ -105,7 +101,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 any(), anyInt(), eq("a"), eq(null), eq(true), eq(false)))
                 .thenReturn(updatedChannel);
 
-        assertNull(mExtractor.process(r));
+        assertNull(mExtractor.process(null, r));
         assertEquals(updatedChannel, r.getChannel());
     }
 
@@ -126,7 +122,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 eq(true), eq(false)))
                 .thenReturn(updatedChannel);
 
-        assertNull(mExtractor.process(r));
+        assertNull(mExtractor.process(null, r));
         assertEquals(updatedChannel, r.getChannel());
     }
 
@@ -146,7 +142,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 any(), anyInt(), eq("a"), eq(null), eq(true), eq(false)))
                 .thenReturn(updatedChannel);
 
-        assertNull(mExtractor.process(r));
+        assertNull(mExtractor.process(null, r));
         assertEquals(updatedChannel, r.getChannel());
     }
 
@@ -167,7 +163,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 .build();
         NotificationRecord r = getRecord(channel, n);
 
-        assertThat(mExtractor.process(r)).isNull();
+        assertThat(mExtractor.process(null, r)).isNull();
         assertThat(r.getAudioAttributes().getUsage()).isEqualTo(USAGE_NOTIFICATION_RINGTONE);
         assertThat(r.getChannel()).isEqualTo(channel);
         verify(mPlatformCompat, never()).reportChangeByUid(anyLong(), anyInt());
@@ -185,7 +181,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 .build();
         NotificationRecord r = getRecord(channel, n);
 
-        assertThat(mExtractor.process(r)).isNull();
+        assertThat(mExtractor.process(null, r)).isNull();
         // instance updated
         assertThat(r.getAudioAttributes().getUsage()).isEqualTo(USAGE_NOTIFICATION);
         verify(mPlatformCompat).reportChangeByUid(RESTRICT_AUDIO_ATTRIBUTES, r.getUid());
@@ -206,7 +202,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 .build();
         NotificationRecord r = getRecord(channel, n);
 
-        assertThat(mExtractor.process(r)).isNull();
+        assertThat(mExtractor.process(null, r)).isNull();
         assertThat(r.getAudioAttributes().getUsage()).isEqualTo(USAGE_ALARM);
         assertThat(r.getChannel()).isEqualTo(channel);
         verify(mPlatformCompat, never()).reportChangeByUid(anyLong(), anyInt());
@@ -224,7 +220,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 .build();
         NotificationRecord r = getRecord(channel, n);
 
-        assertThat(mExtractor.process(r)).isNull();
+        assertThat(mExtractor.process(null, r)).isNull();
         // instance updated
         assertThat(r.getAudioAttributes().getUsage()).isEqualTo(USAGE_NOTIFICATION);
         verify(mPlatformCompat).reportChangeByUid(RESTRICT_AUDIO_ATTRIBUTES, r.getUid());
@@ -244,7 +240,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 .build();
         NotificationRecord r = getRecord(channel, n);
 
-        assertThat(mExtractor.process(r)).isNull();
+        assertThat(mExtractor.process(null, r)).isNull();
         // instance updated
         assertThat(r.getAudioAttributes().getUsage()).isEqualTo(USAGE_NOTIFICATION);
         verify(mPlatformCompat).reportChangeByUid(RESTRICT_AUDIO_ATTRIBUTES, r.getUid());
@@ -264,7 +260,7 @@ public class NotificationChannelExtractorTest extends UiServiceTestCase {
                 .build();
         NotificationRecord r = getRecord(channel, n);
 
-        assertThat(mExtractor.process(r)).isNull();
+        assertThat(mExtractor.process(null, r)).isNull();
         // instance updated
         assertThat(r.getAudioAttributes().getUsage()).isEqualTo(USAGE_NOTIFICATION);
         verify(mPlatformCompat).reportChangeByUid(RESTRICT_AUDIO_ATTRIBUTES, r.getUid());

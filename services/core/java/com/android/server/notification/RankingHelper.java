@@ -94,12 +94,12 @@ public class RankingHelper {
         return null;
     }
 
-    public void extractSignals(NotificationRecord r) {
+    public void extractSignals(NotificationRecord old, NotificationRecord r) {
         final int N = mSignalExtractors.length;
         for (int i = 0; i < N; i++) {
             NotificationSignalExtractor extractor = mSignalExtractors[i];
             try {
-                RankingReconsideration recon = extractor.process(r);
+                RankingReconsideration recon = extractor.process(old, r);
                 if (recon != null) {
                     mRankingHandler.requestReconsideration(recon);
                 }

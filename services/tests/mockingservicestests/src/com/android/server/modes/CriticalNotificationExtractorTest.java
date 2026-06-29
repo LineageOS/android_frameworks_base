@@ -85,7 +85,7 @@ public class CriticalNotificationExtractorTest extends ModeBaseTestCase {
 
     private void assertCriticality(String cat, int criticality) {
         NotificationRecord info = generateRecord(cat);
-        mExtractor.process(info);
+        mExtractor.process(null, info);
         assertThat(info.getCriticality()).isEqualTo(criticality);
     }
 

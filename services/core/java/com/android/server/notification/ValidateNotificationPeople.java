@@ -135,7 +135,7 @@ public class ValidateNotificationPeople implements NotificationSignalExtractor {
     }
 
     @Override
-    public RankingReconsideration process(NotificationRecord record) {
+    public RankingReconsideration process(NotificationRecord old, NotificationRecord record) {
         if (!mEnabled) {
             if (VERBOSE) Slog.i(TAG, "disabled");
             return null;

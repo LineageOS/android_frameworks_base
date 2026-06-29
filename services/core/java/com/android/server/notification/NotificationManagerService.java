@@ -74,6 +74,7 @@ import static android.app.NotificationManager.EXTRA_AUTOMATIC_ZEN_RULE_STATUS;
 import static android.app.NotificationManager.EXTRA_NOTIFICATION_POLICY;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
+import static android.app.NotificationManager.IMPORTANCE_MAX;
 import static android.app.NotificationManager.IMPORTANCE_MIN;
 import static android.app.NotificationManager.IMPORTANCE_NONE;
 import static android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY;
@@ -2434,6 +2435,24 @@ public class NotificationManagerService extends SystemService {
          public void triggerRulesFileWrite() {
             handleSaveRulesFile();
          }
+
+         @Override
+         @GuardedBy("mNotificationLock")
+         public boolean hasAutoGroupSummary(NotificationRecord r) {
+             return hasAutoGroupSummaryLocked(r);
+         }
+
+         @Override
+         @GuardedBy("mNotificationLock")
+         public List<NotificationRecord> getPostedNotifications() {
+             return mNotificationList;
+         }
+
+         @Override
+         @GuardedBy("mNotificationLock")
+         public Map<String, NotificationRecord> getSummaryMap() {
+             return mSummaryByGroupKey;
+         }
      };
 
     @VisibleForTesting
@@ -3238,6 +3257,10 @@ public class NotificationManagerService extends SystemService {
         if (!refactorModesCode()) {
             mRankingHelper.findExtractor(ZenModeExtractor.class).setZenHelper(mZenModeHelper);
         }
+        if (nmContextualDisplayLaunch()) {
+            mRankingHelper.findExtractor(AutogroupExtractor.class)
+                    .setNotificationManagerPrivate(mNotificationManagerPrivate);
+        }
         mSnoozeHelper = snoozeHelper;
         mGroupHelper = groupHelper;
         mHistoryManager = historyManager;
@@ -3621,17 +3644,18 @@ public class NotificationManagerService extends SystemService {
                 mAutoGroupAtCount, AUTOGROUP_BUNDLE_SECTIONS_AT_COUNT,
                 AUTOGROUP_SPARSE_GROUPS_AT_COUNT, new GroupHelper.Callback() {
             @Override
-            public void addAutoGroup(String key, String groupName, boolean requestSort) {
+            public void addAutoGroup(String key, String groupName, boolean requestSort,
+                    boolean notifyListeners) {
                 synchronized (mNotificationLock) {
                     convertSummaryToNotificationLocked(key);
-                    addAutogroupKeyLocked(key, groupName, requestSort);
+                    addAutogroupKeyLocked(key, groupName, requestSort, notifyListeners);
                 }
             }
 
             @Override
-            public void removeAutoGroup(String key) {
+            public void removeAutoGroup(String key, boolean requestSort) {
                 synchronized (mNotificationLock) {
-                    removeAutogroupKeyLocked(key);
+                    removeAutogroupKeyLocked(key, requestSort);
                 }
             }
 
@@ -8655,7 +8679,8 @@ public class NotificationManagerService extends SystemService {
 
     @SuppressWarnings("GuardedBy")
     @GuardedBy("mNotificationLock")
-    void addAutogroupKeyLocked(String key, String groupName, boolean requestSort) {
+    void addAutogroupKeyLocked(String key, String groupName, boolean requestSort,
+            boolean notifyListeners) {
         NotificationRecord r = mNotificationsByKey.get(key);
         if (r == null) {
             return;
@@ -8672,10 +8697,14 @@ public class NotificationManagerService extends SystemService {
 
             if (requestSort) {
                 mRankingHandler.requestSort();
+            } else {
+                r.applyGroupingAdjustment();
             }
 
             if (r.getSbn().isAppGroup()) {
-                mListeners.notifyPostedLocked(r, r);
+                if (notifyListeners) {
+                    mListeners.notifyPostedLocked(r, r);
+                }
 
                 mNotificationRecordLogger.log(
                         NotificationRecordLogger.NotificationEvent.NOTIFICATION_FORCE_GROUP, r);
@@ -8684,7 +8713,7 @@ public class NotificationManagerService extends SystemService {
     }
 
     @GuardedBy("mNotificationLock")
-    void removeAutogroupKeyLocked(String key) {
+    void removeAutogroupKeyLocked(String key, boolean requestSort) {
         NotificationRecord r = mNotificationsByKey.get(key);
         if (r == null) {
             Slog.w(TAG, "Failed to remove autogroup " + key);
@@ -8693,7 +8722,11 @@ public class NotificationManagerService extends SystemService {
         if (r.getSbn().getOverrideGroupKey() != null) {
             addAutoGroupAdjustment(r, null);
             EventLogTags.writeNotificationUnautogrouped(key);
-            mRankingHandler.requestSort();
+            if (requestSort) {
+                mRankingHandler.requestSort();
+            } else {
+                r.applyGroupingAdjustment();
+            }
         }
     }
 
@@ -8790,10 +8823,10 @@ public class NotificationManagerService extends SystemService {
 
     @GuardedBy("mNotificationLock")
     private boolean hasAutoGroupSummaryLocked(NotificationRecord record) {
-        final String autbundledGroupKey = mGroupHelper.getFullAggregateGroupKey(record);
+        final String autobundledGroupKey = mGroupHelper.getFullAggregateGroupKey(record);
 
         ArrayMap<String, String> summaries = mAutobundledSummaries.get(record.getUserId());
-        return summaries != null && summaries.containsKey(autbundledGroupKey);
+        return summaries != null && summaries.containsKey(autobundledGroupKey);
     }
 
     // Creates a 'fake' summary for a package that has exceeded the solo-notification limit.
@@ -8858,6 +8891,10 @@ public class NotificationManagerService extends SystemService {
                 summaryRecord.setImportanceFixed(isPermissionFixed);
                 summaryRecord.setIsAppImportanceLocked(
                         notificationRecord.getIsAppImportanceLocked());
+                if (nmContextualDisplayLaunch()
+                        && notificationRecord.getImportance() == IMPORTANCE_MAX) {
+                    summaryRecord.setAssistantImportance(IMPORTANCE_MAX);
+                }
 
                 summaries.put(summarySbn.getGroupKey(), summarySbn.getKey());
             }
@@ -11474,65 +11511,53 @@ public class NotificationManagerService extends SystemService {
                     if (nmContextualDisplayLaunch()) {
                         NotificationRecordExtractorData before =
                                 new NotificationRecordExtractorData(-1, r);
-                        mRankingHelper.extractSignals(r);
+                        mRankingHelper.extractSignals(old, r);
                         mRankingHelper.sort(mNotificationList);
                         position = mRankingHelper.indexOf(mNotificationList, r);
-
-                        if (nmContextualDisplayLaunch()
-                                && before.shouldRemoveAdjustmentAutogrouping(r)) {
-                            mGroupHelper.onNotificationUnbundled(r, true);
-                        }
-                        if (nmContextualDisplayLaunch()
-                                && before.shouldAddAdjustmentAutogrouping(r)) {
-                            mGroupHelper.onChannelUpdated(r);
-                        }
-                    }
-
-                    // Posts the notification if it has a small icon, and potentially autogroup
-                    // the new notification.
-                    if (notification.getSmallIcon() != null && !isCritical(r)) {
-                        StatusBarNotification oldSbn = (old != null) ? old.getSbn() : null;
-                        if (oldSbn == null || !Objects.equals(oldSbn.getGroup(), n.getGroup())
-                                || !Objects.equals(oldSbn.getNotification().getGroup(),
+                    } else {
+                        // Posts the notification if it has a small icon, and potentially autogroup
+                        // the new notification.
+                        if (notification.getSmallIcon() != null && !isCritical(r)) {
+                            StatusBarNotification oldSbn = (old != null) ? old.getSbn() : null;
+                            if (oldSbn == null || !Objects.equals(oldSbn.getGroup(), n.getGroup())
+                                    || !Objects.equals(oldSbn.getNotification().getGroup(),
                                     n.getNotification().getGroup())
-                                || oldSbn.getNotification().flags
-                                != n.getNotification().flags
-                                || !old.getChannel().getId().equals(r.getChannel().getId())
-                                || old.hasAdjustment(KEY_GROUP_KEY)) {
-                            synchronized (mNotificationLock) {
-                                final String autogroupName
-                                        = mGroupHelper.getFullAggregateGroupKey(r);
-                                boolean willBeAutogrouped =
-                                        mGroupHelper.onNotificationPosted(r,
-                                            hasAutoGroupSummaryLocked(r));
-                                if (willBeAutogrouped) {
-                                    // The newly posted notification will be autogrouped, but
-                                    // was not autogrouped onPost, to avoid an unnecessary sort.
-                                    // We add the autogroup key to the notification without a
-                                    // sort here, and it'll be sorted below with extractSignals.
-                                    addAutogroupKeyLocked(key,
-                                            autogroupName, /*requestSort=*/false);
-                                } else {
-                                    // Wait 3 seconds so that the app has a chance to post
-                                    // a group summary or children (complete a group)
-                                    mHandler.postDelayed(() -> {
-                                        synchronized (mNotificationLock) {
-                                            NotificationRecord record =
-                                                    mNotificationsByKey.get(key);
-                                            if (record != null) {
-                                                mGroupHelper.onNotificationPostedWithDelay(
-                                                        record, mNotificationList,
-                                                        mSummaryByGroupKey);
+                                    || oldSbn.getNotification().flags
+                                    != n.getNotification().flags
+                                    || !old.getChannel().getId().equals(r.getChannel().getId())
+                                    || old.hasAdjustment(KEY_GROUP_KEY)) {
+                                synchronized (mNotificationLock) {
+                                    final String autogroupName
+                                            = mGroupHelper.getFullAggregateGroupKey(r);
+                                    boolean willBeAutogrouped =
+                                            mGroupHelper.onNotificationPosted(r,
+                                                    hasAutoGroupSummaryLocked(r));
+                                    if (willBeAutogrouped) {
+                                        // The newly posted notification will be autogrouped, but
+                                        // was not autogrouped onPost, to avoid an unnecessary sort.
+                                        // We add the autogroup key to the notification without a
+                                        // sort here, and it'll be sorted below with extractSignals.
+                                        addAutogroupKeyLocked(key,
+                                                autogroupName, /*requestSort=*/ false, false);
+                                    } else {
+                                        // a group summary or children (complete a group)
+                                        mHandler.postDelayed(() -> {
+                                            synchronized (mNotificationLock) {
+                                                NotificationRecord record =
+                                                        mNotificationsByKey.get(key);
+                                                if (record != null) {
+                                                    mGroupHelper.onNotificationPostedWithDelay(
+                                                            record, mNotificationList,
+                                                            mSummaryByGroupKey);
+                                                }
                                             }
-                                        }
-                                    }, key, DELAY_FORCE_REGROUP_TIME);
+                                        }, key, DELAY_FORCE_REGROUP_TIME);
+                                    }
                                 }
-                             }
+                            }
                         }
-                    }
 
-                    if (!nmContextualDisplayLaunch()) {
-                        mRankingHelper.extractSignals(r);
+                        mRankingHelper.extractSignals(null, r);
                         mRankingHelper.sort(mNotificationList);
                         position = mRankingHelper.indexOf(mNotificationList, r);
                     }
@@ -12169,7 +12194,7 @@ public class NotificationManagerService extends SystemService {
                 NotificationRecordExtractorData extractorData = new NotificationRecordExtractorData(
                         i, r);
                 extractorDataBefore.put(r.getKey(), extractorData);
-                mRankingHelper.extractSignals(r);
+                mRankingHelper.extractSignals(null, r);
             }
             mRankingHelper.sort(mNotificationList);
             for (int i = 0; i < N; i++) {
@@ -12181,13 +12206,6 @@ public class NotificationManagerService extends SystemService {
                     continue;
                 }
                 NotificationRecordExtractorData before = extractorDataBefore.get(r.getKey());
-
-                if (nmContextualDisplayLaunch() && before.shouldRemoveAdjustmentAutogrouping(r)) {
-                    mGroupHelper.onNotificationUnbundled(r, true);
-                }
-                if (nmContextualDisplayLaunch() && before.shouldAddAdjustmentAutogrouping(r)) {
-                    mGroupHelper.onChannelUpdated(r);
-                }
 
                 if (before.hasDiffForRankingLocked(r, i)) {
                     mHandler.scheduleSendRankingUpdate();
@@ -12203,6 +12221,11 @@ public class NotificationManagerService extends SystemService {
                     if (prevData.hasDiffForLoggingLocked(r, i)) {
                         mNotificationRecordLogger.logNotificationAdjusted(r, i, 0,
                                 getGroupInstanceId(r.getSbn().getGroupKey()));
+                    }
+                    if (nmContextualDisplayLaunch() && prevData.hasAutoGroupLogDiff(r)) {
+                        mNotificationRecordLogger.log(
+                                NotificationRecordLogger.NotificationEvent.NOTIFICATION_FORCE_GROUP,
+                                r);
                     }
 
                     // Remove whether there was a diff or not; we've sorted the key, so if it
@@ -13208,21 +13231,24 @@ public class NotificationManagerService extends SystemService {
                         return !record.getChannel().isBundleChannel()
                                 && record.getBundleType() != TYPE_OTHER
                                 && mNotificationRuleManager.isClassificationAdjustmentAllowed(
-                                        record.getUserId())
+                                        record.getSbn().getNormalizedUserId())
                                 && mNotificationRuleManager.isClassificationAllowedForPackage(
-                                        record.getUserId(), record.getSbn().getPackageName())
+                                        record.getSbn().getNormalizedUserId(),
+                                        record.getSbn().getPackageName())
                                 && mNotificationRuleManager.isClassificationTypeAllowed(
-                                        record.getUserId(), record.getBundleType());
+                                        record.getSbn().getNormalizedUserId(),
+                                        record.getBundleType());
                     });
             List<NotificationRecord> recordsToUnclassify = findNotificationsLocked(
                     record -> {
                         return record.getChannel().isBundleChannel()
                                 && (!mNotificationRuleManager.isClassificationAdjustmentAllowed(
-                                record.getUserId())
+                                   record.getSbn().getNormalizedUserId())
                                 || !mNotificationRuleManager.isClassificationAllowedForPackage(
-                                        record.getUserId(), record.getSbn().getPackageName())
+                                    record.getSbn().getNormalizedUserId(),
+                                    record.getSbn().getPackageName())
                                 || !mNotificationRuleManager.isClassificationTypeAllowed(
-                                        record.getUserId(), record.getBundleType()));
+                                    record.getSbn().getNormalizedUserId(), record.getBundleType()));
 
                     });
             if (!recordsToClassify.isEmpty() || !recordsToUnclassify.isEmpty()) {

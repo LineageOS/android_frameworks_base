@@ -266,6 +266,7 @@ public final class NotificationRecord {
     private int mRuleLightReason = 0;
     private boolean mIsNotConversationOverride;
     private ShortcutInfo mShortcutInfo;
+    private boolean mProcessedAutogroupOnPost;
     /**
      * This list contains system generated smart actions from NAS, app-generated smart actions are
      * stored in Notification.actions with isContextual() set to true.
@@ -903,6 +904,9 @@ public final class NotificationRecord {
      * are no longer relevant for a given notification.
      */
     public void resetRuleBehaviors() {
+        if (mRuleImportanceReason != 0 || mRuleChannelReason != 0) {
+            setProcessedAutogroupOnPost(false);
+        }
         mAsstLight = null;
         mRuleLightReason = 0;
         mRuleSound = null;
@@ -930,6 +934,14 @@ public final class NotificationRecord {
             }
         }
         return null;
+    }
+
+    public void setProcessedAutogroupOnPost(boolean processed) {
+        mProcessedAutogroupOnPost = processed;
+    }
+
+    public boolean getProcessedAutogroupOnPost() {
+        return mProcessedAutogroupOnPost;
     }
 
     int getHighestPriorityMatchingRule() {
@@ -971,6 +983,26 @@ public final class NotificationRecord {
         }
     }
 
+    public void applyGroupingAdjustment() {
+        synchronized (mAdjustments) {
+            for (int i = mAdjustments.size() - 1; i >= 0; i--) {
+                Adjustment adjustment = mAdjustments.get(i);
+                Bundle signals = adjustment.getSignals();
+                if (signals.containsKey(KEY_GROUP_KEY)) {
+                    final String groupOverrideKey =
+                            adjustment.getSignals().getString(KEY_GROUP_KEY);
+                    setOverrideGroupKey(groupOverrideKey);
+                    EventLogTags.writeNotificationAdjusted(getKey(), KEY_GROUP_KEY,
+                            groupOverrideKey);
+                    signals.remove(KEY_GROUP_KEY);
+                }
+                if (adjustment.getSignals().isEmpty()) {
+                    mAdjustments.remove(i);
+                }
+            }
+        }
+    }
+
     public void applyAdjustments() {
         applyAdjustments(new ArraySet<>());
     }
@@ -998,7 +1030,8 @@ public final class NotificationRecord {
                             snoozeCriterionList.toString());
                     signals.remove(KEY_SNOOZE_CRITERIA);
                 }
-                if (signals.containsKey(KEY_GROUP_KEY) && !keysToSkip.contains(KEY_GROUP_KEY)) {
+                if (signals.containsKey(KEY_GROUP_KEY) && !keysToSkip.contains(KEY_GROUP_KEY)
+                        && !nmContextualDisplayLaunch()) {
                     final String groupOverrideKey =
                             adjustment.getSignals().getString(KEY_GROUP_KEY);
                     setOverrideGroupKey(groupOverrideKey);
@@ -1042,6 +1075,7 @@ public final class NotificationRecord {
                     importance = Math.min(IMPORTANCE_HIGH, importance);
                     if (nmContextualDisplayLaunch() && adjustment.getOriginatingRuleId() != 0) {
                         setRuleImportance(importance, adjustment.getOriginatingRuleId());
+                        setProcessedAutogroupOnPost(false);
                     } else {
                         setAssistantImportance(importance);
                     }
@@ -1137,6 +1171,7 @@ public final class NotificationRecord {
                     EventLogTags.writeNotificationAdjusted(
                             getKey(), KEY_DYNAMIC_BUNDLE, mChannel.getId());
                     signals.remove(KEY_DYNAMIC_BUNDLE);
+                    setProcessedAutogroupOnPost(false);
                 }
                 if (nmContextualDisplayLaunch()
                         && signals.containsKey(KEY_LIGHT)
@@ -1188,6 +1223,7 @@ public final class NotificationRecord {
                     EventLogTags.writeNotificationAdjusted(
                             getKey(), KEY_HIGHLIGHT, String.valueOf(highlight));
                     signals.remove(KEY_HIGHLIGHT);
+                    setProcessedAutogroupOnPost(false);
                 }
                 // KEY_NOTIFICATION_RULES stays 'live' on the notification until it's empty
                 // so that user preference changes (e.g. disabling a rule) can be applied to all
