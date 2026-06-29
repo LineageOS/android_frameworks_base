@@ -59,8 +59,8 @@ import kotlinx.coroutines.flow.map
 class VolumeNavigator
 @Inject
 constructor(
-    @Application private val applicationScope: CoroutineScope,
-    @Main private val mainContext: CoroutineContext,
+    @param:Application private val applicationScope: CoroutineScope,
+    @param:Main private val mainContext: CoroutineContext,
     private val volumePanelDialogManager: VolumePanelDialogManager,
     private val activityStarter: ActivityStarter,
     private val viewModelFactory: VolumePanelViewModel.Factory,
@@ -104,14 +104,7 @@ constructor(
     }
 
     private fun showNewVolumePanel() {
-        activityStarter.dismissKeyguardThenExecute(
-            /* action = */ {
-                volumePanelGlobalStateInteractor.setVisible(true, INTENT)
-                false
-            },
-            /* cancel = */ {},
-            /* afterKeyguardGone = */ true,
-        )
+        volumePanelGlobalStateInteractor.setVisible(true, INTENT)
     }
 
     private fun createNewVolumePanelDialog(): Dialog {
