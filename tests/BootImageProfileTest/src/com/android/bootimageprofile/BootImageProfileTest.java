@@ -90,8 +90,11 @@ public class BootImageProfileTest implements IDeviceTest {
         String res;
         res = mTestDevice.executeShellCommand("stop");
         assertTrue("stop shell: " + res, res.length() == 0);
+        // Reset dev.bootcomplete since waitForDeviceAvailable() checks that property.
+        mTestDevice.executeShellCommand("setprop dev.bootcomplete 0");
         res = mTestDevice.executeShellCommand("start");
         assertTrue("start shell: " + res, res.length() == 0);
+        mTestDevice.waitForDeviceAvailable();
         validateProperties();
 
         // Truncate the profile before forcing it to be saved to prevent previous profiles
