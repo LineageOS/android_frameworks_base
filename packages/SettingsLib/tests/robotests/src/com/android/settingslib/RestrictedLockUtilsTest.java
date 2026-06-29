@@ -805,7 +805,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_noRestriction_returnsNull() {
@@ -822,7 +821,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_wpa3Personal()
@@ -855,7 +853,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_wpa2Wpa3Personal()
@@ -888,7 +885,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_wpa2Personal()
@@ -921,7 +917,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_dpmIsNull() {
@@ -945,7 +940,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_policyNull() {
@@ -962,7 +956,6 @@ public class RestrictedLockUtilsTest {
     @Test
     @EnableFlags({
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING,
-        android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS,
         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL
     })
     public void checkIfWifiTetheringSecurityLevelIsRestricted_adminIsNotNull()
