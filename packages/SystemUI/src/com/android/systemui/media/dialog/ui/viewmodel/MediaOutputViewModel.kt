@@ -38,6 +38,7 @@ import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
+import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
 import com.android.systemui.media.dialog.ui.model.DialogColorScheme
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
@@ -75,6 +76,7 @@ constructor(
     mediaNotificationRepository: MediaNotificationRepository,
     mediaRouterRepositoryFactory: MediaRouterRepositoryFactory,
     inputDeviceRepositoryFactory: InputDeviceRepository.Factory,
+    userRestrictionsRepository: UserRestrictionsRepository,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
@@ -156,8 +158,9 @@ constructor(
             routerStateFlow,
             inputDeviceRepository?.inputDeviceFlow ?: flowOf(emptyList()),
             isGroupListCollapsed,
-        ) { routerState, inputDevices, isGroupCollapsed ->
-            createMediaItemList(routerState, inputDevices, isGroupCollapsed)
+            userRestrictionsRepository.isVolumeAdjustmentRestricted(),
+        ) { routerState, inputDevices, isGroupCollapsed, isVolumeRestricted ->
+            createMediaItemList(routerState, inputDevices, isGroupCollapsed, isVolumeRestricted)
         }
 
     // TODO: b/517695629 - The isStopped business logic will be redesigned and migrated to this
@@ -202,9 +205,11 @@ constructor(
         routerState: MediaRouterState,
         inputDevices: List<MediaDeviceModel>,
         isGroupCollapsed: Boolean,
+        isVolumeRestricted: Boolean,
     ): List<MediaItem> {
         return when (mediaSwitchingType) {
-            MediaSwitchingType.OUTPUT -> getOutputDeviceList(routerState, isGroupCollapsed)
+            MediaSwitchingType.OUTPUT ->
+                getOutputDeviceList(routerState, isGroupCollapsed, isVolumeRestricted)
             MediaSwitchingType.INPUT -> getInputDeviceList(inputDevices)
             MediaSwitchingType.ALL ->
                 buildList {
@@ -213,7 +218,7 @@ constructor(
                             titleResId = R.string.media_output_group_title
                         )
                     )
-                    addAll(getOutputDeviceList(routerState, isGroupCollapsed))
+                    addAll(getOutputDeviceList(routerState, isGroupCollapsed, isVolumeRestricted))
                     add(
                         MediaItem.SectionTitleMediaItem(
                             titleResId = R.string.media_input_group_title
@@ -225,14 +230,17 @@ constructor(
     }
 
     private fun getInputDeviceList(inputDevices: List<MediaDeviceModel>): List<MediaItem> {
-        return inputDevices.map { createMediaItem(it, isInputDevice = true) }
+        return inputDevices.map {
+            createMediaItem(it, isInputDevice = true, isVolumeRestricted = true)
+        }
     }
 
     private fun getOutputDeviceList(
         routerState: MediaRouterState,
         isGroupCollapsed: Boolean,
+        isVolumeRestricted: Boolean,
     ): List<MediaItem> {
-        val mediaItems = getOutputMediaItemList(routerState).toMutableList()
+        val mediaItems = getOutputMediaItemList(routerState, isVolumeRestricted).toMutableList()
         addSeparatorForTheFirstGroupDivider(mediaItems)
         coalesceSelectedDevices(mediaItems, routerState, isGroupCollapsed)
         return mediaItems
@@ -336,18 +344,20 @@ constructor(
     private fun isCurrentConnectedDeviceRemote(routerState: MediaRouterState): Boolean =
         routerState.currentConnectedDevice?.isRemote == true
 
-    private fun getOutputMediaItemList(routerState: MediaRouterState): List<MediaItem> {
+    private fun getOutputMediaItemList(
+        routerState: MediaRouterState,
+        isVolumeRestricted: Boolean,
+    ): List<MediaItem> {
         buildMediaItems(routerState)
         return mediaOutputItemListProxy.createOutputMediaItemList {
-            createMediaItem(it, isInputDevice = false)
+            createMediaItem(it, isInputDevice = false, isVolumeRestricted = isVolumeRestricted)
         }
     }
 
-    // TODO: b/522243527 - Add a repository and collect isVolumeAdjustmentRestrictedForUser,
-    // then use it to decide isVolumeControlAllowed.
     private fun createMediaItem(
         deviceModel: MediaDeviceModel,
         isInputDevice: Boolean = false,
+        isVolumeRestricted: Boolean,
     ): MediaItem.DeviceMediaItem {
         return MediaItem.DeviceMediaItem(
             id = deviceModel.id,
@@ -361,7 +371,7 @@ constructor(
             isMutingExpectedDevice = deviceModel.isMutingExpectedDevice,
             currentVolume = deviceModel.currentVolume,
             maxVolume = deviceModel.maxVolume,
-            isVolumeControlAllowed = true,
+            isVolumeControlAllowed = !isVolumeRestricted,
         )
     }
 
