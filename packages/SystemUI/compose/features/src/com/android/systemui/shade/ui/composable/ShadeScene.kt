@@ -90,6 +90,9 @@ import com.android.compose.modifiers.height
 import com.android.compose.modifiers.noOpScrollable
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
+import com.android.compose.ui.graphics.ContainerState
+import com.android.compose.ui.graphics.container
+import com.android.compose.ui.graphics.drawInContainer
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
@@ -347,7 +350,9 @@ private fun ContentScope.SingleShade(
             canOverflow = false,
         )
 
-    Box(modifier) {
+    val shadeContainerState = remember { ContainerState() }
+
+    Box(modifier.container(shadeContainerState)) {
         val scrollState =
             shadeSession.rememberSaveableSession(
                 saver = ScrollState.Saver,
@@ -406,6 +411,18 @@ private fun ContentScope.SingleShade(
                 val qqsLayoutPaddingBottom = 16.dp
                 val qsHorizontalMargin =
                     shadeHorizontalPadding + dimensionResource(id = R.dimen.qs_horizontal_margin)
+                val drawMediaInContainer by
+                    remember(layoutState, notificationsPlaceholderViewModel) {
+                        derivedStateOf {
+                            val isTransitioning =
+                                layoutState.isTransitioning(from = Scenes.Gone, to = Scenes.Shade)
+                            val isMediaHunActive =
+                                Flags.umoHeadsUp() &&
+                                    notificationsPlaceholderViewModel.headsUpMediaAlertViewModel !=
+                                        null
+                            isTransitioning && isMediaHunActive
+                        }
+                    }
                 MediaAndQqsLayout(
                     modifier =
                         Modifier.element(QuickSettings.Elements.QuickQuickSettingsAndMedia)
@@ -516,10 +533,21 @@ private fun ContentScope.SingleShade(
                                                 .roundToPx()
                                         }
                                     }
+                                    .drawInContainer(
+                                        state = shadeContainerState,
+                                        enabled = { drawMediaInContainer }
+                                    )
                                     .drawPunchHole {
-                                        notificationsPlaceholderViewModel.singleShadeRoundedRect(
-                                            with(density) { animatedScrimCornerRadius.toPx() }
-                                        )
+                                        if (drawMediaInContainer) {
+                                            null
+                                        } else {
+                                            notificationsPlaceholderViewModel
+                                                .singleShadeRoundedRect(
+                                                    with(density) {
+                                                        animatedScrimCornerRadius.toPx()
+                                                    }
+                                                )
+                                        }
                                     }
                                 if (Flags.umoHeadsUp()) {
                                     contentScope.Media(
