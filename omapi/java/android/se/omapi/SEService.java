@@ -38,6 +38,7 @@ import android.util.Log;
 
 import java.util.HashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * The SEService realises the communication to available Secure Elements on the
@@ -113,12 +114,16 @@ public final class SEService {
 
         public void onConnected() {
             if (mListener != null && mExecutor != null) {
-                mExecutor.execute(new Runnable() {
-                    @Override
-                    public void run() {
-                        mListener.onConnected();
-                    }
-                });
+                try {
+                    mExecutor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            mListener.onConnected();
+                        }
+                    });
+                } catch (RejectedExecutionException e) {
+                    Log.e(TAG, "Callback rejected, executor might be terminated", e);
+                }
             }
         }
 
@@ -189,7 +194,11 @@ public final class SEService {
             mSecureElementService = ISecureElementService.Stub.asInterface(seService);
             Log.i(TAG, "Got SecureElementService from system, not sending intent.");
             mContext.getMainExecutor().execute(() -> {
-                executor.execute(listener::onConnected);
+                try {
+                    executor.execute(listener::onConnected);
+                } catch (RejectedExecutionException e) {
+                    Log.e(TAG, "Callback rejected, executor might be terminated", e);
+                }
             });
             return;
         }
