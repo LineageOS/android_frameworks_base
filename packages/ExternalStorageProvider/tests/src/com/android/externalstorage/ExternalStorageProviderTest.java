@@ -330,6 +330,102 @@ public class ExternalStorageProviderTest {
                 String originalRelativePath = c.getString(
                         c.getColumnIndex(DocumentsContract.Document.COLUMN_ORIGINAL_RELATIVE_PATH));
                 assertEquals(originalRelativePath, downloadsDir.getName());
+
+                int flags = c.getInt(c.getColumnIndexOrThrow(Document.COLUMN_FLAGS));
+                // Verify FLAG_SUPPORTS_DELETE is present
+                assertTrue("Trashed file should support DELETE",
+                        (flags & Document.FLAG_SUPPORTS_DELETE) != 0);
+
+                // Verify FLAG_SUPPORTS_RESTORE is present
+                assertTrue("Trashed file should support RESTORE",
+                        (flags & Document.FLAG_SUPPORTS_RESTORE) != 0);
+
+                // Verify FLAG_SUPPORTS_WRITE is NOT present
+                assertEquals("Trashed file should NOT support WRITE",
+                        0, flags & Document.FLAG_SUPPORTS_WRITE);
+
+                // Verify FLAG_SUPPORTS_RENAME is NOT present
+                assertEquals("Trashed file should NOT support RENAME",
+                        0, flags & Document.FLAG_SUPPORTS_RENAME);
+            }
+        } finally {
+            CleanupTemporaryFilesRule.removeFilesRecursively(downloadsDir);
+            CleanupTemporaryFilesRule.removeFilesRecursively(trashDir);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
+            FLAG_ENABLE_DOCUMENTS_TRASH_API})
+    public void test_queryTrashDocuments_folder() throws Exception {
+        File downloadsDir = Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS);
+        File trashDir = new File(
+                Environment.getExternalStorageDirectory().getPath() + "/.trash-storage");
+        File targetFolder = new File(downloadsDir, "test_trash_folder");
+        File volumePath = getPrimaryVolumePath();
+        try {
+            targetFolder.mkdir();
+            File childFile = new File(targetFolder, "child.txt");
+            childFile.createNewFile();
+            MediaScannerConnection.scanFile(sTargetContext,
+                    new String[]{targetFolder.getAbsolutePath(), childFile.getAbsolutePath()},
+                    null, null);
+
+            assertTrue("Original target folder should exist after creation", targetFolder.exists());
+
+            String docId = targetFolder.getPath().replace(volumePath.getPath() + File.separator,
+                    "");
+
+            // trash folder document
+            String trashedDocId = mExternalStorageProvider.trashDocument(buildDocId(docId));
+            String trashedPath = ExternalStorageProvider.getPathFromDocId(trashedDocId);
+            File trashedFolder = new File(volumePath, trashedPath);
+            assertFalse("Original target folder should not exist after trashing",
+                    targetFolder.exists());
+            assertTrue("Trashed folder should exist after document is moved to trash",
+                    trashedFolder.exists());
+            assertTrue("Trashed folder should be a descendant of the trash directory",
+                    trashedFolder.getCanonicalPath().startsWith(trashDir.getCanonicalPath()));
+
+            // query trash documents
+            try (Cursor c = mExternalStorageProvider.queryTrashDocuments(
+                    EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID, /* projection */
+                    null, null, null)) {
+                assertNotNull("Cursor should not be null", c);
+                assertTrue("Cursor should move to the first item in trash documents",
+                        c.moveToFirst());
+                boolean found = false;
+                do {
+                    String queryTrashedDocumentId = c.getString(
+                            c.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID));
+                    if (trashedDocId.equals(queryTrashedDocumentId)) {
+                        found = true;
+                        String originalRelativePath = c.getString(
+                                c.getColumnIndexOrThrow(
+                                        DocumentsContract.Document.COLUMN_ORIGINAL_RELATIVE_PATH));
+                        assertEquals(originalRelativePath, downloadsDir.getName());
+
+                        int flags = c.getInt(c.getColumnIndexOrThrow(Document.COLUMN_FLAGS));
+                        // Verify FLAG_SUPPORTS_DELETE is present
+                        assertTrue("Trashed folder should support DELETE",
+                                (flags & Document.FLAG_SUPPORTS_DELETE) != 0);
+
+                        // Verify FLAG_SUPPORTS_RESTORE is present
+                        assertTrue("Trashed folder should support RESTORE",
+                                (flags & Document.FLAG_SUPPORTS_RESTORE) != 0);
+
+                        // Verify FLAG_DIR_SUPPORTS_CREATE is NOT present
+                        assertEquals("Trashed folder should NOT support CREATE",
+                                0, flags & Document.FLAG_DIR_SUPPORTS_CREATE);
+
+                        // Verify FLAG_SUPPORTS_RENAME is NOT present
+                        assertEquals("Trashed folder should NOT support RENAME",
+                                0, flags & Document.FLAG_SUPPORTS_RENAME);
+                        break;
+                    }
+                } while (c.moveToNext());
+                assertTrue("Trashed folder not found in queryTrashDocuments result", found);
             }
         } finally {
             CleanupTemporaryFilesRule.removeFilesRecursively(downloadsDir);
@@ -464,6 +560,8 @@ public class ExternalStorageProviderTest {
     }
 
     @Test
+    @RequiresFlagsEnabled({FLAG_ENABLE_TRASH_AND_RESTORE_BY_FILE_PATH_API,
+            FLAG_ENABLE_DOCUMENTS_TRASH_API})
     public void testIsTrashSupported() throws Exception {
         File downloadsDir = Environment.getExternalStoragePublicDirectory(
                 Environment.DIRECTORY_DOWNLOADS);
@@ -471,23 +569,26 @@ public class ExternalStorageProviderTest {
                 Environment.DIRECTORY_RECORDINGS);
         File trashDir = Environment.getExternalStoragePublicDirectory("/.trash-storage");
         File testFile = new File(downloadsDir, "example.txt");
-        File testFileInTrash = new File(trashDir, "example.txt");
+        File volumePath = getPrimaryVolumePath();
         try {
             testFile.createNewFile();
             recordingsDir.mkdir();
-            trashDir.mkdir();
-            testFileInTrash.createNewFile();
             MediaScannerConnection.scanFile(sTargetContext,
-                    new String[]{testFile.getAbsolutePath(), recordingsDir.getAbsolutePath(),
-                            testFileInTrash.getAbsolutePath()},
+                    new String[]{testFile.getAbsolutePath(), recordingsDir.getAbsolutePath()},
                     null, null);
 
             assertTrue("Trash should be supported for a regular file",
                     mExternalStorageProvider.isTrashSupported(testFile));
             assertFalse("Trash should not be supported for a top-level default directory",
                     mExternalStorageProvider.isTrashSupported(recordingsDir));
+
+            String docId = testFile.getPath().replace(volumePath.getPath() + File.separator, "");
+            String trashedDocId = mExternalStorageProvider.trashDocument(buildDocId(docId));
+            String trashedPath = ExternalStorageProvider.getPathFromDocId(trashedDocId);
+            File trashedFile = new File(volumePath, trashedPath);
+
             assertFalse("Trash should not be supported for a file in trash",
-                    mExternalStorageProvider.isTrashSupported(testFileInTrash));
+                    mExternalStorageProvider.isTrashSupported(trashedFile));
         } finally {
             CleanupTemporaryFilesRule.removeFilesRecursively(downloadsDir);
             CleanupTemporaryFilesRule.removeFilesRecursively(recordingsDir);
