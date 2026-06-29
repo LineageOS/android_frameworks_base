@@ -28,6 +28,7 @@ import android.view.InputEvent;
 public class AccessibilityInputDebugger {
 
     private static final String TAG = AccessibilityInputDebugger.class.getSimpleName();
+    private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(TAG);
 
     // Determines the capacity of the recent event caches.
     private static final int RECENT_EVENTS_TO_LOG = 10;
@@ -44,6 +45,9 @@ public class AccessibilityInputDebugger {
      * Records an {@link InputEvent} that has been received by the accessibility input filter.
      */
     void onReceiveEvent(InputEvent event) {
+        if (DEBUG) {
+            Slog.i(TAG, "onReceiveEvent: " + event);
+        }
         final int index = (mMostRecentReceivedEventIndex + 1) % RECENT_EVENTS_TO_LOG;
         mMostRecentReceivedEventIndex = index;
         if (mRecentReceivedEvents[index] != null) {
@@ -57,6 +61,9 @@ public class AccessibilityInputDebugger {
      * accessibility input filter.
      */
     void onSendEvent(InputEvent event) {
+        if (DEBUG) {
+            Slog.i(TAG, "onSendEvent: " + event);
+        }
         final int index = (mMostRecentSentEventIndex + 1) % RECENT_EVENTS_TO_LOG;
         mMostRecentSentEventIndex = index;
         if (mRecentSentEvents[index] != null) {
