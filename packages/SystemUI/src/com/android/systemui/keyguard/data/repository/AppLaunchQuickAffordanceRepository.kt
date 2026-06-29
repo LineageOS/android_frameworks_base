@@ -18,9 +18,15 @@ package com.android.systemui.keyguard.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.keyguard.data.quickaffordance.AppLaunchShortcutInfo
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository.Companion.KEY_CLASS_SUFFIX
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository.Companion.KEY_PACKAGE_SUFFIX
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository.Companion.KEY_PREFIX
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository.Companion.KEY_SHORTCUT_SUFFIX
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository.Companion.MAX_APP_LAUNCH_SHORTCUTS
 import com.android.systemui.settings.UserFileManager
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
@@ -47,6 +53,12 @@ interface AppLaunchQuickAffordanceRepository {
 
     /** Retrieves the stored appLaunchShortcuts from sharedPreferences */
     fun getStoredAppLaunchShortcutInfos(userId: Int): Map<String, AppLaunchShortcutInfo>
+
+    /** Writes the staged changes to storage. Until this is called, changes are temporary */
+    fun applyChanges(userId: Int)
+
+    /** Retrieves the first available key from the staged [AppLaunchShortcutInfo]s */
+    fun getFirstAvailableStagedKey(userId: Int): String?
 
     companion object {
         const val APP_LAUNCH_SHORTCUTS_SHARED_PREFERENCES_FILENAME = "app_launch_shortcuts"
@@ -81,9 +93,7 @@ constructor(
                 trySend(Unit)
                 awaitClose { currentPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
             }
-            .map {
-                getStoredAppLaunchShortcutInfos(userId)
-            }
+            .map { getStoredAppLaunchShortcutInfos(userId) }
             .flowOn(backgroundDispatcher)
     }
 
@@ -107,6 +117,34 @@ constructor(
             result[key] = AppLaunchShortcutInfo(key, packageName, className, shortcutId)
         }
         return result
+    }
+
+    /** Writes the staged changes to sharedPreferences */
+    override fun applyChanges(userId: Int) {
+        val prefs = instantiateSharedPrefs(userId)
+        prefs.edit {
+            clear()
+            stagedAppLaunchShortcutInfos.value.values.forEach { info ->
+                putString("${info.key}$KEY_PACKAGE_SUFFIX", info.packageName)
+                if (info.className != null) {
+                    putString("${info.key}$KEY_CLASS_SUFFIX", info.className)
+                }
+                if (info.appShortcutId != null) {
+                    putString("${info.key}$KEY_SHORTCUT_SUFFIX", info.appShortcutId)
+                }
+            }
+        }
+    }
+
+    override fun getFirstAvailableStagedKey(userId: Int): String? {
+        val currentKeys = stagedAppLaunchShortcutInfos.value.keys
+        for (i in 0 until MAX_APP_LAUNCH_SHORTCUTS) {
+            val key = "$KEY_PREFIX$i"
+            if (!currentKeys.contains(key)) {
+                return key
+            }
+        }
+        return null
     }
 
     private fun instantiateSharedPrefs(userId: Int): SharedPreferences {

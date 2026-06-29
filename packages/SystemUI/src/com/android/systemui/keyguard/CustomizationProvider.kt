@@ -35,9 +35,12 @@ import com.android.systemui.application.ContentProviderContextAvailableCallback
 import com.android.systemui.application.ContentProviderContextInitializer
 import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardQuickAffordanceInteractor
 import com.android.systemui.keyguard.ui.preview.KeyguardRemotePreviewManager
+import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shared.Flags
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import dagger.Lazy
 import javax.inject.Inject
@@ -49,6 +52,9 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
     @Inject lateinit var shadeModeInteractor: Lazy<ShadeModeInteractor>
     @Inject lateinit var fingerprintPropertyInteractor: Lazy<FingerprintPropertyInteractor>
     @Inject lateinit var previewManager: Lazy<KeyguardRemotePreviewManager>
+    @Inject
+    lateinit var appLaunchQuickAffordanceInteractor: Lazy<AppLaunchQuickAffordanceInteractor>
+    @Inject lateinit var userTracker: Lazy<UserTracker>
     @Inject @Main lateinit var mainDispatcher: CoroutineDispatcher
 
     private var contextAvailableCallback: ContentProviderContextAvailableCallback? = null
@@ -183,6 +189,9 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
     }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        if (Flags.appLaunchQuickAffordances()) {
+            if (!::mainDispatcher.isInitialized) return null
+        }
         return if (
             requireContext()
                 .checkPermission(
@@ -191,6 +200,33 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     Binder.getCallingUid(),
                 ) == PackageManager.PERMISSION_GRANTED
         ) {
+            if (Flags.appLaunchQuickAffordances()) {
+                if (method == "apply_app_shortcuts") {
+                    appLaunchQuickAffordanceInteractor.get().applyChanges()
+                    return Bundle().apply { putBoolean("success", true) }
+                }
+                if (method == "reset_app_shortcuts") {
+                    appLaunchQuickAffordanceInteractor.get().resetChanges()
+                    return Bundle().apply { putBoolean("success", true) }
+                }
+                if (method == "has_staged_shortcut_changes") {
+                    val hasChanges = appLaunchQuickAffordanceInteractor.get().hasStagedChanges()
+                    return Bundle().apply { putBoolean("has_staged_changes", hasChanges) }
+                }
+                if (method == "get_icon_package_name") {
+                    val resId = arg?.toIntOrNull() ?: return null
+                    val packageName =
+                        appLaunchQuickAffordanceInteractor
+                            .get()
+                            .getPackageNameForIconResourceId(resId)
+                    return Bundle().apply { putString("package_name", packageName) }
+                }
+
+                if (method == "get_affordance_icon") {
+                    return null
+                }
+            }
+
             previewManager.get().preview(extras)
         } else {
             null
@@ -284,6 +320,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ID,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON_PACKAGE_NAME,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
@@ -304,6 +341,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                             representation.id,
                             representation.name,
                             representation.iconResourceId,
+                            representation.iconPackageName,
                             if (representation.isEnabled) 1 else 0,
                             representation.enablementTitle,
                             representation.enablementExplanation,

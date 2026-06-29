@@ -25,6 +25,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.UserHandle
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.SurfaceControlViewHost
@@ -48,6 +49,7 @@ import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanc
 import com.android.systemui.keyguard.data.repository.FakeBiometricSettingsRepository
 import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository
 import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
+import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory
 import com.android.systemui.keyguard.domain.interactor.KeyguardQuickAffordanceInteractor
 import com.android.systemui.keyguard.shared.quickaffordance.KeyguardQuickAffordancesMetricsLogger
@@ -65,6 +67,7 @@ import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceI
 import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.domain.interactor.shadeInteractor
+import com.android.systemui.shared.Flags.FLAG_APP_LAUNCH_QUICK_AFFORDANCES
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -110,6 +113,8 @@ class CustomizationProviderTest : SysuiTestCase() {
     @Mock private lateinit var devicePolicyManager: DevicePolicyManager
     @Mock private lateinit var logger: KeyguardQuickAffordancesLogger
     @Mock private lateinit var metricsLogger: KeyguardQuickAffordancesMetricsLogger
+    @Mock
+    private lateinit var appLaunchQuickAffordanceInteractor: AppLaunchQuickAffordanceInteractor
 
     private lateinit var preview: KeyguardPreview
     private lateinit var dockManager: DockManagerFake
@@ -225,6 +230,10 @@ class CustomizationProviderTest : SysuiTestCase() {
         underTest.shadeModeInteractor = dagger.Lazy { mock() }
         underTest.fingerprintPropertyInteractor = dagger.Lazy { mock() }
         underTest.previewManager = dagger.Lazy { previewManager }
+        underTest.appLaunchQuickAffordanceInteractor = dagger.Lazy {
+            appLaunchQuickAffordanceInteractor
+        }
+        underTest.userTracker = dagger.Lazy { userTracker }
         underTest.mainDispatcher = testDispatcher
 
         underTest.attachInfoForTesting(
@@ -295,129 +304,143 @@ class CustomizationProviderTest : SysuiTestCase() {
     }
 
     @Test
-    fun insertAndQuerySelection() =
-        testScope.runTest {
-            val slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START
-            val affordanceId = AFFORDANCE_2
-            val affordanceName = AFFORDANCE_2_NAME
+    fun insertAndQuerySelection() = testScope.runTest {
+        val slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START
+        val affordanceId = AFFORDANCE_2
+        val affordanceName = AFFORDANCE_2_NAME
 
-            insertSelection(slotId = slotId, affordanceId = affordanceId)
+        insertSelection(slotId = slotId, affordanceId = affordanceId)
 
-            assertThat(querySelections())
-                .isEqualTo(
-                    listOf(
-                        Selection(
-                            slotId = slotId,
-                            affordanceId = affordanceId,
-                            affordanceName = affordanceName,
-                        )
+        assertThat(querySelections())
+            .isEqualTo(
+                listOf(
+                    Selection(
+                        slotId = slotId,
+                        affordanceId = affordanceId,
+                        affordanceName = affordanceName,
                     )
                 )
-        }
+            )
+    }
 
     @Test
-    fun querySlotsProvidesTwoSlots() =
-        testScope.runTest {
-            assertThat(querySlots())
-                .isEqualTo(
-                    listOf(
-                        Slot(id = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, capacity = 1),
-                        Slot(id = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, capacity = 1),
+    fun querySlotsProvidesTwoSlots() = testScope.runTest {
+        assertThat(querySlots())
+            .isEqualTo(
+                listOf(
+                    Slot(id = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, capacity = 1),
+                    Slot(id = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, capacity = 1),
+                )
+            )
+        runCurrent()
+    }
+
+    @Test
+    fun queryAffordancesProvidesTwoAffordances() = testScope.runTest {
+        assertThat(queryAffordances())
+            .isEqualTo(
+                listOf(
+                    Affordance(id = AFFORDANCE_1, name = AFFORDANCE_1_NAME, iconResourceId = 1),
+                    Affordance(id = AFFORDANCE_2, name = AFFORDANCE_2_NAME, iconResourceId = 2),
+                )
+            )
+    }
+
+    @Test
+    fun deleteAndQuerySelection() = testScope.runTest {
+        insertSelection(
+            slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
+            affordanceId = AFFORDANCE_1,
+        )
+        insertSelection(
+            slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
+            affordanceId = AFFORDANCE_2,
+        )
+
+        context.contentResolver.delete(
+            Contract.LockScreenQuickAffordances.SelectionTable.URI,
+            "${Contract.LockScreenQuickAffordances.SelectionTable.Columns.SLOT_ID} = ? AND" +
+                " ${Contract.LockScreenQuickAffordances.SelectionTable.Columns.AFFORDANCE_ID}" +
+                " = ?",
+            arrayOf(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, AFFORDANCE_2),
+        )
+
+        assertThat(querySelections())
+            .isEqualTo(
+                listOf(
+                    Selection(
+                        slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
+                        affordanceId = AFFORDANCE_1,
+                        affordanceName = AFFORDANCE_1_NAME,
                     )
                 )
-            runCurrent()
-        }
+            )
+    }
 
     @Test
-    fun queryAffordancesProvidesTwoAffordances() =
-        testScope.runTest {
-            assertThat(queryAffordances())
-                .isEqualTo(
-                    listOf(
-                        Affordance(id = AFFORDANCE_1, name = AFFORDANCE_1_NAME, iconResourceId = 1),
-                        Affordance(id = AFFORDANCE_2, name = AFFORDANCE_2_NAME, iconResourceId = 2),
+    fun deleteAllSelectionsInAslot() = testScope.runTest {
+        insertSelection(
+            slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
+            affordanceId = AFFORDANCE_1,
+        )
+        insertSelection(
+            slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
+            affordanceId = AFFORDANCE_2,
+        )
+
+        context.contentResolver.delete(
+            Contract.LockScreenQuickAffordances.SelectionTable.URI,
+            Contract.LockScreenQuickAffordances.SelectionTable.Columns.SLOT_ID,
+            arrayOf(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END),
+        )
+
+        assertThat(querySelections())
+            .isEqualTo(
+                listOf(
+                    Selection(
+                        slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
+                        affordanceId = AFFORDANCE_1,
+                        affordanceName = AFFORDANCE_1_NAME,
                     )
                 )
-        }
+            )
+    }
 
     @Test
-    fun deleteAndQuerySelection() =
-        testScope.runTest {
-            insertSelection(
-                slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
-                affordanceId = AFFORDANCE_1,
-            )
-            insertSelection(
-                slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
-                affordanceId = AFFORDANCE_2,
-            )
+    fun preview() = testScope.runTest {
+        val hostToken: IBinder = mock()
+        whenever(preview.repository.hostToken).thenReturn(hostToken)
+        val extras = Bundle()
 
-            context.contentResolver.delete(
-                Contract.LockScreenQuickAffordances.SelectionTable.URI,
-                "${Contract.LockScreenQuickAffordances.SelectionTable.Columns.SLOT_ID} = ? AND" +
-                    " ${Contract.LockScreenQuickAffordances.SelectionTable.Columns.AFFORDANCE_ID}" +
-                    " = ?",
-                arrayOf(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END, AFFORDANCE_2),
-            )
+        val result = underTest.call("whatever", "anything", extras)
 
-            assertThat(querySelections())
-                .isEqualTo(
-                    listOf(
-                        Selection(
-                            slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
-                            affordanceId = AFFORDANCE_1,
-                            affordanceName = AFFORDANCE_1_NAME,
-                        )
-                    )
-                )
-        }
+        verify(previewRenderer).render()
+        verify(hostToken).linkToDeath(any(), anyInt())
+        assertThat(result!!).isNotNull()
+        assertThat(result.get(KeyguardRemotePreviewManager.KEY_PREVIEW_SURFACE_PACKAGE))
+            .isEqualTo(previewSurfacePackage)
+        assertThat(result.containsKey(KeyguardRemotePreviewManager.KEY_PREVIEW_CALLBACK))
+    }
 
     @Test
-    fun deleteAllSelectionsInAslot() =
-        testScope.runTest {
-            insertSelection(
-                slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
-                affordanceId = AFFORDANCE_1,
-            )
-            insertSelection(
-                slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END,
-                affordanceId = AFFORDANCE_2,
-            )
-
-            context.contentResolver.delete(
-                Contract.LockScreenQuickAffordances.SelectionTable.URI,
-                Contract.LockScreenQuickAffordances.SelectionTable.Columns.SLOT_ID,
-                arrayOf(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_END),
-            )
-
-            assertThat(querySelections())
-                .isEqualTo(
-                    listOf(
-                        Selection(
-                            slotId = KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
-                            affordanceId = AFFORDANCE_1,
-                            affordanceName = AFFORDANCE_1_NAME,
-                        )
-                    )
-                )
-        }
+    @EnableFlags(FLAG_APP_LAUNCH_QUICK_AFFORDANCES)
+    fun call_whenNotInitialized_returnsNull() {
+        val provider = CustomizationProvider()
+        val result = provider.call("get_icon_package_name", "123", null)
+        assertThat(result).isNull()
+    }
 
     @Test
-    fun preview() =
-        testScope.runTest {
-            val hostToken: IBinder = mock()
-            whenever(preview.repository.hostToken).thenReturn(hostToken)
-            val extras = Bundle()
+    @EnableFlags(FLAG_APP_LAUNCH_QUICK_AFFORDANCES)
+    fun call_getIconPackageName_returnsPackageName() {
+        whenever(appLaunchQuickAffordanceInteractor.getPackageNameForIconResourceId(123))
+            .thenReturn("com.example.app")
 
-            val result = underTest.call("whatever", "anything", extras)
+        val result = underTest.call("get_icon_package_name", "123", null)
 
-            verify(previewRenderer).render()
-            verify(hostToken).linkToDeath(any(), anyInt())
-            assertThat(result!!).isNotNull()
-            assertThat(result.get(KeyguardRemotePreviewManager.KEY_PREVIEW_SURFACE_PACKAGE))
-                .isEqualTo(previewSurfacePackage)
-            assertThat(result.containsKey(KeyguardRemotePreviewManager.KEY_PREVIEW_CALLBACK))
-        }
+        assertThat(result).isNotNull()
+        assertThat(result!!.getString("package_name")).isEqualTo("com.example.app")
+    }
 
     private fun insertSelection(slotId: String, affordanceId: String) {
         context.contentResolver.insert(

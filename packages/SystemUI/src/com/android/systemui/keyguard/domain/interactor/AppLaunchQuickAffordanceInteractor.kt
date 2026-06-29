@@ -112,9 +112,7 @@ constructor(
             }
             .flowOn(backgroundDispatcher)
             .distinctUntilChanged()
-            .onEach {
-                notifyLockscreenQuickAffordanceChanges()
-            }
+            .onEach { notifyLockscreenQuickAffordanceChanges() }
             .stateIn(
                 scope = applicationScope,
                 started = SharingStarted.Eagerly,
@@ -124,10 +122,7 @@ constructor(
     /**
      * Check each element of the AppLaunchShortcutInfo, if available, and ensure that it is valid
      */
-    private fun isShortcutValid(
-        info: AppLaunchShortcutInfo,
-        currentUser: UserHandle,
-    ): Boolean {
+    private fun isShortcutValid(info: AppLaunchShortcutInfo, currentUser: UserHandle): Boolean {
         // TODO(b/525099320) possibly remove shortcuts if they are valid within here
         val packageName = info.packageName
         val isPackageEnabled =
@@ -191,11 +186,7 @@ constructor(
                 launchIntent.component ?: return false
             }
         try {
-            val activityInfo =
-                packageManager.getActivityInfo(
-                    componentName,
-                    0,
-                )
+            val activityInfo = packageManager.getActivityInfo(componentName, 0)
             val hasFlagShowWhenLocked =
                 (activityInfo.flags and ActivityInfo.FLAG_SHOW_WHEN_LOCKED) != 0
             return hasFlagShowWhenLocked
@@ -216,10 +207,7 @@ constructor(
         return labelCache[info.key] ?: queryShortcutLabel(info, UserHandle.of(userId))
     }
 
-    private fun queryShortcutIconResourceId(
-        info: AppLaunchShortcutInfo,
-        user: UserHandle,
-    ): Int {
+    private fun queryShortcutIconResourceId(info: AppLaunchShortcutInfo, user: UserHandle): Int {
         val appShortcutId = info.appShortcutId
         if (appShortcutId != null) {
             val query =
@@ -247,12 +235,7 @@ constructor(
         }
 
         try {
-            val appInfo =
-                launcherApps?.getApplicationInfo(
-                    info.packageName,
-                    0,
-                    user,
-                )
+            val appInfo = launcherApps?.getApplicationInfo(info.packageName, 0, user)
             if (appInfo != null) {
                 return appInfo.icon
             }
@@ -263,10 +246,7 @@ constructor(
         return 0
     }
 
-    private fun queryShortcutLabel(
-        info: AppLaunchShortcutInfo,
-        currentUser: UserHandle,
-    ): String {
+    private fun queryShortcutLabel(info: AppLaunchShortcutInfo, currentUser: UserHandle): String {
         val appShortcutId = info.appShortcutId
         if (appShortcutId != null) {
             val query =
@@ -295,12 +275,7 @@ constructor(
         }
 
         try {
-            val appInfo =
-                launcherApps?.getApplicationInfo(
-                    info.packageName,
-                    0,
-                    currentUser,
-                )
+            val appInfo = launcherApps?.getApplicationInfo(info.packageName, 0, currentUser)
             if (appInfo != null) {
                 val label =
                     packageManager.getUserBadgedLabel(
@@ -325,9 +300,7 @@ constructor(
     }
 
     fun getIntentForClassName(info: AppLaunchShortcutInfo): Intent {
-        return Intent().apply {
-            component = ComponentName(info.packageName, info.className!!)
-        }
+        return Intent().apply { component = ComponentName(info.packageName, info.className!!) }
     }
 
     fun launchAppShortcut(info: AppLaunchShortcutInfo) {
@@ -360,9 +333,71 @@ constructor(
         )
     }
 
+    /**
+     * Retrieve the latest staged or committed shortcut info for the given key synchronously. This
+     * avoids asynchronous flow delays for picker/settings queries.
+     */
     fun getAppLaunchShortcutInfo(key: String): AppLaunchShortcutInfo? {
-        // TODO(522837750) This will be used to retrieve app launch shortcut information
+        val userId = selectedUserInteractor.getSelectedUserId()
+        return repository.stagedAppLaunchShortcutInfos.value[key]
+            ?: repository.getStoredAppLaunchShortcutInfos(userId)[key]
+    }
+
+    fun stageShortcutChange(
+        packageName: String,
+        className: String?,
+        shortcutId: String?,
+        targetKey: String? = null,
+    ) {
+        val userId = selectedUserInteractor.getSelectedUserId()
+        val key = targetKey ?: repository.getFirstAvailableStagedKey(userId) ?: return
+        val info = AppLaunchShortcutInfo(key, packageName, className, shortcutId)
+        repository.stagedAppLaunchShortcutInfos.value =
+            repository.stagedAppLaunchShortcutInfos.value.toMutableMap().apply { put(key, info) }
+        notifyLockscreenQuickAffordanceChanges()
+    }
+
+    fun stageShortcutDeletion(key: String) {
+        repository.stagedAppLaunchShortcutInfos.value =
+            repository.stagedAppLaunchShortcutInfos.value.toMutableMap().apply { remove(key) }
+        notifyLockscreenQuickAffordanceChanges()
+    }
+
+    fun getPackageNameForIconResourceId(iconResourceId: Int): String? {
+        // First try to retrieve the package name from stagedShortcuts
+        repository.stagedAppLaunchShortcutInfos.value.values.forEach { info ->
+            if (getShortcutIconResourceId(info) == iconResourceId) {
+                return info.packageName
+            }
+        }
+        // Fall back to stored
+        val userId = selectedUserInteractor.getSelectedUserId()
+        repository.getStoredAppLaunchShortcutInfos(userId).values.forEach { info ->
+            if (getShortcutIconResourceId(info) == iconResourceId) {
+                return info.packageName
+            }
+        }
         return null
+    }
+
+    fun applyChanges() {
+        val userId = selectedUserInteractor.getSelectedUserId()
+        repository.applyChanges(userId)
+        notifyLockscreenQuickAffordanceChanges()
+    }
+
+    fun hasStagedChanges(): Boolean {
+        val userId = selectedUserInteractor.getSelectedUserId()
+        val committed = repository.getStoredAppLaunchShortcutInfos(userId)
+        val staged = repository.stagedAppLaunchShortcutInfos.value
+        return committed != staged
+    }
+
+    fun resetChanges() {
+        val userId = selectedUserInteractor.getSelectedUserId()
+        repository.stagedAppLaunchShortcutInfos.value =
+            repository.getStoredAppLaunchShortcutInfos(userId)
+        notifyLockscreenQuickAffordanceChanges()
     }
 
     companion object {

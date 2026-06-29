@@ -147,4 +147,65 @@ class AppLaunchQuickAffordanceRepositoryTest : SysuiTestCase() {
                 )
             )
     }
+
+    @Test
+    fun applyChanges_writesStagedShortcutsToSharedPreferences() = kosmos.runTest {
+        // Given
+        val userId = 10
+        val map =
+            mapOf(
+                "app_launch_0" to
+                    AppLaunchShortcutInfo(
+                        "app_launch_0",
+                        "com.example.app",
+                        "com.example.app.MainActivity",
+                        "shortcut_id_0",
+                    )
+            )
+        underTest.stagedAppLaunchShortcutInfos.value = map
+
+        // When
+        underTest.applyChanges(userId)
+
+        // Then
+        val result = underTest.getStoredAppLaunchShortcutInfos(userId)
+        assertThat(result).isEqualTo(map)
+    }
+
+    @Test
+    fun getFirstAvailableKey_returnsFirstUnusedKey() = kosmos.runTest {
+        // Given
+        val userId = 10
+        underTest.stagedAppLaunchShortcutInfos.value =
+            mapOf(
+                "app_launch_0" to
+                    AppLaunchShortcutInfo("app_launch_0", "com.example.app0", null, null),
+                "app_launch_1" to
+                    AppLaunchShortcutInfo("app_launch_1", "com.example.app1", null, null),
+            )
+
+        // When
+        val result = underTest.getFirstAvailableStagedKey(userId)
+
+        // Then
+        assertThat(result).isEqualTo("app_launch_2")
+    }
+
+    @Test
+    fun getFirstAvailableKey_whenAllUsed_returnsNull() = kosmos.runTest {
+        // Given
+        val userId = 10
+        val map = mutableMapOf<String, AppLaunchShortcutInfo>()
+        for (i in 0 until AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS) {
+            val key = "app_launch_$i"
+            map[key] = AppLaunchShortcutInfo(key, "com.example.app$i", null, null)
+        }
+        underTest.stagedAppLaunchShortcutInfos.value = map
+
+        // When
+        val result = underTest.getFirstAvailableStagedKey(userId)
+
+        // Then
+        assertThat(result).isNull()
+    }
 }
