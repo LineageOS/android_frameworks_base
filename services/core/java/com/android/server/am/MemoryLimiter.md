@@ -145,6 +145,38 @@ in units of MiB.
 -   **swapVisible**: The amount of swap allowed to visible processes.
 -   **swapNotVisible**: The amount of swap allowed to not-visible processes.
 
+### Device Memory Limit Guidelines
+
+When configuring memory limits for your device, consider the following guidelines:
+
+-   **Tailor limits to hardware capabilities**: Device OEMs can set limits that
+    are tailored to their device hardware capabilities. Android recommends the
+    following ranges:
+    -   **Visible processes**: At least 1/2 and at most 2/3 of total physical
+        RAM.
+    -   **Not-visible processes**: 1/4 to 1/3 of total physical RAM.
+
+    OEMs can make different determinations based on device capabilities and use
+    cases.
+
+-   **No runtime API for apps**: As of Android 17 (SDK 37), apps don't have an
+    API to query the memory limits at runtime. OEMs should take this into
+    account and avoid setting limits too low, ensuring apps don't hit limits
+    during reasonable use cases.
+
+-   **Universal application**: The limits apply to all app processes on the
+    device, including preinstalled apps. There is no allowlist to exempt certain
+    apps from these limits.
+
+Note: When an app process approaches its limit, the operating system directs
+memory reclaim efforts at that process to help it stay under the limit. This
+includes dropping clean file-backed memory that is resident but hasn't been
+accessed recently, or swapping not recently used anonymous pages to ZRAM. If app
+processes still exceed this limit and are eventually killed, it most likely
+happens due to persistent and growing memory leaks in the app that exceed the
+operating system's ability to keep the app under the limit using swap and
+reclaim techniques.
+
 ### Modifying Configuration
 
 To change the system-wide limits:
