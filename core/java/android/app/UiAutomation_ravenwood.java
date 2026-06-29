@@ -15,7 +15,7 @@
  */
 package android.app;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
 
 import android.annotation.Nullable;
 import android.content.res.Configuration;
@@ -34,7 +34,7 @@ public class UiAutomation_ravenwood {
 
     /** Redirection target */
     static boolean setRotation(UiAutomation self, int rotation) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
 
         // There's no screen auto-rotation on Ravenwood, so we just ignore freeze / unfreeze.
         if (rotation == UiAutomation.ROTATION_FREEZE_CURRENT) {
@@ -88,7 +88,7 @@ public class UiAutomation_ravenwood {
 
     /** Redirection target */
     static ParcelFileDescriptor executeShellCommand(UiAutomation self, String command) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return RavenwoodShellCommandHandler.getInstance().executeShellCommand(self, command);
     }
 }

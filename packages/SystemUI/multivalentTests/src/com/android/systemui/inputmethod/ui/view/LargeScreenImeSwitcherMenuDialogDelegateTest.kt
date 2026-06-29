@@ -117,14 +117,7 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
     @Test
     fun dialog_containsLargeScreenContent() {
         runTestAndDismiss {
-            val underTest =
-                LargeScreenImeSwitcherMenuDialogDelegate(
-                    context = kosmos.applicationContext,
-                    entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
-                    viewModelFactory = { kosmos.imeSwitcherMenuViewModel },
-                    sysuiDialogFactory = kosmos.systemUIDialogFactory,
-                    navigationModeController = kosmos.navigationModeController,
-                )
+            val underTest = createDelegate()
 
             composeTestRule.runOnUiThread {
                 val dialog = underTest.createDialog()
@@ -141,29 +134,11 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
      */
     @Test
     fun dialog_hasBottomEndGravity_forDefaultEntryPoint_inGestureMode() {
-        runTestAndDismiss {
-            whenever(kosmos.navigationModeController.navigationMode)
-                .thenReturn(WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL)
-            composeTestRule.runOnUiThread {
-                val dialog =
-                    LargeScreenImeSwitcherMenuDialogDelegate(
-                            context = kosmos.applicationContext,
-                            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
-                            viewModelFactory = { kosmos.imeSwitcherMenuViewModel },
-                            sysuiDialogFactory = kosmos.systemUIDialogFactory,
-                            navigationModeController = kosmos.navigationModeController,
-                        )
-                        .createDialog()
-                toDismiss = dialog
-
-                val expectedGravity =
-                    Gravity.getAbsoluteGravity(
-                        Gravity.BOTTOM or Gravity.END,
-                        kosmos.applicationContext.resources.configuration.layoutDirection,
-                    )
-                assertThat(dialog.window?.attributes?.gravity).isEqualTo(expectedGravity)
-            }
-        }
+        verifyDialogGravity(
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            expectedBaseGravity = Gravity.BOTTOM or Gravity.END,
+            navigationMode = WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL,
+        )
     }
 
     /**
@@ -172,56 +147,53 @@ class LargeScreenImeSwitcherMenuDialogDelegateTest : SysuiTestCase() {
      */
     @Test
     fun dialog_hasBottomStartGravity_forDefaultEntryPoint_in3ButtonMode() {
-        runTestAndDismiss {
-            whenever(kosmos.navigationModeController.navigationMode)
-                .thenReturn(WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON)
-            composeTestRule.runOnUiThread {
-                val dialog =
-                    LargeScreenImeSwitcherMenuDialogDelegate(
-                            context = kosmos.applicationContext,
-                            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
-                            viewModelFactory = { kosmos.imeSwitcherMenuViewModel },
-                            sysuiDialogFactory = kosmos.systemUIDialogFactory,
-                            navigationModeController = kosmos.navigationModeController,
-                        )
-                        .createDialog()
-                toDismiss = dialog
-
-                val expectedGravity =
-                    Gravity.getAbsoluteGravity(
-                        Gravity.BOTTOM or Gravity.START,
-                        kosmos.applicationContext.resources.configuration.layoutDirection,
-                    )
-                assertThat(dialog.window?.attributes?.gravity).isEqualTo(expectedGravity)
-            }
-        }
+        verifyDialogGravity(
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+            expectedBaseGravity = Gravity.BOTTOM or Gravity.START,
+            navigationMode = WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON,
+        )
     }
 
     /** Verifies that the dialog has TOP|END gravity for the status bar chip entry point. */
     @Test
     fun dialog_hasTopEndGravity_forStatusBarChipEntryPoint() {
+        verifyDialogGravity(
+            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+            expectedBaseGravity = Gravity.TOP or Gravity.END,
+        )
+    }
+
+    private fun verifyDialogGravity(
+        entryPoint: Int,
+        expectedBaseGravity: Int,
+        navigationMode: Int? = null,
+    ) {
         runTestAndDismiss {
+            if (navigationMode != null) {
+                whenever(kosmos.navigationModeController.navigationMode).thenReturn(navigationMode)
+            }
             composeTestRule.runOnUiThread {
-                val dialog =
-                    LargeScreenImeSwitcherMenuDialogDelegate(
-                            context = kosmos.applicationContext,
-                            entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
-                            viewModelFactory = { kosmos.imeSwitcherMenuViewModel },
-                            sysuiDialogFactory = kosmos.systemUIDialogFactory,
-                            navigationModeController = kosmos.navigationModeController,
-                        )
-                        .createDialog()
+                val dialog = createDelegate(entryPoint).createDialog()
                 toDismiss = dialog
 
                 val expectedGravity =
                     Gravity.getAbsoluteGravity(
-                        Gravity.TOP or Gravity.END,
+                        expectedBaseGravity,
                         kosmos.applicationContext.resources.configuration.layoutDirection,
                     )
                 assertThat(dialog.window?.attributes?.gravity).isEqualTo(expectedGravity)
             }
         }
     }
+
+    private fun createDelegate(entryPoint: Int = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT) =
+        LargeScreenImeSwitcherMenuDialogDelegate(
+            context = kosmos.applicationContext,
+            entryPoint = entryPoint,
+            viewModelFactory = { kosmos.imeSwitcherMenuViewModel },
+            sysuiDialogFactory = kosmos.systemUIDialogFactory,
+            navigationModeController = kosmos.navigationModeController,
+        )
 
     /** Runs the given test block and dismisses any dialog at the end. */
     private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) =

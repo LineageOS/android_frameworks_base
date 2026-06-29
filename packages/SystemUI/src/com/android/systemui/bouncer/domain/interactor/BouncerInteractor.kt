@@ -52,7 +52,6 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
-import com.android.text.flags.Flags as TextFlags
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -125,25 +124,21 @@ constructor(
 
     /** Whether characters in password/secret fields should be obfuscated based on input source. */
     val isPasswordObfuscationRequired: Flow<Boolean> =
-        if (!TextFlags.splitShowPasswordsToTouchAndPhysical()) {
-            flowOf(false)
-        } else {
-            combine(
-                configurationInteractor.configurationValues,
-                authenticationInteractor.isShowPasswordsTouchEnabled,
-                authenticationInteractor.isShowPasswordsPhysicalEnabled,
-            ) { config, touchEnabled, physicalEnabled ->
-                if (
-                    !CompatChanges.isChangeEnabled(
-                        ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL
-                    )
-                ) {
-                    false
-                } else {
-                    val keyboardConnected = config.keyboard != Configuration.KEYBOARD_NOKEYS
-                    val shouldShow = if (keyboardConnected) physicalEnabled else touchEnabled
-                    !shouldShow
-                }
+        combine(
+            configurationInteractor.configurationValues,
+            authenticationInteractor.isShowPasswordsTouchEnabled,
+            authenticationInteractor.isShowPasswordsPhysicalEnabled,
+        ) { config, touchEnabled, physicalEnabled ->
+            if (
+                !CompatChanges.isChangeEnabled(
+                    ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL
+                )
+            ) {
+                false
+            } else {
+                val keyboardConnected = config.keyboard != Configuration.KEYBOARD_NOKEYS
+                val shouldShow = if (keyboardConnected) physicalEnabled else touchEnabled
+                !shouldShow
             }
         }
 

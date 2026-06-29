@@ -37,7 +37,6 @@ import android.view.KeyEvent;
 import android.view.View;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.text.flags.Flags;
 
 import java.lang.ref.WeakReference;
 
@@ -296,8 +295,7 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
             contentResolver.registerContentObserver(
                     Settings.System.CONTENT_URI, true, mSystemObserver);
         }
-        if (Flags.splitShowPasswordsToTouchAndPhysical()
-                && CompatChanges.isChangeEnabled(
+        if (CompatChanges.isChangeEnabled(
                         ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)) {
             if (mShowSecretsUnregisterRunnable == null) {
                 mShowSecretsUnregisterRunnable =
@@ -342,8 +340,7 @@ public class TextKeyListener extends BaseKeyListener implements SpanWatcher {
         boolean touch = false;
         boolean physical = false;
 
-        if (Flags.splitShowPasswordsToTouchAndPhysical()
-                && CompatChanges.isChangeEnabled(
+        if (CompatChanges.isChangeEnabled(
                         ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)) {
             touch = ShowSecretsSetting.shouldShowTouchInput(context);
             physical = ShowSecretsSetting.shouldShowPhysicalInput(context);

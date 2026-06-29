@@ -1024,6 +1024,11 @@ class TransitionController {
             }
             return transition;
         }
+        if (transition.hasStarted()) {
+            Slog.wtfStack(TAG, "Skip requestStart for transition #" + transition.getSyncId()
+                    + " which has already started, likely due to a timeout while queued.");
+            return transition;
+        }
         try {
             ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS,
                     "Requesting StartTransition: %s", transition);

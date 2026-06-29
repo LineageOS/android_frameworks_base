@@ -23,12 +23,10 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.concurrency.fakeExecutor
-import com.android.systemui.flags.BrokenWithSceneContainer
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.WakefulnessLifecycle
-import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
@@ -38,7 +36,12 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.plugins.statusbar.statusBarStateController
+import com.android.systemui.scene.data.repository.Idle
+import com.android.systemui.scene.data.repository.Transition
+import com.android.systemui.scene.data.repository.setSceneTransition
+import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.data.repository.ShadeAnimationRepository
 import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.shade.data.repository.shadeRepository
@@ -63,6 +66,7 @@ import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -540,33 +544,32 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
 
     @Test
     @EnableSceneContainer
-    @BrokenWithSceneContainer(bugId = 377868472) // mReorderingAllowed is broken with SceneContainer
     fun testNotLockscreenInGoneTransition_invalidationCalled() =
         testScope.runTest {
             // GIVEN visual stability is being maintained b/c animation is playing
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.GONE,
-                    1f,
-                    TransitionState.RUNNING,
-                ),
-                /* validateStep = */ false,
+            kosmos.setTransition(
+                sceneTransition = Transition(from = Scenes.Lockscreen, to = Scenes.Gone),
+                stateTransition =
+                    TransitionStep(
+                        from = KeyguardState.LOCKSCREEN,
+                        to = KeyguardState.GONE,
+                        value = 1f,
+                        transitionState = TransitionState.RUNNING,
+                    ),
             )
-            testScope.testScheduler.runCurrent()
             assertThat(notifStabilityManager.isPipelineRunAllowed()).isFalse()
 
             // WHEN the animation has stopped playing
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.GONE,
-                    1f,
-                    TransitionState.FINISHED,
-                ),
-                /* validateStep = */ false,
+            kosmos.setTransition(
+                sceneTransition = Idle(Scenes.Gone),
+                stateTransition =
+                    TransitionStep(
+                        from = KeyguardState.LOCKSCREEN,
+                        to = KeyguardState.GONE,
+                        value = 1f,
+                        transitionState = TransitionState.FINISHED,
+                    ),
             )
-            testScope.testScheduler.runCurrent()
 
             // THEN invalidate is called, b/c we were previously suppressing the pipeline from
             // running
@@ -619,15 +622,14 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    @BrokenWithSceneContainer(bugId = 377868472) // mReorderingAllowed is broken with SceneContainer
     fun testCommunalShowingWillNotSuppressReordering() =
         testScope.runTest {
             // GIVEN panel is expanded, communal is showing, and QS is collapsed
             setPulsing(false)
             setFullyDozed(false)
             setSleepy(false)
-            setPanelExpanded(true)
             setQsExpanded(false)
+            setPanelExpanded(true)
             setCommunalShowing(true)
 
             // THEN Reordering should be allowed
@@ -642,8 +644,8 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
             setFullyDozed(false)
             setSleepy(false)
             setPanelExpanded(true)
-            setQsExpanded(true)
             setCommunalShowing(true)
+            setQsExpanded(true)
 
             // THEN Reordering should not be allowed
             assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isFalse()
@@ -906,19 +908,37 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     private fun setCommunalShowing(isShowing: Boolean) {
-        val showingFlow =
-            MutableStateFlow<ObservableTransitionState>(
-                ObservableTransitionState.Idle(
-                    if (isShowing) CommunalScenes.Communal else CommunalScenes.Blank
-                )
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.setSceneTransition(
+                if (isShowing) {
+                    Idle(Scenes.Communal)
+                } else {
+                    Idle(Scenes.Lockscreen)
+                }
             )
-        kosmos.communalSceneInteractor.setTransitionState(showingFlow)
-        testScope.testScheduler.runCurrent()
+            testScope.advanceUntilIdle()
+        } else {
+            val showingFlow =
+                MutableStateFlow<ObservableTransitionState>(
+                    ObservableTransitionState.Idle(
+                        if (isShowing) CommunalScenes.Communal else CommunalScenes.Blank
+                    )
+                )
+            kosmos.communalSceneInteractor.setTransitionState(showingFlow)
+            testScope.testScheduler.runCurrent()
+        }
     }
 
     private fun setQsExpanded(isExpanded: Boolean) {
-        kosmos.shadeRepository.setQsExpansion(if (isExpanded) 1.0f else 0.0f)
-        testScope.testScheduler.runCurrent()
+        if (SceneContainerFlag.isEnabled) {
+            if (isExpanded) {
+                kosmos.setSceneTransition(Idle(Scenes.QuickSettings))
+            }
+            testScope.advanceUntilIdle()
+        } else {
+            kosmos.shadeRepository.setQsExpansion(if (isExpanded) 1.0f else 0.0f)
+            testScope.testScheduler.runCurrent()
+        }
     }
 
     private fun setPulsing(pulsing: Boolean) = statusBarStateListener.onPulsingChanged(pulsing)
@@ -947,15 +967,17 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         lockscreenShowing: Float,
     ) {
         if (SceneContainerFlag.isEnabled) {
-            statusBarStateListener.onExpandedChanged(panelExpanded)
-            kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
-                makeLockscreenTransitionStep(lockscreenShowing),
-                /* validateStep = */ false,
-            )
+            val scene =
+                when {
+                    panelExpanded -> Scenes.Shade
+                    lockscreenShowing > 0.0f -> Scenes.Lockscreen
+                    else -> Scenes.Gone
+                }
+            kosmos.setSceneTransition(Idle(scene))
         } else {
             statusBarStateListener.onExpandedChanged(panelExpanded || lockscreenShowing > 0.0f)
         }
-        testScope.testScheduler.runCurrent()
+        testScope.advanceUntilIdle()
     }
 
     private fun makeLockscreenTransitionStep(value: Float): TransitionStep {

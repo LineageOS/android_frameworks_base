@@ -1124,6 +1124,11 @@ public class BackAnimationController implements RemoteCallable<BackAnimationCont
             if (mBackGestureStarted) {
                 mBackGestureStarted = false;
                 tryDispatchOnBackCancelled(mActiveCallback);
+                if (mBackNavigationInfo != null && mApps != null && mApps.length >= 1) {
+                    // The onBackStarted was dispatched to WindowOnBackInvokedDispatcher, so here
+                    // should also dispatch onBackCancelled to client to reset the touchTracker.
+                    tryDispatchOnBackCancelled(mBackNavigationInfo.getOnBackInvokedCallback());
+                }
                 finishBackNavigation(false);
                 ProtoLog.d(WM_SHELL_BACK_PREVIEW,
                         "resetTouchTracker -> reset an unfinished gesture");

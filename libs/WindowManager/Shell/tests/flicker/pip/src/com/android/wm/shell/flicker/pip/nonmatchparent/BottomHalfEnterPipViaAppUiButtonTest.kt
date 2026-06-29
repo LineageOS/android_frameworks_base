@@ -71,7 +71,7 @@ class BottomHalfEnterPipViaAppUiButtonTest(flicker: FlickerTest) :
     @Presubmit
     @Test
     override fun focusChanges() {
-        flicker.assertEventLog {
+        flicker.assertFocus {
             this.focusChanges(pipApp.packageName, LAUNCHING_APP_COMPONENT.packageName)
         }
     }

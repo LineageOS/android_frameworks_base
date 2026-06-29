@@ -43,7 +43,7 @@ data class TrackedField(
 )
 
 sealed interface TrackedParent {
-    object None : TrackedParent
+    data object None : TrackedParent
 
     data class Inlined(val id: Int) : TrackedParent
 

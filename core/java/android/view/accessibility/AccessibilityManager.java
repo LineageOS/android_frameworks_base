@@ -764,11 +764,14 @@ public final class AccessibilityManager {
      */
     @Hide
     public boolean isEventTypeRelevant(@AccessibilityEvent.EventType int eventType) {
+        if (!isEnabled()) {
+            return false;
+        }
         if (!android.view.accessibility.Flags.filterAccessibilityEvents()) {
-            return isEnabled();
+            return true;
         }
         synchronized (mLock) {
-            return isEnabled() && (eventType & mRelevantEventTypes) != 0;
+            return (eventType & mRelevantEventTypes) != 0;
         }
     }
 

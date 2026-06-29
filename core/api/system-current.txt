@@ -87,7 +87,7 @@ package android {
     field public static final String BIND_IMS_SERVICE = "android.permission.BIND_IMS_SERVICE";
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String BIND_INSIGHT_RENDERER_SERVICE = "android.permission.BIND_INSIGHT_RENDERER_SERVICE";
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE = "android.permission.BIND_INSIGHT_SURFACE_VISUALIZER_SERVICE";
-    field @FlaggedApi("android.security.afl_api") public static final String BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE = "android.permission.BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE";
+    field public static final String BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE = "android.permission.BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE";
     field public static final String BIND_KEYGUARD_APPWIDGET = "android.permission.BIND_KEYGUARD_APPWIDGET";
     field public static final String BIND_MOTION_CUES_SERVICE = "android.permission.BIND_MOTION_CUES_SERVICE";
     field public static final String BIND_MUSIC_RECOGNITION_SERVICE = "android.permission.BIND_MUSIC_RECOGNITION_SERVICE";
@@ -269,7 +269,7 @@ package android {
     field @FlaggedApi("android.media.tv.flags.media_quality_fw") public static final String MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE = "android.permission.MANAGE_GLOBAL_PICTURE_QUALITY_SERVICE";
     field @FlaggedApi("android.media.tv.flags.media_quality_fw") public static final String MANAGE_GLOBAL_SOUND_QUALITY_SERVICE = "android.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE";
     field public static final String MANAGE_HOTWORD_DETECTION = "android.permission.MANAGE_HOTWORD_DETECTION";
-    field @FlaggedApi("android.security.afl_api") public static final String MANAGE_INTRUSION_DETECTION_STATE = "android.permission.MANAGE_INTRUSION_DETECTION_STATE";
+    field public static final String MANAGE_INTRUSION_DETECTION_STATE = "android.permission.MANAGE_INTRUSION_DETECTION_STATE";
     field public static final String MANAGE_IPSEC_TUNNELS = "android.permission.MANAGE_IPSEC_TUNNELS";
     field public static final String MANAGE_LOW_POWER_STANDBY = "android.permission.MANAGE_LOW_POWER_STANDBY";
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final String MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE = "android.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE";
@@ -386,7 +386,7 @@ package android {
     field @FlaggedApi("android.companion.task_continuity") public static final String READ_HANDOFF_SETTINGS = "android.permission.READ_HANDOFF_SETTINGS";
     field @FlaggedApi("android.content.pm.get_resolved_apk_path") public static final String READ_INSTALLED_SESSION_PATHS = "android.permission.READ_INSTALLED_SESSION_PATHS";
     field public static final String READ_INSTALL_SESSIONS = "android.permission.READ_INSTALL_SESSIONS";
-    field @FlaggedApi("android.security.afl_api") public static final String READ_INTRUSION_DETECTION_STATE = "android.permission.READ_INTRUSION_DETECTION_STATE";
+    field public static final String READ_INTRUSION_DETECTION_STATE = "android.permission.READ_INTRUSION_DETECTION_STATE";
     field public static final String READ_LOCATION_BYPASS_ALLOWLIST = "android.permission.READ_LOCATION_BYPASS_ALLOWLIST";
     field @FlaggedApi("android.permission.flags.read_media_documents_permission_enabled") public static final String READ_MEDIA_DOCUMENTS = "android.permission.READ_MEDIA_DOCUMENTS";
     field public static final String READ_NETWORK_USAGE_HISTORY = "android.permission.READ_NETWORK_USAGE_HISTORY";
@@ -13423,6 +13423,10 @@ package android.os.allowlist {
     method @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void removeOnAllowlistChangedListener(@NonNull java.util.function.Consumer<android.os.allowlist.AllowlistRequest>);
     field public static final int ALLOWLIST_ID_APP_FUNCTION = 2; // 0x2
     field public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3; // 0x3
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_REGISTERED_STORE = 6; // 0x6
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_NAME";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_URL";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED = "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
     field public static final String REQUEST_KEY_FILTER_PACKAGES = "android.allowlist.request.key.FILTER_PACKAGES";
     field public static final String REQUEST_KEY_FILTER_TARGETS = "android.allowlist.request.key.FILTER_TARGETS";
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
@@ -14451,11 +14455,11 @@ package android.security.authenticationpolicy {
 
 package android.security.intrusiondetection {
 
-  @FlaggedApi("android.security.afl_api") public final class IntrusionDetectionEvent implements android.os.Parcelable {
+  public final class IntrusionDetectionEvent implements android.os.Parcelable {
     method @NonNull public static android.security.intrusiondetection.IntrusionDetectionEvent createForConnectEvent(@NonNull android.app.admin.ConnectEvent);
     method @NonNull public static android.security.intrusiondetection.IntrusionDetectionEvent createForDnsEvent(@NonNull android.app.admin.DnsEvent);
     method @NonNull public static android.security.intrusiondetection.IntrusionDetectionEvent createForSecurityEvent(@NonNull android.app.admin.SecurityLog.SecurityEvent);
-    method @FlaggedApi("android.security.afl_api") public int describeContents();
+    method public int describeContents();
     method @NonNull public android.app.admin.ConnectEvent getConnectEvent();
     method @NonNull public android.app.admin.DnsEvent getDnsEvent();
     method @NonNull public android.app.admin.SecurityLog.SecurityEvent getSecurityEvent();
@@ -14467,7 +14471,7 @@ package android.security.intrusiondetection {
     field public static final int SECURITY_EVENT = 0; // 0x0
   }
 
-  @FlaggedApi("android.security.afl_api") public class IntrusionDetectionEventTransport {
+  public class IntrusionDetectionEventTransport {
     ctor public IntrusionDetectionEventTransport();
     method public boolean addData(@NonNull java.util.List<android.security.intrusiondetection.IntrusionDetectionEvent>);
     method @NonNull public android.os.IBinder getBinder();
@@ -14475,7 +14479,7 @@ package android.security.intrusiondetection {
     method public boolean release();
   }
 
-  @FlaggedApi("android.security.afl_api") public class IntrusionDetectionManager {
+  public class IntrusionDetectionManager {
     method @RequiresPermission(android.Manifest.permission.READ_INTRUSION_DETECTION_STATE) public void addStateCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @RequiresPermission(android.Manifest.permission.MANAGE_INTRUSION_DETECTION_STATE) public void disable(@NonNull java.util.concurrent.Executor, @NonNull android.security.intrusiondetection.IntrusionDetectionManager.CommandCallback);
     method @RequiresPermission(android.Manifest.permission.MANAGE_INTRUSION_DETECTION_STATE) public void enable(@NonNull java.util.concurrent.Executor, @NonNull android.security.intrusiondetection.IntrusionDetectionManager.CommandCallback);
@@ -14489,7 +14493,7 @@ package android.security.intrusiondetection {
     field public static final int STATE_UNKNOWN = 0; // 0x0
   }
 
-  @FlaggedApi("android.security.afl_api") public static interface IntrusionDetectionManager.CommandCallback {
+  public static interface IntrusionDetectionManager.CommandCallback {
     method public void onFailure(int);
     method public void onSuccess();
   }

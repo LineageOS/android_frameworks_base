@@ -17,6 +17,8 @@
 package com.android.internal.vibrator.persistencev2;
 
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_AMPLITUDE;
+import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_AMPLITUDE_SCALE;
+import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_BEATS_PER_SECOND;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_DURATION_MILLIS;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_FREQUENCY_HZ;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_INITIAL_FREQUENCY;
@@ -32,6 +34,7 @@ import static com.android.internal.vibrator.persistencev2.XmlConstants.NAMESPACE
 import static com.android.internal.vibrator.persistencev2.XmlConstants.REPETITIONS_INFINITE;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_ADVANCED_ENVELOPE;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_BASIC_ENVELOPE;
+import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_BEATING_ENVELOPE;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_CONTROL_POINT;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_EVENT;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_HAPTIC_EFFECT;
@@ -73,6 +76,9 @@ public class VibrationEffectXmlParser {
     public static VibrationEffect parseTag(
             @NonNull TypedXmlPullParser parser)
             throws XmlParserException, IOException {
+        if (!android.os.vibrator.Flags.compositionApi()) {
+            throw new XmlParserException("Composition APIs are not supported");
+        }
         XmlValidator.checkTagHasNoUnexpectedAttributes(parser, ATTRIBUTE_VERSION);
 
         String version = parser.getAttributeValue(NAMESPACE, ATTRIBUTE_VERSION);
@@ -225,6 +231,8 @@ public class VibrationEffectXmlParser {
                     builder.addEnvelope(startTimeMillis, parseBasicEnvelope(parser));
             case TAG_ADVANCED_ENVELOPE ->
                     builder.addEnvelope(startTimeMillis, parseAdvancedEnvelope(parser));
+            case TAG_BEATING_ENVELOPE ->
+                    builder.addEnvelope(startTimeMillis, parseBeatingEnvelope(parser));
             case TAG_PRESET ->
                     builder.addPreset(startTimeMillis, parsePreset(parser));
             default ->
@@ -324,6 +332,48 @@ public class VibrationEffectXmlParser {
                 hasControlPoints, "AdvancedEnvelope must have at least one controlPoint");
         XmlReader.readEndTag(parser, TAG_ADVANCED_ENVELOPE, depth);
         return VibrationEffect.Envelope.create(builder);
+    }
+
+    private static VibrationEffect.Envelope parseBeatingEnvelope(TypedXmlPullParser parser)
+            throws XmlParserException, IOException {
+        XmlValidator.checkStartTag(parser, TAG_BEATING_ENVELOPE);
+        if (!android.os.vibrator.Flags.beatingEffectApi()) {
+            throw new XmlParserException("Beating envelopes are not supported");
+        }
+        XmlValidator.checkTagHasNoUnexpectedAttributes(
+                parser, ATTRIBUTE_SHARPNESS, ATTRIBUTE_BEATS_PER_SECOND);
+
+        float sharpness =
+                XmlReader.readAttributeFloatInRange(parser, ATTRIBUTE_SHARPNESS, 0f, 1f);
+        float bps = XmlReader.readAttributePositiveFloat(
+                parser, ATTRIBUTE_BEATS_PER_SECOND);
+
+        VibrationEffect.Envelope.BeatingEnvelopeBuilder builder =
+                new VibrationEffect.Envelope.BeatingEnvelopeBuilder(sharpness, bps);
+
+        int depth = parser.getDepth();
+        boolean hasControlPoints = false;
+        while (XmlReader.readNextTagWithin(parser, depth)) {
+            if (TAG_CONTROL_POINT.equals(parser.getName())) {
+                XmlValidator.checkTagHasNoUnexpectedAttributes(
+                        parser, ATTRIBUTE_AMPLITUDE_SCALE, ATTRIBUTE_DURATION_MILLIS);
+                float amplitudeScale = XmlReader.readAttributeFloatInRange(
+                        parser, ATTRIBUTE_AMPLITUDE_SCALE, 0f, 1f);
+                int durationMillis =
+                        XmlReader.readAttributeIntNonNegative(parser, ATTRIBUTE_DURATION_MILLIS);
+                builder.addControlPoint(amplitudeScale, durationMillis);
+                hasControlPoints = true;
+                XmlReader.readEndTag(parser);
+            } else {
+                throw new XmlParserException(
+                        "Unexpected tag " + parser.getName() + " in " + TAG_BEATING_ENVELOPE);
+            }
+        }
+
+        XmlValidator.checkParserCondition(
+                hasControlPoints, "BeatingEnvelope must have at least one controlPoint");
+        XmlReader.readEndTag(parser, TAG_BEATING_ENVELOPE, depth);
+        return builder.build();
     }
 
     private static VibrationEffect.Preset parsePreset(TypedXmlPullParser parser)

@@ -187,7 +187,7 @@ public final class Attestation {
         return "Attestation{" + "type=" + typeToString(mType) + '}';
     }
 
-    private static String typeToString(@AttestationType int type) {
+    static String typeToString(@AttestationType int type) {
         return switch (type) {
             case TYPE_AVF -> "AVF";
             case TYPE_TRUST_TOKEN -> "TRUST_TOKEN";

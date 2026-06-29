@@ -37,10 +37,14 @@ interface AgentIconInteractor {
      */
     fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?)
 
-    /** Sets the next agent task update. Returns the outcome from the set operation. */
-    // TODO: b/514311839 - Make this a suspend function in case the outcome needs to be returned at
-    // a later time (e.g. depending on the current UI state).
-    fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel
+    /**
+     * Sets the next agent task update. Returns the outcome of the set operation.
+     *
+     * The return value may often be delayed. For example, if the agent sends both a new state & new
+     * event at the same time, we will only return once the event has shown for a few seconds and
+     * then the state has been updated afterwards.
+     */
+    suspend fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel
 
     /** Clears the current on-demand agent task state and transitions back to the default icon. */
     fun clearAgentTask()

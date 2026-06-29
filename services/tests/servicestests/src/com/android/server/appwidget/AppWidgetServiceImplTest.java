@@ -754,6 +754,34 @@ public class AppWidgetServiceImplTest {
         });
     }
 
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    @Test
+    public void testWidgetViewsMemoryLimit_remoteCompose_overLimit() {
+        byte[] giantBytes = new byte[22 * 1024 * 1024]; // 22 MB
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(giantBytes)).build();
+        RemoteViews composeViews = new RemoteViews(drawInstructions);
+
+        Widget widget = setupWidgetWithTargetSdk(37, composeViews);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    mService.ensureWidgetViewsMemoryLimitLocked(widget);
+                });
+    }
+
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    @Test
+    public void testWidgetViewsMemoryLimit_remoteCompose_withinLimit() {
+        byte[] smallBytes = new byte[21 * 1024 * 1024]; // 21 MB
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(smallBytes)).build();
+        RemoteViews composeViews = new RemoteViews(drawInstructions);
+
+        Widget widget = setupWidgetWithTargetSdk(37, composeViews);
+        mService.ensureWidgetViewsMemoryLimitLocked(widget);
+    }
+
     @EnableFlags(Flags.FLAG_WIDGET_DISPLAY_CHANGES)
     @Test
     public void testSerializeAppWidgetOptions() throws Exception {

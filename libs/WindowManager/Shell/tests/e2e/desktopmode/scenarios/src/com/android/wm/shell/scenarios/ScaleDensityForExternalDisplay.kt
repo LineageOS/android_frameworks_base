@@ -110,7 +110,7 @@ abstract class ScaleDensityForExternalDisplay : SettingsConnectedDisplayTestBase
         val idAfterReconnection =
             response.devices.filterIsInstance<DisplayDevice>().first().displayId
 
-        device.waitForIdle()
+        wmHelper.StateSyncBuilder().withDesktopModeOnDisplay(idAfterReconnection).waitForAndVerify()
         val densityAfterReconnection = wm.getBaseDisplayDensity(idAfterReconnection)
 
         assertThat(lastDensity).isEqualTo(densityAfterReconnection)

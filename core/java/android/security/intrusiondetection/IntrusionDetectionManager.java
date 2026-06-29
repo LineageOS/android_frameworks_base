@@ -20,7 +20,6 @@ import static android.Manifest.permission.MANAGE_INTRUSION_DETECTION_STATE;
 import static android.Manifest.permission.READ_INTRUSION_DETECTION_STATE;
 
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -29,7 +28,6 @@ import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.content.Context;
 import android.os.RemoteException;
-import android.security.Flags;
 import android.util.Log;
 
 import java.lang.annotation.ElementType;
@@ -53,7 +51,6 @@ import java.util.function.Consumer;
  * {@link android.security.intrusiondetection.IntrusionDetectionEventTransport}.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_AFL_API)
 @SystemService(Context.INTRUSION_DETECTION_SERVICE)
 public class IntrusionDetectionManager {
     private static final String TAG = "IntrusionDetectionManager";

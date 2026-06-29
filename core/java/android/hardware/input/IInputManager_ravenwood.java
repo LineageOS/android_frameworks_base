@@ -15,7 +15,7 @@
  */
 package android.hardware.input;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledRawMethod;
 
 import static com.android.ravenwood.common.RavenwoodInternalUtils.getRavenwoodRuntimePath;
 
@@ -65,7 +65,7 @@ public class IInputManager_ravenwood extends IInputManager.Default {
 
     @Override
     public boolean injectInputEventToTarget(InputEvent ev, int mode, int targetUid) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledRawMethod();
         var wmg = WindowManagerGlobal.getInstance();
         for (var name : wmg.getViewRootNames()) {
             var view = wmg.getRootView(name);

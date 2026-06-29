@@ -23,14 +23,13 @@ import com.android.server.wm.flicker.replacesLayer
 import org.junit.Test
 
 /** Base class for app launch tests */
-abstract class OpenAppFromLauncherTransition(flicker: FlickerTest) :
-    OpenAppTransition(flicker) {
+abstract class OpenAppFromLauncherTransition(flicker: FlickerTest) : OpenAppTransition(flicker) {
 
     /** Checks that the focus changes from the [ComponentNameMatcher.LAUNCHER] to [testApp] */
     @Presubmit
     @Test
     open fun focusChanges() {
-        flicker.assertEventLog { this.focusChanges("NexusLauncherActivity", testApp.packageName) }
+        flicker.assertFocus { this.focusChanges("NexusLauncherActivity", testApp.packageName) }
     }
 
     /**
@@ -43,7 +42,7 @@ abstract class OpenAppFromLauncherTransition(flicker: FlickerTest) :
             testApp,
             ignoreEntriesWithRotationLayer = true,
             ignoreSnapshot = true,
-            ignoreSplashscreen = true
+            ignoreSplashscreen = true,
         )
     }
 

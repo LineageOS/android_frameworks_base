@@ -184,11 +184,8 @@ class ToggleResizeDesktopTaskTransitionHandler(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
             .show(leash)
-        val applied =
-            onTaskResizeAnimationListener.onAnimationStart(taskId, startTransaction, startBounds)
-        if (!applied) {
-            startTransaction.apply()
-        }
+        onTaskResizeAnimationListener.onAnimationStart(taskId, startTransaction, startBounds)
+        startTransaction.apply()
 
         val boundsHolder =
             PropertyValuesHolder.ofKeyframe(
@@ -257,10 +254,8 @@ class ToggleResizeDesktopTaskTransitionHandler(
                             Interpolators.EMPHASIZED.getInterpolation(anim.animatedFraction)
                         veilLessHelper?.update(tx, interpolatedFraction, rect)
 
-                        val applied = onTaskResizeAnimationListener.onBoundsChange(taskId, tx, rect)
-                        if (!applied) {
-                            tx.apply()
-                        }
+                        onTaskResizeAnimationListener.onBoundsChange(taskId, tx, rect)
+                        tx.apply()
                     }
                 }
         boundsAnimators[taskId] = animator

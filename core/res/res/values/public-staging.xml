@@ -150,7 +150,7 @@
      @hide @SystemApi -->
     <public name="config_defaultOnDeviceIntelligenceDeviceConfigNamespace" />
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
-    <public name="look_up" />
+    <public name="lookUp" />
     <public name="removed_config_textLookUpPackageName" />
   </staging-public-group>
 

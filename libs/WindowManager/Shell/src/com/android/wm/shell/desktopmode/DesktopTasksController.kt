@@ -463,17 +463,17 @@ class DesktopTasksController(
                         taskId: Int,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
-                    ): Boolean {
-                        return listener.onAnimationStart(taskId, t, bounds)
+                    ) {
+                        listener.onAnimationStart(taskId, t, bounds)
                     }
 
                     override fun onBoundsChange(
                         taskId: Int,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
-                    ): Boolean {
+                    ) {
                         desktopScrimController.onTaskAnimationBoundsChanged(taskId, bounds)
-                        return listener.onBoundsChange(taskId, t, bounds)
+                        listener.onBoundsChange(taskId, t, bounds)
                     }
 
                     override fun onAnimationEnd(taskId: Int) {
@@ -3427,6 +3427,7 @@ class DesktopTasksController(
         )
         val ops =
             ActivityOptions.fromBundle(options ?: Bundle()).apply {
+                launchWindowingMode = WINDOWING_MODE_FREEFORM
                 pendingIntentBackgroundActivityStartMode =
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
                 launchBounds = bounds
@@ -3434,7 +3435,6 @@ class DesktopTasksController(
                 // Set launch bounds size as flexible so core can recalculate.
                 flexibleLaunchSize = rememberedBounds == null
             }
-        desksOrganizer.addLaunchDeskToActivityOptions(ops, deskId)
 
         wct.sendPendingIntent(pendingIntent, null, ops.toBundle())
         startLaunchTransition(

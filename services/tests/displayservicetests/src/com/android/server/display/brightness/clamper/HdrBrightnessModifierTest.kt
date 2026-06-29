@@ -21,7 +21,9 @@ import android.database.ContentObserver
 import android.hardware.display.DisplayManagerInternal
 import android.net.Uri
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.PowerManager.BRIGHTNESS_MAX
+import android.os.Temperature
 import android.provider.Settings
 import android.util.MathUtils
 import android.util.Spline
@@ -36,7 +38,9 @@ import com.android.server.display.brightness.clamper.BrightnessClamperController
 import com.android.server.display.brightness.clamper.HdrBrightnessModifier.DEFAULT_MAX_HDR_SDR_RATIO
 import com.android.server.display.brightness.clamper.HdrBrightnessModifier.Injector
 import com.android.server.display.config.HdrBrightnessData
+import com.android.server.display.config.SensorData
 import com.android.server.display.config.createHdrBrightnessData
+import com.android.server.display.config.createSensorData
 import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.plugin.PluginManager
 import com.android.server.display.plugin.types.HdrBoostOverride
@@ -47,6 +51,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -54,6 +59,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 private const val SEND_TIME_TOLERANCE: Long = 100
+private const val THERMAL_SENSOR_NAME = "skin"
 
 @SmallTest
 class HdrBrightnessModifierTest {
@@ -634,6 +640,9 @@ class HdrBrightnessModifierTest {
         )
     ) {
         whenever(mockDisplayDeviceConfig.hdrBrightnessData).thenReturn(hdrBrightnessData)
+        whenever(mockDisplayDeviceConfig.tempSensor).thenReturn(
+            createSensorData(THERMAL_SENSOR_NAME, THERMAL_SENSOR_NAME)
+        )
         modifier.onDisplayChanged(createDisplayDeviceData(
             mockDisplayDeviceConfig, mockDisplayBinder,
             width = width,
@@ -643,6 +652,9 @@ class HdrBrightnessModifierTest {
 
     private fun initHdrModifier(hdrBrightnessData: HdrBrightnessData? = createHdrBrightnessData()) {
         whenever(mockDisplayDeviceConfig.hdrBrightnessData).thenReturn(hdrBrightnessData)
+        whenever(mockDisplayDeviceConfig.tempSensor).thenReturn(
+            createSensorData(THERMAL_SENSOR_NAME, THERMAL_SENSOR_NAME)
+        )
         modifier =
             HdrBrightnessModifier(
                 testHandler,
@@ -690,6 +702,83 @@ class HdrBrightnessModifierTest {
             .that(stateBuilder.hdrBrightness).isEqualTo(hdrBrightness)
         assertWithMessage("DisplayBrightnessState has different customAnimationRate")
             .that(stateBuilder.customAnimationRate).isEqualTo(animationRate)
+    }
+
+    @Test
+    fun testThermal_exceedsMax_forcesNoHdrMode() {
+        initHdrModifier()
+        setupDisplay(width = 100, height = 100, hdrBrightnessData = createHdrBrightnessData(
+            allowInMaxThermalStatus = PowerManager.THERMAL_STATUS_MODERATE
+        ))
+        setupHdrLayer(width = 100, height = 100)
+        clearInvocations(mockChangeListener)
+
+        assertThat(testInjector.registeredThermalListener).isNotNull()
+        testInjector.registeredThermalListener!!.notifyThrottling(
+            Temperature(
+                30f,
+                Temperature.TYPE_SKIN,
+                THERMAL_SENSOR_NAME,
+                Temperature.THROTTLING_SEVERE
+            )
+        )
+        testHandler.flush()
+
+        verify(mockChangeListener).onChanged()
+        assertModifierState()
+    }
+
+    @Test
+    fun testThermal_withinMax_keepsHdrMode() {
+        initHdrModifier()
+        val transitionPoint = 0.55f
+        setupDisplay(
+            width = 100, height = 100, hdrBrightnessData = createHdrBrightnessData(
+                minimumHdrPercentOfScreenForNbm = 0.5f,
+                minimumHdrPercentOfScreenForHbm = 0.7f,
+                transitionPoint = transitionPoint,
+                allowInMaxThermalStatus = PowerManager.THERMAL_STATUS_MODERATE,
+                sdrToHdrRatioSpline = mockSpline
+            )
+        )
+        setupHdrLayer(width = 100, height = 51)
+        whenever(
+            mockDisplayDeviceConfig.getHdrBrightnessFromSdr(
+                /* brightness= */ 0f, MAX_HDR_RATIO, /* ratioScaleFactor= */ 1f, mockSpline
+            )
+        ).thenReturn(0.85f)
+        clearInvocations(mockChangeListener)
+
+        assertThat(testInjector.registeredThermalListener).isNotNull()
+        testInjector.registeredThermalListener!!.notifyThrottling(
+            Temperature(
+                30f,
+                Temperature.TYPE_SKIN,
+                THERMAL_SENSOR_NAME,
+                Temperature.THROTTLING_MODERATE
+            )
+        )
+        testHandler.flush()
+
+        verifyNoInteractions(mockChangeListener)
+        assertModifierState(
+            maxBrightness = transitionPoint,
+            hdrRatio = MAX_HDR_RATIO,
+            hdrBrightness = transitionPoint,
+            spline = mockSpline
+        )
+    }
+
+    @Test
+    fun testThermalListenerNotRegistered_whenMaxIsShutdown() {
+        initHdrModifier()
+        setupDisplay(
+            width = 100, height = 100, hdrBrightnessData = createHdrBrightnessData(
+                allowInMaxThermalStatus = PowerManager.THERMAL_STATUS_SHUTDOWN
+            )
+        )
+
+        assertThat(testInjector.registeredThermalListener).isNull()
     }
 
     internal class TestInjector() : Injector(mock<Context>(), mock<PluginManager>()) {
@@ -761,6 +850,17 @@ class HdrBrightnessModifierTest {
 
         override fun getHdrBrightnessBoostLevel(): Float {
             return hdrBrBoostLevel
+        }
+
+        var registeredThermalListener: android.os.IThermalEventListener? = null
+        var mockThermalService: android.os.IThermalService? = mock<android.os.IThermalService> {
+            on { registerThermalEventListenerWithType(any(), any()) } doAnswer {
+                registeredThermalListener = it.getArgument(0)
+                true
+            }
+        }
+        override fun getThermalService(): android.os.IThermalService? {
+            return mockThermalService
         }
     }
 

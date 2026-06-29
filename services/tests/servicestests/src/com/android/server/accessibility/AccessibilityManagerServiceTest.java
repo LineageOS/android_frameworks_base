@@ -124,6 +124,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.security.advancedprotection.AdvancedProtectionFeature;
 import android.security.advancedprotection.AdvancedProtectionManager;
+import android.security.advancedprotection.IAdvancedProtectionFeatureCallback;
 import android.security.advancedprotection.IAdvancedProtectionService;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableContext;
@@ -157,6 +158,8 @@ import com.android.internal.accessibility.util.AccessibilityUtils;
 import com.android.internal.accessibility.util.ShortcutUtils;
 import com.android.internal.compat.IPlatformCompat;
 import com.android.internal.content.PackageMonitor;
+import com.android.internal.os.BackgroundThread;
+import com.android.server.AccessibilityManagerInternal;
 import com.android.server.AccessibilityManagerInternal.AccessibilityFeatureRestrictedCounts;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -2193,6 +2196,172 @@ public class AccessibilityManagerServiceTest {
         assertServiceInitialized(false);
     }
 
+    @Test
+    public void bootComplete_initializesPermittedServicesCache() throws Exception {
+        // Unregister observers of the default service to avoid conflicts (like key gesture handler)
+        mA11yms.unregisterObservers();
+
+        // Remove the service registered by setUp() to avoid "already registered" error
+        LocalServices.removeServiceForTest(AccessibilityManagerInternal.class);
+
+        // Re-create AMS to simulate early boot (before PHASE_BOOT_COMPLETED)
+        AccessibilityManagerService testAms = new AccessibilityManagerService(
+                mTestableContext,
+                mHandler,
+                mMockPackageManager,
+                mMockSecurityPolicy,
+                mMockSystemActionPerformer,
+                mMockA11yWindowManager,
+                mTestDisplayManagerWrapper,
+                mMockMagnificationController,
+                mInputFilter,
+                mProxyManager,
+                mFakePermissionEnforcer,
+                mMockHearingDevicePhoneCallNotificationController);
+
+        // Simulate early user switch (happens before PHASE_BOOT_COMPLETED)
+        int userId = mTestableContext.getUserId();
+        doReturn(userId).when(mMockSecurityPolicy).resolveProfileParentLocked(anyInt());
+        testAms.switchUser(userId);
+        mTestableLooper.processAllMessages();
+
+        // At this point, the cache should be null (allow all).
+        AccessibilityUserState userState = testAms.mUserStates.get(userId);
+        assertThat(userState.isAccessibilityFeaturePermittedLocked(
+                "com.example.package/com.example.package.Service")).isTrue();
+
+        // Mock DPM to return a restricted list that does NOT include our test service.
+        List<String> permittedServices = new ArrayList<>();
+        permittedServices.add("some.other.package");
+        when(mDevicePolicyManager.getPermittedAccessibilityServices(eq(userId)))
+                .thenReturn(permittedServices);
+
+        // Mock APM service to trigger the callback immediately upon registration
+        doAnswer(invocation -> {
+            IAdvancedProtectionFeatureCallback callback = invocation.getArgument(1);
+            callback.onFeatureEnabledChanged(new ArrayList<>());
+            return null;
+        }).when(mMockAdvancedProtectionServiceBinder)
+                .registerAdvancedProtectionFeatureCallback(any(), any());
+
+        // Call onBootPhase(PHASE_BOOT_COMPLETED)
+        testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        flushBackgroundThread();
+        mTestableLooper.processAllMessages();
+
+        // The cache should now be updated to the restricted list
+        // (which blocks "com.example.package").
+        assertThat(userState.isAccessibilityFeaturePermittedLocked(
+                "com.example.package/com.example.package.Service")).isFalse();
+    }
+
+    @Test
+    @DisableFlags("android.security.extend_aapm_to_a11y_services")
+    public void bootComplete_flagOff_initializesPermittedServicesCache() throws Exception {
+        // Unregister observers of the default service to avoid conflicts (like key gesture handler)
+        mA11yms.unregisterObservers();
+
+        // Remove the service registered by setUp() to avoid "already registered" error
+        LocalServices.removeServiceForTest(AccessibilityManagerInternal.class);
+
+        // Re-create AMS to simulate early boot (before PHASE_BOOT_COMPLETED)
+        AccessibilityManagerService testAms = new AccessibilityManagerService(
+                mTestableContext,
+                mHandler,
+                mMockPackageManager,
+                mMockSecurityPolicy,
+                mMockSystemActionPerformer,
+                mMockA11yWindowManager,
+                mTestDisplayManagerWrapper,
+                mMockMagnificationController,
+                mInputFilter,
+                mProxyManager,
+                mFakePermissionEnforcer,
+                mMockHearingDevicePhoneCallNotificationController);
+
+        // Simulate early user switch (happens before PHASE_BOOT_COMPLETED)
+        int userId = mTestableContext.getUserId();
+        doReturn(userId).when(mMockSecurityPolicy).resolveProfileParentLocked(anyInt());
+        testAms.switchUser(userId);
+        mTestableLooper.processAllMessages();
+
+        // At this point, the cache should be null (allow all).
+        AccessibilityUserState userState = testAms.mUserStates.get(userId);
+        assertThat(userState.isAccessibilityFeaturePermittedLocked(
+                "com.example.package/com.example.package.Service")).isTrue();
+
+        // Mock DPM to return a restricted list that does NOT include our test service.
+        List<String> permittedServices = new ArrayList<>();
+        permittedServices.add("some.other.package");
+        when(mDevicePolicyManager.getPermittedAccessibilityServices(eq(userId)))
+                .thenReturn(permittedServices);
+
+        // Call onBootPhase(PHASE_BOOT_COMPLETED)
+        testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        // No need to flush BackgroundThread because manual fallback posts directly to mMainHandler
+        mTestableLooper.processAllMessages();
+
+        // The cache should now be updated to the restricted list
+        // (which blocks "com.example.package").
+        assertThat(userState.isAccessibilityFeaturePermittedLocked(
+                "com.example.package/com.example.package.Service")).isFalse();
+    }
+
+    @Test
+    @EnableFlags("android.security.extend_aapm_to_a11y_services")
+    public void bootComplete_flagOn_ApmUnavailable() throws Exception {
+        // Unregister observers of the default service to avoid conflicts (like key gesture handler)
+        mA11yms.unregisterObservers();
+
+        // Remove the service registered by setUp() to avoid "already registered" error
+        LocalServices.removeServiceForTest(AccessibilityManagerInternal.class);
+
+        // Re-create AMS to simulate early boot (before PHASE_BOOT_COMPLETED)
+        AccessibilityManagerService testAms = new AccessibilityManagerService(
+                mTestableContext,
+                mHandler,
+                mMockPackageManager,
+                mMockSecurityPolicy,
+                mMockSystemActionPerformer,
+                mMockA11yWindowManager,
+                mTestDisplayManagerWrapper,
+                mMockMagnificationController,
+                mInputFilter,
+                mProxyManager,
+                mFakePermissionEnforcer,
+                mMockHearingDevicePhoneCallNotificationController);
+
+        // Simulate APM unavailable
+        mTestableContext.addMockSystemService(AdvancedProtectionManager.class, null);
+
+        // Simulate early user switch (happens before PHASE_BOOT_COMPLETED)
+        int userId = mTestableContext.getUserId();
+        doReturn(userId).when(mMockSecurityPolicy).resolveProfileParentLocked(anyInt());
+        testAms.switchUser(userId);
+        mTestableLooper.processAllMessages();
+
+        // At this point, the cache should be null (allow all).
+        AccessibilityUserState userState = testAms.mUserStates.get(userId);
+        assertThat(userState.isAccessibilityFeaturePermittedLocked(
+                "com.example.package/com.example.package.Service")).isTrue();
+
+        // Mock DPM to return a restricted list that does NOT include our test service.
+        List<String> permittedServices = new ArrayList<>();
+        permittedServices.add("some.other.package");
+        when(mDevicePolicyManager.getPermittedAccessibilityServices(eq(userId)))
+                .thenReturn(permittedServices);
+
+        // Call onBootPhase(PHASE_BOOT_COMPLETED)
+        testAms.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        // Manual fallback posts directly to mMainHandler
+        mTestableLooper.processAllMessages();
+
+        // The cache should now be updated to the restricted list
+        // (which blocks "com.example.package").
+        assertThat(userState.isAccessibilityFeaturePermittedLocked(
+                "com.example.package/com.example.package.Service")).isFalse();
+    }
+
     private PackageMonitor setupPackageMonitorForBootCallbackTesting() throws Exception {
         // Simulate early boot by setting service to uninitialized state
         java.lang.reflect.Field field =
@@ -4217,5 +4386,9 @@ public class AccessibilityManagerServiceTest {
         // 5. Verify callback was sent
         assertThat(connection.mCallbackCalled).isTrue();
         assertThat(userState.mEnabledServices).contains(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
+    }
+
+    private void flushBackgroundThread() {
+        BackgroundThread.getHandler().runWithScissors(() -> {}, 0);
     }
 }

@@ -59,6 +59,9 @@ public class BackdropBlurActivity extends Activity {
         contentView.addView(tempFrame,
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
 
+        android.widget.LinearLayout buttonLayout = new android.widget.LinearLayout(this);
+        buttonLayout.setOrientation(android.widget.LinearLayout.VERTICAL);
+
         final android.widget.Button toggleButton = new android.widget.Button(this);
         toggleButton.setText("Toggle Hardware Layer (ON)");
         toggleButton.setOnClickListener(v -> {
@@ -70,12 +73,46 @@ public class BackdropBlurActivity extends Activity {
                 toggleButton.setText("Toggle Hardware Layer (ON)");
             }
         });
+        buttonLayout.addView(toggleButton);
+
+        final android.widget.Button animButton = new android.widget.Button(this);
+        animButton.setText("Animate Size");
+        animButton.setOnClickListener(v -> {
+            android.animation.ValueAnimator animator =
+                    android.animation.ValueAnimator.ofInt(300, 0);
+            animator.setDuration(1000);
+            animator.addUpdateListener(animation -> {
+                int size = (int) animation.getAnimatedValue();
+                ViewGroup.LayoutParams lp = blurView.getLayoutParams();
+                lp.width = size;
+                lp.height = size;
+                blurView.setLayoutParams(lp);
+            });
+            animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    android.animation.ValueAnimator animator2 =
+                            android.animation.ValueAnimator.ofInt(0, 300);
+                    animator2.setDuration(1000);
+                    animator2.addUpdateListener(anim -> {
+                        int size = (int) anim.getAnimatedValue();
+                        ViewGroup.LayoutParams lp = blurView.getLayoutParams();
+                        lp.width = size;
+                        lp.height = size;
+                        blurView.setLayoutParams(lp);
+                    });
+                    animator2.start();
+                }
+            });
+            animator.start();
+        });
+        buttonLayout.addView(animButton);
 
         FrameLayout.LayoutParams buttonParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         buttonParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
-        contentView.addView(toggleButton, buttonParams);
+        contentView.addView(buttonLayout, buttonParams);
 
         setContentView(contentView);
     }

@@ -17,6 +17,8 @@
 package com.android.internal.vibrator.persistencev2;
 
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_AMPLITUDE;
+import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_AMPLITUDE_SCALE;
+import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_BEATS_PER_SECOND;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_DURATION_MILLIS;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_FREQUENCY_HZ;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.ATTRIBUTE_INITIAL_FREQUENCY;
@@ -32,6 +34,7 @@ import static com.android.internal.vibrator.persistencev2.XmlConstants.NAMESPACE
 import static com.android.internal.vibrator.persistencev2.XmlConstants.REPETITIONS_INFINITE;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_ADVANCED_ENVELOPE;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_BASIC_ENVELOPE;
+import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_BEATING_ENVELOPE;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_CONTROL_POINT;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_EVENT;
 import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_HAPTIC_EFFECT;
@@ -41,6 +44,7 @@ import static com.android.internal.vibrator.persistencev2.XmlConstants.TAG_PRESE
 import android.annotation.NonNull;
 import android.os.VibrationEffect;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.BeatingSegment;
 import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.VibrationEffectSegment;
@@ -166,6 +170,8 @@ public class VibrationEffectSerializer {
             serializeBasicEnvelope(serializer, segments);
         } else if (firstSegment instanceof PwleSegment) {
             serializeAdvancedEnvelope(serializer, segments);
+        } else if (firstSegment instanceof BeatingSegment) {
+            serializeBeatingEnvelope(serializer, segments);
         } else if (firstSegment instanceof PresetSegment) {
             if (segments.size() > 1) {
                 throw new XmlSerializerException("Multiple segments found for Preset event");
@@ -231,6 +237,35 @@ public class VibrationEffectSerializer {
         }
 
         serializer.endTag(NAMESPACE, TAG_ADVANCED_ENVELOPE);
+    }
+
+    private static void serializeBeatingEnvelope(
+            TypedXmlSerializer serializer, List<VibrationEffectSegment> segments)
+            throws XmlSerializerException, IOException {
+        serializer.startTag(NAMESPACE, TAG_BEATING_ENVELOPE);
+
+        BeatingSegment first = (BeatingSegment) segments.get(0);
+        if (Float.isNaN(first.getSharpness()) || Float.isNaN(first.getBeatsPerSecond())) {
+            throw new XmlSerializerException("NaN values are not supported for BeatingEnvelope");
+        }
+
+        serializer.attributeFloat(NAMESPACE, ATTRIBUTE_SHARPNESS, first.getSharpness());
+        serializer.attributeFloat(NAMESPACE, ATTRIBUTE_BEATS_PER_SECOND, first.getBeatsPerSecond());
+
+        for (VibrationEffectSegment segment : segments) {
+            if (!(segment instanceof BeatingSegment)) {
+                throw new XmlSerializerException("Mixed segment types in BeatingEnvelope");
+            }
+            BeatingSegment beating = (BeatingSegment) segment;
+            serializer.startTag(NAMESPACE, TAG_CONTROL_POINT);
+            serializer.attributeFloat(NAMESPACE, ATTRIBUTE_AMPLITUDE_SCALE,
+                    beating.getEndAmplitudeScale());
+            serializer.attributeInt(NAMESPACE, ATTRIBUTE_DURATION_MILLIS,
+                    (int) beating.getDuration());
+            serializer.endTag(NAMESPACE, TAG_CONTROL_POINT);
+        }
+
+        serializer.endTag(NAMESPACE, TAG_BEATING_ENVELOPE);
     }
 
     private static void serializePreset(

@@ -183,6 +183,17 @@ object NotificationsLogModule {
     fun provideNotificationAlphaTableLogBuffer(factory: TableLogBufferFactory): TableLogBuffer {
         return factory.create("NotificationAlphaTableLog", 1000)
     }
+
+    /** Provides a table log buffer for changes to notification stack visibility. */
+    @JvmStatic
+    @Provides
+    @SysUISingleton
+    @NotificationStackVisibilityTableLog
+    fun provideNotificationStackVisibilityTableLogBuffer(
+        factory: TableLogBufferFactory
+    ): TableLogBuffer {
+        return factory.create("NotificationStackVisibilityTableLog", 100)
+    }
 }
 
 private const val NOTIF_PIPELINE_TRACK_GROUP_NAME = "Notification pipeline"

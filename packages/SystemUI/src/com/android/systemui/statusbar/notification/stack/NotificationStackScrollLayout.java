@@ -6951,15 +6951,15 @@ public class NotificationStackScrollLayout
         if (SceneContainerFlag.isEnabled()) return;
         boolean split = mSplitShadeStateController.shouldUseSplitNotificationShade(getResources());
         if (split != mShouldUseSplitNotificationShade) {
-            setSplitShade(split);
+            setFullWidthShade(!split);
         }
     }
 
     @Override
-    public void setSplitShade(boolean split) {
-        mShouldUseSplitNotificationShade = split;
+    public void setFullWidthShade(boolean enabled) {
+        mShouldUseSplitNotificationShade = !enabled;
         mShouldSkipTopPaddingAnimationAfterFold = true;
-        mAmbientState.setUseSplitShade(split);
+        mAmbientState.setUseSplitShade(!enabled);
         updateDismissBehavior();
         updateUseRoundedRectClipping();
         requestLayout();
@@ -6981,10 +6981,11 @@ public class NotificationStackScrollLayout
     }
 
     private void updateDismissBehavior() {
-        // On the split keyguard, dismissing with clipping without a visual boundary looks odd,
-        // so let's use the content dismiss behavior instead.
-        boolean dismissUsingRowTranslationX = !mShouldUseSplitNotificationShade
-                || (mStatusBarState != StatusBarState.KEYGUARD && mIsExpanded);
+        // On a wide-layout lock screen, dismissing with clipping without a visual boundary looks
+        // odd, so let's use the content dismiss behavior instead.
+        boolean dismissUsingRowTranslationX =
+                !mShouldUseSplitNotificationShade
+                        || (mStatusBarState != StatusBarState.KEYGUARD && mIsExpanded);
         if (mDismissUsingRowTranslationX != dismissUsingRowTranslationX) {
             mDismissUsingRowTranslationX = dismissUsingRowTranslationX;
             for (int i = 0; i < getChildCount(); i++) {

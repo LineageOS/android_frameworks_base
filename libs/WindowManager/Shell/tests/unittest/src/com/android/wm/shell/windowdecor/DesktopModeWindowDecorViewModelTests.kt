@@ -1988,9 +1988,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
 
-        val result = resizeListener.onAnimationStart(task.taskId, tx, bounds)
+        resizeListener.onAnimationStart(task.taskId, tx, bounds)
 
-        assertThat(result).isFalse()
         verify(decoration, never()).showResizeVeil(any(), any())
         verify(decoration).setAnimatingTaskResizeOrReposition(true)
     }
@@ -2013,9 +2012,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
 
-        val result = resizeListener.onAnimationStart(task.taskId, tx, bounds)
+        resizeListener.onAnimationStart(task.taskId, tx, bounds)
 
-        assertThat(result).isTrue()
         verify(decoration).showResizeVeil(tx, bounds)
         verify(decoration).setAnimatingTaskResizeOrReposition(true)
     }
@@ -2039,9 +2037,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
 
-        val result = resizeListener.onBoundsChange(task.taskId, tx, bounds)
+        resizeListener.onBoundsChange(task.taskId, tx, bounds)
 
-        assertThat(result).isFalse()
         verify(decoration, never()).updateResizeVeil(any(), any())
     }
 
@@ -2063,9 +2060,8 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
 
-        val result = resizeListener.onBoundsChange(task.taskId, tx, bounds)
+        resizeListener.onBoundsChange(task.taskId, tx, bounds)
 
-        assertThat(result).isTrue()
         verify(decoration).updateResizeVeil(tx, bounds)
     }
 

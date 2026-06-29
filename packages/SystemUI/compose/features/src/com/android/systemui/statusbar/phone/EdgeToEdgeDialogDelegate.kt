@@ -28,6 +28,7 @@ import com.android.systemui.animation.back.bottomSheetForSysUi
 class EdgeToEdgeDialogDelegate(
     val shouldStashTaskbar: Boolean = true,
     val shouldDismissOnShadeCollapse: Boolean = true,
+    val shouldDismissOnAcsd: Boolean = true,
     private val touchEvent: (dialog: SystemUIDialog, event: MotionEvent) -> Boolean = { _, _ ->
         false
     },
@@ -37,6 +38,8 @@ class EdgeToEdgeDialogDelegate(
 
     override fun shouldDismissOnShadeCollapse(dialog: SystemUIDialog): Boolean =
         shouldDismissOnShadeCollapse
+
+    override fun shouldDismissOnAcsd(dialog: SystemUIDialog): Boolean = shouldDismissOnAcsd
 
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
         dialog.window?.apply {

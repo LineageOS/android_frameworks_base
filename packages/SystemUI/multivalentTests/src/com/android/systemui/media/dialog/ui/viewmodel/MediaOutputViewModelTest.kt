@@ -43,6 +43,7 @@ import com.android.systemui.media.dialog.data.repository.MediaNotificationReposi
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepository
 import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
+import com.android.systemui.media.dialog.data.repository.UserRestrictionsRepository
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
@@ -95,6 +96,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         mock<MediaRouterRepositoryFactory> {
             on { create(anyOrNull(), anyOrNull(), any()) } doReturn mediaRouterRepository
         }
+    private val userRestrictionsRepository = mock<UserRestrictionsRepository>()
     private val systemClock = kosmos.fakeSystemClock
 
     private val repositoryFlow =
@@ -116,6 +118,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 missingPermissionsInfo = null,
             )
         )
+    private val isVolumeAdjustmentRestrictedFlow = MutableStateFlow(false)
 
     private lateinit var mediaOutputViewModel: MediaOutputViewModel
 
@@ -131,6 +134,9 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         inputDeviceRepository.stub { on { inputDeviceFlow } doReturn inputDeviceFlow }
 
         mediaRouterRepository.stub { on { routerStateFlow } doReturn testRouterStateFlow }
+        userRestrictionsRepository.stub {
+            on { isVolumeAdjustmentRestricted() } doReturn isVolumeAdjustmentRestrictedFlow
+        }
     }
 
     @After
@@ -150,6 +156,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
                 mediaNotificationRepository = mediaNotificationRepository,
                 mediaRouterRepositoryFactory = mediaRouterRepositoryFactory,
                 inputDeviceRepositoryFactory = inputDeviceRepositoryFactory,
+                userRestrictionsRepository = userRestrictionsRepository,
                 clock = systemClock,
                 backgroundDispatcher = testDispatcher,
                 useSystemColors = false,
@@ -501,5 +508,45 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             mediaOutputViewModel.removeDeviceFromSession("test_id")
             runCurrent()
             verify(mediaRouterRepository).removeDeviceFromSession(eq("test_id"))
+        }
+
+    @Test
+    fun createMediaItemList_volumeRestricted_isVolumeControlAllowedFalse() =
+        testScope.runTest {
+            val deviceModel =
+                MediaDeviceModel(id = "test_id", name = "Test Device", isSelected = false)
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(deviceModel))
+            )
+            isVolumeAdjustmentRestrictedFlow.value = true
+            createViewModel()
+
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            val item = items?.find { it.id == "test_id" }
+            assertThat(item).isNotNull()
+            assertThat(item?.isVolumeControlAllowed).isFalse()
+        }
+
+    @Test
+    fun createMediaItemList_volumeUnrestricted_isVolumeControlAllowedTrue() =
+        testScope.runTest {
+            val deviceModel =
+                MediaDeviceModel(id = "test_id", name = "Test Device", isSelected = false)
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(deviceModel))
+            )
+            isVolumeAdjustmentRestrictedFlow.value = false
+            createViewModel()
+
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            val item = items?.find { it.id == "test_id" }
+            assertThat(item).isNotNull()
+            assertThat(item?.isVolumeControlAllowed).isTrue()
         }
 }

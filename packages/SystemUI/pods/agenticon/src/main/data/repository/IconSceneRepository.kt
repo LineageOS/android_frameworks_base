@@ -20,13 +20,46 @@ import android.app.PendingIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import javax.inject.Inject
 
 @SysUISingleton
-class IconSceneRepository @Inject constructor() {
+class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer) {
+    private val logger = Logger(logBuffer, "IconSceneRepo")
+
     var isShowingDefaultState by mutableStateOf(false)
+        private set
+
     var icon by mutableStateOf<UntrustedIconModel?>(null)
+        private set
+
     var clickIntent by mutableStateOf<PendingIntent?>(null)
+        private set
+
+    fun setToTaskIcon(taskState: AgentTaskStateModel) {
+        logger.d({ "Icon changed to task: $str1" }) { str1 = taskState.icon.contentDescription }
+        icon = taskState.icon
+        clickIntent = taskState.clickAction
+        isShowingDefaultState = false
+    }
+
+    fun setToDefaultIcon(defaultState: AgentDefaultStateModel) {
+        logger.d({ "Icon changed to default: $str1" }) {
+            str1 = defaultState.icon.contentDescription
+        }
+        icon = defaultState.icon
+        clickIntent = defaultState.clickAction
+        isShowingDefaultState = true
+    }
+
+    fun clearIcon() {
+        icon = null
+        clickIntent = null
+    }
 }

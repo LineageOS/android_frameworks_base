@@ -21,6 +21,7 @@ import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.policy.DateTime.AUTO_TIME;
 import static android.app.admin.policy.DateTime.AUTO_TIME_ZONE;
+import static android.app.role.RoleManager.ROLE_DEVICE_CONTROLLER;
 import static android.app.role.RoleManager.ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER;
 import static android.app.role.RoleManager.ROLE_SYSTEM_SUPERVISION;
 
@@ -163,6 +164,23 @@ public class PolicyDefinitionFactory {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
+        addFactory(
+                AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
+                builder ->
+                        builder.get()
+                                // Create the PolicyDefinition using pre-existing policy key
+                                // MEMORY_TAGGING_POLICY
+                                .setKey(
+                                        new NoArgsPolicyKey(
+                                                DevicePolicyIdentifiers.MEMORY_TAGGING_POLICY))
+                                .setResolutionMechanism(
+                                        new TopPriority<>(
+                                                List.of(
+                                                        EnforcingAdmin.getRoleAuthorityOf(
+                                                                ROLE_DEVICE_CONTROLLER),
+                                                        EnforcingAdmin.DPC_AUTHORITY)))
+                                .setEnforcerCallback(PolicyEnforcerCallbacks::setMtePolicy)
+                                .build());
         addFactory(
                 AdvancedSecurityOverrides.SAFE_BOOT,
                 builder -> {

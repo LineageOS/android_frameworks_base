@@ -702,9 +702,6 @@ final class LocalDisplayAdapter extends DisplayAdapter {
         }
 
         private boolean updateSupportedRefreshatesLocked(float[] supportedRefreshRates) {
-            if (!getFeatureFlags().enableGetSupportedRefreshRates()) {
-                return false;
-            }
             if (supportedRefreshRates == null) {
                 return false;
             }

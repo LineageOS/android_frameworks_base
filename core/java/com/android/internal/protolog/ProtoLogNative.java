@@ -97,31 +97,31 @@ public final class ProtoLogNative {
                 switch (arg) {
                     case Integer x -> {
                         primitiveArgs[argIdx++] = x.longValue();
-                        mask |= 0b01 << (i * 2);
+                        mask |= 0b01L << (i * 2);
                     }
                     case Long x -> {
                         primitiveArgs[argIdx++] = x;
-                        mask |= 0b01 << (i * 2);
+                        mask |= 0b01L << (i * 2);
                     }
                     case Short x -> {
                         primitiveArgs[argIdx++] = x.longValue();
-                        mask |= 0b01 << (i * 2);
+                        mask |= 0b01L << (i * 2);
                     }
                     case Byte x -> {
                         primitiveArgs[argIdx++] = x.longValue();
-                        mask |= 0b01 << (i * 2);
+                        mask |= 0b01L << (i * 2);
                     }
                     case Float x -> {
                         primitiveArgs[argIdx++] = Double.doubleToRawLongBits(x);
-                        mask |= 0b10 << (i * 2);
+                        mask |= 0b10L << (i * 2);
                     }
                     case Double x -> {
                         primitiveArgs[argIdx++] = Double.doubleToRawLongBits(x);
-                        mask |= 0b10 << (i * 2);
+                        mask |= 0b10L << (i * 2);
                     }
                     case Boolean x -> {
                         primitiveArgs[argIdx++] = x ? 1 : 0;
-                        mask |= 0b11 << (i * 2);
+                        mask |= 0b11L << (i * 2);
                     }
                     case String x -> stringArgs[argIdx++] = x;
                     default -> stringArgs[argIdx++] = arg.toString();

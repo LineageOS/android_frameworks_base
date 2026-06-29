@@ -48,7 +48,6 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
@@ -58,14 +57,11 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.notif
 import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_DELAYED_STACK_FADE_IN
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_SCRIM_ALPHA
 import com.android.systemui.statusbar.policy.fakeConfigurationController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.state.SynchronouslyObservableState
 import com.android.systemui.util.state.observableStateOf
 import com.google.common.truth.Truth.assertThat
-import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -892,616 +888,62 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun shadeExpansion_singleShade_goneToShade() =
+    fun isScrollable_whenSingleShadeActive() =
         kosmos.runTest {
             enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
             unlockDevice()
+            val isScrollable by collectLastValue(underTest.isScrollable)
 
-            driveSceneTransition(
-                currentScene = Scenes.Gone,
-                targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(progress)
-                },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-            )
+            // Gone -> false
+            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+            assertThat(isScrollable).isFalse()
+
+            // Shade -> true
+            sceneInteractor.snapToScene(Scenes.Shade, "Shade scene")
+            assertThat(isScrollable).isTrue()
+
+            // Lockscreen -> false
+            sceneInteractor.snapToScene(Scenes.Lockscreen, "Lockscreen scene")
+            assertThat(isScrollable).isFalse()
         }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeExpansion_dualShade_goneToShade() =
+    fun isScrollable_whenDualShadeActive() =
         kosmos.runTest {
             enableDualShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
             unlockDevice()
+            val isScrollable by collectLastValue(underTest.isScrollable)
 
-            driveShowOverlayTransition(
+            // Idle on Gone (no overlays) -> false
+            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+            assertThat(isScrollable).isFalse()
+
+            // NotificationsShade overlay on Gone -> true
+            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+            sceneInteractor.showOverlay(Overlays.NotificationsShade, "NotificationsShade active")
+            assertThat(isScrollable).isTrue()
+
+            // QuickSettingsShade overlay on Gone -> false
+            sceneInteractor.snapToScene(Scenes.Gone, "Gone scene")
+            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "QuickSettingsShade active")
+            assertThat(isScrollable).isFalse()
+        }
+
+    @Test
+    fun expandFraction_delegatesToInteractor() =
+        kosmos.runTest {
+            enableSingleShade()
+            unlockDevice()
+            val expandFraction by collectLastValue(underTest.expandFraction)
+
+            driveSceneTransition(
                 currentScene = Scenes.Gone,
-                overlay = Overlays.NotificationsShade,
-                verifyOverlayHidden = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(progress)
-                },
-                verifyOverlayShown = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_singleShade_shadeToGone() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Gone,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(1 - progress)
-                },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeExpansion_dualShade_shadeToGone() =
-        kosmos.runTest {
-            enableDualShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
-            unlockDevice()
-
-            driveHideOverlayTransition(
-                overlay = Overlays.NotificationsShade,
-                currentScene = Scenes.Gone,
-                verifyOverlayShown = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(1 - progress)
-                },
-                verifyOverlayHidden = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_shadeToQs() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.QuickSettings,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_qsToShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            driveSceneTransition(
-                currentScene = Scenes.QuickSettings,
                 targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
+                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0.0f) },
+                verifyTransitionStep = { _ -> },
+                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1.0f) },
             )
-        }
-
-    @Test
-    fun shadeExpansion_communalToQs_suppressesNotifications() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Communal,
-                targetScene = Scenes.QuickSettings,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { progress -> assertThat(expandFraction).isEqualTo(0f) },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_dreamToQs_suppressesNotifications() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Dream,
-                targetScene = Scenes.QuickSettings,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { progress -> assertThat(expandFraction).isEqualTo(0f) },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_singleShade_goneToQs() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Gone,
-                targetScene = Scenes.QuickSettings,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction)
-                        .isEqualTo(
-                            (progress / EXPANSION_FOR_MAX_SCRIM_ALPHA -
-                                    EXPANSION_FOR_DELAYED_STACK_FADE_IN)
-                                .coerceIn(0f, 1f)
-                        )
-                },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeExpansion_dualShade_goneToQs() =
-        kosmos.runTest {
-            enableDualShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
-            unlockDevice()
-
-            driveShowOverlayTransition(
-                currentScene = Scenes.Gone,
-                overlay = Overlays.QuickSettingsShade,
-                verifyOverlayHidden = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = { assertThat(expandFraction).isEqualTo(0) },
-                verifyOverlayShown = {
-                    assertThat(expandFraction).isEqualTo(0f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_goneToLockscreen() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Gone,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(0f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_lockscreenToGone() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            // Setup: Unlock the device to allow switching to the Gone scene
-            unlockDevice()
-
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.Gone,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_singleShade_lockscreenToShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-            )
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeExpansion_dualShade_lockscreenToShade() =
-        kosmos.runTest {
-            enableDualShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            driveShowOverlayTransition(
-                currentScene = Scenes.Lockscreen,
-                overlay = Overlays.NotificationsShade,
-                verifyOverlayHidden = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyTransitionStep = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyOverlayShown = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_singleShade_shadeToLockscreen() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isWithin(0.01f).of(1f - progress)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyIdleOnTargetScene = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeExpansion_dualShade_shadeToLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-            val isScrollable by collectLastValue(notificationScrollViewModel.isScrollable)
-
-            driveHideOverlayTransition(
-                overlay = Overlays.NotificationsShade,
-                currentScene = Scenes.Lockscreen,
-                verifyOverlayShown = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isTrue()
-                },
-                verifyTransitionStep = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-                verifyOverlayHidden = {
-                    assertThat(expandFraction).isEqualTo(1f)
-                    assertThat(isScrollable).isFalse()
-                },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_shadeToAod() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                transitionKey = ToAlwaysOnDisplay,
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_qsToAod() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                transitionKey = ToAlwaysOnDisplay,
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_occludedToShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Occluded,
-                targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(progress)
-                },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_shadeToOccluded() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Occluded,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isWithin(0.01f).of(1f - progress)
-                },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_lockscreenToOccluded() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.Occluded,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(0f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_occludedToLockscreen() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Occluded,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(0f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_lockscreenToCommunal() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Lockscreen,
-                targetScene = Scenes.Communal,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_communalToLockscreen() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Communal,
-                targetScene = Scenes.Lockscreen,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
-                verifyTransitionStep = { _ -> assertThat(expandFraction).isEqualTo(1f) },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_communalToShade() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Communal,
-                targetScene = Scenes.Shade,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(0f) },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(progress)
-                },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(1f) },
-            )
-        }
-
-    @Test
-    fun shadeExpansion_shadeToCommunal() =
-        kosmos.runTest {
-            enableSingleShade()
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            driveSceneTransition(
-                currentScene = Scenes.Shade,
-                targetScene = Scenes.Communal,
-                verifyIdleOnCurrentScene = { assertThat(expandFraction).isEqualTo(1f) },
-                verifyTransitionStep = { progress ->
-                    assertThat(expandFraction).isEqualTo(1f - progress)
-                },
-                verifyIdleOnTargetScene = { assertThat(expandFraction).isEqualTo(0f) },
-            )
-        }
-
-    @Test
-    fun expandFraction_showBouncerOverlay_mustRemainExpanded() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            enableSingleShade()
-
-            // Same as NotificationScrollViewModel SceneKey.showsNotifications
-            listOf(Scenes.Shade, Scenes.Lockscreen, Scenes.QuickSettings).forEach {
-                sceneWithStackExpanded ->
-                driveShowOverlayTransition(
-                    currentScene = sceneWithStackExpanded,
-                    overlay = Overlays.Bouncer,
-                    verifyOverlayHidden = {
-                        assertWithMessage("on ${sceneWithStackExpanded.debugName}")
-                            .that(expandFraction)
-                            .isEqualTo(1f)
-                    },
-                    verifyTransitionStep = { _ ->
-                        assertWithMessage("on ${sceneWithStackExpanded.debugName}")
-                            .that(expandFraction)
-                            .isEqualTo(1f)
-                    },
-                    verifyOverlayShown = {
-                        assertWithMessage("on ${sceneWithStackExpanded.debugName}")
-                            .that(expandFraction)
-                            .isEqualTo(1f)
-                    },
-                )
-            }
-        }
-
-    @Test
-    fun expandFraction_showBouncerOverlay_mustRemainCollapsed() =
-        kosmos.runTest {
-            val expandFraction by collectLastValue(notificationScrollViewModel.expandFraction)
-
-            listOf(Scenes.Communal, Scenes.Dream, Scenes.Occluded).forEach { sceneWithStackCollapsed
-                ->
-                driveShowOverlayTransition(
-                    currentScene = sceneWithStackCollapsed,
-                    overlay = Overlays.Bouncer,
-                    verifyOverlayHidden = {
-                        assertWithMessage("on ${sceneWithStackCollapsed.debugName}")
-                            .that(expandFraction)
-                            .isEqualTo(0f)
-                    },
-                    verifyTransitionStep = { _ ->
-                        assertWithMessage("on ${sceneWithStackCollapsed.debugName}")
-                            .that(expandFraction)
-                            .isEqualTo(0f)
-                    },
-                    verifyOverlayShown = {
-                        assertWithMessage("on ${sceneWithStackCollapsed.debugName}")
-                            .that(expandFraction)
-                            .isEqualTo(0f)
-                    },
-                )
-            }
         }
 
     @Test

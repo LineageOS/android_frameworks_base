@@ -124,7 +124,7 @@ abstract class AppsEnterPipTransition(flicker: FlickerTest) : EnterPipTransition
     @Postsubmit
     @Test
     override fun focusChanges() {
-        flicker.assertEventLog { this.focusChanges(pipApp.packageName, "NexusLauncherActivity") }
+        flicker.assertFocus { this.focusChanges(pipApp.packageName, "NexusLauncherActivity") }
     }
 
     @Postsubmit

@@ -115,6 +115,10 @@ class AccessibilityInputFilterInputTest {
                 or AccessibilityInputFilter.FLAG_FEATURE_INJECT_MOTION_EVENTS
                 or AccessibilityInputFilter.FLAG_FEATURE_FILTER_KEY_EVENTS)
         const val STYLUS_SOURCE = SOURCE_STYLUS or SOURCE_TOUCHSCREEN
+
+        // Safe margin to advance testableLooper to ensure TouchExplorer's delayed messages
+        // (EX: 2000ms gesture detection timeout) are processed.
+        const val A11Y_DELAYED_MSG_TIMEOUT_MS = 5000L
     }
 
     @Rule
@@ -929,6 +933,10 @@ class AccessibilityInputFilterInputTest {
         // this event for subsequent checks
         val eventCopy = if (event is MotionEvent) MotionEvent.obtain(event) else event
         a11yInputFilter.filterInputEvent(eventCopy, FLAG_PASS_TO_USER)
+        // First pass - all immediate messages
+        testableLooper.processAllMessages()
+        // Second pass - any delayed messages posted by immediate messages
+        testableLooper.moveTimeForward(A11Y_DELAYED_MSG_TIMEOUT_MS)
         testableLooper.processAllMessages()
     }
 

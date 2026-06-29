@@ -72,6 +72,6 @@ class ClosePipWithDismissButtonTest(flicker: FlickerTest) : ClosePipTransition(f
     @Presubmit
     @Test
     fun focusChanges() {
-        flicker.assertEventLog { this.focusChanges("PipMenuView", "NexusLauncherActivity") }
+        flicker.assertFocus { this.focusChanges("PipMenuView", "NexusLauncherActivity") }
     }
 }

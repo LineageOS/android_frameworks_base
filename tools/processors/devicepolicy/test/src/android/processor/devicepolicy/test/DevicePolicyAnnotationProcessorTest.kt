@@ -47,6 +47,19 @@ class DevicePolicyAnnotationProcessorTest {
         // A set of source files required to compile `POLICY_IDENTIFIER_JAVA`
         val REQUIRED_SOURCE_FILES = setOf("android/annotation/IntDef.java")
 
+        val IMPORTS =
+            """
+                    import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+                    import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
+
+                    import android.processor.devicepolicy.AllowedDpcTypes;
+                    import android.processor.devicepolicy.AllowedRoles;
+                    import android.processor.devicepolicy.IntegerPolicyDefinition;
+                    import android.processor.devicepolicy.IntegerResolutionMechanism;
+                    import android.processor.devicepolicy.PolicyDefinition;
+                    import android.app.admin.PolicyIdentifier;
+        """
+
         fun loadTextResource(path: String): String {
             try {
                 val url = Resources.getResource(path)
@@ -67,14 +80,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                     package android.app.admin;
 
-                    import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
-                    import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
-
-                    import android.processor.devicepolicy.AllowedDpcTypes;
-                    import android.processor.devicepolicy.AllowedRoles;
-                    import android.processor.devicepolicy.IntegerPolicyDefinition;
-                    import android.processor.devicepolicy.IntegerResolutionMechanism;
-                    import android.processor.devicepolicy.PolicyDefinition;
+                    ${IMPORTS}
 
                     public final class OtherClass {
                         public OtherClass(String id) {}
@@ -121,15 +127,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                     package android.app.admin.policy;
 
-                    import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
-                    import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
-
-                    import android.processor.devicepolicy.AllowedDpcTypes;
-                    import android.processor.devicepolicy.AllowedRoles;
-                    import android.processor.devicepolicy.IntegerPolicyDefinition;
-                    import android.processor.devicepolicy.IntegerResolutionMechanism;
-                    import android.processor.devicepolicy.PolicyDefinition;
-                    import android.app.admin.PolicyIdentifier;
+                    ${IMPORTS}
 
                     public final class SomeGroup {
                         /**
@@ -656,15 +654,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
-                import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
-
-                import android.processor.devicepolicy.AllowedDpcTypes;
-                import android.processor.devicepolicy.AllowedRoles;
-                import android.processor.devicepolicy.IntegerPolicyDefinition;
-                import android.processor.devicepolicy.IntegerResolutionMechanism;
-                import android.processor.devicepolicy.PolicyDefinition;
-                import android.app.admin.PolicyIdentifier;
+                ${IMPORTS}
 
                 /**
                  * Documenting the file in SomeGroup.
@@ -725,15 +715,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
-                import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
-
-                import android.processor.devicepolicy.AllowedDpcTypes;
-                import android.processor.devicepolicy.AllowedRoles;
-                import android.processor.devicepolicy.IntegerPolicyDefinition;
-                import android.processor.devicepolicy.IntegerResolutionMechanism;
-                import android.processor.devicepolicy.PolicyDefinition;
-                import android.app.admin.PolicyIdentifier;
+                ${IMPORTS}
 
                 /**
                  * Documenting the second file in OtherGroup.
@@ -819,15 +801,7 @@ class DevicePolicyAnnotationProcessorTest {
                 """
                 package android.app.admin.policy;
 
-                import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
-                import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
-
-                import android.processor.devicepolicy.AllowedDpcTypes;
-                import android.processor.devicepolicy.AllowedRoles;
-                import android.processor.devicepolicy.IntegerPolicyDefinition;
-                import android.processor.devicepolicy.IntegerResolutionMechanism;
-                import android.processor.devicepolicy.PolicyDefinition;
-                import android.app.admin.PolicyIdentifier;
+                ${IMPORTS}
 
                 public final class SomeGroup {
                     public static final int POLICY_SCOPE_LOGIN_SCREEN = 4;
@@ -867,6 +841,75 @@ class DevicePolicyAnnotationProcessorTest {
             expectedError =
                 "Policies scoped to POLICY_SCOPE_LOGIN_SCREEN must affect device-wide " +
                     "resources (RESOURCE_DEVICE_WIDE).",
+        )
+    }
+
+    @Test
+    fun test_nestedClasses_generatesOnlyOneOutputFile() {
+        val policiesClass =
+            JavaFileObjects.forSourceLines(
+                "android.app.admin.policy.SomeGroup",
+                """
+                package android.app.admin.policy;
+
+                ${IMPORTS}
+
+                /** javadoc */
+                public final class SomeGroup {
+                    /** javadoc */
+                    @IntegerPolicyDefinition(
+                            base = @PolicyDefinition(
+                                    allowedScopes = { 1 },
+                                    affectedResource = 2,
+                                    $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                            ),
+                            resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                    )
+                    public static final PolicyIdentifier<Integer> FILE_TEST_POLICY =
+                        new PolicyIdentifier<>("FILE_TEST_POLICY");
+
+                    /** javadoc */
+                    public static final class NestedClass {
+                        /** javadoc */
+                        @IntegerPolicyDefinition(
+                                base = @PolicyDefinition(
+                                        allowedScopes = { 1 },
+                                        affectedResource = 2,
+                                        $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
+                                ),
+                                resolutionMechanism = @IntegerResolutionMechanism(custom = true)
+                        )
+                        public static final PolicyIdentifier<Integer> NESTED_POLICY =
+                            new PolicyIdentifier<>("NESTED_POLICY");
+                    }
+                }
+                """
+                    .trimIndent(),
+            )
+        val policyIdentifier =
+            JavaFileObjects.forSourceString(
+                POLICY_IDENTIFIER_LOCATION,
+                loadTextResource(POLICY_IDENTIFIER_JAVA),
+            )
+        val requiredSources =
+            REQUIRED_SOURCE_FILES.map { JavaFileObjects.forResource(it) }.toTypedArray()
+
+        val (compilation, _) =
+            compiler.compileExpectSuccessGetCompilation(
+                policiesClass,
+                policyIdentifier,
+                *requiredSources,
+            )
+
+        assertThat(compilation).generatedSourceFile("android.app.admin.metadata.SomeGroupPolicies")
+
+        val generatedInputs = compilation.generatedSourceFiles().map { it.toUri().path }
+        val hasNestedClassPolicies = generatedInputs.any {
+            it.endsWith("android/app/admin/metadata/SomeGroup_NestedClassPolicies.java")
+        }
+        org.junit.Assert.assertFalse(
+            "Should not generate policies file for nested class",
+            hasNestedClassPolicies,
         )
     }
 

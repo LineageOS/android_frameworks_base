@@ -114,7 +114,8 @@ class BrightnessThermalModifier implements BrightnessStateModifier,
         mHandler = handler;
         mChangeListener = listener;
         mConfigParameterProvider = injector.getDeviceConfigParameterProvider();
-        mThermalStatusObserver = new ThermalStatusObserver(injector, handler);
+        mThermalStatusObserver = new ThermalStatusObserver(
+                injector::getThermalService, handler, this::thermalStatusChanged);
         mHandler.post(() -> {
             setDisplayData(data);
             loadOverrideData();
@@ -261,92 +262,7 @@ class BrightnessThermalModifier implements BrightnessStateModifier,
         }
     }
 
-    private final class ThermalStatusObserver extends IThermalEventListener.Stub {
-        private final Injector mInjector;
-        private final Handler mHandler;
-        private IThermalService mThermalService;
-        private boolean mStarted;
-        private SensorData mObserverTempSensor;
 
-        ThermalStatusObserver(Injector injector, Handler handler) {
-            mInjector = injector;
-            mHandler = handler;
-            mStarted = false;
-        }
-
-        void registerSensor(SensorData tempSensor) {
-            if (!mStarted || mObserverTempSensor == null) {
-                mObserverTempSensor = tempSensor;
-                registerThermalListener();
-                return;
-            }
-
-            String curType = mObserverTempSensor.type;
-            mObserverTempSensor = tempSensor;
-            if (Objects.equals(curType, tempSensor.type)) {
-                Slog.d(TAG, "Thermal status observer already started");
-                return;
-            }
-            stopObserving();
-            registerThermalListener();
-        }
-
-        void registerThermalListener() {
-            mThermalService = mInjector.getThermalService();
-            if (mThermalService == null) {
-                Slog.e(TAG, "Could not observe thermal status. Service not available");
-                return;
-            }
-            int temperatureType = SensorUtils.getSensorTemperatureType(mObserverTempSensor);
-            try {
-                // We get a callback immediately upon registering so there's no need to query
-                // for the current value.
-                mThermalService.registerThermalEventListenerWithType(this, temperatureType);
-                mStarted = true;
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to register thermal status listener", e);
-            }
-        }
-
-        @Override
-        public void notifyThrottling(Temperature temp) {
-            Slog.d(TAG, "New thermal throttling status = " + temp.getStatus());
-            if (mObserverTempSensor.name != null
-                    && !mObserverTempSensor.name.equals(temp.getName())) {
-                Slog.i(TAG, "Skipping thermal throttling notification as monitored sensor: "
-                            + mObserverTempSensor.name
-                            + " != notified sensor: "
-                            + temp.getName());
-                return;
-            }
-            @Temperature.ThrottlingStatus int status = temp.getStatus();
-            mHandler.post(() -> thermalStatusChanged(status));
-        }
-
-        void stopObserving() {
-            if (!mStarted) {
-                return;
-            }
-            try {
-                mThermalService.unregisterThermalEventListener(this);
-                mStarted = false;
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to unregister thermal status listener", e);
-            }
-            mThermalService = null;
-        }
-
-        void dump(PrintWriter writer) {
-            writer.println("  ThermalStatusObserver:");
-            writer.println("    mStarted: " + mStarted);
-            writer.println("    mObserverTempSensor: " + mObserverTempSensor);
-            if (mThermalService != null) {
-                writer.println("    ThermalService available");
-            } else {
-                writer.println("    ThermalService not available");
-            }
-        }
-    }
 
     interface ThermalData {
         @NonNull

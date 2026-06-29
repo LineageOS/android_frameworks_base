@@ -16,7 +16,8 @@
 
 package android.view;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledRawMethod;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -35,27 +36,27 @@ public class Surface_ravenwood {
 
     /** Used to modify a package private field from other packages. */
     public static void setNativeObject(Surface s, long v) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledRawMethod();
         s.mNativeObject = v;
     }
 
     static long nativeCreateFromSurfaceControl(long surfaceControlNativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return sIdGenerator.getAndIncrement();
     }
 
     static long nativeGetFromBlastBufferQueue(long surfaceObject, long blastBufferQueuePtr) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return blastBufferQueuePtr;
     }
 
     static boolean nativeIsValid(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return nativeObject != 0;
     }
 
     static long nativeLockCanvas(long nativeObject, Canvas canvas, Rect dirty) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         var driver = android.app.RavenwoodAppDriver.getInstance();
         int w = driver.getDisplayLogicalWidth();
         int h = driver.getDisplayLogicalHeight();
@@ -66,24 +67,24 @@ public class Surface_ravenwood {
     }
 
     static int nativeGetWidth(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return android.app.RavenwoodAppDriver.getInstance().getDisplayLogicalWidth();
     }
 
     static int nativeGetHeight(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return android.app.RavenwoodAppDriver.getInstance().getDisplayLogicalHeight();
     }
 
     static void nativeUnlockCanvasAndPost(long nativeObject, Canvas canvas) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
     }
 
     static void nativeRelease(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
     }
 
     static void nativeDestroy(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
     }
 }

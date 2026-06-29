@@ -1,0 +1,25 @@
+{
+    "jsonVersion": "v0.1.0",
+    "hapticObjectDTO": {
+        "type": "advanced_pwle_haptic",
+        "name": "pwle_advanced_envelope3_sharpness0.7_bps1",
+        "initialFrequency": 138.0,
+        "elementArray": [
+            {
+                "frequencyHz": 138.0,
+                "amplitudeFloat": 0.02511620781172535,
+                "durationMs": 20
+            },
+            {
+                "frequencyHz": 138.0,
+                "amplitudeFloat": 0.15643446504023087,
+                "durationMs": 30
+            },
+            {
+                "frequencyHz": 138.0,
+                "amplitudeFloat": 0.0,
+                "durationMs": 20
+            }
+        ]
+    }
+}

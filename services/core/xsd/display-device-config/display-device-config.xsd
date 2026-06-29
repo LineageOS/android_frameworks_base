@@ -365,6 +365,11 @@
             <xs:annotation name="nonnull"/>
             <xs:annotation name="final"/>
         </xs:element>
+        <!-- The maximum thermal status (inclusive) at which HDR brightness boost is allowed. -->
+        <xs:element name="allowInMaxThermalStatus" type="thermalStatus" minOccurs="0" maxOccurs="1">
+            <xs:annotation name="nonnull"/>
+            <xs:annotation name="final"/>
+        </xs:element>
         <!-- sdrNits, hdrRatio This LUT specifies how to boost HDR brightness at given SDR brightness (nits). -->
         <!-- sdr brightness to hdr boost ratio map
            Format: first = sdrNits, second = hdrRatio. E.g. :

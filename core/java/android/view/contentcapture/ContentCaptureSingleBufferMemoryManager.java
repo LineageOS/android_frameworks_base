@@ -169,8 +169,8 @@ public final class ContentCaptureSingleBufferMemoryManager {
     public static final byte BLOCK_TYPE_BLOB = 3;
 
     // Buffer Header Offsets
-    private static final int ALLOCATOR_HEADER_SIZE = 8;
-    private static final int HEADER_ARENA_TOP = 0;
+    static final int ALLOCATOR_HEADER_SIZE = 8;
+    static final int HEADER_ARENA_TOP = 0;
     private static final int HEADER_ARENA_START = 4;
     private static final int MISC_HEADER_OFFSET = ALLOCATOR_HEADER_SIZE;
 
@@ -271,6 +271,22 @@ public final class ContentCaptureSingleBufferMemoryManager {
         mBuffer.putInt(HEADER_ARENA_TOP, mArenaTop);
     }
 
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public int getArenaTop() {
+        return mArenaTop;
+    }
+
+    /**
+     * Copies the heap state from another memory manager.
+     */
+    public void copyHeapStateFrom(ContentCaptureSingleBufferMemoryManager source) {
+        this.mNodeFreeList.clear();
+        this.mNodeFreeList.addAll(source.mNodeFreeList);
+        this.mGeneralFreeList.clear();
+        this.mGeneralFreeList.addAll(source.mGeneralFreeList);
+        this.mArenaTop = source.mArenaTop;
+    }
+
     /**
      * Moves the memory manager and all existing data to a new, larger buffer.
      * This is useful when the producer needs to dynamically expand the shared memory space.
@@ -280,9 +296,9 @@ public final class ContentCaptureSingleBufferMemoryManager {
      * @throws IllegalArgumentException if the new buffer is not larger than the current buffer.
      */
     public ContentCaptureSingleBufferMemoryManager moveTo(@NonNull ByteBuffer newBuffer) {
-        if (newBuffer.capacity() <= mBuffer.capacity()) {
+        if (newBuffer.capacity() < mBuffer.capacity()) {
             throw new IllegalArgumentException(
-                    "New buffer must be strictly larger than the current buffer.");
+                    "New buffer must have equal size or be larger than the current buffer.");
         }
 
         // Create new instance bypassing initialization using the private constructor
@@ -476,27 +492,29 @@ public final class ContentCaptureSingleBufferMemoryManager {
         int newBlockOffset = blockOffset;
         boolean coalesced = false;
 
-        // Forward Coalescing
-        int nextBlockOffset = blockOffset + blockSize;
-        if (nextBlockOffset < mArenaTop) {
-            int nextPacked = mBuffer.getInt(nextBlockOffset);
-            if (unpackIsFree(nextPacked)) {
-                int nextSize = unpackSize(nextPacked);
-                blockSize += nextSize;
-                coalesced = true;
-                removeFromFreeLists(nextBlockOffset);
+        if (type != BLOCK_TYPE_NODE) {
+            // Forward Coalescing (only for non-nodes)
+            int nextBlockOffset = blockOffset + blockSize;
+            if (nextBlockOffset < mArenaTop) {
+                int nextPacked = mBuffer.getInt(nextBlockOffset);
+                if (unpackIsFree(nextPacked) && unpackType(nextPacked) != BLOCK_TYPE_NODE) {
+                    int nextSize = unpackSize(nextPacked);
+                    blockSize += nextSize;
+                    coalesced = true;
+                    removeFromFreeLists(nextBlockOffset);
+                }
             }
-        }
 
-        // Backward Coalescing
-        if (blockOffset > mArenaStart) {
-            int prevPacked = mBuffer.getInt(blockOffset - BLOCK_FOOTER_SIZE_BYTES);
-            if (unpackIsFree(prevPacked)) {
-                int prevSize = unpackSize(prevPacked);
-                newBlockOffset = blockOffset - prevSize;
-                blockSize += prevSize;
-                coalesced = true;
-                removeFromFreeLists(newBlockOffset);
+            // Backward Coalescing (only for non-nodes)
+            if (blockOffset > mArenaStart) {
+                int prevPacked = mBuffer.getInt(blockOffset - BLOCK_FOOTER_SIZE_BYTES);
+                if (unpackIsFree(prevPacked) && unpackType(prevPacked) != BLOCK_TYPE_NODE) {
+                    int prevSize = unpackSize(prevPacked);
+                    newBlockOffset = blockOffset - prevSize;
+                    blockSize += prevSize;
+                    coalesced = true;
+                    removeFromFreeLists(newBlockOffset);
+                }
             }
         }
 
@@ -505,6 +523,7 @@ public final class ContentCaptureSingleBufferMemoryManager {
         // Reclaim physical memory if we freed the top-most block
         if (newBlockOffset + blockSize == mArenaTop) {
             mArenaTop = newBlockOffset;
+            shrinkArena();
             // Note: commit() is deferred.
             return;
         }
@@ -514,6 +533,20 @@ public final class ContentCaptureSingleBufferMemoryManager {
             mNodeFreeList.add(newBlockOffset);
         } else {
             mGeneralFreeList.add(newBlockOffset);
+        }
+    }
+
+    private void shrinkArena() {
+        while (mArenaTop > mArenaStart) {
+            int prevPacked = mBuffer.getInt(mArenaTop - BLOCK_FOOTER_SIZE_BYTES);
+            if (unpackIsFree(prevPacked)) {
+                int prevSize = unpackSize(prevPacked);
+                int blockOffset = mArenaTop - prevSize;
+                removeFromFreeLists(blockOffset);
+                mArenaTop = blockOffset;
+            } else {
+                break;
+            }
         }
     }
 
@@ -652,7 +685,8 @@ public final class ContentCaptureSingleBufferMemoryManager {
     public static void verifyIntegrity(@NonNull ByteBuffer buffer) {
         int arenaTop = buffer.getInt(HEADER_ARENA_TOP);
         if (arenaTop > buffer.capacity()) {
-            throw new AssertionError("Arena top exceeds buffer capacity");
+            throw new AssertionError("Arena top exceeds buffer capacity: arenaTop=" + arenaTop
+                    + ", capacity=" + buffer.capacity());
         }
 
         int arenaStart = buffer.getInt(HEADER_ARENA_START);
@@ -663,24 +697,31 @@ public final class ContentCaptureSingleBufferMemoryManager {
             int blockSize = unpackSize(packedSize);
 
             if (blockSize < MIN_BLOCK_SIZE) {
-                throw new AssertionError("Unaligned/invalid size at " + currentOffset);
+                throw new AssertionError("Unaligned/invalid size at " + currentOffset
+                        + ": blockSize=" + blockSize + ", minSize=" + MIN_BLOCK_SIZE
+                        + ", packedSize=" + packedSize);
             }
             if (currentOffset + blockSize > arenaTop) {
                 throw new AssertionError(
-                        "Block size exceeds arena boundaries at " + currentOffset);
+                        "Block size exceeds arena boundaries at " + currentOffset
+                        + ": blockSize=" + blockSize + ", arenaTop=" + arenaTop
+                        + ", packedSize=" + packedSize);
             }
 
             int footerPackedSize = buffer.getInt(
                     currentOffset + blockSize - BLOCK_FOOTER_SIZE_BYTES);
             if (packedSize != footerPackedSize) {
-                throw new AssertionError("Header/Footer mismatch at " + currentOffset);
+                throw new AssertionError("Header/Footer mismatch at " + currentOffset
+                        + ": header=" + packedSize + ", footer=" + footerPackedSize
+                        + ", blockSize=" + blockSize);
             }
 
             currentOffset += blockSize;
         }
 
         if (currentOffset != arenaTop) {
-            throw new AssertionError("Arena physical scan did not end at arenaTop");
+            throw new AssertionError("Arena physical scan did not end at arenaTop: currentOffset="
+                    + currentOffset + ", arenaTop=" + arenaTop);
         }
     }
 }

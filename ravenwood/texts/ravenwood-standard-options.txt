@@ -9,7 +9,7 @@
 --delete-finals
 
 --experimental-method-call-hook
-    android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled
+    android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledFromHostStubGen
 
 # Uncomment below lines to enable each feature.
 

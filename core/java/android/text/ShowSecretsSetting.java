@@ -32,8 +32,6 @@ import android.os.Build;
 import android.os.UserHandle;
 import android.provider.Settings.Secure;
 
-import com.android.text.flags.Flags;
-
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -41,7 +39,6 @@ import java.util.concurrent.Executor;
  * This is the API surface for interacting with the settings that determine whether characters in
  * password inputs or other secret fields are echoed briefly or hidden immediately.
  */
-@FlaggedApi(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
 @SuppressLint("PackageLayering")
 public final class ShowSecretsSetting {
     private static final int SHOW = 1;

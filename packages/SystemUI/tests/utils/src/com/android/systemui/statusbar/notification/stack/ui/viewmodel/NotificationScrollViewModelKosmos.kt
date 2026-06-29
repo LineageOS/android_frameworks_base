@@ -24,6 +24,8 @@ import com.android.systemui.dump.dumpManager
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.notifications.ui.notificationPlaceholderStateStorage
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -33,6 +35,11 @@ import com.android.systemui.statusbar.domain.interactor.remoteInputInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.lockscreenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackVisibilityInteractor
+
+var Kosmos.notificationStackVisibilityTableLogger: TableLogBuffer by Fixture {
+    logcatTableLogBuffer(this, "NotificationStackVisibilityTableLog")
+}
 
 val Kosmos.notificationScrollViewModel by Fixture {
     NotificationScrollViewModel(
@@ -41,6 +48,8 @@ val Kosmos.notificationScrollViewModel by Fixture {
         placeholderStateStorage = notificationPlaceholderStateStorage,
         lockscreenNotificationsInteractor = lockscreenNotificationsInteractor,
         stackAppearanceInteractor = notificationStackAppearanceInteractor,
+        stackVisibilityInteractor = notificationStackVisibilityInteractor,
+        stackVisibilityTableLogger = notificationStackVisibilityTableLogger,
         brightnessMirrorShowingInteractorLazy = { brightnessMirrorShowingInteractor },
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,

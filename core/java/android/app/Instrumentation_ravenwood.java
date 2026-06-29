@@ -15,7 +15,7 @@
  */
 package android.app;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,7 +43,7 @@ public class Instrumentation_ravenwood {
     static Activity startActivitySync(@NonNull Instrumentation inst,
             @NonNull Intent intent,
             @Nullable Bundle options) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
 
         Instrumentation.validateNotAppThread();
 

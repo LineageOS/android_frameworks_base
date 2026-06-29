@@ -66,8 +66,7 @@ class OpenAppInSizeCompatModeTest(flicker: FlickerTest) : BaseAppCompat(flicker)
      */
     @Postsubmit
     @Test
-    fun letterboxAppFocusedAtEnd() =
-        flicker.assertEventLog { focusChanges(letterboxApp.packageName) }
+    fun letterboxAppFocusedAtEnd() = flicker.assertFocus { focusChanges(letterboxApp.packageName) }
 
     @Postsubmit
     @Test

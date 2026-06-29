@@ -58,6 +58,7 @@ import androidx.annotation.UiContext;
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
 import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut.ShortcutId;
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
 import com.android.systemui.utils.windowmanager.WindowManagerUtils;
 
@@ -72,35 +73,35 @@ import java.util.List;
 public class A11yMenuOverlayLayout {
 
     /** Predefined default shortcuts when large button setting is off. */
-    private static final int[] SHORTCUT_LIST_DEFAULT = {
-        A11yMenuShortcut.ShortcutId.ID_ASSISTANT_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_A11YSETTING_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_POWER_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_VOLUME_DOWN_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_VOLUME_UP_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_RECENT_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_BRIGHTNESS_UP_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_LOCKSCREEN_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_QUICKSETTING_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_NOTIFICATION_VALUE.ordinal(),
-        A11yMenuShortcut.ShortcutId.ID_SCREENSHOT_VALUE.ordinal()
+    private static final ShortcutId[] SHORTCUT_LIST_DEFAULT = {
+            ShortcutId.ID_ASSISTANT_VALUE,
+            ShortcutId.ID_A11YSETTING_VALUE,
+            ShortcutId.ID_POWER_VALUE,
+            ShortcutId.ID_VOLUME_DOWN_VALUE,
+            ShortcutId.ID_VOLUME_UP_VALUE,
+            ShortcutId.ID_RECENT_VALUE,
+            ShortcutId.ID_BRIGHTNESS_DOWN_VALUE,
+            ShortcutId.ID_BRIGHTNESS_UP_VALUE,
+            ShortcutId.ID_LOCKSCREEN_VALUE,
+            ShortcutId.ID_QUICKSETTING_VALUE,
+            ShortcutId.ID_NOTIFICATION_VALUE,
+            ShortcutId.ID_SCREENSHOT_VALUE
     };
 
     /** Predefined default shortcuts when large button setting is on. */
-    private static final int[] LARGE_SHORTCUT_LIST_DEFAULT = {
-            A11yMenuShortcut.ShortcutId.ID_ASSISTANT_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_A11YSETTING_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_POWER_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_RECENT_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_VOLUME_DOWN_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_VOLUME_UP_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_BRIGHTNESS_UP_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_LOCKSCREEN_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_QUICKSETTING_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_NOTIFICATION_VALUE.ordinal(),
-            A11yMenuShortcut.ShortcutId.ID_SCREENSHOT_VALUE.ordinal()
+    private static final ShortcutId[] LARGE_SHORTCUT_LIST_DEFAULT = {
+            ShortcutId.ID_ASSISTANT_VALUE,
+            ShortcutId.ID_A11YSETTING_VALUE,
+            ShortcutId.ID_POWER_VALUE,
+            ShortcutId.ID_RECENT_VALUE,
+            ShortcutId.ID_VOLUME_DOWN_VALUE,
+            ShortcutId.ID_VOLUME_UP_VALUE,
+            ShortcutId.ID_BRIGHTNESS_DOWN_VALUE,
+            ShortcutId.ID_BRIGHTNESS_UP_VALUE,
+            ShortcutId.ID_LOCKSCREEN_VALUE,
+            ShortcutId.ID_QUICKSETTING_VALUE,
+            ShortcutId.ID_NOTIFICATION_VALUE,
+            ShortcutId.ID_SCREENSHOT_VALUE
     };
 
     private final AccessibilityMenuService mService;
@@ -147,8 +148,8 @@ public class A11yMenuOverlayLayout {
         }
 
         final Display display = mDisplayManager.getDisplay(DEFAULT_DISPLAY);
-        final Context uiContext = mService.createWindowContext(
-                display, TYPE_ACCESSIBILITY_OVERLAY, /* options= */null);
+        final Context uiContext = mService.createWindowContext(display, TYPE_ACCESSIBILITY_OVERLAY,
+                /* options= */null);
         uiContext.setTheme(R.style.ServiceTheme);
         final WindowManager windowManager = WindowManagerUtils.getWindowManager(uiContext);
         mLayout = new A11yMenuFrameLayout(uiContext);
@@ -210,9 +211,9 @@ public class A11yMenuOverlayLayout {
     private List<A11yMenuShortcut> createShortcutList() {
         List<A11yMenuShortcut> shortcutList = new ArrayList<>();
 
-        for (int shortcutId :
-                (A11yMenuPreferenceFragment.isLargeButtonsEnabled(mService)
-                        ? LARGE_SHORTCUT_LIST_DEFAULT : SHORTCUT_LIST_DEFAULT)) {
+        for (ShortcutId shortcutId : (A11yMenuPreferenceFragment.isLargeButtonsEnabled(mService)
+                ? LARGE_SHORTCUT_LIST_DEFAULT
+                : SHORTCUT_LIST_DEFAULT)) {
             if (!isShortcutRestricted(shortcutId)) {
                 shortcutList.add(new A11yMenuShortcut(shortcutId));
             }
@@ -221,25 +222,28 @@ public class A11yMenuOverlayLayout {
     }
 
     @SuppressLint("MissingPermission")
-    private boolean isShortcutRestricted(int shortcutId) {
+    private boolean isShortcutRestricted(ShortcutId shortcutId) {
         final UserManager userManager = mService.getSystemService(UserManager.class);
         if (userManager == null) {
             return false;
         }
         final int userId = mService.getUserId();
         final UserHandle userHandle = UserHandle.of(userId);
-        if (shortcutId == A11yMenuShortcut.ShortcutId.ID_BRIGHTNESS_DOWN_VALUE.ordinal()
-                || shortcutId == A11yMenuShortcut.ShortcutId.ID_BRIGHTNESS_UP_VALUE.ordinal()) {
-            if (userManager.hasUserRestriction(DISALLOW_CONFIG_BRIGHTNESS)
-                    || userManager.hasBaseUserRestriction(DISALLOW_CONFIG_BRIGHTNESS, userHandle)) {
-                return true;
+
+        switch (shortcutId) {
+            case ID_BRIGHTNESS_DOWN_VALUE, ID_BRIGHTNESS_UP_VALUE -> {
+                if (userManager.hasUserRestriction(DISALLOW_CONFIG_BRIGHTNESS) || userManager
+                        .hasBaseUserRestriction(DISALLOW_CONFIG_BRIGHTNESS, userHandle)) {
+                    return true;
+                }
             }
-        }
-        if (shortcutId == A11yMenuShortcut.ShortcutId.ID_VOLUME_DOWN_VALUE.ordinal()
-                || shortcutId == A11yMenuShortcut.ShortcutId.ID_VOLUME_UP_VALUE.ordinal()) {
-            if (userManager.hasUserRestriction(DISALLOW_ADJUST_VOLUME)
-                    || userManager.hasBaseUserRestriction(DISALLOW_ADJUST_VOLUME, userHandle)) {
-                return true;
+            case ID_VOLUME_DOWN_VALUE, ID_VOLUME_UP_VALUE -> {
+                if (userManager.hasUserRestriction(DISALLOW_ADJUST_VOLUME)
+                        || userManager.hasBaseUserRestriction(DISALLOW_ADJUST_VOLUME, userHandle)) {
+                    return true;
+                }
+            }
+            default -> {
             }
         }
         return false;
@@ -259,9 +263,8 @@ public class A11yMenuOverlayLayout {
             switch (display.getRotation()) {
                 case Surface.ROTATION_0:
                 case Surface.ROTATION_180:
-                    mLayoutParameter.gravity =
-                            (ltr ? Gravity.END : Gravity.START) | Gravity.BOTTOM
-                                    | Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL;
+                    mLayoutParameter.gravity = (ltr ? Gravity.END : Gravity.START) | Gravity.BOTTOM
+                            | Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL;
                     mLayoutParameter.width = WindowManager.LayoutParams.WRAP_CONTENT;
                     mLayoutParameter.height = WindowManager.LayoutParams.MATCH_PARENT;
                     mLayoutParameter.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
@@ -270,9 +273,8 @@ public class A11yMenuOverlayLayout {
                     break;
                 case Surface.ROTATION_90:
                 case Surface.ROTATION_270:
-                    mLayoutParameter.gravity =
-                            (ltr ? Gravity.START : Gravity.END) | Gravity.BOTTOM
-                                    | Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL;
+                    mLayoutParameter.gravity = (ltr ? Gravity.START : Gravity.END) | Gravity.BOTTOM
+                            | Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL;
                     mLayoutParameter.width = WindowManager.LayoutParams.WRAP_CONTENT;
                     mLayoutParameter.height = WindowManager.LayoutParams.MATCH_PARENT;
                     mLayoutParameter.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
@@ -291,13 +293,12 @@ public class A11yMenuOverlayLayout {
         // Adjusts the y position of a11y menu layout to make the layout not to overlap bottom
         // navigation bar window.
         updateLayoutByWindowInsetsIfNeeded(windowManager);
-        mLayout.setOnApplyWindowInsetsListener(
-                (view, insets) -> {
-                    if (updateLayoutByWindowInsetsIfNeeded(windowManager)) {
-                        windowManager.updateViewLayout(mLayout, mLayoutParameter);
-                    }
-                    return view.onApplyWindowInsets(insets);
-                });
+        mLayout.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (updateLayoutByWindowInsetsIfNeeded(windowManager)) {
+                windowManager.updateViewLayout(mLayout, mLayoutParameter);
+            }
+            return view.onApplyWindowInsets(insets);
+        });
     }
 
     /**
@@ -365,8 +366,8 @@ public class A11yMenuOverlayLayout {
             return;
         }
         // Reconfigure the shortcut list in case the set of restricted actions has changed.
-        mA11yMenuViewPager.configureViewPagerAndFooter(
-                mLayout, createShortcutList(), getPageIndex());
+        mA11yMenuViewPager.configureViewPagerAndFooter(mLayout, createShortcutList(),
+                getPageIndex());
         updateViewLayout();
 
         mService.performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
@@ -394,14 +395,13 @@ public class A11yMenuOverlayLayout {
             snackbar.setVisibility(View.VISIBLE);
             snackbar.animate().alpha(1f).setDuration(animationDurationMs).setListener(null);
         }
-        mHandler.postDelayed(() -> snackbar.animate().alpha(0f).setDuration(
-                animationDurationMs).setListener(
-                    new AnimatorListenerAdapter() {
-                        @Override
-                        public void onAnimationEnd(@NonNull Animator animation) {
-                            snackbar.setVisibility(View.GONE);
-                        }
-                    }), timeoutDurationMs);
+        mHandler.postDelayed(() -> snackbar.animate().alpha(0f).setDuration(animationDurationMs)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(@NonNull Animator animation) {
+                        snackbar.setVisibility(View.GONE);
+                    }
+                }), timeoutDurationMs);
     }
 
     private class A11yMenuFrameLayout extends FrameLayout {

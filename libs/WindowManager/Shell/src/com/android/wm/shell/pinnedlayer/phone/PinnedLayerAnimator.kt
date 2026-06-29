@@ -55,14 +55,8 @@ class PinnedLayerAnimator {
             sctFactory: () -> SurfaceControl.Transaction = {
                 SurfaceControl.Transaction()
             }, // for testing
-            onAnimationStart: (Int, SurfaceControl.Transaction, Rect) -> Boolean = { _, t, _ ->
-                t.apply()
-                true
-            },
-            onAnimationUpdate: (Int, SurfaceControl.Transaction, Rect) -> Boolean = { _, t, _ ->
-                t.apply()
-                true
-            },
+            onAnimationStart: (Int, SurfaceControl.Transaction, Rect) -> Unit = { _, _, _ -> },
+            onAnimationUpdate: (Int, SurfaceControl.Transaction, Rect) -> Unit = { _, _, _ -> },
             onAnimationEnd: (Int) -> Unit = {},
         ): Animator {
             val task =
@@ -104,10 +98,8 @@ class PinnedLayerAnimator {
                     override fun onAnimationStart(animation: Animator) {
                         super.onAnimationStart(animation)
                         addTxWithBounds(startTransaction, startBounds)
-                        val applied = onAnimationStart(task.taskId, startTransaction, startBounds)
-                        if (!applied) {
-                            startTransaction.apply()
-                        }
+                        onAnimationStart(task.taskId, startTransaction, startBounds)
+                        startTransaction.apply()
                     }
 
                     override fun onAnimationEnd(animation: Animator) {
@@ -137,10 +129,8 @@ class PinnedLayerAnimator {
                     bottom.roundToInt(),
                 )
                 addTxWithBounds(transaction, updateRect)
-                val applied = onAnimationUpdate(task.taskId, transaction, updateRect)
-                if (!applied) {
-                    transaction.apply()
-                }
+                onAnimationUpdate(task.taskId, transaction, updateRect)
+                transaction.apply()
             }
 
             return animator

@@ -581,8 +581,9 @@ public final class LockedAppActivity extends Activity {
     }
 
     /**
-     * Checks if the package is currently locked. If it is not locked or if an error occurs, this
-     * method will finish the activity.
+     * Checks if the package is currently locked. If the package is not locked, or if the package
+     * is invalid (e.g. not found), this method will call {@link #completeUnlockAndFinish()} to
+     * complete the unlock and finish the activity.
      *
      * @return {@code true} if the activity is finishing, {@code false} otherwise.
      */
@@ -592,7 +593,7 @@ public final class LockedAppActivity extends Activity {
                 Slog.d(TAG, "Package is unlocked, finishing");
             }
             mIsPackageUnlocked = true;
-            finish();
+            completeUnlockAndFinish();
             return true;
         }
 

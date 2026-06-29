@@ -1,0 +1,326 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.vibrator;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.hardware.vibrator.IVibrator;
+import android.os.VibratorInfo;
+import android.os.vibrator.PwleSegment;
+import android.os.vibrator.StepSegment;
+import android.os.vibrator.BeatingSegment;
+import android.os.vibrator.VibrationEffectSegment;
+
+import android.os.vibrator.Flags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * Tests for {@link BeatingSegmentAdapter}.
+ *
+ * <p>This test suite validates the conversion of {@link BeatingSegment} instances into their
+ * corresponding hardware-supported structures. It relies on "golden" JSON data files—previously
+ * generated from Python algorithmic prototypes—to assure that Native hardware configurations (e.g.
+ * sequences of PWLE segments or fallback Step segments) map directly to our predefined models.
+ *
+ * <p>The test datasets correspond to variables derived from specific vibrator effect
+ * configurations:
+ *
+ * <ul>
+ *   <li><b>Advanced PWLE:</b> Translates BeatingSegments to piecewise linear envelopes with
+ *       matching frequency profiles.
+ *   <li><b>Waveform with Amplitude:</b> Translates BeatingSegments to amplitude-scaled StepSegments
+ *       for legacy components supporting amplitude control.
+ *   <li><b>Waveform OnOff:</b> Translates BeatingSegments into rudimentary on/off StepSegments for
+ *       primitive vibrators.
+ * </ul>
+ *
+ * <p>The expected golden JSON files are automatically pulled via the test's asset manager from
+ * {@code vibrator/goldens/beating/...}.
+ */
+@RunWith(AndroidJUnit4.class)
+@EnableFlags({Flags.FLAG_BEATING_EFFECT_API, Flags.FLAG_COMPOSITION_API})
+public class BeatingSegmentAdapterTest {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private BeatingSegmentAdapter mAdapter;
+
+    // Hardcoded frequency profile values based on the Python reference implementation
+    private static final float F_MIN = 50f;
+    private static final float F_RES = 137f;
+    private static final float F_MAX = 174f;
+
+    // The path which contains the golden datasets for advanced PWLE segments, for the cases that
+    // the device supports advanced envelope effects.
+    private static final String PWLE_GOLDEN_PATH = "vibrator/goldens/beating/pwle";
+    // The path which contains the golden datasets for fallback amplitude waveform, and also On/Off
+    // segments. This is all for the cases that the device doesn't support advanced envelope
+    // effects. If the device supports amplitude control, the output is amplitude waveform.
+    // Otherwise, the output is On/Off segments.
+    private static final String WAVEFORM_GOLDEN_PATH = "vibrator/goldens/beating/fallback";
+
+    public static class ControlPoint {
+        public final float amplitude;
+        public final int time;
+
+        public ControlPoint(float amplitude, int time) {
+            this.amplitude = amplitude;
+            this.time = time;
+        }
+    }
+
+    private static final ControlPoint[][] ENVELOPES =
+            new ControlPoint[][] {
+                new ControlPoint[] {
+                    new ControlPoint(0f, 0),
+                    new ControlPoint(1f, 20),
+                    new ControlPoint(1f, 2000),
+                    new ControlPoint(0f, 20)
+                },
+                new ControlPoint[] {
+                    new ControlPoint(0f, 0), new ControlPoint(1f, 2000), new ControlPoint(0f, 20)
+                },
+                new ControlPoint[] {
+                    new ControlPoint(0f, 0), new ControlPoint(1f, 50), new ControlPoint(0f, 20)
+                },
+                new ControlPoint[] {
+                    new ControlPoint(0f, 0),
+                    new ControlPoint(1f, 150),
+                    new ControlPoint(0f, 150),
+                    new ControlPoint(1f, 150),
+                    new ControlPoint(0f, 150),
+                    new ControlPoint(1f, 150),
+                    new ControlPoint(0f, 150),
+                    new ControlPoint(1f, 150),
+                    new ControlPoint(0f, 150)
+                },
+                new ControlPoint[] {
+                    new ControlPoint(0f, 0),
+                    new ControlPoint(1f, 160),
+                    new ControlPoint(0f, 20),
+                    new ControlPoint(0f, 20),
+                    new ControlPoint(0.6f, 20),
+                    new ControlPoint(0f, 20),
+                    new ControlPoint(0f, 160),
+                    new ControlPoint(0.9f, 20),
+                    new ControlPoint(0.5f, 9),
+                    new ControlPoint(0.9f, 7),
+                    new ControlPoint(0.5f, 5),
+                    new ControlPoint(0.9f, 3),
+                    new ControlPoint(0.5f, 16),
+                    new ControlPoint(0.9f, 8),
+                    new ControlPoint(0.2f, 25),
+                    new ControlPoint(0.2f, 26),
+                    new ControlPoint(0.7f, 6),
+                    new ControlPoint(0f, 50),
+                    new ControlPoint(1f, 80),
+                    new ControlPoint(0f, 100)
+                }
+            };
+
+    @Before
+    public void setUp() throws Exception {
+        mAdapter = new BeatingSegmentAdapter();
+    }
+
+    private String readAsset(String path) throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        try (InputStream is = context.getAssets().open(path);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(is))) {
+            return reader.lines().collect(Collectors.joining("\n"));
+        }
+    }
+
+    private List<VibrationEffectSegment> createBeatingSegments(
+            int envIndex, float bps, float sharpness) {
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        float startAmp = 0f;
+        ControlPoint[] envelope = ENVELOPES[envIndex];
+        for (int i = 1; i < envelope.length; i++) {
+            float endAmp = envelope[i].amplitude;
+            int duration = envelope[i].time;
+            if (duration > 0) {
+                segments.add(
+                        new BeatingSegment(
+                                startAmp, endAmp, duration, bps, sharpness, i == 1 ? 0 : -1));
+            }
+            startAmp = endAmp;
+        }
+        return segments;
+    }
+
+    @Test
+    public void testGoldenDatasets_AdvancedPwle() throws Exception {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(
+                                IVibrator.CAP_FREQUENCY_CONTROL
+                                        | IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2
+                                        | IVibrator.CAP_GET_RESONANT_FREQUENCY)
+                        .setSupportedPrimitive(
+                                android.os.VibrationEffect.Composition.PRIMITIVE_CLICK, 20)
+                        .setFrequencyProfile(
+                                new VibratorInfo.FrequencyProfile(
+                                        F_RES,
+                                        createDummyFrequencies((int) (F_MAX - F_MIN) + 1, F_MIN),
+                                        createDummyMaxAmplitudes((int) (F_MAX - F_MIN) + 1)))
+                        .build();
+
+        for (int envIndex = 0; envIndex < 5; envIndex++) {
+            for (int bps = 1; bps <= 30; bps++) {
+                String filename =
+                        String.format(
+                                "%s/pwle_advanced_envelope%d_sharpness0.7_bps%d.json",
+                                PWLE_GOLDEN_PATH, envIndex + 1, bps);
+                JSONObject json = new JSONObject(readAsset(filename));
+                JSONArray elements =
+                        json.getJSONObject("hapticObjectDTO").getJSONArray("elementArray");
+
+                List<VibrationEffectSegment> segments = createBeatingSegments(envIndex, bps, 0.7f);
+                mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+                assertEquals(
+                        "Output size mismatch for env " + (envIndex + 1) + " bps " + bps,
+                        elements.length(),
+                        segments.size());
+
+                for (int i = 0; i < segments.size(); i++) {
+                    assertTrue(segments.get(i) instanceof PwleSegment);
+                    PwleSegment seg = (PwleSegment) segments.get(i);
+                    JSONObject obj = elements.getJSONObject(i);
+
+                    float expAmp = (float) obj.getDouble("amplitudeFloat");
+                    float expFreq = (float) obj.getDouble("frequencyHz");
+                    int expDur = obj.getInt("durationMs");
+
+                    assertEquals(expAmp, seg.getEndAmplitude(), 1e-3f);
+                    assertEquals(expFreq, seg.getEndFrequencyHz(), 1e-3f);
+                    assertEquals(expDur, seg.getDuration());
+                }
+            }
+        }
+    }
+
+    @Test
+    public void testGoldenDatasets_WaveformWithAmplitude() throws Exception {
+        VibratorInfo info =
+                new VibratorInfo.Builder(1)
+                        .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                        .build();
+
+        int[] envIndices = {0, 4}; // Only envelopes 1 and 5 were tested
+        float[] sharpnesses = {0.3f, 0.7f, 0.9f};
+
+        for (int envIndex : envIndices) {
+            for (int bps = 1; bps <= 30; bps += 3) {
+                for (float sharpness : sharpnesses) {
+                    String filename =
+                            String.format(
+                                    "%s/waveform_with_amplitude_envelope%d_bps%d_sharpness%s.json",
+                                    WAVEFORM_GOLDEN_PATH,
+                                    envIndex + 1,
+                                    bps,
+                                    String.valueOf(sharpness));
+                    JSONArray elements = new JSONArray(readAsset(filename));
+
+                    List<VibrationEffectSegment> segments =
+                            createBeatingSegments(envIndex, bps, sharpness);
+                    mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+                    assertWaveformsMatch(elements, segments);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void testGoldenDatasets_WaveformOnOff() throws Exception {
+        VibratorInfo info = new VibratorInfo.Builder(1).build();
+
+        int[] envIndices = {0, 4}; // Only envelopes 1 and 5 were tested
+        float[] sharpnesses = {0.3f, 0.7f, 0.9f};
+
+        for (int envIndex : envIndices) {
+            for (int bps = 1; bps <= 30; bps += 3) {
+                for (float sharpness : sharpnesses) {
+                    String filename =
+                            String.format(
+                                "%s/waveform_without_amplitude_envelope%d_bps%d_sharpness%s.json",
+                                WAVEFORM_GOLDEN_PATH,
+                                envIndex + 1,
+                                bps,
+                                String.valueOf(sharpness));
+                    JSONArray elements = new JSONArray(readAsset(filename));
+
+                    List<VibrationEffectSegment> segments =
+                            createBeatingSegments(envIndex, bps, sharpness);
+                    mAdapter.adaptToVibrator(info, segments, -1, 0);
+
+                    assertWaveformsMatch(elements, segments);
+                }
+            }
+        }
+    }
+
+    private void assertWaveformsMatch(JSONArray elements, List<VibrationEffectSegment> segments)
+            throws Exception {
+        assertEquals("Output size mismatch", elements.length(), segments.size());
+
+        for (int i = 0; i < segments.size(); i++) {
+            StepSegment seg = (StepSegment) segments.get(i);
+            JSONObject obj = elements.getJSONObject(i);
+            float expAmp = (float) obj.getDouble("amplitude");
+            int expDur = obj.getInt("time");
+
+            assertEquals(
+                    "Amplitude mismatch at expected index " + i, expAmp, seg.getAmplitude(), 2e-3f);
+            assertEquals("Duration mismatch.", expDur, seg.getDuration());
+        }
+    }
+
+    private float[] createDummyMaxAmplitudes(int size) {
+        float[] arr = new float[size];
+        for (int i = 0; i < size; i++) arr[i] = 1f;
+        return arr;
+    }
+
+    private float[] createDummyFrequencies(int size, float start) {
+        float[] arr = new float[size];
+        for (int i = 0; i < size; i++) arr[i] = start + i;
+        return arr;
+    }
+}

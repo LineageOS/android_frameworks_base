@@ -14338,7 +14338,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 info.addAction(
                         new AccessibilityNodeInfo.AccessibilityAction(
                                 ACCESSIBILITY_ACTION_LOOK_UP,
-                                getResources().getString(com.android.internal.R.string.look_up)));
+                                getResources().getString(com.android.internal.R.string.lookUp)));
             }
             if (canProcessText()) {  // also implies mEditor is not null.
                 mEditor.mProcessTextIntentActionsHandler.onInitializeAccessibilityNodeInfo(info);

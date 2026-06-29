@@ -1051,6 +1051,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
         if (phase == SystemService.PHASE_BOOT_COMPLETED) {
             mDevicePolicyManager = mContext.getSystemService(DevicePolicyManager.class);
+            boolean callbackRegistered = false;
             if (android.security.Flags.extendAapmToA11yServices()) {
                 mAdvancedProtectionManager =
                         mContext.getSystemService(AdvancedProtectionManager.class);
@@ -1059,7 +1060,16 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                             new int[]{FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES},
                             new HandlerExecutor(BackgroundThread.getHandler()),
                             this::handleAdvancedProtectionModeStateChanged);
+                    callbackRegistered = true;
                 }
+            }
+
+            if (!callbackRegistered) {
+                final int currentUserId;
+                synchronized (mLock) {
+                    currentUserId = mCurrentUserId;
+                }
+                scheduleUpdatePermittedServices(currentUserId);
             }
         }
 

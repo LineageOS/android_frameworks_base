@@ -29,17 +29,15 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.user.data.repository.userRepository
 
 val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
 
 val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository() }
-val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository() }
+val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
 val Kosmos.whisperSceneRepository by Kosmos.Fixture { WhisperSceneRepository() }
 
 val Kosmos.iconSceneInteractor by
@@ -54,7 +52,7 @@ val Kosmos.agentIconApiInteractor by
             agentIconInteractor = realAgentIconInteractor,
             commandQueue = fakeCommandQueuePodInterface,
             logBuffer = agentIconLogger,
-            backgroundScope = testScope.backgroundScope,
+            backgroundScope = backgroundScope,
         )
     }
 
@@ -64,8 +62,9 @@ val Kosmos.realAgentIconInteractor by
             agentIconRepository = agentIconRepository,
             iconSceneRepository = iconSceneRepository,
             whisperSceneRepository = whisperSceneRepository,
-            applicationScope = applicationCoroutineScope,
+            backgroundScope = backgroundScope,
             mainDispatcher = testDispatcher,
+            logBuffer = agentIconLogger,
         )
     }
 

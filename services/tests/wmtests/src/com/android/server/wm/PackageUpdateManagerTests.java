@@ -244,6 +244,34 @@ public class PackageUpdateManagerTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
+    public void testOnRecentTaskRemoved_movesStateToReplacingTask_nullAffinity() {
+        final Task task = setUpTask(PKG_1, null, COMPONENT_1);
+        final Task replacingTask = setUpTask(PKG_1, null, COMPONENT_1);
+        mManager.addPersistentTaskForPackage(PKG_1, task.mTaskId, mBundle1);
+
+        // Remove the original task and provide a replacement with null affinity
+        mManager.onRecentTaskRemoved(task, false, false, replacingTask);
+
+        // Verify the state is moved to the replacing task and it doesn't crash
+        assertThat(mManager.getPersistentStateForTask(task)).isNull();
+        assertThat(mManager.getPersistentStateForTask(replacingTask)).isEqualTo(mBundle1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
+    public void testOnRecentTaskRemoved_doesNotMoveStateForDifferentNullAffinity() {
+        final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
+        final Task replacingTask = setUpTask(PKG_1, null, COMPONENT_1); // null affinity
+        mManager.addPersistentTaskForPackage(PKG_1, task.mTaskId, mBundle1);
+
+        mManager.onRecentTaskRemoved(task, false, false, replacingTask);
+
+        assertThat(mManager.getPersistentStateForTask(task)).isNull();
+        assertThat(mManager.getPersistentStateForTask(replacingTask)).isNull();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testOnRecentTaskRemoved_doesNotMoveStateForDifferentPackage() {
         final Task task = setUpTask(PKG_1, AFFINITY_1, COMPONENT_1);
         final Task replacingTask = setUpTask(PKG_2, AFFINITY_1, COMPONENT_1); // Different pkg

@@ -192,6 +192,28 @@ public class SystemUIDialogTest extends SysuiTestCase {
     }
 
     @Test
+    public void testRegisterReceiverWithDelegateOptOutAcsd() {
+        when(mDelegate.shouldDismissOnAcsd(ArgumentMatchers.any())).thenReturn(false);
+        SystemUIDialog dialog = mFakeSystemUIDialogDotFactory.create(mDelegate, mContext, 0,
+                true /* dismissOnDeviceLock */, true /* shouldAcsdDismissDialog */);
+        final ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        final ArgumentCaptor<IntentFilter> intentFilterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+
+        dialog.show();
+        verify(mBroadcastDispatcher).registerReceiver(broadcastReceiverCaptor.capture(),
+                intentFilterCaptor.capture(), ArgumentMatchers.eq(null), ArgumentMatchers.any());
+        assertTrue(intentFilterCaptor.getValue().hasAction(Intent.ACTION_SCREEN_OFF));
+        assertFalse(intentFilterCaptor.getValue().hasAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS));
+
+        dialog.dismiss();
+        verify(mBroadcastDispatcher).unregisterReceiver(
+                ArgumentMatchers.eq(broadcastReceiverCaptor.getValue()));
+        assertFalse(dialog.isShowing());
+    }
+
+    @Test
     public void usePredictiveBackAnimFlag() {
         final SystemUIDialog dialog = mSystemUIDialogDotFactory.create(mContext);
 

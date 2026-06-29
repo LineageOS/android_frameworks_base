@@ -1,0 +1,26 @@
+[
+    {
+        "amplitude": 1.0,
+        "time": 180
+    },
+    {
+        "amplitude": 0.0,
+        "time": 20
+    },
+    {
+        "amplitude": 1.0,
+        "time": 40
+    },
+    {
+        "amplitude": 0.0,
+        "time": 160
+    },
+    {
+        "amplitude": 1.0,
+        "time": 100
+    },
+    {
+        "amplitude": 0.0,
+        "time": 255
+    }
+]

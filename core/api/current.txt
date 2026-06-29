@@ -2698,7 +2698,7 @@ package android {
     field public static final int fingerprint_icon_content_description = 17039384; // 0x1040018
     field public static final int httpErrorBadUrl = 17039367; // 0x1040007
     field public static final int httpErrorUnsupportedScheme = 17039368; // 0x1040008
-    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int look_up;
+    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int lookUp;
     field @Deprecated public static final int no = 17039369; // 0x1040009
     field public static final int ok = 17039370; // 0x104000a
     field public static final int paste = 17039371; // 0x104000b
@@ -9423,6 +9423,9 @@ package android.app.admin {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.UnsafeStateException> CREATOR;
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public final class UnsupportedHardwareException extends IllegalStateException {
+  }
+
   public final class WifiSsidPolicy implements android.os.Parcelable {
     ctor public WifiSsidPolicy(int, @NonNull java.util.Set<android.net.wifi.WifiSsid>);
     method public int describeContents();
@@ -9442,6 +9445,10 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> DEVELOPER_OPTIONS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final int DEVELOPER_OPTIONS_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> MEMORY_TAGGING_EXTENSION;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_ENFORCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_memory_tagging_extension") public static final int MEMORY_TAGGING_EXTENSION_USER_CHOICE = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SAFE_BOOT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_DISALLOWED = 1; // 0x1
@@ -41123,7 +41130,7 @@ package android.provider {
     field public static final String TEXT_AUTO_CAPS = "auto_caps";
     field public static final String TEXT_AUTO_PUNCTUATE = "auto_punctuate";
     field public static final String TEXT_AUTO_REPLACE = "auto_replace";
-    field public static final String TEXT_SHOW_PASSWORD = "show_password";
+    field @Deprecated @FlaggedApi("android.provider.deprecate_legacy_show_password") public static final String TEXT_SHOW_PASSWORD = "show_password";
     field public static final String TIME_12_24 = "time_12_24";
     field @Deprecated public static final String TRANSITION_ANIMATION_SCALE = "transition_animation_scale";
     field @Deprecated public static final String USB_MASS_STORAGE_ENABLED = "usb_mass_storage_enabled";
@@ -50832,7 +50839,7 @@ package android.text {
     field public static final Object SELECTION_START;
   }
 
-  @FlaggedApi("com.android.text.flags.split_show_passwords_to_touch_and_physical") public final class ShowSecretsSetting {
+  public final class ShowSecretsSetting {
     method @NonNull public static Runnable registerCallback(@NonNull android.content.Context, @NonNull Runnable);
     method @NonNull public static Runnable registerCallback(@NonNull android.content.Context, @NonNull java.util.concurrent.Executor, @NonNull Runnable);
     method public static boolean shouldShowPhysicalInput(@NonNull android.content.Context);
@@ -53636,7 +53643,7 @@ package android.view {
     method public int getState();
     method public float getSuggestedFrameRate(int);
     method public android.view.Display.Mode[] getSupportedModes();
-    method @FlaggedApi("com.android.server.display.feature.flags.enable_get_supported_refresh_rates") @NonNull public float[] getSupportedRefreshRates();
+    method @NonNull public float[] getSupportedRefreshRates();
     method @Deprecated public int getWidth();
     method public boolean hasArrSupport();
     method public boolean isHdr();

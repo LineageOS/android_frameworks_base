@@ -273,8 +273,9 @@ public final class SystemUIDialog extends AlertDialog {
         mLastNightMode = context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK;
 
+        boolean dismissOnAcsd = shouldAcsdDismissDialog && delegate.shouldDismissOnAcsd(this);
         mDismissReceiver = dismissOnDeviceLock ? new DismissReceiver(this, broadcastDispatcher,
-                dialogTransitionAnimator, shouldAcsdDismissDialog) : null;
+                dialogTransitionAnimator, dismissOnAcsd) : null;
         mDialogManager = dialogManager;
         mRefreshBackgroundOnThemeChange = refreshBackgroundOnThemeChange;
     }

@@ -7938,6 +7938,11 @@ public final class ActivityThread extends ClientTransactionHandler
             for (int i = 0; i < N; i++) {
                 callbacks.get(i).onTrimMemory(level);
             }
+
+            if (android.database.sqlite.Flags.sqliteReleaseMemoryOnTrim()
+                    && level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+                SQLiteDatabase.releaseMemory();
+            }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }

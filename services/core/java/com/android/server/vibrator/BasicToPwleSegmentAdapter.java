@@ -205,10 +205,18 @@ final class BasicToPwleSegmentAdapter implements VibrationSegmentsAdapter {
             @NonNull BasicPwleSegment basicPwleSegment, float minFrequencyHz, float maxFrequencyHz,
             float resonantFrequencyHz, float maxSensitivityLevel) {
 
-        float startFrequency = convertSharpnessToFrequencyHz(basicPwleSegment.getStartSharpness(),
-                minFrequencyHz, maxFrequencyHz, resonantFrequencyHz);
-        float endFrequency = convertSharpnessToFrequencyHz(basicPwleSegment.getEndSharpness(),
-                minFrequencyHz, maxFrequencyHz, resonantFrequencyHz);
+        float startFrequency =
+                VibrationAdapterUtil.convertSharpnessToFrequencyHz(
+                        basicPwleSegment.getStartSharpness(),
+                        minFrequencyHz,
+                        maxFrequencyHz,
+                        resonantFrequencyHz);
+        float endFrequency =
+                VibrationAdapterUtil.convertSharpnessToFrequencyHz(
+                        basicPwleSegment.getEndSharpness(),
+                        minFrequencyHz,
+                        maxFrequencyHz,
+                        resonantFrequencyHz);
 
         float startAmplitude = convertIntensityToAmplitude(frequencyProfile,
                 basicPwleSegment.getStartIntensity(), startFrequency, maxSensitivityLevel);
@@ -271,31 +279,6 @@ final class BasicToPwleSegmentAdapter implements VibrationSegmentsAdapter {
 
         return convertDecibelToSensitivityLevel(convertAccelerationToDecibel(maxAccelerationGs),
                 frequenciesHz[maxAccelerationIndex]);
-    }
-
-    private static float convertSharpnessToFrequencyHz(float sharpness, float minFrequencyHz,
-            float maxFrequencyHz, float resonantFrequencyHz) {
-        if (Float.isNaN(resonantFrequencyHz)) {
-            return MathUtils.constrainedMap(minFrequencyHz, maxFrequencyHz, 0, 1, sharpness);
-        }
-
-        if (Flags.beatingEffectApi()) {
-            if (sharpness < VibrationEffect.RESONANT_FREQUENCY_SHARPNESS) {
-                return MathUtils.constrainedMap(minFrequencyHz, resonantFrequencyHz, 0,
-                        VibrationEffect.RESONANT_FREQUENCY_SHARPNESS, sharpness);
-            }
-
-            return MathUtils.constrainedMap(resonantFrequencyHz, maxFrequencyHz,
-                    VibrationEffect.RESONANT_FREQUENCY_SHARPNESS, 1, sharpness);
-        } else {
-            if (sharpness < 0.7f) {
-                return MathUtils.constrainedMap(minFrequencyHz, resonantFrequencyHz, 0,
-                        0.7f, sharpness);
-            }
-
-            return MathUtils.constrainedMap(resonantFrequencyHz, maxFrequencyHz,
-                    0.7f, 1, sharpness);
-        }
     }
 
     private static float convertIntensityToAccelerationGs(float intensity, float frequencyHz,

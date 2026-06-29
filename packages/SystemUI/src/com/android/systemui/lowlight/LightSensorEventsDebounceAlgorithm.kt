@@ -62,7 +62,13 @@ constructor(
     }
 
     // Registered callback, which gets triggered when the ambient light mode changes.
-    private var callback: AmbientLightModeMonitor.Callback? = null
+    @Volatile private var callback: AmbientLightModeMonitor.Callback? = null
+
+    private var cancelEnqueueLightMode: Runnable? = null
+    private var cancelEnqueueDarkMode: Runnable? = null
+
+    private val cancelDequeueLightMode = mutableListOf<Runnable>()
+    private val cancelDequeueDarkMode = mutableListOf<Runnable>()
 
     // Queue of bundles used for calculating [isLightMode], ordered from oldest to latest.
     val bundlesQueueLightMode = CopyOnWriteArrayList<ArrayList<Float>>()
@@ -224,8 +230,17 @@ constructor(
 
                 bundlesQueueLightMode.add(ArrayList())
 
-                executor.executeDelayed(dequeueLightModeBundle, lightSamplingSpanMillis.toLong())
-                executor.executeDelayed(this, lightSamplingFrequencyMillis.toLong())
+                var cancelHandle: Runnable? = null
+                val dequeueTask = Runnable {
+                    cancelHandle?.let { cancelDequeueLightMode.remove(it) }
+                    dequeueLightModeBundle.run()
+                }
+                cancelHandle =
+                    executor.executeDelayed(dequeueTask, lightSamplingSpanMillis.toLong())
+                cancelDequeueLightMode.add(cancelHandle)
+
+                cancelEnqueueLightMode =
+                    executor.executeDelayed(this, lightSamplingFrequencyMillis.toLong())
             }
         }
 
@@ -242,8 +257,16 @@ constructor(
 
                 bundlesQueueDarkMode.add(ArrayList())
 
-                executor.executeDelayed(dequeueDarkModeBundle, darkSamplingSpanMillis.toLong())
-                executor.executeDelayed(this, darkSamplingFrequencyMillis.toLong())
+                var cancelHandle: Runnable? = null
+                val dequeueTask = Runnable {
+                    cancelHandle?.let { cancelDequeueDarkMode.remove(it) }
+                    dequeueDarkModeBundle.run()
+                }
+                cancelHandle = executor.executeDelayed(dequeueTask, darkSamplingSpanMillis.toLong())
+                cancelDequeueDarkMode.add(cancelHandle)
+
+                cancelEnqueueDarkMode =
+                    executor.executeDelayed(this, darkSamplingFrequencyMillis.toLong())
             }
         }
 
@@ -254,11 +277,12 @@ constructor(
             override fun run() {
                 if (callback == null) return
 
-                val bundle = try {
-                    bundlesQueueLightMode.removeAt(0)
-                } catch (e: IndexOutOfBoundsException) {
-                    return
-                }
+                val bundle =
+                    try {
+                        bundlesQueueLightMode.removeAt(0)
+                    } catch (e: IndexOutOfBoundsException) {
+                        return
+                    }
 
                 bundleLightMode = bundle
 
@@ -274,11 +298,12 @@ constructor(
             override fun run() {
                 if (callback == null) return
 
-                val bundle = try {
-                    bundlesQueueDarkMode.removeAt(0)
-                } catch (e: IndexOutOfBoundsException) {
-                    return
-                }
+                val bundle =
+                    try {
+                        bundlesQueueDarkMode.removeAt(0)
+                    } catch (e: IndexOutOfBoundsException) {
+                        return
+                    }
 
                 bundleDarkMode = bundle
 
@@ -299,40 +324,54 @@ constructor(
      * @param callback callback that gets triggered when the ambient light mode changes.
      */
     override fun start(callback: AmbientLightModeMonitor.Callback?) {
-        logger.d(TAG, "Starting light sensor events debounce algorithm.")
+        executor.execute {
+            logger.d(TAG, "Starting light sensor events debounce algorithm.")
 
-        if (callback == null) {
-            if (DEBUG) Log.w(TAG, "callback is null")
-            return
+            if (callback == null) {
+                if (DEBUG) Log.w(TAG, "callback is null")
+                return@execute
+            }
+
+            if (this.callback != null) {
+                if (DEBUG) Log.w(TAG, "already started")
+                return@execute
+            }
+
+            this.callback = callback
+
+            enqueueLightModeBundle.run()
+            enqueueDarkModeBundle.run()
         }
-
-        if (this.callback != null) {
-            if (DEBUG) Log.w(TAG, "already started")
-            return
-        }
-
-        this.callback = callback
-
-        executor.execute(enqueueLightModeBundle)
-        executor.execute(enqueueDarkModeBundle)
     }
 
     /** Stop the algorithm. */
     override fun stop() {
-        if (callback == null) {
-            logger.d(
-                TAG,
-                "Skip stopping light sensor events debounce algorithm because " +
-                    "it has not been started.",
-            )
-            return
+        executor.execute {
+            if (callback == null) {
+                logger.d(
+                    TAG,
+                    "Skip stopping light sensor events debounce algorithm because " +
+                        "it has not been started.",
+                )
+                return@execute
+            }
+
+            logger.d(TAG, "Stopping light sensor events debounce algorithm.")
+
+            cancelEnqueueLightMode?.run()
+            cancelEnqueueLightMode = null
+            cancelEnqueueDarkMode?.run()
+            cancelEnqueueDarkMode = null
+
+            cancelDequeueLightMode.forEach { it.run() }
+            cancelDequeueLightMode.clear()
+            cancelDequeueDarkMode.forEach { it.run() }
+            cancelDequeueDarkMode.clear()
+
+            callback = null
+
+            reset()
         }
-
-        logger.d(TAG, "Stopping light sensor events debounce algorithm.")
-
-        callback = null
-
-        reset()
     }
 
     /** Resets algorithm data. */
@@ -355,9 +394,7 @@ constructor(
 
         immediateResult = true
 
-        synchronized(lock) {
-            lightSensorStateRecords.clear()
-        }
+        synchronized(lock) { lightSensorStateRecords.clear() }
     }
 
     /**
@@ -366,12 +403,14 @@ constructor(
      * @param value light sensor update value.
      */
     override fun onUpdateLightSensorEvent(value: Float) {
-        if (callback == null) {
-            if (DEBUG) Log.w(TAG, "ignore light sensor event because algorithm not started")
-            return
-        }
+        executor.execute {
+            if (callback == null) {
+                if (DEBUG) Log.w(TAG, "ignore light sensor event because algorithm not started")
+                return@execute
+            }
 
-        lightSensorLevel = value
+            lightSensorLevel = value
+        }
     }
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {
