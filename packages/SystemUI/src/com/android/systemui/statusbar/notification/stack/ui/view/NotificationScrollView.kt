@@ -57,8 +57,8 @@ interface NotificationScrollView {
     /** Max alpha for this view */
     fun setMaxAlpha(alpha: Float)
 
-    /** Sets whether the Split Shade layout is enabled. */
-    fun setSplitShade(enabled: Boolean)
+    /** Sets whether the full-width shade layout is enabled. */
+    fun setFullWidthShade(enabled: Boolean)
 
     /** Sets whether accordion expansion should be used during shade gesture. */
     fun setUseAccordionExpansion(useAccordion: Boolean)
