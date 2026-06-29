@@ -25,6 +25,7 @@ import android.graphics.Rect;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -33,6 +34,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class Surface_ravenwood {
     private static AtomicLong sIdGenerator = RavenwoodInternalUtils.getNextIdGenerator();
+    private static final ConcurrentHashMap<Long, Bitmap> sBitmapCache = new ConcurrentHashMap<>();
 
     /** Used to modify a package private field from other packages. */
     public static void setNativeObject(Surface s, long v) {
@@ -60,8 +62,13 @@ public class Surface_ravenwood {
         var driver = android.app.RavenwoodAppDriver.getInstance();
         int w = driver.getDisplayLogicalWidth();
         int h = driver.getDisplayLogicalHeight();
-        android.graphics.Bitmap bitmap =
-                Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = sBitmapCache.computeIfAbsent(nativeObject, id ->
+                Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        );
+        if (bitmap.getWidth() != w || bitmap.getHeight() != h) {
+            bitmap = Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+            sBitmapCache.put(nativeObject, bitmap);
+        }
         canvas.setBitmap(bitmap);
         return nativeObject;
     }
@@ -82,9 +89,11 @@ public class Surface_ravenwood {
 
     static void nativeRelease(long nativeObject) {
         onExperimentalApiCalledAutoDetectMethod();
+        sBitmapCache.remove(nativeObject);
     }
 
     static void nativeDestroy(long nativeObject) {
         onExperimentalApiCalledAutoDetectMethod();
+        sBitmapCache.remove(nativeObject);
     }
 }
