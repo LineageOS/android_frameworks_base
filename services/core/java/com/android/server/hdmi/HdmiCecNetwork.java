@@ -390,6 +390,9 @@ public class HdmiCecNetwork {
         HdmiDeviceInfo info = removeDeviceInfo(HdmiDeviceInfo.idForCecDevice(address));
         mHdmiControlService.checkAndUpdateAbsoluteVolumeBehavior();
         localDevice.mCecMessageCache.flushMessagesFrom(address);
+        if (address == Constants.ADDR_TV) {
+            mHdmiControlService.setHdmiCecAvailable(false);
+        }
         if (info.getPhysicalAddress() == HdmiDeviceInfo.PATH_INVALID) {
             // Don't notify listeners of devices that haven't reported their physical address yet
             return;
