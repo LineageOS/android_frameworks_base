@@ -258,3 +258,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "keep_theme_settings_null_on_boot"
+    namespace: "customization_picker"
+    description: "Keep theme settings null on boot if they are missing, instead of persisting defaults."
+    bug: "529280219"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

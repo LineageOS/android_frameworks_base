@@ -710,7 +710,26 @@ public class ThemeManagerImplTests {
 
     // New test porting the persistence verification from ThemeUserLifecycleTest
     @Test
-    public void onUserStart_persistsDefaults_ifSettingsMissing() {
+    @EnableFlags(android.content.res.Flags.FLAG_KEEP_THEME_SETTINGS_NULL_ON_BOOT)
+    public void onUserStart_doesNotPersistDefaults_ifSettingsMissing_flagEnabled() {
+        int userId = 104;
+        // Ensure no settings exist for this user initially
+        mFakeSettingsMap.remove(userId);
+
+        // Action
+        mUnderTest.onUserStart(userId);
+
+        // Verify that settings were created but NOT persisted via ThemeSettingsManager
+        verify(mThemeSettingsManager).createDefaultThemeSettings(userId);
+        verify(mThemeSettingsManager, never()).setSettings(eq(userId), any(), any());
+
+        ThemeSettings stored = mFakeSettingsMap.get(userId);
+        assertThat(stored).isNull();
+    }
+
+    @Test
+    @DisableFlags(android.content.res.Flags.FLAG_KEEP_THEME_SETTINGS_NULL_ON_BOOT)
+    public void onUserStart_persistsDefaults_ifSettingsMissing_flagDisabled() {
         int userId = 104;
         // Ensure no settings exist for this user initially
         mFakeSettingsMap.remove(userId);
