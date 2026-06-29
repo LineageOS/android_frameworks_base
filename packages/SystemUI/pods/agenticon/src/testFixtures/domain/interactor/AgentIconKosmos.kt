@@ -41,10 +41,9 @@ import com.android.systemui.util.settings.fakeSettings
 
 val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
 
-val Kosmos.agentIconRepository by
-    Kosmos.Fixture {
-        AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
-    }
+val Kosmos.agentIconRepository by Kosmos.Fixture {
+    AgentIconRepository(mainResources, fakeSettings, backgroundScope, testDispatcher)
+}
 val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
 val Kosmos.whisperSceneRepository by Kosmos.Fixture { WhisperSceneRepository() }
 
@@ -56,67 +55,66 @@ fun Kosmos.setAgentIconClickable(clickable: Boolean) {
     )
 }
 
-val Kosmos.iconSceneInteractor by
-    Kosmos.Fixture { IconSceneInteractorImpl(repository = iconSceneRepository) }
+val Kosmos.iconSceneInteractor by Kosmos.Fixture {
+    IconSceneInteractorImpl(repository = iconSceneRepository)
+}
 
-val Kosmos.whisperSceneInteractor by
-    Kosmos.Fixture { WhisperSceneInteractorImpl(repository = whisperSceneRepository) }
+var Kosmos.whisperSceneInteractor: WhisperSceneInteractor by Kosmos.Fixture {
+    WhisperSceneInteractorImpl(repository = whisperSceneRepository)
+}
 
-val Kosmos.agentIconApiInteractor by
-    Kosmos.Fixture {
-        AgentIconApiInteractor(
-            agentIconInteractor = realAgentIconInteractor,
-            iconSceneRepository = iconSceneRepository,
-            commandQueue = fakeCommandQueuePodInterface,
-            logBuffer = agentIconLogger,
-            backgroundScope = backgroundScope,
-        )
-    }
+val Kosmos.fakeWhisperSceneInteractor by Kosmos.Fixture { FakeWhisperSceneInteractor() }
 
-val Kosmos.realAgentIconInteractor by
-    Kosmos.Fixture {
-        AgentIconInteractorImpl(
-            agentIconRepository = agentIconRepository,
-            iconSceneRepository = iconSceneRepository,
-            whisperSceneRepository = whisperSceneRepository,
-            backgroundScope = backgroundScope,
-            mainDispatcher = testDispatcher,
-            logBuffer = agentIconLogger,
-        )
-    }
+val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
+    AgentIconApiInteractor(
+        agentIconInteractor = realAgentIconInteractor,
+        iconSceneRepository = iconSceneRepository,
+        commandQueue = fakeCommandQueuePodInterface,
+        logBuffer = agentIconLogger,
+        backgroundScope = backgroundScope,
+    )
+}
 
-val Kosmos.currentAssistantInteractor by
-    Kosmos.Fixture {
-        CurrentAssistantInteractor(
-            applicationContext = applicationContext,
-            roleManager = roleManager,
-            packageManager = packageManager,
-            selectedUserInteractor = selectedUserInteractor,
-            userLockedInteractor = userLockedInteractor,
-            backgroundScope = backgroundScope,
-            backgroundExecutor = fakeExecutor,
-            agentIconInteractor = realAgentIconInteractor,
-            logBuffer = agentIconLogger,
-        )
-    }
+val Kosmos.realAgentIconInteractor by Kosmos.Fixture {
+    AgentIconInteractorImpl(
+        agentIconRepository = agentIconRepository,
+        iconSceneRepository = iconSceneRepository,
+        whisperSceneRepository = whisperSceneRepository,
+        backgroundScope = backgroundScope,
+        mainDispatcher = testDispatcher,
+        logBuffer = agentIconLogger,
+    )
+}
 
-val Kosmos.defaultAgentIcon by
-    Kosmos.Fixture {
-        UntrustedIconModel(
-            Icon.createWithResource("android", android.R.drawable.ic_menu_add),
-            "Default Icon 1",
-            "com.android.default",
-        )
-    }
+val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
+    CurrentAssistantInteractor(
+        applicationContext = applicationContext,
+        roleManager = roleManager,
+        packageManager = packageManager,
+        selectedUserInteractor = selectedUserInteractor,
+        userLockedInteractor = userLockedInteractor,
+        backgroundScope = backgroundScope,
+        backgroundExecutor = fakeExecutor,
+        agentIconInteractor = realAgentIconInteractor,
+        logBuffer = agentIconLogger,
+    )
+}
 
-val Kosmos.defaultAgentIconState by
-    Kosmos.Fixture {
-        AgentDefaultStateModel(
-            "com.android.default",
-            defaultAgentIcon,
-            createPendingIntent(applicationContext),
-        )
-    }
+val Kosmos.defaultAgentIcon by Kosmos.Fixture {
+    UntrustedIconModel(
+        Icon.createWithResource("android", android.R.drawable.ic_menu_add),
+        "Default Icon 1",
+        "com.android.default",
+    )
+}
+
+val Kosmos.defaultAgentIconState by Kosmos.Fixture {
+    AgentDefaultStateModel(
+        "com.android.default",
+        defaultAgentIcon,
+        createPendingIntent(applicationContext),
+    )
+}
 
 fun Kosmos.enableAgentIconSetting() {
     fakeSettings.putInt(Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED, 1)

@@ -59,6 +59,7 @@ import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.R
+import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
 import com.android.systemui.util.jank.launchWithJankTrace
 import kotlinx.coroutines.Job
@@ -86,15 +87,9 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
                 }
     ) {
         Box(modifier = Modifier.height(AgentIconDimensions.WhisperHeight)) {
-            // TODO: b/514310130 - Determine text color based on best contrast with background.
-            val (painter, textColor) =
-                if (viewModel.background != null) {
-                    rememberWhisperBackgroundPainter(viewModel = viewModel) to Color.Black
-                } else {
-                    ColorPainter(color = Color.Black) to Color.White
-                }
+            val (backgroundPainter, textColor) = rememberWhisperBackground(viewModel = viewModel)
             Image(
-                painter = painter,
+                painter = backgroundPainter,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.extraLarge),
                 contentScale = ContentScale.Crop,
@@ -154,51 +149,69 @@ private fun WhisperIcons(
     }
 }
 
-/** Remembers a painter for the whisper background. */
+/** Represents the background painter and text color for the whisper. */
+private data class WhisperBackgroundPainter(val painter: Painter, val textColor: Color)
+
+/** Remembers a painter and text color for the whisper background. */
 @Composable
-private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): Painter {
+private fun rememberWhisperBackground(viewModel: WhisperSceneViewModel): WhisperBackgroundPainter {
     val context = LocalContext.current
-    // Whispers are not square-shaped and do not have the same height and width.
     val heightPx = (AgentIconDimensions.WhisperHeight.value * LocalDensity.current.density).toInt()
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val drawable by
-        produceState<Drawable?>(initialValue = null, viewModel.background, context) {
-            // Since whisper width in pixels is not specified, we do not pass in a custom value.
-            value =
-                viewModel.loadBackgroundDrawable(
-                    context,
-                    ImageLoaderDimensions(heightPx = heightPx),
-                )
+    val background by
+        produceState<WhisperBackground>(
+            initialValue = WhisperBackground.Default,
+            viewModel.background,
+            context,
+            heightPx,
+        ) {
+            // Since whisper width in pixels is not specified, we do not pass in a custom value for
+            // the dimensions.
+            value = viewModel.loadBackground(context, ImageLoaderDimensions(heightPx = heightPx))
         }
-    val painter = rememberDrawablePainter(drawable)
-    DisposableEffect(painter) {
-        val loadedDrawable = drawable
-        var job: Job? = null
-        if (loadedDrawable is Animatable) {
-            job =
-                scope.launchWithJankTrace(
-                    cuj = Cuj.CUJ_AGENT_ICON_WHISPER_BG_ANIMATION,
-                    view = view,
-                    timeoutMs = (AgentIconInteractor.WHISPER_DURATION * 2).inWholeMilliseconds,
-                    endOnCancellation = true,
-                ) {
-                    try {
-                        if (loadedDrawable is AnimatedVectorDrawable) {
-                            loadedDrawable.forceAnimationOnUI()
-                        } else {
-                            loadedDrawable.start()
+
+    return when (background) {
+        is WhisperBackground.Default -> {
+            WhisperBackgroundPainter(
+                painter = ColorPainter(color = Color.Black),
+                textColor = Color.White,
+            )
+        }
+
+        is WhisperBackground.Custom -> {
+            val customBackground = background as WhisperBackground.Custom
+            val loadedDrawable = customBackground.backgroundDrawable
+            val painter = rememberDrawablePainter(loadedDrawable)
+            DisposableEffect(painter) {
+                var job: Job? = null
+                if (loadedDrawable is Animatable) {
+                    job =
+                        scope.launchWithJankTrace(
+                            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_BG_ANIMATION,
+                            view = view,
+                            timeoutMs =
+                                (AgentIconInteractor.WHISPER_DURATION * 2).inWholeMilliseconds,
+                            endOnCancellation = true,
+                        ) {
+                            try {
+                                if (loadedDrawable is AnimatedVectorDrawable) {
+                                    loadedDrawable.forceAnimationOnUI()
+                                } else {
+                                    loadedDrawable.start()
+                                }
+                                // Suspend until cancelled by onDispose
+                                awaitCancellation()
+                            } finally {
+                                loadedDrawable.stop()
+                            }
                         }
-                        // Suspend until cancelled by onDispose
-                        awaitCancellation()
-                    } finally {
-                        loadedDrawable.stop()
-                    }
                 }
+                onDispose { job?.cancel() }
+            }
+            WhisperBackgroundPainter(painter, customBackground.textColor)
         }
-        onDispose { job?.cancel() }
     }
-    return painter
 }
 
 /** Remembers a painter for a whisper icon. */

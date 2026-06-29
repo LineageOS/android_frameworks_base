@@ -51,6 +51,8 @@ android_library {
         // go/keep-sorted start
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
         "SystemUIPluginLib",
         "SystemUISharedLib",
         "androidx.compose.animation_animation-core",
@@ -68,6 +70,7 @@ android_library {
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.util.jank_api",
+        "monet",
         // go/keep-sorted end
     ],
 }
@@ -90,7 +93,18 @@ filegroup {
     defaults: ["sysui_fixtureFiles"],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.agenticon.ui_testlib",
     defaults: ["sysui_testlib"],
+    static_libs: [
+        // go/keep-sorted start
+        "SystemUI-res",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.core_core",
+        "com.android.systemui.agenticon.ui_api",
+        "com.android.systemui.agenticon.ui_main",
+        "com.android.systemui.agenticon_api",
+        "com.android.systemui.agenticon_testlib",
+        // go/keep-sorted end
+    ],
 }
