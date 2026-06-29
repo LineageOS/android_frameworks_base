@@ -83,6 +83,10 @@ public class TestApp extends LimiterTarget {
 
         String name = HELPER;
 
+        if (!waitUntil(() -> TestUtils.findPid(name) > 0)) {
+            throw new IllegalStateException("helper process failed to start");
+        }
+
         int uid = TestUtils.findUid(name);
         int pid = TestUtils.findPid(name);
         if (pid < 0) {
@@ -102,10 +106,13 @@ public class TestApp extends LimiterTarget {
         String name = HELPER + ":extra";
 
         if (!waitUntil(() -> TestUtils.findPid(name) > 0)) {
-            throw new IllegalStateException("Extra process failed to start");
+            throw new IllegalStateException("service process failed to start");
         }
-        int pid = TestUtils.findPid(name);
         int uid = TestUtils.findUid(HELPER);
+        int pid = TestUtils.findPid(name);
+        if (pid < 0) {
+            throw new IllegalStateException("helper process not found");
+        }
         Log.i(TAG, String.format("service at pid=%d uid=%d", pid, uid));
         TestUtils.resetCgroup(uid);
         return new TestApp(uid, pid, name);

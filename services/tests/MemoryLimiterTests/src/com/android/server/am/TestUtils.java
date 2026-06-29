@@ -149,7 +149,7 @@ public class TestUtils {
     // Return true if MemoryLimiter is running in system_server.
     static boolean isMemoryLimiterRunning() {
         String response = shellCommand("am memory-limiter status");
-        return response.contains("enabled");
+        return (response != null) && response.contains("killing=true");
     }
 
     // Fetch the pid of a process, given the name of the process.
