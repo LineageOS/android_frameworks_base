@@ -888,8 +888,8 @@ public:
                                   gBinderProxyOffsets.mInvokeFrozenStateChangeCallback,
                                   jCallback.get(), jBinderProxy.get(), state);
         if (env->ExceptionCheck()) {
-            jthrowable excep = env->ExceptionOccurred();
-            binder_report_exception(env, excep,
+            ScopedLocalRef<jthrowable> excep(env, env->ExceptionOccurred());
+            binder_report_exception(env, excep.get(),
                                     "*** Uncaught exception returned from frozen state change "
                                     "notification!");
         }
