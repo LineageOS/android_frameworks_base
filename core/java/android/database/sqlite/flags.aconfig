@@ -25,3 +25,11 @@ flag {
      description: "Report the active DB journal and sync modes"
      bug: "444244330"
 }
+
+flag {
+     name: "sqlite_release_memory_on_trim"
+     namespace: "system_performance"
+     description: "Release SQLite memory on trim events >= TRIM_MEMORY_BACKGROUND"
+     bug: "528693713"
+}
+
