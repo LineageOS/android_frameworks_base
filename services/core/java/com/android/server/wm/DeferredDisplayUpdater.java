@@ -586,6 +586,8 @@ class DeferredDisplayUpdater {
                 second.thermalRefreshRateThrottling)
                 || !Objects.equals(first.thermalBrightnessThrottlingDataId,
                 second.thermalBrightnessThrottlingDataId)
+                || !Objects.equals(first.appRequestRenderRefreshRateRange,
+                second.appRequestRenderRefreshRateRange)
         ) {
             diff |= DIFF_NOT_WM_DEFERRABLE;
         }
