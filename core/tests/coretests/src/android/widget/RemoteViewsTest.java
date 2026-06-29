@@ -1692,6 +1692,68 @@ public class RemoteViewsTest {
         assertNotEquals(opts, result.second);
         verify(hostView, never()).createSharedElementActivityOptions(any(), any(), any());
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_XR_WIDGETS_SUPPORT)
+    public void getDrawInstructions_withDrawInstructions_returnsInstructions() {
+        byte[] data = new byte[]{1, 2, 3};
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(data)).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        RemoteViews.DrawInstructions retrieved = rv.getDrawInstructions();
+        assertNotNull(retrieved);
+        List<byte[]> instructions = retrieved.getInstructionsBytes();
+        assertThat(instructions).hasSize(1);
+        assertArrayEquals(data, instructions.get(0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_XR_WIDGETS_SUPPORT)
+    public void getDrawInstructions_withXmlLayout_returnsNull() {
+        RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
+
+        assertNull(rv.getDrawInstructions());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_XR_WIDGETS_SUPPORT)
+    public void getDrawInstructions_sizedContainer_returnsSmallestInstructions() {
+        byte[] smallData = new byte[]{10};
+        byte[] largeData = new byte[]{20};
+        RemoteViews smallRv = new RemoteViews(new RemoteViews.DrawInstructions.Builder(
+                List.of(smallData)).build());
+        RemoteViews largeRv = new RemoteViews(new RemoteViews.DrawInstructions.Builder(
+                List.of(largeData)).build());
+        RemoteViews container = new RemoteViews(Map.of(
+                new SizeF(100, 100), smallRv,
+                new SizeF(200, 200), largeRv));
+
+        RemoteViews.DrawInstructions retrieved = container.getDrawInstructions();
+        assertNotNull(retrieved);
+        List<byte[]> instructions = retrieved.getInstructionsBytes();
+        assertThat(instructions).hasSize(1);
+        assertArrayEquals(smallData, instructions.get(0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_XR_WIDGETS_SUPPORT)
+    public void getDrawInstructions_landscapePortraitContainer_returnsPortraitInstructions() {
+        byte[] landscapeData = new byte[]{10};
+        byte[] portraitData = new byte[]{20};
+        RemoteViews landscapeRv = new RemoteViews(new RemoteViews.DrawInstructions.Builder(
+                List.of(landscapeData)).build());
+        RemoteViews portraitRv = new RemoteViews(new RemoteViews.DrawInstructions.Builder(
+                List.of(portraitData)).build());
+        RemoteViews container = new RemoteViews(landscapeRv, portraitRv);
+
+        RemoteViews.DrawInstructions retrieved = container.getDrawInstructions();
+        assertNotNull(retrieved);
+        List<byte[]> instructions = retrieved.getInstructionsBytes();
+        assertThat(instructions).hasSize(1);
+        assertArrayEquals(portraitData, instructions.get(0));
+    }
+
     public static class ViewsFactory extends IRemoteViewsFactory.Stub {
 
         @Override

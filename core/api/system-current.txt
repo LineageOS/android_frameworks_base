@@ -22027,6 +22027,18 @@ package android.webkit {
 
 }
 
+package android.widget {
+
+  public class RemoteViews implements android.view.LayoutInflater.Filter android.os.Parcelable {
+    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @Nullable @RequiresPermission(value=android.Manifest.permission.READ_REMOTEVIEWS_DRAW_INSTRUCTIONS, conditional=true) public android.widget.RemoteViews.DrawInstructions getDrawInstructions();
+  }
+
+  @FlaggedApi("android.appwidget.flags.draw_data_parcel") public static final class RemoteViews.DrawInstructions {
+    method @FlaggedApi("android.appwidget.flags.xr_widgets_support") @NonNull public java.util.List<byte[]> getInstructionsBytes();
+  }
+
+}
+
 package android.window {
 
   @FlaggedApi("com.android.graphics.surfaceflinger.flags.readback_screenshot") public class ScreenCapture {
