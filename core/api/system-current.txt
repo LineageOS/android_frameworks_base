@@ -13423,6 +13423,10 @@ package android.os.allowlist {
     method @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST) public void removeOnAllowlistChangedListener(@NonNull java.util.function.Consumer<android.os.allowlist.AllowlistRequest>);
     field public static final int ALLOWLIST_ID_APP_FUNCTION = 2; // 0x2
     field public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3; // 0x3
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_REGISTERED_STORE = 6; // 0x6
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_NAME";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_URL";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED = "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
     field public static final String REQUEST_KEY_FILTER_PACKAGES = "android.allowlist.request.key.FILTER_PACKAGES";
     field public static final String REQUEST_KEY_FILTER_TARGETS = "android.allowlist.request.key.FILTER_TARGETS";
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";

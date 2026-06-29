@@ -78,6 +78,12 @@ public final class AllowlistManager {
     @Hide
     public static final int ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS = 5;
 
+    /**
+     * An allowlist ID representing the Registered Stores allowlist
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final int ALLOWLIST_ID_REGISTERED_STORE = 6;
+
     @Hide
     @IntDef(prefix = { "ALLOWLIST_ID" }, value = {
             ALLOWLIST_ID_TEST,
@@ -85,6 +91,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL,
             ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
+            ALLOWLIST_ID_REGISTERED_STORE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AllowlistId {}
@@ -117,7 +124,8 @@ public final class AllowlistManager {
             ALLOWLIST_ID_APP_FUNCTION,
             ALLOWLIST_ID_COMPUTER_CONTROL,
             ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
-            ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS
+            ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
+            ALLOWLIST_ID_REGISTERED_STORE,
     };
 
     @Hide
@@ -125,6 +133,7 @@ public final class AllowlistManager {
     static {
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_TEST, true);
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_APP_FUNCTION, true);
+        SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_REGISTERED_STORE, true);
     }
 
     @Hide
@@ -252,6 +261,31 @@ public final class AllowlistManager {
     @FlaggedApi(FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final String RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP =
             "android.allowlist.response.key.ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * String} indicating the developer name for the Registered Store allowlist.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME =
+            "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_NAME";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * String} indicating the developer URL for the Registered Store allowlist.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL =
+            "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_URL";
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the package is restricted due to not following the Registered
+     * Store policy; non-compliant packages remain on the allowlist with limited capabilities.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED =
+            "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
 
     @Hide
     public static final String KEY_ALLOWLIST_RESPONSE = "allowlist_response";
