@@ -54,7 +54,6 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
     private View mDynamicContent;
 
     private View mDraggableContent;
-    private View mPrintButton;
     private View mActionRow;
     private View mMoreOptionsButton;
     private ViewGroup mOptionsContainer;
@@ -149,11 +148,7 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
         mSummaryContent = findViewById(R.id.summary_content);
         mDynamicContent = findViewById(R.id.dynamic_content);
         mDraggableContent = findViewById(R.id.draggable_content);
-        if (Flags.updatedButtonLayout()) {
-            mActionRow = findViewById(R.id.action_row);
-        } else {
-            mPrintButton = findViewById(R.id.print_button);
-        }
+        mActionRow = findViewById(R.id.action_row);
         mMoreOptionsButton = findViewById(R.id.more_options_button);
         mOptionsContainer = findViewById(R.id.options_container);
         mEmbeddedContentContainer = findViewById(R.id.embedded_content_container);
@@ -253,11 +248,7 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
 
         measureChild(mDynamicContent, widthMeasureSpec, heightMeasureSpec);
 
-        if (Flags.updatedButtonLayout()) {
-            measureChild(mActionRow, widthMeasureSpec, heightMeasureSpec);
-        } else {
-            measureChild(mPrintButton, widthMeasureSpec, heightMeasureSpec);
-        }
+        measureChild(mActionRow, widthMeasureSpec, heightMeasureSpec);
 
         // The height of the draggable content may change and if that happens
         // we have to adjust the sliding area closed state offset.
@@ -278,7 +269,7 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
                         - mStaticContent.getMeasuredHeight()
                         - mSummaryContent.getMeasuredHeight()
                         - mDynamicContent.getMeasuredHeight()
-                        - (Flags.updatedButtonLayout() ? mActionRow.getMeasuredHeight() : 0)
+                        - mActionRow.getMeasuredHeight()
                         + mDraggableContent.getMeasuredHeight());
 
         // The height of the draggable content may change and if that happens
@@ -318,40 +309,17 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
 
         mDynamicContent.layout(childLeft, dynContentTop, childRight, dynContentBottom);
 
-        if (Flags.updatedButtonLayout()) {
-            MarginLayoutParams params = (MarginLayoutParams) mActionRow.getLayoutParams();
-            mActionRow.layout(
-                    childLeft,
-                    bottom - mPaddingBottom - mActionRow.getMeasuredHeight(),
-                    childRight,
-                    bottom - mPaddingBottom);
-        } else {
-            MarginLayoutParams params = (MarginLayoutParams) mPrintButton.getLayoutParams();
-
-            final int printButtonLeft;
-            if (getLayoutDirection() == View.LAYOUT_DIRECTION_LTR) {
-                printButtonLeft =
-                        childRight - mPrintButton.getMeasuredWidth() - params.getMarginStart();
-            } else {
-                printButtonLeft = childLeft + params.getMarginStart();
-            }
-            final int printButtonTop = dynContentBottom - mPrintButton.getMeasuredHeight() / 2;
-            final int printButtonRight = printButtonLeft + mPrintButton.getMeasuredWidth();
-            final int printButtonBottom = printButtonTop + mPrintButton.getMeasuredHeight();
-
-            mPrintButton.layout(
-                    printButtonLeft, printButtonTop, printButtonRight, printButtonBottom);
-        }
+        MarginLayoutParams params = (MarginLayoutParams) mActionRow.getLayoutParams();
+        mActionRow.layout(
+                childLeft,
+                bottom - mPaddingBottom - mActionRow.getMeasuredHeight(),
+                childRight,
+                bottom - mPaddingBottom);
 
         final int embContentTop = mPaddingTop
                 + mStaticContent.getMeasuredHeight()
                 + mClosedOptionsOffsetY + mDynamicContent.getMeasuredHeight();
-        final int embContentBottom =
-                Flags.updatedButtonLayout()
-                        ? bottom - mPaddingBottom - mActionRow.getMeasuredHeight()
-                        : (embContentTop
-                                + mEmbeddedContentContainer.getMeasuredHeight()
-                                - mPaddingBottom);
+        final int embContentBottom = bottom - mPaddingBottom - mActionRow.getMeasuredHeight();
 
         mEmbeddedContentContainer.layout(childLeft, embContentTop, childRight, embContentBottom);
     }
@@ -463,10 +431,6 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
             mCurrentOptionsOffsetY += dy;
             final float progress = ((float) top - getOpenedOptionsY())
                     / (getClosedOptionsY() - getOpenedOptionsY());
-
-            if (!Flags.updatedButtonLayout()) {
-                mPrintButton.offsetTopAndBottom(dy);
-            }
 
             mDraggableContent.notifySubtreeAccessibilityStateChangedIfNeeded();
 
