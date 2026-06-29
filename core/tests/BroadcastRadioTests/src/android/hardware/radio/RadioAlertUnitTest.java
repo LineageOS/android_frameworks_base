@@ -19,7 +19,6 @@ package android.hardware.radio;
 import static org.junit.Assert.assertThrows;
 
 import android.os.Parcel;
-import android.platform.test.annotations.EnableFlags;
 
 import com.google.common.primitives.Ints;
 import com.google.common.truth.Expect;
@@ -30,7 +29,6 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-@EnableFlags(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
 public final class RadioAlertUnitTest {
 
     private static final int TEST_FLAGS = 0;

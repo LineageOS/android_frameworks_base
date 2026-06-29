@@ -45,7 +45,6 @@ import android.hardware.broadcastradio.Properties;
 import android.hardware.broadcastradio.Result;
 import android.hardware.broadcastradio.VendorKeyValue;
 import android.hardware.radio.Announcement;
-import android.hardware.radio.Flags;
 import android.hardware.radio.ProgramList;
 import android.hardware.radio.ProgramSelector;
 import android.hardware.radio.RadioAlert;
@@ -53,8 +52,6 @@ import android.hardware.radio.RadioManager;
 import android.hardware.radio.RadioMetadata;
 import android.hardware.radio.UniqueProgramIdentifier;
 import android.os.ServiceSpecificException;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -673,7 +670,6 @@ public final class ConversionUtilsTest extends ExtendedRadioMockitoTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
     public void programInfoFromHalProgramInfo_withAlertMessageAndFlagEnabled() {
         android.hardware.broadcastradio.ProgramSelector halHdSelector =
                 AidlTestUtils.makeHalSelector(TEST_HAL_HD_STATION_EXT_ID,
@@ -688,24 +684,6 @@ public final class ConversionUtilsTest extends ExtendedRadioMockitoTestCase {
 
         expect.withMessage("Alert of converted HD program info with alert and enabled flag")
                 .that(programInfo.getAlert()).isEqualTo(TEST_ALERT);
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
-    public void programInfoFromHalProgramInfo_withAlertMessageAndFlagDisabled() {
-        android.hardware.broadcastradio.ProgramSelector halHdSelector =
-                AidlTestUtils.makeHalSelector(TEST_HAL_HD_STATION_EXT_ID,
-                        new ProgramIdentifier[]{});
-        ProgramInfo halHdProgramInfo = AidlTestUtils.makeHalProgramInfo(halHdSelector,
-                TEST_HAL_HD_STATION_EXT_ID, TEST_HAL_HD_FM_FREQUENCY_ID, TEST_SIGNAL_QUALITY,
-                new ProgramIdentifier[]{}, new Metadata[]{});
-        halHdProgramInfo.emergencyAlert = TEST_HAL_ALERT;
-
-        RadioManager.ProgramInfo programInfo =
-                ConversionUtils.programInfoFromHalProgramInfo(halHdProgramInfo);
-
-        expect.withMessage("Alert of converted HD program info with alert and disabled flag")
-                .that(programInfo.getAlert()).isNull();
     }
 
     @Test
@@ -1074,7 +1052,6 @@ public final class ConversionUtilsTest extends ExtendedRadioMockitoTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
     public void radioAlertFromHalAlert() {
         RadioAlert convertedAlert = ConversionUtils.radioAlertFromHalAlert(TEST_HAL_ALERT);
 
@@ -1083,7 +1060,6 @@ public final class ConversionUtilsTest extends ExtendedRadioMockitoTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
     public void radioAlertFromHalAlert_withLowThanFourCoordinates() {
         Polygon invalidPolygon = createHalPolygon(List.of(
                 TEST_POLYGON_COORDINATE_START, new RadioAlert.Coordinate(38.34, -119.95),
@@ -1103,7 +1079,6 @@ public final class ConversionUtilsTest extends ExtendedRadioMockitoTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
     public void radioAlertFromHalAlert_withDifferentFirstAndLastCoordinate() {
         Polygon invalidPolygon = createHalPolygon(List.of(
                 TEST_POLYGON_COORDINATE_START, new RadioAlert.Coordinate(38.34, -119.95),
