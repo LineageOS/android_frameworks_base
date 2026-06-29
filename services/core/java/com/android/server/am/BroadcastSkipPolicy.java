@@ -169,10 +169,18 @@ public class BroadcastSkipPolicy {
         if ((info.activityInfo.flags&ActivityInfo.FLAG_SINGLE_USER) != 0) {
             if (ActivityManager.checkUidPermission(
                     android.Manifest.permission.INTERACT_ACROSS_USERS, receiverUid)
-                            != PackageManager.PERMISSION_GRANTED) {
+                            != PackageManager.PERMISSION_GRANTED
+                    && !mService.isValidSingletonComponentInSingletonProcess(
+                            info.activityInfo.processName, receiverUid)) {
                 return "Permission Denial: Receiver " + component.flattenToShortString()
                         + " requests FLAG_SINGLE_USER, but app does not hold "
-                        + android.Manifest.permission.INTERACT_ACROSS_USERS;
+                        + android.Manifest.permission.INTERACT_ACROSS_USERS
+                        + (android.multiuser.Flags.singletonProcessPermissionFeature()
+                                ? " and does not meet "
+                                        + android.Manifest.permission
+                                                .INTERACT_ACROSS_USERS_SINGLETON
+                                        + " constraints"
+                                : "");
             }
         }
         if (info.activityInfo.applicationInfo.isInstantApp() && r.callingUid != receiverUid) {
