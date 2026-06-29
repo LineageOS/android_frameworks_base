@@ -78,11 +78,7 @@ class DesksTransitionObserver(
         val transitions = deskTransitions[transition.token] ?: mutableSetOf()
         transitions += transition
         deskTransitions[transition.token] = transitions
-        ProtoLog.d(
-            WM_SHELL_DESKTOP_MODE,
-            "Added pending desk transition: %s",
-            transition.toString(),
-        )
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Added pending desk transition: %s", transition)
     }
 
     /**
@@ -147,7 +143,7 @@ class DesksTransitionObserver(
                     ProtoLog.w(
                         WM_SHELL_DESKTOP_MODE,
                         "Unexpected desk transition finished without being handled: %s",
-                        deskTransition.toString(),
+                        deskTransition,
                     )
                 }
             }
@@ -155,7 +151,7 @@ class DesksTransitionObserver(
     }
 
     private fun handleDeskTransition(info: TransitionInfo, deskTransition: DeskTransition) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Desk transition ready: %s", deskTransition.toString())
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Desk transition ready: %s", deskTransition)
         val repository = desktopUserRepositories.getProfile(deskTransition.userId)
         when (deskTransition) {
             is DeskTransition.RemoveDesk -> {
@@ -264,11 +260,7 @@ class DesksTransitionObserver(
         info: TransitionInfo?,
         deskTransition: DeskTransition.DeactivateDesk,
     ) {
-        ProtoLog.d(
-            WM_SHELL_DESKTOP_MODE,
-            "handleDeactivateDeskTransition: %s",
-            deskTransition.toString(),
-        )
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleDeactivateDeskTransition: %s", deskTransition)
         val desktopRepository = desktopUserRepositories.getProfile(deskTransition.userId)
         var deskChangeFound = false
 
@@ -303,7 +295,7 @@ class DesksTransitionObserver(
     }
 
     private fun handleChangeDeskDisplay(deskTransition: DeskTransition.ChangeDeskDisplay) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleChangeDeskDisplay: %s", deskTransition.toString())
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleChangeDeskDisplay: %s", deskTransition)
         val deskId = deskTransition.deskId
         if (!Flags.uniqueGlobalDeskIds()) {
             desktopUserRepositories.getRepositoriesWithDeskId(deskId).forEach { desktopRepository ->
@@ -325,14 +317,14 @@ class DesksTransitionObserver(
     }
 
     private fun handleRemoveDisplay(deskTransition: DeskTransition.RemoveDisplay) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleRemoveDisplay: %s", deskTransition.toString())
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleRemoveDisplay: %s", deskTransition)
         desktopUserRepositories.forAllRepositories { desktopRepository ->
             desktopRepository.removeDisplay(deskTransition.displayId)
         }
     }
 
     private fun handleAddTaskToDesk(deskTransition: DeskTransition.AddTaskToDesk) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleAddTaskToDesk: %s", deskTransition.toString())
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "handleAddTaskToDesk: %s", deskTransition)
         val taskRepository = desktopUserRepositories.getProfile(deskTransition.userId)
         taskRepository.addTaskToDesk(
             deskTransition.displayId,
