@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Flags;
 import android.app.PendingIntent;
@@ -26,6 +27,7 @@ import android.os.Parcelable;
 import android.text.TextUtils;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Information about the agent's current state. This information is shown as an icon in the status
@@ -34,7 +36,7 @@ import java.util.Objects;
  * <p>This icon can be clicked to open the agent application.
  */
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
-public final class AgentTaskState implements Parcelable {
+public final class AgentTaskState implements Parcelable, IconUriPermissionCheckable {
     @NonNull
     private final Icon mIcon;
     @NonNull
@@ -123,6 +125,12 @@ public final class AgentTaskState implements Parcelable {
     @NonNull
     public PendingIntent getClickAction() {
         return mClickAction;
+    }
+
+    @Override
+    @Hide
+    public void checkPermissionForIcons(Consumer<Icon> iconCheck) {
+        iconCheck.accept(getIcon());
     }
 
     @Override

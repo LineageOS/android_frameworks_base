@@ -1437,6 +1437,35 @@ public class StatusBarManagerServiceTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_eventIconUriPermissionCheckFails_throwsSecurityException()
+            throws RemoteException {
+        int userId = 0;
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+        Uri badUri = Uri.parse("content://bad_provider/icon");
+        Icon uriIcon = Icon.createWithContentUri(badUri);
+        AgentTaskEvent event = new AgentTaskEvent.Builder("text", createPendingIntent())
+                .setIcon(uriIcon)
+                .build();
+        AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskEvent(event).build();
+
+        // Mock UriGrantsManagerInternal to throw SecurityException for this URI
+        when(mUriGrantsManagerInternal.checkGrantUriPermission(
+                anyInt(),
+                nullable(String.class),
+                eq(badUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                anyInt()
+        )).thenThrow(new SecurityException("No permission to URI"));
+
+        assertThrows(SecurityException.class, () ->
+                mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback,
+                        userId));
+
+        verify(mMockStatusBar, never()).setAgentTask(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testSetAgentTask_uriPermissionCheckPasses_delegatesToStatusBar()
             throws RemoteException {
         int userId = 0;
