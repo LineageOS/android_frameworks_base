@@ -1146,21 +1146,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Kick-start the font cache for the zygote process (to pay the cost of
      * initializing freetype for our default font only once).
      */
-    @Hide
-    public static void preloadFontCache() {
-        if (Typeface.ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
-            return;
-        }
-        Paint p = new Paint();
-        p.setAntiAlias(true);
-        // Ensure that the Typeface is loaded here.
-        // Typically, Typeface is preloaded by zygote but not on all devices, e.g. Android Auto.
-        // So, sets Typeface.DEFAULT explicitly here for ensuring that the Typeface is loaded here
-        // since Paint.measureText can not be called without Typeface static initializer.
-        p.setTypeface(Typeface.DEFAULT);
-        // We don't care about the result, just the side-effect of measuring.
-        p.measureText("H");
-    }
+
 
     /**
      * Interface definition for a callback to be invoked when an action is

@@ -173,9 +173,6 @@ public final class FontManagerService extends IFontManager.Stub {
                         @Override
                         @Nullable
                         public SharedMemory getSerializedSystemFontMap() {
-                            if (!Typeface.ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
-                                return null;
-                            }
                             mServiceStarted.join();
                             return mService.getCurrentFontMap();
                         }

@@ -1012,8 +1012,7 @@ public final class SystemServer implements Dumpable {
 
             // Lazily load the pre-installed system font map in SystemServer only if we're not doing
             // the optimized font loading in the FontManagerService.
-            if (!com.android.text.flags.Flags.useOptimizedBoottimeFontLoading()
-                    && Typeface.ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
+            if (!com.android.text.flags.Flags.useOptimizedBoottimeFontLoading()) {
                 Slog.i(TAG, "Loading pre-installed system font map.");
                 Typeface.loadPreinstalledSystemFontMap();
             }
