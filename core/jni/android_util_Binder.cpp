@@ -389,18 +389,22 @@ public:
 
             ALOGV("getInterfaceDescriptor() on %p calling object %p in env %p vm %p\n", this, mObject, env, mVM);
 
-            jstring descriptor = (jstring)env->CallObjectMethod(mObject, gBinderOffsets.mGetInterfaceDescriptor);
+            ScopedLocalRef<jstring>
+                    descriptor(env,
+                               (jstring)env
+                                       ->CallObjectMethod(mObject,
+                                                          gBinderOffsets.mGetInterfaceDescriptor));
 
-            if (descriptor == nullptr) {
+            if (descriptor.get() == nullptr) {
                 return;
             }
 
             static_assert(sizeof(jchar) == sizeof(char16_t), "");
-            const jchar* descriptorChars = env->GetStringChars(descriptor, nullptr);
+            const jchar* descriptorChars = env->GetStringChars(descriptor.get(), nullptr);
             const char16_t* rawDescriptor = reinterpret_cast<const char16_t*>(descriptorChars);
-            jsize rawDescriptorLen = env->GetStringLength(descriptor);
+            jsize rawDescriptorLen = env->GetStringLength(descriptor.get());
             mDescriptor = String16(rawDescriptor, rawDescriptorLen);
-            env->ReleaseStringChars(descriptor, descriptorChars);
+            env->ReleaseStringChars(descriptor.get(), descriptorChars);
         });
 
         return mDescriptor;
