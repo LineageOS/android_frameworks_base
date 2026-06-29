@@ -8148,11 +8148,11 @@ package android.app {
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskLaunchSupported();
     method public void requestAddTileService(@NonNull android.content.ComponentName, @NonNull CharSequence, @NonNull android.graphics.drawable.Icon, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @FlaggedApi("android.app.status_bar_agent_icon") public void setAgentTask(@Nullable android.agenticon.AgentTaskUpdate, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.agenticon.AgentTaskOutcome, Throwable>);
-    method @FlaggedApi("android.app.statusbar_api_show_power_menu") @RequiresPermission(anyOf={android.Manifest.permission.SHOW_POWER_MENU, android.Manifest.permission.SHOW_POWER_MENU_PRIVILEGED}) public void showPowerMenu(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Integer, Throwable>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.SHOW_POWER_MENU, android.Manifest.permission.SHOW_POWER_MENU_PRIVILEGED}) public void showPowerMenu(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Integer, Throwable>);
     field @FlaggedApi("android.app.status_bar_agent_icon") public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
-    field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1; // 0x1
-    field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_SHOWING = 0; // 0x0
-    field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_UNKNOWN = -1; // 0xffffffff
+    field public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1; // 0x1
+    field public static final int SHOW_POWER_MENU_RESULT_SHOWING = 0; // 0x0
+    field public static final int SHOW_POWER_MENU_RESULT_UNKNOWN = -1; // 0xffffffff
     field public static final int TILE_ADD_REQUEST_ERROR_APP_NOT_IN_FOREGROUND = 1004; // 0x3ec
     field public static final int TILE_ADD_REQUEST_ERROR_BAD_COMPONENT = 1002; // 0x3ea
     field public static final int TILE_ADD_REQUEST_ERROR_MISMATCHED_PACKAGE = 1000; // 0x3e8
