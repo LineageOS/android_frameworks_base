@@ -2697,34 +2697,6 @@ public class NotificationManagerService extends SystemService {
                         markOffloadedBitmapsForDeletion(r);
                     }
                 }
-            } else if (action.equals(Intent.ACTION_USER_SWITCHED)) {
-                if (!Flags.useSsmUserSwitchSignal()) {
-                    final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
-                    mUserProfiles.updateCache(context);
-                    if (!mUserProfiles.isProfileUser(userId, context)) {
-                        // reload per-user settings
-                        mSettingsObserver.update(null);
-                        // Refresh managed services
-                        if (!refactorModesCode()) {
-                            mConditionProviders.onUserSwitched(userId);
-                        }
-                        mListeners.onUserSwitched(userId);
-                        if (!refactorModesCode()) {
-                            mZenModeHelper.onUserSwitched(userId);
-                        }
-                        mPreferencesHelper.syncHasPriorityChannels();
-                        if (nmContextualDisplayLaunch()) {
-                            // when nm_contextual_display_launch is enabled, assistants are only
-                            // bound to full users like any other listeners
-                            mAssistants.onUserSwitched(userId);
-                        }
-                    }
-                    if (!nmContextualDisplayLaunch()) {
-                        // assistant is the only thing that cares about managed profiles
-                        // specifically
-                        mAssistants.onUserSwitched(userId);
-                    }
-                }
             } else if (action.equals(Intent.ACTION_USER_ADDED)) {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
                 if (userId != USER_NULL) {
@@ -3344,9 +3316,6 @@ public class NotificationManagerService extends SystemService {
         // calling onDestroy()
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_USER_STOPPED);
-        if (!Flags.useSsmUserSwitchSignal()) {
-            filter.addAction(Intent.ACTION_USER_SWITCHED);
-        }
         filter.addAction(Intent.ACTION_USER_ADDED);
         filter.addAction(Intent.ACTION_USER_REMOVED);
         filter.addAction(Intent.ACTION_USER_UNLOCKED);
@@ -4016,9 +3985,6 @@ public class NotificationManagerService extends SystemService {
 
     @Override
     public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
-        if (!Flags.useSsmUserSwitchSignal()) {
-            return;
-        }
         final int userId = to.getUserIdentifier();
         mUserProfiles.updateCache(getContext());
         if (!mUserProfiles.isProfileUser(userId, getContext())) {

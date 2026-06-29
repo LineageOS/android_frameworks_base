@@ -37,13 +37,6 @@ flag {
 }
 
 flag {
-  name: "use_ssm_user_switch_signal"
-  namespace: "systemui"
-  description: "This flag controls which signal is used to handle a user switch system event"
-  bug: "337077643"
-}
-
-flag {
   name: "notification_minimalism"
   namespace: "systemui"
   description: "Minimize the notifications to show on the lockscreen."
