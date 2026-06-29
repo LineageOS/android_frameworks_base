@@ -644,7 +644,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         // for the multiple devices dialog.
         // See AssociationRequestsProcessor#mayAssociateWithoutPrompt.
         final String deviceProfile = mRequest.getDeviceProfile();
-        if (deviceProfile == null || mRequest.isSkipPrompt()) {
+        final boolean hasPermissions = !CollectionUtils.isEmpty(mRequest.getRequestedPerms());
+        if ((deviceProfile == null && !hasPermissions) || mRequest.isSkipPrompt()) {
             onUserSelectedDevice(mSelectedDevice);
             return;
         }
