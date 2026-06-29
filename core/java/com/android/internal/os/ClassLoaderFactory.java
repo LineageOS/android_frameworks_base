@@ -82,6 +82,15 @@ public class ClassLoaderFactory {
     public static ClassLoader createClassLoader(String dexPath,
             String librarySearchPath, ClassLoader parent, String classloaderName,
             List<ClassLoader> sharedLibraries, List<ClassLoader> sharedLibrariesLoadedAfter) {
+        return createClassLoader(dexPath, librarySearchPath, parent, classloaderName,
+                sharedLibraries, sharedLibrariesLoadedAfter, /* assumeImmutable= */ false);
+    }
+
+    /** @hide */
+    public static ClassLoader createClassLoader(String dexPath,
+            String librarySearchPath, ClassLoader parent, String classloaderName,
+            List<ClassLoader> sharedLibraries, List<ClassLoader> sharedLibrariesLoadedAfter,
+            boolean assumeImmutable) {
         ClassLoader[] arrayOfSharedLibraries = (sharedLibraries == null)
                 ? null
                 : sharedLibraries.toArray(new ClassLoader[sharedLibraries.size()]);
@@ -91,7 +100,7 @@ public class ClassLoaderFactory {
                         new ClassLoader[sharedLibrariesLoadedAfter.size()]);
         if (isPathClassLoaderName(classloaderName)) {
             return new PathClassLoader(dexPath, librarySearchPath, parent, arrayOfSharedLibraries,
-                    arrayOfSharedLibrariesLoadedAfterApp);
+                    arrayOfSharedLibrariesLoadedAfterApp, assumeImmutable);
         } else if (isDelegateLastClassLoaderName(classloaderName)) {
             return new DelegateLastClassLoader(dexPath, librarySearchPath, parent,
                     arrayOfSharedLibraries, arrayOfSharedLibrariesLoadedAfterApp);
@@ -132,7 +141,8 @@ public class ClassLoaderFactory {
             List<ClassLoader> sharedLibrariesAfter) {
 
         final ClassLoader classLoader = createClassLoader(dexPath, librarySearchPath, parent,
-                classLoaderName, sharedLibraries, sharedLibrariesAfter);
+                classLoaderName, sharedLibraries, sharedLibrariesAfter,
+                /* assumeImmutable= */ isNamespaceShared);
 
         String sonameList = "";
         if (nativeSharedLibraries != null) {
