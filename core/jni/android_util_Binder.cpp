@@ -829,8 +829,8 @@ public:
         env->CallStaticVoidMethod(gBinderProxyOffsets.mClass, gBinderProxyOffsets.mSendDeathNotice,
                                   jRecipient.get(), jBinderProxy.get());
         if (env->ExceptionCheck()) {
-            jthrowable excep = env->ExceptionOccurred();
-            binder_report_exception(env, excep,
+            ScopedLocalRef<jthrowable> excep(env, env->ExceptionOccurred());
+            binder_report_exception(env, excep.get(),
                                     "*** Uncaught exception returned from death notification!");
         }
 
