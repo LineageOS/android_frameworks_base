@@ -97,6 +97,10 @@ public final class PerfettoCategories {
     public static final PerfettoTrace.Category PROVIDER_STATE_CATEGORY =
             new PerfettoTrace.Category("provider_state");
 
+    @NonNull
+    public static final PerfettoTrace.Category SYSUI_TRACK_GROUPS_CATEGORY =
+            new PerfettoTrace.Category("sysui.track_groups");
+
     /**
      * Category for tracing all capability updates in CapabilityController.
      * Mainly used for local debugging.
@@ -148,6 +152,7 @@ public final class PerfettoCategories {
                     PROC_STATE_COUNTER_CATEGORY,
                     PROVIDER_STATE_CATEGORY,
                     SERVICE_STATE_CATEGORY,
+                    SYSUI_TRACK_GROUPS_CATEGORY,
                     VIEW_INVALIDATION_CATEGORY
                     // go/keep-sorted end
     ));
