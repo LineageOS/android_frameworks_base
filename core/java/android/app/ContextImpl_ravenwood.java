@@ -16,7 +16,7 @@
 package android.app;
 
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
 
 import android.content.Context;
 import android.content.IContentProvider;
@@ -77,13 +77,13 @@ public class ContextImpl_ravenwood {
      * `FLAG_ACTIVITY_NEW_TASK` check, etc.
      */
     static void startActivity(ContextImpl ctx, Intent intent) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         startActivity(ctx, intent, null);
     }
 
     /** See the javadoc on {@link #startActivity(ContextImpl, Intent)}   */
     static void startActivity(ContextImpl ctx, Intent intent, Bundle options) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         Instrumentation_ravenwood.startActivitySyncInner(intent, options);
     }
 

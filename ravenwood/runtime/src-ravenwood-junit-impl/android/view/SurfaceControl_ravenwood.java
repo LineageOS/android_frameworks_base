@@ -16,7 +16,8 @@
 
 package android.view;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledRawMethod;
 
 import android.os.Parcel;
 
@@ -33,33 +34,33 @@ public class SurfaceControl_ravenwood {
 
     /** Used to modify a package private field from other packages. */
     public static void setNativeObject(SurfaceControl sc, long v) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledRawMethod();
         sc.mNativeObject = v;
     }
 
     static long nativeCreate(SurfaceSession session, String name,
             int w, int h, int format, int flags, long parentObject, Parcel metadata) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return sIdGenerator.getAndIncrement();
     }
 
     static long nativeGetHandle(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return nativeObject;
     }
 
     static String nativeGetName(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return "dummy-created-by-SurfaceControl_ravenwood";
     }
 
     static int nativeGetLayerId(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return (int) nativeObject;
     }
 
     static long nativeCopyFromSurfaceControl(long nativeObject) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return nativeObject;
     }
 }

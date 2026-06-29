@@ -16,14 +16,14 @@
 
 package android.graphics;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
 
 /**
  * Redirection target for HardwareRenderer.
  */
 public class HardwareRenderer_ravenwood {
     static Bitmap nCreateHardwareBitmap(long renderNode, int width, int height) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
     }
 }

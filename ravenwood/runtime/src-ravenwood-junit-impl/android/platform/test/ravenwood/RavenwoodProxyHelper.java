@@ -67,7 +67,7 @@ public class RavenwoodProxyHelper {
     public static <T extends IInterface> T newExperimentalProxy(
             Class<T> clazz, InvocationHandler ih) {
         return newProxy(clazz, getAidlDescriptor(clazz), (proxy, method, args) -> {
-            RavenwoodExperimentalApiChecker.onExperimentalApiCalled(method);
+            RavenwoodExperimentalApiChecker.onExperimentalApiCalledFromProxy(method);
             return ih.invoke(proxy, method, args);
         });
     }

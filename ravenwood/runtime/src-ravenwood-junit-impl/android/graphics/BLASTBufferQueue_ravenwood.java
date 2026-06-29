@@ -15,7 +15,7 @@
  */
 package android.graphics;
 
-import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
+import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalledAutoDetectMethod;
 
 import android.view.Surface;
 import android.view.Surface_ravenwood;
@@ -32,12 +32,12 @@ public class BLASTBufferQueue_ravenwood {
     private static AtomicLong sIdGenerator = RavenwoodInternalUtils.getNextIdGenerator();
 
     static long nativeCreate(String name, boolean updateDestinationFrame) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         return sIdGenerator.getAndIncrement();
     }
 
     static Surface nativeGetSurface(long ptr, boolean includeSurfaceControlHandle) {
-        onExperimentalApiCalled(2);
+        onExperimentalApiCalledAutoDetectMethod();
         Surface s = new Surface();
         Surface_ravenwood.setNativeObject(s, sIdGenerator.getAndIncrement());
         return s;
