@@ -1558,7 +1558,6 @@ public class NotificationManagerServiceZenTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_USE_SSM_USER_SWITCH_SIGNAL)
     public void onUserSwitched_updatesZenModeAndChannelsBypassingDnd() throws Exception {
         ZenModeHelper zenModeHelper = setUpMockZenTest();
         mService.setPreferencesHelper(mPreferencesHelper);
@@ -1569,22 +1568,6 @@ public class NotificationManagerServiceZenTest extends UiServiceTestCase {
         newUser.id = 20;
 
         mService.onUserSwitching(new TargetUser(prevUser), new TargetUser(newUser));
-
-        InOrder inOrder = inOrder(mPreferencesHelper, mZenModeHelper);
-        inOrder.verify(zenModeHelper).onUserSwitched(eq(20));
-        inOrder.verify(mPreferencesHelper).syncHasPriorityChannels();
-        inOrder.verifyNoMoreInteractions();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_USE_SSM_USER_SWITCH_SIGNAL)
-    public void onUserSwitched_broadcast_updatesZenModeAndChannelsBypassingDnd() throws Exception {
-        Intent intent = new Intent(Intent.ACTION_USER_SWITCHED);
-        intent.putExtra(Intent.EXTRA_USER_HANDLE, 20);
-        ZenModeHelper zenModeHelper = setUpMockZenTest();
-        mService.setPreferencesHelper(mPreferencesHelper);
-
-        mUserIntentReceiver.onReceive(mContext, intent);
 
         InOrder inOrder = inOrder(mPreferencesHelper, mZenModeHelper);
         inOrder.verify(zenModeHelper).onUserSwitched(eq(20));
