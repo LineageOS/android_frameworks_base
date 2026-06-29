@@ -26,6 +26,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height as heightDp
@@ -118,6 +119,18 @@ constructor(
         agentIconComposer: AgentIcon,
         modifier: Modifier = Modifier,
     ) {
+        val viewModel =
+            rememberViewModel("KeyguardStatusBarViewModel") { viewModelFactory.create() }
+
+        if (viewModel.useDesktopStatusBar) {
+            // When the desktop status bar is enabled, the keyguard status bar should not
+            // be shown. However, the parent LockscreenSceneLayout custom Layout expects a fixed
+            // number of children and will crash at runtime if a child is omitted. We render an
+            // empty Spacer to satisfy the layout contract without inflating or binding the view.
+            Spacer(modifier)
+            return
+        }
+
         val context = LocalContext.current
         val displayCutout = LocalDisplayCutout.current
 
@@ -144,9 +157,6 @@ constructor(
 
                 componentFactory.build(view, provider).keyguardStatusBarViewController
             }
-
-        val viewModel =
-            rememberViewModel("KeyguardStatusBarViewModel") { viewModelFactory.create() }
 
         val agentIconSceneViewModel =
             if (StatusBarAgentIcon.isEnabled) {
