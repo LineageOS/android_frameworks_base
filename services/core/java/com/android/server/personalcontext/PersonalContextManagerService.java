@@ -1225,6 +1225,7 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         private void verifyUser(@UserIdInt int userId) {
+            if (Process.SYSTEM_UID == Binder.getCallingUid()) return;
             final int callingUserId = UserHandle.getCallingUserId();
             if (userId != callingUserId) {
                 getService()
