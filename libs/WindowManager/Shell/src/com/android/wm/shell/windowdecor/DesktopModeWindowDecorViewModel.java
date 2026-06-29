@@ -2211,19 +2211,15 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
          *         not applied (deferring application to the caller).
          */
         @Override
-        public boolean onAnimationStart(int taskId, Transaction t, Rect bounds) {
+        public void onAnimationStart(int taskId, Transaction t, Rect bounds) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
-            if (decoration == null) {
-                t.apply();
-                return true;
-            }
+            if (decoration == null) return;
             final boolean isVeilLess = DesktopModeUtils.isVeilLessResizeAnimationEnabled(
                     mContext, decoration.getTaskInfo(), mDesktopConfig);
             if (!isVeilLess) {
                 decoration.showResizeVeil(t, bounds);
             }
             decoration.setAnimatingTaskResizeOrReposition(true);
-            return !isVeilLess;
         }
 
         /**
@@ -2233,16 +2229,15 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
          *         not applied (deferring application to the caller).
          */
         @Override
-        public boolean onBoundsChange(int taskId, Transaction t, Rect bounds) {
+        public void onBoundsChange(int taskId, Transaction t, Rect bounds) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
-            if (decoration == null) return false;
+            if (decoration == null) return;
             if (DesktopModeUtils.isVeilLessResizeAnimationEnabled(
                     mContext, decoration.getTaskInfo(), mDesktopConfig)) {
                 // Suppress solid veil update
-                return false;
+                return;
             }
             decoration.updateResizeVeil(t, bounds);
-            return true;
         }
 
         @Override

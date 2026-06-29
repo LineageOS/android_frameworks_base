@@ -697,8 +697,8 @@ sealed class DragToDesktopTransitionHandler(
                 startTransaction.show(change.leash)
                 finishTransaction.show(change.leash)
             }
+            startTransaction.apply()
         }
-        startTransaction.apply()
         finishCallback.onTransitionFinished(/* wct= */ null)
         clearState()
         return true
@@ -1120,6 +1120,7 @@ sealed class DragToDesktopTransitionHandler(
             tx,
             startAnimationBounds,
         )
+        tx.apply()
 
         return ValueAnimator.ofObject(rectEvaluator, startAnimationBounds, endAnimationBounds)
             .setDuration(DRAG_TO_DESKTOP_FINISH_ANIM_DURATION_MS)
@@ -1127,6 +1128,7 @@ sealed class DragToDesktopTransitionHandler(
                 addUpdateListener { animator ->
                     val bounds = animator.animatedValue as Rect
                     onTaskResizeAnimationListener.onBoundsChange(state.draggedTaskId, tx, bounds)
+                    tx.apply()
                 }
                 addListener(
                     object : AnimatorListenerAdapter() {
@@ -1496,15 +1498,12 @@ constructor(
         // Accept the merge by applying the merging transaction (applied by #showResizeVeil)
         // and finish callback. Show the veil and position the task at the first frame before
         // starting the final animation.
-        val startTransactionApplied =
-            onTaskResizeAnimationListener.onAnimationStart(
-                state.draggedTaskId,
-                startTransaction,
-                startBoundsWithOffset,
-            )
-        if (!startTransactionApplied) {
-            startTransaction.apply()
-        }
+        onTaskResizeAnimationListener.onAnimationStart(
+            state.draggedTaskId,
+            startTransaction,
+            startBoundsWithOffset,
+        )
+        startTransaction.apply()
         val tx: SurfaceControl.Transaction = transactionSupplier.get()
         PhysicsAnimator.getInstance(startBoundsWithOffset)
             .spring(
@@ -1579,15 +1578,8 @@ constructor(
                         )
                     }
                 }
-                val updateTransactionApplied =
-                    onTaskResizeAnimationListener.onBoundsChange(
-                        state.draggedTaskId,
-                        tx,
-                        animBounds,
-                    )
-                if (!updateTransactionApplied) {
-                    tx.apply()
-                }
+                onTaskResizeAnimationListener.onBoundsChange(state.draggedTaskId, tx, animBounds)
+                tx.apply()
             }
             .withEndActions({
                 onTaskResizeAnimationListener.onAnimationEnd(state.draggedTaskId)

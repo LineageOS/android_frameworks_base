@@ -63,15 +63,12 @@ class DesktopToFullscreenTaskAnimator(
         startTransaction
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
-        val startTransactionApplied =
-            onTaskResizeAnimationListener?.onAnimationStart(
-                taskId = task.taskId,
-                t = startTransaction,
-                bounds = startBounds,
-            ) == true
-        if (!startTransactionApplied) {
-            startTransaction.apply()
-        }
+        onTaskResizeAnimationListener?.onAnimationStart(
+            taskId = task.taskId,
+            t = startTransaction,
+            bounds = startBounds,
+        )
+        startTransaction.apply()
 
         val updateTransaction = transactionSupplier()
         val boundsHolder =
@@ -106,15 +103,12 @@ class DesktopToFullscreenTaskAnimator(
                     val value = animation.getAnimatedValue(propertyName)
                     it.propertyUpdater.invoke(updateTransaction, propertyName, value)
                 }
-                val updateTransactionApplied =
-                    onTaskResizeAnimationListener?.onBoundsChange(
-                        taskId = task.taskId,
-                        t = updateTransaction,
-                        bounds = rect,
-                    ) == true
-                if (!updateTransactionApplied) {
-                    updateTransaction.apply()
-                }
+                onTaskResizeAnimationListener?.onBoundsChange(
+                    taskId = task.taskId,
+                    t = updateTransaction,
+                    bounds = rect,
+                )
+                updateTransaction.apply()
             }
             addListener(
                 onEnd = {

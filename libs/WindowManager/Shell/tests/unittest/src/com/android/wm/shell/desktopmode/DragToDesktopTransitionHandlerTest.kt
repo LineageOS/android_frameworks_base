@@ -1129,9 +1129,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             springHandler.finishDragToDesktopTransition(WindowContainerTransaction())
         val startTransaction = mock<SurfaceControl.Transaction>()
         val endDragFinishCallback = mock<Transitions.TransitionFinishCallback>()
-        springHandler.onTaskResizeAnimationListener = mock {
-            on { onAnimationStart(any(), any(), any()) } doReturn true
-        }
+        springHandler.onTaskResizeAnimationListener = mock()
         mergeInterruptingTransition(mergeTarget = startTransition)
 
         val didAnimate =

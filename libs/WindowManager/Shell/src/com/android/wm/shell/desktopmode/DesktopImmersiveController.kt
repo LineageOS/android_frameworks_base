@@ -328,12 +328,8 @@ class DesktopImmersiveController(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
             .show(leash)
-        val startTransactionApplied =
-            onTaskResizeAnimationListener?.onAnimationStart(taskId, startTransaction, startBounds)
-                ?: false
-        if (!startTransactionApplied) {
-            startTransaction.apply()
-        }
+        onTaskResizeAnimationListener?.onAnimationStart(taskId, startTransaction, startBounds)
+        startTransaction.apply()
         val updateTransaction = transactionSupplier()
         val boundsHolder =
             PropertyValuesHolder.ofKeyframe(
@@ -376,12 +372,8 @@ class DesktopImmersiveController(
                     val value = animation.getAnimatedValue(propertyName)
                     it.propertyUpdater.invoke(updateTransaction, propertyName, value)
                 }
-                val updateTransactionApplied =
-                    onTaskResizeAnimationListener?.onBoundsChange(taskId, updateTransaction, rect)
-                        ?: false
-                if (!updateTransactionApplied) {
-                    updateTransaction.apply()
-                }
+                onTaskResizeAnimationListener?.onBoundsChange(taskId, updateTransaction, rect)
+                updateTransaction.apply()
             }
             start()
         }

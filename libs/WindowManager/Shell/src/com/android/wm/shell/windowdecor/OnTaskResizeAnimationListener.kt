@@ -49,10 +49,8 @@ interface OnTaskResizeAnimationListener {
      * @param taskId a task that's being animated.
      * @param t a start animation [SurfaceControl.Transaction] to apply operations to.
      * @param bounds task bounds on the animation start.
-     * @return `true` when [SurfaceControl.Transaction.apply] on the [t] was called, otherwise
-     *   `false`.
      */
-    fun onAnimationStart(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect): Boolean
+    fun onAnimationStart(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect)
 
     /**
      * Notifies that a transition animation is expanding or shrinking the task to the given bounds.
@@ -63,7 +61,7 @@ interface OnTaskResizeAnimationListener {
      * @return `true` when [SurfaceControl.Transaction.apply] on the [t] was called, otherwise
      *   `false`.
      */
-    fun onBoundsChange(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect): Boolean
+    fun onBoundsChange(taskId: Int, t: SurfaceControl.Transaction, bounds: Rect)
 
     /**
      * Notifies that a transition animation is about to be finished.
