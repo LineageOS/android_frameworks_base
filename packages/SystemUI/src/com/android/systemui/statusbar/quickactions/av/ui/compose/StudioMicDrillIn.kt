@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -89,16 +90,19 @@ fun StudioMicDrillIn(
         DrillInButtonColumn(
             buttonViewModels = buttonViewModels,
             buttonFactory = { shape: Shape, buttonViewModel: ButtonViewModel ->
-                StudioLookSwitch(shape = shape, viewModel = buttonViewModel)
+                DrillInSwitch(shape = shape, viewModel = buttonViewModel)
             },
             splitSections = false,
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_info),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
                 tint = colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.width(8.dp))
