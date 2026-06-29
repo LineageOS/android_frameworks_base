@@ -143,6 +143,7 @@ import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -159,6 +160,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.window.SplashScreenView;
 import android.window.TaskSnapshot;
+import android.window.TransitionInfo;
 
 import androidx.test.filters.MediumTest;
 
@@ -1486,6 +1488,53 @@ public class ActivityRecordTests extends WindowTestsBase {
                 .onVisibleWithoutCollectingTransition(eq(bottomActivity), any());
     }
 
+    /**
+     * Verifies that when an application dies and all the activities in a task are slated for
+     * removal, the task's existence change is correctly assessed. This happens because activities
+     * pending removal are ignored when determining if the dying activity is the last in the task.
+     */
+    @Test
+    @EnableFlags(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testHandleAppDied_collectsTaskWhenLastActivity_ignoresRemovalRequested() {
+        testHandleAppDied_collectsTaskWhenLastActivity(WindowManager.TRANSIT_CLOSE);
+    }
+
+    /**
+     * Verifies the original behavior of previous test, when the flag is disabled:
+     * children pending removal are NOT ignored, so the task's change is marked as just a TO_BACK
+     * if there are multiple activities in the task being removed concurrently.
+     */
+    @Test
+    @DisableFlags(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testHandleAppDied_collectsTaskWhenLastActivity_doesNotIgnoreRemovalRequested() {
+        testHandleAppDied_collectsTaskWhenLastActivity(WindowManager.TRANSIT_TO_BACK);
+    }
+
+    private void testHandleAppDied_collectsTaskWhenLastActivity(
+            @TransitionInfo.TransitionMode int taskMode) {
+        final TestTransitionPlayer player = registerTestTransitionPlayer();
+        final Task task = new TaskBuilder(mSupervisor).build();
+        final ActivityRecord activity1 = new ActivityBuilder(mAtm).setTask(task).build();
+        final WindowManager.LayoutParams attrs = new WindowManager.LayoutParams(
+                TYPE_BASE_APPLICATION);
+        activity1.addWindow(createWindowState(attrs, activity1));
+        activity1.setSavedState(null /* savedState */);
+        final ActivityRecord activity2 = new ActivityBuilder(mAtm).setTask(task).build();
+        activity2.addWindow(createWindowState(attrs, activity2));
+        activity2.setSavedState(null /* savedState */);
+        // additional task for preventing test task from promoting to TDA
+        new ActivityBuilder(mAtm).setTask(createTask(mDisplayContent)).setVisible(true).build();
+
+        // activities die
+        activity1.handleAppDied();
+        activity2.handleAppDied();
+
+        player.start();
+        final TransitionInfo.Change taskChange = player.mLastReady.getChange(
+                task.mRemoteToken.toWindowContainerToken());
+        assertNotNull(taskChange);
+        assertEquals(taskMode, taskChange.getMode());
+    }
 
     /**
      * Verify that finish request for the last activity in a task will request a shell transition
