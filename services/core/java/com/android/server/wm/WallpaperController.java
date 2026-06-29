@@ -114,28 +114,27 @@ class WallpaperController {
         if (DEBUG_WALLPAPER) Slog.v(TAG, "Win " + w + ": isOnScreen=" + w.isOnScreen()
                 + " mDrawState=" + w.mWinAnimator.mDrawState);
 
-        if (mService.mPolicy.isKeyguardLocked()) {
-            if (w.canShowWhenLocked()) {
-                if (mService.mPolicy.isKeyguardOccluded() || w.inTransition()) {
-                    // The lowest show-when-locked window decides whether to show wallpaper.
-                    mFindResults.mNeedsShowWhenLockedWallpaper = !isFullscreen(w.mAttrs)
-                            || (w.mActivityRecord != null && !w.mActivityRecord.fillsParent());
-                }
-            } else if (w.hasWallpaper() && mService.mPolicy.isKeyguardHostWindow(w.mAttrs)
-                    && w.mTransitionController.hasTransientLaunch(mDisplayContent)) {
-                // If we have no candidates at all, notification shade is allowed to be the target
-                // of last resort even if it has not been made visible yet.
+        if (mService.mPolicy.isKeyguardHostWindow(w.mAttrs)
+                && w.hasWallpaper()
+                && mDisplayContent.isKeyguardLockedOrAodShowing()) {
+            if (w.mTransitionController.isInAodAppearTransition()) {
+                if (DEBUG_WALLPAPER)
+                    Slog.v(TAG, "Found aod transition wallpaper target: " + w);
+                mFindResults.setWallpaperTarget(w);
+                return true;
+            }
+            if (w.mTransitionController.hasTransientLaunch(mDisplayContent)) {
+                // If we have no candidates at all because of a non-showWhenLocked transient launch,
+                // the shade is allowed to be the target of last resort even if it is invisible.
                 if (DEBUG_WALLPAPER) Slog.v(TAG, "Found keyguard as wallpaper target: " + w);
                 mFindResults.setWallpaperTarget(w);
                 return false;
             }
-        } else if (Flags.aodTransition() && mDisplayContent.isKeyguardLockedOrAodShowing()) {
-            if (mService.mPolicy.isKeyguardHostWindow(w.mAttrs)
-                    && w.mTransitionController.isInAodAppearTransition() && w.hasWallpaper()) {
-                if (DEBUG_WALLPAPER) Slog.v(TAG, "Found aod transition wallpaper target: " + w);
-                mFindResults.setWallpaperTarget(w);
-                return true;
-            }
+        } else if (mDisplayContent.isKeyguardLocked() && w.canShowWhenLocked()
+                && (mDisplayContent.isKeyguardOccluded() || w.inTransition())) {
+            // The lowest show-when-locked window decides whether to show wallpaper.
+            mFindResults.mNeedsShowWhenLockedWallpaper = !isFullscreen(w.mAttrs)
+                    || (w.mActivityRecord != null && !w.mActivityRecord.fillsParent());
         }
 
         if (ar != null && ar.mTransitionController.isLaunchingRecents(ar) && w.hasWallpaper()) {
@@ -523,7 +522,7 @@ class WallpaperController {
 
         if (mService.isKeyguardLocked()) {
             showWhenLocked = target.canShowWhenLocked();
-        } else if (Flags.aodTransition() && mDisplayContent.isAodShowing()) {
+        } else if (mDisplayContent.isAodShowing()) {
             // Show lock screen wallpaper when AOD is the wallpaper target.
             showWhenLocked = mService.mPolicy.isKeyguardHostWindow(target.mAttrs);
         } else {
@@ -549,9 +548,7 @@ class WallpaperController {
 
         if (mFindResults.wallpaperTarget == null && mFindResults.useTopWallpaperAsTarget) {
             mFindResults.setWallpaperTarget(
-                    mFindResults.getTopWallpaper(Flags.aodTransition()
-                            ? mDisplayContent.isKeyguardLockedOrAodShowing()
-                            : mDisplayContent.isKeyguardLocked()));
+                    mFindResults.getTopWallpaper(mDisplayContent.isKeyguardLockedOrAodShowing()));
         }
     }
 
@@ -651,17 +648,14 @@ class WallpaperController {
 
         final boolean visibleRequested =
                 mWallpaperTarget != null && mWallpaperTarget.isVisibleRequested();
-        updateWallpaperTokens(visibleRequested,
-                Flags.aodTransition()
-                        ? mDisplayContent.isKeyguardLockedOrAodShowing()
-                        : mDisplayContent.isKeyguardLocked());
+        updateWallpaperTokens(visibleRequested, mDisplayContent.isKeyguardLockedOrAodShowing());
 
-        ProtoLog.v(WM_DEBUG_WALLPAPER,
-                "Wallpaper at display %d - visibility: %b, keyguardLocked: %b",
-                mDisplayContent.getDisplayId(), visible,
-                Flags.aodTransition()
-                        ? mDisplayContent.isKeyguardLockedOrAodShowing()
-                        : mDisplayContent.isKeyguardLocked());
+        ProtoLog.v(
+                WM_DEBUG_WALLPAPER,
+                "Wallpaper at display %d - visibility: %b, keyguardOrAod: %b",
+                mDisplayContent.getDisplayId(),
+                visible,
+                mDisplayContent.isKeyguardLockedOrAodShowing());
 
         if (visible && mLastFrozen != mFindResults.isWallpaperTargetForLetterbox) {
             mLastFrozen = mFindResults.isWallpaperTargetForLetterbox;
