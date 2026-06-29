@@ -221,3 +221,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "app_cast_fallback"
+    namespace: "companion"
+    description: "Fallback to App Casting for Handoff"
+    bug: "519640181"
+}
