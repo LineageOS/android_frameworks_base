@@ -94,25 +94,32 @@ object ChangeLoggingTool {
         val allFields = internalFields + externalFields
 
         // Build graph
-        val graph = TrackedGraph(allTypes, allFields)
+        val graph = TrackedGraph(allTypes, allFields, NON_INSTRUMENTABLE_CLASSES)
         ImmutabilityAnalyzer().analyze(graph)
 
         // Process java files: inject declarations, instrument tracked field mutations
         val declarationsInjector = DeclarationsInjector(graph)
         val fieldMutationInstrumentor = FieldMutationInstrumentor(graph)
+        val companionClassGenerator = CompanionClassGenerator(graph)
         reader.files
             .asSequence()
             .filter { file -> file.path.name.endsWith(".java") }
-            .map { javaFile ->
+            .forEach { javaFile ->
                 val psiFile = PsiUtils.getPsiFile(uastEnv, javaFile.fileOnDisk)
+
+                // Process instrumentable types: inject declarations, instrument tracked field
+                // mutations
                 val codeChanges =
                     declarationsInjector.inject(psiFile) +
                         fieldMutationInstrumentor.instrument(psiFile)
                 val originalCode = javaFile.fileOnDisk.readText()
                 val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
-                javaFile.path to transformedCode
+                writer.write(javaFile.path, transformedCode)
+
+                // Process non-instrumentable types: generate companion classes
+                val newFiles = companionClassGenerator.generate(psiFile)
+                newFiles.forEach { newFile -> writer.write(newFile.path, newFile.content) }
             }
-            .forEach { (path, code) -> writer.write(path, code) }
 
         // Process non-java files: leave them as they are (pass through)
         reader.files

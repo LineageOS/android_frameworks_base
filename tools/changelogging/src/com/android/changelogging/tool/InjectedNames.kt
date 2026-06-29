@@ -40,5 +40,14 @@ object InjectedNames {
 
     fun backupVariable(counter: Int) = "\$ChangeLog_oldValue_$counter"
 
+    fun companionClassFqn(nonInstrumentableClassFqn: String): String {
+        // Minimal viable implementation. For companion classes we currently don't need to support
+        // special cases like generic types, inner classes, etc.
+        val packageName = nonInstrumentableClassFqn.substringBeforeLast(".")
+        val nonInstrumentableClassName = nonInstrumentableClassFqn.substringAfterLast(".")
+        val companionClassName = "ChangeLog_" + nonInstrumentableClassName
+        return "$packageName.$companionClassName"
+    }
+
     private fun flatFqn(fqn: String) = fqn.substringBefore('<').replace('.', '$')
 }
