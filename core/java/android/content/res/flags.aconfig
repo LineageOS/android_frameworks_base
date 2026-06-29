@@ -260,6 +260,16 @@ flag {
 }
 
 flag {
+    name: "migrate_to_theme_service"
+    namespace: "customization_picker"
+    description: "Gates the migration of clients (including Monet/libmonet usages) to the new ThemeService API."
+    bug: "452314227"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "keep_theme_settings_null_on_boot"
     namespace: "customization_picker"
     description: "Keep theme settings null on boot if they are missing, instead of persisting defaults."
