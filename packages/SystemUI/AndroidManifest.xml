@@ -213,6 +213,10 @@
         android:protectionLevel="signature|privileged|knownSigner"
         android:knownCerts="@array/config_customize_sysui_known_signers" />
 
+    <permission android:name="com.android.systemui.permission.CONTROL_SCREEN_RECORDING"
+        android:featureFlag="com.android.media.projection.flags.screen_recording_as_a_service"
+        android:protectionLevel="signature" />
+
     <!-- Adding Quick Settings tiles -->
     <uses-permission android:name="android.permission.BIND_QUICK_SETTINGS_TILE" />
 
@@ -592,6 +596,13 @@
             android:name=".screenrecord.service.ScreenRecordingService"
             android:foregroundServiceType="systemExempted|microphone"
             android:exported="false" />
+
+        <service
+            android:name=".screenrecord.service.ScreenRecordingControlService"
+            android:foregroundServiceType="systemExempted|microphone"
+            android:featureFlag="com.android.media.projection.flags.screen_recording_as_a_service"
+            android:permission="com.android.systemui.permission.CONTROL_SCREEN_RECORDING"
+            android:exported="true" />
 
         <service android:name=".screenrecord.RecordingService"
                  android:foregroundServiceType="systemExempted"/>

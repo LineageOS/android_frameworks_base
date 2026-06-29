@@ -14,12 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.control
+package com.android.systemui.screenrecord.domain.interactor
 
-import android.content.ComponentName
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
+import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
 
-val ControlServiceComponentName =
-    ComponentName(
-        "com.android.systemui.screencapture.record.control",
-        "com.android.systemui.screencapture.record.control.ScreenRecordingControlService",
-    )
+var Kosmos.screenRecordingControlServiceInteractor: ScreenRecordingControlServiceInteractor by
+    Kosmos.Fixture {
+        ScreenRecordingControlServiceInteractor(
+            screenRecordingServiceRepository = screenRecordingServiceRepository,
+            screenCaptureUiInteractor = screenCaptureUiInteractor,
+        )
+    }

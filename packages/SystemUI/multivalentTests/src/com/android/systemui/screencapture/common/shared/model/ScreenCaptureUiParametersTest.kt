@@ -74,7 +74,7 @@ class ScreenCaptureUiParametersTest : SysuiTestCase() {
             RecordingUiParameters(
                 selfie = BooleanSetting(isAllowed = false, isEnabled = true),
                 isScreenshotAllowed = false,
-                recordingTargets = listOf(RecordingTarget.ENTIRE_SCREEN),
+                recordingTargets = setOf(RecordingTarget.ENTIRE_SCREEN),
                 defaultRecordingTarget = RecordingTarget.ENTIRE_SCREEN,
             )
         val original =

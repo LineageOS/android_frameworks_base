@@ -39,8 +39,6 @@ class RecordingUiParametersTest : SysuiTestCase() {
                 deviceAudio = BooleanSetting(isAllowed = true, isEnabled = true),
                 isScreenshotAllowed = false,
                 shouldShowPostRecording = false,
-                recordingTargets =
-                    listOf(RecordingTarget.SINGLE_APP, RecordingTarget.SCREEN_REGION),
                 defaultRecordingTarget = RecordingTarget.SINGLE_APP,
             )
         val parcel = Parcel.obtain()

@@ -54,6 +54,8 @@ enum class ScreenCaptureEvent(private val id: Int) : UiEventEnum {
     SCREEN_CAPTURE_UI_SOURCE_QUICK_SETTINGS(2593),
     @UiEvent(doc = "Opened the screen capture UI from recording notification")
     SCREEN_CAPTURE_UI_SOURCE_NOTIFICATION(2662),
+    @UiEvent(doc = "Opened the screen capture UI from the API surface")
+    SCREEN_CAPTURE_UI_SOURCE_API(2907),
     @UiEvent(doc = "Took fullscreen recording in the large-screen pre-capture UI")
     SCREEN_CAPTURE_LARGE_SCREEN_TOOK_FULLSCREEN_RECORDING(2624),
     @UiEvent(doc = "Took app window recording in the large-screen pre-capture UI")
