@@ -42,6 +42,7 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
 import com.android.wm.shell.keyguard.KeyguardTransitionPlanner;
+import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 
 import java.io.PrintWriter;
@@ -601,8 +602,8 @@ public class TransitionMixpatcher {
             // Get or initialize start state
             WindowAnimationState state = plan.mTransferStates.get(chg.getContainer());
             if (state == null) {
-                // TODO: initialize start state
-                state = new WindowAnimationState();
+                // TODO(503397913): adjust start state with information from setupStartState
+                state = TransitionUtil.getStartAnimState(chg, System.currentTimeMillis());
             }
             startStates.add(state);
             // TODO: leash management

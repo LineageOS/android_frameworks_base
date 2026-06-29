@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.transition;
 
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_SLEEP;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.annotation.NonNull;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Binder;
 import android.os.Handler;
@@ -753,6 +755,31 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         verify(startTx, never()).apply();
     }
 
+    @Test
+    public void defaultAnimationState() {
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        final WindowContainerToken ctnrA = createTestContainer("CtnrA");
+        final TestTransitAnim anim1 = new TestTransitAnim(mMainHandler);
+        final TestPlanner p = new TestPlanner(mMainHandler);
+        mMixpatcher.mPlanners.add(p);
+        p.mLegacyAnim = anim1;
+
+        final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_CHANGE, wct,
+                null /* interest */);
+        final Rect startBounds = new Rect(0, 0, 200, 200);
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(new ChangeBuilder(ctnrA, TRANSIT_CHANGE)
+                        .setBounds(startBounds, new Rect(10, 10, 200, 200)).build())
+                .build();
+        p.mAcceptAll = anim1;
+        final StubTransaction startTx = spy(new StubTransaction());
+        mMixpatcher.onTransitionReady(transit, info, startTx, mStubTx);
+        // Nothing is detaching (to provide a state) so ensure a default is constructed
+        final Rect stateBounds = new Rect();
+        anim1.mProvidedStartStates.get(0).bounds.round(stateBounds);
+        assertEquals(startBounds, stateBounds);
+    }
+
     private static WindowContainerToken createTestContainer(@NonNull String name) {
         return WindowContainerToken.createProxy(name);
     }
@@ -777,6 +804,7 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         boolean mFinishInDetach = false;
         boolean mDelayedEnd = false;
         int mEndCallCount = 0;
+        final ArrayList<WindowAnimationState> mProvidedStartStates = new ArrayList<>();
 
         TestTransitAnim(@NonNull Handler mainHandler) {
             mMainHandler = mainHandler;
@@ -827,6 +855,8 @@ public class TransitionMixpatcherTests extends ShellTestCase {
                 @NonNull IFinishedCallback onFinished) {
             mFinishCB = onFinished;
             mInfo = info;
+            mProvidedStartStates.clear();
+            mProvidedStartStates.addAll(from);
             info.getChanges().forEach(c -> mContainersAnimating.add(c.getContainer()));
         }
 

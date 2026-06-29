@@ -17,6 +17,7 @@
 package com.android.testing.wm.util
 
 import android.app.ActivityManager
+import android.graphics.Rect
 import android.os.IBinder
 import android.view.Display.INVALID_DISPLAY
 import android.view.Surface
@@ -111,6 +112,12 @@ class ChangeBuilder {
 
     fun moveToDisplay(startId: Int, endId: Int): ChangeBuilder {
         change.setDisplayId(startId, endId)
+        return this
+    }
+
+    fun setBounds(startBounds: Rect, endBounds: Rect = startBounds): ChangeBuilder {
+        change.setStartAbsBounds(startBounds)
+        change.setEndAbsBounds(endBounds)
         return this
     }
 

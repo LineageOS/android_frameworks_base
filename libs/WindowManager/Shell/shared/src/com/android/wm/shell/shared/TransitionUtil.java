@@ -49,13 +49,16 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
 import android.app.WindowConfiguration;
+import android.graphics.PointF;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.util.ArrayMap;
 import android.util.SparseBooleanArray;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.window.TransitionInfo;
+import android.window.WindowAnimationState;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -760,5 +763,21 @@ public class TransitionUtil {
         final LeafTaskFilter leafTaskFilter = new LeafTaskFilter(info);
         final TransitionInfo.Change change = info.getChanges().getFirst();
         return leafTaskFilter.test(change) && isStationaryIgnoringFlags(change);
+    }
+
+    /**
+     * Construct an anim state based on the starting state of {@code change}.
+     */
+    @NonNull
+    public static WindowAnimationState getStartAnimState(@NonNull TransitionInfo.Change change,
+            long timeMs) {
+        final WindowAnimationState state = new WindowAnimationState();
+        state.bounds = new RectF(change.getStartAbsBounds());
+        state.scale = 1.f;
+        state.velocityPxPerMs = new PointF(0.f, 0.f);
+        state.timestamp = timeMs;
+        // TODO: account for the reveal logic similar to setupStartState
+        state.alpha = isOpeningMode(change.getMode()) ? 0.f : 1.f;
+        return state;
     }
 }
