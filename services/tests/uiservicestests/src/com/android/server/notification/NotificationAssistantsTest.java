@@ -29,6 +29,7 @@ import static android.os.UserHandle.USER_ALL;
 import static android.os.UserManager.USER_TYPE_PROFILE_MANAGED;
 import static android.service.notification.Adjustment.KEY_CONTEXTUAL_ACTIONS;
 import static android.service.notification.Adjustment.KEY_IMPORTANCE;
+import static android.service.notification.Adjustment.KEY_NOTIFICATION_RULES;
 import static android.service.notification.Adjustment.KEY_SUMMARIZATION;
 import static android.service.notification.Adjustment.KEY_TYPE;
 import static android.service.notification.Adjustment.TYPE_CONTENT_RECOMMENDATION;
@@ -1069,6 +1070,12 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     @SuppressWarnings("GuardedBy")
     public void testPullAdjustmentPreferencesStats_fillsOutStatsEvent()
             throws Exception {
+        // pre-setup for nm_contextual_display_launch: make sure there are default components as
+        // atoms won't be emitted if no assistant could be supported
+        if (nmContextualDisplayLaunch()) {
+            mAssistants.loadDefaultsFromConfig(true);
+        }
+
         // Scenario setup: the total list of users is system user, profile of system user, managed
         // profile of system user, full secondary user
         //   * user system has both bundles (KEY_TYPE) + summaries (KEY_SUMMARIZATION) supported
@@ -1116,13 +1123,18 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         mNm.getBinderService().setAssistantClassificationTypeStateForUser(
                 mSecondary.id, TYPE_CONTENT_RECOMMENDATION, false);
 
-        // When pullBundlePreferencesStats is run with the given preferences
+        // When pullAdjustmentPreferencesStats is run with the given preferences
         ArrayList<StatsEvent> events = new ArrayList<>();
         mAssistants.pullAdjustmentPreferencesStats(events);
 
         // The StatsEvent is filled out with the expected NotificationAdjustmentPreferences values.
         // We expect 2 atoms for user 0, 1 atom for user 11, and 1 for user 13.
-        assertThat(events.size()).isEqualTo(4);
+        if (nmContextualDisplayLaunch()) {
+            // there may be additional atoms with nm_contextual_display_launch on
+            assertThat(events.size()).isAtLeast(4);
+        } else {
+            assertThat(events.size()).isEqualTo(4);
+        }
 
         // Collect all the resulting atoms in a map of user ID -> adjustment type (enum) -> atom to
         // confirm that we have the correct set of atoms without enforcing anything about ordering.
@@ -1156,6 +1168,8 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         assertThat(atoms).containsKey(mZeroManagedProfile.id);
         assertThat(atoms.get(mZeroManagedProfile.id)).containsKey(
                 NotificationProtoEnums.KEY_SUMMARIZATION);
+        assertThat(atoms.get(mZeroManagedProfile.id)).doesNotContainKey(
+                NotificationProtoEnums.KEY_TYPE);
         NotificationAdjustmentPreferences p11s = atoms.get(mZeroManagedProfile.id).get(
                 NotificationProtoEnums.KEY_SUMMARIZATION);
         assertThat(p11s.getAdjustmentAllowed()).isFalse();
@@ -1163,11 +1177,164 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         // user mSecondary, KEY_TYPE (bundles)
         assertThat(atoms).containsKey(mSecondary.id);
         assertThat(atoms.get(mSecondary.id)).containsKey(NotificationProtoEnums.KEY_TYPE);
+        assertThat(atoms.get(mSecondary.id)).doesNotContainKey(
+                NotificationProtoEnums.KEY_SUMMARIZATION);
         NotificationAdjustmentPreferences p13b = atoms.get(mSecondary.id).get(
                 NotificationProtoEnums.KEY_TYPE);
         assertThat(p13b.getAdjustmentAllowed()).isTrue();
         assertThat(p13b.getAllowedBundleTypesList())
                 .containsExactly(BundleTypes.forNumber(NotificationProtoEnums.TYPE_SOCIAL_MEDIA));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testPullAdjustmentPreferencesStats_outputsAssistantAllowed() throws Exception {
+        // pre-setup: there is a default assistant
+        mAssistants.loadDefaultsFromConfig(true);
+
+        // Scenario setup:
+        // - full user mZero has an approved assistant
+        // - full user mSecondary does not
+        // rules are supported & allowed for both
+        mAssistants.setPackageOrComponentEnabled(mCn.flattenToString(), mZero.id, true,
+                true, true);
+        mAssistants.setPackageOrComponentEnabled(mCn.flattenToString(), mSecondary.id, true,
+                false, true);
+        mAssistants.setAdjustmentKeySupportedState(mZero.id, KEY_NOTIFICATION_RULES, true);
+        mAssistants.setAdjustmentKeySupportedState(mSecondary.id, KEY_NOTIFICATION_RULES, true);
+        mNm.getBinderService().allowAssistantAdjustment(mZero.id, KEY_NOTIFICATION_RULES);
+        mNm.getBinderService().allowAssistantAdjustment(mSecondary.id, KEY_NOTIFICATION_RULES);
+
+        // Pull adjustment preferences stats for each atom
+        ArrayList<StatsEvent> events = new ArrayList<>();
+        mAssistants.pullAdjustmentPreferencesStats(events);
+
+        Map<Integer, Map<Integer, NotificationAdjustmentPreferences>> atoms =
+                new ArrayMap<>();
+        for (StatsEvent event : events) {
+            AtomsProto.Atom atom = StatsEventTestUtils.convertToAtom(event);
+            NotificationAdjustmentPreferences p = parsePulledAtom(atom);
+            int userId = p.getUserId();
+            atoms.putIfAbsent(userId, new ArrayMap<>());
+            atoms.get(userId).put(p.getKey().getNumber(), p);
+        }
+
+        // Both atoms should be present and reflect the correct permissions
+        assertThat(atoms.get(mZero.id)).isNotNull();
+        assertThat(atoms.get(mZero.id)).containsKey(NotificationProtoEnums.FEATURE_INTELLIGENCE);
+        assertThat(atoms.get(mZero.id).get(NotificationProtoEnums.FEATURE_INTELLIGENCE)
+                .getAdjustmentAllowed()).isTrue();
+
+        assertThat(atoms.get(mSecondary.id)).isNotNull();
+        assertThat(atoms.get(mSecondary.id)).containsKey(
+                NotificationProtoEnums.FEATURE_INTELLIGENCE);
+        assertThat(atoms.get(mSecondary.id).get(NotificationProtoEnums.FEATURE_INTELLIGENCE)
+                .getAdjustmentAllowed()).isFalse();
+
+        // For mSecondary (where the assistant is not allowed), confirm that this carries through
+        // to both rules and highlights
+        assertThat(atoms.get(mSecondary.id)).containsKey(
+                NotificationProtoEnums.KEY_NOTIFICATION_RULES);
+        assertThat(atoms.get(mSecondary.id).get(NotificationProtoEnums.KEY_NOTIFICATION_RULES)
+                .getAdjustmentAllowed()).isFalse();
+        assertThat(atoms.get(mSecondary.id)).containsKey(
+                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS);
+        assertThat(atoms.get(mSecondary.id).get(NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS)
+                .getAdjustmentAllowed()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testPullAdjustmentPreferencesStats_outputsRulesAndHighlights() throws Exception {
+        // pre-setup: default assistant exists; assistants are allowed
+        mAssistants.loadDefaultsFromConfig(true);
+        mAssistants.setPackageOrComponentEnabled(mCn.flattenToString(), mZero.id, true,
+                true, true);
+        mAssistants.setPackageOrComponentEnabled(mCn.flattenToString(), mSecondary.id, true,
+                true, true);
+
+        // Scenario 1:
+        // - mZero: rules are supported and allowed; highlights are not allowed
+        // - mSecondary: rules are not supported
+        mAssistants.setAdjustmentKeySupportedState(mZero.id, KEY_NOTIFICATION_RULES, true);
+        mAssistants.setAdjustmentKeySupportedState(mSecondary.id, KEY_NOTIFICATION_RULES, false);
+        mNm.getBinderService().allowAssistantAdjustment(mZero.id, KEY_NOTIFICATION_RULES);
+
+        NotificationRule rule0 = mNm.mService.getNotificationRule(mZero.id,
+                RESERVED_ID_IMPORTANT_NOTIFICATIONS);
+        NotificationRule updated = new NotificationRule.Builder(rule0)
+                .setEnabled(false)
+                .build();
+        mNm.mService.updateNotificationRule(mZero.id, updated);
+
+        // Pull events for first scenario, store in user id -> adjustment -> atom map
+        ArrayList<StatsEvent> events1 = new ArrayList<>();
+        mAssistants.pullAdjustmentPreferencesStats(events1);
+        Map<Integer, Map<Integer, NotificationAdjustmentPreferences>> atoms1 =
+                new ArrayMap<>();
+        for (StatsEvent event : events1) {
+            AtomsProto.Atom atom = StatsEventTestUtils.convertToAtom(event);
+            NotificationAdjustmentPreferences p = parsePulledAtom(atom);
+            int userId = p.getUserId();
+            atoms1.putIfAbsent(userId, new ArrayMap<>());
+            atoms1.get(userId).put(p.getKey().getNumber(), p);
+        }
+
+        // mZero: should have rules (allowed), highlights (not allowed)
+        assertThat(atoms1.get(mZero.id)).containsKey(NotificationProtoEnums.KEY_NOTIFICATION_RULES);
+        assertThat(atoms1.get(mZero.id).get(
+                NotificationProtoEnums.KEY_NOTIFICATION_RULES).getAdjustmentAllowed()).isTrue();
+        assertThat(atoms1.get(mZero.id)).containsKey(
+                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS);
+        assertThat(atoms1.get(mZero.id).get(NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS)
+                .getAdjustmentAllowed()).isFalse();
+
+        // mSecondary: no atoms for rules or highlights, as rules are not supported
+        assertThat(atoms1.get(mSecondary.id)).doesNotContainKey(
+                NotificationProtoEnums.KEY_NOTIFICATION_RULES);
+        assertThat(atoms1.get(mSecondary.id)).doesNotContainKey(
+                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS);
+
+        // Scenario 2:
+        // - mZero: highlights becomes allowed
+        // - mSecondary: rules become supported; but not allowed
+        NotificationRule enabledHighlights = new NotificationRule.Builder(updated)
+                .setEnabled(true)
+                .build();
+        mNm.mService.updateNotificationRule(mZero.id, enabledHighlights);
+        mAssistants.setAdjustmentKeySupportedState(mSecondary.id, KEY_NOTIFICATION_RULES, true);
+        mNm.getBinderService().disallowAssistantAdjustment(mSecondary.id, KEY_NOTIFICATION_RULES);
+
+        // Collect pulled atoms for scenario part 2
+        ArrayList<StatsEvent> events2 = new ArrayList<>();
+        mAssistants.pullAdjustmentPreferencesStats(events2);
+        Map<Integer, Map<Integer, NotificationAdjustmentPreferences>> atoms2 =
+                new ArrayMap<>();
+        for (StatsEvent event : events2) {
+            AtomsProto.Atom atom = StatsEventTestUtils.convertToAtom(event);
+            NotificationAdjustmentPreferences p = parsePulledAtom(atom);
+            int userId = p.getUserId();
+            atoms2.putIfAbsent(userId, new ArrayMap<>());
+            atoms2.get(userId).put(p.getKey().getNumber(), p);
+        }
+
+        // mZero: should have highlights now allowed
+        assertThat(atoms2.get(mZero.id)).containsKey(
+                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS);
+        assertThat(atoms2.get(mZero.id).get(NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS)
+                .getAdjustmentAllowed()).isTrue();
+
+        // mSecondary: should now have atoms for *both* rules and highlights now that rules are
+        // supported, both disallowed
+        assertThat(atoms2.get(mSecondary.id)).containsKey(
+                NotificationProtoEnums.KEY_NOTIFICATION_RULES);
+        assertThat(atoms2.get(mSecondary.id).get(NotificationProtoEnums.KEY_NOTIFICATION_RULES)
+                .getAdjustmentAllowed()).isFalse();
+        assertThat(atoms2.get(mSecondary.id)).containsKey(
+                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS);
+        assertThat(atoms2.get(mSecondary.id).get(
+                NotificationProtoEnums.RULE_IMPORTANT_NOTIFICATIONS)
+                .getAdjustmentAllowed()).isFalse();
     }
 
     @Test
