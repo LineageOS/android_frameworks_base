@@ -25,7 +25,6 @@ import android.annotation.StringDef;
 import android.annotation.SystemApi;
 import android.os.Process;
 import android.security.keymaster.KeymasterDefs;
-import android.security.keystore2.Flags;
 
 import libcore.util.EmptyArray;
 
@@ -231,21 +230,18 @@ public abstract class KeyProperties {
      * Module-Lattice-Based Digital Signature Algorithm (ML-DSA) key.
      * Per https://openjdk.org/jeps/497, this defaults to the ML-DSA-65 variant.
      */
-    @FlaggedApi(android.security.keystore2.Flags.FLAG_MLDSA_SUPPORT)
     public static final String KEY_ALGORITHM_ML_DSA = "ML-DSA";
 
     /**
      * Module-Lattice-Based Digital Signature Algorithm (ML-DSA) key, with the parameter set
      * corresponding to the ML-DSA-65 variant.
      */
-    @FlaggedApi(android.security.keystore2.Flags.FLAG_MLDSA_SUPPORT)
     public static final String KEY_ALGORITHM_ML_DSA_65 = "ML-DSA-65";
 
     /**
      * Module-Lattice-Based Digital Signature Algorithm (ML-DSA) key, with the parameter set
      * corresponding to the ML-DSA-87 variant.
      */
-    @FlaggedApi(android.security.keystore2.Flags.FLAG_MLDSA_SUPPORT)
     public static final String KEY_ALGORITHM_ML_DSA_87 = "ML-DSA-87";
 
     /**
@@ -284,10 +280,9 @@ public abstract class KeyProperties {
                 return KeymasterDefs.KM_ALGORITHM_EC;
             } else if (KEY_ALGORITHM_RSA.equalsIgnoreCase(algorithm)) {
                 return KeymasterDefs.KM_ALGORITHM_RSA;
-            } else if (Flags.mldsaSupport()
-                    && (KEY_ALGORITHM_ML_DSA.equalsIgnoreCase(algorithm)
-                            || KEY_ALGORITHM_ML_DSA_65.equalsIgnoreCase(algorithm)
-                            || KEY_ALGORITHM_ML_DSA_87.equalsIgnoreCase(algorithm))) {
+            } else if (KEY_ALGORITHM_ML_DSA.equalsIgnoreCase(algorithm)
+                    || KEY_ALGORITHM_ML_DSA_65.equalsIgnoreCase(algorithm)
+                    || KEY_ALGORITHM_ML_DSA_87.equalsIgnoreCase(algorithm)) {
                 return KeymasterDefs.KM_ALGORITHM_ML_DSA;
             } else {
                 throw new IllegalArgumentException("Unsupported key algorithm: " + algorithm);
