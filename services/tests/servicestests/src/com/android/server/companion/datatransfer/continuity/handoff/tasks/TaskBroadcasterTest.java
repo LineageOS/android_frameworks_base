@@ -16,25 +16,24 @@
 
 package com.android.server.companion.datatransfer.continuity.handoff.tasks;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
-
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
-
-import java.util.List;
 
 @Presubmit
 public class TaskBroadcasterTest extends TaskContinuityTest {
@@ -45,16 +44,22 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
 
     @Before
     public void setUp() {
-        mTaskBroadcaster = new TaskBroadcaster(mMockTaskContinuityMessenger, mMockLocalTaskStore);
+        mTaskBroadcaster =
+                new TaskBroadcaster(
+                        mMockContext, mMockTaskContinuityMessenger, mMockLocalTaskStore);
     }
 
     @Test
-    public void testOnDeviceConnected_sendsMessageToDevice() throws RemoteException {
-        List<RemoteTaskInfo> tasks = List.of(
-                new RemoteTaskInfo(1, "com.example.app1", true, 100, new HandoffOptions(true, true)),
-                new RemoteTaskInfo(2, "com.example.app3", true, 100, new HandoffOptions(true, false))
-        );
+    public void onDeviceConnected_hasAssociations_sendsMessageToDevice() throws RemoteException {
+        List<RemoteTaskInfo> tasks =
+                List.of(
+                        new RemoteTaskInfo(
+                                1, "com.example.app1", true, 100, new HandoffOptions(true, true)),
+                        new RemoteTaskInfo(
+                                2, "com.example.app3", true, 100, new HandoffOptions(true, false)));
         when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
 
         mTaskBroadcaster.onDeviceConnected();
 
@@ -63,29 +68,65 @@ public class TaskBroadcasterTest extends TaskContinuityTest {
     }
 
     @Test
-    public void testOnTaskStackChanged_sendsMessageToDevice() throws RemoteException {
-        List<RemoteTaskInfo> tasks = List.of(
-                new RemoteTaskInfo(1, "com.example.app1", true, 100, new HandoffOptions(true, true))
-        );
-        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+    public void maybeUpdateRegistration_hasAssociations_registersListeners() {
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
 
-        mTaskBroadcaster.onTaskStackChanged();
+        mTaskBroadcaster.maybeUpdateRegistration();
 
-        verify(mMockTaskContinuityMessenger, times(1))
-                .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
+        verify(mMockActivityTaskManager).registerTaskStackListener(any());
+        verify(mMockActivityTaskManagerInternal).registerHandoffEnablementListener(any());
     }
 
     @Test
-    public void testOnHandoffEnabledChanged_sendTaskStackBroadcastMessage() throws RemoteException {
-        List<RemoteTaskInfo> tasks = List.of(
-                new RemoteTaskInfo(1, "com.example.app1", true, 100, new HandoffOptions(true, true))
-        );
-        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+    public void unregister_hasAssociations_unregistersListeners() {
+        // First register
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
+        mTaskBroadcaster.maybeUpdateRegistration();
+        verify(mMockActivityTaskManager).registerTaskStackListener(any());
 
-        mTaskBroadcaster.onHandoffEnabledChanged(100, true);
+        // Then unregister
+        mTaskBroadcaster.unregister();
 
-        verify(mMockTaskContinuityMessenger, times(1))
-                .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
+        verify(mMockActivityTaskManager).unregisterTaskStackListener(any());
+        verify(mMockActivityTaskManagerInternal).unregisterHandoffEnablementListener(any());
+    }
+
+    @Test
+    public void maybeUpdateRegistration_noAssociations_unregistersListeners() {
+        // First register
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
+        mTaskBroadcaster.maybeUpdateRegistration();
+        verify(mMockActivityTaskManager).registerTaskStackListener(any());
+
+        // Then remove associations
+        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+        mTaskBroadcaster.maybeUpdateRegistration();
+
+        verify(mMockActivityTaskManager).unregisterTaskStackListener(any());
+        verify(mMockActivityTaskManagerInternal).unregisterHandoffEnablementListener(any());
+    }
+
+    @Test
+    public void maybeUpdateRegistration_alreadyRegistered_doesNotRegisterAgain() {
+        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+                .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
+
+        mTaskBroadcaster.maybeUpdateRegistration();
+        mTaskBroadcaster.maybeUpdateRegistration();
+
+        verify(mMockActivityTaskManager, times(1)).registerTaskStackListener(any());
+    }
+
+    @Test
+    public void maybeUpdateRegistration_notRegistered_noAssociations_doesNotUnregister() {
+        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
+
+        mTaskBroadcaster.maybeUpdateRegistration();
+
+        verify(mMockActivityTaskManager, never()).unregisterTaskStackListener(any());
     }
 
     private TaskContinuityMessage createExpectedTaskContinuityMessage(List<RemoteTaskInfo> tasks) {
