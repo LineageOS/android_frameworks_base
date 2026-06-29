@@ -170,12 +170,12 @@ public class CompanionServiceConnector extends ServiceConnector.Impl<ICompanionD
     }
 
     /**
-     * Post the trust pairing failure to the service.
+     * Post the device trust failure to the service.
      */
-    public void postOnTrustPairingFailure(@NonNull AssociationInfo associationInfo,
+    public void postOnDeviceTrustFailure(@NonNull AssociationInfo associationInfo,
             int errorCode) {
         run(companionService ->
-                companionService.onTrustPairingFailure(associationInfo, errorCode));
+                companionService.onDeviceTrustFailure(associationInfo, errorCode));
     }
 
     /**

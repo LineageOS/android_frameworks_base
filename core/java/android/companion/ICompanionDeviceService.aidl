@@ -33,5 +33,5 @@ oneway interface ICompanionDeviceService {
     void onDeviceTrusted(in AssociationInfo associationInfo);
     void onTrustPairingCanceledFromRemote(in AssociationInfo associationInfo,
         in IntentSender cancelIntentSender);
-    void onTrustPairingFailure(in AssociationInfo associationInfo, int errorCode);
+    void onDeviceTrustFailure(in AssociationInfo associationInfo, int errorCode);
 }

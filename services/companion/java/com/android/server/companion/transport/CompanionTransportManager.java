@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 
 @SuppressLint({"LongLogTag", "EmptyCatch"})
 public class CompanionTransportManager {
@@ -64,10 +65,7 @@ public class CompanionTransportManager {
     @GuardedBy("mTransports")
     private final SparseArray<Transport> mTransports = new SparseArray<>();
 
-    // Use mTransports to synchronize both mTransports and mTransportsListeners to avoid deadlock
-    // between threads that access both
     @NonNull
-    @GuardedBy("mTransports")
     private final RemoteCallbackList<IOnTransportsChangedListener> mTransportsListeners =
             new RemoteCallbackList<>();
 
@@ -86,6 +84,10 @@ public class CompanionTransportManager {
     @NonNull
     private final SparseArray<Set<IOnMessageReceivedListener>> mMessageListeners =
             new SparseArray<>();
+
+    @GuardedBy("mConnectedListeners")
+    @NonNull
+    private final List<Consumer<Integer>> mConnectedListeners = new ArrayList<>();
 
     public CompanionTransportManager(Context context, AssociationStore associationStore) {
         mContext = context;
@@ -119,20 +121,19 @@ public class CompanionTransportManager {
             }
             mEventListeners.get(associationId).add(listener);
         }
+        boolean isConnected = false;
         synchronized (mTransports) {
             Transport transport = mTransports.get(associationId);
             if (transport == null) {
                 return;
             }
-
             transport.addListener(listener);
-
-            // Immediately callback the successful connection if already connected.
-            if (transport.getSessionKey() != null) {
-                try {
-                    listener.onTransportEvent(Transport.SUCCESSFUL_CONNECTION);
-                } catch (RemoteException ignored) {
-                }
+            isConnected = transport.getSessionKey() != null;
+        }
+        if (isConnected) {
+            try {
+                listener.onTransportEvent(Transport.SUCCESSFUL_CONNECTION);
+            } catch (RemoteException ignored) {
             }
         }
     }
@@ -142,19 +143,48 @@ public class CompanionTransportManager {
      */
     public void addListener(IOnTransportsChangedListener listener) {
         Slog.i(TAG, "Registering OnTransportsChangedListener");
-        synchronized (mTransports) {
-            mTransportsListeners.register(listener);
-            mTransportsListeners.broadcast(listener1 -> {
-                // callback to the current listener with all the associations of the transports
-                // immediately
-                if (listener1 == listener) {
-                    try {
-                        listener.onTransportsChanged(getAssociationsWithTransport());
-                    } catch (RemoteException ignored) {
-                    }
-                }
-            });
+        mTransportsListeners.register(listener);
+        final List<AssociationInfo> associations = getAssociationsWithTransport();
+        try {
+            listener.onTransportsChanged(associations);
+        } catch (RemoteException ignored) {
         }
+    }
+
+    /**
+     * Add a global listener to receive callbacks when any transport connects successfully.
+     */
+    public void addOnTransportConnectedListener(Consumer<Integer> listener) {
+        synchronized (mConnectedListeners) {
+            mConnectedListeners.add(listener);
+        }
+        final List<Integer> connectedAssociationIds = new ArrayList<>();
+        synchronized (mTransports) {
+            for (int i = 0; i < mTransports.size(); i++) {
+                Transport transport = mTransports.valueAt(i);
+                if (transport.getSessionKey() != null) {
+                    connectedAssociationIds.add(transport.getAssociationId());
+                }
+            }
+        }
+        for (int id : connectedAssociationIds) {
+            listener.accept(id);
+        }
+    }
+
+    public void removeOnTransportConnectedListener(Consumer<Integer> listener) {
+        synchronized (mConnectedListeners) {
+            mConnectedListeners.remove(listener);
+        }
+    }
+
+    private void notifyOnTransportConnected(Transport transport) {
+        int associationId = transport.getAssociationId();
+        final List<Consumer<Integer>> listenersCopy;
+        synchronized (mConnectedListeners) {
+            listenersCopy = new ArrayList<>(mConnectedListeners);
+        }
+        listenersCopy.forEach(listener -> listener.accept(associationId));
     }
 
     /**
@@ -188,9 +218,7 @@ public class CompanionTransportManager {
      * Remove the listener for receiving callbacks when any of the transports is changed
      */
     public void removeListener(IOnTransportsChangedListener listener) {
-        synchronized (mTransports) {
-            mTransportsListeners.unregister(listener);
-        }
+        mTransportsListeners.unregister(listener);
     }
 
     /**
@@ -213,26 +241,31 @@ public class CompanionTransportManager {
         Slog.d(TAG, "Sending message 0x" + Integer.toHexString(messageType)
                 + " data length " + data.length);
         SparseArray<CompletableFuture<byte[]>> futures = new SparseArray<>();
+        final List<Transport> transportsToSend = new ArrayList<>();
         synchronized (mTransports) {
             for (int i = 0; i < associationIds.length; i++) {
                 int associationId = associationIds[i];
-                if (mTransports.contains(associationId)) {
-                    if (messageType == MESSAGE_ONEWAY_PCC) {
-                        AssociationInfo association = mAssociationStore.getAssociationById(
-                                associationId);
-                        if (association == null || !association.isTrusted()
-                                || !ArrayUtils.contains(association.getTrustTypes(),
-                                        TRUST_TYPE_PROACTIVE_ASSISTANCE)) {
-                            Slog.w(TAG, "Association id=[" + associationId
-                                    + "] is not trusted or TRUST_TYPE_PROACTIVE_ASSISTANCE "
-                                    + "is not enabled; skipping MESSAGE_ONEWAY_PCC.");
-                            continue;
-                        }
-                    }
-                    futures.put(associationId,
-                            mTransports.get(associationId).sendMessage(messageType, data));
+                Transport transport = mTransports.get(associationId);
+                if (transport != null) {
+                    transportsToSend.add(transport);
                 }
             }
+        }
+        for (Transport transport : transportsToSend) {
+            int associationId = transport.getAssociationId();
+            if (messageType == MESSAGE_ONEWAY_PCC) {
+                AssociationInfo association = mAssociationStore.getAssociationById(
+                        associationId);
+                if (association == null || !association.isTrusted()
+                        || !ArrayUtils.contains(association.getTrustTypes(),
+                                TRUST_TYPE_PROACTIVE_ASSISTANCE)) {
+                    Slog.w(TAG, "Association id=[" + associationId
+                            + "] is not trusted or TRUST_TYPE_PROACTIVE_ASSISTANCE "
+                            + "is not enabled; skipping MESSAGE_ONEWAY_PCC.");
+                    continue;
+                }
+            }
+            futures.put(associationId, transport.sendMessage(messageType, data));
         }
         return futures;
     }
@@ -246,16 +279,12 @@ public class CompanionTransportManager {
         AssociationInfo association =
                 mAssociationStore.getAssociationWithCallerChecks(associationId);
 
-        synchronized (mTransports) {
-            if (mTransports.contains(associationId)) {
-                detachSystemDataTransport(associationId);
-            }
+        detachSystemDataTransport(associationId);
 
-            // TODO: Implement new API to pass a PSK
-            initializeTransport(association, fd, null);
+        // TODO: Implement new API to pass a PSK
+        initializeTransport(association, fd, null);
 
-            notifyOnTransportsChanged();
-        }
+        notifyOnTransportsChanged();
 
         Slog.i(TAG, "Transport attached.");
     }
@@ -269,16 +298,17 @@ public class CompanionTransportManager {
         AssociationInfo association =
                 mAssociationStore.getAssociationWithCallerChecks(associationId);
 
+        final Transport transport;
         synchronized (mTransports) {
-            final Transport transport = mTransports.removeReturnOld(associationId);
-            if (transport == null) {
-                return;
-            }
-
-            transport.close();
-
-            notifyOnTransportsChanged();
+            transport = mTransports.removeReturnOld(associationId);
         }
+        if (transport == null) {
+            return;
+        }
+
+        transport.close();
+
+        notifyOnTransportsChanged();
 
         Slog.i(TAG, "Transport detached.");
     }
@@ -311,14 +341,13 @@ public class CompanionTransportManager {
     }
 
     private void notifyOnTransportsChanged() {
-        synchronized (mTransports) {
-            mTransportsListeners.broadcast(listener -> {
-                try {
-                    listener.onTransportsChanged(getAssociationsWithTransport());
-                } catch (RemoteException ignored) {
-                }
-            });
-        }
+        final List<AssociationInfo> associations = getAssociationsWithTransport();
+        mTransportsListeners.broadcast(listener -> {
+            try {
+                listener.onTransportsChanged(associations);
+            } catch (RemoteException ignored) {
+            }
+        });
     }
 
     private void initializeTransport(AssociationInfo association,
@@ -329,10 +358,10 @@ public class CompanionTransportManager {
         Transport transport = createTransport(association, fd, preSharedKey, flags);
         addListenersToTransport(transport);
         transport.setOnTransportClosedListener(this::detachSystemDataTransport);
-        transport.start();
         synchronized (mTransports) {
             mTransports.put(association.getId(), transport);
         }
+        transport.start();
     }
 
     private Transport createTransport(AssociationInfo association,
@@ -430,15 +459,15 @@ public class CompanionTransportManager {
      * Create an emulated RawTransport and notify onTransportChanged listeners.
      */
     public EmulatedTransport createEmulatedTransport(int associationId) {
+        FileDescriptor fd = new FileDescriptor();
+        ParcelFileDescriptor pfd = new ParcelFileDescriptor(fd);
+        EmulatedTransport transport = new EmulatedTransport(associationId, pfd, mContext);
+        addListenersToTransport(transport);
         synchronized (mTransports) {
-            FileDescriptor fd = new FileDescriptor();
-            ParcelFileDescriptor pfd = new ParcelFileDescriptor(fd);
-            EmulatedTransport transport = new EmulatedTransport(associationId, pfd, mContext);
-            addListenersToTransport(transport);
             mTransports.put(associationId, transport);
-            notifyOnTransportsChanged();
-            return transport;
         }
+        notifyOnTransportsChanged();
+        return transport;
     }
 
     /**
@@ -483,6 +512,7 @@ public class CompanionTransportManager {
                 }
             }
         }
+        transport.setOnTransportConnectedListener(this::notifyOnTransportConnected);
     }
 
     void detachSystemDataTransport(Transport transport) {
