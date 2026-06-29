@@ -7761,6 +7761,8 @@ class DesktopTasksController(
 
         private lateinit var remoteListener:
             SingleInstanceRemoteListener<DesktopTasksController, IDesktopTaskListener>
+        // The user id of the user who set the latest [IDesktopTaskListener].
+        private var taskListenerUserId: Int? = null
 
         init {
             remoteListener =
@@ -7768,17 +7770,45 @@ class DesktopTasksController(
                     controller,
                     { c ->
                         run {
-                            syncInitialState(c)
-                            registerListeners(c)
+                            val userId = taskListenerUserId
+                            if (userId == null) {
+                                ProtoLog.wtf(
+                                    WM_SHELL_DESKTOP_MODE,
+                                    "IDesktopModeImpl: register: null taskListenerUserId",
+                                )
+                                return@run
+                            }
+                            syncInitialState(c, userId)
+                            registerListeners(userId)
                         }
                     },
-                    { c -> run { unregisterListeners(c) } },
+                    { c ->
+                        run {
+                            val userId = taskListenerUserId
+                            if (userId == null) {
+                                ProtoLog.wtf(
+                                    WM_SHELL_DESKTOP_MODE,
+                                    "IDesktopModeImpl: unregister: null taskListenerUserId",
+                                )
+                                return@run
+                            }
+                            unregisterListeners(userId)
+                        }
+                    },
                 )
         }
 
         /** Invalidates this instance, preventing future calls from updating the controller. */
         override fun invalidate() {
-            remoteListener.unregister()
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "IDesktopModeImpl: invalidate, taskListenerUserId=%d",
+                taskListenerUserId,
+            )
+            if (taskListenerUserId != null) {
+                remoteListener.unregister()
+            }
+            taskListenerUserId = null
             controller = null
             shellController = null
             recentsTransitionStateTracker = null
@@ -7908,9 +7938,25 @@ class DesktopTasksController(
         }
 
         override fun setTaskListener(listener: IDesktopTaskListener?) {
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "IDesktopModeImpl: set task listener=%s", listener)
+            val callingUserId = Binder.getCallingUserHandle().identifier
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "IDesktopModeImpl: set task listener=%s callingUserId=%d taskListenerUserId=%d",
+                listener,
+                callingUserId,
+                taskListenerUserId,
+            )
             executeRemoteCallWithTaskPermission(controller, "setTaskListener") { _ ->
-                listener?.let { remoteListener.register(it) } ?: remoteListener.unregister()
+                if (listener != null) {
+                    if (taskListenerUserId != null) {
+                        remoteListener.unregister()
+                    }
+                    taskListenerUserId = callingUserId
+                    remoteListener.register(listener)
+                } else {
+                    remoteListener.unregister()
+                    taskListenerUserId = null
+                }
             }
         }
 
@@ -8028,10 +8074,11 @@ class DesktopTasksController(
             }
         }
 
-        private fun syncInitialState(c: DesktopTasksController) {
+        private fun syncInitialState(c: DesktopTasksController, userId: Int) {
             remoteListener.call { l ->
-                val displayState = c.userRepositories.current.getDeskDisplayStateForRemote()
-                val canCreateDesks = c.canCreateDesks()
+                val displayState =
+                    c.userRepositories.getProfile(userId).getDeskDisplayStateForRemote()
+                val canCreateDesks = c.canCreateDesks(userId)
 
                 // protolog:skip-transform
                 ProtoLog.v(
@@ -8044,12 +8091,12 @@ class DesktopTasksController(
             }
         }
 
-        private fun registerListeners(c: DesktopTasksController) {
-            desktopRemoteListener.register(remoteListener)
+        private fun registerListeners(userId: Int) {
+            desktopRemoteListener.register(remoteListener, userId)
         }
 
-        private fun unregisterListeners(c: DesktopTasksController) {
-            desktopRemoteListener.unregister()
+        private fun unregisterListeners(userId: Int) {
+            desktopRemoteListener.unregister(userId)
         }
     }
 

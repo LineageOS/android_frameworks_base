@@ -1478,6 +1478,7 @@ class DesktopRepository(
         dumpDesktopTaskData(pw, innerPrefix)
         pw.println("${innerPrefix}activeTasksListeners=${activeTasksListeners.size}")
         pw.println("${innerPrefix}visibleTasksListeners=${visibleTasksListeners.size}")
+        pw.println("${innerPrefix}deskChangeListeners=${deskChangeListeners.size}")
         if (Flags.enableRememberedBounds()) {
             pw.println("${innerPrefix}rememberedBoundsRatioByPackageName:")
             rememberedBoundsRatioByPackageName.forEach { (packageName, bounds) ->
