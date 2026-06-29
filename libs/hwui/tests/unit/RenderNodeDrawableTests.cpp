@@ -1120,3 +1120,61 @@ RENDERTHREAD_TEST(SkiaRecordingCanvas, drawVectorDrawable) {
     canvas.drawDrawable(&drawable);
     EXPECT_EQ(2, canvas.mDrawCounter);
 }
+
+// Verify drawing logic for BackdropFilterDrawable
+RENDERTHREAD_TEST(BackdropFilterDrawable, drawing) {
+    static const int CANVAS_WIDTH = 100;
+    static const int CANVAS_HEIGHT = 200;
+    class SimpleTestCanvas : public TestCanvasBase {
+    public:
+        int mSaveLayerCounter = 0;
+        SkRect mSaveLayerBounds;
+        uint8_t mSaveLayerAlpha = 255;
+
+        SimpleTestCanvas() : TestCanvasBase(CANVAS_WIDTH, CANVAS_HEIGHT) {}
+
+        void onDrawRect(const SkRect& rect, const SkPaint& paint) override {
+            // did nothing.
+        }
+
+        SaveLayerStrategy getSaveLayerStrategy(const SaveLayerRec& rec) override {
+            mSaveLayerCounter++;
+            if (rec.fBounds) {
+                mSaveLayerBounds = *rec.fBounds;
+            }
+            if (rec.fPaint) {
+                mSaveLayerAlpha = rec.fPaint->getAlpha();
+            }
+            return kNoLayer_SaveLayerStrategy;
+        }
+    };
+
+    auto node = TestUtils::createSkiaNode(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT,
+                                          [](RenderProperties& props, SkiaRecordingCanvas& canvas) {
+                                              canvas.drawRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT,
+                                                              Paint());
+                                          });
+
+    SimpleTestCanvas canvas;
+    RenderNodeDrawable drawable(node.get(), &canvas, true);
+    BackdropFilterDrawable backdropDrawable(node.get(), &canvas);
+    canvas.drawDrawable(&drawable);
+    canvas.drawDrawable(&backdropDrawable);
+    // no backdrop filter, skip drawing.
+    EXPECT_EQ(0, canvas.mSaveLayerCounter);
+
+    sk_sp<SkImageFilter> filter(SkImageFilters::Blur(3, 3, nullptr));
+    node->animatorProperties().mutateLayerProperties().setBackdropImageFilter(filter.get());
+    canvas.drawDrawable(&drawable);
+    canvas.drawDrawable(&backdropDrawable);
+    // backdrop filter is set, ok to draw.
+    EXPECT_EQ(1, canvas.mSaveLayerCounter);
+    EXPECT_EQ(SkRect::MakeLTRB(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT), canvas.mSaveLayerBounds);
+
+    node->animatorProperties().setAlpha(0.4f);
+    canvas.drawDrawable(&drawable);
+    canvas.drawDrawable(&backdropDrawable);
+    EXPECT_EQ(2, canvas.mSaveLayerCounter);
+    EXPECT_EQ(SkRect::MakeLTRB(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT), canvas.mSaveLayerBounds);
+    EXPECT_EQ(102, canvas.mSaveLayerAlpha);
+}
