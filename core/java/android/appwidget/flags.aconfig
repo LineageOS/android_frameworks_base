@@ -107,6 +107,17 @@ flag {
 }
 
 flag {
+  name: "enforce_remote_compose_limits"
+  namespace: "app_widgets"
+  description: "Bans nested RemoteViews in Remote Compose and enforces a 21MB size limit on DrawInstructions."
+  bug: "514270825"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+
+flag {
   name: "remote_compose_frame_limiting"
   namespace: "app_widgets"
   description: "enable frame limiting for remote compose widgets in launcher"

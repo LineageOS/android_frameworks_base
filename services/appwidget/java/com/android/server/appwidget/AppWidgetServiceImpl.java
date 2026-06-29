@@ -18,6 +18,7 @@ package com.android.server.appwidget;
 
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL;
 import static android.appwidget.flags.Flags.appLockWidgetRemoval;
+import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
 import static android.appwidget.flags.Flags.remoteViewsProto;
 import static android.appwidget.flags.Flags.supportResumeRestoreAfterReboot;
 import static android.appwidget.flags.Flags.widgetDisplayChanges;
@@ -210,6 +211,21 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
 
     // Simple flag to enable/disable debug logging.
     private static final boolean DEBUG = Build.IS_DEBUGGABLE;
+
+    // Maximum raw byte size allowed for Remote Compose DrawInstructions payload.
+    // This limit is composed of:
+    // - MAX_REMOTE_COMPOSE_INSTRUCTIONS_SIZE (1 MB): Allocated for draw
+    // instructions,
+    // shapes, paths, text, and structure. 1 MB is extremely generous for these
+    // commands.
+    // - MAX_REMOTE_COMPOSE_IMAGE_SIZE (20 MB): Allocated to accommodate embedded
+    // bitmap/image
+    // assets that may be packaged alongside the draw instructions.
+    // Together, these sum up to a total Remote Compose size limit of 21 MB.
+    private static final int MAX_REMOTE_COMPOSE_INSTRUCTIONS_SIZE = 1024 * 1024; // 1 MB
+    private static final int MAX_REMOTE_COMPOSE_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB
+    private static final int MAX_REMOTE_COMPOSE_SIZE = MAX_REMOTE_COMPOSE_INSTRUCTIONS_SIZE
+            + MAX_REMOTE_COMPOSE_IMAGE_SIZE; // 21 MB
 
     // Filename for app widgets state persisted on disk.
     private static final String STATE_FILENAME = "appwidgets.xml";
@@ -2947,6 +2963,20 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                 || (widget.views == null) || (widget.provider == null)) {
             return;
         }
+        if (enforceRemoteComposeLimits()) {
+            long remoteComposeMemoryUsage = widget.views.estimateDrawInstructionsMemoryUsage();
+            if (remoteComposeMemoryUsage > MAX_REMOTE_COMPOSE_SIZE) {
+                widget.views = null;
+                throw new IllegalArgumentException(
+                        "RemoteViews for widget update exceeds"
+                                + " maximum Remote Compose memory usage (used: "
+                                + remoteComposeMemoryUsage
+                                + ", max: "
+                                + MAX_REMOTE_COMPOSE_SIZE
+                                + ")");
+            }
+        }
+
         long bitmapCacheMemoryUsage = widget.views.estimateMemoryUsage();
         long totalMemoryUsage = bitmapCacheMemoryUsage + widget.views.estimateIconMemoryUsage();
         if (CompatChanges.isChangeEnabled(ENFORCE_WIDGET_TOTAL_MEMORY_LIMIT,

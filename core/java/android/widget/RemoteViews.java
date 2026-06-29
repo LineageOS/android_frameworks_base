@@ -19,6 +19,7 @@ package android.widget;
 import static android.appwidget.flags.Flags.FLAG_DRAW_DATA_PARCEL;
 import static android.appwidget.flags.Flags.FLAG_REMOTE_VIEWS_PROTO;
 import static android.appwidget.flags.Flags.drawDataParcel;
+import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
 import static android.content.res.Flags.FLAG_SELF_TARGETING_ANDROID_RESOURCE_FRRO;
 import static android.server.Flags.FLAG_ENABLE_THEME_SERVICE;
 import static android.util.TypedValue.COMPLEX_UNIT_PX;
@@ -133,6 +134,7 @@ import android.widget.AdapterView.OnItemClickListener;
 import android.widget.CompoundButton.OnCheckedChangeListener;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
 import com.android.internal.widget.IRemoteViewsFactory;
 import com.android.internal.widget.remotecompose.core.CoreDocument;
@@ -163,6 +165,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -1503,6 +1506,18 @@ public class RemoteViews implements Parcelable, Filter {
             }
 
             mItems.visitIcons(visitor);
+        }
+
+        @Override
+        public void visitRemoteViews(@NonNull Consumer<RemoteViews> visitor) {
+            if (mItems == null) {
+                RemoteCollectionItems cachedItems = mCollectionCache.getItemsForId(mIntentId);
+                if (cachedItems != null) {
+                    cachedItems.visitRemoteViews(visitor);
+                }
+                return;
+            }
+            mItems.visitRemoteViews(visitor);
         }
 
         @Override
@@ -6513,6 +6528,13 @@ public class RemoteViews implements Parcelable, Filter {
         if (landscape == null || portrait == null) {
             throw new IllegalArgumentException("Both RemoteViews must be non-null");
         }
+        if (enforceRemoteComposeLimits()) {
+            if (landscape.hasDrawInstructions() != portrait.hasDrawInstructions()) {
+                throw new IllegalArgumentException(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in "
+                                + "landscape and portrait views.");
+            }
+        }
         if (!landscape.hasSameAppInfo(portrait.mApplication)) {
             throw new IllegalArgumentException(
                     "Both RemoteViews must share the same package and user");
@@ -6554,6 +6576,13 @@ public class RemoteViews implements Parcelable, Filter {
         if (remoteViews.size() > MAX_INIT_VIEW_COUNT) {
             throw new IllegalArgumentException("Too many RemoteViews in constructor");
         }
+        // We could expect sized widgets to be all remoteviews with draw instructions
+        // or without draw instruction but not mix of both kinds.
+        if (enforceRemoteComposeLimits() && hasMixedSizedRemoteViews(remoteViews.values())) {
+            throw new IllegalArgumentException(
+                    "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in sized"
+                        + " remote views.");
+        }
         if (remoteViews.size() == 1) {
             // If the map only contains a single mapping, treat this as if that RemoteViews was
             // passed as the top-level RemoteViews.
@@ -6578,6 +6607,13 @@ public class RemoteViews implements Parcelable, Filter {
         mLightBackgroundLayoutId = smallestView.mLightBackgroundLayoutId;
 
         configureDescendantsAsChildren();
+        if (enforceRemoteComposeLimits() && mIsRoot) {
+            // This is the only known case where classic remoteviews nests remoteviews with draw
+            // instructions so we avoid check limits from root as it will throw error.
+            for (RemoteViews sizedView : mSizedRemoteViews) {
+                sizedView.checkDrawInstructionsLimits();
+            }
+        }
     }
 
     // Initialize mSizedRemoteViews and return the class cookies.
@@ -6712,6 +6748,25 @@ public class RemoteViews implements Parcelable, Filter {
      * alternative to XML layout. {@link DrawInstructions} objects contains the instructions which
      * can be interpreted and rendered accordingly in the host process.
      *
+     * <p><b>Size Limits &amp; Mixing Restrictions:</b>
+     *
+     * <ul>
+     *   <li>A {@code RemoteViews} created with {@code DrawInstructions} must not contain nested
+     *       child {@code RemoteViews} (e.g. added via {@link #addView}), and it cannot be added
+     *       as a nested child of another classic XML-based {@code RemoteViews} using
+     *       {@link #addView}.
+     *   <li>It cannot be included as an item in remote collections (e.g., added to
+     *       {@link RemoteCollectionItems}).
+     *   <li>Sized {@code RemoteViews} ({@link #RemoteViews(Map)}) and landscape/portrait
+     *       configurations ({@link #RemoteViews(RemoteViews, RemoteViews)}) are supported as long
+     *       as they are not mixed; all individual configurations must either be classic XML-based
+     *       {@code RemoteViews} or all must contain {@code DrawInstructions}.
+     *   <li>The total raw byte size of the {@code DrawInstructions} payload must not exceed the
+     *       strict limit of 21MB (defined by {@code AppWidgetServiceImpl.MAX_REMOTE_COMPOSE_SIZE}).
+     *       Exceeding this limit or violating the mixing rules will cause an {@code
+     *       IllegalArgumentException} to be thrown at runtime.
+     * </ul>
+     *
      * @param drawInstructions The {@link DrawInstructions} object
      */
     @FlaggedApi(FLAG_DRAW_DATA_PARCEL)
@@ -6763,6 +6818,11 @@ public class RemoteViews implements Parcelable, Filter {
                 info = view.mApplication;
                 remoteViews.add(view);
             }
+            if (enforceRemoteComposeLimits() && hasMixedSizedRemoteViews(remoteViews)) {
+                throw new IllegalArgumentException(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " sized remote views.");
+            }
             initializeSizedRemoteViews(remoteViews.iterator());
             RemoteViews smallestView = findSmallestRemoteView();
             mApplication = smallestView.mApplication;
@@ -6775,6 +6835,12 @@ public class RemoteViews implements Parcelable, Filter {
             mLandscape = new RemoteViews(parcel, getHierarchyRootData(), info, depth);
             mPortrait =
                     new RemoteViews(parcel, getHierarchyRootData(), mLandscape.mApplication, depth);
+            if (enforceRemoteComposeLimits()
+                && (mLandscape.hasDrawInstructions() != mPortrait.hasDrawInstructions())) {
+                throw new IllegalArgumentException(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in "
+                                + "landscape and portrait views.");
+            }
             mApplication = mPortrait.mApplication;
             mApplicationId = mApplicationInfoCache.updateAndGetId(mApplication);
             mLayoutId = mPortrait.mLayoutId;
@@ -6789,6 +6855,20 @@ public class RemoteViews implements Parcelable, Filter {
         // Ensure that all descendants have their caches set up recursively.
         if (mIsRoot) {
             configureDescendantsAsChildren();
+            if (enforceRemoteComposeLimits()) {
+                if (hasDrawInstructions()) {
+                    checkDrawInstructionsLimits();
+                } else if (hasSizedRemoteViews()) {
+                    for (RemoteViews sizedView : mSizedRemoteViews) {
+                        sizedView.checkDrawInstructionsLimits();
+                    }
+                } else if (hasLandscapeAndPortraitLayouts()) {
+                    mLandscape.checkDrawInstructionsLimits();
+                    mPortrait.checkDrawInstructionsLimits();
+                } else {
+                    checkDrawInstructionsLimits();
+                }
+            }
         }
     }
 
@@ -6915,6 +6995,52 @@ public class RemoteViews implements Parcelable, Filter {
         configureDescendantsAsChildren();
     }
 
+    private void checkDrawInstructionsLimits() {
+        if (!enforceRemoteComposeLimits()) {
+            return;
+        }
+        if (hasDrawInstructions()) {
+            // A Remote Compose document must be standalone and cannot have child views.
+            if (hasLandscapeAndPortraitLayouts() || hasSizedRemoteViews()) {
+                throw new IllegalArgumentException(
+                        "RemoteViews with DrawInstructions cannot contain landscape/portrait or"
+                                + " sized layouts.");
+            }
+            visitRemoteViews(
+                    rv -> {
+                        if (rv != this) {
+                            throw new IllegalArgumentException(
+                                    "RemoteViews with DrawInstructions cannot contain nested"
+                                        + " RemoteViews.");
+                        }
+                    });
+        } else {
+            // Classic RemoteViews cannot contain any DrawInstructions.
+            visitRemoteViews(
+                    rv -> {
+                        if (rv.hasDrawInstructions()) {
+                            throw new IllegalArgumentException(
+                                    "Nested RemoteViews cannot contain DrawInstructions.");
+                        }
+                    });
+        }
+    }
+
+    private static boolean hasMixedSizedRemoteViews(Collection<RemoteViews> remoteViews) {
+        boolean hasAnyRemoteCompose = false;
+        boolean hasAnyRemoteViews = false;
+        for (RemoteViews view : remoteViews) {
+            if (view != null) {
+                if (view.hasDrawInstructions()) {
+                    hasAnyRemoteCompose = true;
+                } else {
+                    hasAnyRemoteViews = true;
+                }
+            }
+        }
+        return hasAnyRemoteCompose && hasAnyRemoteViews;
+    }
+
     /**
      * Recursively traverses the tree to update the root and populate caches for all descendants.
      */
@@ -6966,6 +7092,28 @@ public class RemoteViews implements Parcelable, Filter {
     }
 
     /**
+     * Returns the total size of all Remote Compose draw instructions in this RemoteViews.
+     */
+    @Hide
+    public long estimateDrawInstructionsMemoryUsage() {
+        long bytesUsed = 0;
+        if (mActions != null) {
+            for (int i = 0; i < mActions.size(); i++) {
+                Action a = mActions.get(i);
+                if (a instanceof SetDrawInstructionAction setDrawAction) {
+                    if (setDrawAction.mInstructions != null
+                            && setDrawAction.mInstructions.mInstructions != null) {
+                        for (byte[] bytes : setDrawAction.mInstructions.mInstructions) {
+                            bytesUsed += bytes.length;
+                        }
+                    }
+                }
+            }
+        }
+        return bytesUsed;
+    }
+
+    /**
      * Returns an estimate of bitmap heap memory usage by setIcon and setImageViewIcon in this
      * RemoteViews.
      */
@@ -7000,6 +7148,19 @@ public class RemoteViews implements Parcelable, Filter {
         mActions.add(a);
     }
 
+    private void validateNestedViews(RemoteViews nestedView) {
+        if (enforceRemoteComposeLimits() && nestedView != null) {
+            if (hasDrawInstructions()) {
+                throw new IllegalArgumentException(
+                        "Cannot add a nested view to a RemoteViews with DrawInstructions.");
+            }
+            if (nestedView.hasDrawInstructions()) {
+                throw new IllegalArgumentException(
+                        "Cannot add a nested view that has DrawInstructions.");
+            }
+        }
+    }
+
     /**
      * Equivalent to calling {@link ViewGroup#addView(View)} after inflating the
      * given {@link RemoteViews}. This allows users to build "nested"
@@ -7011,6 +7172,7 @@ public class RemoteViews implements Parcelable, Filter {
      * @param nestedView {@link RemoteViews} that describes the child.
      */
     public void addView(@IdRes int viewId, RemoteViews nestedView) {
+        validateNestedViews(nestedView);
         // Clear all children when nested views omitted
         addAction(nestedView == null
                 ? new ViewGroupActionRemove(viewId)
@@ -7038,7 +7200,8 @@ public class RemoteViews implements Parcelable, Filter {
      * @param stableId An id that is stable across different versions of RemoteViews.
      */
     public void addStableView(@IdRes int viewId, @NonNull RemoteViews nestedView, int stableId) {
-        addAction(new ViewGroupActionAdd(viewId, nestedView, -1 /* index */, stableId));
+      validateNestedViews(nestedView);
+      addAction(new ViewGroupActionAdd(viewId, nestedView, -1 /* index */, stableId));
     }
 
     /**
@@ -7052,7 +7215,8 @@ public class RemoteViews implements Parcelable, Filter {
     @Hide
     @UnsupportedAppUsage
     public void addView(@IdRes int viewId, RemoteViews nestedView, int index) {
-        addAction(new ViewGroupActionAdd(viewId, nestedView, index));
+      validateNestedViews(nestedView);
+      addAction(new ViewGroupActionAdd(viewId, nestedView, index));
     }
 
     /**
@@ -7634,6 +7798,10 @@ public class RemoteViews implements Parcelable, Filter {
      */
     @Deprecated
     public void setRemoteAdapter(@IdRes int viewId, Intent intent) {
+        if (enforceRemoteComposeLimits() && hasDrawInstructions()) {
+            throw new IllegalArgumentException(
+                    "Cannot call setRemoteAdapter on a RemoteViews with DrawInstructions.");
+        }
         addAction(new SetRemoteCollectionItemListAdapterAction(viewId, intent));
     }
 
@@ -7685,6 +7853,10 @@ public class RemoteViews implements Parcelable, Filter {
      * @param items The items to display in the {@link AdapterView}.
      */
     public void setRemoteAdapter(@IdRes int viewId, @NonNull RemoteCollectionItems items) {
+        if (enforceRemoteComposeLimits() && hasDrawInstructions()) {
+            throw new IllegalArgumentException(
+                    "Cannot call setRemoteAdapter on a RemoteViews with DrawInstructions.");
+        }
         addAction(new SetRemoteCollectionItemListAdapterAction(viewId, items));
     }
 
@@ -8536,6 +8708,12 @@ public class RemoteViews implements Parcelable, Filter {
 
     private boolean hasDrawInstructions() {
         return mHasDrawInstructions;
+    }
+
+    @Hide
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public void setHasDrawInstructions(boolean hasDrawInstructions) {
+        mHasDrawInstructions = hasDrawInstructions;
     }
 
     private RemoteViews getRemoteViewsToApply(Context context) {
@@ -10228,6 +10406,18 @@ public class RemoteViews implements Parcelable, Filter {
                         /* info= */ null,
                         /* depth= */ 0);
             }
+            if (enforceRemoteComposeLimits()) {
+                for (RemoteViews view : mViews) {
+                    if (view != null) {
+                        if (view.hasDrawInstructions()) {
+                            throw new IllegalArgumentException(
+                                    "RemoteViews used in a RemoteCollectionItems cannot contain"
+                                            + " DrawInstructions.");
+                        }
+                        view.checkDrawInstructionsLimits();
+                    }
+                }
+            }
         }
 
         void setHierarchyRootData(@NonNull HierarchyRootData rootData) {
@@ -10278,6 +10468,17 @@ public class RemoteViews implements Parcelable, Filter {
 
             if (restoreRoot) mViews[0].mIsRoot = false;
             dest.restoreAllowSquashing(prevAllowSquashing);
+        }
+
+        @Hide
+        public void visitRemoteViews(@NonNull Consumer<RemoteViews> visitor) {
+            if (mViews != null) {
+                for (RemoteViews view : mViews) {
+                    if (view != null) {
+                        view.visitRemoteViews(visitor);
+                    }
+                }
+            }
         }
 
         @Hide
@@ -10496,6 +10697,11 @@ public class RemoteViews implements Parcelable, Filter {
                     throw new IllegalArgumentException(
                             "RemoteViews used in a RemoteCollectionItems cannot specify separate "
                                     + "layouts for orientations or sizes.");
+                }
+                if (enforceRemoteComposeLimits() && view.hasDrawInstructions()) {
+                    throw new IllegalArgumentException(
+                            "RemoteViews used in a RemoteCollectionItems cannot contain"
+                                    + " DrawInstructions.");
                 }
                 mIds.add(id);
                 mViews.add(view);
