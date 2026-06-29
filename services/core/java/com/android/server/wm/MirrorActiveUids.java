@@ -19,8 +19,10 @@ package com.android.server.wm;
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 
 import android.app.ActivityManager.ProcessState;
+import android.os.SystemClock;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
+import android.util.SparseLongArray;
 
 import java.io.PrintWriter;
 
@@ -37,6 +39,8 @@ class MirrorActiveUids {
     private final SparseIntArray mNumNonAppVisibleWindowMap = new SparseIntArray();
     /** Type -> Uid -> number of non-app visible windows for type/uid. */
     private final SparseArray<SparseIntArray> mNumNonAppVisibleWindowMapByType = new SparseArray();
+    /** Uid -> last wallpaper interaction time (elapsed realtime). */
+    private final SparseLongArray mWallpaperInteractionTimes = new SparseLongArray();
 
     synchronized void onUidActive(int uid, int procState) {
         mUidStates.put(uid, procState);
@@ -120,5 +124,15 @@ class MirrorActiveUids {
                     + mNumNonAppVisibleWindowMap.valueAt(i));
         }
         pw.println("]");
+    }
+
+    synchronized void onWallpaperInteraction(int uid) {
+        mWallpaperInteractionTimes.put(uid, SystemClock.elapsedRealtime());
+    }
+
+    synchronized boolean hasRecentWallpaperInteraction(int uid, long thresholdMs) {
+        long lastInteraction = mWallpaperInteractionTimes.get(uid, 0);
+        return lastInteraction > 0
+                && (SystemClock.elapsedRealtime() - lastInteraction) < thresholdMs;
     }
 }
