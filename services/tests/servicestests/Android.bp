@@ -232,6 +232,20 @@ android_ravenwood_test {
 }
 
 android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_Am",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "services.core.ravenwood",
+    ],
+    libs: [
+        "mockito-ravenwood-prebuilt",
+    ],
+    srcs: [
+        "src/com/android/server/am/ManifestMemoryBudgetsTest.java",
+    ],
+}
+
+android_ravenwood_test {
     name: "FrameworksServicesTestsRavenwood_PowerManager",
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
     static_libs: [

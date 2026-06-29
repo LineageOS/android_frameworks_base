@@ -84,6 +84,9 @@
       "name": "FrameworksServicesTests_android_server_am"
     },
     {
+      "name": "FrameworksServicesTestsRavenwood_Am"
+    },
+    {
       "name": "CtsAppDataIsolationHostTestCases"
     },
     {

@@ -26,6 +26,7 @@ import android.app.ActivityManager.ProcessState;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.util.Log;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -132,7 +133,7 @@ public class TestApp extends LimiterTarget {
 
     // Attach to the MemoryLimiter.
     MemoryLimiter.Limiter attach(MemoryLimiter.ControllerEnabled controller) {
-        mLimiter = controller.newLimiter();
+        mLimiter = controller.newLimiter(new ManifestMemoryBudgets(new ApplicationInfo(), null));
         mLimiter.setUid(mUid, HELPER);
         mLimiter.setPid(mPid);
         return mLimiter;

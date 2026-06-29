@@ -849,6 +849,7 @@ com.android.server.SystemServerInitThreadPool
 com.android.server.SystemService
 com.android.server.SystemServiceManager
 com.android.server.am.ConnectionRecord
+com.android.server.am.ManifestMemoryBudgets
 com.android.server.am.psc.AsyncBatchSession
 com.android.server.am.psc.BatchSession
 com.android.server.am.psc.BinderSession

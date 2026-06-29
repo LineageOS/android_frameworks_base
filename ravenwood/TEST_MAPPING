@@ -162,6 +162,10 @@
       "host": true
     },
     {
+      "name": "FrameworksServicesTestsRavenwood_Am",
+      "host": true
+    },
+    {
       "name": "FrameworksServicesTestsRavenwood_Compat",
       "host": true
     },

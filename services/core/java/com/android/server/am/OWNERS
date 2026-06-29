@@ -23,6 +23,7 @@ per-file UidObserverController* = file:/ACTIVITY_MANAGER_OWNERS
 per-file App*StartInfo* = file:/PERFORMANCE_OWNERS
 per-file appstartinfo.proto = file:/PERFORMANCE_OWNERS
 per-file MemoryLimiter* = file:/PERFORMANCE_OWNERS
+per-file ManifestMemoryBudgets* = file:/PERFORMANCE_OWNERS
 per-file ForegroundService* = file:/ACTIVITY_MANAGER_OWNERS
 per-file PowerManagerBatchProxy.java = file:/ACTIVITY_MANAGER_OWNERS
 

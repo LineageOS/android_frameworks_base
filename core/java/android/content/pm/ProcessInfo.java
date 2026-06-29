@@ -21,16 +21,22 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArraySet;
 
 import com.android.internal.util.DataClass;
 import com.android.internal.util.Parcelling;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Information about a process an app may run.  This corresponds to information collected from the
  * AndroidManifest.xml's &lt;permission-group&gt; tags.
  */
 @Hide
+@RavenwoodKeepWholeClass
 @DataClass(genGetters = true, genSetters = false, genParcelable = true, genAidl = false,
         genBuilder = false)
 public class ProcessInfo implements Parcelable {
@@ -74,6 +80,12 @@ public class ProcessInfo implements Parcelable {
      */
     public boolean singleUser;
 
+    /**
+     * The memory budgets specified for this process.
+     */
+    @NonNull
+    public final List<MemoryBudget> memoryBudgets;
+
     @Deprecated
     public ProcessInfo(@NonNull ProcessInfo orig) {
         this.name = orig.name;
@@ -83,6 +95,15 @@ public class ProcessInfo implements Parcelable {
         this.nativeHeapZeroInitialized = orig.nativeHeapZeroInitialized;
         this.useEmbeddedDex = orig.useEmbeddedDex;
         this.singleUser = orig.singleUser;
+        this.memoryBudgets = orig.memoryBudgets;
+    }
+
+    /**
+     * Return the memory budgets for this process.
+     */
+    @NonNull
+    public List<MemoryBudget> getMemoryBudgets() {
+        return Collections.unmodifiableList(memoryBudgets);
     }
 
 
@@ -118,8 +139,9 @@ public class ProcessInfo implements Parcelable {
      *   Enable use of embedded dex in the APK, rather than extracted or locally compiled variants.
      *   If false (default), the parent app's configuration determines behavior.
      * @param singleUser
-     *   If true, indicates that the process can contain only singleUser or systemUserOnly
-     *   components.
+     *   If true, indicates that the process can contain only singleUser or systemUserOnly components.
+     * @param memoryBudgets
+     *   The memory budgets specified for this process.
      */
     @DataClass.Generated.Member
     public ProcessInfo(
@@ -129,7 +151,8 @@ public class ProcessInfo implements Parcelable {
             @ApplicationInfo.MemtagMode int memtagMode,
             @ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized,
             boolean useEmbeddedDex,
-            boolean singleUser) {
+            boolean singleUser,
+            @NonNull List<MemoryBudget> memoryBudgets) {
         this.name = name;
         com.android.internal.util.AnnotationValidations.validate(
                 NonNull.class, null, name);
@@ -145,6 +168,9 @@ public class ProcessInfo implements Parcelable {
                 ApplicationInfo.NativeHeapZeroInitialized.class, null, nativeHeapZeroInitialized);
         this.useEmbeddedDex = useEmbeddedDex;
         this.singleUser = singleUser;
+        this.memoryBudgets = memoryBudgets;
+        com.android.internal.util.AnnotationValidations.validate(
+                NonNull.class, null, memoryBudgets);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -166,16 +192,17 @@ public class ProcessInfo implements Parcelable {
         // You can override field parcelling by defining methods like:
         // void parcelFieldName(Parcel dest, int flags) { ... }
 
-        byte flg = 0;
+        int flg = 0;
         if (useEmbeddedDex) flg |= 0x20;
         if (singleUser) flg |= 0x40;
         if (deniedPermissions != null) flg |= 0x2;
-        dest.writeByte(flg);
+        dest.writeInt(flg);
         dest.writeString(name);
         sParcellingForDeniedPermissions.parcel(deniedPermissions, dest, flags);
         dest.writeInt(gwpAsanMode);
         dest.writeInt(memtagMode);
         dest.writeInt(nativeHeapZeroInitialized);
+        dest.writeParcelableList(memoryBudgets, flags);
     }
 
     @Override
@@ -189,7 +216,7 @@ public class ProcessInfo implements Parcelable {
         // You can override field unparcelling by defining methods like:
         // static FieldType unparcelFieldName(Parcel in) { ... }
 
-        byte flg = in.readByte();
+        int flg = in.readInt();
         boolean _useEmbeddedDex = (flg & 0x20) != 0;
         boolean _singleUser = (flg & 0x40) != 0;
         String _name = in.readString();
@@ -197,6 +224,8 @@ public class ProcessInfo implements Parcelable {
         int _gwpAsanMode = in.readInt();
         int _memtagMode = in.readInt();
         int _nativeHeapZeroInitialized = in.readInt();
+        List<MemoryBudget> _memoryBudgets = new ArrayList<>();
+        in.readParcelableList(_memoryBudgets, MemoryBudget.class.getClassLoader(), MemoryBudget.class);
 
         this.name = _name;
         com.android.internal.util.AnnotationValidations.validate(
@@ -213,6 +242,9 @@ public class ProcessInfo implements Parcelable {
                 ApplicationInfo.NativeHeapZeroInitialized.class, null, nativeHeapZeroInitialized);
         this.useEmbeddedDex = _useEmbeddedDex;
         this.singleUser = _singleUser;
+        this.memoryBudgets = _memoryBudgets;
+        com.android.internal.util.AnnotationValidations.validate(
+                NonNull.class, null, memoryBudgets);
 
         // onConstructed(); // You can define this method to get a callback
     }
@@ -232,10 +264,10 @@ public class ProcessInfo implements Parcelable {
     };
 
     @DataClass.Generated(
-            time = 1777565831453L,
+            time = 1782831269302L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/core/java/android/content/pm/ProcessInfo.java",
-            inputSignatures = "public @android.annotation.NonNull java.lang.String name\npublic @android.annotation.Nullable @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringArraySet.class) android.util.ArraySet<java.lang.String> deniedPermissions\npublic @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\npublic @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\npublic @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\npublic  boolean useEmbeddedDex\npublic  boolean singleUser\nclass ProcessInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=false, genParcelable=true, genAidl=false, genBuilder=false)")
+            inputSignatures = "public @android.annotation.NonNull java.lang.String name\npublic @android.annotation.Nullable @com.android.internal.util.DataClass.ParcelWith(com.android.internal.util.Parcelling.BuiltIn.ForInternedStringArraySet.class) android.util.ArraySet<java.lang.String> deniedPermissions\npublic @android.content.pm.ApplicationInfo.GwpAsanMode int gwpAsanMode\npublic @android.content.pm.ApplicationInfo.MemtagMode int memtagMode\npublic @android.content.pm.ApplicationInfo.NativeHeapZeroInitialized int nativeHeapZeroInitialized\npublic  boolean useEmbeddedDex\npublic  boolean singleUser\npublic final @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> memoryBudgets\npublic @android.annotation.NonNull java.util.List<android.content.pm.MemoryBudget> getMemoryBudgets()\nclass ProcessInfo extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genGetters=true, genSetters=false, genParcelable=true, genAidl=false, genBuilder=false)")
     @Deprecated
     private void __metadata() {}
 

@@ -509,7 +509,7 @@ class MemoryLimiter implements AutoCloseable {
         void dump(PrintWriter pw);
 
         // Return a new Limiter for this controller.
-        Limiter newLimiter();
+        Limiter newLimiter(ManifestMemoryBudgets budgets);
     }
 
     /**
@@ -566,7 +566,7 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public Limiter newLimiter() {
+        public Limiter newLimiter(ManifestMemoryBudgets budgets) {
             return new LimiterDisabled();
         }
     }
@@ -1326,8 +1326,12 @@ class MemoryLimiter implements AutoCloseable {
             @Nullable
             private ProcessLimits mDynamic;
 
+            @Nullable
+            private ManifestMemoryBudgets mBudgets = null;
+
             // The default constructor for cases when the pid and uid are not yet known.
-            LimiterEnabled() {
+            LimiterEnabled(ManifestMemoryBudgets budgets) {
+                mBudgets = budgets;
             }
 
             // A constructor that sets all identification fields.
@@ -1501,8 +1505,8 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         @Override
-        public Limiter newLimiter() {
-            return new LimiterEnabled();
+        public Limiter newLimiter(ManifestMemoryBudgets budgets) {
+            return new LimiterEnabled(budgets);
         }
     }
 
@@ -1679,8 +1683,8 @@ class MemoryLimiter implements AutoCloseable {
     /**
      * Return a new Process-helper object bound to this instance.
      */
-    Limiter newLimiter() {
-        return mController.newLimiter();
+    Limiter newLimiter(ManifestMemoryBudgets budgets) {
+        return mController.newLimiter(budgets);
     }
 
     /**
