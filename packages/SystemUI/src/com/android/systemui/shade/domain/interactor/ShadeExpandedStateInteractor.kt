@@ -24,6 +24,9 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeTraceLogger.traceWaitForExpansion
 import com.android.systemui.shade.domain.interactor.ShadeExpandedStateInteractor.ShadeElement
+import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
+import dagger.Lazy
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -65,7 +68,7 @@ constructor(
     private val sceneInteractor: SceneInteractor,
     private val notificationElement: NotificationShadeElement,
     private val qsElement: QSShadeElement,
-    private val quickActionsElement: QuickActionsShadeElement,
+    private val quickActionsInteractor: Lazy<QuickActionsInteractor>,
 ) : ShadeExpandedStateInteractor {
 
     override val currentlyExpandedElement: ShadeElement?
@@ -74,8 +77,10 @@ constructor(
                 when {
                     shadeInteractor.shadeExpansion > 0f -> notificationElement
                     shadeInteractor.qsExpansion > 0f -> qsElement
-                    Overlays.QuickAction in sceneInteractor.currentOverlaysAsState ->
-                        quickActionsElement
+                    Overlays.QuickAction in sceneInteractor.currentOverlaysAsState -> {
+                        val panel = quickActionsInteractor.get().activePanel ?: return null
+                        QuickActionsShadeElement(panel, sceneInteractor)
+                    }
                     else -> null
                 }
             } else {
@@ -141,9 +146,10 @@ constructor(
     }
 }
 
-@SysUISingleton
-class QuickActionsShadeElement @Inject constructor(private val sceneInteractor: SceneInteractor) :
-    ShadeElement() {
+class QuickActionsShadeElement(
+    val panel: QuickActionPanelModel,
+    private val sceneInteractor: SceneInteractor,
+) : ShadeElement() {
     override suspend fun expand(reason: String) {
         sceneInteractor.showOverlay(Overlays.QuickAction, reason)
     }

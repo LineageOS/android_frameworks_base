@@ -55,13 +55,14 @@ constructor(
             when (shadeElement) {
                 is QSShadeElement -> toggleQuickSettingsShade()
                 is NotificationShadeElement -> toggleNotificationsShade()
-                is QuickActionsShadeElement -> toggleQuickActionsPanel()
+                is QuickActionsShadeElement -> toggleQuickActionsPanel(shadeElement)
             }
         } else {
             when (shadeElement) {
                 is QSShadeElement -> setExpansionIntentForQsElement(displayId)
                 is NotificationShadeElement -> setExpansionIntentForNotificationElement(displayId)
-                is QuickActionsShadeElement -> setExpansionIntentForQuickActionElement(displayId)
+                is QuickActionsShadeElement ->
+                    setExpansionIntentForQuickActionElement(displayId, shadeElement)
             }
         }
     }
@@ -80,8 +81,8 @@ constructor(
         )
     }
 
-    private fun toggleQuickActionsPanel() {
-        quickActionsInteractor.toggle()
+    private fun toggleQuickActionsPanel(element: QuickActionsShadeElement) {
+        quickActionsInteractor.toggle(element.panel)
     }
 
     private fun setExpansionIntentForQsElement(displayId: Int) {
@@ -92,7 +93,14 @@ constructor(
         shadeExpansionTargetDisplayInteractor.setExpansionIntentForNotificationElement(displayId)
     }
 
-    private fun setExpansionIntentForQuickActionElement(displayId: Int) {
-        shadeExpansionTargetDisplayInteractor.setExpansionIntentForQuickActionElement(displayId)
+    private fun setExpansionIntentForQuickActionElement(
+        displayId: Int,
+        element: QuickActionsShadeElement,
+    ) {
+        quickActionsInteractor.setActivePanel(element.panel)
+        shadeExpansionTargetDisplayInteractor.setExpansionIntentForQuickActionElement(
+            element,
+            displayId,
+        )
     }
 }

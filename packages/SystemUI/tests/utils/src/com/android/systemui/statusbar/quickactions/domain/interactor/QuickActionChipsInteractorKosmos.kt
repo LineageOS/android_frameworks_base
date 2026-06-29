@@ -21,12 +21,13 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.model.sysuiStateInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.shade.display.domain.interactor.shadeExpansionTargetDisplayInteractor
 import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
 import com.android.systemui.statusbar.commandQueue
 import com.android.systemui.statusbar.quickactions.data.repository.quickActionChipsRepository
 import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
-val Kosmos.quickActionsInteractor by
+val Kosmos.quickActionsInteractor: QuickActionsInteractor by
     Kosmos.Fixture {
         QuickActionsInteractor(
             repository = quickActionChipsRepository,
@@ -37,5 +38,6 @@ val Kosmos.quickActionsInteractor by
             snapshotFlowBuilder = snapshotFlowBuilder,
             sysuiStateInteractor = sysuiStateInteractor,
             shadeDisplaysInteractor = { shadeDisplaysInteractor },
+            shadeExpansionTargetDisplayInteractor = { shadeExpansionTargetDisplayInteractor },
         )
     }

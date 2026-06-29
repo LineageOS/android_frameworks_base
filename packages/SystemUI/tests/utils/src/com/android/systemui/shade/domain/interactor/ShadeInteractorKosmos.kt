@@ -29,6 +29,7 @@ import com.android.systemui.shade.data.repository.shadeRepository
 import com.android.systemui.statusbar.phone.dozeParameters
 import com.android.systemui.statusbar.policy.data.repository.userSetupRepository
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
+import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 import com.android.systemui.user.domain.interactor.userSwitcherInteractor
 
 var Kosmos.baseShadeInteractor: BaseShadeInteractor by
@@ -80,8 +81,6 @@ var Kosmos.notificationElement: NotificationShadeElement by
     }
 var Kosmos.qsElement: QSShadeElement by
     Kosmos.Fixture { QSShadeElement(shadeInteractor, testScope.backgroundScope.coroutineContext) }
-var Kosmos.quickActionsElement: QuickActionsShadeElement by
-    Kosmos.Fixture { QuickActionsShadeElement(sceneInteractor) }
 val Kosmos.shadeExpandedStateInteractor by
     Kosmos.Fixture {
         ShadeExpandedStateInteractorImpl(
@@ -89,6 +88,6 @@ val Kosmos.shadeExpandedStateInteractor by
             sceneInteractor,
             notificationElement,
             qsElement,
-            quickActionsElement,
+            { quickActionsInteractor },
         )
     }

@@ -35,7 +35,6 @@ constructor(
     private val focusedDisplayRepository: FocusedDisplayRepository,
     private val qsShadeElement: Lazy<QSShadeElement>,
     private val notificationElement: Lazy<NotificationShadeElement>,
-    private val quickActionsElement: Lazy<QuickActionsShadeElement>,
 ) {
 
     /** Called when the status bar on the given display is touched/clicked. */
@@ -68,8 +67,8 @@ constructor(
     }
 
     /** Called when we need to move the quickactions shade to a specific display. */
-    fun setExpansionIntentForQuickActionElement(displayId: Int) {
-        policy.setExpansionIntentForElement(quickActionsElement.get(), displayId)
+    fun setExpansionIntentForQuickActionElement(element: QuickActionsShadeElement, displayId: Int) {
+        policy.setExpansionIntentForElement(element, displayId)
     }
 
     /** Updates the target display for the shade, if necessary. */

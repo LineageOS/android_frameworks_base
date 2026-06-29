@@ -23,6 +23,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.model.StateChange
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.shade.display.domain.interactor.ShadeExpansionTargetDisplayInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.shared.system.QuickStepContract
 import com.android.systemui.statusbar.CommandQueue
@@ -49,6 +50,7 @@ constructor(
     @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
     private val sysuiStateInteractor: SysUIStateDisplaysInteractor,
     private val shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>,
+    private val shadeExpansionTargetDisplayInteractor: Lazy<ShadeExpansionTargetDisplayInteractor>,
 ) {
     // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove this
     // workaround
@@ -83,17 +85,14 @@ constructor(
     val activePanel: QuickActionPanelModel?
         get() = repository.activePanel.value.takeIf { isOverlayActive() }
 
-    /** Toggles the last active panel. Closes it if already open. */
-    fun toggle() {
-        val panelToToggle = activePanel ?: lastActivePanel
-        if (panelToToggle != null) {
-            toggle(panelToToggle)
-        }
+    /** Sets the active panel. */
+    fun setActivePanel(panel: QuickActionPanelModel) {
+        repository.setActivePanel(panel)
     }
 
     /** Expands a QuickActionPanel if it isn't currently open. Closes it otherwise. */
     fun toggle(panel: QuickActionPanelModel) {
-        if (panel == activePanel) {
+        if (isOverlayActive() && panel.chipId == lastActivePanel?.chipId) {
             close()
         } else {
             expand(panel)

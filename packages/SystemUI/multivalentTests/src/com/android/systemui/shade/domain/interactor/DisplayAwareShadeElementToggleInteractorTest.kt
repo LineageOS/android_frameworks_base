@@ -155,10 +155,8 @@ class DisplayAwareShadeElementToggleInteractorTest : SysuiTestCase() {
             quickActionsInteractor.expand(panel)
             assertThat(currentOverlays).containsExactly(Overlays.QuickAction)
 
-            displayAwareShadeElementToggleInteractor.toggleShadeElement(
-                quickActionsElement,
-                displayId = 2,
-            )
+            val element = QuickActionsShadeElement(panel, sceneInteractor)
+            displayAwareShadeElementToggleInteractor.toggleShadeElement(element, displayId = 2)
 
             assertThat(currentOverlays).doesNotContain(Overlays.QuickAction)
         }
@@ -170,13 +168,16 @@ class DisplayAwareShadeElementToggleInteractorTest : SysuiTestCase() {
             displayRepository.addDisplays(display(id = 3, type = TYPE_EXTERNAL))
             fakeShadeDisplaysRepository.setDisplayId(2)
 
-            displayAwareShadeElementToggleInteractor.toggleShadeElement(
-                quickActionsElement,
-                displayId = 3,
-            )
+            val panel =
+                QuickActionPanelModel(
+                    chipId = QuickActionChipId.MediaControl,
+                    anchorBounds = android.graphics.RectF(),
+                    panelContentViewModelFactory = kosmos.mediaControlPopupViewModelFactory,
+                )
+            val element = QuickActionsShadeElement(panel, sceneInteractor)
+            displayAwareShadeElementToggleInteractor.toggleShadeElement(element, displayId = 3)
 
-            assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent())
-                .isEqualTo(quickActionsElement)
+            assertThat(statusBarTouchShadeDisplayPolicy.consumeExpansionIntent()).isEqualTo(element)
             assertThat(displayId).isEqualTo(3)
         }
 }

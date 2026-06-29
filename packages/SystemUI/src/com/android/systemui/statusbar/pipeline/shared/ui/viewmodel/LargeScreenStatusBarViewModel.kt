@@ -25,6 +25,8 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.DisplayAwareShadeElementToggleInteractor
+import com.android.systemui.shade.domain.interactor.QuickActionsShadeElement
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
@@ -40,6 +42,7 @@ class LargeScreenStatusBarViewModel
 constructor(
     @Assisted val displayId: Int,
     private val sceneInteractor: SceneInteractor,
+    private val displayAwareShadeElementToggleInteractor: DisplayAwareShadeElementToggleInteractor,
     private val quickActionsInteractor: QuickActionsInteractor,
     private val calendarPopupViewModelFactory: CalendarPopupViewModel.Factory,
     @DisplayAware private val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
@@ -81,13 +84,14 @@ constructor(
 
     /** Notifies that the date time chip was clicked. */
     fun onDateTimeChipClicked(anchorBounds: RectF) {
-        quickActionsInteractor.toggle(
+        val panel =
             QuickActionPanelModel(
                 chipId = QuickActionChipId.Calendar,
                 anchorBounds = anchorBounds,
                 panelContentViewModelFactory = calendarPopupViewModelFactory,
             )
-        )
+        val element = QuickActionsShadeElement(panel, sceneInteractor)
+        displayAwareShadeElementToggleInteractor.toggleShadeElement(element, displayId)
     }
 
     /** Inject this to create the display-dependent view model */
