@@ -24,6 +24,8 @@ import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIG
 import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIGHTNESS_MODE_DOZE;
 import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIGHTNESS_MODE_IDLE;
 import static com.android.server.display.BrightnessMappingStrategy.INVALID_LUX;
+import static com.android.server.display.DisplayBrightnessState.CUSTOM_ANIMATION_DURATION_NOT_SET;
+import static com.android.server.display.DisplayBrightnessState.CUSTOM_ANIMATION_RATE_NOT_SET;
 import static com.android.server.display.brightness.BrightnessEvent.FLAG_EVEN_DIMMER;
 import static com.android.server.display.config.DisplayBrightnessMappingConfig.autoBrightnessPresetToString;
 
@@ -1382,8 +1384,9 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         float rawBrightnessState = displayBrightnessState.getBrightness();
         mBrightnessReasonTemp.set(displayBrightnessState.getBrightnessReason());
         boolean slowChange = displayBrightnessState.isSlowChange();
-        // custom transition duration
+        // custom transition rate and duration
         float customAnimationRate = displayBrightnessState.getCustomAnimationRate();
+        long customAnimationDuration = displayBrightnessState.getCustomAnimationDurationMillis();
         int brightnessAdjustmentFlags = displayBrightnessState.getBrightnessAdjustmentFlag();
         final boolean userSetBrightnessChanged =
                 mDisplayBrightnessController.getIsUserSetScreenBrightnessUpdated();
@@ -1439,6 +1442,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         // faster rate wins, at this point customAnimationRate == -1, strategy does not control
         // customAnimationRate. Should be revisited if strategy start setting this value
         customAnimationRate = Math.max(customAnimationRate, clampedState.getCustomAnimationRate());
+        customAnimationDuration = chooseFastestAnimationDuration(customAnimationDuration,
+                clampedState.getCustomAnimationDurationMillis());
         mBrightnessReasonTemp.addModifier(clampedState.getBrightnessReason().getModifier());
 
         if (updateScreenBrightnessSetting) {
@@ -1546,7 +1551,8 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     && (mPowerRequest.dozeScreenState == Display.STATE_UNKNOWN  // dozing
                     || mPowerRequest.dozeScreenState == Display.STATE_DOZE_SUSPEND
                     || mPowerRequest.dozeScreenState == Display.STATE_ON_SUSPEND)) {
-                customAnimationRate = DisplayBrightnessState.CUSTOM_ANIMATION_RATE_NOT_SET;
+                customAnimationRate = CUSTOM_ANIMATION_RATE_NOT_SET;
+                customAnimationDuration = CUSTOM_ANIMATION_DURATION_NOT_SET;
                 slowChange = false;
             }
 
@@ -1556,6 +1562,13 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             if (BrightnessUtils.isValidBrightnessValue(animateValue)
                     && (animateValue != currentBrightness
                     || sdrAnimateValue != currentSdrBrightness)) {
+                if (Flags.minBrightnessOverrideEnabled()
+                        && customAnimationDuration != CUSTOM_ANIMATION_DURATION_NOT_SET) {
+                    float rateForCustomDuration =
+                            mScreenBrightnessRampAnimator.calculateAnimationRate(
+                                    animateValue, sdrAnimateValue, customAnimationDuration);
+                    customAnimationRate = Math.max(customAnimationRate, rateForCustomDuration);
+                }
                 boolean skipAnimation = initialRampSkip || hasBrightnessBuckets
                         || !isDisplayContentVisible || brightnessIsTemporary;
                 final boolean isHdrOnlyChange = BrightnessSynchronizer.floatEquals(
@@ -2715,6 +2728,17 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             default:
                 return false;
         }
+    }
+
+    private static long chooseFastestAnimationDuration(long firstDuration, long secondDuration) {
+        // We don't support immediate brightness animation, should be revisited once we do.
+        if (secondDuration <= 0) {
+            return firstDuration;
+        }
+        if (firstDuration <= 0) {
+            return secondDuration;
+        }
+        return Math.min(firstDuration, secondDuration);
     }
 
     private void dumpBrightnessEvents(PrintWriter pw) {

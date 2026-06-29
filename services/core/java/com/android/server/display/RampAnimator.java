@@ -213,6 +213,20 @@ class RampAnimator<T> {
         }
     }
 
+    float calculateAnimationRate(float targetLinear, long durationMillis) {
+        if (durationMillis <= 0) {
+            return 0;
+        }
+        // If mCurrentRampGamma not set then mCurrentValue=0, initial brightness transition.
+        float currentRampGamma =
+                Float.isNaN(mCurrentRampGamma) ? mBrighteningRampGamma : mCurrentRampGamma;
+        float currentValueLinear = convertGammaToLinearSpace(mCurrentValue, currentRampGamma);
+        float targetRampGamma =
+                targetLinear > currentValueLinear ? mBrighteningRampGamma : mDarkeningRampGamma;
+        float targetHlgValue = convertLinearToGammaSpace(targetLinear, targetRampGamma);
+        return Math.abs(targetHlgValue - mCurrentValue) / (durationMillis / 1000f);
+    }
+
     /**
      * Returns true if the animation is running.
      */
@@ -370,6 +384,22 @@ class RampAnimator<T> {
                 }
             }
             return animationTargetChanged;
+        }
+
+        /**
+         * Calculates the animation rate that will animate towards the specified values within given
+         * duration.
+         *
+         * @param linearFirstTarget The first target value in linear space.
+         * @param linearSecondTarget The second target value in linear space.
+         * @param durationMillis The duration limit for animating both targets.
+         * @return The convergence rate in units per second.
+         */
+        public float calculateAnimationRate(float linearFirstTarget, float linearSecondTarget,
+                long durationMillis) {
+            float firstRate = mFirst.calculateAnimationRate(linearFirstTarget, durationMillis);
+            float secondRate = mSecond.calculateAnimationRate(linearSecondTarget, durationMillis);
+            return Math.max(firstRate, secondRate);
         }
 
         /**
