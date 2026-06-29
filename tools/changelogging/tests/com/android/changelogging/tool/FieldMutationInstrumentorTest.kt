@@ -1246,7 +1246,13 @@ class FieldMutationInstrumentorTest : TestBase() {
     private fun instrument(originalCode: String, trackedFields: List<TrackedField>): String {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
-            val instrumentor = FieldMutationInstrumentor(trackedFields)
+            val inferredTypes =
+                trackedFields
+                    .map { it.containingClassFqn }
+                    .distinct()
+                    .map { TrackedType(classFqn = it) }
+            val graph = TrackedGraph(inferredTypes, trackedFields)
+            val instrumentor = FieldMutationInstrumentor(graph)
             val changes = instrumentor.instrument(psiFile)
             return CodeTransformer().transform(originalCode, changes).trim()
         } finally {

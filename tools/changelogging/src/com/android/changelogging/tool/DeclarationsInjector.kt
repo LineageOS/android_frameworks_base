@@ -21,10 +21,7 @@ import com.intellij.psi.PsiComment
 import com.intellij.psi.PsiFile
 import com.intellij.psi.SyntaxTraverser
 
-class DeclarationsInjector(
-    private val allTrackedFields: List<TrackedField>,
-    private val allTrackedTypes: List<TrackedType>,
-) {
+class DeclarationsInjector(private val graph: TrackedGraph) {
 
     fun inject(psiFile: PsiFile): List<CodeChange> {
         val classes = SyntaxTraverser.psiTraverser(psiFile).filter(PsiClass::class.java)
@@ -33,8 +30,7 @@ class DeclarationsInjector(
 
         for (clazz in classes) {
             val classFqn = clazz.qualifiedName ?: continue
-            val classTrackedFields = allTrackedFields.filter { it.containingClassFqn == classFqn }
-            val trackedType = allTrackedTypes.find { it.classFqn == classFqn } ?: continue
+            val trackedType = graph.getType(classFqn) ?: continue
 
             val injectedCode =
                 if (clazz.isInterface) {
@@ -45,7 +41,7 @@ class DeclarationsInjector(
                 """
                         .trimIndent()
                 } else {
-                    generateClassCode(classFqn, classTrackedFields, trackedType)
+                    generateClassCode(trackedType)
                 }
 
             codeChanges.add(createCodeChange(clazz, injectedCode))
@@ -54,15 +50,9 @@ class DeclarationsInjector(
         return codeChanges
     }
 
-    private fun generateClassCode(
-        classFqn: String,
-        trackedFields: List<TrackedField>,
-        trackedType: TrackedType,
-    ): String {
-        val bitsetIndices = trackedFields.map { it.id }.toMutableList()
-        if (trackedType.hasTrackedParent()) {
-            bitsetIndices.add(trackedType.trackedParent.id)
-        }
+    private fun generateClassCode(type: TrackedGraph.Type): String {
+        val bitsetIndices = type.fields.map { it.id }.toMutableList()
+        type.trackedParent?.let { bitsetIndices.add(it.id) }
         val bitset =
             if (bitsetIndices.isNotEmpty()) {
                 BitsetInfo(bitsetIndices)
@@ -72,15 +62,13 @@ class DeclarationsInjector(
 
         val injectedCodeChunks = mutableListOf<String>()
 
-        injectedCodeChunks.add(
-            generateUpdateDirtyStateMethod(classFqn, trackedFields, trackedType, bitset)
-        )
+        injectedCodeChunks.add(generateUpdateDirtyStateMethod(type, bitset))
 
-        if (trackedFields.isNotEmpty()) {
+        if (type.fields.isNotEmpty()) {
             injectedCodeChunks.add(
                 """
                 /** @hide */
-                public final void ${InjectedNames.setDirtyMethod(classFqn)}(int fieldId) {
+                public final void ${InjectedNames.setDirtyMethod(type.fqn)}(int fieldId) {
                     ${InjectedNames.BITSET_VARIABLE} |= 1${requireNotNull(bitset).suffix} << fieldId;
                 }
             """
@@ -88,14 +76,12 @@ class DeclarationsInjector(
             )
         }
 
-        injectedCodeChunks.add(generateLogAllMethod(classFqn, trackedFields, trackedType, bitset))
+        injectedCodeChunks.add(generateLogAllMethod(type, bitset))
 
-        injectedCodeChunks.add(
-            generateLogChangesMethod(classFqn, trackedFields, trackedType, bitset)
-        )
+        injectedCodeChunks.add(generateLogChangesMethod(type, bitset))
 
-        if (trackedType.isPolymorphic) {
-            injectedCodeChunks.add(generatePolymorphicEntryPointMethods(classFqn, trackedType))
+        if (type.isPolymorphic) {
+            injectedCodeChunks.add(generatePolymorphicEntryPointMethods(type))
         }
 
         if (bitset != null) {
@@ -108,15 +94,13 @@ class DeclarationsInjector(
     }
 
     private fun generateUpdateDirtyStateMethod(
-        classFqn: String,
-        trackedFields: List<TrackedField>,
-        trackedType: TrackedType,
+        type: TrackedGraph.Type,
         bitset: BitsetInfo?,
     ): String {
         val template = { body: String ->
             """
             /** @hide */
-            public final boolean ${InjectedNames.updateDirtyStateMethod(classFqn)}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) {
+            public final boolean ${InjectedNames.updateDirtyStateMethod(type.fqn)}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) {
                $body
             }
             """
@@ -133,10 +117,10 @@ class DeclarationsInjector(
             "if (${InjectedNames.FORCE_DIRTY_VARIABLE}) { ${InjectedNames.BITSET_VARIABLE} |= ${bitset.setAllMask}; }"
         )
 
-        for (field in trackedFields.sortedBy { it.id }) {
+        for (field in type.fields.sortedBy { it.id }) {
             if (field.isNested && field.transform == TransformType.NONE) {
                 if (field.collectionType == CollectionType.NONE) {
-                    val forceDirtyVar = "\$ChangeLog_forceDirty_${field.fieldName}"
+                    val forceDirtyVar = "\$ChangeLog_forceDirty_${field.name}"
                     val localCheck =
                         "((${InjectedNames.BITSET_VARIABLE} & (1${bitset.suffix} << ${field.id})) != 0)"
                     dirtyChecks.add(
@@ -147,28 +131,28 @@ class DeclarationsInjector(
                         if (field.isPolymorphic) {
                             "${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}($forceDirtyVar)"
                         } else {
-                            "${InjectedNames.updateDirtyStateMethod(field.fieldTypeFqn)}($forceDirtyVar)"
+                            "${InjectedNames.updateDirtyStateMethod(field.type.fqn)}($forceDirtyVar)"
                         }
-                    val nullCheck = if (field.nullable) "${field.fieldName} != null && " else ""
+                    val nullCheck = if (field.isNullable) "${field.name} != null && " else ""
                     dirtyChecks.add(
-                        "if ($nullCheck${field.fieldName}.$isDirtyExpr) { ${InjectedNames.BITSET_VARIABLE} |= (1${bitset.suffix} << ${field.id}); }"
+                        "if ($nullCheck${field.name}.$isDirtyExpr) { ${InjectedNames.BITSET_VARIABLE} |= (1${bitset.suffix} << ${field.id}); }"
                     )
                 } else {
                     val updateDirtyStateMethodCall =
                         if (field.isPolymorphic) {
                             "${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(false)"
                         } else {
-                            "${InjectedNames.updateDirtyStateMethod(field.fieldTypeFqn)}(false)"
+                            "${InjectedNames.updateDirtyStateMethod(field.type.fqn)}(false)"
                         }
-                    val loopBound = field.collectionType.getLoopBound(field.fieldName)
+                    val loopBound = field.collectionType.getLoopBound(field.name)
                     val elementAccess =
                         field.collectionType.getElementAccess(
-                            field.fieldName,
+                            field.name,
                             InjectedNames.LOOP_VARIABLE,
                         )
                     val check =
                         """
-                    if (${field.fieldName} != null) {
+                    if (${field.name} != null) {
                         for (int ${InjectedNames.LOOP_VARIABLE} = 0; ${InjectedNames.LOOP_VARIABLE} < $loopBound; ++${InjectedNames.LOOP_VARIABLE}) {
                             if ($elementAccess.$updateDirtyStateMethodCall) {
                                 ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${field.id});
@@ -182,9 +166,9 @@ class DeclarationsInjector(
             }
         }
 
-        if (trackedType.hasTrackedParent()) {
+        type.trackedParent?.let { parent ->
             dirtyChecks.add(
-                "if (super.${InjectedNames.updateDirtyStateMethod(requireNotNull(trackedType.parentClassFqn))}(${InjectedNames.FORCE_DIRTY_VARIABLE})) { ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${trackedType.trackedParent.id}); }"
+                "if (super.${InjectedNames.updateDirtyStateMethod(parent.type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE})) { ${InjectedNames.BITSET_VARIABLE} |= (1${requireNotNull(bitset).suffix} << ${parent.id}); }"
             )
         }
 
@@ -195,60 +179,45 @@ class DeclarationsInjector(
         return template(body)
     }
 
-    private fun generateLogAllMethod(
-        classFqn: String,
-        trackedFields: List<TrackedField>,
-        trackedType: TrackedType,
-        bitset: BitsetInfo?,
-    ): String {
+    private fun generateLogAllMethod(type: TrackedGraph.Type, bitset: BitsetInfo?): String {
         val logAllStatements = mutableListOf<String>()
         if (bitset != null) {
             logAllStatements.add("${InjectedNames.BITSET_VARIABLE} = 0;")
         }
 
-        if (trackedType.hasTrackedParent()) {
+        type.trackedParent?.let { parent ->
             val parentLogAll =
-                "super.${InjectedNames.logAllMethod(requireNotNull(trackedType.parentClassFqn))}(${InjectedNames.WRITER_VARIABLE});"
-            val parentLogAllWrapped = wrapWithParentProtoSections(parentLogAll, trackedType)
+                "super.${InjectedNames.logAllMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
+            val parentLogAllWrapped = wrapWithParentProtoSections(parentLogAll, type)
             logAllStatements.add(parentLogAllWrapped)
         }
 
-        for (field in trackedFields.sortedBy { it.id }) {
+        for (field in type.fields.sortedBy { it.id }) {
             logAllStatements.add(generateFieldLogBlock(field, isLogAll = true))
         }
 
         val body = logAllStatements.joinToString(" ")
         return """
             /** @hide */
-            public final void ${InjectedNames.logAllMethod(classFqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
+            public final void ${InjectedNames.logAllMethod(type.fqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }
         """
             .trimIndent()
     }
 
-    private fun generateLogChangesMethod(
-        classFqn: String,
-        trackedFields: List<TrackedField>,
-        trackedType: TrackedType,
-        bitset: BitsetInfo?,
-    ): String {
+    private fun generateLogChangesMethod(type: TrackedGraph.Type, bitset: BitsetInfo?): String {
         val switchItems = mutableListOf<Pair<Int, String>>()
-        for (field in trackedFields) {
+        for (field in type.fields) {
             val fieldBlock = generateFieldLogBlock(field, isLogAll = false)
             switchItems.add(Pair(field.id, "case ${field.id}: $fieldBlock break;"))
         }
 
-        if (trackedType.hasTrackedParent()) {
+        type.trackedParent?.let { parent ->
             val parentLogChanges =
-                "super.${InjectedNames.logChangesMethod(requireNotNull(trackedType.parentClassFqn))}(${InjectedNames.WRITER_VARIABLE});"
-            val parentLogChangesWrapped = wrapWithParentProtoSections(parentLogChanges, trackedType)
-            switchItems.add(
-                Pair(
-                    trackedType.trackedParent.id,
-                    "case ${trackedType.trackedParent.id}: $parentLogChangesWrapped break;",
-                )
-            )
+                "super.${InjectedNames.logChangesMethod(parent.type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
+            val parentLogChangesWrapped = wrapWithParentProtoSections(parentLogChanges, type)
+            switchItems.add(Pair(parent.id, "case ${parent.id}: $parentLogChangesWrapped break;"))
         }
 
         val sortedCases = switchItems.sortedBy { it.first }.map { it.second }
@@ -273,33 +242,30 @@ class DeclarationsInjector(
 
         return """
             /** @hide */
-            public final void ${InjectedNames.logChangesMethod(classFqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
+            public final void ${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }
         """
             .trimIndent()
     }
 
-    private fun generatePolymorphicEntryPointMethods(
-        classFqn: String,
-        trackedType: TrackedType,
-    ): String {
+    private fun generatePolymorphicEntryPointMethods(type: TrackedGraph.Type): String {
         val logChangesBlock =
             wrapWithProtoSections(
-                "${InjectedNames.logChangesMethod(classFqn)}(${InjectedNames.WRITER_VARIABLE});",
-                trackedType.entryPointProto,
+                "${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_VARIABLE});",
+                type.entryPointProto,
             )
 
         val logAllBlock =
             wrapWithProtoSections(
-                "${InjectedNames.logAllMethod(classFqn)}(${InjectedNames.WRITER_VARIABLE});",
-                trackedType.entryPointProto,
+                "${InjectedNames.logAllMethod(type.fqn)}(${InjectedNames.WRITER_VARIABLE});",
+                type.entryPointProto,
             )
 
         return """
                 /** @hide */
                 public boolean ${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) {
-                    return ${InjectedNames.updateDirtyStateMethod(classFqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE});
+                    return ${InjectedNames.updateDirtyStateMethod(type.fqn)}(${InjectedNames.FORCE_DIRTY_VARIABLE});
                 }
                 /** @hide */
                 public void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
@@ -313,16 +279,16 @@ class DeclarationsInjector(
             .trimIndent()
     }
 
-    private fun generateFieldLogBlock(field: TrackedField, isLogAll: Boolean): String {
+    private fun generateFieldLogBlock(field: TrackedGraph.Field, isLogAll: Boolean): String {
         val collectionType = field.collectionType
 
         val logStatement =
             if (collectionType == CollectionType.NONE) {
-                generateFieldLogStatement(field, isLogAll, field.fieldName)
+                generateFieldLogStatement(field, isLogAll, field.name)
             } else {
-                val loopBound = collectionType.getLoopBound(field.fieldName)
+                val loopBound = collectionType.getLoopBound(field.name)
                 val elementAccess =
-                    collectionType.getElementAccess(field.fieldName, InjectedNames.LOOP_VARIABLE)
+                    collectionType.getElementAccess(field.name, InjectedNames.LOOP_VARIABLE)
                 val innerLog = generateFieldLogStatement(field, isLogAll, elementAccess)
                 """
             for (int ${InjectedNames.LOOP_VARIABLE} = 0; ${InjectedNames.LOOP_VARIABLE} < $loopBound; ++${InjectedNames.LOOP_VARIABLE}) {
@@ -332,10 +298,10 @@ class DeclarationsInjector(
                     .trimIndent()
             }
 
-        val needsNullCheck = field.nullable || collectionType != CollectionType.NONE
+        val needsNullCheck = field.isNullable || collectionType != CollectionType.NONE
         return if (needsNullCheck) {
             """
-            if (${field.fieldName} != null) {
+            if (${field.name} != null) {
                 $logStatement
             }
             """
@@ -346,7 +312,7 @@ class DeclarationsInjector(
     }
 
     private fun generateFieldLogStatement(
-        field: TrackedField,
+        field: TrackedGraph.Field,
         isLogAll: Boolean,
         valueExpr: String,
     ): String {
@@ -359,9 +325,9 @@ class DeclarationsInjector(
 
         if (field.transform == TransformType.IDENTITY_HASH_CODE) {
             val transformed = "System.identityHashCode($valueExpr)"
-            val lastProto = field.proto.last()
+            val lastProto = field.proto.path.last()
             val body = "${InjectedNames.WRITER_VARIABLE}.logChange($lastProto, $transformed);"
-            return wrapWithProtoSections(body, field.proto.dropLast(1))
+            return wrapWithProtoSections(body, field.proto.path.dropLast(1))
         }
 
         if (field.isNested) {
@@ -371,34 +337,31 @@ class DeclarationsInjector(
                     if (field.isPolymorphic)
                         "${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_VARIABLE})"
                     else
-                        "${InjectedNames.logAllMethod(field.fieldTypeFqn)}(${InjectedNames.WRITER_VARIABLE})"
+                        "${InjectedNames.logAllMethod(field.type.fqn)}(${InjectedNames.WRITER_VARIABLE})"
                 } else {
                     if (field.isPolymorphic)
                         "${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_VARIABLE})"
                     else
-                        "${InjectedNames.logChangesMethod(field.fieldTypeFqn)}(${InjectedNames.WRITER_VARIABLE})"
+                        "${InjectedNames.logChangesMethod(field.type.fqn)}(${InjectedNames.WRITER_VARIABLE})"
                 }
             val call = "$valueExpr.$methodName;"
-            return wrapWithProtoSections(call, field.proto)
+            return wrapWithProtoSections(call, field.proto.path)
         }
 
         // Simple primitive field
-        val lastProto = field.proto.last()
+        val lastProto = field.proto.path.last()
         val body = "${InjectedNames.WRITER_VARIABLE}.logChange($lastProto, $valueExpr);"
-        return wrapWithProtoSections(body, field.proto.dropLast(1))
+        return wrapWithProtoSections(body, field.proto.path.dropLast(1))
     }
 
-    private fun wrapWithParentProtoSections(body: String, trackedType: TrackedType): String {
-        if (trackedType.trackedParent is TrackedParent.None) {
-            return body
-        }
-        val protoPath =
-            when (trackedType.trackedParent) {
-                is TrackedParent.Inlined -> emptyList<String>()
-                is TrackedParent.Proto -> trackedType.trackedParent.protoPath
-                else -> error("Unexpected tracked parent: ${trackedType.trackedParent}")
+    private fun wrapWithParentProtoSections(body: String, type: TrackedGraph.Type): String {
+        val parent = type.trackedParent ?: return body
+        val path =
+            when (val proto = parent.proto) {
+                is TrackedGraph.Proto.Inlined -> emptyList()
+                is TrackedGraph.Proto.Path -> proto.path
             }
-        return wrapWithProtoSections(body, protoPath)
+        return wrapWithProtoSections(body, path)
     }
 
     private fun wrapWithProtoSections(body: String, protoPath: List<String>): String {

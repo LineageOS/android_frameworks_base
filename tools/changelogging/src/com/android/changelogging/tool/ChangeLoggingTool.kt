@@ -93,9 +93,11 @@ object ChangeLoggingTool {
         val allTypes = internalTypes + externalTypes
         val allFields = internalFields + externalFields
 
+        val graph = TrackedGraph(allTypes, allFields)
+
         // Process java files: inject declarations, instrument tracked field mutations
-        val declarationsInjector = DeclarationsInjector(allFields, allTypes)
-        val fieldMutationInstrumentor = FieldMutationInstrumentor(allFields)
+        val declarationsInjector = DeclarationsInjector(graph)
+        val fieldMutationInstrumentor = FieldMutationInstrumentor(graph)
         reader.files
             .asSequence()
             .filter { file -> file.path.name.endsWith(".java") }

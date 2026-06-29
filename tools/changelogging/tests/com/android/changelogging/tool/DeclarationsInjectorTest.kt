@@ -94,7 +94,11 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test
     fun nestedFields() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnotherClass"),
+            )
 
         val fields =
             listOf(
@@ -170,7 +174,11 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test
     fun inlineProtoFields() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnotherClass"),
+            )
 
         val fields =
             listOf(
@@ -243,7 +251,11 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test
     fun entryPointProto() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnimationAdapter"),
+            )
 
         val fields =
             listOf(
@@ -316,7 +328,11 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test
     fun repeatedFields() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnotherClass"),
+            )
 
         val fields =
             listOf(
@@ -465,7 +481,11 @@ class DeclarationsInjectorTest : TestBase() {
 
     @Test
     fun miscFieldTypes() {
-        val types = listOf(TrackedType(classFqn = "com.example.MyClass"))
+        val types =
+            listOf(
+                TrackedType(classFqn = "com.example.MyClass"),
+                TrackedType(classFqn = "com.example.AnotherClass"),
+            )
 
         val fields =
             listOf(
@@ -892,13 +912,14 @@ class DeclarationsInjectorTest : TestBase() {
     fun childClassWithoutTrackedFields() {
         val types =
             listOf(
+                TrackedType(classFqn = "com.example.ParentClass"),
                 TrackedType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
                     trackedParent = TrackedParent.Proto(0, listOf("com.protos.ChildClass.PARENT")),
-                )
+                ),
             )
 
         val fields = emptyList<TrackedField>()
@@ -956,13 +977,14 @@ class DeclarationsInjectorTest : TestBase() {
     fun childClassWithTrackedFields() {
         val types =
             listOf(
+                TrackedType(classFqn = "com.example.ParentClass"),
                 TrackedType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
                     trackedParent = TrackedParent.Proto(1, listOf("com.protos.ChildClass.PARENT")),
-                )
+                ),
             )
 
         val fields =
@@ -1037,13 +1059,14 @@ class DeclarationsInjectorTest : TestBase() {
     fun childClassWithInlineParent() {
         val types =
             listOf(
+                TrackedType(classFqn = "com.example.ParentClass"),
                 TrackedType(
                     classFqn = "com.example.ChildClass",
                     parentClassFqn = "com.example.ParentClass",
                     entryPointProto = emptyList(),
                     isPolymorphic = false,
                     trackedParent = TrackedParent.Inlined(0),
-                )
+                ),
             )
 
         val fields = emptyList<TrackedField>()
@@ -1097,6 +1120,7 @@ class DeclarationsInjectorTest : TestBase() {
     fun arrayOfProtoFields() {
         val types =
             listOf(
+                TrackedType(classFqn = "com.example.ParentClass"),
                 TrackedType(
                     classFqn = "com.example.MyClass",
                     parentClassFqn = "com.example.ParentClass",
@@ -1110,7 +1134,7 @@ class DeclarationsInjectorTest : TestBase() {
                                 "com.protos.MyClass.PARENT_WRAP2",
                             ),
                         ),
-                )
+                ),
             )
 
         val fields =
@@ -1414,7 +1438,7 @@ class DeclarationsInjectorTest : TestBase() {
                     "mObject",
                     0,
                     "com.example.Object",
-                    true,
+                    isNested = false,
                     proto = listOf("com.protos.MyClass.OBJECT"),
                     transform = TransformType.IDENTITY_HASH_CODE,
                     nullable = true,
@@ -1424,7 +1448,7 @@ class DeclarationsInjectorTest : TestBase() {
                     "mArray",
                     1,
                     "com.example.Object",
-                    true,
+                    isNested = false,
                     collectionType = CollectionType.ARRAY,
                     proto = listOf("com.protos.MyClass.ARRAY"),
                     transform = TransformType.IDENTITY_HASH_CODE,
@@ -1695,7 +1719,8 @@ class DeclarationsInjectorTest : TestBase() {
         try {
             val psiFile = setUpTestEnvironment(originalCode)
 
-            val changes = DeclarationsInjector(fields, types).inject(psiFile)
+            val graph = TrackedGraph(types, fields)
+            val changes = DeclarationsInjector(graph).inject(psiFile)
             val sortedChanges = changes.sortedBy { it.startOffset }
 
             assertThat(sortedChanges.size).isEqualTo(expectedGeneratedCode.size)
