@@ -28,6 +28,7 @@ import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.common.ui.ConfigurationState
@@ -35,6 +36,10 @@ import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.lifecycle.ExclusiveActivatable
+import com.android.systemui.log.table.Diffable
+import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.log.table.TableRowLogger
+import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
@@ -50,6 +55,7 @@ import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
+import com.android.systemui.statusbar.notification.logging.dagger.NotificationStackVisibilityTableLog
 import com.android.systemui.statusbar.notification.stack.domain.interactor.LockscreenDisplayConfig
 import com.android.systemui.statusbar.notification.stack.domain.interactor.LockscreenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
@@ -68,6 +74,7 @@ import dagger.Lazy
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -77,6 +84,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 
 /** ViewModel which represents the state of the NSSL/Controller in the world of flexiglass */
 @SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to a View
@@ -88,13 +96,14 @@ constructor(
     placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val stackAppearanceInteractor: NotificationStackAppearanceInteractor,
     private val stackVisibilityInteractor: NotificationStackVisibilityInteractor,
+    @NotificationStackVisibilityTableLog private val stackVisibilityTableLogger: TableLogBuffer,
     private val lockscreenNotificationsInteractor: LockscreenNotificationsInteractor,
     brightnessMirrorShowingInteractorLazy: Lazy<BrightnessMirrorShowingInteractor>,
     private val shadeInteractor: ShadeInteractor,
     shadeModeInteractor: ShadeModeInteractor,
     private val remoteInputInteractor: RemoteInputInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
-    sceneInteractor: LegacySceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     sceneBackInteractor: SceneBackInteractor,
     // TODO(b/336364825) Remove Lazy when SceneContainerFlag is released. While the flag is off,
     //  creating this object too early results in a crash.
@@ -106,7 +115,16 @@ constructor(
     ExclusiveActivatable() {
 
     override suspend fun onActivated() {
-        activateFlowDumper()
+        coroutineScope {
+            launch { activateFlowDumper() }
+
+            launch {
+                stackVisibilityInteractor.expandFraction
+                    .map { fraction -> fraction to sceneInteractor.transitionState.toStageString() }
+                    .logExpandFraction(stackVisibilityTableLogger)
+                    .collect {}
+            }
+        }
     }
 
     val qsExpandFraction: Flow<Float> =
@@ -572,6 +590,46 @@ constructor(
         return this is Transition &&
             fromContent == Scenes.Lockscreen &&
             toContent.isNotificationsShade()
+    }
+
+    private fun TransitionState.toStageString(): String {
+        return when (this) {
+            is TransitionState.Idle -> "Idle(currentScene=${currentScene.debugName})"
+            is TransitionState.Transition ->
+                "Transition(from=${fromContent.debugName}, to=${toContent.debugName})"
+        }
+    }
+
+    private fun Flow<Pair<Float, String>>.logExpandFraction(
+        tableLogBuffer: TableLogBuffer
+    ): Flow<Float> {
+        return this.map { (fraction, stage) -> DiffableExpandFraction(fraction, stage) }
+            .logDiffsForTable(tableLogBuffer, initialValue = DiffableExpandFraction(0f, "initial"))
+            .map { it.fraction }
+    }
+
+    private class DiffableExpandFraction(val fraction: Float, val stage: String) :
+        Diffable<DiffableExpandFraction> {
+        private val description
+            get() = if (stage != "") "$fraction [$stage]" else "$fraction"
+
+        override fun logDiffs(prevVal: DiffableExpandFraction, row: TableRowLogger) {
+            if (shouldLogFraction(prevVal.fraction) || stage != prevVal.stage) {
+                row.logChange(COLUMN_NAME, description)
+            }
+        }
+
+        private fun shouldLogFraction(prevFraction: Float): Boolean {
+            return if (fraction != prevFraction) {
+                fraction == 0f || fraction == 1f || prevFraction == 0f || prevFraction == 1f
+            } else {
+                false
+            }
+        }
+
+        private companion object {
+            private const val COLUMN_NAME = "expandFraction"
+        }
     }
 
     @AssistedFactory
