@@ -30,7 +30,7 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Class stores information related to the type of data throttling request. Must be populated as
  * field in {@link ThermalMitigationRequest} for sending of thermal mitigation request at {@link
- * TelephonyManager#sendThermalMitigationRequest(ThermalMitigationResult)}.
+ * TelephonyManager#sendThermalMitigationRequest(ThermalMitigationRequest)}.
  */
 @SystemApi
 public final class DataThrottlingRequest implements Parcelable {
