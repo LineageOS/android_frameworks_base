@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * A class that represents one freeze period which repeats <em>annually</em>. A freeze period has
- * two {@link java.time#MonthDay} values that define the start and end dates of the period, both
+ * two {@link MonthDay} values that define the start and end dates of the period, both
  * inclusive. If the end date is earlier than the start date, the period is considered wrapped
  * around the year-end. As far as freeze period is concerned, leap year is disregarded and February
  * 29th should be treated as if it were February 28th: so a freeze starting or ending on February
