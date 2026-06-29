@@ -39,7 +39,8 @@ public class TrustTokenUnavailableException extends IllegalStateException {
                 ERROR_ATTESTATION,
                 ERROR_MASTER_KEY,
                 ERROR_NO_PROVIDER,
-                ERROR_BOOT_NOT_COMPLETE
+                ERROR_BOOT_NOT_COMPLETE,
+                ERROR_DISK_IO
             })
     public @interface ErrorCode {}
 
@@ -50,6 +51,7 @@ public class TrustTokenUnavailableException extends IllegalStateException {
     public static final int ERROR_MASTER_KEY = 5;
     public static final int ERROR_NO_PROVIDER = 6;
     public static final int ERROR_BOOT_NOT_COMPLETE = 7;
+    public static final int ERROR_DISK_IO = 8;
 
     private final @ErrorCode int mErrorCode;
 
