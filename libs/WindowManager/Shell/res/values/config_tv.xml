@@ -26,5 +26,5 @@
 
     <!-- Overlap duration (in milliseconds) between app scaling and menu fade-out during expand
     animation. -->
-    <integer name="config_tvPipMenuExitOverlapDuration">280</integer>
+    <integer name="config_tvPipMenuExitOverlapDuration">350</integer>
 </resources>

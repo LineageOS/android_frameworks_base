@@ -125,6 +125,7 @@ public class TvPipBoundsState extends PipBoundsState {
             PictureInPictureParams params, PipBoundsAlgorithm pipBoundsAlgorithm) {
         super.setBoundsStateForEntry(componentName, activityInfo, params, pipBoundsAlgorithm);
         if (params == null) {
+            setDesiredTvExpandedAspectRatio(0f, true);
             return;
         }
         setDesiredTvExpandedAspectRatio(params.getExpandedAspectRatioFloat(), true);

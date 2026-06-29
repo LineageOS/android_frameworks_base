@@ -472,16 +472,22 @@ public class TvPipTransition extends PipTransitionController implements
             animator.setInterpolator(TvPipInterpolators.EXIT);
             animator.setDuration(mExitFadeOutDuration);     // Override the phone alpha duration.
 
-            animator.addUpdateListener(animation -> {
-                float alpha = (float) animation.getAnimatedValue();
-                mTvPipMenuController.movePipMenu(null, null, alpha);
-            });
+            final ValueAnimator fadeMenuAnimator = getFadeMenuAnimator(/* fadeIn= */ false,
+                    mMenuFadeDuration, /* bounds= */ null);
+            long menuDelay = Math.max(0, mExitFadeOutDuration - mMenuExitOverlapDuration);
+            fadeMenuAnimator.setStartDelay(menuDelay);
 
-            animator.setAnimationEndCallback(() -> {
-                finishTransition();
+            final AnimatorSet animatorSet = new AnimatorSet();
+            animatorSet.playTogether(animator, fadeMenuAnimator);
+
+            animatorSet.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(Animator animation) {
+                    finishTransition();
+                }
             });
-            mCurrentAnimator = animator;
-            animator.start();
+            mCurrentAnimator = animatorSet;
+            animatorSet.start();
         } else {
             startTransaction.setAlpha(pipChange.getLeash(), 0f);
             startTransaction.apply();
