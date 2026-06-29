@@ -89,7 +89,7 @@ object ValueKeys {
 }
 
 @Composable
-fun DebugPreviewStl(modifier: Modifier = Modifier) {
+internal fun DebugPreviewStl(modifier: Modifier = Modifier) {
     Column(modifier) {
         val state =
             rememberMutableSceneTransitionLayoutState(
