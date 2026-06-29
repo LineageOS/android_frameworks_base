@@ -579,6 +579,9 @@
          It has been updated to affect other plug types. -->
     <bool name="config_keepDreamingWhenUnplugging">false</bool>
 
+    <!-- Whether to dismiss interactive dreams on mouse movement. -->
+    <bool name="config_dismissInteractiveDreamOnMouseMove">false</bool>
+
     <!-- Auto-rotation behavior -->
 
     <!-- If this is true, then always allow auto-rotation when dreaming, regardless of the user's
