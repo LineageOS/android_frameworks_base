@@ -23,6 +23,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteDiskIOException;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.security.trusttoken.TrustConfiguration;
@@ -218,7 +219,12 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     private static final String MASTER_KEY_INCARNATION = "master_key_incarnation";
 
     private DatabaseHelper getWritableDatabase() {
-        return new DatabaseHelper(mOpenHelper.getWritableDatabase());
+        try {
+            return new DatabaseHelper(mOpenHelper.getWritableDatabase());
+        } catch (SQLiteDiskIOException e) {
+            throw new TrustTokenUnavailableException(
+                    TrustTokenUnavailableException.ERROR_DISK_IO, "unable to open the database", e);
+        }
     }
 
     private static class DatabaseHelper {
@@ -245,6 +251,9 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                 R result = body.run();
                 mDatabase.setTransactionSuccessful();
                 return result;
+            } catch (SQLiteDiskIOException e) {
+                throw new TrustTokenUnavailableException(
+                        TrustTokenUnavailableException.ERROR_DISK_IO, "database I/O error", e);
             } finally {
                 try {
                     mDatabase.endTransaction();
