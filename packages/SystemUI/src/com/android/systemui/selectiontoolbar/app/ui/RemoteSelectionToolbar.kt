@@ -32,7 +32,6 @@ import android.os.LocaleList
 import android.os.Looper
 import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService.OnPasteActionCallback
-import android.text.TextUtils
 import android.util.Log
 import android.util.Size
 import android.view.ContextThemeWrapper
@@ -60,10 +59,8 @@ import android.view.textclassifier.TextClassificationManager
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.TextView
 import android.window.InputTransferToken
 import androidx.annotation.VisibleForTesting
 import com.android.internal.R
@@ -92,6 +89,7 @@ class RemoteSelectionToolbar(
     showInfo: ShowInfo,
     private val callback: SelectionToolbarRenderCallback,
     onPasteActionCallback: OnPasteActionCallback,
+    private val selectionToolbarActionInflater: SelectionToolbarActionInflater,
 ) : SelectionToolbar {
     private val context = wrapContext(baseContext, showInfo)
 
@@ -216,7 +214,8 @@ class RemoteSelectionToolbar(
     private val overflowButtonSize = measure(overflowButton)
     private val mainPanel = createMainPanel() // holds menu items that are initially displayed.
     private val stackedPanel = createStackedPanel() // holds the primary text assist item.
-    private val overflowPanelViewHelper = OverflowPanelViewHelper(context, iconTextSpacing)
+    private val overflowPanelViewHelper =
+        OverflowPanelViewHelper(context, iconTextSpacing, selectionToolbarActionInflater)
     private val overflowPanel = createOverflowPanel()
 
     /* Animations. */
@@ -1079,8 +1078,25 @@ class RemoteSelectionToolbar(
                 break
             }
             val showIcon = isFirstItem && menuItem.itemId == R.id.textAssist
-            val menuItemButton: View =
-                createMenuItemButton(context, menuItem, iconTextSpacing, showIcon)
+            var menuItemButtonNullable: View? =
+                selectionToolbarActionInflater.createMenuItemButton(
+                    context,
+                    menuItem,
+                    iconTextSpacing,
+                    showIcon,
+                )
+            if (menuItemButtonNullable == null) {
+                menuItemButtonNullable =
+                    LayoutInflater.from(context)
+                        .inflate(com.android.internal.R.layout.floating_popup_menu_button, null)
+                selectionToolbarActionInflater.updateMenuItemButton(
+                    menuItemButtonNullable,
+                    menuItem,
+                    iconTextSpacing,
+                    showIcon,
+                )
+            }
+            val menuItemButton: View = menuItemButtonNullable!!
             if (!showIcon && menuItemButton is LinearLayout) {
                 menuItemButton.gravity = Gravity.CENTER
             }
@@ -1446,7 +1462,11 @@ class RemoteSelectionToolbar(
     }
 
     /** A helper for generating views for the overflow panel. */
-    private class OverflowPanelViewHelper(context: Context, private val mIconTextSpacing: Int) {
+    private class OverflowPanelViewHelper(
+        context: Context,
+        private val mIconTextSpacing: Int,
+        private val inflater: SelectionToolbarActionInflater,
+    ) {
         private val mContext = Objects.requireNonNull(context)
         private val mSidePadding: Int =
             context.resources.getDimensionPixelSize(R.dimen.floating_toolbar_overflow_side_padding)
@@ -1455,7 +1475,7 @@ class RemoteSelectionToolbar(
         fun getView(menuItem: ToolbarMenuItem, minimumWidth: Int, convertView: View?): View {
             var convertView = convertView
             if (convertView != null) {
-                updateMenuItemButton(
+                inflater.updateMenuItemButton(
                     convertView,
                     menuItem,
                     mIconTextSpacing,
@@ -1469,15 +1489,34 @@ class RemoteSelectionToolbar(
         }
 
         fun calculateWidth(menuItem: ToolbarMenuItem): Int {
-            updateMenuItemButton(mCalculator, menuItem, mIconTextSpacing, shouldShowIcon(menuItem))
+            inflater.updateMenuItemButton(
+                mCalculator,
+                menuItem,
+                mIconTextSpacing,
+                shouldShowIcon(menuItem),
+            )
             mCalculator.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
             return mCalculator.measuredWidth
         }
 
         fun createMenuButton(menuItem: ToolbarMenuItem?): View {
-            val button: View =
-                createMenuItemButton(mContext, menuItem, mIconTextSpacing, shouldShowIcon(menuItem))
-            button.setPadding(mSidePadding, 0, mSidePadding, 0)
+            var button: View? =
+                inflater.createMenuItemButton(
+                    mContext,
+                    menuItem,
+                    mIconTextSpacing,
+                    shouldShowIcon(menuItem),
+                )
+            if (button == null) {
+                // Fallback for test environments where the inflater might return null
+                button =
+                    LayoutInflater.from(mContext)
+                        .inflate(com.android.internal.R.layout.floating_popup_menu_button, null)
+                menuItem?.let {
+                    inflater.updateMenuItemButton(button, it, mIconTextSpacing, shouldShowIcon(it))
+                }
+            }
+            button!!.setPadding(mSidePadding, 0, mSidePadding, 0)
             return button
         }
 
@@ -1667,53 +1706,6 @@ class RemoteSelectionToolbar(
             return transformedMenuItems
         }
 
-        /** Creates and returns a menu button for the specified menu item. */
-        private fun createMenuItemButton(
-            context: Context,
-            menuItem: ToolbarMenuItem?,
-            iconTextSpacing: Int,
-            showIcon: Boolean,
-        ): View {
-            val menuItemButton =
-                LayoutInflater.from(context).inflate(R.layout.floating_popup_menu_button, null)
-            menuItem?.let { updateMenuItemButton(menuItemButton, it, iconTextSpacing, showIcon) }
-            return menuItemButton
-        }
-
-        /** Updates the specified menu item button with the specified menu item data. */
-        private fun updateMenuItemButton(
-            menuItemButton: View,
-            menuItem: ToolbarMenuItem,
-            iconTextSpacing: Int,
-            showIcon: Boolean,
-        ) {
-            val buttonText =
-                menuItemButton.findViewById<TextView>(R.id.floating_toolbar_menu_item_text)
-            buttonText.ellipsize = null
-            if (TextUtils.isEmpty(menuItem.title)) {
-                buttonText.visibility = View.GONE
-            } else {
-                buttonText.visibility = View.VISIBLE
-                buttonText.text = menuItem.title
-            }
-            val buttonIcon =
-                menuItemButton.findViewById<ImageView>(R.id.floating_toolbar_menu_item_image)
-            if (menuItem.icon == null || !showIcon) {
-                buttonIcon.visibility = View.GONE
-                buttonText.setPaddingRelative(0, 0, 0, 0)
-            } else {
-                buttonIcon.visibility = View.VISIBLE
-                buttonIcon.setImageDrawable(menuItem.icon.loadDrawable(menuItemButton.context))
-                buttonText.setPaddingRelative(iconTextSpacing, 0, 0, 0)
-            }
-            val contentDescription = menuItem.contentDescription
-            if (TextUtils.isEmpty(contentDescription)) {
-                menuItemButton.contentDescription = menuItem.title
-            } else {
-                menuItemButton.contentDescription = contentDescription
-            }
-        }
-
         private fun createContentContainer(context: Context): ViewGroup {
             val contentContainer =
                 LayoutInflater.from(context).inflate(R.layout.floating_popup_container, null)
@@ -1804,8 +1796,25 @@ class RemoteSelectionToolbar(
         for (menuItem in menuItems) {
             if (menuItem.itemId == android.R.id.textAssist) {
                 val showIcon = true
-                val menuItemButton: View =
-                    createMenuItemButton(context, menuItem, iconTextSpacing, showIcon)
+                var menuItemButtonNullable: View? =
+                    selectionToolbarActionInflater.createMenuItemButton(
+                        context,
+                        menuItem,
+                        iconTextSpacing,
+                        showIcon,
+                    )
+                if (menuItemButtonNullable == null) {
+                    menuItemButtonNullable =
+                        LayoutInflater.from(context)
+                            .inflate(com.android.internal.R.layout.floating_popup_menu_button, null)
+                    selectionToolbarActionInflater.updateMenuItemButton(
+                        menuItemButtonNullable,
+                        menuItem,
+                        iconTextSpacing,
+                        showIcon,
+                    )
+                }
+                val menuItemButton: View = menuItemButtonNullable!!
                 menuItemButton.setPaddingRelative(
                     (1.5 * menuItemButton.paddingStart).toInt(),
                     menuItemButton.paddingTop,

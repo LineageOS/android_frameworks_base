@@ -26,6 +26,7 @@ import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService.OnPasteActionCallback
 import android.testing.TestableLooper
 import android.view.SurfaceControlViewHost
+import android.view.View
 import android.view.WindowManager
 import android.view.selectiontoolbar.ShowInfo
 import android.view.selectiontoolbar.ToolbarMenuItem
@@ -155,9 +156,17 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val showInfo = createShowInfo(spyContext)
         val mockCallback = mock(SelectionToolbarRenderCallback::class.java)
         val mockPasteCallback = mock(OnPasteActionCallback::class.java)
+        val mockInflater = SelectionToolbarActionInflaterImpl()
 
         val toolbar =
-            RemoteSelectionToolbar(1000, spyContext, showInfo, mockCallback, mockPasteCallback)
+            RemoteSelectionToolbar(
+                1000,
+                spyContext,
+                showInfo,
+                mockCallback,
+                mockPasteCallback,
+                mockInflater,
+            )
 
         toolbar.selectText("hello email@google.com", 6, 22, LocaleList.getDefault())
 
@@ -199,9 +208,17 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
 
         val testCallback = TestCallback()
         val mockPasteCallback = mock(OnPasteActionCallback::class.java)
+        val mockInflater = SelectionToolbarActionInflaterImpl()
 
         val toolbar =
-            RemoteSelectionToolbar(1000, spyContext, showInfo, testCallback, mockPasteCallback)
+            RemoteSelectionToolbar(
+                1000,
+                spyContext,
+                showInfo,
+                testCallback,
+                mockPasteCallback,
+                mockInflater,
+            )
         toolbar.surfaceControlViewHost = mockSurfaceControlViewHost
 
         toolbar.show(showInfo)
@@ -239,6 +256,67 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
 
         val heightAfterClear = testCallback.updatedWidgetInfo!!.contentRect.height()
         assertThat(heightAfterClear).isEqualTo(initialHeight)
+    }
+
+    @Test
+    fun testDelegatesToActionInflater() {
+        val spyContext = spy(mContext)
+        val menuItem =
+            ToolbarMenuItem().apply {
+                itemId = 1
+                title = "Item 1"
+            }
+        val showInfo = createShowInfo(spyContext).apply { menuItems = listOf(menuItem) }
+
+        val testCallback = TestCallback()
+        val mockPasteCallback = mock(OnPasteActionCallback::class.java)
+
+        val fakeInflater = FakeSelectionToolbarActionInflater(mContext)
+
+        val mockSurfaceControlViewHost = mock(SurfaceControlViewHost::class.java)
+        val mockSurfacePackage = mock(SurfaceControlViewHost.SurfacePackage::class.java)
+        `when`(mockSurfaceControlViewHost.surfacePackage).thenReturn(mockSurfacePackage)
+
+        val toolbar =
+            RemoteSelectionToolbar(
+                1000,
+                spyContext,
+                showInfo,
+                testCallback,
+                mockPasteCallback,
+                fakeInflater,
+            )
+        toolbar.surfaceControlViewHost = mockSurfaceControlViewHost
+
+        toolbar.show(showInfo)
+
+        // Verify methods were called
+        assertThat(fakeInflater.createMenuItemButtonCalled).isTrue()
+    }
+
+    private class FakeSelectionToolbarActionInflater(private val context: Context) :
+        SelectionToolbarActionInflater {
+        var createMenuItemButtonCalled = false
+        var updateMenuItemButtonCalled = false
+
+        override fun createMenuItemButton(
+            context: Context,
+            menuItem: ToolbarMenuItem?,
+            iconTextSpacing: Int,
+            showIcon: Boolean,
+        ): View {
+            createMenuItemButtonCalled = true
+            return View(context)
+        }
+
+        override fun updateMenuItemButton(
+            menuItemButton: View,
+            menuItem: ToolbarMenuItem,
+            iconTextSpacing: Int,
+            showIcon: Boolean,
+        ) {
+            updateMenuItemButtonCalled = true
+        }
     }
 
     private class TestCallback : SelectionToolbarRenderCallback {

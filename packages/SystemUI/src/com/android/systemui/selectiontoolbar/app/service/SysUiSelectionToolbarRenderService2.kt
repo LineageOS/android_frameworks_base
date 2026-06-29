@@ -24,6 +24,7 @@ import android.util.IndentingPrintWriter
 import android.util.Log
 import android.util.Slog
 import android.view.selectiontoolbar.ShowInfo
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflater
 import com.android.systemui.selectiontoolbar.domain.interactor.SelectionToolbarInteractor
 import com.android.systemui.selectiontoolbar.ui.session.SelectionToolbarSession
 import com.android.systemui.selectiontoolbar.ui.viewmodel.SelectionToolbarViewModel
@@ -36,6 +37,7 @@ open class SysUiSelectionToolbarRenderService2
 constructor(
     private val interactor: SelectionToolbarInteractor,
     private val viewModelFactory: SelectionToolbarViewModel.Factory,
+    private val selectionToolbarActionInflater: SelectionToolbarActionInflater,
 ) : SelectionToolbarRenderService2() {
 
     // Map of sessionToken to active session
@@ -63,6 +65,7 @@ constructor(
                     ::onPasteAction,
                     interactor,
                     viewModelFactory,
+                    selectionToolbarActionInflater,
                 )
             sessions[client] = session
         }

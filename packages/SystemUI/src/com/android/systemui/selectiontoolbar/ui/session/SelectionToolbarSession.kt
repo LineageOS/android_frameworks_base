@@ -25,6 +25,7 @@ import android.view.selectiontoolbar.ToolbarMenuItem
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbarLegacy
 import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbar
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflater
 import com.android.systemui.selectiontoolbar.domain.interactor.SelectionToolbarInteractor
 import com.android.systemui.selectiontoolbar.shared.model.ToolbarMenuItemModel
 import com.android.systemui.selectiontoolbar.shared.model.ToolbarModel
@@ -46,6 +47,7 @@ class SelectionToolbarSession(
     onPasteAction: (uid: Int) -> Unit,
     private val interactor: SelectionToolbarInteractor,
     viewModelFactory: SelectionToolbarViewModel.Factory,
+    private val selectionToolbarActionInflater: SelectionToolbarActionInflater,
 ) {
     internal val toolbar: SelectionToolbar
     private val viewModel: SelectionToolbarViewModel
@@ -73,6 +75,7 @@ class SelectionToolbarSession(
                         viewModel.onPasteAction(uid)
                         onPasteAction.invoke(uid)
                     },
+                    selectionToolbarActionInflater,
                 )
             } else {
                 RemoteSelectionToolbarLegacy(

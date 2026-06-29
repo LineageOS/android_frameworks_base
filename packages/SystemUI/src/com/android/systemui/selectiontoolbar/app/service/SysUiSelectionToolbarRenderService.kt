@@ -25,10 +25,15 @@ import android.view.selectiontoolbar.ShowInfo
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbarLegacy
 import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbar
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflater
 import java.io.FileDescriptor
 import java.io.PrintWriter
+import javax.inject.Inject
 
-open class SysUiSelectionToolbarRenderService : SelectionToolbarRenderService() {
+open class SysUiSelectionToolbarRenderService
+@Inject
+constructor(private val selectionToolbarActionInflater: SelectionToolbarActionInflater) :
+    SelectionToolbarRenderService() {
 
     // Only show one toolbar, dismiss the old ones and remove from cache
     internal val toolbarCache = mutableMapOf<Int, SelectionToolbar>()
@@ -44,7 +49,14 @@ open class SysUiSelectionToolbarRenderService : SelectionToolbarRenderService() 
             val useNewToolbar = android.view.flags.Flags.forwardTextSelectionToSystemui()
             val toolbar: SelectionToolbar =
                 if (useNewToolbar) {
-                    RemoteSelectionToolbar(uid, this, showInfo, callback, ::onPasteAction)
+                    RemoteSelectionToolbar(
+                        uid,
+                        this,
+                        showInfo,
+                        callback,
+                        ::onPasteAction,
+                        selectionToolbarActionInflater,
+                    )
                 } else {
                     RemoteSelectionToolbarLegacy(uid, this, showInfo, callback, ::onPasteAction)
                 }

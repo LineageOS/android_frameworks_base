@@ -30,6 +30,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbar
 import com.android.systemui.selectiontoolbar.app.ui.RemoteSelectionToolbarLegacy
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflater
+import com.android.systemui.selectiontoolbar.app.ui.SelectionToolbarActionInflaterImpl
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -45,11 +47,14 @@ class SysUiSelectionToolbarRenderServiceTest : SysuiTestCase() {
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Mock private lateinit var callback: SelectionToolbarRenderCallback
+    private val selectionToolbarActionInflater = SelectionToolbarActionInflaterImpl()
 
     private lateinit var service: TestSysUiSelectionToolbarRenderService
 
-    class TestSysUiSelectionToolbarRenderService(context: Context) :
-        SysUiSelectionToolbarRenderService() {
+    class TestSysUiSelectionToolbarRenderService(
+        context: Context,
+        inflater: SelectionToolbarActionInflater,
+    ) : SysUiSelectionToolbarRenderService(inflater) {
         init {
             attachBaseContext(context)
         }
@@ -58,7 +63,7 @@ class SysUiSelectionToolbarRenderServiceTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        service = TestSysUiSelectionToolbarRenderService(context)
+        service = TestSysUiSelectionToolbarRenderService(context, selectionToolbarActionInflater)
     }
 
     private fun createShowInfo(): ShowInfo {
