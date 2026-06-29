@@ -295,6 +295,10 @@ internal class ExpandableControllerImpl(
     override val transitionSource: TransitionSource
         get() = transitionDelegate.source
 
+    init {
+        shape.checkCornerRadiusIsNotNegative()
+    }
+
     override fun onDispose() {
         transitionDelegate.disposeController()
     }
