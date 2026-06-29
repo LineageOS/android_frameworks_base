@@ -46,7 +46,7 @@ class NotificationStackAppearanceInteractor
 constructor(
     private val viewHeightRepository: NotificationViewHeightRepository,
     private val placeholderRepository: NotificationPlaceholderRepository,
-    sceneInteractor: LegacySceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     shadeModeInteractor: ShadeModeInteractor,
 ) {
     /** The bounds of the notification stack in the current scene. */

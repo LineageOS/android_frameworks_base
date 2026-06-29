@@ -26,8 +26,6 @@ import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.ObservableTransitionState.Idle
 import com.android.compose.animation.scene.ObservableTransitionState.Transition
-import com.android.compose.animation.scene.ObservableTransitionState.Transition.ChangeScene
-import com.android.compose.animation.scene.ObservableTransitionState.Transition.OverlayTransition
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.Flags.dualShadeNsslExpansionFix
@@ -45,7 +43,6 @@ import com.android.systemui.scene.domain.interactor.SceneBackInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
@@ -56,13 +53,12 @@ import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNoti
 import com.android.systemui.statusbar.notification.stack.domain.interactor.LockscreenDisplayConfig
 import com.android.systemui.statusbar.notification.stack.domain.interactor.LockscreenNotificationsInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackVisibilityInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
 import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimClipping
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_DELAYED_STACK_FADE_IN
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_SCRIM_ALPHA
 import com.android.systemui.util.kotlin.ActivatableFlowDumper
 import com.android.systemui.util.kotlin.ActivatableFlowDumperImpl
 import com.android.systemui.util.state.ObservableState
@@ -91,6 +87,7 @@ constructor(
     @ShadeDisplayAware private val configuration: ConfigurationState,
     placeholderStateStorage: NotificationPlaceholderStateStorage,
     private val stackAppearanceInteractor: NotificationStackAppearanceInteractor,
+    private val stackVisibilityInteractor: NotificationStackVisibilityInteractor,
     private val lockscreenNotificationsInteractor: LockscreenNotificationsInteractor,
     brightnessMirrorShowingInteractorLazy: Lazy<BrightnessMirrorShowingInteractor>,
     private val shadeInteractor: ShadeInteractor,
@@ -111,79 +108,6 @@ constructor(
     override suspend fun onActivated() {
         activateFlowDumper()
     }
-
-    private fun expandFractionWhileIdle(idleState: Idle, backScene: SceneKey?): Float =
-        if (
-            !shouldSuppressNotifications(idleState.currentScene, backScene) &&
-                (idleState.currentScene.showsNotifications() ||
-                    Overlays.NotificationsShade in idleState.currentOverlays)
-        ) {
-            1f
-        } else {
-            0f
-        }
-
-    private fun expandFractionDuringSceneChange(sceneChange: ChangeScene): Flow<Float> =
-        with(sceneChange) {
-            when {
-                // Remain fully expanded when transitioning to AOD, to enable fading out in place
-                // (i.e. no collapse animation).
-                (key == ToAlwaysOnDisplay) && fromScene.showsNotifications() -> flowOf(1f)
-
-                // Transitions following variable Shade expansion
-                isTransitioningBetween(Scenes.Gone, Scenes.Shade) ||
-                    isTransitioningBetween(Scenes.Occluded, Scenes.Shade) ||
-                    isTransitioningBetween(Scenes.Communal, Scenes.Shade) ||
-                    isTransitioningBetween(Scenes.Dream, Scenes.Shade) ||
-                    isTransitioning(from = Scenes.Shade, to = Scenes.Lockscreen) ->
-                    shadeInteractor.shadeExpansionFlow
-
-                // Transitions following delayed variable QS expansion
-                isTransitioningBetween(Scenes.Gone, Scenes.QuickSettings) ->
-                    shadeInteractor.qsExpansionFlow
-                        .map { qsExpansion ->
-                            // During QS expansion, increase fraction at same rate as scrim alpha,
-                            // but start when scrim alpha is at EXPANSION_FOR_DELAYED_STACK_FADE_IN.
-                            (qsExpansion / EXPANSION_FOR_MAX_SCRIM_ALPHA -
-                                    EXPANSION_FOR_DELAYED_STACK_FADE_IN)
-                                .coerceIn(0f, 1f)
-                        }
-                        .distinctUntilChanged()
-
-                // Special case: Keep collapsed when entering Lockscreen from Gone to avoid showing
-                // the stack early.
-                isTransitioning(from = Scenes.Gone, to = Scenes.Lockscreen) -> flowOf(0f)
-
-                // Special case: keep collapsed when transitioning between Lockscreen and Occluded
-                // to avoid showing the stack when pressing the power button twice in quick
-                // succession when already occluded (which goes from Occluded to Lockscreen and
-                // back).
-                isTransitioningBetween(Scenes.Lockscreen, Scenes.Occluded) -> flowOf(0f)
-
-                // Stay fully expanded if Lockscreen is involved or both scenes show notifications
-                // (Covers: Lockscreen <-> Communal|Dream, Shade <-> QuickSettings, etc.)
-                isTransitioningFromOrTo(Scenes.Lockscreen) ||
-                    (fromScene.showsNotifications() && toScene.showsNotifications()) -> flowOf(1f)
-
-                // Default to collapsed
-                // TODO(b/356596436): If notification shade overlay is open, we'll reach this point
-                //  and the expansion fraction in that case should be `shadeExpansion`.
-                else -> flowOf(0f)
-            }
-        }
-
-    private fun expandFractionDuringOverlayTransition(
-        transitionState: OverlayTransition
-    ): Flow<Float> =
-        transitionState.currentOverlays.flatMapLatest { currentOverlays ->
-            when {
-                transitionState.currentScene.showsNotifications() -> flowOf(1f)
-                transitionState.isTransitioningFromOrTo(Overlays.NotificationsShade) ->
-                    shadeInteractor.shadeExpansionFlow
-                Overlays.NotificationsShade in currentOverlays -> flowOf(1f)
-                else -> flowOf(0f)
-            }
-        }
 
     val qsExpandFraction: Flow<Float> =
         shadeInteractor.qsExpansionFlow.dumpWhileCollecting("qsExpandFraction")
@@ -253,16 +177,7 @@ constructor(
      * transitioning from Shade to QuickSettings scenes.
      */
     val expandFraction: Flow<Float> =
-        combine(sceneInteractor.transitionStateFlow, sceneBackInteractor.backScene, ::Pair)
-            .flatMapLatestConflated { (transitionState, backScene) ->
-                when (transitionState) {
-                    is Idle -> flowOf(expandFractionWhileIdle(transitionState, backScene))
-                    is ChangeScene -> expandFractionDuringSceneChange(transitionState)
-                    is OverlayTransition -> expandFractionDuringOverlayTransition(transitionState)
-                }
-            }
-            .distinctUntilChanged()
-            .dumpWhileCollecting("expandFraction")
+        stackVisibilityInteractor.expandFraction.dumpWhileCollecting("expandFraction")
 
     /**
      * The width fraction to apply to the shelf, in the range [0..1]. 0 indicates the shelf width
@@ -657,25 +572,6 @@ constructor(
         return this is Transition &&
             fromContent == Scenes.Lockscreen &&
             toContent.isNotificationsShade()
-    }
-
-    private fun SceneKey.showsNotifications(): Boolean {
-        return when (this) {
-            Scenes.Lockscreen,
-            Scenes.Shade,
-            Scenes.QuickSettings -> true
-
-            else -> false
-        }
-    }
-
-    /**
-     * Returns true if notifications should be suppressed when entering the [currentScene] from the
-     * given [backScene] origin.
-     */
-    private fun shouldSuppressNotifications(currentScene: SceneKey, backScene: SceneKey?): Boolean {
-        return currentScene == Scenes.QuickSettings &&
-            (backScene == Scenes.Communal || backScene == Scenes.Dream)
     }
 
     @AssistedFactory
