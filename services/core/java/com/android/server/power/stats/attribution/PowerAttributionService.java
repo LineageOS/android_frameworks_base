@@ -54,7 +54,6 @@ public class PowerAttributionService extends SystemService {
         public long energy;
         public long duration;
         public String name;
-        public int pid;
     }
 
     private final Context mContext;
@@ -188,7 +187,6 @@ public class PowerAttributionService extends SystemService {
                     CpuEnergyAttributionStats stats = mProcessStats.get(key);
                     if (stats == null) {
                         stats = new CpuEnergyAttributionStats();
-                        stats.pid = pid;
                         mProcessStats.put(key, stats);
                     }
                     stats.energy += energy;
@@ -243,7 +241,6 @@ public class PowerAttributionService extends SystemService {
                 copy.energy = original.energy;
                 copy.duration = original.duration;
                 copy.name = original.name;
-                copy.pid = original.pid;
                 snapshot.put(key, copy);
             }
         }
@@ -265,6 +262,8 @@ public class PowerAttributionService extends SystemService {
             ipw.println("--------------------------------------------------------------------------"
                     + "-----------------------");
             for (int i = 0; i < snapshot.size(); i++) {
+                long key = snapshot.keyAt(i);
+                int pid = (int) (key >>> KEY_PID_SHIFT);
                 CpuEnergyAttributionStats stats = snapshot.valueAt(i);
                 double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
                 double durationSec = stats.duration / NANOS_PER_SECOND;
@@ -273,7 +272,7 @@ public class PowerAttributionService extends SystemService {
                 String name = stats.name != null ? stats.name : "unknown";
 
                 ipw.println(String.format(Locale.getDefault(),
-                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", stats.pid, name, energyMws,
+                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", pid, name, energyMws,
                         durationSec, powerMw));
             }
         }
