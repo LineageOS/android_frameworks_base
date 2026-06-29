@@ -430,6 +430,57 @@ public class TransitionTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testCreateInfo_InvisibleClosePromotion() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        ArrayMap<WindowContainer, Transition.ChangeInfo> changes = transition.mChanges;
+        ArraySet<WindowContainer> participants = transition.mParticipants;
+
+        final Task rootTask = createTask(mDisplayContent);
+        makeTaskOrganized(rootTask);
+        final DisplayArea tda = rootTask.getDisplayArea();
+        final Task openTask = createTaskInRootTask(rootTask, 0);
+        final ActivityRecord opening = createActivityRecord(openTask);
+        final Task closeTask = createTaskInRootTask(rootTask, 0);
+        final ActivityRecord closing = createActivityRecord(closeTask);
+
+        // Start states.
+        changes.put(rootTask,
+                new Transition.ChangeInfo(rootTask, false /* vis */, false /* exChg */));
+        changes.put(openTask,
+                new Transition.ChangeInfo(openTask, false /* vis */, true /* exChg */));
+        changes.put(closeTask,
+                new Transition.ChangeInfo(closeTask, false /* vis */, true /* exChg */));
+        changes.put(tda, new Transition.ChangeInfo(tda, false /* vis */, false /* exChg */));
+        changes.put(opening, new Transition.ChangeInfo(opening, false /* vis */, true /* exChg */));
+        changes.put(closing, new Transition.ChangeInfo(closing, false /* vis */, true /* exChg */));
+        fillChangeMap(changes, tda);
+
+        // End states.
+        opening.setVisibleRequested(true);
+        closing.setVisibleRequested(false);
+        closing.setRemovalRequested(true);
+
+        final int transit = transition.mType;
+        int flags = 0;
+
+        // Check promotion
+        participants.add(opening);
+        participants.add(closing);
+        ArrayList<Transition.ChangeInfo> targets =
+                Transition.calculateTargets(participants, changes);
+        TransitionInfo info = Transition.calculateTransitionInfo(transit, flags, targets, mMockT);
+
+        // opening task leaf promoted, but invisibly closing task leaf is kept in targets
+        assertNull(info.getChange(openTask.mRemoteToken.toWindowContainerToken()));
+        assertNotNull(info.getChange(closeTask.mRemoteToken.toWindowContainerToken()));
+        // root task kept in targets (it is organized)
+        assertNotNull(info.getChange(rootTask.mRemoteToken.toWindowContainerToken()));
+        // TDA in targets (root promotion)
+        assertNotNull(info.getChange(tda.mRemoteToken.toWindowContainerToken()));
+    }
+
+    @Test
     public void testCreateInfo_existenceChange() {
         final Transition transition = createTestTransition(TRANSIT_OPEN);
 
