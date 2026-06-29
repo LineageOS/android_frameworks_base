@@ -82,16 +82,23 @@ public class LooperDoctorTest {
     private com.android.internal.dev.perfetto.sdk.PerfettoTrace.Session mSessionV3;
 
     private void setupLooperAndLooperDoctor() {
+        setupLooperAndLooperDoctor(-1);
+    }
+
+    private void setupLooperAndLooperDoctor(long throttleMs) {
         LooperDoctor.sDropThreadRefOnExit = true;
         mThread = new HandlerThread("mq_test_thread");
         mThread.start();
         final Handler handler = mThread.getThreadHandler();
 
-        mLooperDoctor = new LooperDoctor.Builder()
+        LooperDoctor.Builder builder = new LooperDoctor.Builder()
                 .setLateMessageThresholdMs(MESSAGE_LATE_MS)
                 .setMaxQueueLength(MAX_MESSAGE_QUEUE_LEN)
-                .setMaxHandlerRuntimeMs(MAX_HANDLER_RUNTIME_MS)
-                .build();
+                .setMaxHandlerRuntimeMs(MAX_HANDLER_RUNTIME_MS);
+        if (throttleMs >= 0) {
+            builder.setMinTriggerIntervalMs(throttleMs);
+        }
+        mLooperDoctor = builder.build();
         mLooper = handler.getLooper();
         mLooper.setLooperDoctor(mLooperDoctor);
     }
@@ -211,6 +218,36 @@ public class LooperDoctorTest {
         traceData = endTrace();
 
         checkForTrigger(traceData, LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH, false);
+
+        teardownLooperAndLooperDoctor();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
+    public void testThrottling() throws Exception {
+        // Setup with 1 second throttle
+        setupLooperAndLooperDoctor(1000);
+
+        // First trigger: should succeed
+        beginTrace(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH);
+        mLooperDoctor.checkMessageQueueLength(MAX_MESSAGE_QUEUE_LEN + 1);
+        byte[] traceData = endTrace();
+        checkForTrigger(traceData, LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH, true);
+
+        // Second trigger (immediate): should be throttled
+        beginTrace(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH);
+        mLooperDoctor.checkMessageQueueLength(MAX_MESSAGE_QUEUE_LEN * 2 + 1);
+        traceData = endTrace();
+        checkForTrigger(traceData, LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH, false);
+
+        // Wait for throttle to expire
+        SystemClock.sleep(1100);
+
+        // Third trigger: should succeed now
+        beginTrace(LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH);
+        mLooperDoctor.checkMessageQueueLength(MAX_MESSAGE_QUEUE_LEN * 4 + 1);
+        traceData = endTrace();
+        checkForTrigger(traceData, LOOPER_DOCTOR_TRIGGER_QUEUE_LENGTH, true);
 
         teardownLooperAndLooperDoctor();
     }
