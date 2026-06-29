@@ -23,6 +23,7 @@ import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.TransferAction;
@@ -44,7 +45,9 @@ import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Central service for handling policy changes, evaluation, reporting for Data Leak Prevention
@@ -69,6 +72,9 @@ public final class DataLeakPreventionService {
 
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
+
+    @GuardedBy("getLockObject()")
+    private final Set<Integer> mScreenCaptureDisallowedUsers = new HashSet<>();
 
     @VisibleForTesting
     final DataLeakPreventionManagerInternal mLocalService =
@@ -146,7 +152,7 @@ public final class DataLeakPreventionService {
             int targetUserId = UserHandle.getUserId(targetUid);
             for (String sPkg : sourcePackages) {
                 for (String tPkg : targetPackages) {
-                    rule =evaluateDataLeakPrevention(sourceUserId, sPkg,
+                    rule = evaluateDataLeakPrevention(sourceUserId, sPkg,
                             targetUserId, tPkg, TransferAction.ACTION_TYPE_DATA_TRANSFER);
                     if (rule != null) {
                         // First match wins.
@@ -173,26 +179,77 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isScreenCaptureDataLeakPreventionEnabled(List<Integer> userIds) {
-            // TODO: b/522112506 - implement
+            // TODO: b/522112506 - Evaluate DLP policy.
+            // Fallback to AE policy.
+            if (userIds == null || userIds.isEmpty()) {
+                return false;
+            }
+            synchronized (getLockObject()) {
+                if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
+                    return true;
+                }
+                for (int userId : userIds) {
+                    if (mScreenCaptureDisallowedUsers.contains(userId)) {
+                        return true;
+                    }
+                }
+            }
             return false;
         }
 
         @Override
         public boolean isScreenCaptureAllowed(@UserIdInt int userId) {
-            // TODO: b/522112506 - implement
-            return true;
+            // TODO: b/522112506 - Evaluate DLP policy.
+            // Fallback to AE policy.
+            synchronized (getLockObject()) {
+                return !mScreenCaptureDisallowedUsers.contains(userId)
+                        && !mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL);
+            }
         }
 
         @Override
         public DataLeakPreventionVerdict isScreenCaptureAllowed(
                 List<Integer> sourceUids, int targetUid) {
-            // TODO: b/522112506 - implement
+            // TODO: b/522112506 - Evaluate DLP policy.
+            // Fallback to AE policy. Currently AE policy causes WMS to redact the
+            // window, so return redact verdict.
+            if (sourceUids == null || sourceUids.isEmpty()) {
+                return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+            }
+            List<Integer> redactedUids = new ArrayList<>();
+            synchronized (getLockObject()) {
+                if (mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL)) {
+                    redactedUids.addAll(sourceUids);
+                } else {
+                    for (int uid : sourceUids) {
+                        int userId = UserHandle.getUserId(uid);
+                        if (mScreenCaptureDisallowedUsers.contains(userId)) {
+                            redactedUids.add(uid);
+                        }
+                    }
+                }
+            }
+            if (!redactedUids.isEmpty()) {
+                DataLeakPreventionVerdictRedact redact = new DataLeakPreventionVerdictRedact();
+                int[] redactArray = new int[redactedUids.size()];
+                for (int i = 0; i < redactedUids.size(); i++) {
+                    redactArray[i] = redactedUids.get(i);
+                }
+                redact.redactAppUids = redactArray;
+                return DataLeakPreventionVerdict.redact(redact);
+            }
             return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
         }
 
         @Override
         public void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed) {
-            // TODO: b/522112506 - implement
+            synchronized (getLockObject()) {
+                if (disallowed) {
+                    mScreenCaptureDisallowedUsers.add(userId);
+                } else {
+                    mScreenCaptureDisallowedUsers.remove(userId);
+                }
+            }
         }
 
         @Override
