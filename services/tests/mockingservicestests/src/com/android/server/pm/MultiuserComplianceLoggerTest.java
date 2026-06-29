@@ -22,16 +22,11 @@ import static android.os.Process.ROOT_UID;
 import static android.os.Process.SHELL_UID;
 import static android.os.UserHandle.USER_ALL;
 import static android.os.UserHandle.USER_SYSTEM;
-import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
 import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
-import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
-import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE;
 import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_FILES;
 import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_PREFS;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_LOCKED;
-import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
 import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKED;
-import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNLOCKING;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -43,9 +38,8 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
@@ -55,6 +49,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.PermissionResult;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Process;
 import android.os.SystemProperties;
 import android.os.UserHandle;
@@ -83,6 +79,12 @@ import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 public final class MultiuserComplianceLoggerTest {
 
@@ -203,6 +205,8 @@ public final class MultiuserComplianceLoggerTest {
         mLogger.logUserlessContextCallFromSystemProcess("I.just.call", "Stevie.Wonder:1984");
         mLogger.logUserlessContextCallFromSystemProcess("Call.me", "Blondie:1980");
 
+        assertPendingMessagesAndFlushHandler(3);
+
         expect.withMessage("dump() after logging userless context calls from system process")
                 .that(dump(mLogger))
                 .contains("""
@@ -219,6 +223,8 @@ public final class MultiuserComplianceLoggerTest {
     public void testLogUserlessContextCall_duplicateCallerIgnored() {
         mLogger.logUserlessContextCallFromSystemProcess("pkg", "caller1");
         mLogger.logUserlessContextCallFromSystemProcess("pkg", "caller1"); // Duplicate
+
+        assertPendingMessagesAndFlushHandler(2);
 
         expect.withMessage("dump after duplicate call")
                 .that(dump(mLogger))
@@ -527,7 +533,7 @@ public final class MultiuserComplianceLoggerTest {
         mLogger.logUserlessContextCallFromSystemProcess("I.just.call.to.say.I.love.you",
                 "Stevie.Wonder:1984");
 
-        assertPendingMessagesAndFlushHandler(6);
+        assertPendingMessagesAndFlushHandler(7);
 
         mLogger.reset();
 
@@ -652,6 +658,126 @@ public final class MultiuserComplianceLoggerTest {
     }
 
     @Test
+    public void testLogUserlessContextCallFromSystemProcess_concurrency() throws Exception {
+        runConcurrently((logger, threadId, iteration) -> {
+            logger.logUserlessContextCallFromSystemProcess(
+                    "pkg_" + threadId + "_" + iteration, "caller_" + iteration);
+        });
+    }
+
+    @Test
+    public void testLogGetMainUserCall_concurrency() throws Exception {
+        runConcurrently((logger, threadId, iteration) -> {
+            logger.logGetMainUserCall(1000 + threadId + iteration);
+        });
+    }
+
+    @Test
+    public void testLogIsMainUserCall_concurrency() throws Exception {
+        runConcurrently((logger, threadId, iteration) -> {
+            logger.logIsMainUserCall(1000 + threadId + iteration);
+        });
+    }
+
+    @Test
+    public void testLogLaunchedHsuActivity_concurrency() throws Exception {
+        runConcurrently((logger, threadId, iteration) -> {
+            logger.logLaunchedHsuActivity(new ComponentName(
+                    "pkg_" + threadId + "_" + iteration, "cls_" + iteration));
+        });
+    }
+
+    @Test
+    public void testLogBlockedHsuActivity_concurrency() throws Exception {
+        runConcurrently((logger, threadId, iteration) -> {
+            logger.logBlockedHsuActivity(new ComponentName(
+                    "pkg_" + threadId + "_" + iteration, "cls_" + iteration));
+        });
+    }
+
+    @Test
+    public void testLogBlockedHsuNotification_concurrency() throws Exception {
+        Notification notification = new Notification.Builder(mTargetContext, "TEST").build();
+
+        runConcurrently((logger, threadId, iteration) -> {
+            StatusBarNotification sbn = newStatusBarNotification(
+                    "pkg_" + threadId + "_" + iteration, iteration, "tag_" + iteration,
+                    notification, USER_ALL);
+            logger.logBlockedHsuNotification(sbn);
+        });
+    }
+
+    @Test
+    public void testLogPostedHsuNotification_concurrency() throws Exception {
+        Notification notification = new Notification.Builder(mTargetContext, "TEST").build();
+
+        runConcurrently((logger, threadId, iteration) -> {
+            StatusBarNotification sbn = newStatusBarNotification(
+                    "pkg_" + threadId + "_" + iteration, iteration, "tag_" + iteration,
+                    notification, USER_ALL);
+            logger.logPostedHsuNotification(sbn);
+        });
+    }
+
+    @Test
+    public void testLogContextStorageIssue_concurrency() throws Exception {
+        when(mMockPackageManager.getPackageUidAsUser(anyString(), anyInt())).thenReturn(10001);
+        runConcurrently((logger, threadId, iteration) -> {
+            logger.logContextStorageIssue(
+                    CONTEXT_ISSUE_STORAGE_ACCESS_FILES,
+                    USER_LOCK_LOGGING_STATUS_LOCKED,
+                    USER_SYSTEM,
+                    "pkg_" + threadId,
+                    "caller_" + iteration);
+        });
+    }
+
+    private void runConcurrently(
+            ThrowingConsumer<MultiuserComplianceLogger> loggingCall)
+            throws Exception {
+        HandlerThread handlerThread = new HandlerThread("runConcurrently");
+        handlerThread.start();
+        try {
+            Handler handler = new Handler(handlerThread.getLooper());
+            MultiuserComplianceLogger logger = new MultiuserComplianceLogger(
+                    mMockContext, handler, mInjector);
+
+            if (DEBUG) {
+                Log.d(TAG, "runConcurrently(): starting concurrency test");
+            }
+
+            int numThreads = 10;
+            int numIterations = 100;
+            ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+            List<Future<?>> futures = new ArrayList<>();
+
+            for (int i = 0; i < numThreads; i++) {
+                final int threadId = i;
+                futures.add(executor.submit(() -> {
+                    for (int j = 0; j < numIterations; j++) {
+                        try {
+                            loggingCall.accept(logger, threadId, j);
+                        } catch (Exception e) {
+                            Log.e(TAG, "Exception in concurrent thread execution", e);
+                            throw new RuntimeException(e);
+                        }
+                    }
+                }));
+            }
+
+            executor.shutdown();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+
+            // Propagate exceptions thrown in background execution to fail the test.
+            for (Future<?> future : futures) {
+                future.get();
+            }
+        } finally {
+            handlerThread.quitSafely();
+        }
+    }
+
+    @Test
     public void testContextStorageIssues_equalsHashcode() {
         var issue1 = new MultiuserComplianceLogger.ContextStorageIssue(
                 1, 2, 3, "pkg", "caller");
@@ -751,5 +877,10 @@ public final class MultiuserComplianceLoggerTest {
                 .that(mHandler.getPendingMessages())
                 .hasSize(expectedNumberOfMessages);
         mHandler.flush();
+    }
+
+    @FunctionalInterface
+    private interface ThrowingConsumer<T> {
+        void accept(T logger, int threadId, int iteration) throws Exception;
     }
 }

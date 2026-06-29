@@ -232,7 +232,7 @@ final class MultiuserComplianceLogger extends Binder {
     }
 
     @VisibleForTesting
-    static record ContextStorageIssue(
+    record ContextStorageIssue(
             @ContextIssueType int issueType,
             @UserLockLoggingStatus int userLockLoggingStatus,
             int userId,
@@ -242,7 +242,8 @@ final class MultiuserComplianceLogger extends Binder {
         void dump(IndentingPrintWriter pw) {
             pw.print("[pkg="); pw.print(packageName);
             pw.print(", userId="); pw.print(userId);
-            pw.print(", lockState="); pw.print(userLockLoggingStatusToString(userLockLoggingStatus));
+            pw.print(", lockState=");
+            pw.print(userLockLoggingStatusToString(userLockLoggingStatus));
             pw.print(", issueType="); pw.print(contextStorageIssueToString(issueType));
             pw.print(", caller="); pw.print(caller);
             pw.print("]");
@@ -328,8 +329,10 @@ final class MultiuserComplianceLogger extends Binder {
                  CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE,
                  CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP,
                  CONTEXT_ISSUE_STORAGE_ACCESS_CRATES -> {
-                // Note: other methods don't need to check callingUid due to max entries limitations.
-                logContextStorageIssue(issueType, userLockLoggingStatus, userId, packageName, caller);
+                // Note: other methods don't need to check callingUid due to max entries
+                // limitations.
+                logContextStorageIssue(
+                        issueType, userLockLoggingStatus, userId, packageName, caller);
             }
             default -> Slogf.e(TAG, "logContextIssue(): invalid issue type %d", issueType);
         }
@@ -343,15 +346,17 @@ final class MultiuserComplianceLogger extends Binder {
         if (mContextUserlessCalls == null) {
             return;
         }
-        var issues = mContextUserlessCalls.get(pkgName);
-        if (issues == null) {
-            issues = new ArraySet<>();
-            mContextUserlessCalls.put(pkgName, issues);
-        }
-        if (issues.contains(caller)) {
-            return;
-        }
-        issues.add(caller);
+        mHandler.post(() -> {
+            var issues = mContextUserlessCalls.get(pkgName);
+            if (issues == null) {
+                issues = new ArraySet<>();
+                mContextUserlessCalls.put(pkgName, issues);
+            }
+            if (issues.contains(caller)) {
+                return;
+            }
+            issues.add(caller);
+        });
     }
 
     // TODO(b/414326600): we need to resolve the uid -> package when saving the metrics, otherwise
