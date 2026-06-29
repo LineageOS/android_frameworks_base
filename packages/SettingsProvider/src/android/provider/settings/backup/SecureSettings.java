@@ -359,5 +359,13 @@ public class SecureSettings {
         Settings.Secure.IME_SWITCHER_BUTTON_IN_NAVBAR_ENABLED,
         Settings.Secure.RAISE_TRIGGER_DEFAULT_ASSISTANT,
         Settings.Secure.LSKF_RECOVERY_ENABLED,
+        Settings.Secure.DESKTOP_EFFECTS_PORTRAIT_RELIGHT,
+        Settings.Secure.DESKTOP_EFFECTS_FACE_RETOUCH,
+        Settings.Secure.DESKTOP_EFFECTS_STUDIO_MIC,
+        Settings.Secure.DESKTOP_EFFECTS_STUDIO_QUALITY_MIC,
+        Settings.Secure.DESKTOP_EFFECTS_NOISE_CANCELLATION,
+        Settings.Secure.DESKTOP_EFFECTS_DIRECTIONAL_AUDIO_ISOLATION,
+        Settings.Secure.DESKTOP_EFFECTS_BLUR_LEVEL,
+        Settings.Secure.DESKTOP_EFFECTS_CAMERA_FRAMING,
     };
 }
