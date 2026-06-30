@@ -30,6 +30,7 @@ import android.util.SparseIntArray;
 
 import com.android.internal.util.Preconditions;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -375,14 +376,18 @@ public class VibratorInfo implements Parcelable {
      * Query the estimated duration of given preset.
      *
      * @param presetId Which preset to query for.
-     * @return The duration in milliseconds estimated for the preset, or zero if preset not
-     * supported.
+     * @return The duration estimated for the preset as a {@link Duration}.
+     * @throws IllegalArgumentException if the preset is not supported.
      */
     @android.annotation.SuppressLint("WrongConstant")
     @android.annotation.FlaggedApi(Flags.FLAG_COMPOSITION_API)
-    public int getPresetDuration(
+    @NonNull
+    public Duration getPresetDuration(
             @VibrationEffect.Preset.PresetType int presetId) {
-        return getPrimitiveDuration(presetId);
+        if (!isPresetSupported(presetId)) {
+            throw new IllegalArgumentException("Unsupported preset: " + presetId);
+        }
+        return Duration.ofMillis(getPrimitiveDuration(presetId));
     }
 
     @Hide
