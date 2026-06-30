@@ -51,7 +51,6 @@ import android.util.Slog;
 import android.util.TimingsTraceLog;
 import android.view.WindowManager;
 import android.webkit.WebViewFactory;
-import android.widget.TextView;
 
 import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.util.FrameworkStatsLog;
@@ -223,7 +222,6 @@ public class ZygoteInit {
 
     private static void preloadTextResources() {
         Hyphenator.init();
-        TextView.preloadFontCache();
     }
 
     private static void preloadCompatConfig() {

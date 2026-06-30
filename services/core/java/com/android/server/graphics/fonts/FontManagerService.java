@@ -173,9 +173,6 @@ public final class FontManagerService extends IFontManager.Stub {
                         @Override
                         @Nullable
                         public SharedMemory getSerializedSystemFontMap() {
-                            if (!Typeface.ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
-                                return null;
-                            }
                             mServiceStarted.join();
                             return mService.getCurrentFontMap();
                         }
@@ -269,27 +266,20 @@ public final class FontManagerService extends IFontManager.Stub {
         mContext = context;
         mIsSafeMode = safeMode;
 
-        if (Flags.useOptimizedBoottimeFontLoading()) {
-            Slog.i(TAG, "Using optimized boot-time font loading.");
-            SystemServerInitThreadPool.submit(() -> {
-                initialize();
-
-                // Set system font map only if there is updatable font directory.
-                // If there is no updatable font directory, `initialize` will have already loaded
-                // the system font map, so there's no need to set the system font map again here.
-                synchronized (mUpdatableFontDirLock) {
-                    if  (mUpdatableFontDir != null) {
-                        setSystemFontMap();
-                    }
-                }
-                serviceStarted.complete(null);
-            }, "FontManagerService_create");
-        } else {
-            Slog.i(TAG, "Not using optimized boot-time font loading.");
+        Slog.i(TAG, "Using optimized boot-time font loading.");
+        SystemServerInitThreadPool.submit(() -> {
             initialize();
-            setSystemFontMap();
+
+            // Set system font map only if there is updatable font directory.
+            // If there is no updatable font directory, `initialize` will have already loaded
+            // the system font map, so there's no need to set the system font map again here.
+            synchronized (mUpdatableFontDirLock) {
+                if  (mUpdatableFontDir != null) {
+                    setSystemFontMap();
+                }
+            }
             serviceStarted.complete(null);
-        }
+        }, "FontManagerService_create");
 
         if (Typeface.FrozenTextFlags.defaultFontCustomization()) {
             String[] genericFamilies = mContext.getResources().getStringArray(
@@ -381,11 +371,9 @@ public final class FontManagerService extends IFontManager.Stub {
         synchronized (mUpdatableFontDirLock) {
             mUpdatableFontDir = createUpdatableFontDir();
             if (mUpdatableFontDir == null) {
-                if (Flags.useOptimizedBoottimeFontLoading()) {
-                    // If fs-verity is not supported, load preinstalled system font map and use it
-                    // for all apps.
-                    Typeface.loadPreinstalledSystemFontMap();
-                }
+                // If fs-verity is not supported, load preinstalled system font map and use it
+                // for all apps.
+                Typeface.loadPreinstalledSystemFontMap();
                 setSerializedFontMap(serializeSystemServerFontMap());
                 return;
             }

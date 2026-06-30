@@ -114,8 +114,7 @@ public class Typeface {
         private FrozenTextFlags() {}
     }
 
-    @Hide
-    public static final boolean ENABLE_LAZY_TYPEFACE_INITIALIZATION = true;
+
 
     private static class NoImagePreloadHolder {
         static final NativeAllocationRegistry sRegistry =
@@ -227,9 +226,7 @@ public class Typeface {
      */
     @TestApi
     public static @Nullable SharedMemory getSystemFontMapSharedMemory() {
-        if (ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
-            Objects.requireNonNull(sSystemFontMapSharedMemory);
-        }
+        Objects.requireNonNull(sSystemFontMapSharedMemory);
         return sSystemFontMapSharedMemory;
     }
 
@@ -1867,11 +1864,7 @@ public class Typeface {
         }
     }
 
-    static {
-        if (!ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
-            loadPreinstalledSystemFontMap();
-        }
-    }
+
 
     @Override
     public boolean equals(Object o) {
