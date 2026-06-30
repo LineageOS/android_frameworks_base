@@ -39,8 +39,10 @@ import com.android.systemui.kairos.mergeWith
 import com.android.systemui.kairos.switchEvents
 import com.android.systemui.kairos.toColdConflatedFlow
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.notifications.visualalerts.headsup.shared.UmoHeadsUp
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor.MediaChipInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active as ActiveChipModel
@@ -163,10 +165,18 @@ private fun mediaChip(
     val startContent =
         session.background?.let { artwork -> HeadlineItemContent.ClippedIconItem(icon = artwork) }
             ?: HeadlineItemContent.IconItem(session.appIconModel.appIcon)
+    val endContent =
+        HeadlineItemContent.AnimatedIconItem(
+            playingRes = R.raw.audio_bars_playing_small,
+            inRes = R.raw.audio_bars_in_small,
+            outRes = R.raw.audio_bars_out_small,
+            idleRes = R.drawable.audio_bars_idle,
+            isPlaying = session.state == MediaSessionState.Playing,
+        )
     return HeadlineChipItemViewModel(
         key = HeadlineItemKey.HeadlineChipItemKey(session.key),
         startContents = listOf(startContent),
-        endContents = listOf(TextBasedContent.TextItem(Text.Loaded(session.title))),
+        endContents = listOf(endContent),
         expandable = expandable,
         clickBehavior = clickBehavior,
     )
