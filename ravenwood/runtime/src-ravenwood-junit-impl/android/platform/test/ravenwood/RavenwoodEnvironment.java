@@ -477,6 +477,18 @@ public final class RavenwoodEnvironment {
         return getIntEnvVar("RAVENWOOD_DUMP_TIMEOUT_SECONDS", 4);
     }
 
+    private final BoolCache mIsOnCiServer = BoolCache.with(() ->
+            "1".equals(System.getProperty("ravenwood.ci_mode"))
+                    || getBoolEnvVar("RAVENWOOD_SIMULATE_CI_MODE"));
+
+    /**
+     * @return TRUE if we're running on the CI server. NOTE: We shouldn't change the behavior
+     * on a local run and on a CI run, so we really shouldn't overuse it.
+     */
+    public boolean isOnCiServer() {
+        return mIsOnCiServer.get();
+    }
+
     /** Reads a per-module environmental int variable. */
     public int getIntEnvVar(String keyName, int defValue) {
         var v = getEnvVar(keyName, "");
