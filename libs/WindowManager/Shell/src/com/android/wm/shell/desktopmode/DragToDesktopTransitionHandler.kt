@@ -170,7 +170,8 @@ sealed class DragToDesktopTransitionHandler(
                 context.createContextAsUser(userToLaunchWith, /* flags= */ 0),
                 /* requestCode= */ 0,
                 launchHomeIntent,
-                FLAG_MUTABLE or FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT or FILL_IN_COMPONENT,
+                FLAG_MUTABLE or FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT or FILL_IN_COMPONENT
+                    or PendingIntent.FLAG_CANCEL_CURRENT,
                 options.toBundle(),
                 userToLaunchWith,
             )
