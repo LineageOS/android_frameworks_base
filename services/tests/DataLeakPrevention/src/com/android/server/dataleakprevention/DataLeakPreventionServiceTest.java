@@ -33,13 +33,12 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.UserHandle;
 
-import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -323,26 +322,79 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testIsScreenCaptureDataLeakPreventionEnabled_defaultFalse() {
-        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(0))).isFalse();
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                List.of(USER_ID_1))).isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureDataLeakPreventionEnabled_aEPolicy_disallowedUser_returnsTrue() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                List.of(USER_ID_1))).isTrue();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_aEPolicy_diffUser_returnsFalse() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                List.of(USER_ID_UNTRUSTED))).isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureDlpEnabled_aEPolicy_allUsersDisallowed_returnsTrue() {
+        mInternalService.setScreenCaptureDisallowedUser(UserHandle.USER_ALL, true);
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(
+                List.of(USER_ID_1))).isTrue();
     }
 
     @Test
     public void testIsScreenCaptureAllowed_singleArg_defaultTrue() {
-        assertThat(mInternalService.isScreenCaptureAllowed(0)).isTrue();
+        assertThat(mInternalService.isScreenCaptureAllowed(USER_ID_1)).isTrue();
     }
 
     @Test
     public void testIsScreenCaptureAllowed_twoArgs_defaultAllowed() {
         DataLeakPreventionVerdict verdict = mInternalService.isScreenCaptureAllowed(
-                /* sourceUids= */ List.of(1001), /* targetUid= */ 1000);
+                /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
         assertThat(verdict.getTag()).isEqualTo(DataLeakPreventionVerdict.allow);
     }
 
     @Test
-    public void testSetScreenCaptureDisallowedUser_doesNotCrash() {
-        // Should not crash, currently a stub
-        mInternalService.setScreenCaptureDisallowedUser(0, true);
-        mInternalService.setScreenCaptureDisallowedUser(0, false);
+    public void testIsScreenCaptureAllowed_twoArgs_aEPolicy_disallowedUser_returnsRedact() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        // The existing AE policy only checks source, not target.
+        // So the returned verdict is still redact even though target belongs to the
+        // same user.
+        DataLeakPreventionVerdict verdict = mInternalService.isScreenCaptureAllowed(
+                /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+        assertThat(verdict.getTag()).isEqualTo(DataLeakPreventionVerdict.redact);
+        assertThat(verdict.getRedact().redactAppUids).isEqualTo(new int[] {SOURCE_UID});
+    }
+
+    @Test
+    public void testIsScreenCaptureAllowed_twoArgs_aEPolicy_mixed_returnsRedact() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        // The existing AE policy only checks source, not target.
+        // So the returned verdict is still redact even though target belongs to the
+        // same user.
+        DataLeakPreventionVerdict verdict = mInternalService.isScreenCaptureAllowed(
+                /* sourceUids= */ List.of(SOURCE_UID, SOURCE_UID_UNTRUSTED),
+                /* targetUid= */ TARGET_UID);
+        assertThat(verdict.getTag()).isEqualTo(DataLeakPreventionVerdict.redact);
+        assertThat(verdict.getRedact().redactAppUids).isEqualTo(new int[] {SOURCE_UID});
+    }
+
+    @Test
+    public void testSetScreenCaptureDisallowedUser_aEPolicy_disallowed_returnsFalse() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        assertThat(mInternalService.isScreenCaptureAllowed(USER_ID_1)).isFalse();
+    }
+
+    @Test
+    public void testSetScreenCaptureDisallowedUser_aEPolicy_allowed_returnsTrue() {
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, false);
+        assertThat(mInternalService.isScreenCaptureAllowed(USER_ID_1)).isTrue();
     }
 
     @Test
