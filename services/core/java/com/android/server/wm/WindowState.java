@@ -325,7 +325,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     final boolean mLayoutAttached;
     final boolean mIsImWindow;
     final boolean mIsWallpaper;
-    private final boolean mIsFloatingLayer;
     int mViewVisibility;
 
     private String mName;
@@ -1141,7 +1140,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                     || mAttrs.type == TYPE_INPUT_METHOD_DIALOG;
             mIsWallpaper = mAttrs.type == TYPE_WALLPAPER;
         }
-        mIsFloatingLayer = mIsImWindow || mIsWallpaper;
 
         if (mActivityRecord != null && mActivityRecord.mShowForAllUsers) {
             // Windows for apps that can show for all users should also show when the device is
@@ -4517,10 +4515,9 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             pw.println(prefix + "mParentWindow=" + getParentWindow()
                     + " mLayoutAttached=" + mLayoutAttached);
         }
-        if (mIsImWindow || mIsWallpaper || mIsFloatingLayer) {
+        if (mIsImWindow || mIsWallpaper) {
             pw.println(prefix + "mIsImWindow=" + mIsImWindow
-                    + " mIsWallpaper=" + mIsWallpaper
-                    + " mIsFloatingLayer=" + mIsFloatingLayer);
+                    + " mIsWallpaper=" + mIsWallpaper);
         }
         if (dumpAll) {
             pw.print(prefix); pw.print("mBaseLayer="); pw.print(mBaseLayer);
