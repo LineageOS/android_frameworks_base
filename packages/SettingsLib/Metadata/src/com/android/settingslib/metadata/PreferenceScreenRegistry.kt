@@ -24,7 +24,8 @@ import com.android.settingslib.datastore.ApiContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -194,7 +195,7 @@ object PreferenceScreenRegistry {
      * Create an instance of a specific screen based on key, regardless of parameterization.
      * This method is used solely for getting the metadata of a screen.
      */
-    fun createScreenInstanceForMetadata(
+    suspend fun createScreenInstanceForMetadata(
         context: Context,
         screenKey: String?,
         apiContext: ApiContext
@@ -213,21 +214,17 @@ object PreferenceScreenRegistry {
      * Create an instance of a specific screen based on key, regardless of parameterization.
      * This method is used solely for getting the metadata of a screen.
      */
-    fun createScreenInstanceForMetadata(context: Context, factory: PreferenceScreenMetadataFactory, apiContext: ApiContext): PreferenceScreenMetadata? =
+    suspend fun createScreenInstanceForMetadata(context: Context, factory: PreferenceScreenMetadataFactory, apiContext: ApiContext): PreferenceScreenMetadata? =
         when (factory) {
             !is PreferenceScreenMetadataParameterizedFactory -> factory.create(context)
             else -> {
                 if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                    runBlocking {
-                        factory.keyParameters(context, apiContext).firstOrNull()?.let {
-                            factory.createWithKeyParameters(context, it)
-                        }
+                    factory.keyParameters(context, apiContext).firstOrNull()?.let {
+                        factory.createWithKeyParameters(context, it)
                     }
                 } else {
-                    runBlocking {
-                        factory.parameters(context).firstOrNull() ?.let {
-                            factory.create(context, it)
-                        }
+                    factory.parameters(context).firstOrNull() ?.let {
+                        factory.create(context, it)
                     }
                 }
             }
@@ -235,6 +232,7 @@ object PreferenceScreenRegistry {
 
     private val preferenceToScreenMap = ConcurrentHashMap<String, String>()
     private val isEagerInitDone = AtomicBoolean(false)
+    private val mutex = Mutex()
 
     /** Registers a mapping between preference key and screen key. */
     @JvmStatic
@@ -246,13 +244,11 @@ object PreferenceScreenRegistry {
      * Returns the screen key for the given preference key.
      * If the mapping is not found, it triggers eager initialization of all screens.
      */
-    @JvmStatic
-    fun getScreenKeyForPreference(context: Context, preferenceKey: String): String? {
+    suspend fun getScreenKeyForPreference(context: Context, preferenceKey: String): String? {
         preferenceToScreenMap[preferenceKey]?.let { return it }
 
         // Synchronize the eager initialization process to prevent race conditions.
-        synchronized(this) {
-            // TODO(b/529685026) Consider if Mutex is a more idiomatic Kotlin approach here.
+        mutex.withLock {
             // Check again inside the synchronized block in case another thread
             // completed the initialization while this thread was waiting for the lock.
             preferenceToScreenMap[preferenceKey]?.let { return it }
@@ -264,9 +260,9 @@ object PreferenceScreenRegistry {
         }
     }
 
-    private fun eagerInitialize(context: Context) {
+    private suspend fun eagerInitialize(context: Context) {
         val apiContext = apiContextGenerator(context)
-        apiPreferenceScreenFactories.forEach { screenKey, factory ->
+        apiPreferenceScreenFactories.forEachAsync { screenKey, factory ->
             try {
                 // Trigger screen creation to run its DSL and register preferences
                 createScreenInstanceForMetadata(context, factory, apiContext)
