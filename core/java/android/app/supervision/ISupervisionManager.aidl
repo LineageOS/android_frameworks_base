@@ -50,4 +50,6 @@ interface ISupervisionManager {
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION)")
     void setShouldAllowBypassingSupervisionRoleQualification(boolean allowBypassing);
     void setUserRestrictionForUser(int userId, String restriction, boolean enabled);
+    void startSupervisionSession(int userId, String sessionKey, IBinder token);
+    void stopAllSupervisionSessions(int userId);
 }
