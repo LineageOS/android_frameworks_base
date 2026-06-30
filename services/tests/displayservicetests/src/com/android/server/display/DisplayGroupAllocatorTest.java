@@ -52,6 +52,9 @@ public class DisplayGroupAllocatorTest {
     @Mock
     LogicalDisplay mLogicalDisplayMock;
 
+    @Mock
+    DisplayDevice mDisplayDeviceMock;
+
     DisplayGroupAllocator.Injector mInjector;
 
     @Before
@@ -153,6 +156,8 @@ public class DisplayGroupAllocatorTest {
         mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
         mDga.initLater(mTestableContext);
 
+        setupMockVirtualDisplay(DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH
+                | DisplayDeviceInfo.FLAG_TRUSTED);
         doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
         assertTrue(mDga.isDesktopModeSupportedOnDisplayLocked(
                 mLogicalDisplayMock, Display.TYPE_VIRTUAL));
@@ -167,6 +172,8 @@ public class DisplayGroupAllocatorTest {
         mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
         mDga.initLater(mTestableContext);
 
+        setupMockVirtualDisplay(DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH
+                | DisplayDeviceInfo.FLAG_TRUSTED);
         doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
         assertEquals(DisplayGroupAllocator.GROUP_TYPE_SECONDARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_VIRTUAL));
@@ -181,8 +188,17 @@ public class DisplayGroupAllocatorTest {
         mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
         mDga.initLater(mTestableContext);
 
+        setupMockVirtualDisplay(DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH
+                | DisplayDeviceInfo.FLAG_TRUSTED);
         doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
         assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_VIRTUAL));
+    }
+
+    private void setupMockVirtualDisplay(int flags) {
+        doReturn(mDisplayDeviceMock).when(mLogicalDisplayMock).getPrimaryDisplayDeviceLocked();
+        DisplayDeviceInfo info = new DisplayDeviceInfo();
+        info.flags = flags;
+        doReturn(info).when(mDisplayDeviceMock).getDisplayDeviceInfoLocked();
     }
 }
