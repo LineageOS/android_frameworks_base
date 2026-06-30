@@ -1502,6 +1502,16 @@ flag {
 }
 
 flag {
+    name: "qs_edit_mode_tooltip_hover_dismiss"
+    namespace: "systemui"
+    description: "Enables the hover exit dismissal for the QS edit mode button tooltip."
+    bug: "525149410"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "qs_ime_tile"
     namespace: "systemui"
     description: "Enables the Quick Settings IME tile."
