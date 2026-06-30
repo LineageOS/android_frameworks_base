@@ -40,15 +40,15 @@ import java.io.PrintWriter;
  */
 class NavBarFadeAnimationController extends FadeAnimationController {
     private static final int FADE_IN_DURATION =
-            gesturePapercutsPart1() && navbarRecentsHandleFade() ? 200 : 266;
+            shouldFadeNavbarAndRecents() ? 200 : 266;
     private static final int FADE_OUT_DURATION =
-            gesturePapercutsPart1() && navbarRecentsHandleFade() ? 100 : 133;
+            shouldFadeNavbarAndRecents() ? 100 : 133;
     private static final Interpolator FADE_IN_INTERPOLATOR =
-            gesturePapercutsPart1() && navbarRecentsHandleFade()
+            shouldFadeNavbarAndRecents()
                     ? new PathInterpolator(0f, 0f, 1f, 1f)
                     : new PathInterpolator(0f, 0f, 0f, 1f);
     private static final Interpolator FADE_OUT_INTERPOLATOR =
-            gesturePapercutsPart1() && navbarRecentsHandleFade()
+            shouldFadeNavbarAndRecents()
                     ? new PathInterpolator(0f, 0f, 1f, 1f)
                     : new PathInterpolator(0.2f, 0f, 1f, 1f);
 
@@ -64,13 +64,13 @@ class NavBarFadeAnimationController extends FadeAnimationController {
     NavBarFadeAnimationController(@NonNull DisplayContent displayContent) {
         super(displayContent);
         mNavigationBar = displayContent.getDisplayPolicy().getNavigationBar();
-        mFadeInAnimation = gesturePapercutsPart1() && navbarRecentsHandleFade()
+        mFadeInAnimation = shouldFadeNavbarAndRecents()
                 ? new AlphaAnimation(0.08f, 1f)
                 : new AlphaAnimation(0f, 1f);
         mFadeInAnimation.setDuration(FADE_IN_DURATION);
         mFadeInAnimation.setInterpolator(FADE_IN_INTERPOLATOR);
 
-        mFadeOutAnimation = gesturePapercutsPart1() && navbarRecentsHandleFade()
+        mFadeOutAnimation = shouldFadeNavbarAndRecents()
                 ? new AlphaAnimation(1f, 0.08f)
                 : new AlphaAnimation(1f, 0f);
         mFadeOutAnimation.setDuration(FADE_OUT_DURATION);
@@ -131,7 +131,7 @@ class NavBarFadeAnimationController extends FadeAnimationController {
         final AsyncRotationController controller =
                 mDisplayContent.getAsyncRotationController();
         final Runnable fadeAnim;
-        if (!(gesturePapercutsPart1() && navbarRecentsHandleFade())) {
+        if (!shouldFadeNavbarAndRecents()) {
             fadeAnim = () -> fadeWindowToken(show, mNavigationBar.mToken,
                     ANIMATION_TYPE_TOKEN_TRANSFORM);
         } else {
@@ -223,7 +223,7 @@ class NavBarFadeAnimationController extends FadeAnimationController {
     void fadeOutAndInSequentially(@Nullable SurfaceControl.Transaction t, long totalDuration,
             SurfaceControl fadeOutParent, SurfaceControl fadeInParent) {
         mPlaySequentially = true;
-        if (gesturePapercutsPart1() && navbarRecentsHandleFade()) {
+        if (shouldFadeNavbarAndRecents()) {
             mFadeOutAnimation.setDuration(FADE_OUT_DURATION);
             mFadeInAnimation.setDuration(FADE_IN_DURATION);
         } else if (totalDuration > 0) {
@@ -236,7 +236,7 @@ class NavBarFadeAnimationController extends FadeAnimationController {
         mFadeOutParent = fadeOutParent;
         mFadeInParent = fadeInParent;
 
-        if (!(gesturePapercutsPart1() && navbarRecentsHandleFade())) {
+        if (!shouldFadeNavbarAndRecents()) {
             fadeWindowToken(false, t);
         } else {
             // Phase 1: Start fade-out in the app window
@@ -265,6 +265,10 @@ class NavBarFadeAnimationController extends FadeAnimationController {
                 }
             });
         }
+    }
+
+    static boolean shouldFadeNavbarAndRecents() {
+        return gesturePapercutsPart1() && navbarRecentsHandleFade();
     }
 
     /**
@@ -298,7 +302,7 @@ class NavBarFadeAnimationController extends FadeAnimationController {
         @Override
         public boolean shouldDeferAnimationFinish(@NonNull Runnable endDeferFinishCallback) {
             if (mPlaySequentially) {
-                if (!mShow && !(gesturePapercutsPart1() && navbarRecentsHandleFade())) {
+                if (!mShow && !shouldFadeNavbarAndRecents()) {
                     fadeWindowToken(true);
                 }
                 return false;
