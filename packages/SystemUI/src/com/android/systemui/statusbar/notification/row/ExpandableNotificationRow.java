@@ -3970,7 +3970,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 }
             }
 
-            mAnimatedNotificationBackground.onAppearAnimationUpdate(
+            mAnimatedNotificationBackground.onAppearAnimationUpdated(
                     appearFraction, left, top, right, bottom);
             scaleAndTranslateContentForAnimatedBackground(widthFraction, left, top, right, bottom);
             setOutlineRect(left, top, right, bottom);
@@ -4089,7 +4089,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     @Override
     protected void onAppearAnimationStarted(boolean isAppear, ClipSide clipSide) {
         mIsAppearing = isAppear;
-        mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear = */ isAppear);
+        mLogger.logAppearAnimationStarted(mLoggingKey, /* isAppear= */ isAppear);
         if (usingAnimatedBackground()) {
             mForceUnclippedBackground = isAppear;
             if (isAppear) {
@@ -4098,7 +4098,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 // the shader to start with a circular shape by setting the max radius first to
                 // avoid a square shape.
                 mAnimatedNotificationBackground.setRadii(getMaxRadius(), getMaxRadius());
-                mAnimatedNotificationBackground.onAppearAnimationStart(
+                mAnimatedNotificationBackground.onAppearAnimationStarted(
                         getWidth(), getIntrinsicHeight(), clipSide);
                 View content = getContentView();
                 View visibleChild = getVisibleChildOfContent(content);

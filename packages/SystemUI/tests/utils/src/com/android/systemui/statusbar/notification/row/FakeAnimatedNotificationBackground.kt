@@ -38,22 +38,22 @@ constructor(context: Context, public val wrappedMock: AnimatedNotificationBackgr
             minSize = SizeF(0f, 0f),
         )
 
-    open override fun onAppearAnimationStart(
+    open override fun onAppearAnimationStarted(
         targetWidth: Int,
         targetHeight: Int,
         clipSide: ExpandableView.ClipSide,
     ) {
-        wrappedMock?.onAppearAnimationStart(targetWidth, targetHeight, clipSide)
+        wrappedMock?.onAppearAnimationStarted(targetWidth, targetHeight, clipSide)
     }
 
-    open override fun onAppearAnimationUpdate(
+    open override fun onAppearAnimationUpdated(
         fraction: Float,
         left: Int,
         top: Int,
         right: Int,
         bottom: Int,
     ) {
-        wrappedMock?.onAppearAnimationUpdate(fraction, left, top, right, bottom)
+        wrappedMock?.onAppearAnimationUpdated(fraction, left, top, right, bottom)
     }
 
     open override fun onAppearAnimationSkipped() {
