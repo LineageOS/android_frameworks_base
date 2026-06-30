@@ -585,6 +585,7 @@ public class TrustTokenManagerService extends SystemService {
 
         MetricsLogger.TrustTokenState pullState() {
             return new MetricsLogger.TrustTokenState()
+                    .setInitialized(true)
                     .setHasProvider(true)
                     .setHasTrustAnchor(mImpl.mTrustAnchor != null)
                     .setAuthorityFallback(mImpl.mAuthorityFallback)
@@ -875,7 +876,7 @@ public class TrustTokenManagerService extends SystemService {
             if (mInitialized.get()) {
                 state = impl().pullState();
             } else {
-                state = new MetricsLogger.TrustTokenState().setHasProvider(false);
+                state = new MetricsLogger.TrustTokenState().setInitialized(false);
             }
             data.add(state.build());
             return StatsManager.PULL_SUCCESS;
