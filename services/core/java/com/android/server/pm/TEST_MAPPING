@@ -376,6 +376,38 @@
       ]
     }
   ],
+"kernel-presubmit": [
+    {
+      "name": "CtsUsesLibraryHostTestCases"
+    },
+    {
+      "name": "CtsClassloaderSplitsHostTestCases"
+    },
+    {
+      "name": "PackageManagerServiceHostTests",
+      "options": [
+        {
+          "include-annotation": "android.platform.test.annotations.Presubmit"
+        }
+      ]
+    },
+    {
+      "name": "CtsPackageManagerHostTestCases",
+      "options": [
+        { "include-filter": "android.appsecurity.cts.PkgInstallSignatureVerificationTest" },
+        {
+          "include-annotation": "android.platform.test.annotations.Presubmit"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.LargeTest"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        { "exclude-annotation": "org.junit.Ignore" }
+      ]
+    }
+  ],
   "presubmit-large":[
     {
       "name": "CtsPackageManagerTestCases",
