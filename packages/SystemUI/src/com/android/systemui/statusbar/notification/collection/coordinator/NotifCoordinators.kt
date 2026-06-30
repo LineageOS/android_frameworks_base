@@ -124,6 +124,7 @@ constructor(
         mOrderedSections.add(ongoingNotifsCoordinator.sectioner) // Ongoing
         if (NmContextualDisplayLaunch.isEnabled) {
             mOrderedSections.add(highlightsCoordinator.highlightsSectioner) // Highlights
+            mOrderedSections.add(conversationCoordinator.peopleAlertingSectioner) // People Alerting
         } else {
             mOrderedSections.add(conversationCoordinator.priorityPeopleSectioner) // Priority People
             mOrderedSections.add(conversationCoordinator.peopleAlertingSectioner) // People Alerting
