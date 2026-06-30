@@ -460,7 +460,7 @@ public class RavenwoodInternalUtils {
         }
 
         private final BoolSupplier mSupplier;
-        private Boolean mValue = null;
+        private volatile Boolean mValue = null;
 
         public static BoolCache with(@NonNull BoolSupplier supplier) {
             return new BoolCache(supplier);
@@ -483,7 +483,7 @@ public class RavenwoodInternalUtils {
         }
 
         private final IntSupplier mSupplier;
-        private Integer mValue = null;
+        private volatile Integer mValue = null;
 
         public static IntCache with(@NonNull IntSupplier supplier) {
             return new IntCache(supplier);
@@ -507,8 +507,8 @@ public class RavenwoodInternalUtils {
         }
 
         private final RefSupplier<T> mSupplier;
-        private boolean mInitialized;
-        private T mValue = null;
+        private volatile boolean mInitialized;
+        private volatile T mValue = null;
 
         /** Create a new cache */
         public static <T> RefCache<T> with(@NonNull RefSupplier<T> supplier) {
