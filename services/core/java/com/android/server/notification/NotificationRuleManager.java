@@ -698,6 +698,10 @@ public class NotificationRuleManager {
 
     protected boolean isClassificationAdjustmentAllowed(@UserIdInt int userId) {
         NotificationRule staticBundleRule = getStaticBundleRule(userId);
+        if (staticBundleRule == null || staticBundleRule.getFilters().isEmpty()) {
+            Slog.wtf(TAG, "Malformed bundle rule for user " + userId, new RuntimeException(""));
+            return true;
+        }
         NotificationRule.Filter filter = staticBundleRule.getFilters().getFirst();
         return staticBundleRule.isEnabled() && (filter.getUsers().isEmpty()
                 || filter.getUsers().contains(UserHandle.of(userId)));
