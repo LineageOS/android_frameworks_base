@@ -25,11 +25,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.LocusId
 import android.content.pm.UserInfo
+import android.net.Uri
 import android.os.Binder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.os.UserHandle
 import android.service.contentsafety.IContentSafetyAppService
+import android.util.ArraySet
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn
@@ -42,6 +44,8 @@ import com.android.server.appbinding.finders.ContentSafetyAppServiceFinder
 import com.android.server.pm.UserManagerInternal
 import com.android.server.testutils.mock
 import com.android.server.testutils.whenever
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
 import java.util.function.Consumer
@@ -61,6 +65,7 @@ import org.mockito.Mock
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.anyLong
+import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -80,6 +85,7 @@ class ContentRestrictionServiceTest {
     private var callingUid: Int = 0
     private val callingPackageName = "com.test.app"
     private val filterAppPackage = "com.example.filterapp"
+    private val mockUri = Uri.parse("content://mock")
 
     @get:Rule
     val extendedMockitoRule =
@@ -105,7 +111,7 @@ class ContentRestrictionServiceTest {
     fun setUp() {
         MockitoAnnotations.openMocks(this)
 
-        val tempFile = java.io.File.createTempFile("test_pfd", null)
+        val tempFile = File.createTempFile("test_pfd", null)
         tempFile.deleteOnExit()
         val realPfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
         mockData = org.mockito.Mockito.spy(realPfd)
@@ -177,7 +183,7 @@ class ContentRestrictionServiceTest {
         setServiceEnabled(false)
 
         val callback = mock<IContentSafetyCallback>()
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
 
         service.requestClassification(userId, content, callback)
 
@@ -220,7 +226,7 @@ class ContentRestrictionServiceTest {
         setServiceEnabled(true)
 
         val callback = mock<IContentSafetyCallback>()
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection =
             createMockExceptionConnection(filterAppPackage, RemoteException("Test Exception"))
 
@@ -246,7 +252,7 @@ class ContentRestrictionServiceTest {
         setServiceEnabled(true)
 
         val callback = mock<IContentSafetyCallback>()
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection = createMockNullBinderConnection(filterAppPackage)
 
         service.requestClassification(userId, content, callback)
@@ -282,7 +288,7 @@ class ContentRestrictionServiceTest {
         service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
 
         val callback = mock<IContentSafetyCallback>()
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
 
         val conn1 = createMockConnection("app1", true)
         val conn2 = createMockConnection("app2", true)
@@ -306,6 +312,112 @@ class ContentRestrictionServiceTest {
     }
 
     @Test
+    @Throws(RemoteException::class, IOException::class)
+    fun testRequestClassification_multipleApps_withPipe_multiplexesSuccessfully() {
+        val packages = listOf("app1", "app2")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+
+        val pipe = ParcelFileDescriptor.createPipe()
+        val readPfd = pipe[0]
+        val writePfd = pipe[1]
+
+        ParcelFileDescriptor.AutoCloseOutputStream(writePfd).use { os ->
+            os.write("Hello, World!".toByteArray(Charsets.UTF_8))
+        }
+
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(readPfd).build()
+        val callback = mock<IContentSafetyCallback>()
+
+        val receivedContent1 = AtomicReference<ClassifiableContent>()
+        val receivedContent2 = AtomicReference<ClassifiableContent>()
+        val receivedText1 = AtomicReference<String>()
+        val receivedText2 = AtomicReference<String>()
+        val conn1 = createMockConnection("app1", true, receivedContent1, receivedText1)
+        val conn2 = createMockConnection("app2", true, receivedContent2, receivedText2)
+
+        service.requestClassification(userId, content, callback)
+
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(
+                eq(ContentSafetyAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
+
+        consumerCaptor.value.accept(conn1)
+        consumerCaptor.value.accept(conn2)
+
+        val pfd1 = receivedContent1.get()?.data
+        val pfd2 = receivedContent2.get()?.data
+
+        assertNotNull(pfd1)
+        assertNotNull(pfd2)
+        assertTrue(pfd1 !== readPfd)
+        assertTrue(pfd2 !== readPfd)
+        assertTrue(pfd1 !== pfd2)
+
+        assertEquals("Hello, World!", receivedText1.get())
+        assertEquals("Hello, World!", receivedText2.get())
+    }
+
+    @Test
+    @Throws(RemoteException::class, IOException::class)
+    fun testRequestClassification_multipleApps_withSocket_multiplexesSuccessfully() {
+        val packages = listOf("app1", "app2")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+
+        val socketPair = ParcelFileDescriptor.createSocketPair()
+        val socketA = socketPair[0]
+        val socketB = socketPair[1]
+
+        ParcelFileDescriptor.AutoCloseOutputStream(socketB).use { os ->
+            os.write("Socket Data!".toByteArray(Charsets.UTF_8))
+        }
+
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(socketA).build()
+        val callback = mock<IContentSafetyCallback>()
+
+        val receivedContent1 = AtomicReference<ClassifiableContent>()
+        val receivedContent2 = AtomicReference<ClassifiableContent>()
+        val receivedText1 = AtomicReference<String>()
+        val receivedText2 = AtomicReference<String>()
+        val conn1 = createMockConnection("app1", true, receivedContent1, receivedText1)
+        val conn2 = createMockConnection("app2", true, receivedContent2, receivedText2)
+
+        service.requestClassification(userId, content, callback)
+
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(
+                eq(ContentSafetyAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
+
+        consumerCaptor.value.accept(conn1)
+        consumerCaptor.value.accept(conn2)
+
+        val pfd1 = receivedContent1.get()?.data
+        val pfd2 = receivedContent2.get()?.data
+
+        assertNotNull(pfd1)
+        assertNotNull(pfd2)
+        assertTrue(pfd1 !== socketA)
+        assertTrue(pfd2 !== socketA)
+        assertTrue(pfd1 !== pfd2)
+
+        assertEquals("Socket Data!", receivedText1.get())
+        assertEquals("Socket Data!", receivedText2.get())
+    }
+
+    @Test
     @Throws(RemoteException::class)
     fun testRequestClassification_multipleApps_oneBlocks_returnsFalse() {
         val packages = listOf("app1", "app2")
@@ -314,7 +426,7 @@ class ContentRestrictionServiceTest {
         service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
 
         val callback = mock<IContentSafetyCallback>()
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
 
         val conn1 = createMockConnection("app1", true)
         val conn2 = createMockConnection("app2", false)
@@ -342,6 +454,7 @@ class ContentRestrictionServiceTest {
         val content = mock<ClassifiableContent>()
         whenever(content.id).thenReturn(null)
         whenever(content.data).thenReturn(mockData)
+        doThrow(IllegalArgumentException("LocusId cannot be null")).whenever(content).validate()
 
         val callback = mock<IContentSafetyCallback>()
 
@@ -361,6 +474,7 @@ class ContentRestrictionServiceTest {
         whenever(content.id).thenReturn(mockLocusId)
         whenever(content.mimeType).thenReturn(null)
         whenever(content.data).thenReturn(mockData)
+        doThrow(IllegalArgumentException("MIME type cannot be null")).whenever(content).validate()
 
         val callback = mock<IContentSafetyCallback>()
 
@@ -461,12 +575,12 @@ class ContentRestrictionServiceTest {
 
     @Test
     fun testRequestClassification_writableFd_closesFdAndThrows() {
-        val tempFile = java.io.File.createTempFile("test_pfd_writable", null)
-        tempFile.deleteOnExit()
-        val realPfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_WRITE)
-        val writableSpy = org.mockito.Mockito.spy(realPfd)
-        val content =
-            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(writableSpy).build()
+        val content = mock<ClassifiableContent>()
+        whenever(content.data).thenReturn(mockData)
+        doThrow(IllegalArgumentException("ParcelFileDescriptor is not read-only"))
+            .whenever(content)
+            .validate()
+
         val callback = mock<IContentSafetyCallback>()
 
         try {
@@ -477,13 +591,14 @@ class ContentRestrictionServiceTest {
             assertTrue(e.message!!.contains("ParcelFileDescriptor is not read-only"))
         }
 
-        verify(writableSpy).close()
+        verify(mockData).close()
     }
 
     private fun createMockConnection(
         packageName: String,
         allowed: Boolean,
         receivedContent: AtomicReference<ClassifiableContent>? = null,
+        receivedText: AtomicReference<String>? = null,
     ): AppServiceConnection {
         val connection = mock<AppServiceConnection>()
         val appServiceStub =
@@ -493,6 +608,18 @@ class ContentRestrictionServiceTest {
                     callback: IContentSafetyCallback,
                 ) {
                     receivedContent?.set(content)
+                    val pfd = content.data
+                    if (pfd != null && receivedText != null) {
+                        try {
+                            val text =
+                                ParcelFileDescriptor.AutoCloseInputStream(pfd)
+                                    .readBytes()
+                                    .toString(Charsets.UTF_8)
+                            receivedText.set(text)
+                        } catch (e: Exception) {
+                            // ignore
+                        }
+                    }
                     callback.onResult(
                         ContentClassificationResult(
                             content.id,
@@ -579,7 +706,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testCreateContentRestrictedIntent_afterBlock_doesNotLeakPackageExtra() {
         setServiceEnabled(true)
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection = createMockConnection(filterAppPackage, false)
 
         requestClassificationAndAccept(content, connection)
@@ -605,7 +732,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testCreateContentRestrictedIntent_afterRemoteError_doesNotLeakPackageExtra() {
         setServiceEnabled(true)
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection = createMockErrorConnection(filterAppPackage, 1, "error")
 
         requestClassificationAndAccept(content, connection)
@@ -629,7 +756,7 @@ class ContentRestrictionServiceTest {
         service.mInternal.setContentRestrictionPackages(userId, dpcPackages, "device_policy")
         service.mInternal.setContentRestrictionPackages(userId, userPackages, "supervision")
 
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
 
         val conn1 = createMockConnection("app1", false)
         val conn2 = createMockConnection("app2", false)
@@ -660,7 +787,7 @@ class ContentRestrictionServiceTest {
             .thenReturn(packages)
         service.mInternal.setContentRestrictionPackages(userId, packages, "device_policy")
 
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
 
         val conn1 = createMockConnection("app1", false)
         val conn2 = createMockConnection("app2", false)
@@ -687,7 +814,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testCreateContentRestrictedIntent_afterAllowReclassification_clearsCache() {
         setServiceEnabled(true)
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val callback = mock<IContentSafetyCallback>()
 
         val connectionBlock = createMockConnection(filterAppPackage, false)
@@ -726,7 +853,7 @@ class ContentRestrictionServiceTest {
         service.mInternal.setContentRestrictionPackages(userId, packages, "device_policy")
         service.mInternal.setContentRestrictionPackages(userId, packages, "supervision")
 
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val callback = mock<IContentSafetyCallback>()
         val connection = createMockConnection("app1", true)
 
@@ -744,7 +871,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testGetClassifyingPackage_foreignCaller_throwsSecurityException() {
         setServiceEnabled(true)
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection = createMockConnection(filterAppPackage, false)
 
         requestClassificationAndAccept(content, connection)
@@ -764,7 +891,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testOnUserRemoved_clearsUserCache() {
         setServiceEnabled(true)
-        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").build()
+        val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection = createMockConnection(filterAppPackage, false)
 
         requestClassificationAndAccept(content, connection)
@@ -781,6 +908,132 @@ class ContentRestrictionServiceTest {
 
         // Cache is now evicted, so getClassifyingPackage returns null
         assertNull(service.getClassifyingPackage(userId, callerPackage, mockLocusId))
+    }
+
+    @Test
+    @Throws(RemoteException::class, IOException::class)
+    fun testRequestClassification_rateLimiterExhausted_fallsBackToOriginalPfd() {
+        val packages = listOf("app1", "app2")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+
+        // Exhaust the rate limiter by adding 100 dummy multiplexers
+        val dummyContent =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
+        val dummyHolders = ArraySet<String>()
+        for (i in 0 until 100) {
+            service.addActiveMultiplexerForTesting(
+                ContentRestrictionService.StreamMultiplexer(dummyContent, dummyHolders, service)
+            )
+        }
+
+        val pipe = ParcelFileDescriptor.createPipe()
+        val readPfd = pipe[0]
+
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(readPfd).build()
+        val callback = mock<IContentSafetyCallback>()
+
+        val receivedContent1 = AtomicReference<ClassifiableContent>()
+        val receivedContent2 = AtomicReference<ClassifiableContent>()
+        val conn1 = createMockConnection("app1", true, receivedContent1, AtomicReference())
+        val conn2 = createMockConnection("app2", true, receivedContent2, AtomicReference())
+
+        service.requestClassification(userId, content, callback)
+
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(
+                eq(ContentSafetyAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
+
+        consumerCaptor.value.accept(conn1)
+        consumerCaptor.value.accept(conn2)
+
+        val pfd1 = receivedContent1.get()?.data
+        val pfd2 = receivedContent2.get()?.data
+
+        // When rate limiter is exhausted, we degrade gracefully and pass the original client PFD
+        // directly.
+        // So they should point to the exact same original PFD object (or be equivalent)
+        assertEquals(readPfd, pfd1)
+        assertEquals(readPfd, pfd2)
+
+        service.clearActiveMultiplexersForTesting()
+    }
+
+    @Test
+    @Throws(RemoteException::class, IOException::class)
+    fun testRequestClassification_multipleApps_oneWriteFails_othersSucceed() {
+        val packages = listOf("app1", "app2")
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+
+        val pipe = ParcelFileDescriptor.createPipe()
+        val readPfd = pipe[0]
+        val writePfd = pipe[1]
+
+        ParcelFileDescriptor.AutoCloseOutputStream(writePfd).use { os ->
+            os.write("Hello, World!".toByteArray(Charsets.UTF_8))
+        }
+
+        val content =
+            ClassifiableContent.Builder(mockLocusId, "text/plain").setData(readPfd).build()
+        val callback = mock<IContentSafetyCallback>()
+
+        val receivedContent1 = AtomicReference<ClassifiableContent>()
+        val receivedContent2 = AtomicReference<ClassifiableContent>()
+        val receivedText2 = AtomicReference<String>()
+
+        // Mock App 1: immediately closes its PFD (causes write failure in system server)
+        val conn1 = mock<AppServiceConnection>()
+        val appServiceStub1 =
+            object : IContentSafetyAppService.Stub() {
+                override fun onClassifyContent(
+                    content: ClassifiableContent,
+                    callback: IContentSafetyCallback,
+                ) {
+                    receivedContent1.set(content)
+                    content.data?.close() // Crash/close stream
+                    callback.onResult(
+                        ContentClassificationResult(
+                            content.id,
+                            ContentClassificationResult.TYPE_ALLOWED,
+                        )
+                    )
+                }
+
+                override fun onContentSafetyEnabled(enabled: Boolean) {}
+            }
+        whenever(conn1.getServiceBinder()).thenReturn(appServiceStub1)
+        whenever(conn1.getPackageName()).thenReturn("app1")
+        whenever(conn1.isConnected()).thenReturn(true)
+
+        // Mock App 2: normal app
+        val conn2 = createMockConnection("app2", true, receivedContent2, receivedText2)
+
+        service.requestClassification(userId, content, callback)
+
+        verify(mockAppBindingService)
+            .dispatchAppServiceEvent(
+                eq(ContentSafetyAppServiceFinder::class.java),
+                eq(userId),
+                consumerCaptor.capture(),
+                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
+            )
+
+        consumerCaptor.value.accept(conn1)
+        consumerCaptor.value.accept(conn2)
+
+        // Verify that App 2 still receives the full text successfully
+        assertEquals("Hello, World!", receivedText2.get())
+
+        // And verify that classification completes successfully
+        verify(callback).onResult(any())
     }
 
     private fun setServiceEnabled(enabled: Boolean) {

@@ -16,6 +16,13 @@
 
 package android.app.contentsafety;
 
+import static android.system.OsConstants.F_GETFL;
+import static android.system.OsConstants.O_ACCMODE;
+import static android.system.OsConstants.O_RDONLY;
+import static android.system.OsConstants.O_RDWR;
+import static android.system.OsConstants.S_ISFIFO;
+import static android.system.OsConstants.S_ISSOCK;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -24,9 +31,12 @@ import android.app.contentsafety.flags.Flags;
 import android.content.LocusId;
 import android.net.Uri;
 import android.os.Parcel;
+import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
 import android.os.Parcelable.Creator;
-import android.os.ParcelFileDescriptor;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.StructStat;
 
 /**
  * A class representing content to be classified.
@@ -77,6 +87,7 @@ public final class ClassifiableContent implements Parcelable {
         mUri = in.readTypedObject(Uri.CREATOR);
         mData = in.readTypedObject(ParcelFileDescriptor.CREATOR);
         mOriginatingPackageName = in.readString8();
+        validate();
     }
 
     /**
@@ -217,7 +228,59 @@ public final class ClassifiableContent implements Parcelable {
          */
         @NonNull
         public ClassifiableContent build() {
-            return new ClassifiableContent(mLocusId, mMimeType, mUri, mData);
+            ClassifiableContent content = new ClassifiableContent(mLocusId, mMimeType, mUri, mData);
+            content.validate();
+            return content;
         }
+    }
+
+    /**
+     * Validates the state of this {@link ClassifiableContent}.
+     *
+     * @throws IllegalArgumentException if the content is invalid
+     */
+    @Hide
+    public void validate() {
+        if (mLocusId == null) {
+            throw new IllegalArgumentException("LocusId cannot be null");
+        }
+        if (mMimeType == null) {
+            throw new IllegalArgumentException("MIME type cannot be null");
+        }
+        if (mUri == null && mData == null) {
+            throw new IllegalArgumentException("Content has no data to classify");
+        }
+        if (mData != null) {
+            try {
+                requiresMultiplexingInternal();
+
+                int readMode = Os.fcntlInt(mData.getFileDescriptor(), F_GETFL, 0) & O_ACCMODE;
+                if (readMode != O_RDONLY) {
+                    if (readMode != O_RDWR || !requiresMultiplexing()) {
+                        throw new IllegalArgumentException("ParcelFileDescriptor is not read-only");
+                    }
+                }
+            } catch (ErrnoException e) {
+                throw new IllegalArgumentException("Invalid file descriptor", e);
+            }
+        }
+    }
+
+    /** Returns whether this content's data stream requires multiplexing. */
+    @Hide
+    public boolean requiresMultiplexing() {
+        try {
+            return requiresMultiplexingInternal();
+        } catch (ErrnoException e) {
+            return false;
+        }
+    }
+
+    private boolean requiresMultiplexingInternal() throws ErrnoException {
+        if (mData == null) {
+            return false;
+        }
+        StructStat stat = Os.fstat(mData.getFileDescriptor());
+        return S_ISFIFO(stat.st_mode) || S_ISSOCK(stat.st_mode);
     }
 }
