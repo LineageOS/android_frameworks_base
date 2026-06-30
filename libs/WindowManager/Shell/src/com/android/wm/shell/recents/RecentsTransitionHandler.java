@@ -459,7 +459,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
          * Used to keep track of wallpapers in the current transition, to avoid adding leashes to
          * the same wallpaper twice.
          */
-        private final ArrayList<WindowContainerToken> mParticipantWallpapers = new ArrayList<>();
+        private final ArrayList<TransitionInfo.Change> mParticipantWallpapers = new ArrayList<>();
 
         /**
          * States for each of the tasks participating in active transitions. This map is populated
@@ -518,6 +518,14 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
 
         /** The user chose a new task to switch to and the animation is animating to it. */
         private static final int STATE_NEW_TASK = 1;
+
+        /**
+         * Z order for wallpapers during recents transitions. Must sit below
+         * {@link com.android.quickstep.util.TaskViewSimulator}'s baseLayer when mDrawsBelowRecents
+         * is true (which starts at Integer.MIN_VALUE + 2000), while leaving room for multiple
+         * layers.
+         */
+        private static final int WALLPAPER_Z = Integer.MIN_VALUE + 1000;
 
         /** The latest state that the recents animation is operating in. */
         private int mState = STATE_NORMAL;
@@ -895,23 +903,26 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 return false;
             }
 
+            mInfo = info;
             Transitions.TransitionFinishCallback wrappedCallback = finishCB;
             if (addOneOffHandlerLeashes()) {
                 // First create states for each task in the transition capturing the original info.
                 // This is necessary so we still have access to the original surface internally,
                 // when finishing.
+                final HashSet<TransitionInfo.Change> excluded = new HashSet<>();
                 for (TransitionInfo.Change change : info.getChanges()) {
                     if (TransitionUtil.isWallpaper(change)) {
-                        mParticipantWallpapers.add(change.getContainer());
+                        excluded.add(change);
                     } else if (change.getTaskInfo() != null) {
                         mTaskStates.put(change.getContainer(), new TaskState(change, null));
                     }
                 }
+                reparentWallpapersToTransitionRoot(info, t);
 
                 // Provide handler-specific leashes to make sure that animations remain contained to
                 // the scope of ownership of the handler. This is only necessary because we are
                 // handing the animation off to a remote, over which we have no control.
-                mTransitions.getLeashManager().setUpLeashes(mTransition, info, t);
+                mTransitions.getLeashManager().setUpLeashes(mTransition, info, t, excluded);
 
                 // Cache the token here so we still have a reference to it in case it gets reset
                 // before the callback is invoked.
@@ -922,7 +933,6 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 };
             }
 
-            mInfo = info;
             mFinishCB = wrappedCallback;
             mFinishTransaction = finishT;
             mPausingTasks = new ArrayList<>();
@@ -1147,7 +1157,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
          */
         void handleMidTransitionRequest(TransitionRequestInfo request) {
             if (request.getType() == TRANSIT_CHANGE && request.getDisplayChanges() != null
-                            && !request.getDisplayChanges().isEmpty()) {
+                    && !request.getDisplayChanges().isEmpty()) {
                 TransitionRequestInfo.DisplayChange dispChange;
                 if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
                     dispChange = request.getDisplayChangeForDisplay(mDisplayId);
@@ -1221,7 +1231,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 // Cancel the merge if transition is resizing/removing PiP; PiP is always on top.
                 refuseMerge(startT, () -> cancel(
                         true /* toHome */, mWillFinishToHome /* withScreenshots */,
-                                "transit_remove_pip") /* action */);
+                        "transit_remove_pip") /* action */);
                 return;
             }
 
@@ -1265,16 +1275,18 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 // when finishing.
                 final HashSet<TransitionInfo.Change> excluded = new HashSet<>();
                 for (TransitionInfo.Change change : info.getChanges()) {
-                    if (mParticipantWallpapers.contains(change.getContainer())
+                    if (TransitionUtil.isWallpaper(change)
                             || mTaskStates.containsKey(change.getContainer())) {
-                        excluded.add(change);
-                    } else if (TransitionUtil.isWallpaper(change)) {
-                        // TODO (b/403529740): Merge wallpapers into the original transition root.
                         excluded.add(change);
                     } else if (change.getTaskInfo() != null) {
                         mTaskStates.put(change.getContainer(), new TaskState(change, null));
                     }
                 }
+
+                // Reparent wallpapers to the transition root. Wallpapers are excluded from the
+                // leash creation in setUpLeashes, but they still need to be parented correctly
+                // within the transition hierarchy to ensure they are visible.
+                reparentWallpapersToTransitionRoot(info, startT);
 
                 // Provide handler-specific leashes to make sure that animations remain contained to
                 // the scope of ownership of the handler. This is only necessary because we are
@@ -1589,7 +1601,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         mOpeningTasks.add(updateTaskState(change, target.leash));
                         final boolean childOfOpeningPausedDesk = openingPausedDeskId != -1
                                 && Objects.equals(
-                                       mDesksOrganizer.getDeskAtEnd(change), openingPausedDeskId);
+                                mDesksOrganizer.getDeskAtEnd(change), openingPausedDeskId);
                         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                                 "  opening new leaf taskId=%d wasClosing=%b "
                                         + "childOfOpeningPausedDesk=%b",
@@ -1789,6 +1801,47 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         public void finish(boolean toHome, boolean sendUserLeaveHint, IResultReceiver finishCb) {
             mExecutor.execute(() -> finishInner(toHome, sendUserLeaveHint, finishCb,
                     "requested"));
+        }
+
+        /**
+         * Reparent wallpapers to avoid having wrong visibility inherited from the transition root
+         */
+        private void reparentWallpapersToTransitionRoot(TransitionInfo info,
+                SurfaceControl.Transaction t) {
+            final TransitionInfo targetInfo = mInfo != null ? mInfo : info;
+            for (int i = info.getChanges().size() - 1; i >= 0; --i) {
+                TransitionInfo.Change change = info.getChanges().get(i);
+                if (TransitionUtil.isWallpaper(change)) {
+                    int changeDisplayId = change.getEndDisplayId() != INVALID_DISPLAY
+                            ? change.getEndDisplayId()
+                            : change.getStartDisplayId();
+                    if (targetInfo.findRootIndex(changeDisplayId) != -1) {
+                        mParticipantWallpapers.removeIf(
+                                x -> Objects.equals(change.getContainer(), x.getContainer())
+                                        || Objects.equals(change.getLeash(), x.getLeash()));
+
+                        mParticipantWallpapers.add(0, change);
+                    }
+                }
+            }
+
+            for (int i = 0; i < mParticipantWallpapers.size(); ++i) {
+                TransitionInfo.Change wallpaperChange = mParticipantWallpapers.get(i);
+                int changeDisplayId = wallpaperChange.getEndDisplayId() != INVALID_DISPLAY
+                        ? wallpaperChange.getEndDisplayId()
+                        : wallpaperChange.getStartDisplayId();
+                int rootIndex = targetInfo.findRootIndex(changeDisplayId);
+                if (rootIndex != -1) {
+                    SurfaceControl rootLeash = targetInfo.getRoot(rootIndex).getLeash();
+                    t.reparent(wallpaperChange.getLeash(), rootLeash);
+                    t.show(wallpaperChange.getLeash());
+                    final int layer = WALLPAPER_Z - i;
+                    t.setLayer(wallpaperChange.getLeash(), layer);
+                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                            "  reparenting wallpaper %s to layer %d",
+                            wallpaperChange.toString(), layer);
+                }
+            }
         }
 
         /**
