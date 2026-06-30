@@ -2623,12 +2623,11 @@ public:
                 env->NewObjectArray(jankData.size(), gJankDataClassInfo.clazz, nullptr);
         for (size_t i = 0; i < jankData.size(); i++) {
             const int javaJankTypeLegacy = getJavaJankType(jankData[i].jankTypeLegacy);
-            const int javaJankTypeExperimental = getJavaJankType(jankData[i].jankTypeExperimental);
+            const int javaJankType = getJavaJankType(jankData[i].jankType);
             jobject jJankData =
                     env->NewObject(gJankDataClassInfo.clazz, gJankDataClassInfo.ctor,
-                                   jankData[i].frameVsyncId, javaJankTypeLegacy,
-                                   javaJankTypeExperimental, jankData[i].frameIntervalNs,
-                                   jankData[i].scheduledAppFrameTimeNs,
+                                   jankData[i].frameVsyncId, javaJankTypeLegacy, javaJankType,
+                                   jankData[i].frameIntervalNs, jankData[i].scheduledAppFrameTimeNs,
                                    jankData[i].actualAppFrameTimeNs, jankData[i].presentDelayNs,
                                    jankData[i].actualPresentDeltaNs, jankData[i].jankScore,
                                    jankData[i].desiredPresentTimeNs, jankData[i].presentTimeNs);
