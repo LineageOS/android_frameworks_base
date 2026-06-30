@@ -1535,15 +1535,13 @@ public final class PowerManagerService extends SystemService
             // Go.
             readConfigurationLocked();
             updateSettingsLocked();
-            if (mFeatureFlags.isEarlyScreenTimeoutDetectorEnabled()) {
-                mScreenTimeoutOverridePolicy = new ScreenTimeoutOverridePolicy(mContext,
-                        mScreenTimeoutConstants.getMinimumScreenOffTimeoutConfigLocked(),
-                        (releaseReason) -> {
-                    Message msg = mHandler.obtainMessage(MSG_RELEASE_ALL_OVERRIDE_WAKE_LOCKS);
-                    msg.arg1 = releaseReason;
-                    mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
-                });
-            }
+            mScreenTimeoutOverridePolicy = new ScreenTimeoutOverridePolicy(mContext,
+                    mScreenTimeoutConstants.getMinimumScreenOffTimeoutConfigLocked(),
+                    (releaseReason) -> {
+                        Message msg = mHandler.obtainMessage(MSG_RELEASE_ALL_OVERRIDE_WAKE_LOCKS);
+                        msg.arg1 = releaseReason;
+                        mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
+                    });
             mDirty |= DIRTY_BATTERY_STATE;
             updatePowerStateLocked();
             if (!mPendingScreenTimeoutPolicyListeners.isEmpty()) {
@@ -2222,8 +2220,7 @@ public final class PowerManagerService extends SystemService
                     return mSystemReady
                             && mDisplayManagerInternal.isProximitySensorAvailable(displayId);
                 case PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
-                    return mSystemReady && mFeatureFlags.isEarlyScreenTimeoutDetectorEnabled()
-                            && mScreenTimeoutOverridePolicy != null;
+                    return mSystemReady && mScreenTimeoutOverridePolicy != null;
                 case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
                     return mFeatureFlags.isPartialSleepWakelocksFeatureEnabled();
                 default:
@@ -6391,11 +6388,6 @@ public final class PowerManagerService extends SystemService
             }
 
             if ((flags & PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK) != 0) {
-                if (!mFeatureFlags.isEarlyScreenTimeoutDetectorEnabled()) {
-                    throw new IllegalArgumentException("Acquiring an unsupported wake lock:"
-                            + " flags=" + flags + ", tag=" + tag);
-                }
-
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.SCREEN_TIMEOUT_OVERRIDE, null);
             }
