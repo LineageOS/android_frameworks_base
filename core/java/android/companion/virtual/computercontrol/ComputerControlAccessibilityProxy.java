@@ -148,11 +148,12 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
                 private void executeSafely(Runnable runnable) {
                     synchronized (ComputerControlAccessibilityProxy.this) {
                         // Ensure the listener does not fire after it was changed or removed.
-                        if (mStabilitySignalTracker != null
-                                && mStabilitySignalTracker.mStabilityListener == this) {
-                            executor.execute(runnable);
+                        if (mStabilitySignalTracker == null
+                                || mStabilitySignalTracker.mStabilityListener != this) {
+                          return;
                         }
                     }
+                    executor.execute(runnable);
                 }
             };
             mStabilitySignalTracker =
