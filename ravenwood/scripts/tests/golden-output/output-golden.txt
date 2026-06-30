@@ -34,6 +34,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -56,8 +57,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -95,6 +96,8 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Disable live logcat
      -a, --atest-opt OPT
         Set atest options (e.g. "-t")
+     -b, --build
+        Build only, no running (i.e. "atest -b")
      -t, --no-build
         Run only, no building (i.e. "atest -t")
      -w, --wait-for-debugger
@@ -141,6 +144,8 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Set logcat level to VERBOSE (set RAVENWOOD_ANDROID_LOG_TAGS='*:V')
      --sharding NUMBER
         Enable sharded run
+     -p, --ravenrunner
+        Run tests using ravenrunner (disables tools tests, enables sharding)
      -h, --help
         Show help
      --bash-completion
@@ -188,6 +193,8 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Disable live logcat
      -a, --atest-opt OPT
         Set atest options (e.g. "-t")
+     -b, --build
+        Build only, no running (i.e. "atest -b")
      -t, --no-build
         Run only, no building (i.e. "atest -t")
      -w, --wait-for-debugger
@@ -234,6 +241,8 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Set logcat level to VERBOSE (set RAVENWOOD_ANDROID_LOG_TAGS='*:V')
      --sharding NUMBER
         Enable sharded run
+     -p, --ravenrunner
+        Run tests using ravenrunner (disables tools tests, enables sharding)
      -h, --help
         Show help
      --bash-completion
@@ -264,6 +273,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -288,8 +298,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
 Command finished: Status=0
 
 =========================================================================
@@ -310,6 +320,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -334,8 +345,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
 Command finished: Status=0
 
 =========================================================================
@@ -355,6 +366,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -378,8 +390,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -399,6 +411,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -422,8 +435,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -443,6 +456,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -465,8 +479,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -486,6 +500,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -508,8 +523,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -530,6 +545,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -554,8 +570,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
 Command finished: Status=0
 
 =========================================================================
@@ -576,6 +592,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -600,8 +617,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3
 Command finished: Status=0
 
 =========================================================================
@@ -625,6 +642,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -673,6 +691,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -721,6 +740,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -769,6 +789,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -817,6 +838,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -840,8 +862,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -t TestX TestY TestZ
-atest --class-level-report -t TestX TestY TestZ
+Running: echo atest -t --class-level-report TestX TestY TestZ
+atest -t --class-level-report TestX TestY TestZ
 Command finished: Status=0
 
 =========================================================================
@@ -865,6 +887,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -888,8 +911,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -t TestX TestY TestZ
-atest --class-level-report -t TestX TestY TestZ
+Running: echo atest -t --class-level-report TestX TestY TestZ
+atest -t --class-level-report TestX TestY TestZ
 Command finished: Status=0
 
 =========================================================================
@@ -912,6 +935,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 RAVENWOOD_TEST_ENABLEMENT_POLICY=...
@@ -955,6 +979,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 RAVENWOOD_TEST_ENABLEMENT_POLICY=...
@@ -995,6 +1020,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   SystemUiRavenTests
@@ -1015,8 +1041,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1036,6 +1062,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   SystemUiRavenTests
@@ -1056,8 +1083,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1065,6 +1092,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -D
 
+Warning: Ravenrunner doesn't support device tests! Switching to atest.
 List test options: -D
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1099,6 +1127,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --device-only
 
+Warning: Ravenrunner doesn't support device tests! Switching to atest.
 List test options: -D
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1147,6 +1176,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1169,8 +1199,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1192,6 +1222,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1214,8 +1245,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1238,6 +1269,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1260,8 +1292,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1284,6 +1316,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1306,8 +1339,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1327,6 +1360,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1349,8 +1383,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1371,6 +1405,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1393,8 +1428,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1415,6 +1450,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1437,8 +1473,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1459,6 +1495,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1481,8 +1518,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1503,6 +1540,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1525,8 +1563,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1546,6 +1584,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1568,8 +1607,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -t hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report -t hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest -t --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest -t --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1589,6 +1628,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1611,8 +1651,376 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -t hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report -t hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest -t --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest -t --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Build only
+=========================================================================
+Running: run-ravenwood-tests-wrapper -b
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  hoststubgentest
+  tiny-framework-dump-test
+  hoststubgen-invoke-test
+  ravenwood-stats-checker
+  ravenhelpertest
+  ravenwood-scripts-sh-golden-test
+  ravenrunner-test
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest -b --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest -b --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Build only (long option)
+=========================================================================
+Running: run-ravenwood-tests-wrapper --build
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  hoststubgentest
+  tiny-framework-dump-test
+  hoststubgen-invoke-test
+  ravenwood-stats-checker
+  ravenhelpertest
+  ravenwood-scripts-sh-golden-test
+  ravenrunner-test
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest -b --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest -b --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Ravenrunner
+=========================================================================
+Running: run-ravenwood-tests-wrapper -p
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+** Running with Ravenrunner **
+Running: m ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Mocked m: ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+Running: echo ./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Ravenrunner (long option)
+=========================================================================
+Running: run-ravenwood-tests-wrapper --ravenrunner
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+** Running with Ravenrunner **
+Running: m ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Mocked m: ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+Running: echo ./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Ravenrunner no build
+=========================================================================
+Running: run-ravenwood-tests-wrapper -p -t
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+** Running with Ravenrunner **
+Running: echo ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+Running: echo ./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Ravenrunner build only
+=========================================================================
+Running: run-ravenwood-tests-wrapper -p -b
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+** Running with Ravenrunner **
+Running: m ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Mocked m: ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Ravenrunner build only with build failure
+=========================================================================
+Running: run-ravenwood-tests-wrapper -p -b
+
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+** Running with Ravenrunner **
+Running: m ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Mocked m: ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=1
+
+=========================================================================
+  Test: Ravenrunner with debugger fallback
+=========================================================================
+Running: run-ravenwood-tests-wrapper -p -w
+
+Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+Running: echo atest -w --class-level-report RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+atest -w --class-level-report RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+Running: echo ./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Command finished: Status=0
+
+=========================================================================
+  Test: Ravenrunner with device fallback
+=========================================================================
+Running: run-ravenwood-tests-wrapper -p -D
+
+Warning: Ravenrunner doesn't support device tests! Switching to atest.
+List test options: -D
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  RavenwoodCoreTest
+  Test1
+  Test2
+  Test3
+  SystemUiRavenTests
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
+Running: echo atest --class-level-report RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+atest --class-level-report RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 40
+Running: echo ./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+./collect-stat-files x20260622-111414x RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1633,6 +2041,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1655,8 +2064,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1677,6 +2086,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1699,8 +2109,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1708,6 +2118,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -w
 
+Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1720,6 +2131,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1742,8 +2154,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -w hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report -w hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest -w --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest -w --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1751,6 +2163,7 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --wait-for-debugger
 
+Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -1763,6 +2176,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1785,8 +2199,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -w hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report -w hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest -w --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest -w --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1807,6 +2221,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1829,8 +2244,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1851,6 +2266,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1873,8 +2289,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1895,6 +2311,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1917,8 +2334,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1939,6 +2356,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -1961,8 +2379,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -1986,6 +2404,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2032,6 +2451,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2080,6 +2500,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2128,6 +2549,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2170,6 +2592,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2192,7 +2615,7 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: touch_bugreport --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: touch_bugreport --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Generated bugreports:
 /tmp/ravenwood-bugreports/20300102-030405/bugreport.txt
 Command finished: Status=0
@@ -2214,6 +2637,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2234,8 +2658,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2255,6 +2679,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2275,8 +2700,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2297,6 +2722,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2319,8 +2745,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2341,6 +2767,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2363,8 +2790,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=50
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2385,6 +2812,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2407,8 +2835,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=50
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2429,6 +2857,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2451,8 +2880,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=5
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2473,6 +2902,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2495,8 +2925,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=*:E
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2517,6 +2947,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2539,8 +2970,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=*:W
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2561,6 +2992,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2583,8 +3015,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=*:I
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2605,6 +3037,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2627,8 +3060,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=*:D
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2649,6 +3082,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2671,8 +3105,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=*:V
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
@@ -2694,6 +3128,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2737,6 +3172,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2766,6 +3202,7 @@ Command finished: Status=1
 =========================================================================
 Running: run-ravenwood-tests-wrapper TestX TestY TestZ -t --wait-for-debugger
 
+Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest.
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2782,6 +3219,7 @@ Excluded tests:
 < ravenwood-stats-checker
 < ravenhelpertest
 < ravenwood-scripts-sh-golden-test
+< ravenrunner-test
 < RavenwoodCoreTest
 < SystemUiRavenTests
 ---
@@ -2805,8 +3243,8 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
-Running: echo atest --class-level-report -t -w TestX TestY TestZ
-atest --class-level-report -t -w TestX TestY TestZ
+Running: echo atest -t -w --class-level-report TestX TestY TestZ
+atest -t -w --class-level-report TestX TestY TestZ
 Command finished: Status=0
 
 =========================================================================
@@ -2826,6 +3264,7 @@ Target tests:
   ravenwood-stats-checker
   ravenhelpertest
   ravenwood-scripts-sh-golden-test
+  ravenrunner-test
   RavenwoodCoreTest
   Test1
   Test2
@@ -2848,10 +3287,10 @@ RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
 RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=x20260622-111414x
-Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 4
-atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 4
-Running: echo ./collect-stat-files x20260622-111414x hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-./collect-stat-files x20260622-111414x hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 4
+atest --class-level-report hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 4
+Running: echo ./collect-stat-files x20260622-111414x hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+./collect-stat-files x20260622-111414x hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
 Command finished: Status=0
 
 =========================================================================
