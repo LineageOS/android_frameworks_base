@@ -42,6 +42,7 @@ import com.android.systemui.media.dialog.data.repository.UserRestrictionsReposit
 import com.android.systemui.media.dialog.ui.model.DialogColorScheme
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
+import com.android.systemui.media.dialog.ui.model.SelectionAndGroupMemberState
 import com.android.systemui.media.dialog.ui.model.StopActionState
 import com.android.systemui.media.dialog.ui.model.UiMediaMetadata
 import com.android.systemui.res.R
@@ -110,8 +111,8 @@ constructor(
          * @param userHandle The user handle for which the routing session is created. If a media
          *   session is present, the handle is associated with that session; otherwise, it
          *   represents the currently logged-in user for a system session.
-         * @param requestedMediaSwitchingType The specific type of media switching requested (e.g.
-         *   OUTPUT, INPUT, ALL), or null to determine automatically.
+         * @param requestedMediaSwitchingType The specific type of media switching requested (for
+         *   example, OUTPUT, INPUT, ALL), or null to determine automatically.
          */
         fun create(
             packageName: String?,
@@ -260,7 +261,12 @@ constructor(
         isGroupCollapsed: Boolean,
     ) {
         val selectedItems =
-            mediaItems.filterIsInstance<MediaItem.DeviceMediaItem>().filter { it.isSelected }
+            mediaItems.filterIsInstance<MediaItem.DeviceMediaItem>().filter {
+                it.selectionAndGroupMemberState == SelectionAndGroupMemberState.SELECTED_NONE ||
+                    it.selectionAndGroupMemberState ==
+                        SelectionAndGroupMemberState.SELECTED_REMOVABLE ||
+                    it.selectionAndGroupMemberState == SelectionAndGroupMemberState.SELECTED_FIXED
+            }
         val hasGroupPlayback = selectedItems.size > 1
 
         if (hasInitialGroupSelectedItems == null) {
@@ -349,8 +355,16 @@ constructor(
         isVolumeRestricted: Boolean,
     ): List<MediaItem> {
         buildMediaItems(routerState)
+        val devices = routerState.deviceList
+        val isGroupingActive =
+            (devices.count { it.isSelected } > 1) || devices.any { it.isSelectable }
         return mediaOutputItemListProxy.createOutputMediaItemList {
-            createMediaItem(it, isInputDevice = false, isVolumeRestricted = isVolumeRestricted)
+            createMediaItem(
+                it,
+                isInputDevice = false,
+                isVolumeRestricted = isVolumeRestricted,
+                isGroupingActive = isGroupingActive,
+            )
         }
     }
 
@@ -358,14 +372,29 @@ constructor(
         deviceModel: MediaDeviceModel,
         isInputDevice: Boolean = false,
         isVolumeRestricted: Boolean,
+        isGroupingActive: Boolean = false,
     ): MediaItem.DeviceMediaItem {
+        // TODO: b/499022487 - Add Route Listing Preference (RLP) logic here.
+        val groupMemberState =
+            when {
+                !deviceModel.isSelected -> {
+                    if (deviceModel.isSelectable) {
+                        SelectionAndGroupMemberState.UNSELECTED_ADDABLE
+                    } else {
+                        SelectionAndGroupMemberState.UNSELECTED_FIXED
+                    }
+                }
+                !isGroupingActive -> SelectionAndGroupMemberState.SELECTED_NONE
+                deviceModel.isDeselectable -> SelectionAndGroupMemberState.SELECTED_REMOVABLE
+                else -> SelectionAndGroupMemberState.SELECTED_FIXED
+            }
+
         return MediaItem.DeviceMediaItem(
             id = deviceModel.id,
             title = deviceModel.name,
             subtitle = null, // TODO: b/522130568 - Map appropriate subtitle from device state
             icon = deviceModel.icon,
-            isSelectable = true,
-            isSelected = deviceModel.isSelected,
+            selectionAndGroupMemberState = groupMemberState,
             isConnected = deviceModel.state == LocalMediaManager.MediaDeviceState.STATE_CONNECTED,
             isInputDevice = isInputDevice,
             isMutingExpectedDevice = deviceModel.isMutingExpectedDevice,
