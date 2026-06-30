@@ -47,6 +47,8 @@ public class Ravenrunner {
 
     private static final boolean IS_TESTING = "1".equals(System.getenv("RAVENRUNNER_TESTING"));
 
+    private static final int DEFAULT_CLASS_TIMEOUT_SEC = 300;
+
     private static final Set<String> sStartedModules =
             Collections.synchronizedSet(new java.util.HashSet<>());
     private static final List<String> sSummaryLines =
@@ -64,10 +66,13 @@ public class Ravenrunner {
     private static int sProgressHeight = 0;
     private static ScheduledExecutorService sProgressExecutor = null;
     private static volatile boolean sMarginsReset = false;
-    private static int sMaxProgressHeight = 32;
+    private static int sMaxProgressHeight = 50;
     private static volatile int sSharding = 1;
     private static volatile int sTotalClasses = 0;
     private static int sCompletedClasses = 0;
+    private static volatile int sClassTimeoutSeconds = DEFAULT_CLASS_TIMEOUT_SEC;
+    private static final List<String> sTimedOutClasses =
+            Collections.synchronizedList(new ArrayList<>());
     private static PrintWriter sLogWriter = null;
     private static File sLogDir = null;
 
@@ -174,6 +179,31 @@ public class Ravenrunner {
         sColorMode = parser.getColorMode();
         sSharding = sharding;
 
+        int classTimeout = DEFAULT_CLASS_TIMEOUT_SEC;
+        Integer cmdTimeout = parser.getClassTimeout();
+        if (cmdTimeout != null) {
+            classTimeout = cmdTimeout;
+        } else {
+            String envTimeout = System.getenv("RAVENRUNNER_CLASS_TIMEOUT");
+            if (envTimeout != null) {
+                try {
+                    classTimeout = Integer.parseInt(envTimeout);
+                    if (classTimeout <= 0) {
+                        System.err.println("Warning: Invalid RAVENRUNNER_CLASS_TIMEOUT value: "
+                                + envTimeout + ". Using default "
+                                + DEFAULT_CLASS_TIMEOUT_SEC + "s.");
+                        classTimeout = DEFAULT_CLASS_TIMEOUT_SEC;
+                    }
+                } catch (NumberFormatException e) {
+                    System.err.println("Warning: Invalid RAVENRUNNER_CLASS_TIMEOUT value: "
+                            + envTimeout + ". Using default "
+                            + DEFAULT_CLASS_TIMEOUT_SEC + "s.");
+                    classTimeout = DEFAULT_CLASS_TIMEOUT_SEC;
+                }
+            }
+        }
+        sClassTimeoutSeconds = classTimeout;
+
         Boolean progressEnabled = parser.getProgressEnabled();
         sProgressEnabled = (progressEnabled != null)
                 ? progressEnabled : TerminalUtils.isStdoutTerminal();
@@ -183,7 +213,7 @@ public class Ravenrunner {
             sTerminalColumns = TerminalUtils.getTerminalColumns();
             sTerminalLines = TerminalUtils.getTerminalLines();
             if (sTerminalLines > 0) {
-                sProgressHeight = Math.min(sMaxProgressHeight, sTerminalLines / 3);
+                sProgressHeight = Math.min(sMaxProgressHeight, sTerminalLines * 2 / 3);
                 if (sProgressHeight > 0) {
                     // 1. Print empty lines to scroll the screen and make room
                     for (int i = 0; i < sProgressHeight; i++) {
@@ -427,6 +457,16 @@ public class Ravenrunner {
             }
         }
 
+        if (!sTimedOutClasses.isEmpty()) {
+            log("");
+            log(color("Timed out test classes:", ANSI_BOLD_CYAN));
+            List<String> sortedTimeouts = new ArrayList<>(sTimedOutClasses);
+            Collections.sort(sortedTimeouts);
+            for (String timeout : sortedTimeouts) {
+                log(color(timeout + " TIMEOUT", ANSI_BOLD_RED));
+            }
+        }
+
         log("");
         log(color("Ravenrunner log dir: file://" + sLogDir.getAbsolutePath(), ANSI_BOLD_CYAN));
         System.exit(allPassed ? 0 : 1);
@@ -580,12 +620,19 @@ public class Ravenrunner {
 
             Process process = pb.start();
 
-            // Spawn watchdog thread to prevent deadlock if subprocess crashes before opening FIFO
+            final AtomicBoolean readerOpened = new AtomicBoolean(false);
+            final AtomicBoolean timedOut = new AtomicBoolean(false);
+
+            // Spawn watchdog thread to prevent deadlock if subprocess crashes before opening FIFO,
+            // and to enforce per-process timeout.
             Thread watchdog = new Thread(() -> {
                 try {
-                    process.waitFor();
+                    if (!process.waitFor(sClassTimeoutSeconds, TimeUnit.SECONDS)) {
+                        timedOut.set(true);
+                        process.destroyForcibly();
+                    }
                     if (!Thread.currentThread().isInterrupted()) {
-                        if (pipeFile.exists()) {
+                        if (!readerOpened.get() && pipeFile.exists()) {
                             try (FileWriter writer = new FileWriter(pipeFile)) {
                                 // No-op, just open and close to unblock the reader
                             }
@@ -607,10 +654,13 @@ public class Ravenrunner {
             String simpleClassName = className.substring(className.lastIndexOf('.') + 1);
 
             ActiveClassStatus status = sProgressEnabled && TerminalUtils.isStdoutTerminal()
-                    ? sActiveClasses.get(className) : null;
+                     ? sActiveClasses.get(className) : null;
 
             // Open the pipe.
-            try (BufferedReader reader = new BufferedReader(new FileReader(pipeFile))) {
+            FileReader fileReader = new FileReader(pipeFile);
+            readerOpened.set(true);
+            try (FileReader fr = fileReader;
+                    BufferedReader reader = new BufferedReader(fr)) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     String event = getJsonKeyValue(line, "event");
@@ -680,13 +730,22 @@ public class Ravenrunner {
             pipeFile.delete();
 
             if (!sawClassFinish) {
-                // Crash!
-                String crashLine = String.format("%s:%s CRASH!!  file://%s",
-                        moduleName, className, logFile.getAbsolutePath());
-                crashLine = color(crashLine, ANSI_BOLD_RED);
-                log(crashLine);
-                sSummaryLines.add(crashLine);
-                sCrashedClasses.add(moduleName + ":" + className);
+                if (timedOut.get()) {
+                    String timeoutLine = String.format("%s:%s TIMEOUT!!  file://%s",
+                            moduleName, className, logFile.getAbsolutePath());
+                    timeoutLine = color(timeoutLine, ANSI_BOLD_RED);
+                    log(timeoutLine);
+                    sSummaryLines.add(timeoutLine);
+                    sTimedOutClasses.add(moduleName + ":" + className);
+                } else {
+                    // Crash!
+                    String crashLine = String.format("%s:%s CRASH!!  file://%s",
+                            moduleName, className, logFile.getAbsolutePath());
+                    crashLine = color(crashLine, ANSI_BOLD_RED);
+                    log(crashLine);
+                    sSummaryLines.add(crashLine);
+                    sCrashedClasses.add(moduleName + ":" + className);
+                }
                 return false;
             }
 
@@ -815,8 +874,8 @@ public class Ravenrunner {
         // 1. Print counter line (in gray)
         String counterMsg;
         if (sTotalClasses > 0) {
-            counterMsg = String.format("Completed %d/%d classes",
-                    sCompletedClasses, sTotalClasses);
+            counterMsg = String.format("Completed %d/%d classes, %d running",
+                    sCompletedClasses, sTotalClasses, sActiveClasses.size());
         } else {
             counterMsg = "Preparing...";
         }
