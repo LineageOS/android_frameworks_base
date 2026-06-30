@@ -93,7 +93,7 @@ $my_command: Run all or specified ravenwood tests
         Set atest options (e.g. "-t")
      -b, --build
         Build only, no running (i.e. "atest -b")
-     -t, --no-build
+     -t, --test
         Run only, no building (i.e. "atest -t")
      -w, --wait-for-debugger
         Enable the debugger (i.e. "atest -w")
@@ -166,7 +166,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner -h --help --bash-completion"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --test -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -198,7 +198,7 @@ EOF
 
 # Parse options
 TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW:p \
-  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,help,bash-completion \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,test,build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -263,7 +263,7 @@ while true; do
             test_required=0
             shift
             ;;
-        -t|--no-build)
+        -t|--test)
             core_opts+=(-t)
             build_required=0
             shift

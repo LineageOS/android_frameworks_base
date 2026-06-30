@@ -98,7 +98,7 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Set atest options (e.g. "-t")
      -b, --build
         Build only, no running (i.e. "atest -b")
-     -t, --no-build
+     -t, --test
         Run only, no building (i.e. "atest -t")
      -w, --wait-for-debugger
         Enable the debugger (i.e. "atest -w")
@@ -195,7 +195,7 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
         Set atest options (e.g. "-t")
      -b, --build
         Build only, no running (i.e. "atest -b")
-     -t, --no-build
+     -t, --test
         Run only, no building (i.e. "atest -t")
      -w, --wait-for-debugger
         Enable the debugger (i.e. "atest -w")
@@ -869,7 +869,7 @@ Command finished: Status=0
 =========================================================================
   Test: Run specific tests with -m with more flags (long option)
 =========================================================================
-Running: run-ravenwood-tests-wrapper --test-module TestX --test-module TestY TestZ --no-build
+Running: run-ravenwood-tests-wrapper --test-module TestX --test-module TestY TestZ --test
 
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
@@ -1614,7 +1614,7 @@ Command finished: Status=0
 =========================================================================
   Test: Live logcat (long option)
 =========================================================================
-Running: run-ravenwood-tests-wrapper --no-build
+Running: run-ravenwood-tests-wrapper --test
 
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
