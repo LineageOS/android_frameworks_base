@@ -45,6 +45,8 @@ import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
 import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
+import static android.view.flags.Flags.FLAG_ATOMIC_TRAVERSAL_BARRIER;
+import static android.view.flags.Flags.FLAG_HOLDBACK_ATOMIC_TRAVERSAL_BARRIER;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
@@ -132,11 +134,13 @@ import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -145,6 +149,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -2827,6 +2832,116 @@ public class ViewRootImplTest {
         } finally {
             // Explicit cleanup to ensure the message is cleared even if the test fails
             handler.removeMessages(msgId);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ATOMIC_TRAVERSAL_BARRIER)
+    @DisableFlags(FLAG_HOLDBACK_ATOMIC_TRAVERSAL_BARRIER)
+    public void testTraversalBarrierStress() throws Exception {
+        Field barrierEnabledField = ViewRootImpl.class.getDeclaredField("mAtomicTraversalBarrier");
+        barrierEnabledField.setAccessible(true);
+        boolean barrierEnabled = (boolean) barrierEnabledField.get(mViewRootImpl);
+        assertTrue("mAtomicTraversalBarrier must be enabled for this test", barrierEnabled);
+
+        Field enforceField = ViewRootImpl.class.getDeclaredField("mEnforceThreadChecksCompat");
+        enforceField.setAccessible(true);
+        enforceField.set(mViewRootImpl, false);
+
+        Method scheduleMethod = ViewRootImpl.class.getDeclaredMethod("scheduleTraversals");
+        scheduleMethod.setAccessible(true);
+
+        Method unscheduleMethod = ViewRootImpl.class.getDeclaredMethod("unscheduleTraversals");
+        unscheduleMethod.setAccessible(true);
+
+        Method doTraversalMethod = ViewRootImpl.class.getDeclaredMethod("doTraversal", long.class);
+        doTraversalMethod.setAccessible(true);
+
+        // Note: You can set a higher iteration count (e.g. 100,000) to make this stress test
+        // more exhaustive for manual verification.
+        final int iterations = 1000;
+        final AtomicBoolean running = new AtomicBoolean(true);
+        final CountDownLatch latch = new CountDownLatch(2);
+        final AtomicInteger failures = new AtomicInteger(0);
+
+        Thread schedulingThread = new Thread(() -> {
+            try {
+                for (int i = 0; i < iterations && running.get(); i++) {
+                    scheduleMethod.invoke(mViewRootImpl);
+                    Thread.yield();
+                }
+            } catch (Throwable e) {
+                Log.e(TAG, "Error/Exception in scheduling thread", e);
+                failures.incrementAndGet();
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        Thread traversalThread = new Thread(() -> {
+            try {
+                for (int i = 0; i < iterations && running.get(); i++) {
+                    doTraversalMethod.invoke(mViewRootImpl, 0L);
+                    if (i % 2 == 0) {
+                        unscheduleMethod.invoke(mViewRootImpl);
+                    }
+                    Thread.yield();
+                }
+            } catch (Throwable e) {
+                Log.e(TAG, "Error/Exception in traversal thread", e);
+                failures.incrementAndGet();
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        schedulingThread.start();
+        traversalThread.start();
+
+        boolean finished = latch.await(30, TimeUnit.SECONDS);
+        running.set(false);
+
+        schedulingThread.join();
+        traversalThread.join();
+
+        assertTrue("Threads did not finish in time", finished);
+        assertEquals("Exceptions occurred during test", 0, failures.get());
+
+        {
+            Field stateField;
+            try {
+                stateField = ViewRootImpl.class.getDeclaredField("mTraversalState");
+            } catch (NoSuchFieldException e) {
+                stateField = ViewRootImpl.class.getDeclaredField("mTraversalBarrierAtomic");
+            }
+            stateField.setAccessible(true);
+
+            unscheduleMethod.invoke(mViewRootImpl);
+
+            long stateVal;
+            if (stateField.getType() == long.class || stateField.getType() == Long.class) {
+                stateVal = (long) stateField.get(mViewRootImpl);
+            } else {
+                stateVal = ((AtomicLong) stateField.get(mViewRootImpl)).get();
+            }
+
+            long unsetVal = -1L;
+            try {
+                Field unsetField = ViewRootImpl.class.getDeclaredField("STATE_UNSET");
+                unsetField.setAccessible(true);
+                unsetVal = ((Number) unsetField.get(null)).longValue();
+            } catch (NoSuchFieldException e) {
+                try {
+                    Field unsetField = ViewRootImpl.class.getDeclaredField("UNSET_TRAVERSAL_BARRIER");
+                    unsetField.setAccessible(true);
+                    unsetVal = ((Number) unsetField.get(null)).longValue();
+                } catch (NoSuchFieldException e2) {
+                    unsetVal = 0L;
+                }
+            }
+
+            assertWithMessage("State machine is stuck in non-unset state")
+                    .that((int) stateVal).isEqualTo((int) unsetVal);
         }
     }
 }
