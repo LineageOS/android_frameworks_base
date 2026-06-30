@@ -72,8 +72,9 @@ public interface AppOpsCheckingServiceInterface {
      * Returns an empty SparseIntArray if nothing is set.
      * @param packageName for which we need the app-ops and their modes.
      * @param userId for which the package is installed in.
+     * @param isPccUid Whether the UID is a Private Compute Core UID.
      */
-    SparseIntArray getNonDefaultPackageModes(String packageName, int userId);
+    SparseIntArray getNonDefaultPackageModes(String packageName, int userId, boolean isPccUid);
 
     /**
      * Returns a list of uids that have the given op in the given op uid mode
@@ -111,9 +112,11 @@ public interface AppOpsCheckingServiceInterface {
      * @param packageName package name for which we need the op mode.
      * @param op app-op for which we need the mode.
      * @param userId user id associated with the package.
+     * @param isPccUid Whether the UID is a Private Compute Core UID.
      * @return the mode of the app-op.
      */
-    int getPackageMode(@NonNull String packageName, int op, @UserIdInt int userId);
+    int getPackageMode(@NonNull String packageName, int op, @UserIdInt int userId,
+            boolean isPccUid);
 
     /**
      * Sets the app-op mode for a particular package.
@@ -156,10 +159,11 @@ public interface AppOpsCheckingServiceInterface {
      *
      * @param packageName Package name to check for.
      * @param userId User ID to check for.
+     * @param isPccUid Whether the UID is a Private Compute Core UID.
      * @return SparseBooleanArray where the keys are the op codes for which their modes are
      * MODE_FOREGROUND for the passed package name and user ID.
      */
-    SparseBooleanArray getForegroundOps(String packageName, int userId);
+    SparseBooleanArray getForegroundOps(String packageName, int userId, boolean isPccUid);
 
     /**
      * Adds a listener for changes in appop modes. These callbacks should be dispatched

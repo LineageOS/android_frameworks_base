@@ -20,6 +20,8 @@ import android.Manifest
 import android.content.pm.PermissionInfo
 import android.os.Build
 import android.permission.flags.Flags
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import com.android.internal.pm.pkg.component.ParsedUsesPermission
 import com.android.server.permission.access.MutableAccessState
@@ -28,6 +30,7 @@ import com.android.server.permission.access.immutable.IndexedListSet
 import com.android.server.permission.access.immutable.MutableIndexedListSet
 import com.android.server.permission.access.immutable.MutableIndexedMap
 import com.android.server.permission.access.permission.PermissionFlags
+import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.permission.PermissionAllowlist
 import com.android.server.pm.pkg.PackageState
 import com.android.server.testutils.mock
@@ -1656,6 +1659,7 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
         permissionName: String = PERMISSION_NAME_0,
         requestedPermissions: Set<String> = setOf(permissionName),
         implicitPermissions: Set<String> = emptySet(),
+        usesPermissionFlags: Map<String, Int> = emptyMap(),
         permissionInfoFlags: Int = 0,
         isInstalledPackageSystem: Boolean = false,
         isInstalledPackagePrivileged: Boolean = false,
@@ -1681,6 +1685,9 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
                 APP_ID_0,
                 mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(parsedPermission)),
             )
+        val usesPermissionMapping = usesPermissionFlags.mapValues { (name, flags) ->
+            mockParsedUsesPermission(name, flags = flags)
+        }
         val installedPackageState =
             mockPackageState(
                 APP_ID_1,
@@ -1690,6 +1697,7 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
                     implicitPermissions = implicitPermissions,
                     targetSdkVersion = installedPackageTargetSdkVersion,
                     isSignatureMatching = isInstalledPackageSignatureMatching,
+                    usesPermissionMapping = usesPermissionMapping,
                 ),
                 isSystem = isInstalledPackageSystem,
                 isPrivileged = isInstalledPackagePrivileged,
@@ -1758,5 +1766,54 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
                     it
                 }
             }
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_PCC_PERMISSION_CHANGES_V2)
+    fun testEvaluatePermissionState_pccOnlyRequested_setsPccOnlyFlag() {
+        // AppOpService.getPackageModeWithPermissionState relies on this flag being set
+        // to return MODE_ERRORED for non-PCC UIDs, or MODE_ALLOWED for PCC UIDs.
+        // We cannot easily instantiate AppOpService here without AccessCheckingService,
+        // but the flag is correctly populated for it to read later.
+        testEvaluatePermissionState(
+            oldFlags = 0,
+            protectionLevel = PermissionInfo.PROTECTION_NORMAL,
+            isNewInstall = true,
+            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY)
+        ) {}
+
+        val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
+        assertWithMessage("PRIVATE_COMPUTE_CORE_ONLY flag should be set")
+            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_PCC_PERMISSION_CHANGES_V2)
+    fun testEvaluatePermissionState_pccOnlyNotRequested_doesNotSetPccOnlyFlag() {
+        testEvaluatePermissionState(
+            oldFlags = 0,
+            protectionLevel = PermissionInfo.PROTECTION_NORMAL,
+            isNewInstall = true,
+            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to 0)
+        ) {}
+
+        val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
+        assertWithMessage("PRIVATE_COMPUTE_CORE_ONLY flag should NOT be set")
+            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(android.app.privatecompute.flags.Flags.FLAG_PCC_PERMISSION_CHANGES_V2)
+    fun testEvaluatePermissionState_flagDisabled_doesNotSetPccOnlyFlag() {
+        testEvaluatePermissionState(
+            oldFlags = 0,
+            protectionLevel = PermissionInfo.PROTECTION_NORMAL,
+            isNewInstall = true,
+            usesPermissionFlags = mapOf(PERMISSION_NAME_0 to ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY)
+        ) {}
+
+        val actualFlags = getPermissionFlags(APP_ID_1, getUserIdEvaluated(), PERMISSION_NAME_0)
+        assertWithMessage("PRIVATE_COMPUTE_CORE_ONLY flag should NOT be set when flag is disabled")
+            .that(actualFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)).isFalse()
     }
 }

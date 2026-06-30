@@ -56,8 +56,11 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
 
     private val context = service.context
 
-    // Maps appop code to its permission.
+    // Maps UID-based app op to its permission.
     private val uidAppOpToPermissionNames = SparseArray<String>()
+
+    // Maps package-based app op to its permission.
+    private val packageAppOpToPermissionNames = SparseArray<String>()
 
     // Maps appop code to its runtime permission
     private val runtimeAppOpToPermissionNames = SparseArray<String>()
@@ -127,9 +130,11 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
                                 " associated with app op $appOpCode"
                         }
 
-                    // TODO(b/496602954): Handle package-based app op permissions for PCC.
                     if (permission.isRuntime || AppOpsManager.opIsUidAppOpPermission(appOpCode)) {
                         uidAppOpToPermissionNames[appOpCode] = permissionName
+                    }
+                    if (AppOpsManager.opIsPackageAppOpPermission(appOpCode)) {
+                        packageAppOpToPermissionNames[appOpCode] = permissionName
                     }
                     if (permission.isRuntime) {
                         runtimePermissionNameToAppOp[permissionName] = appOpCode
@@ -185,8 +190,25 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         }
     }
 
-    override fun getNonDefaultPackageModes(packageName: String, userId: Int): SparseIntArray {
-        return opNameMapToOpSparseArray(getPackageModes(packageName, userId))
+    override fun getNonDefaultPackageModes(
+        packageName: String,
+        userId: Int,
+        isPccUid: Boolean,
+    ): SparseIntArray {
+        service.getState {
+            val modes = opNameMapToOpSparseArray(getPackageModes(packageName, userId))
+            packageAppOpToPermissionNames.forEachIndexed { _, appOpCode, permissionName ->
+                val mode =
+                    getPackageModeWithPermissionState(packageName, userId, permissionName, isPccUid)
+                        ?: return@forEachIndexed
+                if (mode != AppOpsManager.opToDefaultMode(appOpCode)) {
+                    modes[appOpCode] = mode
+                } else {
+                    modes -= appOpCode
+                }
+            }
+            return modes
+        }
     }
 
     override fun getUidsWithOpMode(op: Int, mode: Int, userId: Int): List<Int> {
@@ -347,11 +369,31 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         return wasChanged
     }
 
-    override fun getPackageMode(packageName: String, op: Int, userId: Int): Int {
+    override fun getPackageMode(packageName: String, op: Int, userId: Int, isPccUid: Boolean): Int {
         val opName = AppOpsManager.opToPublicName(op)
+        val permissionName = packageAppOpToPermissionNames[op]
         return service.getState {
-            with(packagePolicy) { getAppOpMode(packageName, userId, opName) }
+            getPackageModeWithPermissionState(packageName, userId, permissionName, isPccUid)
+                ?: with(packagePolicy) { getAppOpMode(packageName, userId, opName) }
         }
+    }
+
+    private fun GetStateScope.getPackageModeWithPermissionState(
+        packageName: String,
+        userId: Int,
+        permissionName: String?,
+        isPccUid: Boolean,
+    ): Int? {
+        if (permissionName == null) {
+            return null
+        }
+        val appId = state.externalState.packageStates[packageName]?.appId ?: return null
+        val permissionFlags =
+            with(permissionPolicy) { getPermissionFlags(appId, userId, permissionName) }
+        if (!isPccUid && permissionFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)) {
+            return MODE_ERRORED
+        }
+        return null
     }
 
     private fun getPackageModes(packageName: String, userId: Int): ArrayMap<String, Int>? =
@@ -423,7 +465,11 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         }
     }
 
-    override fun getForegroundOps(packageName: String, userId: Int): SparseBooleanArray {
+    override fun getForegroundOps(
+        packageName: String,
+        userId: Int,
+        isPccUid: Boolean,
+    ): SparseBooleanArray {
         return SparseBooleanArray().apply {
             getPackageModes(packageName, userId)?.forEachIndexed { _, op, mode ->
                 if (mode == AppOpsManager.MODE_FOREGROUND) {
@@ -431,7 +477,10 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
                 }
             }
             foregroundableOps.forEachIndexed { _, op, _ ->
-                if (getPackageMode(packageName, op, userId) == AppOpsManager.MODE_FOREGROUND) {
+                if (
+                    getPackageMode(packageName, op, userId, isPccUid) ==
+                        AppOpsManager.MODE_FOREGROUND
+                ) {
                     this[op] = true
                 }
             }
