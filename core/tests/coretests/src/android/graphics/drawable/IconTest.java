@@ -237,7 +237,6 @@ public class IconTest {
         }
     }
 
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
     @Test
     public void testWithBitmapResource() throws Exception {
         final Bitmap res1 = ((BitmapDrawable) getContext().getDrawable(R.drawable.landscape))
@@ -265,7 +264,6 @@ public class IconTest {
      * Icon resource test that ensures we can load and draw non-bitmaps. (In this case,
      * stat_sys_adb is assumed, and asserted, to be a vector drawable.)
      */
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
     @Test
     public void testWithStatSysAdbResource() throws Exception {
         // establish reference bitmap
@@ -660,7 +658,6 @@ public class IconTest {
         assertThat(loadedDrawable).isNull();
     }
 
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
     @Test
     public void testLoadDrawable_withConfigurationChange_invalidatesCache() {
         final String resPackage = mContext.getPackageName();
@@ -708,7 +705,6 @@ public class IconTest {
         assertThat(icon.getResources().getConfiguration().densityDpi).isEqualTo(newDpi);
     }
 
-    @DisabledOnRavenwood(blockedBy = DesktopExperienceFlags.class)
     @Test
     public void testLoadDrawable_withNoConfigurationChange_doesNotInvalidateCache() {
         final String resPackage = mContext.getPackageName();
@@ -1079,7 +1075,6 @@ public class IconTest {
 
     @Test
     @DisableFlags(Flags.FLAG_ICON_ALLOCATOR_HINT)
-    @DisabledOnRavenwood(reason = "HARDWARE bitmaps are not supported on Ravenwood (host)")
     public void testAllocatorHint_hardwareDecode_flagDisabled() throws Exception {
         File file = new File(mContext.getCacheDir(), "testimage_hardware_disabled.png");
         try {
@@ -1104,7 +1099,6 @@ public class IconTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ICON_ALLOCATOR_HINT)
-    @DisabledOnRavenwood(reason = "HARDWARE bitmaps are not supported on Ravenwood (host)")
     public void testAllocatorHint_invalidHintIsIgnored() throws Exception {
         File file = new File(mContext.getCacheDir(), "testimage_invalid_hint.png");
         try {
