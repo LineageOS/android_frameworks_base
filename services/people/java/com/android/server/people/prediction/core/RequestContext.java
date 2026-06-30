@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,48 +17,53 @@
 package com.android.server.people.prediction.core;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.Context;
+import android.net.Uri;
+
+import com.android.server.people.prediction.utils.Cursor;
 
 import java.time.Instant;
 import java.util.Set;
 
 /** Encapsulates the parameters and context required for fetching or predicting entities. */
 public final class RequestContext {
-    @NonNull private final Context mCallingContext;
-    @NonNull private final Instant mRequestTime;
-    @NonNull private final Set<Integer> mRequiredFeatures;
+    @NonNull public final Context systemContext;
+    @NonNull public final Context callingContext;
+    @NonNull public final Instant requestTime;
+    @NonNull public final Set<Integer> requiredFeatures;
 
     /**
      * Constructs a request context with the given context, request time and required features.
      *
-     * @param context The context associated with the calling user.
+     * @param systemContext The system context.
+     * @param callingContext The context associated with the calling user.
      * @param requestTime The instant when the fetch or prediction was requested.
      * @param requiredFeatures The set of features that need to be fetched.
      */
     public RequestContext(
+            @NonNull Context systemContext,
             @NonNull Context callingContext,
             @NonNull Instant requestTime,
             @NonNull Set<Integer> requiredFeatures) {
-        mCallingContext = callingContext;
-        mRequestTime = requestTime;
-        mRequiredFeatures = requiredFeatures;
+        this.systemContext = systemContext;
+        this.callingContext = callingContext;
+        this.requestTime = requestTime;
+        this.requiredFeatures = requiredFeatures;
     }
 
-    /** Returns the context associated with the calling user. */
+    /** Queries via content resolver as the calling user. */
     @NonNull
-    public Context getCallingContext() {
-        return mCallingContext;
-    }
-
-    /** Returns the instant when the fetch or prediction was requested. */
-    @NonNull
-    public Instant getRequestTime() {
-        return mRequestTime;
-    }
-
-    /** Returns the set of features that need to be fetched. */
-    @NonNull
-    public Set<Integer> getRequiredFeatures() {
-        return mRequiredFeatures;
+    public Cursor queryAsCallingUser(
+            @NonNull Uri uri,
+            @NonNull String[] projection,
+            @Nullable String selection,
+            @Nullable String[] selectionArgs,
+            @Nullable String sortOrder) {
+        android.database.Cursor cursor =
+                callingContext
+                        .getContentResolver()
+                        .query(uri, projection, selection, selectionArgs, sortOrder);
+        return cursor != null ? new Cursor(cursor) : null;
     }
 }

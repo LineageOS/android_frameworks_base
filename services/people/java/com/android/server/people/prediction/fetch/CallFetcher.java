@@ -22,9 +22,7 @@ import android.annotation.Nullable;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.content.Context;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.provider.CallLog.Calls;
 import android.text.TextUtils;
 import android.util.ArrayMap;
@@ -33,48 +31,37 @@ import android.util.Log;
 import android.util.LongArray;
 import android.util.SparseArray;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
-import com.android.server.people.prediction.utils.CursorUtils;
+import com.android.server.people.prediction.utils.Cursor;
 import com.android.server.people.prediction.utils.Normalizer;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** Fetcher implementation that retrieves Call Log data using ContentResolver and CursorUtils. */
-public class CallFetcher implements Fetcher {
-
+public final class CallFetcher implements Fetcher {
     private static final String TAG = "CallFetcher";
+
     private static final Duration DEFAULT_WINDOW = Duration.ofDays(30);
     private static final Duration DEFAULT_SAMPLE_INTERVAL = Duration.ofMinutes(5);
     private static final String[] PROJECTION =
             new String[] {Calls.NUMBER, Calls.DATE, Calls.DURATION, Calls.TYPE};
+    private static final String SORT_ORDER = Calls.DATE + " DESC";
 
-    private static CallFetcher sInstance;
-    private final Context mSystemContext;
+    private CallFetcher() {}
 
-    private CallFetcher(Context systemContext) {
-        mSystemContext = systemContext;
+    private static final class FetcherHolder {
+        static final CallFetcher INSTANCE = new CallFetcher();
     }
 
     @NonNull
-    public static synchronized CallFetcher getInstance(Context systemContext) {
-        if (sInstance == null) {
-            sInstance = new CallFetcher(systemContext);
-        }
-        return sInstance;
-    }
-
-    @VisibleForTesting
-    static synchronized void resetInstance() {
-        sInstance = null;
+    public static CallFetcher getInstance() {
+        return FetcherHolder.INSTANCE;
     }
 
     @NonNull
@@ -87,6 +74,7 @@ public class CallFetcher implements Fetcher {
     @Override
     public EntityStore.Builder fetchSpecific(
             @NonNull RequestContext requestContext, @NonNull Set<EntityId> targetEntities) {
+        // TODO(b/513578283): centralize normalization of lookup keys.
         Set<String> phoneNumbers = new ArraySet<>();
         for (EntityId id : targetEntities) {
             if (id.getType() == EntityId.TYPE_PHONE_NUMBER) {
@@ -104,32 +92,27 @@ public class CallFetcher implements Fetcher {
      * #fetchSpecific}. It builds the SQL selection and arguments based on requested features and
      * optional phone numbers.
      */
-    private EntityStore.Builder fetchCalls(
+    private static EntityStore.Builder fetchCalls(
             @NonNull RequestContext requestContext, @Nullable Set<String> phoneNumbers) {
-        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.READ_CALL_LOG)
+        if (requestContext.systemContext.checkCallingOrSelfPermission(
+                        Manifest.permission.READ_CALL_LOG)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "No permission to read call logs.");
             return new EntityStore.Builder();
         }
 
-        Set<Integer> requiredFeatures = requestContext.getRequiredFeatures();
-        if (requiredFeatures.isEmpty()) {
-            return new EntityStore.Builder();
-        }
-
-        List<Integer> callLogTypes = new ArrayList<>();
-        for (int featureId : requiredFeatures) {
+        ArraySet<Integer> callLogTypes = new ArraySet<>();
+        for (int featureId : requestContext.requiredFeatures) {
             Integer type = toCallLogType(featureId);
             if (type != null) {
                 callLogTypes.add(type);
             }
         }
-
         if (callLogTypes.isEmpty()) {
             return new EntityStore.Builder();
         }
 
-        long endTime = requestContext.getRequestTime().toEpochMilli();
+        long endTime = requestContext.requestTime.toEpochMilli();
         long startTime = endTime - DEFAULT_WINDOW.toMillis();
         StringBuilder selection = new StringBuilder();
         selection.append(Calls.DATE).append(" >= ? AND ");
@@ -137,18 +120,13 @@ public class CallFetcher implements Fetcher {
         selection.append(Calls.TYPE).append(" IN (");
         selection.append(TextUtils.join(",", Collections.nCopies(callLogTypes.size(), "?")));
         selection.append(")");
-        List<String> selectionArgs = new ArrayList<>();
-        selectionArgs.add(String.valueOf(startTime));
-        selectionArgs.add(String.valueOf(endTime));
-        for (int type : callLogTypes) {
-            selectionArgs.add(String.valueOf(type));
+        String[] selectionArgs = new String[callLogTypes.size() + 2];
+        selectionArgs[0] = String.valueOf(startTime);
+        selectionArgs[1] = String.valueOf(endTime);
+        for (int i = 0; i < callLogTypes.size(); i++) {
+            selectionArgs[i + 2] = String.valueOf(callLogTypes.valueAt(i));
         }
-        return queryAndProcess(
-                requestContext,
-                selection.toString(),
-                selectionArgs.toArray(new String[0]),
-                requiredFeatures,
-                phoneNumbers);
+        return queryAndProcess(requestContext, selection.toString(), selectionArgs, phoneNumbers);
     }
 
     /**
@@ -156,54 +134,43 @@ public class CallFetcher implements Fetcher {
      * accumulates timestamps per phone number and feature type, applying sampling for calls with
      * duration.
      */
-    private EntityStore.Builder queryAndProcess(
+    private static EntityStore.Builder queryAndProcess(
             @NonNull RequestContext requestContext,
-            String selection,
-            String[] selectionArgs,
-            Set<Integer> requiredFeatures,
+            @NonNull String selection,
+            @NonNull String[] selectionArgs,
             @Nullable Set<String> targetPhones) {
         EntityStore.Builder storeBuilder = new EntityStore.Builder();
-        Normalizer normalizer = Normalizer.getInstance(mSystemContext);
+        ArrayMap<String, SparseArray<LongArray>> candidateFeatures = new ArrayMap<>();
+        Normalizer normalizer = Normalizer.getInstance(requestContext.systemContext);
 
         try (Cursor cursor =
-                requestContext
-                        .getCallingContext()
-                        .getContentResolver()
-                        .query(
-                                Calls.CONTENT_URI,
-                                PROJECTION,
-                                selection,
-                                selectionArgs,
-                                Calls.DATE + " DESC")) {
-
+                requestContext.queryAsCallingUser(
+                        Calls.CONTENT_URI, PROJECTION, selection, selectionArgs, SORT_ORDER)) {
             if (cursor == null) {
                 return storeBuilder;
             }
 
-            Map<String, SparseArray<LongArray>> candidateFeatures = new ArrayMap<>();
             Map<String, String> normalizedNumberCache = new ArrayMap<>();
 
+            int typeIdx = cursor.getColumnIndexOrThrow(Calls.TYPE);
+            int numberIdx = cursor.getColumnIndexOrThrow(Calls.NUMBER);
+            int dateIdx = cursor.getColumnIndexOrThrow(Calls.DATE);
+            int durationIdx = cursor.getColumnIndex(Calls.DURATION);
             while (cursor.moveToNext()) {
-                String number = CursorUtils.getStringOrNull(cursor, Calls.NUMBER);
-                Long date = CursorUtils.getLongOrNull(cursor, Calls.DATE);
-                Long duration = CursorUtils.getLongOrNull(cursor, Calls.DURATION);
-                Integer type = CursorUtils.getIntOrNull(cursor, Calls.TYPE);
+                String number = cursor.getStringOrNull(numberIdx);
+                Long date = cursor.getLongOrNull(dateIdx);
+                Long duration = cursor.getLongOrNull(durationIdx);
+                Integer type = cursor.getIntOrNull(typeIdx);
 
                 if (number == null || date == null || type == null) {
                     continue;
                 }
 
-                if (targetPhones != null) {
-                    String normalizedNumber =
-                            normalizedNumberCache.computeIfAbsent(
-                                    number,
-                                    k -> {
-                                        String norm = normalizer.normalizePhoneNumber(k);
-                                        return norm != null ? norm : k;
-                                    });
-                    if (!targetPhones.contains(normalizedNumber)) {
-                        continue;
-                    }
+                String normalizedNumber =
+                        normalizedNumberCache.computeIfAbsent(
+                                number, normalizer::normalizePhoneNumberOrUseRaw);
+                if (targetPhones != null && !targetPhones.contains(normalizedNumber)) {
+                    continue;
                 }
 
                 if (duration == null) {
@@ -211,7 +178,7 @@ public class CallFetcher implements Fetcher {
                 }
 
                 Integer featureId = toFeatureId(type);
-                if (featureId == null || !requiredFeatures.contains(featureId)) {
+                if (featureId == null || !requestContext.requiredFeatures.contains(featureId)) {
                     continue;
                 }
 
@@ -231,25 +198,24 @@ public class CallFetcher implements Fetcher {
                                 DEFAULT_SAMPLE_INTERVAL.getSeconds());
                 timestamps.addAll(sampled);
             }
-
-            for (Map.Entry<String, SparseArray<LongArray>> entry : candidateFeatures.entrySet()) {
-                String number = entry.getKey();
-                SparseArray<LongArray> features = entry.getValue();
-
-                EntityId entityId = EntityId.phoneNumber(number);
-                EntityInternal.Builder entityBuilder = new EntityInternal.Builder(entityId);
-
-                for (int i = 0; i < features.size(); i++) {
-                    entityBuilder.addOrMergeFeature(
-                            features.keyAt(i), Feature.longFeature(features.valueAt(i).toArray()));
-                }
-                storeBuilder.addOrMergeEntity(entityBuilder.build());
-            }
-
         } catch (Exception e) {
             Log.e(TAG, "Failed to query Call Logs", e);
+            return storeBuilder;
         }
 
+        for (int i = 0; i < candidateFeatures.size(); i++) {
+            String number = candidateFeatures.keyAt(i);
+            SparseArray<LongArray> features = candidateFeatures.valueAt(i);
+
+            EntityId entityId = EntityId.phoneNumber(number);
+            EntityInternal.Builder entityBuilder = new EntityInternal.Builder(entityId);
+
+            for (int j = 0; j < features.size(); j++) {
+                entityBuilder.addOrMergeFeature(
+                        features.keyAt(j), Feature.longFeature(features.valueAt(j).toArray()));
+            }
+            storeBuilder.addOrMergeEntity(entityBuilder.build());
+        }
         return storeBuilder;
     }
 
@@ -257,12 +223,10 @@ public class CallFetcher implements Fetcher {
      * Samples a call event with duration into multiple discrete timestamps. If duration is longer
      * than the sample interval, it generates timestamps at regular intervals from the start time.
      */
-    private LongArray sampleEventToTimestamps(
+    private static LongArray sampleEventToTimestamps(
             Instant startTime, long durationSeconds, long sampleIntervalSeconds) {
-        LongArray timestamps = new LongArray();
         if (sampleIntervalSeconds <= 0L) {
-            timestamps.add(startTime.toEpochMilli());
-            return timestamps;
+            return LongArray.wrap(new long[] {startTime.toEpochMilli()});
         }
 
         // Cap duration to the retrieval window to prevent DoS via massive durations.
@@ -271,32 +235,27 @@ public class CallFetcher implements Fetcher {
         // from overly short calls.
         long effectiveDurationSeconds = Math.min(durationSeconds, maxDurationSeconds);
 
-        long count = effectiveDurationSeconds / sampleIntervalSeconds;
-        for (long i = 0; i <= count; i++) {
-            timestamps.add(startTime.plusSeconds(i * sampleIntervalSeconds).toEpochMilli());
+        int count = (int) (effectiveDurationSeconds / sampleIntervalSeconds);
+        long[] timestamps = new long[count + 1];
+        for (int i = 0; i <= count; i++) {
+            timestamps[i] = startTime.plusSeconds(i * sampleIntervalSeconds).toEpochMilli();
         }
-        return timestamps;
+        return LongArray.wrap(timestamps);
     }
 
-    private Integer toCallLogType(int featureId) {
-        switch (featureId) {
-            case Constants.CALL_DIALED_TIME_MILLIS:
-                return Calls.OUTGOING_TYPE;
-            case Constants.CALL_ANSWERED_TIME_MILLIS:
-                return Calls.INCOMING_TYPE;
-            default:
-                return null;
-        }
+    private static Integer toCallLogType(int featureId) {
+        return switch (featureId) {
+            case Constants.CALL_DIALED_TIME_MILLIS -> Calls.OUTGOING_TYPE;
+            case Constants.CALL_ANSWERED_TIME_MILLIS -> Calls.INCOMING_TYPE;
+            default -> null;
+        };
     }
 
-    private Integer toFeatureId(int callLogType) {
-        switch (callLogType) {
-            case Calls.OUTGOING_TYPE:
-                return Constants.CALL_DIALED_TIME_MILLIS;
-            case Calls.INCOMING_TYPE:
-                return Constants.CALL_ANSWERED_TIME_MILLIS;
-            default:
-                return null;
-        }
+    private static Integer toFeatureId(int callLogType) {
+        return switch (callLogType) {
+            case Calls.OUTGOING_TYPE -> Constants.CALL_DIALED_TIME_MILLIS;
+            case Calls.INCOMING_TYPE -> Constants.CALL_ANSWERED_TIME_MILLIS;
+            default -> null;
+        };
     }
 }

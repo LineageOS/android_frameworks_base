@@ -1,11 +1,11 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,9 +24,7 @@ import com.android.server.people.prediction.core.RequestContext;
 
 import java.util.Set;
 
-/**
- * Interface for fetching {@link EntityInternal} data from different sources or features.
- */
+/** Interface for fetching {@link EntityInternal} data from different sources or features. */
 public interface Fetcher {
     /**
      * Fetches the {@link EntityInternal} for all entities relevant to the given request context.

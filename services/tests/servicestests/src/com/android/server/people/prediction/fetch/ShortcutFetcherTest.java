@@ -63,7 +63,6 @@ import java.util.stream.Collectors;
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
-
 @RunWith(AndroidJUnit4.class)
 public class ShortcutFetcherTest {
 
@@ -121,8 +120,7 @@ public class ShortcutFetcherTest {
         // Mock getPackageName for namespaced IDs
         doReturn(TEST_PKG).when(mContext).getPackageName();
 
-        ShortcutFetcher.resetInstance();
-        mShortcutFetcher = ShortcutFetcher.getInstance(mContext);
+        mShortcutFetcher = ShortcutFetcher.getInstance();
 
         // Request all shortcut features
         Set<Integer> requiredFeatures = new ArraySet<>();
@@ -132,7 +130,7 @@ public class ShortcutFetcherTest {
         requiredFeatures.add(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
         requiredFeatures.add(Constants.SHORTCUT_IS_SHARE_TARGET);
 
-        mRequestContext = new RequestContext(mContext, Instant.now(), requiredFeatures);
+        mRequestContext = new RequestContext(mContext, mContext, Instant.now(), requiredFeatures);
     }
 
     @Test
@@ -195,7 +193,7 @@ public class ShortcutFetcherTest {
     @Test
     public void testFetchAll_ignoredIfFeaturesNotRequested() {
         RequestContext emptyContext =
-                new RequestContext(mContext, Instant.now(), Collections.emptySet());
+                new RequestContext(mContext, mContext, Instant.now(), Collections.emptySet());
 
         ShortcutInfo shortcut =
                 new ShortcutInfo.Builder(mContext, "shortcut_1")
@@ -557,7 +555,7 @@ public class ShortcutFetcherTest {
         assertEquals(expectedId, entity.getCore().build().getId());
 
         Feature isShareTargetFeature = entity.getFeature(Constants.SHORTCUT_IS_SHARE_TARGET);
-        assertTrue(isShareTargetFeature == null
-                || isShareTargetFeature.getBooleanValues().isEmpty());
+        assertTrue(
+                isShareTargetFeature == null || isShareTargetFeature.getBooleanValues().isEmpty());
     }
 }

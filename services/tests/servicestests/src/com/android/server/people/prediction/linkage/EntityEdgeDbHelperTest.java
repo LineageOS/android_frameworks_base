@@ -20,9 +20,6 @@ import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_CO
 import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_FIELD_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_SHORTCUT_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_FIELD_ID_IDX;
-import static com.android.server.people.prediction.utils.CursorUtils.getIntOrNull;
-import static com.android.server.people.prediction.utils.CursorUtils.getLongOrNull;
-import static com.android.server.people.prediction.utils.CursorUtils.getStringOrNull;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.ActivityThread;
@@ -30,7 +27,6 @@ import android.app.people.EntityId;
 import android.app.people.flags.Flags;
 import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -43,6 +39,7 @@ import com.android.server.people.prediction.linkage.EntityEdgeContract.AppPackag
 import com.android.server.people.prediction.linkage.EntityEdgeContract.ContactEdge;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.CoupledEdge;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.ShortcutEdge;
+import com.android.server.people.prediction.utils.Cursor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -211,9 +208,9 @@ public final class EntityEdgeDbHelperTest {
             while (cursor.moveToNext()) {
                 actual.add(
                         contactEdge(
-                                getLongOrNull(cursor, ContactEdge.CONTACT_ID),
-                                getIntOrNull(cursor, ContactEdge.FIELD_TYPE),
-                                getStringOrNull(cursor, ContactEdge.FIELD_ID)));
+                                cursor.getLongOrNull(ContactEdge.CONTACT_ID),
+                                cursor.getIntOrNull(ContactEdge.FIELD_TYPE),
+                                cursor.getStringOrNull(ContactEdge.FIELD_ID)));
             }
         }
         assertThat(actual)
@@ -253,8 +250,8 @@ public final class EntityEdgeDbHelperTest {
         Map<String, Long> actualAppPkgToId = new HashMap<>();
         try (Cursor cursor = mDb.queryAll(AppPackage.TABLE_NAME)) {
             while (cursor.moveToNext()) {
-                String name = getStringOrNull(cursor, AppPackage.NAME);
-                long id = getLongOrNull(cursor, AppPackage._ID);
+                String name = cursor.getStringOrNull(AppPackage.NAME);
+                long id = cursor.getLongOrNull(AppPackage._ID);
                 actualAppPkgToId.put(name, id);
             }
         }
@@ -269,9 +266,9 @@ public final class EntityEdgeDbHelperTest {
             while (cursor.moveToNext()) {
                 actual.add(
                         shortcutEdge(
-                                getLongOrNull(cursor, ShortcutEdge.APP_PACKAGE_ID),
-                                getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID),
-                                getStringOrNull(cursor, ShortcutEdge.FIELD_ID)));
+                                cursor.getLongOrNull(ShortcutEdge.APP_PACKAGE_ID),
+                                cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID),
+                                cursor.getStringOrNull(ShortcutEdge.FIELD_ID)));
             }
         }
         assertThat(actual)
@@ -310,9 +307,9 @@ public final class EntityEdgeDbHelperTest {
             while (cursor.moveToNext()) {
                 actual.add(
                         contactEdge(
-                                getLongOrNull(cursor, ContactEdge.CONTACT_ID),
-                                getIntOrNull(cursor, ContactEdge.FIELD_TYPE),
-                                getStringOrNull(cursor, ContactEdge.FIELD_ID)));
+                                cursor.getLongOrNull(ContactEdge.CONTACT_ID),
+                                cursor.getIntOrNull(ContactEdge.FIELD_TYPE),
+                                cursor.getStringOrNull(ContactEdge.FIELD_ID)));
             }
         }
         assertThat(actual)
@@ -348,8 +345,8 @@ public final class EntityEdgeDbHelperTest {
         Map<String, Long> appPkgToId = new HashMap<>();
         try (Cursor cursor = mDb.queryAll(AppPackage.TABLE_NAME)) {
             while (cursor.moveToNext()) {
-                String name = getStringOrNull(cursor, AppPackage.NAME);
-                long id = getLongOrNull(cursor, AppPackage._ID);
+                String name = cursor.getStringOrNull(AppPackage.NAME);
+                long id = cursor.getLongOrNull(AppPackage._ID);
                 appPkgToId.put(name, id);
             }
         }
@@ -366,9 +363,9 @@ public final class EntityEdgeDbHelperTest {
             while (cursor.moveToNext()) {
                 actual.add(
                         shortcutEdge(
-                                getLongOrNull(cursor, ShortcutEdge.APP_PACKAGE_ID),
-                                getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID),
-                                getStringOrNull(cursor, ShortcutEdge.FIELD_ID)));
+                                cursor.getLongOrNull(ShortcutEdge.APP_PACKAGE_ID),
+                                cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID),
+                                cursor.getStringOrNull(ShortcutEdge.FIELD_ID)));
             }
         }
         assertThat(actual)
@@ -386,9 +383,9 @@ public final class EntityEdgeDbHelperTest {
             while (cursor.moveToNext()) {
                 actual.add(
                         shortcutEdge(
-                                getLongOrNull(cursor, ShortcutEdge.APP_PACKAGE_ID),
-                                getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID),
-                                getStringOrNull(cursor, ShortcutEdge.FIELD_ID)));
+                                cursor.getLongOrNull(ShortcutEdge.APP_PACKAGE_ID),
+                                cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID),
+                                cursor.getStringOrNull(ShortcutEdge.FIELD_ID)));
             }
         }
         assertThat(actual).containsExactly(shortcutEdge(appPkgId1, SHORTCUT_ID2, NAME2));
@@ -422,8 +419,8 @@ public final class EntityEdgeDbHelperTest {
         Map<String, Long> appPkgToId = new HashMap<>();
         try (Cursor cursor = mDb.queryAll(AppPackage.TABLE_NAME)) {
             while (cursor.moveToNext()) {
-                String name = getStringOrNull(cursor, AppPackage.NAME);
-                long id = getLongOrNull(cursor, AppPackage._ID);
+                String name = cursor.getStringOrNull(AppPackage.NAME);
+                long id = cursor.getLongOrNull(AppPackage._ID);
                 appPkgToId.put(name, id);
             }
         }
@@ -437,9 +434,9 @@ public final class EntityEdgeDbHelperTest {
             while (cursor.moveToNext()) {
                 actual.add(
                         shortcutEdge(
-                                getLongOrNull(cursor, ShortcutEdge.APP_PACKAGE_ID),
-                                getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID),
-                                getStringOrNull(cursor, ShortcutEdge.FIELD_ID)));
+                                cursor.getLongOrNull(ShortcutEdge.APP_PACKAGE_ID),
+                                cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID),
+                                cursor.getStringOrNull(ShortcutEdge.FIELD_ID)));
             }
         }
         assertThat(actual)

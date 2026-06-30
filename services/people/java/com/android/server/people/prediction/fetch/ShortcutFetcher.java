@@ -22,7 +22,6 @@ import android.annotation.RequiresPermission;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.content.Context;
 import android.content.pm.LauncherApps.ShortcutQuery;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
@@ -36,7 +35,6 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
@@ -45,32 +43,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Fetcher implementation that retrieves shortcuts using {@link LauncherApps}.
- */
-public class ShortcutFetcher implements Fetcher {
-
+/** Fetcher implementation that retrieves shortcuts using {@link LauncherApps}. */
+public final class ShortcutFetcher implements Fetcher {
     private static final String TAG = "ShortcutFetcher";
 
-    private static ShortcutFetcher sInstance;
+    private ShortcutFetcher() {}
 
-    private final Context mSystemContext;
-
-    private ShortcutFetcher(Context systemContext) {
-        mSystemContext = systemContext;
+    private static final class FetcherHolder {
+        static final ShortcutFetcher INSTANCE = new ShortcutFetcher();
     }
 
     @NonNull
-    public static synchronized ShortcutFetcher getInstance(Context systemContext) {
-        if (sInstance == null) {
-            sInstance = new ShortcutFetcher(systemContext);
-        }
-        return sInstance;
-    }
-
-    @VisibleForTesting
-    static synchronized void resetInstance() {
-        sInstance = null;
+    public static ShortcutFetcher getInstance() {
+        return FetcherHolder.INSTANCE;
     }
 
     @Override
@@ -81,34 +66,34 @@ public class ShortcutFetcher implements Fetcher {
 
         // TODO: b/506047704 - Check if android.permission.ACCESS_BASIC_SHORTCUT_INFO is
         // applicable here once it is added.
-        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.ACCESS_SHORTCUTS)
+        if (requestContext.systemContext.checkCallingOrSelfPermission(
+                        Manifest.permission.ACCESS_SHORTCUTS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "ACCESS_SHORTCUTS permission not granted.");
             return builder;
         }
 
         LauncherApps launcherApps =
-                requestContext.getCallingContext().getSystemService(LauncherApps.class);
+                requestContext.callingContext.getSystemService(LauncherApps.class);
         if (launcherApps == null) {
             return builder;
         }
 
-        UserManager userManager =
-                requestContext.getCallingContext().getSystemService(UserManager.class);
+        UserManager userManager = requestContext.callingContext.getSystemService(UserManager.class);
         if (userManager == null) {
             return builder;
         }
 
         ShortcutQuery query = createShortcutQuery();
 
-        UserHandle callingUser = requestContext.getCallingContext().getUser();
+        UserHandle callingUser = requestContext.callingContext.getUser();
         if (canQueryShortcuts(callingUser, userManager)) {
             try {
                 List<ShortcutInfo> shortcuts = launcherApps.getShortcuts(query, callingUser);
                 if (shortcuts != null) {
                     processShortcuts(
                             shortcuts,
-                            requestContext.getRequiredFeatures(),
+                            requestContext.requiredFeatures,
                             builder,
                             callingUser.getIdentifier());
                 }
@@ -129,25 +114,25 @@ public class ShortcutFetcher implements Fetcher {
 
         // TODO: b/506047704 - Check if android.permission.ACCESS_BASIC_SHORTCUT_INFO is
         // applicable here once it is added.
-        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.ACCESS_SHORTCUTS)
+        if (requestContext.systemContext.checkCallingOrSelfPermission(
+                        Manifest.permission.ACCESS_SHORTCUTS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "ACCESS_SHORTCUTS permission not granted.");
             return builder;
         }
 
         LauncherApps launcherApps =
-                requestContext.getCallingContext().getSystemService(LauncherApps.class);
+                requestContext.callingContext.getSystemService(LauncherApps.class);
         if (launcherApps == null) {
             return builder;
         }
 
-        UserManager userManager =
-                requestContext.getCallingContext().getSystemService(UserManager.class);
+        UserManager userManager = requestContext.callingContext.getSystemService(UserManager.class);
         if (userManager == null) {
             return builder;
         }
 
-        UserHandle callingUser = requestContext.getCallingContext().getUser();
+        UserHandle callingUser = requestContext.callingContext.getUser();
         int callingUserId = callingUser.getIdentifier();
 
         if (!canQueryShortcuts(callingUser, userManager)) {
@@ -191,12 +176,14 @@ public class ShortcutFetcher implements Fetcher {
             try {
                 List<ShortcutInfo> shortcuts = launcherApps.getShortcuts(query, callingUser);
                 if (shortcuts != null) {
-                    processShortcuts(shortcuts, requestContext.getRequiredFeatures(),
-                            builder, callingUserId);
+                    processShortcuts(
+                            shortcuts, requestContext.requiredFeatures, builder, callingUserId);
                 }
             } catch (Exception e) {
-                Log.e(TAG, "Failed to get shortcuts for package: " + pkg
-                        + " and user: " + callingUser, e);
+                Log.e(
+                        TAG,
+                        "Failed to get shortcuts for package: " + pkg + " and user: " + callingUser,
+                        e);
             }
         }
 
@@ -204,7 +191,7 @@ public class ShortcutFetcher implements Fetcher {
     }
 
     @NonNull
-    private ShortcutQuery createShortcutQuery() {
+    private static ShortcutQuery createShortcutQuery() {
         ShortcutQuery query = new ShortcutQuery();
         query.setQueryFlags(
                 ShortcutQuery.FLAG_MATCH_DYNAMIC
@@ -216,17 +203,18 @@ public class ShortcutFetcher implements Fetcher {
 
     // False positive: user is always calling user
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    private boolean canQueryShortcuts(@NonNull UserHandle user, @NonNull UserManager userManager) {
+    private static boolean canQueryShortcuts(
+            @NonNull UserHandle user, @NonNull UserManager userManager) {
         return userManager.isUserUnlocked(user)
                 && userManager.isUserRunning(user)
                 && !userManager.isQuietModeEnabled(user);
     }
 
-    private boolean isShareTarget(@NonNull ShortcutInfo shortcut) {
+    private static boolean isShareTarget(@NonNull ShortcutInfo shortcut) {
         return shortcut.getCategories() != null && !shortcut.getCategories().isEmpty();
     }
 
-    private void processShortcuts(
+    private static void processShortcuts(
             @NonNull List<ShortcutInfo> shortcuts,
             @NonNull Set<Integer> requiredFeatures,
             @NonNull EntityStore.Builder storeBuilder,
@@ -235,9 +223,8 @@ public class ShortcutFetcher implements Fetcher {
         boolean fetchRank = requiredFeatures.contains(Constants.SHORTCUT_RANK);
         boolean fetchIsPinned = requiredFeatures.contains(Constants.SHORTCUT_IS_PINNED);
         boolean fetchLastChangeTime =
-            requiredFeatures.contains(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
-        boolean fetchIsShareTarget =
-            requiredFeatures.contains(Constants.SHORTCUT_IS_SHARE_TARGET);
+                requiredFeatures.contains(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        boolean fetchIsShareTarget = requiredFeatures.contains(Constants.SHORTCUT_IS_SHARE_TARGET);
 
         for (ShortcutInfo shortcut : shortcuts) {
             UserPackage userPackage = UserPackage.of(userId, shortcut.getPackage());
@@ -272,8 +259,7 @@ public class ShortcutFetcher implements Fetcher {
             }
             if (fetchIsShareTarget && isShareTarget(shortcut)) {
                 builder.addOrMergeFeature(
-                        Constants.SHORTCUT_IS_SHARE_TARGET,
-                        Feature.booleanFeature(true));
+                        Constants.SHORTCUT_IS_SHARE_TARGET, Feature.booleanFeature(true));
             }
 
             storeBuilder.addOrMergeEntity(builder.build());
