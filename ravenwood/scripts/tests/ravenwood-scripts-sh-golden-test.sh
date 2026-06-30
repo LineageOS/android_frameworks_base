@@ -155,7 +155,7 @@ run_all_commands() {
     run_test "Run specific tests with -s (long option)" run-ravenwood-tests-wrapper --smoke TestX TestY
 
     run_test "Run specific tests with -m with more flags" run-ravenwood-tests-wrapper -m TestX -m "TestY TestZ" -t
-    run_test "Run specific tests with -m with more flags (long option)" run-ravenwood-tests-wrapper --test-module TestX --test-module "TestY TestZ" --no-build
+    run_test "Run specific tests with -m with more flags (long option)" run-ravenwood-tests-wrapper --test-module TestX --test-module "TestY TestZ" --test
 
     run_test "Inclusion" run-ravenwood-tests-wrapper -f '(Test[2345])'
     run_test "Inclusion (long option)" run-ravenwood-tests-wrapper --include-re '(Test[2345])'
@@ -181,7 +181,7 @@ run_all_commands() {
     run_test "Clean output (long option)" run-ravenwood-tests-wrapper --clean-output
 
     run_test "Live logcat" run-ravenwood-tests-wrapper -t
-    run_test "Live logcat (long option)" run-ravenwood-tests-wrapper --no-build
+    run_test "Live logcat (long option)" run-ravenwood-tests-wrapper --test
 
     run_test "Build only" run-ravenwood-tests-wrapper -b
     run_test "Build only (long option)" run-ravenwood-tests-wrapper --build
