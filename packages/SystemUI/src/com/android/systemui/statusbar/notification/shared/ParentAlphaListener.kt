@@ -18,7 +18,7 @@ package com.android.systemui.statusbar.notification.shared
 
 import android.view.View
 import android.view.ViewGroup
-import com.android.systemui.Flags.lockscreenBlurForNotifications
+import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled
 import java.util.function.Consumer
 
 /** An interface that gets a callback when the parent alpha changes. */
@@ -39,7 +39,7 @@ class AlphaPropagationHelper(private val propagateAlpha: (Float) -> Unit) {
     constructor(
         viewGroup: ViewGroup
     ) : this({ combinedAlpha: Float ->
-        if (lockscreenBlurForNotifications()) {
+        if (isLockscreenBlurForNotificationsEnabled()) {
             for (i in 0 until viewGroup.childCount) {
                 val child = viewGroup.getChildAt(i)
                 if (child is ParentAlphaListener) {
@@ -48,7 +48,7 @@ class AlphaPropagationHelper(private val propagateAlpha: (Float) -> Unit) {
             }
         }
     }) {
-        if (lockscreenBlurForNotifications()) {
+        if (isLockscreenBlurForNotificationsEnabled()) {
             viewGroup.setOnHierarchyChangeListener(
                 object : ViewGroup.OnHierarchyChangeListener {
                     override fun onChildViewAdded(parent: View, child: View) {
@@ -68,7 +68,7 @@ class AlphaPropagationHelper(private val propagateAlpha: (Float) -> Unit) {
     }
 
     fun setParentAlpha(alpha: Float) {
-        if (!lockscreenBlurForNotifications()) return
+        if (!isLockscreenBlurForNotificationsEnabled()) return
         val clampedAlpha = alpha.coerceIn(0.0f, 1.0f)
         if (parentAlpha == clampedAlpha) return
         parentAlpha = clampedAlpha
@@ -76,7 +76,7 @@ class AlphaPropagationHelper(private val propagateAlpha: (Float) -> Unit) {
     }
 
     fun setSelfAlpha(alpha: Float) {
-        if (!lockscreenBlurForNotifications()) return
+        if (!isLockscreenBlurForNotificationsEnabled()) return
         val clampedAlpha = alpha.coerceIn(0.0f, 1.0f)
         if (selfAlpha == clampedAlpha) return
         selfAlpha = clampedAlpha

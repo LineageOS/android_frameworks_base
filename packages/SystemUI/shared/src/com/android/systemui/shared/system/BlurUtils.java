@@ -20,6 +20,7 @@ import static android.view.CrossWindowBlurListeners.CROSS_WINDOW_BLUR_SUPPORTED;
 
 import static com.android.systemui.Flags.blurOnMoreSurfaces;
 import static com.android.systemui.Flags.enableLockscreenBlur;
+import static com.android.systemui.Flags.lockscreenBlurForNotifications;
 
 import android.app.ActivityManager;
 import android.content.res.Resources;
@@ -46,5 +47,9 @@ public abstract class BlurUtils {
 
     public static boolean isLockscreenBlurEnabled() {
         return enableLockscreenBlur() && sIsBlurExpansionEnabledOnDevice;
+    }
+
+    public static boolean isLockscreenBlurForNotificationsEnabled() {
+        return lockscreenBlurForNotifications() && sIsBlurExpansionEnabledOnDevice;
     }
 }

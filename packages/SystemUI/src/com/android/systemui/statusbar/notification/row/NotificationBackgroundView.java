@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static com.android.systemui.Flags.lockscreenBlurForNotifications;
+import static com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
 
 import android.content.Context;
@@ -147,7 +147,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
 
             if (!NotificationAddXOnHoverToDismiss.isEnabled()) {
-                if (lockscreenBlurForNotifications() && mBlurDrawable != null) {
+                if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null) {
                     draw(canvas, mBlurDrawable);
                 }
                 draw(canvas, mBackground);
@@ -163,7 +163,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (mDrawDismissButtonCutout) {
                 canvas.clipPath(calculateDismissButtonCutoutPath(backgroundBounds));
             }
-            if (lockscreenBlurForNotifications() && mBlurDrawable != null && mShouldBlurBehind) {
+            if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null
+                    && mShouldBlurBehind) {
                 mBlurDrawable.setBounds(backgroundBounds);
                 mBlurDrawable.draw(canvas);
             }
@@ -292,7 +293,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     public void setShouldBlurBehind(boolean shouldBlurBehind) {
-        if (!lockscreenBlurForNotifications() || mShouldBlurBehind == shouldBlurBehind) {
+        if (!isLockscreenBlurForNotificationsEnabled() || mShouldBlurBehind == shouldBlurBehind) {
             return;
         }
 
