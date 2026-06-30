@@ -843,7 +843,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
     private boolean hasNonTestDefaultUsers() {
         // Headless system user mode has two default users: system and main/primary users.
         int numOfDefaultUsers = mUserManagerInternal.isHeadlessSystemUserMode() ? 2 : 1;
-        List<UserInfo> users = mUserManagerInternal.getUsers(true);
+        List<UserInfo> users = mUserManagerInternal.getUsers(
+                UserManagerInternal.USER_FILTER_WITH_ALL_COMPLETE_USERS);
         return users.stream().filter(user -> !user.isForTesting()).count() > numOfDefaultUsers;
     }
 
@@ -875,7 +876,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                     "bypassingRoleQualification: " + mAllowBypassingSupervisionRoleQualification);
             pw.println();
 
-            List<UserInfo> users = mUserManagerInternal.getUsers(false);
+            List<UserInfo> users = mUserManagerInternal.getUsers(
+                    UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
             synchronized (getLockObject()) {
                 if (Flags.enableSupervisionManagerPolicyApis()) {
                     mSupervisionSettings.dump(pw);
@@ -1233,7 +1235,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void maybeApplyUserRestrictions() {
-        List<UserInfo> users = mUserManagerInternal.getUsers(/* excludeDying= */ false);
+        List<UserInfo> users = mUserManagerInternal.getUsers(
+                UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
 
         for (var user : users) {
             maybeApplyUserRestrictionsFor(user.getUserHandle());
