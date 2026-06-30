@@ -26,6 +26,7 @@ import android.annotation.SystemApi;
 import android.media.AudioPresentation;
 import android.media.MediaCodec.LinearBlock;
 import android.media.tv.flags.Flags;
+import android.media.tv.tuner.TunerVersionChecker;
 
 import java.util.Collections;
 import java.util.List;
