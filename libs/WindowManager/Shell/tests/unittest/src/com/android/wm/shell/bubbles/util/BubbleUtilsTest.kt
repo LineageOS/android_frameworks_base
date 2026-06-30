@@ -17,6 +17,7 @@
 package com.android.wm.shell.bubbles.util
 
 import android.app.ActivityManager
+import android.app.WindowConfiguration
 import android.graphics.Rect
 import android.os.Binder
 import android.platform.test.annotations.DisableFlags
@@ -160,5 +161,23 @@ class BubbleUtilsTest : ShellTestCase() {
         bubbleHelper.stub { on { isAppBubbleTask(info) } doReturn false }
 
         assertThat(bubble.getTaskTokenForBoundsUpdate(bubbleHelper)).isEqualTo(info.token)
+    }
+
+    @Test
+    fun getExitBubbleTransaction_resetsWindowingMode() {
+        val wct = getExitBubbleTransaction(bubbleHelper, token, captionInsetsOwner)
+
+        assertThat(wct.changes[token.asBinder()]).isNotNull()
+        val change = wct.changes[token.asBinder()]!!
+        assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
+    }
+
+    @Test
+    fun getExitBubbleTransaction_resetsInterceptBackPress() {
+        val wct = getExitBubbleTransaction(bubbleHelper, token, captionInsetsOwner)
+
+        assertThat(wct.changes[token.asBinder()]).isNotNull()
+        val change = wct.changes[token.asBinder()]!!
+        assertThat(change.interceptBackPressed).isFalse()
     }
 }
