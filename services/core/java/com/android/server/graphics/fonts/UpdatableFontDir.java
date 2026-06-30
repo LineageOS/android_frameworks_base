@@ -30,6 +30,7 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.text.FontConfig;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.Base64;
 import android.util.Slog;
@@ -54,6 +55,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -294,6 +296,17 @@ final class UpdatableFontDir {
                     return;
                 }
             }
+            for (int i = 0; i < config.supplementalFontFamilies.size(); ++i) {
+                FontUpdateRequest.Family family = config.supplementalFontFamilies.get(i);
+                for (int j = 0; j < family.getFonts().size(); ++j) {
+                    FontUpdateRequest.Font font = family.getFonts().get(j);
+                    if (!mSupplementalFontFileInfoMap.containsKey(font.getPostScriptName())) {
+                        Slog.e(TAG, "Unknown supplemental font that has PostScript name "
+                                + font.getPostScriptName() + " is requested");
+                        return;
+                    }
+                }
+            }
 
             success = true;
         } catch (Throwable t) {
@@ -339,7 +352,21 @@ final class UpdatableFontDir {
                     break;
                 case FontUpdateRequest.TYPE_UPDATE_FONT_FAMILY:
                     Objects.requireNonNull(request.getFontFamily());
-                    Objects.requireNonNull(request.getFontFamily().getName());
+                    if (Flags.addSupplementalFont()) {
+                        FontUpdateRequest.Family family = request.getFontFamily();
+                        if (!family.isFallback()) {
+                            // Named font family requires a name.
+                            Objects.requireNonNull(family.getName());
+                        } else {
+                            if (!family.isSupplemental()) {
+                                throw new SystemFontException(
+                                        FontManager.RESULT_ERROR_OPERATION_NOT_SUPPORTED,
+                                        "Non-supplemental fallback font family is not supported.");
+                            }
+                        }
+                    } else {
+                        Objects.requireNonNull(request.getFontFamily().getName());
+                    }
                     break;
                 case FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE:
                     Objects.requireNonNull(request.getFd());
@@ -373,6 +400,8 @@ final class UpdatableFontDir {
             FontUpdateRequest.Family family = curConfig.fontFamilies.get(i);
             familyMap.put(family.getName(), family);
         }
+        List<FontUpdateRequest.Family> supplementalFamilies =
+                new ArrayList<>(curConfig.supplementalFontFamilies);
 
         boolean success = false;
         try {
@@ -384,7 +413,11 @@ final class UpdatableFontDir {
                         break;
                     case FontUpdateRequest.TYPE_UPDATE_FONT_FAMILY:
                         FontUpdateRequest.Family family = request.getFontFamily();
-                        familyMap.put(family.getName(), family);
+                        if (Flags.addSupplementalFont() && family.isSupplemental()) {
+                            supplementalFamilies.add(family);
+                        } else {
+                            familyMap.put(family.getName(), family);
+                        }
                         break;
                     case FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE:
                         if (Flags.addSupplementalFont()) {
@@ -403,6 +436,16 @@ final class UpdatableFontDir {
                             "Required fonts are not available");
                 }
             }
+            for (FontUpdateRequest.Family family : supplementalFamilies) {
+                if (resolveFontFilesForSupplementalFamily(family) == null) {
+                    throw new SystemFontException(
+                            FontManager.RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND,
+                            "Required supplemental fonts are not available");
+                }
+            }
+
+            // Some supplemental font families may been outdated with the new update. Remove them.
+            removeOutdatedSupplementalFontFamilies(supplementalFamilies);
 
             // Write config file.
             mLastModifiedMillis = mCurrentTimeSupplier.get();
@@ -417,6 +460,7 @@ final class UpdatableFontDir {
             }
             newConfig.fontFamilies.addAll(familyMap.values());
             newConfig.prioritizedFamilyList.addAll(curConfig.prioritizedFamilyList);
+            newConfig.supplementalFontFamilies.addAll(supplementalFamilies);
 
             writePersistentConfig(newConfig);
             mConfigVersion++;
@@ -428,6 +472,34 @@ final class UpdatableFontDir {
                 mSupplementalFontFileInfoMap.clear();
                 mSupplementalFontFileInfoMap.putAll(backup.mSupplementalBackupMap);
                 mLastModifiedMillis = backupLastModifiedDate;
+            }
+        }
+    }
+
+    /**
+     * Removes outdated supplemental font families from the list.
+     *
+     * <p>A supplemental font family is considered outdated if there is a newer supplemental font
+     * family, which is added later in the list, that contains a font with the same postscript name.
+     */
+    private void removeOutdatedSupplementalFontFamilies(List<FontUpdateRequest.Family> families) {
+        Set<String> seenPsNames = new ArraySet<>();
+        // Iterate from the end to get the newer font family first.
+        for (int i = families.size() - 1; i >= 0; i--) {
+            FontUpdateRequest.Family family = families.get(i);
+            boolean isDuplicate = false;
+            for (int j = 0; j < family.getFonts().size(); j++) {
+                if (seenPsNames.contains(family.getFonts().get(j).getPostScriptName())) {
+                    isDuplicate = true;
+                    break;
+                }
+            }
+            if (isDuplicate) {
+                families.remove(i);
+                continue;
+            }
+            for (int j = 0; j < family.getFonts().size(); j++) {
+                seenPsNames.add(family.getFonts().get(j).getPostScriptName());
             }
         }
     }
@@ -470,6 +542,30 @@ final class UpdatableFontDir {
         return new FontConfig.FontFamily(resolvedFonts,
                 fontFamily.getLang(), FontConfig.FontFamily.VARIANT_DEFAULT,
                 fontFamily.getPriority());
+    }
+
+    private FontConfig.FontFamily resolveFontFilesForSupplementalFamily(
+            FontUpdateRequest.Family fontFamily) {
+        List<FontUpdateRequest.Font> fontList = fontFamily.getFonts();
+        if (fontList.isEmpty()) {
+            return null;
+        }
+        List<FontConfig.Font> resolvedFonts = new ArrayList<>(fontList.size());
+        for (int i = 0; i < fontList.size(); i++) {
+            FontUpdateRequest.Font font = fontList.get(i);
+            String postScriptName = font.getPostScriptName();
+            FontFileInfo info = mSupplementalFontFileInfoMap.get(postScriptName);
+            if (info == null) {
+                Slog.e(TAG, "Failed to lookup supplemental font file " + postScriptName);
+                return null;
+            }
+
+            resolvedFonts.add(new FontConfig.Font(info.getFile(), null, postScriptName,
+                    font.getFontStyle(), font.getIndex(), font.getFontVariationSettings(),
+                    null /* family name */, FontConfig.Font.VAR_TYPE_AXES_NONE));
+        }
+        return new FontConfig.FontFamily(resolvedFonts, LocaleList.getEmptyLocaleList(),
+                FontConfig.FontFamily.VARIANT_DEFAULT, /* isSupplemental= */ true);
     }
 
     /**
@@ -1098,14 +1194,19 @@ final class UpdatableFontDir {
             }
         }
 
+        if (!Flags.insertFontFamily() && !Flags.addSupplementalFont()) {
+            return new FontConfig(
+                    config.getFontFamilies(), config.getAliases(), mergedFamilies,
+                    config.getLocaleFallbackCustomizations(), mLastModifiedMillis, mConfigVersion);
+        }
+
+        List<FontConfig.FontFamily> newFallbackFamilies = new ArrayList<>(config.getFontFamilies());
         if (Flags.insertFontFamily()) {
             // Now, handle the fallback families, inserting the dynamic ones at the correct
             // position. In general we insert updated fallback fonts before the corresponding
             // fallback fonts based on lang. For Emoji, vendors may have put custom emojis before
             // AOSP NotoColorEmoji. In that case, we insert updated emoji fonts between custom
             // emojis and AOSP NotoColorEmoji.
-            List<FontConfig.FontFamily> newFallbackFamilies =
-                    new ArrayList<>(config.getFontFamilies());
             List<PersistentSystemFontConfig.PrioritizedFamily> prioritizedFamilyList =
                     persistentConfig.prioritizedFamilyList;
 
@@ -1135,22 +1236,54 @@ final class UpdatableFontDir {
                         .subList(maxCount, prioritizedUnnamedFamilies.size())
                         .clear();
             }
-            addEmojiFontsToFallbackFamilyList(
-                    prioritizedUnnamedFamilies, newFallbackFamilies);
-            addGeneralFontsToFallbackFamilyList(
-                    prioritizedUnnamedFamilies, newFallbackFamilies);
-            return new FontConfig(
-                    newFallbackFamilies, // Use the modified fallback list
-                    config.getAliases(),
-                    mergedFamilies,
-                    config.getLocaleFallbackCustomizations(),
-                    mLastModifiedMillis,
-                    mConfigVersion);
+            addEmojiFontsToFallbackFamilyList(prioritizedUnnamedFamilies, newFallbackFamilies);
+            addGeneralFontsToFallbackFamilyList(prioritizedUnnamedFamilies, newFallbackFamilies);
+        }
+
+        // Add supplemental fonts to the fallback list. This is always the last step.
+        if (Flags.addSupplementalFont()) {
+            // Map the font family with the postscript name of the first font in the family.
+            Map<String, FontConfig.FontFamily> supplementalFamiliesMap = new HashMap<>();
+            for (FontUpdateRequest.Family family : persistentConfig.supplementalFontFamilies) {
+                FontConfig.FontFamily resolvedFamily =
+                        resolveFontFilesForSupplementalFamily(family);
+                if (resolvedFamily == null || resolvedFamily.getFontList().isEmpty()) {
+                    continue;
+                }
+                String postScriptName = resolvedFamily.getFontList().get(0).getPostScriptName();
+                supplementalFamiliesMap.put(postScriptName, resolvedFamily);
+            }
+
+            // The order of the supplemental fonts is determined by the order of the fallback fonts.
+            List<FontConfig.FontFamily> newSupplementalFamilies = new ArrayList<>();
+            for (FontConfig.FontFamily family : newFallbackFamilies) {
+                for (FontConfig.Font font : family.getFontList()) {
+                    String postScriptName = font.getPostScriptName();
+                    if (supplementalFamiliesMap.containsKey(postScriptName)) {
+                        newSupplementalFamilies.add(supplementalFamiliesMap.get(postScriptName));
+                        supplementalFamiliesMap.remove(postScriptName);
+                    }
+                }
+            }
+
+            // Add the supplemental fonts to the fallback list in the order of the fallback list.
+            newFallbackFamilies.addAll(newSupplementalFamilies);
+
+            // Warn if there are any supplemental fonts that are not added to the fallback list.
+            for (FontConfig.FontFamily family : supplementalFamiliesMap.values()) {
+                String postScriptName = family.getFontList().get(0).getPostScriptName();
+                Slog.w(TAG,
+                        "Failed to find fallback family for supplemental font: " + postScriptName);
+            }
         }
 
         return new FontConfig(
-                config.getFontFamilies(), config.getAliases(), mergedFamilies,
-                config.getLocaleFallbackCustomizations(), mLastModifiedMillis, mConfigVersion);
+                newFallbackFamilies, // Use the modified fallback list
+                config.getAliases(),
+                mergedFamilies,
+                config.getLocaleFallbackCustomizations(),
+                mLastModifiedMillis,
+                mConfigVersion);
     }
 
     @VisibleForTesting

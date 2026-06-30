@@ -581,6 +581,7 @@ public final class FontConfig implements Parcelable {
         private final @NonNull LocaleList mLocaleList;
         private final @Variant int mVariant;
         private final int mPriority;
+        private final boolean mIsSupplemental;
 
         @Hide
         @Retention(SOURCE)
@@ -624,6 +625,7 @@ public final class FontConfig implements Parcelable {
             mLocaleList = localeList;
             mVariant = variant;
             mPriority = -1;
+            mIsSupplemental = false;
         }
 
         /**
@@ -636,6 +638,20 @@ public final class FontConfig implements Parcelable {
             mLocaleList = localeList;
             mVariant = variant;
             mPriority = priority;
+            mIsSupplemental = false;
+        }
+
+        /**
+         * Construct a family instance.
+         */
+        @Hide
+        public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
+                @Variant int variant, boolean isSupplemental) {
+            mFonts = fonts;
+            mLocaleList = localeList;
+            mVariant = variant;
+            mPriority = -1;
+            mIsSupplemental = isSupplemental;
         }
 
         /**
@@ -694,6 +710,14 @@ public final class FontConfig implements Parcelable {
             return mPriority;
         }
 
+        /**
+         * Returns whether this family is a supplemental font family.
+         */
+        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+        public boolean isSupplemental() {
+            return mIsSupplemental;
+        }
+
         @Override
         public int describeContents() {
             return 0;
@@ -705,6 +729,7 @@ public final class FontConfig implements Parcelable {
             dest.writeString8(mLocaleList.toLanguageTags());
             dest.writeInt(mVariant);
             dest.writeInt(mPriority);
+            dest.writeBoolean(mIsSupplemental);
         }
 
         public static final @NonNull Creator<FontFamily> CREATOR = new Creator<FontFamily>() {
@@ -716,6 +741,11 @@ public final class FontConfig implements Parcelable {
                 String langTags = source.readString8();
                 int variant = source.readInt();
                 int priority = source.readInt();
+                boolean isSupplemental = source.readBoolean();
+                if (isSupplemental) {
+                    return new FontFamily(fonts, LocaleList.forLanguageTags(langTags),
+                            variant, isSupplemental);
+                }
                 return new FontFamily(fonts, LocaleList.forLanguageTags(langTags),
                         variant, priority);
             }
@@ -756,19 +786,21 @@ public final class FontConfig implements Parcelable {
                 return mVariant == that.mVariant
                         && mPriority == that.mPriority
                         && Objects.equals(mFonts, that.mFonts)
-                        && Objects.equals(mLocaleList, that.mLocaleList);
+                        && Objects.equals(mLocaleList, that.mLocaleList)
+                        && mIsSupplemental == that.mIsSupplemental;
             }
             return mVariant == that.mVariant
                     && Objects.equals(mFonts, that.mFonts)
-                    && Objects.equals(mLocaleList, that.mLocaleList);
+                    && Objects.equals(mLocaleList, that.mLocaleList)
+                    && mIsSupplemental == that.mIsSupplemental;
         }
 
         @Override
         public int hashCode() {
             if (com.android.text.flags.Flags.insertFontFamily()) {
-                return Objects.hash(mFonts, mLocaleList, mVariant, mPriority);
+                return Objects.hash(mFonts, mLocaleList, mVariant, mPriority, mIsSupplemental);
             }
-            return Objects.hash(mFonts, mLocaleList, mVariant);
+            return Objects.hash(mFonts, mLocaleList, mVariant, mIsSupplemental);
         }
 
         @Override
@@ -779,12 +811,14 @@ public final class FontConfig implements Parcelable {
                         + ", mLocaleList=" + mLocaleList
                         + ", mVariant=" + mVariant
                         + ", mPriority=" + mPriority
+                        + ", mIsSupplemental=" + mIsSupplemental
                         + '}';
             }
             return "FontFamily{"
                     + "mFonts=" + mFonts
                     + ", mLocaleList=" + mLocaleList
                     + ", mVariant=" + mVariant
+                    + ", mIsSupplemental=" + mIsSupplemental
                     + '}';
         }
     }

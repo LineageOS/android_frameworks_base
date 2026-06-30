@@ -2571,6 +2571,252 @@ public final class UpdatableFontDirTest {
         }
     }
 
+  @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFamily() throws Exception {
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        dir.update(
+                Arrays.asList(
+                        newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE),
+                        newSupplementalFontFamilyRequest(
+                                "<family supplemental='true'><font name='test' /></family>")));
+
+        FontConfig fontConfig = dir.getSystemFontConfig();
+        // Assert that the supplemental font is added to the bottom of the fallback list.
+        assertThat(fontConfig.getFontFamilies()).hasSize(2);
+        FontConfig.FontFamily supplementalFamily = fontConfig.getFontFamilies().get(1);
+        assertThat(supplementalFamily.isSupplemental()).isTrue();
+        assertThat(supplementalFamily.getFontList()).hasSize(1);
+        assertFontProperties(supplementalFamily.getFontList().get(0), "test", 2);
+
+        // Assert that the preinstalled font is still in use too.
+        FontConfig.FontFamily preinstalledFamily = fontConfig.getFontFamilies().get(0);
+        assertThat(preinstalledFamily.isSupplemental()).isFalse();
+        assertThat(preinstalledFamily.getFontList()).hasSize(1);
+        assertFontProperties(preinstalledFamily.getFontList().get(0), "test", 1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFamily_updateFromExistingSupFont() throws Exception {
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        // Simulate the previous supplemental font update for revision 2.
+        dir.update(
+                Arrays.asList(
+                        newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE),
+                        newSupplementalFontFamilyRequest(
+                                "<family supplemental='true'><font name='test' /></family>")));
+        // Assert that the supplemental font is added.
+        assertThat(dir.getSystemFontConfig().getFontFamilies()).hasSize(2);
+
+        // Update the supplemental font family with a higher revision.
+        dir.update(
+                Arrays.asList(
+                        newSupplementalFontUpdateRequest("test.ttf,3,test", GOOD_SIGNATURE),
+                        newSupplementalFontFamilyRequest(
+                                "<family supplemental='true'><font name='test' /></family>")));
+
+        FontConfig fontConfig = dir.getSystemFontConfig();
+        // Assert that the supplemental font is updated to the higher revision.
+        assertThat(fontConfig.getFontFamilies()).hasSize(2);
+        FontConfig.FontFamily supplementalFamily = fontConfig.getFontFamilies().get(1);
+        assertThat(supplementalFamily.isSupplemental()).isTrue();
+        assertThat(supplementalFamily.getFontList()).hasSize(1);
+        assertFontProperties(supplementalFamily.getFontList().get(0), "test", 3);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFamily_fontNotFound() throws Exception {
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        try {
+            // The font file is installed as an updatable font, not as supplemental font, causing
+            // the supplemental family update request to fail.
+            dir.update(
+                    Arrays.asList(
+                            newFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE),
+                            newSupplementalFontFamilyRequest(
+                                    "<family supplemental='true'><font name='test' /></family>")));
+            fail("Expected SystemFontException for mismatched font postscript name");
+        } catch (FontManagerService.SystemFontException e) {
+            assertThat(e.getErrorCode())
+                    .isEqualTo(FontManager.RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testLoadSupplementalFontFamily() throws Exception {
+        // Prepare by updating the supplemental font family first.
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dirForPreparation = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dirForPreparation.loadFontFileMap();
+        dirForPreparation.update(
+                Arrays.asList(
+                        newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE),
+                        newSupplementalFontFamilyRequest(
+                                "<family supplemental='true'><font name='test' /></family>")));
+
+        // Then test by loading the font.
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        assertThat(dir.getSupplementalPostScriptMap()).containsKey("test");
+        File fontFile = dir.getSupplementalPostScriptMap().get("test");
+        assertThat(mParser.getRevision(fontFile)).isEqualTo(2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testLoadSupplementalFontFamily_deleteOldSupplementalFont() throws Exception {
+        // First, install a supplemental font with revision 2.
+        Function<Map<String, File>, FontConfig> earlierConfigSupplier =
+                setPreinstalledFallbackFonts("test.ttf,1,test");
+        UpdatableFontDir dirForPreparation = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, earlierConfigSupplier);
+        dirForPreparation.loadFontFileMap();
+        dirForPreparation.update(
+                Arrays.asList(
+                        newSupplementalFontUpdateRequest("test.ttf,2,test", GOOD_SIGNATURE),
+                        newSupplementalFontFamilyRequest(
+                                "<family supplemental='true'><font name='test' /></family>")));
+
+        // Later, OTA updates the preinstalled font to revision 2.
+        Function<Map<String, File>, FontConfig> currentConfigSupplier =
+                setPreinstalledFallbackFonts("test.ttf,2,test");
+
+        // The supplemental font should be deleted after the OTA update.
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, currentConfigSupplier);
+        dir.loadFontFileMap();
+
+        assertThat(mUpdatableFontFilesDir.list()).hasLength(0);
+        assertThat(dir.getSupplementalPostScriptMap()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallNonSupplementalFallbackFontFamily() throws Exception {
+        try {
+            FontFamilyUpdateRequest.Font font =
+                    new FontFamilyUpdateRequest.Font.Builder("test", new FontStyle()).build();
+            FontUpdateRequest familyRequest =
+                    new FontUpdateRequest(Arrays.asList(font), /* isSupplemental= */ false);
+            UpdatableFontDir dir = new UpdatableFontDir(
+                    mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                    mConfigFile, mCurrentTimeSupplier, null);
+            dir.loadFontFileMap();
+
+            dir.update(Collections.singletonList(familyRequest));
+            fail("Expected SystemFontException for non-supplemental fallback font family update");
+        } catch (FontManagerService.SystemFontException e) {
+            assertThat(e.getErrorCode())
+                    .isEqualTo(FontManager.RESULT_ERROR_OPERATION_NOT_SUPPORTED);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testInstallSupplementalFontFamilies_sortedByBaseFontFamilies() throws Exception {
+        // Configure the preinstalled fonts. The order of the fallback families is foo, bar.
+        Function<Map<String, File>, FontConfig> configSupplier =
+                setPreinstalledFallbackFonts("foo.ttf,1,foo", "bar.ttf,1,bar");
+
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+
+        // Install "bar" first.
+        dir.update(Arrays.asList(
+                newSupplementalFontUpdateRequest("bar.ttf,2,bar", GOOD_SIGNATURE),
+                newSupplementalFontFamilyRequest(
+                        "<family supplemental='true'><font name='bar' /></family>")));
+        assertThat(dir.getSystemFontConfig().getFontFamilies()).hasSize(3);
+
+        // Then install "foo".
+        dir.update(Arrays.asList(
+                newSupplementalFontUpdateRequest("foo.ttf,2,foo", GOOD_SIGNATURE),
+                newSupplementalFontFamilyRequest(
+                        "<family supplemental='true'><font name='foo' /></family>")));
+        assertThat(dir.getSystemFontConfig().getFontFamilies()).hasSize(4);
+
+        // Assert that the supplemental font families are put into the font fallback list in the
+        // same order as the base font families: "foo", then "bar".
+        FontConfig.FontFamily fooFamily = dir.getSystemFontConfig().getFontFamilies().get(2);
+        assertThat(fooFamily.isSupplemental()).isTrue();
+        assertThat(fooFamily.getFontList()).hasSize(1);
+        assertFontProperties(fooFamily.getFontList().get(0), "foo", 2);
+
+
+        FontConfig.FontFamily barFamily = dir.getSystemFontConfig().getFontFamilies().get(3);
+        assertThat(barFamily.isSupplemental()).isTrue();
+        assertThat(barFamily.getFontList()).hasSize(1);
+        assertFontProperties(barFamily.getFontList().get(0), "bar", 2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void testGetSystemFontConfig_supplementalBasedOnNamedFamilyNotListed() throws Exception {
+        // The font family "named" is listed as a named family but not as a fallback family.
+        FileUtils.stringToFile(
+                new File(mPreinstalledFontDirs.get(0), "named.ttf"), "named.ttf,1,named");
+        FontConfig.FontFamily family =
+                new FontConfig.FontFamily(Collections.singletonList(newFont("named")),
+                        null, FontConfig.FontFamily.VARIANT_DEFAULT);
+        Function<Map<String, File>, FontConfig> configSupplier =
+                (map) -> {
+                    return new FontConfig(
+                            /* families= */ Collections.emptyList(),
+                            Collections.emptyList(),
+                            /* namedFamilyLists= */ Collections.singletonList(
+                                    new FontConfig.NamedFamilyList(
+                                            Collections.singletonList(family), "named", null)),
+                            Collections.emptyList(),
+                            0, 1);
+                };
+
+        // Update a supplemental font family with the name "named". The update should succeed.
+        UpdatableFontDir dir = new UpdatableFontDir(
+                mUpdatableFontFilesDir, mParser, mFakeFsverityUtil,
+                mConfigFile, mCurrentTimeSupplier, configSupplier);
+        dir.loadFontFileMap();
+        dir.update(Arrays.asList(
+                newSupplementalFontUpdateRequest("named.ttf,2,named", GOOD_SIGNATURE),
+                newSupplementalFontFamilyRequest(
+                        "<family supplemental='true'><font name='named' /></family>")));
+        assertThat(dir.getSupplementalPostScriptMap()).hasSize(1);
+        assertThat(dir.getSupplementalPostScriptMap()).containsKey("named");
+
+        // However, the supplemental font for named family will not be put into the fallback list.
+        assertThat(dir.getSystemFontConfig().getFontFamilies()).hasSize(0);
+    }
+
     private FontUpdateRequest newFontUpdateRequest(String content, String signature)
             throws Exception {
         File file = File.createTempFile("font", "ttf", mCacheDir);
@@ -2600,6 +2846,18 @@ public final class UpdatableFontDirTest {
         FontUpdateRequest.Family family = new FontUpdateRequest.Family(
                 namedFamilyList.getName(), fonts);
         return new FontUpdateRequest(family);
+    }
+
+    public FontUpdateRequest newSupplementalFontFamilyRequest(String xml) throws Exception {
+        XmlPullParser parser = Xml.newPullParser();
+        ByteArrayInputStream is = new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
+        parser.setInput(is, "UTF-8");
+        parser.nextTag();
+        final String tag = parser.getName();
+        if ("family".equals(tag)) {
+            return new FontUpdateRequest(FontUpdateRequest.Family.readFromXml(parser));
+        }
+        return null;
     }
 
     private static PersistentSystemFontConfig.Config readConfig(File file) throws Exception {
@@ -2661,6 +2919,12 @@ public final class UpdatableFontDirTest {
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY),
                 signature.getBytes(),
                 FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE);
+    }
+
+    private void assertFontProperties(FontConfig.Font font, String postScriptName, long revision)
+            throws Exception {
+        assertThat(font.getPostScriptName()).isEqualTo(postScriptName);
+        assertThat(mParser.getRevision(font.getFile())).isEqualTo(revision);
     }
 
     // Add base fonts to the preinstalled font directory for the supplemental fonts to reference.
