@@ -57,6 +57,7 @@ import android.app.appfunctions.IGetAppFunctionStatesCallback;
 import android.app.appfunctions.IIsAppFunctionEnabledCallback;
 import android.app.appfunctions.IObserveAppFunctionChangesCallback;
 import android.app.appfunctions.ISetAppFunctionEnabledCallback;
+import android.app.appfunctions.IAppFunctionSessionLifecycleCallback;
 import android.app.appfunctions.SafeOneTimeExecuteAppFunctionCallback;
 import android.app.appsearch.AppSearchBatchResult;
 import android.app.appsearch.AppSearchManager;
@@ -81,6 +82,7 @@ import android.os.Build;
 import android.os.CancellationSignal;
 import android.os.Environment;
 import android.os.IBinder;
+import android.os.IBinder.DeathRecipient;
 import android.os.ICancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
@@ -108,8 +110,10 @@ import com.android.server.appfunctions.observer.AppFunctionMetadataObserver;
 import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 import com.android.server.appinteraction.AppInteractionService;
 import com.android.server.uri.UriGrantsManagerInternal;
+import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.appfunctions.AppFunctionExecutors.SerialExecutor;
+import com.android.server.appfunctions.session.AppFunctionSessionImpl;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -146,7 +150,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     private final PackageManagerInternal mPackageManagerInternal;
     // Not Guarded by lock since this is only accessed in main thread.
     private final SparseArray<PackageMonitor> mPackageMonitors = new SparseArray<>();
-
 
     private final IUriGrantsManager mUriGrantsManager;
 
@@ -273,9 +276,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         // TODO: b/472621015 - Consider optimizing resetting RuntimeMetadata schema in
         // onUserUnlocked. AppSearch already optimizes for unchanged schema definition but we can
         // consider doing a diff or use a version to decide when to update the schema.
-        trySyncRuntimeMetadata(
-                user,
-                /* shouldSetRuntimeMetadataSchemaUnconditionally= */ true);
+        trySyncRuntimeMetadata(user, /* shouldSetRuntimeMetadataSchemaUnconditionally= */ true);
         PackageMonitor pkgMonitorForUser =
                 AppFunctionPackageMonitor.registerPackageMonitorForUser(
                         mContext,
@@ -315,7 +316,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             Objects.requireNonNull(mAppInteractionService).onUserUnlocked(user);
         }
     }
-
 
     /** Called when the user is stopping. */
     public void onUserStopping(@NonNull TargetUser user) {
@@ -531,11 +531,9 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 .thenAccept(
                         canExecuteResult -> {
                             if (mAppFunctionMetadataReader.isDynamicFunction(
-                                            targetPackageName,
-                                            requestInternal
-                                                    .getClientRequest()
-                                                    .getFunctionIdentifier(),
-                                            targetUser)) {
+                                    targetPackageName,
+                                    requestInternal.getClientRequest().getFunctionIdentifier(),
+                                    targetUser)) {
                                 maybeGrantImplicitAccess(
                                         callingUid,
                                         /* causingIntent= */ null,
@@ -1095,7 +1093,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         }
     }
 
-
     @Override
     public void registerAppFunctions(
             @NonNull String packageName,
@@ -1154,6 +1151,53 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         mCallerValidator.validateCallingPackage(packageName);
         mDynamicAppFunctionRegistry.unregisterAppFunctions(
                 packageName, functionIdentifiers, session, callingUserHandle);
+    }
+
+    @Override
+    public void createSession(
+            @NonNull String callingPackage,
+            int targetUserId,
+            @NonNull IAppFunctionSessionLifecycleCallback lifecycleCallback) {
+        if (!android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
+            try {
+                lifecycleCallback.onError(
+                        new ParcelableException(
+                                new UnsupportedOperationException(
+                                        "App Interaction Access Control is not enabled.")));
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to report error", e);
+            }
+            return;
+        }
+        Objects.requireNonNull(callingPackage);
+        Objects.requireNonNull(lifecycleCallback);
+
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
+
+        try {
+            mCallerValidator.validateCallingPackage(callingPackage);
+            mCallerValidator.verifyUserInteraction(
+                    targetUserId, callingUid, callingPid, callingPackage);
+        } catch (SecurityException e) {
+            try {
+                lifecycleCallback.onError(new ParcelableException(e));
+            } catch (RemoteException ex) {
+                Slog.w(TAG, "Failed to report error", ex);
+            }
+            return;
+        }
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            // TODO(b/526928327): Connect to AppInteraction's actual session.
+            AppFunctionSessionImpl session = new AppFunctionSessionImpl(lifecycleCallback);
+            lifecycleCallback.onSessionCreated(session);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to create session", e);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     @Nullable
