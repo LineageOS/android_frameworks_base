@@ -230,33 +230,6 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
         mTaskNotFound = false;
     }
 
-    /** This method shouldn't be called when shell transitions are enabled. */
-    private void updateTaskVisibility() {
-        boolean visible = mSurfaceCreated;
-        if (!visible && !mHideTaskWithSurface) {
-            ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "TaskController.updateTaskVisibility(): taskView=%d "
-                    + "Not visible, skip hide", hashCode());
-            return;
-        }
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "TaskController.updateTaskVisibility(): taskView=%d "
-                + "visible=%b", hashCode(), visible);
-        WindowContainerTransaction wct = new WindowContainerTransaction();
-        wct.setHidden(mTaskToken, !visible /* hidden */);
-        if (!visible) {
-            wct.reorder(mTaskToken, false /* onTop */);
-        }
-        mSyncQueue.queue(wct);
-        if (mListener == null) {
-            return;
-        }
-        int taskId = mTaskInfo.taskId;
-        mSyncQueue.runInSync((t) -> {
-            mListenerExecutor.execute(() -> {
-                mListener.onTaskVisibilityChanged(taskId, mSurfaceCreated);
-            });
-        });
-    }
-
     @Override
     public void onTaskAppeared(ActivityManager.RunningTaskInfo taskInfo,
             SurfaceControl leash) {
