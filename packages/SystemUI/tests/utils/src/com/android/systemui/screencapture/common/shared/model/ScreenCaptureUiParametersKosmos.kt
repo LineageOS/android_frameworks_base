@@ -18,12 +18,20 @@ package com.android.systemui.screencapture.common.shared.model
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters.Record.LargeScreenCaptureUiParameters
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 
 var Kosmos.screenCaptureUiParameters: ScreenCaptureUiParameters by
     Kosmos.Fixture {
-        ScreenCaptureUiParameters.Record(largeScreenParameters = largeScreenCaptureUiParameters)
+        ScreenCaptureUiParameters.Record(
+            largeScreenParameters = largeScreenCaptureUiParameters,
+            recordingUiParameters = recordingUiParameters,
+        )
     }
 
 /** Modifiable to set the default capture type and capture region */
 var Kosmos.largeScreenCaptureUiParameters: LargeScreenCaptureUiParameters by
     Kosmos.Fixture { LargeScreenCaptureUiParameters() }
+
+/** Modifiable to set the customizable UI parameters */
+var Kosmos.recordingUiParameters: RecordingUiParameters by
+    Kosmos.Fixture { RecordingUiParameters() }

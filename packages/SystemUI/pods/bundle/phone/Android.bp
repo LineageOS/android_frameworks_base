@@ -107,6 +107,7 @@ phone_api_modules = [
     "com.android.systemui.retail_api",
     "com.android.systemui.scene.ui_api",
     "com.android.systemui.scene_api",
+    "com.android.systemui.screencapture.record.control.aidl_api",
     "com.android.systemui.shade_api",
     "com.android.systemui.statusbar.chips.ui_api",
     "com.android.systemui.statusbar.commandline_api",
