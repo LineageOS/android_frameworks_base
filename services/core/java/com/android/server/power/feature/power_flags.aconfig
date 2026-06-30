@@ -120,15 +120,6 @@ flag {
     bug: "463977495"
 }
 
-flag {
-    name: "defer_low_power_standby_system_ready"
-    namespace: "power"
-    description: "Fixes low power standby deadlock issue"
-    bug: "504488452"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
 flag {
     name: "dream_manager_state_listener_enabled"
