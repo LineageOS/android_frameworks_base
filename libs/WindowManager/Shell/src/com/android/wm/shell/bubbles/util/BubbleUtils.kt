@@ -57,6 +57,10 @@ object BubbleUtils {
             } else if (reparentToTda) {
                 wct.reparent(token, null, true /* onTop */)
             }
+            if (!toBubble) {
+                wct.setWindowingMode(token, WindowConfiguration.WINDOWING_MODE_UNDEFINED)
+                wct.setInterceptBackPressedOnTaskRoot(token, false)
+            }
         } else {
             if (reparentToTda) {
                 // Reparenting must happen before setAlwaysOnTop() below since WCT operations are
