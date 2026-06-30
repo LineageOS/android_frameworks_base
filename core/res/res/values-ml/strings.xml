@@ -1308,7 +1308,8 @@
     <string name="undo" msgid="3175318090002654673">"പഴയപടിയാക്കുക"</string>
     <string name="redo" msgid="7231448494008532233">"വീണ്ടും ചെയ്യുക"</string>
     <string name="autofill" msgid="511224882647795296">"സ്വയമേവ പൂരിപ്പിക്കൽ"</string>
-    <string name="look_up" msgid="8408830447823037446">"തിരയുക"</string>
+    <!-- no translation found for lookUp (2415826305167260229) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"ടെക്‌സ്റ്റ് തിരഞ്ഞെടുക്കൽ"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"നിഘണ്ടുവിൽ ചേർക്കുക"</string>
     <string name="deleteText" msgid="4200807474529938112">"ഇല്ലാതാക്കുക"</string>
@@ -1938,6 +1939,8 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ക്രമീകരണം"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g> എന്ന ഉപയോക്താവിലേക്ക് മാറുന്നു…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"പുതിയ ഉപയോക്താവിലേക്ക് മാറുന്നു…"</string>
+    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"സൈൻ ഔട്ട് ചെയ്യുന്നു…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ഉടമ"</string>
     <string name="guest_name" msgid="8502103277839834324">"അതിഥി"</string>
@@ -2217,6 +2220,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"ഫോട്ടോകളിലേക്ക് ആക്‌സസുള്ള ആപ്പുകൾ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"നിങ്ങളുടെ ഫയലുകൾ മറ്റ് ആപ്പുകളിൽ തുടർന്നും കാണിച്ചേക്കാം"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ഫയലുകളിലേക്ക് ആക്‌സസുള്ള ആപ്പുകൾ"</string>
+    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
+    <skip />
+    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
+    <skip />
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"എല്ലാം കാണുക"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"തുടരുക"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ക്രമീകരണത്തിലിപ്പോൾ നിങ്ങൾക്ക് ഒന്നിലേറെ ആപ്പുകളിൽ ഒരേസമയം ആപ്പ് ലോക്ക് ചേർക്കാം"</string>
@@ -2753,6 +2760,10 @@
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ഈ ഉപകരണത്തിൽ ഇന്ന് <xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിനുള്ള സമയ പരിധിയിൽ നിങ്ങൾ എത്തി. ഈ പരിധി നിങ്ങളുടെ രക്ഷിതാവാണ് സജ്ജീകരിച്ചത്, ഇത് നാളെ വീണ്ടും ആരംഭിക്കും."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ആപ്പ് പരിധികൾ കാണുക"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"മറ്റുള്ളവർക്ക് കാസ്റ്റ് ചെയ്യൂ"</string>
+    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
+    <skip />
+    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
+    <skip />
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"വലിച്ചിടാനാകുന്ന ഡിവൈഡർ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"തെളിച്ചം അഡ്‌ജസ്റ്റ് ചെയ്യാനാകില്ല, അത് നിയന്ത്രിക്കുന്നത് ടോപ്പ് ആപ്പാണ്"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"ഈ ഡിസ്പ്ലേയിൽ തെളിച്ചം ക്രമീകരിക്കാനാകില്ല"</string>
