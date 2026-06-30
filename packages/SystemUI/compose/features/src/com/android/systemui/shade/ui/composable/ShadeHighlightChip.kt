@@ -131,6 +131,7 @@ fun ShadeHighlightChip(
     contentPadding: PaddingValues =
         PaddingValues(horizontal = ChipPaddingHorizontal, vertical = ChipPaddingVertical),
     isClickable: Boolean = true,
+    clipCircleShape: Boolean = true,
     onClick: () -> Unit = {},
     clickTargetModifier: Modifier = Modifier,
     enableFocusIndication: Boolean = false,
@@ -177,7 +178,7 @@ fun ShadeHighlightChip(
             horizontalArrangement = horizontalArrangement,
             modifier =
                 modifier.heightIn(min = ChipMinimumHeight).align(Alignment.CenterStart).thenIf(
-                    isClickable
+                    isClickable && clipCircleShape
                 ) {
                     Modifier.clip(CircleShape)
                         .indication(
