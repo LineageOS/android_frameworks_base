@@ -374,6 +374,8 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
                         mInitialTouchPos = getPos(ev);
                         mTranslation = getTranslation(mTouchedView);
                         cancelLongPress();
+                    } else if (Math.abs(deltaPerpendicular) > mTouchSlop) {
+                        cancelLongPress();
                     } else if (ev.getClassification() == MotionEvent.CLASSIFICATION_DEEP_PRESS
                                     && mHandler.hasCallbacks(mPerformLongPress)) {
                         // Accelerate the long press signal.
