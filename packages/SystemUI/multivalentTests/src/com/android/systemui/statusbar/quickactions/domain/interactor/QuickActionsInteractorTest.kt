@@ -64,19 +64,19 @@ class QuickActionsInteractorTest : SysuiTestCase() {
 
             assertThat(underTest.activePanel).isEqualTo(panel1)
             assertThat(underTest.activePanel!!.chipId).isEqualTo(QuickActionChipId.MediaControl)
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickAction)
         }
 
     @Test
     fun toggle_whenSamePanelActive_deactivatesPanelAndHidesOverlay() =
         kosmos.runTest {
             underTest.toggle(panel1)
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickAction)
 
             underTest.toggle(panel1)
 
             assertThat(underTest.activePanel).isNull()
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickAction)
         }
 
     @Test
@@ -88,19 +88,19 @@ class QuickActionsInteractorTest : SysuiTestCase() {
             underTest.toggle(panel2)
 
             assertThat(underTest.activePanel).isEqualTo(panel2)
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickAction)
         }
 
     @Test
     fun close_deactivatesPanelAndHidesOverlay() =
         kosmos.runTest {
             underTest.toggle(panel1)
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickAction)
 
             underTest.close()
 
             assertThat(underTest.activePanel).isNull()
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickAction)
         }
 
     @Test
@@ -113,19 +113,19 @@ class QuickActionsInteractorTest : SysuiTestCase() {
 
             assertThat(underTest.activePanel).isNull()
             assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickAction)
         }
 
     @Test
     fun bouncerShown_dismissesQuickActions() =
         kosmos.runTest {
             underTest.toggle(panel1)
-            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickAction)
 
             sceneInteractor.showOverlay(Overlays.Bouncer, "test")
 
             assertThat(underTest.activePanel).isNull()
-            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickAction)
             assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
         }
 

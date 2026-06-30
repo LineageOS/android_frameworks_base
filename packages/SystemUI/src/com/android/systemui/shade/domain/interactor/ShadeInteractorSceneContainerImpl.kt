@@ -558,12 +558,12 @@ constructor(
     private val notificationsMutuallyExclusiveOverlays =
         setOfNotNull(
             Overlays.QuickSettingsShade,
-            Overlays.QuickActions.takeIf { StatusBarPopupChips.isEnabled },
+            Overlays.QuickAction.takeIf { StatusBarPopupChips.isEnabled },
         )
 
     private val qsMutuallyExclusiveOverlays =
         setOfNotNull(
             Overlays.NotificationsShade,
-            Overlays.QuickActions.takeIf { StatusBarPopupChips.isEnabled },
+            Overlays.QuickAction.takeIf { StatusBarPopupChips.isEnabled },
         )
 }

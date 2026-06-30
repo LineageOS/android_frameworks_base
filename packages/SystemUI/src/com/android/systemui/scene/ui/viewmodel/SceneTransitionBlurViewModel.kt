@@ -117,9 +117,9 @@ constructor(
 
     private val ignoredOverlayChanges: Set<OverlayKey> =
         if (DepthControllerCleanupFlag.isEnabled) {
-            setOf(Overlays.QuickActions)
+            setOf(Overlays.QuickAction)
         } else {
-            setOf(Overlays.QuickSettingsShade, Overlays.NotificationsShade, Overlays.QuickActions)
+            setOf(Overlays.QuickSettingsShade, Overlays.NotificationsShade, Overlays.QuickAction)
         }
 
     private val isCommunalBackgroundBlurred: Boolean by

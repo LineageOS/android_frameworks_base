@@ -85,7 +85,7 @@ var Kosmos.overlayKeys by Fixture {
         Overlays.NotificationsShade,
         Overlays.QuickSettingsShade,
         Overlays.Bouncer,
-        Overlays.QuickActions,
+        Overlays.QuickAction,
     )
 }
 

@@ -18,12 +18,12 @@ package com.android.systemui.scene.ui.composable.transitions
 
 import androidx.compose.animation.core.tween
 import com.android.compose.animation.scene.TransitionBuilder
-import com.android.systemui.statusbar.quickactions.ui.compose.QuickActions
+import com.android.systemui.statusbar.quickactions.ui.compose.QuickAction
 import kotlin.time.Duration.Companion.milliseconds
 
-fun TransitionBuilder.toQuickActionsTransition(durationScale: Double = 1.0) {
+fun TransitionBuilder.toQuickActionTransition(durationScale: Double = 1.0) {
     spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
-    fade(QuickActions.Elements.Panel)
+    fade(QuickAction.Elements.Panel)
 }
 
 private val DefaultFadeDuration = 100.milliseconds
