@@ -71,7 +71,7 @@ class PreferencesApiScreenAdapterTest {
         // FakeV1Screen defines 3 preferences: 1 data, 1 UI-only, 1 sub-screen
         // Wrapper should only contain the data preference
         assertThat(wrapper.preferences).hasSize(1)
-        assertThat(wrapper.preferences[0].key).isEqualTo("data_pref")
+        assertThat(wrapper.preferences[0].key).isEqualTo("prf_data_pref_enabled")
     }
 
     @Test
@@ -212,7 +212,8 @@ class PreferencesApiScreenAdapterTest {
     }
 
     class FakeDataPreference : PersistentPreference<Boolean> {
-        override val key = "data_pref"
+        override val key = "prf_data_pref_enabled"
+        override val storageKey = "data_pref"
         override val purpose = 123
         override val valueType = Boolean::class.javaObjectType
         override val supportsWrite = true

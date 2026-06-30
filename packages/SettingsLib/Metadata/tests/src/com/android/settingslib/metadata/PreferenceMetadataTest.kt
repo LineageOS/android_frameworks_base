@@ -292,6 +292,17 @@ class PreferenceMetadataTest {
         assertThat(preference.delegateKey).isNull()
     }
 
+    @Test
+    fun storageKey_defaultsToKey() {
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "my_key"
+                override val purpose = 0
+            }
+
+        assertThat(preference.storageKey).isEqualTo("my_key")
+    }
+
     private class TestApiPreference(
         override val key: String = "key",
         override val purpose: Int = 0,

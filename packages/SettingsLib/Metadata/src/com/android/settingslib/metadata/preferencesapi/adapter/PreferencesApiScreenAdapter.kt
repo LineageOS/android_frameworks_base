@@ -37,6 +37,7 @@ import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.HighlightMenuKeyProvider
+import com.android.settingslib.metadata.PreferenceScreenRegistry
 import kotlin.reflect.KClass
 
 /**
@@ -127,12 +128,15 @@ abstract class PreferencesApiScreenAdapter : PreferencesApiScreen {
                     metadata !is PreferenceScreenMetadata &&
                     !metadata.tags(context).contains(UI_ONLY_PREFERENCE)
                 ) {
-                    preferences.add(
-                        ApiPreferenceAdapter.create(
-                            context,
-                            metadata,
-                            this@PreferencesApiScreenAdapter
-                        )
+                    val preferenceInstance = ApiPreferenceAdapter.create(
+                        context,
+                        metadata,
+                        this@PreferencesApiScreenAdapter
+                    )
+                    preferences.add(preferenceInstance)
+                    PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+                        preferenceInstance.key,
+                        this@PreferencesApiScreenAdapter.key
                     )
                 }
             }
