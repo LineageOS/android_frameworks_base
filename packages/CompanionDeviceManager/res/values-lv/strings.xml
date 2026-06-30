@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Vai atļaut ierīcei &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; sinhronizēt informāciju, piemēram, zvanītāja informāciju, un veikt viedās darbības no jūsu ierīces (<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>)?"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Piešķiriet atļauju ierīcei &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; sinhronizēt informāciju, piemēram, zvanītāja informāciju, un veikt viedās darbības no jūsu ierīces (<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>)"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Atļaut"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"Apstiprināt"</string>
     <string name="consent_no" msgid="2640796915611404382">"Neatļaut"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Atcelt"</string>
     <string name="consent_back" msgid="2560683030046918882">"Atpakaļ"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"ierīces"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"Vai izveidot savienojumu pārī ar ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"Pārliecinieties, ka tālāk norādītais PIN kods atbilst ierīcē &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; rādītajam PIN kodam."</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vai apstiprināt PIN, lai savienotu pārī lietotni &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; un ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Lietotne varēs skatīt jūsu ierīces un mijiedarboties ar tām, lai izmantotu tādas funkcijas kā palīdzība jums uzdevumu izpildē, pat ja konkrētā ierīce ir bloķēta. Funkcijas varat ieslēgt vai izslēgt Android iestatījumos."</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vai apstiprināt PIN, lai savienotu pārī ierīci &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekrāna automatizācija"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Skatīt jūsu atļauto lietotņu ekrāna saturu un mijiedarboties ar to, lai palīdzētu jums izpildīt uzdevumus, pat ja ekrāns ir bloķēts."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktīva palīdzība"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Tiek izmantots lietotnes ekrāna saturs, lai jūs varētu skatīt ieteikumus."</string>
 </resources>

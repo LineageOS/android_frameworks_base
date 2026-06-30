@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> qurilmasida &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga chaqiruvchi axboroti kabi maʼlumotlarni sinxronlab, aqlli amallarni bajarishga ruxsat bering"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> qurilmasida &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga chaqiruvchi axboroti kabi maʼlumotlarni sinxronlab, smart amallarni bajarishga ruxsat bering"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Ruxsat"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"Tasdiqlash"</string>
     <string name="consent_no" msgid="2640796915611404382">"Ruxsat berilmasin"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Bekor qilish"</string>
     <string name="consent_back" msgid="2560683030046918882">"Orqaga"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"qurilma"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; bilan ulanilsinmi?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"Quyidagi PIN kod &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ekranidagi PIN kod bilan mos kelishini tasdiqlang."</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasini &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; bilan juftlash uchun PIN kodni tasdiqlang."</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Ilova qurilmalaringizni koʻrishi va ular bilan oʻzaro aloqa qilishi, hatto qurilma qulflangan boʻlsa ham, vazifalarni bajarishda yordam berish kabi funksiyalardan foydalanishi mumkin. Funksiyalarni Android sozlamalarida yoqish yoki faolsizlantirish mumkin."</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; qurilmasi bilan juftlash uchun PIN kodni tasdiqlang."</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Ekran avtomatizatsiyasi"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Vazifalarni bajarishda yordam berish uchun ruxsat berilgan ilovalar ekran kontentini koʻrib, hatto ekran qulflangan boʻlsa ham, ular bilan oʻzaro aloqa qilishi mumkin."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Faol yordam"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Takliflarni koʻrishingiz uchun ilovaning ekran kontentidan foydalanadi."</string>
 </resources>
