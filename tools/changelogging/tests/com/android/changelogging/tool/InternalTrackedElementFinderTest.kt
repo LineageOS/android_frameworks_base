@@ -96,7 +96,7 @@ class InternalTrackedElementFinderTest : TestBase() {
     }
 
     @Test
-    fun detectsNotNullableFields() {
+    fun detectsFinalAndNotNullableFields() {
         val code =
             """
             package com.android.server.wm;
@@ -122,18 +122,20 @@ class InternalTrackedElementFinderTest : TestBase() {
                     "mField0",
                     0,
                     "com.android.server.wm.NestedType",
-                    true,
                     proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
+                    isNested = true,
                     nullable = false,
+                    isFinal = true,
                 ),
                 TrackedField(
                     "com.android.server.wm.WindowState",
                     "mField1",
                     1,
                     "com.android.server.wm.NestedType",
-                    true,
                     proto = listOf("android.protos.WindowStateProto.NESTED_FIELD"),
+                    isNested = true,
                     nullable = false,
+                    isFinal = false,
                 ),
             )
         val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))

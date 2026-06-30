@@ -72,10 +72,10 @@ abstract class AbstractTrackedElementFinder {
             !(elementType is PsiPrimitiveType ||
                 fieldTypeFqn == "java.lang.String" ||
                 transform == TransformType.IDENTITY_HASH_CODE)
+        val isFinal = field.hasModifierProperty(PsiModifier.FINAL)
         val isNonNullable = run {
             val hasNonNullAnnotation =
                 field.annotations.any { it.qualifiedName.equals("android.annotation.NonNull") }
-            val isFinal = field.hasModifierProperty(PsiModifier.FINAL)
             hasNonNullAnnotation || isFinal || field.type is PsiPrimitiveType
         }
 
@@ -92,6 +92,7 @@ abstract class AbstractTrackedElementFinder {
                 transform = transform,
                 isProtoInlined = isProtoInlined,
                 isPolymorphic = isPolymorphic,
+                isFinal = isFinal,
             )
 
         checkIsValidTrackedField(trackedField, field)
