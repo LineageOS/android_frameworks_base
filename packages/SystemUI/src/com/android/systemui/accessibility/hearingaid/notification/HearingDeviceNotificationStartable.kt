@@ -28,8 +28,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -89,6 +89,7 @@ constructor(
 
     private var targetDevice: CachedBluetoothDevice? = null
     private val trackedDevices = mutableSetOf<CachedBluetoothDevice>()
+    private val registeredVcpDevices = mutableSetOf<BluetoothDevice>()
     @VisibleForTesting var presetController: PresetController? = null
     @VisibleForTesting var ambientVolumeController: AmbientVolumeController? = null
     private var displayState: DisplayState = DisplayState.STATUS
@@ -214,14 +215,29 @@ constructor(
         val devicesToAdd = currentDevices - trackedDevices
         devicesToRemove.forEach { device ->
             device.unregisterCallback(this)
-            ambientVolumeController?.unregisterCallback(device.device)
+            if (registeredVcpDevices.contains(device.device)) {
+                registeredVcpDevices.remove(device.device)
+                ambientVolumeController?.unregisterCallback(device.device)
+            }
             trackedDevices.remove(device)
             dismissController.removeDevice(device.address)
         }
         devicesToAdd.forEach { device ->
             device.registerCallback(mainExecutor, this)
-            ambientVolumeController?.registerCallback(mainExecutor, device.device)
             trackedDevices.add(device)
+        }
+        trackedDevices.forEach { cachedDevice ->
+            val bluetoothDevice = cachedDevice.device
+            val registered = registeredVcpDevices.contains(bluetoothDevice)
+            if (!registered) {
+                val available =
+                    ambientVolumeController?.isAmbientControlAvailable(bluetoothDevice) ?: false
+                if (available) {
+                    ambientVolumeController?.registerCallback(mainExecutor, bluetoothDevice)
+                    registeredVcpDevices.add(bluetoothDevice)
+                    refreshNotification(delayMs = 1200L)
+                }
+            }
         }
     }
 
@@ -229,9 +245,12 @@ constructor(
         targetDevice = null
         trackedDevices.forEach { device ->
             device.unregisterCallback(this)
-            ambientVolumeController?.unregisterCallback(device.device)
+            if (registeredVcpDevices.contains(device.device)) {
+                ambientVolumeController?.unregisterCallback(device.device)
+            }
         }
         trackedDevices.clear()
+        registeredVcpDevices.clear()
         dismissController.reset()
     }
 
@@ -247,11 +266,11 @@ constructor(
         }
     }
 
-    private fun refreshNotification() {
+    private fun refreshNotification(delayMs: Long = REFRESH_DELAY_MS) {
         refreshJob?.cancel()
         refreshJob =
             applicationScope.launch {
-                delay(REFRESH_DELAY_MS)
+                delay(delayMs)
                 targetDevice?.let { updateNotification(it) }
             }
     }
@@ -929,6 +948,6 @@ constructor(
         val appInfo = providerInfo.applicationInfo ?: return false
 
         return (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
-                (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+            (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     }
 }
