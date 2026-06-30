@@ -35,6 +35,7 @@ import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.NotificationUtils;
 import com.android.systemui.statusbar.notification.row.AnimatedActionBackgroundDrawable;
+import com.google.errorprone.annotations.InlineMe;
 
 import java.text.BreakIterator;
 import java.util.ArrayList;
@@ -296,9 +297,9 @@ public class SmartReplyView extends ViewGroup {
         for (View child : smartSuggestions) {
             final LayoutParams lp = (LayoutParams) child.getLayoutParams();
             if (maxNumActions != -1 // -1 means 'no limit'
-                    && lp.mButtonType == SmartButtonType.ACTION
+                    && lp.buttonType == SmartButtonType.ACTION
                     && numShownActions >= maxNumActions) {
-                lp.mNoShowReason = "max-actions-shown";
+                lp.noShowReason = "max-actions-shown";
                 // We've reached the maximum number of actions, don't add another one!
                 continue;
             }
@@ -314,13 +315,13 @@ public class SmartReplyView extends ViewGroup {
             final int lineCount = ((Button) child).getLineCount();
             if (lineCount < 1) {
                 // If smart reply has no text, then don't show it.
-                lp.mNoShowReason = "line-count-0";
+                lp.noShowReason = "line-count-0";
                 continue;
 
             }
             if (lineCount > 2) {
                 // If smart reply has more than two lines, then don't show it.
-                lp.mNoShowReason = "line-count-3+";
+                lp.noShowReason = "line-count-3+";
                 continue;
             }
 
@@ -330,7 +331,7 @@ public class SmartReplyView extends ViewGroup {
 
             // Remember the current measurements in case the current button doesn't fit in.
             SmartSuggestionMeasures originalMeasures = accumulatedMeasures.clone();
-            if (actionsMeasures == null && lp.mButtonType == SmartButtonType.REPLY) {
+            if (actionsMeasures == null && lp.buttonType == SmartButtonType.REPLY) {
                 // We've added all actions (we go through actions first), now add their
                 // measurements.
                 actionsMeasures = accumulatedMeasures.clone();
@@ -369,7 +370,7 @@ public class SmartReplyView extends ViewGroup {
                     markButtonsWithPendingSqueezeStatusAs(
                             LayoutParams.SQUEEZE_STATUS_FAILED, coveredSuggestions);
 
-                    lp.mNoShowReason = "overflow";
+                    lp.noShowReason = "overflow";
                     // The current button doesn't fit, keep on adding lower-priority buttons in case
                     // any of those fit.
                     continue;
@@ -382,9 +383,9 @@ public class SmartReplyView extends ViewGroup {
             }
 
             lp.show = true;
-            lp.mNoShowReason = "n/a";
+            lp.noShowReason = "n/a";
             displayedChildCount++;
-            if (lp.mButtonType == SmartButtonType.ACTION) {
+            if (lp.buttonType == SmartButtonType.ACTION) {
                 numShownActions++;
             }
         }
@@ -396,7 +397,7 @@ public class SmartReplyView extends ViewGroup {
                 for (View smartReplyButton : smartReplies) {
                     final LayoutParams lp = (LayoutParams) smartReplyButton.getLayoutParams();
                     lp.show = false;
-                    lp.mNoShowReason = "not-enough-system-replies";
+                    lp.noShowReason = "not-enough-system-replies";
                 }
                 // Reset our measures back to when we had only added actions (before adding
                 // replies).
@@ -473,13 +474,13 @@ public class SmartReplyView extends ViewGroup {
             pw.print("[");
             pw.print(i);
             pw.print("] type=");
-            pw.print(lp.mButtonType);
+            pw.print(lp.buttonType);
             pw.print(" squeezeStatus=");
             pw.print(lp.squeezeStatus);
             pw.print(" show=");
             pw.print(lp.show);
             pw.print(" noShowReason=");
-            pw.print(lp.mNoShowReason);
+            pw.print(lp.noShowReason);
             pw.print(" view=");
             pw.println(child);
         }
@@ -580,7 +581,7 @@ public class SmartReplyView extends ViewGroup {
             if (child.getVisibility() != View.VISIBLE || !(child instanceof Button)) {
                 continue;
             }
-            if (lp.mButtonType == buttonType) {
+            if (lp.buttonType == buttonType) {
                 actions.add(child);
             }
         }
@@ -594,7 +595,7 @@ public class SmartReplyView extends ViewGroup {
             final LayoutParams lp = (LayoutParams) child.getLayoutParams();
             lp.show = false;
             lp.squeezeStatus = LayoutParams.SQUEEZE_STATUS_NONE;
-            lp.mNoShowReason = "reset";
+            lp.noShowReason = "reset";
         }
     }
 
@@ -881,8 +882,8 @@ public class SmartReplyView extends ViewGroup {
 
         private boolean show = false;
         private int squeezeStatus = SQUEEZE_STATUS_NONE;
-        public SmartButtonType mButtonType = SmartButtonType.REPLY;
-        String mNoShowReason = "new";
+        private SmartButtonType buttonType = SmartButtonType.REPLY;
+        private String noShowReason = "new";
 
         private LayoutParams(Context c, AttributeSet attrs) {
             super(c, attrs);
@@ -892,9 +893,30 @@ public class SmartReplyView extends ViewGroup {
             super(width, height);
         }
 
-        @VisibleForTesting
-        boolean isShown() {
+        public boolean isShown() {
             return show;
+        }
+
+        public SmartButtonType getButtonType() {
+            return buttonType;
+        }
+
+        public void setButtonType(SmartButtonType buttonType) {
+            this.buttonType = buttonType;
+        }
+
+        /** @deprecated Use {@link #getButtonType()} instead. */
+        @Deprecated
+        @InlineMe(replacement = "this.getButtonType()")
+        public final SmartButtonType getMButtonType() {
+            return getButtonType();
+        }
+
+        /** @deprecated Use {@link #setButtonType(SmartButtonType)} instead. */
+        @Deprecated
+        @InlineMe(replacement = "this.setButtonType(buttonType)")
+        public final void setMButtonType(SmartButtonType buttonType) {
+            setButtonType(buttonType);
         }
     }
 
