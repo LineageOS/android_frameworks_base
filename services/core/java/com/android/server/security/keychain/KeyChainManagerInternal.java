@@ -69,7 +69,7 @@ public abstract class KeyChainManagerInternal {
      */
     public abstract boolean setKeyPairCertificate(
             @NonNull byte[] clientCertificate,
-            @Nullable byte[] clientCertificateChain,
+            @NonNull byte[] clientCertificateChain,
             @NonNull KeyPairAlias keyPairAlias);
 
     /**
@@ -100,15 +100,4 @@ public abstract class KeyChainManagerInternal {
      * @return true if the key pair exists, false otherwise.
      */
     public abstract boolean hasKeyPair(@NonNull KeyPairAlias keyPairAlias);
-
-    /**
-     * Sets whether a key pair is user-selectable for the specified scope.
-     *
-     * @param keyPairAlias The identity and scope of the key pair.
-     * @param isUserSelectable {@code true} to make selectable, {@code false} otherwise.
-     * @return {@code true} on success, {@code false} otherwise.
-     */
-    public abstract boolean setKeyPairUserSelectable(
-            @NonNull KeyPairAlias keyPairAlias,
-            boolean isUserSelectable);
 }
