@@ -1249,8 +1249,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Показывать значки уведомлений с низким приоритетом"</string>
     <string name="other" msgid="429768510980739978">"Другое"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"увеличить размер параметра \"<xliff:g id="TILE_NAME">%1$s</xliff:g>\""</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"уменьшить размер параметра \"<xliff:g id="TILE_NAME">%1$s</xliff:g>\""</string>
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"увеличить размер плитки \"<xliff:g id="TILE_NAME">%1$s</xliff:g>\""</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"уменьшить размер плитки \"<xliff:g id="TILE_NAME">%1$s</xliff:g>\""</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Удалить параметр"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Разместить параметр"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"включить режим размещения"</string>
@@ -1503,6 +1503,8 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Подтвердите изменения для устройства \"<xliff:g id="DEVICE">%s</xliff:g>\""</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Проведите по экрану, чтобы увидеть больше"</string>
     <string name="retry_face" msgid="416380073082560186">"Повторить распознавание лица"</string>
+    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
+    <skip />
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Загрузка рекомендаций…"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Мультимедиа"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Скрыть этот элемент в приложении \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"?"</string>
@@ -1948,41 +1950,24 @@
     <string name="av_live_captions" msgid="802763867449401889">"Автоматические субтитры"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Некоторые эффекты могут не работать с вашим микрофоном."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Назад"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3183977983693131333) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (8797965076958421047) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (7359479985998865443) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (1446512407898715752) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3183977983693131333">"Заряд: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="8797965076958421047">"<xliff:g id="LEFT_BATTERY_PERCENTAGE">%1$s</xliff:g> слева • <xliff:g id="RIGHT_BATTERY_PERCENTAGE">%2$s</xliff:g> справа"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="7359479985998865443">"Заряд левого устройства: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="1446512407898715752">"Заряд правого наушника: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
     <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Управление слуховым аппаратом"</string>
-    <!-- no translation found for accessibility_hearing_device_preset_change (4110766860269871750) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left (3142614537651358181) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right (8654603669603433427) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_change_feedback (5761447854030384829) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left_feedback (1571183892973339890) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right_feedback (3391284021924029981) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_down (8839197833974267687) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_up (4479422517860199455) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left (3768985938519432233) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right (4754534291302971726) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_change_feedback (1574841452613412805) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left_feedback (5289214478296948579) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right_feedback (7962900597674530427) -->
-    <skip />
+    <string name="accessibility_hearing_device_preset_change" msgid="4110766860269871750">"Изменить наборы настроек"</string>
+    <string name="accessibility_hearing_device_preset_left" msgid="3142614537651358181">"Наборы настроек (слева)"</string>
+    <string name="accessibility_hearing_device_preset_right" msgid="8654603669603433427">"Наборы настроек (справа)"</string>
+    <string name="accessibility_hearing_device_preset_change_feedback" msgid="5761447854030384829">"Набор настроек: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_left_feedback" msgid="1571183892973339890">"Набор настроек левого устройства: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_right_feedback" msgid="3391284021924029981">"Набор настроек правого устройства: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_ambient_down" msgid="8839197833974267687">"Уменьшить громкость окружения"</string>
+    <string name="accessibility_hearing_device_ambient_up" msgid="4479422517860199455">"Увеличить громкость окружения"</string>
+    <string name="accessibility_hearing_device_ambient_left" msgid="3768985938519432233">"Левое устройство"</string>
+    <string name="accessibility_hearing_device_ambient_right" msgid="4754534291302971726">"Правое устройство"</string>
+    <string name="accessibility_hearing_device_ambient_change_feedback" msgid="1574841452613412805">"Громкость окружающего звука: <xliff:g id="VOLUME_LEVEL">%d</xliff:g> %%"</string>
+    <string name="accessibility_hearing_device_ambient_left_feedback" msgid="5289214478296948579">"Громкость окружающего звука слева: <xliff:g id="VOLUME_LEVEL">%d</xliff:g> %%"</string>
+    <string name="accessibility_hearing_device_ambient_right_feedback" msgid="7962900597674530427">"Громкость окружающего звука справа: <xliff:g id="VOLUME_LEVEL">%d</xliff:g> %%"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Изменить"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Переместить"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Удалить все"</string>

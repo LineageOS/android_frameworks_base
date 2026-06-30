@@ -1503,6 +1503,8 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"បញ្ជាក់​ការផ្លាស់ប្ដូរ​សម្រាប់ <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"អូសដើម្បី​មើលច្រើនទៀត"</string>
     <string name="retry_face" msgid="416380073082560186">"សាកល្បងការផ្ទៀងផ្ទាត់មុខម្តងទៀត"</string>
+    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
+    <skip />
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"កំពុងផ្ទុក​ការណែនាំ"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"មេឌៀ"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"លាក់ផ្ទាំង​គ្រប់គ្រង​មេឌៀនេះសម្រាប់ <xliff:g id="APP_NAME">%1$s</xliff:g> ឬ?"</string>
@@ -1948,41 +1950,24 @@
     <string name="av_live_captions" msgid="802763867449401889">"អក្សររត់ក្នុងពេលជាក់ស្ដែង"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"បែបផែនមួយចំនួនប្រហែលមិនដំណើរការជាមួយមីក្រូហ្វូនរបស់អ្នកទេ។"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"ថយក្រោយ"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3183977983693131333) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (8797965076958421047) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (7359479985998865443) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (1446512407898715752) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3183977983693131333">"ថ្ម៖ <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="8797965076958421047">"ឆ្វេង៖ <xliff:g id="LEFT_BATTERY_PERCENTAGE">%1$s</xliff:g> • ស្ដាំ៖ <xliff:g id="RIGHT_BATTERY_PERCENTAGE">%2$s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="7359479985998865443">"ថ្មខាងឆ្វេង៖ <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="1446512407898715752">"ថ្មខាងស្ដាំ៖ <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
     <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"ផ្ទាំងគ្រប់គ្រងឧបករណ៍ជំនួយការស្ដាប់"</string>
-    <!-- no translation found for accessibility_hearing_device_preset_change (4110766860269871750) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left (3142614537651358181) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right (8654603669603433427) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_change_feedback (5761447854030384829) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left_feedback (1571183892973339890) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right_feedback (3391284021924029981) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_down (8839197833974267687) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_up (4479422517860199455) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left (3768985938519432233) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right (4754534291302971726) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_change_feedback (1574841452613412805) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left_feedback (5289214478296948579) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right_feedback (7962900597674530427) -->
-    <skip />
+    <string name="accessibility_hearing_device_preset_change" msgid="4110766860269871750">"ប្ដូរការកំណត់ជាមុន"</string>
+    <string name="accessibility_hearing_device_preset_left" msgid="3142614537651358181">"ការកំណត់ជាមុនខាងឆ្វេង"</string>
+    <string name="accessibility_hearing_device_preset_right" msgid="8654603669603433427">"ការកំណត់ជាមុនខាងស្ដាំ"</string>
+    <string name="accessibility_hearing_device_preset_change_feedback" msgid="5761447854030384829">"ការកំណត់ជាមុន៖ <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_left_feedback" msgid="1571183892973339890">"ការកំណត់ជាមុនខាងឆ្វេង៖ <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_right_feedback" msgid="3391284021924029981">"ការកំណត់ជាមុនខាងស្ដាំ៖ <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_ambient_down" msgid="8839197833974267687">"បន្ថយ​កម្រិត​សំឡេងជុំវិញ"</string>
+    <string name="accessibility_hearing_device_ambient_up" msgid="4479422517860199455">"ដំឡើង​កម្រិត​សំឡេងជុំវិញ"</string>
+    <string name="accessibility_hearing_device_ambient_left" msgid="3768985938519432233">"ផ្នែក​ខាងឆ្វេង"</string>
+    <string name="accessibility_hearing_device_ambient_right" msgid="4754534291302971726">"ផ្នែកខាងស្ដាំ"</string>
+    <string name="accessibility_hearing_device_ambient_change_feedback" msgid="1574841452613412805">"កម្រិតសំឡេងជុំវិញ៖ <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_left_feedback" msgid="5289214478296948579">"កម្រិតសំឡេងជុំវិញខាងឆ្វេង៖ <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_right_feedback" msgid="7962900597674530427">"កម្រិតសំឡេងជុំវិញខាងស្ដាំ៖ <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"កែ"</string>
     <string name="more_options_move" msgid="2226159413422979066">"ផ្លាស់ទី"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"ដកចេញទាំងអស់"</string>
