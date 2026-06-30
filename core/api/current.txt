@@ -55254,6 +55254,7 @@ package android.view {
     field public static final int JANK_NONE = 0; // 0x0
     field public static final int JANK_OTHER = 4; // 0x4
     field @FlaggedApi("com.android.window.flags.extended_jank_api") public static final long PRESENTATION_TIME_UNKNOWN = -1L; // 0xffffffffffffffffL
+    field @FlaggedApi("com.android.window.flags.extended_jank_api") public static final long PRESENTATION_TIME_UNSET = 0L; // 0x0L
   }
 
   @FlaggedApi("com.android.window.flags.jank_api") public static interface SurfaceControl.OnJankDataListener {
