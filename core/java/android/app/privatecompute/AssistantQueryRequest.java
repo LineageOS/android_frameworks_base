@@ -25,14 +25,36 @@ import android.service.personalcontext.hint.ContextHint;
 
 import java.util.Objects;
 
+// TODO(b/513168502): Implement rate limiting
 /**
  * Request object specifically for Assistant Query Egress operations. Binds this request to the
  * {@link AssistantQueryResponse} type.
  *
- * <p>These requests may be subject to rate limits defined by the OS. If the non-PCC process
- * does not return the response in a reasonable timeframe, the platform will unbind from the
- * non-PCC process and return
- * {@link PccEgressException#STATUS_FAILURE_NO_RESPONSE_FROM_PROXY}.
+ * <p>These requests are subject to system validations, rate limits, and user consent. If the
+ * non-PCC process does not return the response in a reasonable timeframe, the platform will unbind
+ * from the non-PCC process and return
+ * {@link PccEgressException#ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE} via the callback.
+ *
+ * <p>A request is considered invalid and will cause {@link PccSandboxManager#egressData} to throw
+ * {@link IllegalArgumentException} synchronously if:
+ * <ul>
+ *   <li>The request or its {@link Query} payload is null.
+ *   <li>The {@link Query#getSessionId()} or {@link Query#getQueryString()} is null.
+ *   <li>The session ID has already been used (reused/replayed).
+ *   <li>The query string size exceeds the maximum allowed limit (10 KB).
+ *   <li>The calling package does not contain the user-chosen default Assistant.
+ * </ul>
+ *
+ * <p>A request will cause {@link PccSandboxManager#egressData} to throw
+ * {@link IllegalStateException} synchronously if:
+ * <ul>
+ *   <li>The user has not consented to egress for the Assistant service.
+ *   <li>The egress rate limit has been exceeded. The system enforces two limits:
+ *     <ul>
+ *       <li>A maximum of 100 successful egress calls in a rolling 24-hour window.
+ *       <li>A maximum of 200 total egress attempts in a rolling 24-hour window.
+ *     </ul>
+ * </ul>
  */
 @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
 public final class AssistantQueryRequest extends EgressRequest<AssistantQueryResponse>

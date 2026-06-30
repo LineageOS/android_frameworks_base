@@ -22,6 +22,8 @@ import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 
+import java.util.Arrays;
+
 
 
 /**
@@ -37,16 +39,21 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
     /** The raw query response string. */
     private final String mQueryResponse;
 
+    /** Optional metadata associated with the response. */
+    private final byte[] mMetadata;
+
     private AssistantQueryResponse(@NonNull Builder builder) {
         super(EgressResponse.TYPE_ASSISTANT_QUERY);
         this.mQueryId = builder.mQueryId;
         this.mQueryResponse = builder.mQueryResponse;
+        this.mMetadata = builder.mMetadata;
     }
 
     AssistantQueryResponse(@NonNull Parcel in) {
         super(EgressResponse.TYPE_ASSISTANT_QUERY);
         this.mQueryId = in.readString8();
         this.mQueryResponse = in.readString8();
+        this.mMetadata = in.createByteArray();
     }
 
     /**
@@ -71,6 +78,16 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
         return mQueryResponse;
     }
 
+    /**
+     * Returns the metadata bytes associated with this egress response.
+     *
+     * @return The metadata bytes, or {@code null} if unavailable.
+     */
+    @Nullable
+    public byte[] getMetadata() {
+        return mMetadata == null ? null : Arrays.copyOf(mMetadata, mMetadata.length);
+    }
+
     /** {@inheritDoc} */
     @Override
     public int describeContents() {
@@ -83,6 +100,7 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
         super.writeToParcel(dest, flags);
         dest.writeString8(mQueryId);
         dest.writeString8(mQueryResponse);
+        dest.writeByteArray(mMetadata);
     }
 
     /** Creator for {@link AssistantQueryResponse} instance. */
@@ -108,6 +126,9 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
 
         /** The raw query response payload. */
         private String mQueryResponse;
+
+        /** Optional metadata associated with the response. */
+        private byte[] mMetadata;
 
         /**
          * Creates a new Builder for an AssistantQueryResponse.
@@ -136,6 +157,20 @@ public final class AssistantQueryResponse extends EgressResponse implements Parc
         @NonNull
         public Builder setQueryResponse(@Nullable String queryResponse) {
             this.mQueryResponse = queryResponse;
+            return this;
+        }
+
+        /**
+         * Sets the optional metadata byte array generated for the query.
+         *
+         * @param metadata The metadata bytes.
+         * @return This Builder instance.
+         */
+        @NonNull
+        public Builder setMetadata(@Nullable byte[] metadata) {
+            this.mMetadata = metadata == null
+                    ? null
+                    : Arrays.copyOf(metadata, metadata.length);
             return this;
         }
 

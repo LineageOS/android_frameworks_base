@@ -35,7 +35,6 @@ import android.content.pm.ResolveInfo;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -52,6 +51,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages the connection lifecycle to the EgressReceiverService.
+ *
+ * Note: If multiple EgressReceiverServiceConnection implementations are defined in
+ * the same package,
+ * the best one will be picked using {@link PackageManager.resolveService}
  */
 final class EgressReceiverServiceConnection implements ServiceConnection {
     private static final String TAG = "EgressReceiverServiceConnection";
@@ -150,7 +153,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
 
         final String requestId = getRequestId(request);
         if (requestId == null) {
-            notifyError(callback, PccEgressException.STATUS_FAILURE_INVALID_REQUEST);
+            notifyError(callback, PccEgressException.ERROR_UNKNOWN);
             return;
         }
 
@@ -193,7 +196,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             Log.e(TAG, "Failed to resolve receiver component for: " + mTargetPackage);
             mBinding = false;
             failAllPendingOnUnableToBindLocked(
-                    PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+                    PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
             return;
         }
         bindIntent.setComponent(component);
@@ -211,7 +214,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
                 mHandler.removeCallbacks(mBindTimeoutRunnable);
                 mBinding = false;
                 failAllPendingOnUnableToBindLocked(
-                        PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+                        PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -245,7 +248,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
                     requestId,
                     null,
                     new PccEgressException(
-                            PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST,
+                            PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
                             e.getMessage()),
                     Binder.getCallingUid());
         }
@@ -304,7 +307,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
         } else {
             notifyError(
                     pending.mCallback,
-                    new PccEgressException(PccEgressException.STATUS_FAILURE_UNKNOWN));
+                    new PccEgressException(PccEgressException.ERROR_UNKNOWN));
         }
     }
 
@@ -322,7 +325,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
                         if (now - pending.mTimestamp >= WATCHDOG_TIMEOUT_MS) {
                             notifyError(
                                     pending.mCallback,
-                                    PccEgressException.STATUS_FAILURE_NO_RESPONSE_FROM_PROXY);
+                                    PccEgressException.ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE);
                             if (pending.mRequest instanceof AssistantQueryRequest) {
                                 mImpl.removeSessionIdConsumed(mUserId, pending.mRequestId);
                             }
@@ -351,7 +354,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
     private void forceUnbindAndFailPending() {
         synchronized (mConnectionLock) {
             failAllPendingOnUnableToBindLocked(
-                    PccEgressException.STATUS_FAILURE_NO_RESPONSE_FROM_PROXY);
+                    PccEgressException.ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE);
             unbindLocked();
         }
     }
@@ -435,7 +438,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             synchronized (mConnectionLock) {
                 Log.w(TAG, "Service disconnected: " + name + ". Failing all pending requests.");
                 failAllPendingOnUnbindLocked(
-                        PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+                        PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
                 unbindLocked();
             }
         });
@@ -448,7 +451,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             synchronized (mConnectionLock) {
                 Log.w(TAG, "Binding died: " + name + ". Failing all pending requests.");
                 failAllPendingOnUnbindLocked(
-                        PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+                        PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
                 unbindLocked();
             }
         });
@@ -460,7 +463,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             synchronized (mConnectionLock) {
                 Log.w(TAG, "Null binding: " + name + ". Failing all pending requests.");
                 failAllPendingOnUnableToBindLocked(
-                        PccEgressException.STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST);
+                        PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST);
                 unbindLocked();
             }
         });
