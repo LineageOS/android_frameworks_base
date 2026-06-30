@@ -44,7 +44,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -84,6 +83,12 @@ public final class AllowlistManager {
     @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     public static final int ALLOWLIST_ID_REGISTERED_STORE = 6;
 
+    /**
+     * An allowlist ID representing the search engine allowlist
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
+    public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7;
+
     @Hide
     @IntDef(prefix = { "ALLOWLIST_ID" }, value = {
             ALLOWLIST_ID_TEST,
@@ -92,6 +97,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
+            ALLOWLIST_ID_SEARCH_ENGINE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AllowlistId {}
@@ -126,6 +132,7 @@ public final class AllowlistManager {
             ALLOWLIST_ID_COMPUTER_CONTROL_AGENTS,
             ALLOWLIST_ID_COMPUTER_CONTROL_DENIED_TARGETS,
             ALLOWLIST_ID_REGISTERED_STORE,
+            ALLOWLIST_ID_SEARCH_ENGINE,
     };
 
     @Hide
@@ -134,6 +141,7 @@ public final class AllowlistManager {
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_TEST, true);
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_APP_FUNCTION, true);
         SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_REGISTERED_STORE, true);
+        SHELL_DEBUGGABLE_ALLOWLISTS.put(ALLOWLIST_ID_SEARCH_ENGINE, true);
     }
 
     @Hide
