@@ -291,7 +291,6 @@ private:
     bool        mShuttingDown;
     bool        mDynamicColorsApplied = false;
     bool        mDecodeOpaqueImageTo565 = false;
-    bool        mCustomShaderEnabled = false;
     bool        mMultithreadedImgDecodeEnabled = false;
     String8     mZipFileName;
     SortedVector<String8> mLoadedFiles;
