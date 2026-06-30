@@ -173,27 +173,6 @@ public final class InputChannel implements Parcelable {
     }
 
     /**
-     * Creates a copy of this instance to the outParameter. This is used to pass an input channel
-     * as an out parameter in a binder call.
-     *
-     * This function should be avoided. You almost never want to actually make a copy of the
-     * channel. Incorrectly storing InputChannel will result in difficult-to-track ANRs in your
-     * process. Long-term, the input team is looking into removing this capability altogether.
-     *
-     * @param other The other input channel instance.
-     */
-    public void copyTo(InputChannel outParameter) {
-        checkValid();
-        if (outParameter == null) {
-            throw new IllegalArgumentException("outParameter must not be null");
-        }
-        if (outParameter.mPtr != 0) {
-            throw new IllegalArgumentException("Other object already has a native input channel.");
-        }
-        outParameter.setNativeInputChannel(nativeDup(mPtr));
-    }
-
-    /**
      * Duplicates the input channel.
      * This function should be avoided. You almost never want to actually make a copy of the
      * channel. Incorrectly storing InputChannel will result in difficult-to-track ANRs in your
