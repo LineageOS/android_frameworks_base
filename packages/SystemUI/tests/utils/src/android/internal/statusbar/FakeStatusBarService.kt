@@ -304,6 +304,8 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         key: String,
         smartReplyCount: Int,
         smartActionCount: Int,
+        animatedReplyCount: Int,
+        animatedActionCount: Int,
         generatedByAssistant: Boolean,
         editBeforeSending: Boolean,
     ) {}

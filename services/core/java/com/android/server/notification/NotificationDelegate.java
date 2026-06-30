@@ -78,7 +78,8 @@ public interface NotificationDelegate {
      * Notifies that smart replies and actions have been added to the UI.
      */
     void onNotificationSmartSuggestionsAdded(String key, int smartReplyCount, int smartActionCount,
-            boolean generatedByAssistant, boolean editBeforeSending);
+            int animatedReplyCount, int animatedActionCount, boolean generatedByAssistant,
+            boolean editBeforeSending);
 
     /**
      * Notifies a smart reply is sent.

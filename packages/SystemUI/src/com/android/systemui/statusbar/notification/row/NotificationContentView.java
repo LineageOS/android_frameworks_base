@@ -122,7 +122,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     private InflatedSmartReplyViewHolder mExpandedInflatedSmartReplies;
     private InflatedSmartReplyViewHolder mHeadsUpInflatedSmartReplies;
     private InflatedSmartReplyState mCurrentSmartReplyState;
-
+    @Nullable private SmartSuggestionsReport mLastReportedSmartSuggestions = null;
     private NotificationViewWrapper mContractedWrapper;
     private NotificationViewWrapper mExpandedWrapper;
     private NotificationViewWrapper mHeadsUpWrapper;
@@ -417,8 +417,14 @@ public class NotificationContentView extends FrameLayout implements Notification
         invalidateOutline();
         selectLayout(/* animate= */ false, /* force= */ mForceSelectNextLayout);
         mForceSelectNextLayout = false;
-        // TODO(b/182314698): move this to onMeasure.  This requires switching to getMeasuredHeight,
-        //  and also requires revisiting all of the logic called earlier in this method.
+
+        // TODO(b/182314698): Move the following logic (selectLayout and smart suggestion reporting)
+        //  to onMeasure. This requires switching to getMeasuredHeight and revisiting the logic
+        //  called earlier in this method.
+        if (android.app.Flags.accurateSmartSuggestionsLogging()) {
+            reportSmartSuggestionsVisible();
+        }
+
         updateExpandButtonsDuringLayout(mExpandable, /* duringLayout= */ true);
     }
 
@@ -1688,25 +1694,30 @@ public class NotificationContentView extends FrameLayout implements Notification
             applyExternalSmartReplyState(mExpandedChild, mCurrentSmartReplyState);
             mExpandedSmartReplyView = applySmartReplyView(mExpandedChild, mCurrentSmartReplyState,
                     mContainingNotification, mSbn, mExpandedInflatedSmartReplies);
-            if (mExpandedSmartReplyView != null) {
-                SmartReplyView.SmartReplies smartReplies =
-                        mCurrentSmartReplyState.getSmartReplies();
-                SmartReplyView.SmartActions smartActions =
-                        mCurrentSmartReplyState.getSmartActions();
-                if (smartReplies != null || smartActions != null) {
-                    int numSmartReplies = smartReplies == null ? 0 : smartReplies.choices.size();
-                    int numSmartActions = smartActions == null ? 0 : smartActions.actions.size();
-                    boolean fromAssistant = smartReplies == null
-                            ? smartActions.fromAssistant
-                            : smartReplies.fromAssistant;
-                    boolean editBeforeSending = smartReplies != null
-                            && mSmartReplyConstants.getEffectiveEditChoicesBeforeSending(
-                            smartReplies.remoteInput.getEditChoicesBeforeSending());
-                    String key;
-                    key = mContainingNotification.getEntryAdapter().getKey();
+            if (!android.app.Flags.accurateSmartSuggestionsLogging()) {
+                if (mExpandedSmartReplyView != null) {
+                    SmartReplyView.SmartReplies smartReplies =
+                            mCurrentSmartReplyState.getSmartReplies();
+                    SmartReplyView.SmartActions smartActions =
+                            mCurrentSmartReplyState.getSmartActions();
+                    if (smartReplies != null || smartActions != null) {
+                        int numSmartReplies = smartReplies == null
+                                ? 0 : smartReplies.choices.size();
+                        int numSmartActions = smartActions == null
+                                ? 0 : smartActions.actions.size();
+                        boolean fromAssistant = smartReplies == null
+                                ? smartActions.fromAssistant
+                                : smartReplies.fromAssistant;
+                        boolean editBeforeSending = smartReplies != null
+                                && mSmartReplyConstants
+                                        .getEffectiveEditChoicesBeforeSending(
+                                                smartReplies.remoteInput
+                                                        .getEditChoicesBeforeSending());
+                        String key = mContainingNotification.getEntryAdapter().getKey();
 
-                    mSmartReplyController.smartSuggestionsAdded(key, numSmartReplies,
-                            numSmartActions, fromAssistant, editBeforeSending);
+                        mSmartReplyController.smartSuggestionsAdded(key, numSmartReplies,
+                                numSmartActions, 0, 0, fromAssistant, editBeforeSending);
+                    }
                 }
             }
         }
@@ -1715,6 +1726,55 @@ public class NotificationContentView extends FrameLayout implements Notification
             if (mSmartReplyConstants.getShowInHeadsUp()) {
                 mHeadsUpSmartReplyView = applySmartReplyView(mHeadsUpChild, mCurrentSmartReplyState,
                         mContainingNotification, mSbn, mHeadsUpInflatedSmartReplies);
+            }
+        }
+    }
+
+    private void reportSmartSuggestionsVisible() {
+        if (mExpandedSmartReplyView != null && mCurrentSmartReplyState != null) {
+            final SmartReplyView.SmartReplies smartReplies =
+                    mCurrentSmartReplyState.getSmartReplies();
+            final SmartReplyView.SmartActions smartActions =
+                    mCurrentSmartReplyState.getSmartActions();
+            if (smartReplies == null && smartActions == null) {
+                return;
+            }
+            final SmartReplyView smartReplyContainer = mExpandedSmartReplyView;
+            int numSmartReplies = 0;
+            int numSmartActions = 0;
+            int numAnimatedReplies = 0;
+            int numAnimatedActions = 0;
+            final int childCount = smartReplyContainer.getChildCount();
+            for (int index = 0; index < childCount; index++) {
+                final View child = smartReplyContainer.getChildAt(index);
+                final SmartReplyView.LayoutParams lp =
+                        (SmartReplyView.LayoutParams) child.getLayoutParams();
+                if (!lp.isShown()) continue;
+                switch (lp.getButtonType()) {
+                    case SmartReplyView.SmartButtonType.REPLY -> numSmartReplies++;
+                    case SmartReplyView.SmartButtonType.ACTION -> numSmartActions++;
+                    case SmartReplyView.SmartButtonType.ANIMATED_ACTION -> numAnimatedActions++;
+                    case SmartReplyView.SmartButtonType.ANIMATED_REPLY -> numAnimatedReplies++;
+                }
+            }
+            boolean fromAssistant = smartReplies == null
+                    ? smartActions != null && smartActions.fromAssistant
+                    : smartReplies.fromAssistant;
+            boolean editBeforeSending = smartReplies != null
+                    && mSmartReplyConstants.getEffectiveEditChoicesBeforeSending(
+                            smartReplies.remoteInput.getEditChoicesBeforeSending());
+
+            String key = mContainingNotification.getEntryAdapter().getKey();
+
+            SmartSuggestionsReport currentReport = new SmartSuggestionsReport(
+                    numSmartReplies, numSmartActions, numAnimatedReplies, numAnimatedActions,
+                    fromAssistant, editBeforeSending);
+
+            if (!currentReport.equals(mLastReportedSmartSuggestions)) {
+                mLastReportedSmartSuggestions = currentReport;
+                mSmartReplyController.smartSuggestionsAdded(key, numSmartReplies,
+                        numSmartActions, numAnimatedReplies, numAnimatedActions,
+                        fromAssistant, editBeforeSending);
             }
         }
     }
@@ -1825,6 +1885,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         if (inflatedSmartReplies == null) {
             mExpandedSmartReplyView = null;
         }
+        mLastReportedSmartSuggestions = null; // force report on next layout
     }
 
     /**
@@ -1851,6 +1912,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     public void setInflatedSmartReplyState(
             @NonNull InflatedSmartReplyState smartReplyState) {
         mCurrentSmartReplyState = smartReplyState;
+        mLastReportedSmartSuggestions = null; // force report on next layout
     }
 
     /**
@@ -2472,6 +2534,51 @@ public class NotificationContentView extends FrameLayout implements Notification
         NotificationViewWrapper wrapper = getNotificationViewWrapper();
         if (wrapper instanceof NotificationHeaderViewWrapper headerViewWrapper) {
             headerViewWrapper.setNotificationWhen(whenMillis);
+        }
+    }
+    /**
+     * Represents the state of smart suggestions (replies and actions) that were reported
+     * to the status bar service, used for deduplication.
+     */
+    private static class SmartSuggestionsReport {
+        /** The number of non-animated smart replies. */
+        final int numSmartReplies;
+        /** The number of non-animated smart actions. */
+        final int numSmartActions;
+        /** The number of animated smart replies. */
+        final int numAnimatedReplies;
+        /** The number of animated smart actions. */
+        final int numAnimatedActions;
+        /** Whether the suggestions were generated by the Assistant (NAS). */
+        final boolean fromAssistant;
+        /** Whether the user can edit the choices before sending. */
+        final boolean editBeforeSending;
+
+        SmartSuggestionsReport(int numSmartReplies, int numSmartActions, int numAnimatedReplies,
+                int numAnimatedActions, boolean fromAssistant, boolean editBeforeSending) {
+            this.numSmartReplies = numSmartReplies;
+            this.numSmartActions = numSmartActions;
+            this.numAnimatedReplies = numAnimatedReplies;
+            this.numAnimatedActions = numAnimatedActions;
+            this.fromAssistant = fromAssistant;
+            this.editBeforeSending = editBeforeSending;
+        }
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof SmartSuggestionsReport)) return false;
+            SmartSuggestionsReport that = (SmartSuggestionsReport) o;
+            return numSmartReplies == that.numSmartReplies &&
+                   numSmartActions == that.numSmartActions &&
+                   numAnimatedReplies == that.numAnimatedReplies &&
+                   numAnimatedActions == that.numAnimatedActions &&
+                   fromAssistant == that.fromAssistant &&
+                   editBeforeSending == that.editBeforeSending;
+        }
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(numSmartReplies, numSmartActions, numAnimatedReplies,
+                    numAnimatedActions, fromAssistant, editBeforeSending);
         }
     }
 

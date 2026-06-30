@@ -2008,14 +2008,16 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
 
     @Override
     public void onNotificationSmartSuggestionsAdded(String key, int smartReplyCount,
-            int smartActionCount, boolean generatedByAssistant, boolean editBeforeSending) {
+            int smartActionCount, int animatedReplyCount, int animatedActionCount,
+            boolean generatedByAssistant, boolean editBeforeSending) {
         enforceStatusBarService();
         enforceValidCallingUser();
 
         final long identity = Binder.clearCallingIdentity();
         try {
             mNotificationDelegate.onNotificationSmartSuggestionsAdded(key, smartReplyCount,
-                    smartActionCount, generatedByAssistant, editBeforeSending);
+                    smartActionCount, animatedReplyCount, animatedActionCount,
+                    generatedByAssistant, editBeforeSending);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }

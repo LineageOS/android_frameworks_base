@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.notification.stack.shared
 
 import com.android.internal.statusbar.NotificationVisibility.NotificationLocation
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
+import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState.LOCATION_BOTTOM_STACK_HIDDEN
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState.LOCATION_BOTTOM_STACK_PEEKING
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState.LOCATION_FIRST_HUN
@@ -27,10 +28,13 @@ import com.android.systemui.statusbar.notification.stack.ExpandableViewState.LOC
 
 /** Returns the location of the notification referenced by the given [NotificationEntry]. */
 fun getNotificationLocation(entry: NotificationEntry?): NotificationLocation {
-    if (entry == null || entry.row == null) {
-        return NotificationLocation.LOCATION_UNKNOWN
-    }
-    return convertNotificationLocation(entry.row.viewState.location)
+    return getNotificationLocationForRow(entry?.row)
+}
+
+/** Returns the location of the given [ExpandableNotificationRow]. */
+fun getNotificationLocationForRow(row: ExpandableNotificationRow?): NotificationLocation {
+    val viewState = row?.viewState ?: return NotificationLocation.LOCATION_UNKNOWN
+    return convertNotificationLocation(viewState.location)
 }
 
 private fun convertNotificationLocation(location: Int): NotificationLocation {
