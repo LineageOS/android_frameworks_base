@@ -827,10 +827,15 @@ public:
 
 protected:
     ~NativeInputEventReceiver2() override;
+    void onFirstRef() override;
 
 private:
     ScopedGlobalRef mReceiverWeakGlobal;
     std::unique_ptr<InputConsumerNoResampling> mInputConsumer;
+    // Temporary variables used to pass the constructor arguments to onFirstRef().
+    // They are moved and nullified immediately after mInputConsumer is constructed.
+    std::unique_ptr<InputChannel> mInputChannel;
+    sp<Looper> mLooper;
 
     sp<uirenderer::FrameMetricsObserver> mFrameMetricsObserver;
 
@@ -894,21 +899,28 @@ NativeInputEventReceiver2::NativeInputEventReceiver2(JNIEnv* env, jobject receiv
                                                      std::unique_ptr<InputChannel> inputChannel,
                                                      const sp<MessageQueue>& messageQueue)
       : mReceiverWeakGlobal(env, receiverWeak),
-        mInputConsumer(std::make_unique<
-                       InputConsumerNoResampling>(std::move(inputChannel),
-                                                  messageQueue->getLooper(),
-                                                  /*callbacks=*/this,
-                                                  [](const InputMessage& initialMsg) {
-                                                      return std::make_unique<LegacyResampler>(
-                                                              initialMsg);
-                                                  })) {
+        mInputChannel(std::move(inputChannel)),
+        mLooper(messageQueue->getLooper()) {
     if (kDebugDispatchCycle) {
-        LOG(DEBUG) << "channel '" << getInputChannelName()
+        LOG(DEBUG) << "channel '" << mInputChannel->getName()
                    << "' ~ Initializing input event receiver.";
     }
 }
 
 NativeInputEventReceiver2::~NativeInputEventReceiver2() {}
+
+void NativeInputEventReceiver2::onFirstRef() {
+    // The consumer immediately registers the input channel FD with the looper.
+    // If there is already data in the channel, the looper thread can invoke
+    // our callbacks immediately. To prevent this race condition where callbacks
+    // fire before NativeInputEventReceiver2 is fully constructed and ready,
+    // we delay construction of the consumer until onFirstRef().
+    mInputConsumer = std::make_unique<
+            InputConsumerNoResampling>(std::move(mInputChannel), std::move(mLooper),
+                                       /*callbacks=*/this, [](const InputMessage& initialMsg) {
+                                           return std::make_unique<LegacyResampler>(initialMsg);
+                                       });
+}
 
 void NativeInputEventReceiver2::dispose() {
     if (mInputConsumer) {
