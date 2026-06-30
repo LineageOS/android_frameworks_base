@@ -32,6 +32,7 @@ import static java.lang.reflect.Modifier.isStatic;
 
 import android.app.AppGlobals;
 import android.app.UiAutomation;
+import android.content.ComponentName;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.os.Process;
@@ -706,5 +707,61 @@ public class PackageManagerServiceTest {
         final int pccUid = Process.FIRST_PCC_UID;
         Assert.assertEquals(Process.INVALID_UID,
                             mIPackageManager.getAppUidForPrivateComputeCoreUid(pccUid));
+    }
+
+    private void setAndAssertEnabledState(int state) throws Exception {
+        mIPackageManager.setApplicationEnabledSetting(TEST_PKG_NAME,
+                state, 0, UserHandle.myUserId(), PACKAGE_NAME);
+        assertEquals(state, mIPackageManager.getApplicationEnabledSetting(TEST_PKG_NAME,
+                UserHandle.myUserId()));
+    }
+
+    @Test
+    public void testSetApplicationEnabledSetting_stateChangesAndNoOp() throws Exception {
+        final File testApk = new File(TEST_DATA_PATH, TEST_APP_APK);
+        runShellCommand("pm install " + testApk);
+        mUiAutomation.adoptShellPermissionIdentity(
+                android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
+
+        try {
+            // 1. Change state to DISABLED
+            setAndAssertEnabledState(PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+
+            // 2. Set state to DISABLED again (No-op fast path)
+            setAndAssertEnabledState(PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+
+            // 3. Change state to ENABLED
+            setAndAssertEnabledState(PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+
+            // 4. Set state to ENABLED again (No-op fast path)
+            setAndAssertEnabledState(PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+        } finally {
+            runShellCommand("pm uninstall " + TEST_PKG_NAME);
+        }
+    }
+
+    @Test
+    public void testSetApplicationEnabledSetting_nonExistentPackage_throwsException() {
+        mUiAutomation.adoptShellPermissionIdentity(
+                android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            mIPackageManager.setApplicationEnabledSetting("com.android.nonexistent.package",
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0,
+                    UserHandle.myUserId(), PACKAGE_NAME);
+        });
+    }
+
+    @Test
+    public void testSetComponentEnabledSetting_nonExistentComponent_throwsException() {
+        mUiAutomation.adoptShellPermissionIdentity(
+                android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            mIPackageManager.setComponentEnabledSetting(
+                    new ComponentName("com.android.nonexistent.package", "NonExistentClass"),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0,
+                    UserHandle.myUserId(), PACKAGE_NAME);
+        });
     }
 }
