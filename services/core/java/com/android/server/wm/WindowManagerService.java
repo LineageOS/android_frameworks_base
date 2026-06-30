@@ -2640,6 +2640,7 @@ public class WindowManagerService extends IWindowManager.Stub
             int attrChanges = 0;
             int flagChanges = 0;
             int privateFlagChanges = 0;
+            int inputFeaturesChanges = 0;
             if (attrs != null) {
                 displayPolicy.adjustWindowParamsLw(win, attrs);
                 attrs.privateFlags = sanitizePrivateFlags(attrs.privateFlags,
@@ -2696,6 +2697,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
 
                 final boolean wasTrustedOverlay = win.isWindowTrustedOverlay();
+                inputFeaturesChanges = win.mAttrs.inputFeatures ^ attrs.inputFeatures;
                 flagChanges = win.mAttrs.flags ^ attrs.flags;
                 privateFlagChanges = win.mAttrs.privateFlags ^ attrs.privateFlags;
                 attrChanges = win.mAttrs.copyFrom(attrs);
@@ -2765,6 +2767,8 @@ public class WindowManagerService extends IWindowManager.Stub
                     || becameVisible;
             boolean focusMayChange = win.mViewVisibility != viewVisibility
                     || ((flagChanges & FLAG_NOT_FOCUSABLE) != 0)
+                    || ((inputFeaturesChanges
+                            & LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH) != 0)
                     || (!win.mRelayoutCalled);
 
             boolean wallpaperMayMove = win.mViewVisibility != viewVisibility
