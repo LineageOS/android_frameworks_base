@@ -21,6 +21,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_STATUS_BAR;
 import static android.view.WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
+import static android.view.WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
@@ -465,5 +466,37 @@ public class FocusCyclerTest extends WindowTestsBase {
         assertEquals(2, visited.size());
         assertEquals(appWin, visited.get(0));
         assertEquals(notificationShade, visited.get(1));
+    }
+
+    @Test
+    public void testCycleGlobalFocus_doesNothingWhenStatusBarSubPanelIsShown() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState subPanel = newWindowBuilder("subPanel", TYPE_STATUS_BAR_SUB_PANEL)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        subPanel.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(subPanel);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        // Focus is initially on the sub-panel (dialog)
+        mDisplayContent.mCurrentFocus = subPanel;
+        mFocusCycler.onFocusedInputTargetChanged(subPanel);
+
+        // Attempt to cycle
+        mFocusCycler.cycleGlobalFocus(true);
+
+        // Focus should remain on the sub-panel
+        assertEquals(subPanel, mDisplayContent.mCurrentFocus);
     }
 }
