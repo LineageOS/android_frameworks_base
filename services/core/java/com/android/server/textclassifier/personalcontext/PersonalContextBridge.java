@@ -24,6 +24,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Binder;
+import android.os.UserHandle;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.textclassifier.ITextClassifierCallback;
 import android.view.textclassifier.TextClassification;
@@ -88,11 +89,25 @@ public abstract class PersonalContextBridge {
         if (!enablePersonalContextService() || !enableTextClassifier()) {
             return false;
         }
-        // Since classifyText is called from the calling package, clear the calling identity so that
-        // the context is system.
-        PersonalContextManager pcm = context.getSystemService(PersonalContextManager.class);
-        return pcm != null && Boolean.TRUE.equals(
-                Binder.withCleanCallingIdentity(pcm::isEnabled));
+        // Capture the calling foreground user ID (e.g., user10) before clearing identity.
+        // On HSUM (Headless System User Mode) devices, clearing identity reverts execution to the
+        // headless background system user (user0) where Personal Context is disabled by default.
+        // Querying via createContextAsUser ensures we check enablement against the actual user.
+        final int callingUserId = UserHandle.getCallingUserId();
+        return Boolean.TRUE.equals(
+                Binder.withCleanCallingIdentity(() -> {
+                    Context userContext = context;
+                    if (context.getUser().getIdentifier() != callingUserId) {
+                        userContext = context.createContextAsUser(
+                                UserHandle.of(callingUserId), 0);
+                    }
+                    PersonalContextManager pcm = userContext.getSystemService(
+                            PersonalContextManager.class);
+                    if (pcm == null) {
+                        pcm = context.getSystemService(PersonalContextManager.class);
+                    }
+                    return pcm != null && pcm.isEnabled();
+                }));
     }
 
     public record Config(long mTimeoutInMillis, @MergeStrategy int mMergeStrategy) {
