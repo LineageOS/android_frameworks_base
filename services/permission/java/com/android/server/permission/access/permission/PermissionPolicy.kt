@@ -922,11 +922,11 @@ class PermissionPolicy : Policy() {
     ) {
         val onlyForLocationButton =
             allPackagesInAppId(appId) { packageState ->
-                val usesPermission =
+                val usesPermissionMapping =
                     packageState.androidPackage!!
                         .usesPermissionMapping[Manifest.permission.ACCESS_FINE_LOCATION]
                         ?: return@allPackagesInAppId false
-                usesPermission.usesPermissionFlags.hasBits(
+                usesPermissionMapping.usesPermissionFlags.hasBits(
                     ParsedUsesPermission.FLAG_ONLY_FOR_LOCATION_BUTTON
                 )
             }
@@ -1065,6 +1065,7 @@ class PermissionPolicy : Policy() {
             // For non-shared-user packages with missing androidPackage, skip evaluation.
             return
         }
+
         val permission = newState.systemState.permissions[permissionName]
         val oldFlags = getPermissionFlags(appId, userId, permissionName)
         if (permission == null) {
@@ -1076,8 +1077,9 @@ class PermissionPolicy : Policy() {
             }
             return
         }
+
+        var newFlags: Int
         if (permission.isNormal) {
-            var newFlags: Int
             val wasInstallGranted = oldFlags.hasBits(PermissionFlags.INSTALL_GRANTED)
             val wasInstallRevoked = oldFlags.hasBits(PermissionFlags.INSTALL_REVOKED)
             if (wasInstallGranted || !wasInstallRevoked) {
@@ -1127,10 +1129,9 @@ class PermissionPolicy : Policy() {
                 newFlags =
                     newFlags or (oldFlags and (PermissionFlags.ROLE or PermissionFlags.USER_SET))
             }
-            setPermissionFlags(appId, userId, permissionName, newFlags)
         } else if (permission.isSignature || permission.isInternal) {
             val wasProtectionGranted = oldFlags.hasBits(PermissionFlags.PROTECTION_GRANTED)
-            var newFlags =
+            newFlags =
                 if (hasMissingPackage && wasProtectionGranted) {
                     // Keep the non-runtime permission grants for shared UID with missing
                     // androidPackage
@@ -1176,9 +1177,8 @@ class PermissionPolicy : Policy() {
                     newFlags or
                         (oldFlags and (PermissionFlags.ROLE or PermissionFlags.RUNTIME_GRANTED))
             }
-            setPermissionFlags(appId, userId, permissionName, newFlags)
         } else if (permission.isRuntime) {
-            var newFlags = oldFlags and PermissionFlags.MASK_RUNTIME
+            newFlags = oldFlags and PermissionFlags.MASK_RUNTIME
             val wasRevoked = newFlags != 0 && !PermissionFlags.isPermissionGranted(newFlags)
             val targetSdkVersion =
                 requestingPackageStates.reduceIndexed(Build.VERSION_CODES.CUR_DEVELOPMENT) {
@@ -1340,7 +1340,6 @@ class PermissionPolicy : Policy() {
                 } else {
                     newFlags andInv PermissionFlags.SOFT_RESTRICTED
                 }
-            setPermissionFlags(appId, userId, permissionName, newFlags)
         } else {
             Slog.e(
                 LOG_TAG,
@@ -1348,6 +1347,30 @@ class PermissionPolicy : Policy() {
                     "for permission ${permission.name} while evaluating permission state" +
                     "for appId $appId and userId $userId",
             )
+            newFlags = oldFlags
+        }
+
+        if (android.app.privatecompute.flags.Flags.pccPermissionChangesV2()) {
+            val isPrivateComputeCoreOnlyRequested =
+                requestingPackageStates.isNotEmpty() &&
+                    requestingPackageStates.allIndexed { _, it ->
+                        val usesPermissionMapping =
+                            it.androidPackage!!.usesPermissionMapping[permission.name]
+                        usesPermissionMapping != null &&
+                            usesPermissionMapping.usesPermissionFlags.hasBits(
+                                ParsedUsesPermission.FLAG_PRIVATE_COMPUTE_CORE_ONLY
+                            )
+                    }
+            newFlags =
+                if (isPrivateComputeCoreOnlyRequested) {
+                    newFlags or PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY
+                } else {
+                    newFlags andInv PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY
+                }
+        }
+
+        if (newFlags != oldFlags) {
+            setPermissionFlags(appId, userId, permissionName, newFlags)
         }
     }
 
