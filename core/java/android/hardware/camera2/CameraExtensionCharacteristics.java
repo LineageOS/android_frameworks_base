@@ -686,6 +686,10 @@ public final class CameraExtensionCharacteristics {
 
     @Hide
     public static boolean areAdvancedExtensionsSupported(int extension) {
+        // TODO: b/528844612 - Remove this after OEM implementation is complete.
+        if (extension == EXTENSION_SELFIE_SEGMENTATION) {
+            return false;
+        }
         return CameraExtensionManagerGlobal.get().areAdvancedExtensionsSupported(extension);
     }
 
