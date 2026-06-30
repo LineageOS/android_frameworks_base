@@ -223,6 +223,10 @@ static jbyteArray nativeGetBlob(JNIEnv* env, jclass clazz, jlong windowPtr,
             throw_sqlite3_exception(env, "Native could not read blob slot");
             return NULL;
         }
+        if (size > INT32_MAX) {
+            throw_sqlite3_exception(env, "Value too large");
+            return NULL;
+        }
         jbyteArray byteArray = env->NewByteArray(size);
         if (!byteArray) {
             env->ExceptionClear();
@@ -262,6 +266,10 @@ static jstring nativeGetString(JNIEnv* env, jclass clazz, jlong windowPtr,
             throw_sqlite3_exception(env, "Native could not read string slot");
             return NULL;
         }
+        if (sizeIncludingNull > INT32_MAX) {
+            throw_sqlite3_exception(env, "Value too large");
+            return NULL;
+        }
         if (sizeIncludingNull <= 1) {
             return gEmptyString;
         }
@@ -292,6 +300,10 @@ static jstring nativeGetString(JNIEnv* env, jclass clazz, jlong windowPtr,
 }
 
 static jcharArray allocCharArrayBuffer(JNIEnv* env, jobject bufferObj, size_t size) {
+    if (size > INT32_MAX) {
+        throw_sqlite3_exception(env, "Value too large");
+        return NULL;
+    }
     jcharArray dataObj = jcharArray(env->GetObjectField(bufferObj,
             gCharArrayBufferClassInfo.data));
     if (dataObj && size) {
@@ -316,6 +328,10 @@ static jcharArray allocCharArrayBuffer(JNIEnv* env, jobject bufferObj, size_t si
 
 static void fillCharArrayBufferUTF(JNIEnv* env, jobject bufferObj,
         const char* str, size_t len) {
+    if (len > INT32_MAX) {
+        throw_sqlite3_exception(env, "Value too large");
+        return;
+    }
     ssize_t size = utf8_to_utf16_length(reinterpret_cast<const uint8_t*>(str), len);
     if (size < 0) {
         size = 0; // invalid UTF8 string
@@ -354,6 +370,14 @@ static void nativeCopyStringToBuffer(JNIEnv* env, jclass clazz, jlong windowPtr,
     if (type == CursorWindow::FIELD_TYPE_STRING) {
         size_t sizeIncludingNull;
         const char* value = window->getFieldSlotValueString(fieldSlot, &sizeIncludingNull);
+        if (!value) {
+            throw_sqlite3_exception(env, "Native could not read string slot");
+            return;
+        }
+        if (sizeIncludingNull > INT32_MAX) {
+            throw_sqlite3_exception(env, "Value too large");
+            return;
+        }
         if (sizeIncludingNull > 1) {
             fillCharArrayBufferUTF(env, bufferObj, value, sizeIncludingNull - 1);
         } else {
@@ -395,6 +419,10 @@ static jlong nativeGetLong(JNIEnv* env, jclass clazz, jlong windowPtr,
     } else if (type == CursorWindow::FIELD_TYPE_STRING) {
         size_t sizeIncludingNull;
         const char* value = window->getFieldSlotValueString(fieldSlot, &sizeIncludingNull);
+        if (!value) {
+            throw_sqlite3_exception(env, "Native could not read string slot");
+            return 0L;
+        }
         return sizeIncludingNull > 1 ? strtoll(value, NULL, 0) : 0L;
     } else if (type == CursorWindow::FIELD_TYPE_FLOAT) {
         return jlong(window->getFieldSlotValueDouble(fieldSlot));
@@ -426,6 +454,10 @@ static jdouble nativeGetDouble(JNIEnv* env, jclass clazz, jlong windowPtr,
     } else if (type == CursorWindow::FIELD_TYPE_STRING) {
         size_t sizeIncludingNull;
         const char* value = window->getFieldSlotValueString(fieldSlot, &sizeIncludingNull);
+        if (!value) {
+            throw_sqlite3_exception(env, "Native could not read string slot");
+            return 0.0;
+        }
         return sizeIncludingNull > 1 ? strtod(value, NULL) : 0.0;
     } else if (type == CursorWindow::FIELD_TYPE_INTEGER) {
         return jdouble(window->getFieldSlotValueLong(fieldSlot));
