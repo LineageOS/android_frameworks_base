@@ -150,6 +150,8 @@ java_import {
         ":android.test.legacy{.jar}",
         // Adds android.testing classes
         ":testable-framework-libs{.jar}",
+        // Adds vogar.expect.ExpectationStore
+        ":vogarexpect",
     ],
     visibility: ["//visibility:private"],
 }
