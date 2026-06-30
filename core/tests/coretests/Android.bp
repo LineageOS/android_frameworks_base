@@ -470,7 +470,10 @@ test_module_config {
         "device-platinum-tests",
         "device-tests",
     ],
-    include_filters: ["android.util.apk.SourceStampVerifierTest"],
+    include_filters: [
+        "android.util.apk.SourceStampVerifierTest",
+        "android.util.apk.ZipUtilsTest",
+    ],
 }
 
 test_module_config {
