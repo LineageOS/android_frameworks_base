@@ -876,12 +876,13 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
      *                     into the dream window.
      */
     private boolean addOverlayWindowLocked(WindowManager.LayoutParams layoutParams) {
-
         mWindow = new PhoneWindow(mContext);
         // Default to SystemUI name for TalkBack.
         mWindow.setTitle(mWindowTitle);
-        mWindow.setAttributes(layoutParams);
-        mWindow.setWindowManager(null, layoutParams.token, "DreamOverlay", true);
+
+        WindowManager.LayoutParams safeParams = sanitizeLayoutParams(layoutParams);
+        mWindow.setAttributes(safeParams);
+        mWindow.setWindowManager(null, safeParams.token, "DreamOverlay", true);
 
         mWindow.setBackgroundDrawable(new ColorDrawable(0));
 
@@ -914,10 +915,30 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             mWindowManager.addView(mWindow.getDecorView(), mWindow.getAttributes());
             return true;
         } catch (WindowManager.BadTokenException exception) {
-            Log.e(TAG, "Dream activity window invalid: " + layoutParams.packageName,
+            Log.e(TAG, "Dream activity window invalid: " + safeParams.packageName,
                     exception);
             return false;
         }
+    }
+
+    /**
+     * Creates safe allowlisted layout parameters to prevent untrusted apps from injecting
+     * arbitrary flags, private flags, or system window types.
+     */
+    @VisibleForTesting
+    WindowManager.LayoutParams sanitizeLayoutParams(
+            WindowManager.LayoutParams layoutParams) {
+        WindowManager.LayoutParams safeParams = new WindowManager.LayoutParams();
+        if (layoutParams != null) {
+            safeParams.width = layoutParams.width;
+            safeParams.height = layoutParams.height;
+            safeParams.format = layoutParams.format;
+            safeParams.token = layoutParams.token;
+            safeParams.packageName = layoutParams.packageName;
+            safeParams.type = WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
+        }
+
+        return safeParams;
     }
 
     private void removeContainerViewFromParentLocked() {
