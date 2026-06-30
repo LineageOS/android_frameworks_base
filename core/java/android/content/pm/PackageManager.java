@@ -5556,8 +5556,8 @@ public abstract class PackageManager {
      * This is a library that contains components apps can invoke. For
      * example, a services for apps to bind to, or standard chooser UI,
      * etc. This library is versioned and backwards compatible. Clients
-     * should check its version via {@link android.ext.services.Version
-     * #getVersionCode()} and avoid calling APIs added in later versions.
+     * should check its version via {@code android.ext.services.Version#getVersionCode()}
+     * and avoid calling APIs added in later versions.
      * <p>
      * This shared library no longer exists since Android R.
      *
@@ -5571,7 +5571,7 @@ public abstract class PackageManager {
      * This is a library that contains components apps can dynamically
      * load. For example, new widgets, helper classes, etc. This library
      * is versioned and backwards compatible. Clients should check its
-     * version via {@link android.ext.shared.Version#getVersionCode()}
+     * version via {@code android.ext.shared.Version#getVersionCode()}
      * and avoid calling APIs added in later versions.
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
