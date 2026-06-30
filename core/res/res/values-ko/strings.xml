@@ -1308,7 +1308,8 @@
     <string name="undo" msgid="3175318090002654673">"실행취소"</string>
     <string name="redo" msgid="7231448494008532233">"다시 실행"</string>
     <string name="autofill" msgid="511224882647795296">"자동완성"</string>
-    <string name="look_up" msgid="8408830447823037446">"빠른 검색"</string>
+    <!-- no translation found for lookUp (2415826305167260229) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"텍스트 선택"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"사전에 추가"</string>
     <string name="deleteText" msgid="4200807474529938112">"삭제"</string>
@@ -1938,6 +1939,8 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"설정"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g>로 전환하는 중…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"신규 사용자로 전환 중…"</string>
+    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"로그아웃 중…"</string>
     <string name="owner_name" msgid="8713560351570795743">"소유자"</string>
     <string name="guest_name" msgid="8502103277839834324">"게스트"</string>
@@ -2217,6 +2220,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"내 사진에 액세스할 수 있는 앱"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"다른 앱에서 내 파일이 계속 표시될 수 있습니다"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"내 파일에 액세스할 수 있는 앱"</string>
+    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
+    <skip />
+    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
+    <skip />
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"모두 보기"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"계속"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"이제 설정에서 한 번에 여러 앱에 앱 잠금을 추가할 수 있습니다"</string>
@@ -2753,6 +2760,10 @@
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"오늘 이 기기에서 <xliff:g id="APP_NAME">%1$s</xliff:g>의 시간 제한에 도달했습니다. 이 한도는 부모님이 설정한 것으로, 내일 다시 시작됩니다."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"앱 시간 제한 보기"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"다른 기기에 전송"</string>
+    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
+    <skip />
+    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
+    <skip />
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"드래그 가능한 구분선"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"상위 앱에서 밝기를 제어하고 있으므로 밝기를 조절할 수 없습니다."</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"이 디스플레이에서는 밝기를 조정할 수 없습니다"</string>

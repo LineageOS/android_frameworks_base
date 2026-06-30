@@ -1308,7 +1308,8 @@
     <string name="undo" msgid="3175318090002654673">"ଅନଡୁ କରନ୍ତୁ"</string>
     <string name="redo" msgid="7231448494008532233">"ପୁଣି କରନ୍ତୁ"</string>
     <string name="autofill" msgid="511224882647795296">"ଅଟୋଫିଲ୍‌"</string>
-    <string name="look_up" msgid="8408830447823037446">"ଲୁକ ଅପ"</string>
+    <!-- no translation found for lookUp (2415826305167260229) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"ଟେକ୍ସଟ୍‍ ଚୟନ"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"ଶବ୍ଦକୋଷରେ ଯୋଗ କରନ୍ତୁ"</string>
     <string name="deleteText" msgid="4200807474529938112">"ଡିଲିଟ କରନ୍ତୁ"</string>
@@ -1938,6 +1939,8 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ସେଟିଂସ"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g>ରେ ସୁଇଚ ହେଉଛି…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"ନୂଆ ୟୁଜରଙ୍କୁ ସ୍ୱିଚ କରାଯାଉଛି…"</string>
+    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"ସାଇନ ଆଉଟ କରାଯାଉଛି…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ମାଲିକ"</string>
     <string name="guest_name" msgid="8502103277839834324">"ଅତିଥି"</string>
@@ -2217,6 +2220,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"ଆପଣଙ୍କ ଫଟୋକୁ ଆକ୍ସେସ ଥିବା ଆପ୍ସ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ଆପଣଙ୍କ ଫାଇଲଗୁଡ଼ିକ ଏବେ ବି ଅନ୍ୟ ଆପ୍ସରେ ଦେଖାଯାଇପାରେ"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ଆପଣଙ୍କ ଫାଇଲକୁ ଆକ୍ସେସ ଥିବା ଆପ୍ସ"</string>
+    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
+    <skip />
+    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
+    <skip />
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"ସବୁ ଭ୍ୟୁ କରନ୍ତୁ"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ଜାରି ରଖନ୍ତୁ"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ଆପଣ ବର୍ତ୍ତମାନ ସେଟିଂସରେ ଏକାଥରକେ ଏକାଧିକ ଆପ୍ସରେ ଆପ ଲକ ଯୋଗ କରିପାରିବେ"</string>
@@ -2753,6 +2760,10 @@
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ତୁମେ ଆଜି ଏହି ଡିଭାଇସରେ <xliff:g id="APP_NAME">%1$s</xliff:g> ପାଇଁ ସମୟ ସୀମାରେ ପହଞ୍ଚିଯାଇଛ। ଏହି ସୀମା ତୁମ ବାପାମାଙ୍କ ଦ୍ୱାରା ସେଟ କରାଯାଇଛି ଏବଂ ଆସନ୍ତାକାଲି ଏହା ପୁଣି ଆରମ୍ଭ ହେବ।"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ଆପ ଲିମିଟ୍ସ ଭ୍ୟୁ କରନ୍ତୁ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ଅନ୍ୟମାନଙ୍କୁ କାଷ୍ଟ କରନ୍ତୁ"</string>
+    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
+    <skip />
+    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
+    <skip />
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ଡ୍ରାଗ କରି ହେଉଥିବା ଡିଭାଇଡର"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ଟପ ଆପ ଦ୍ୱାରା ଉଜ୍ଜ୍ୱଳତା ନିୟନ୍ତ୍ରିତ ହେଉଥିବା ଯୋଗୁଁ ଏହାକୁ ଆଡଜଷ୍ଟ କରିପାରିବେ ନାହିଁ"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"ଏହି ଡିସପ୍ଲେରେ ଉଜ୍ଜ୍ୱଳତାକୁ ଆଡଜଷ୍ଟ କରାଯାଇପାରିବ ନାହିଁ"</string>

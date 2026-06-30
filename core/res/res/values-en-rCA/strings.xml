@@ -1308,7 +1308,7 @@
     <string name="undo" msgid="3175318090002654673">"Undo"</string>
     <string name="redo" msgid="7231448494008532233">"Redo"</string>
     <string name="autofill" msgid="511224882647795296">"Autofill"</string>
-    <string name="look_up" msgid="8408830447823037446">"Look up"</string>
+    <string name="lookUp" msgid="2415826305167260229">"Look up"</string>
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Text selection"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Add to dictionary"</string>
     <string name="deleteText" msgid="4200807474529938112">"Delete"</string>
@@ -1938,6 +1938,8 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Settings"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Switching to <xliff:g id="NAME">%1$s</xliff:g>…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"Switching to new user…"</string>
+    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"Signing out…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Owner"</string>
     <string name="guest_name" msgid="8502103277839834324">"Guest"</string>
@@ -2217,6 +2219,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps with access to your photos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Your files may still show in other apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apps with access to your files"</string>
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Your messages may still show in other apps"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Apps with access to your messages"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"View all"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continue"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"You can now add app lock to multiple apps at once in Settings"</string>
@@ -2753,6 +2757,8 @@
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"You reached the time limit for <xliff:g id="APP_NAME">%1$s</xliff:g> today on this device. This limit was set by your parent and will start again tomorrow."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"View app limits"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Cast to others"</string>
+    <string name="usb_rndis_unsupported_title" msgid="5667647503209349403">"USB tethering device will not work"</string>
+    <string name="usb_rndis_unsupported_message" msgid="6094658236970352062">"The connected device uses an unsupported USB tethering standard. Consider using Wi-Fi instead."</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"draggable divider"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Can\'t adjust brightness because it\'s being controlled by the top app"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Can\'t adjust brightness on this display"</string>
