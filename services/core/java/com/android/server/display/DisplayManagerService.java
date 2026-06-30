@@ -31,6 +31,7 @@ import static android.Manifest.permission.RESTRICT_DISPLAY_MODES;
 import static android.Manifest.permission.WRITE_SETTINGS;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
 import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
@@ -2182,6 +2183,11 @@ public final class DisplayManagerService extends SystemService {
         if (virtualDisplayConfig == null) {
             throw new IllegalArgumentException("virtualDisplayConfig must not be null");
         }
+        if (supportSingleAppMirroring() && projection != null
+                && virtualDisplayConfig.getTaskToMirror() != null) {
+            throw new IllegalArgumentException(
+                    "Cannot set both taskToMirror and mediaProjection");
+        }
         final Surface surface = virtualDisplayConfig.getSurface();
         int flags = virtualDisplayConfig.getFlags();
         if (virtualDevice != null) {
@@ -2409,6 +2415,13 @@ public final class DisplayManagerService extends SystemService {
             flags &= ~VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS;
         }
 
+        if (supportSingleAppMirroring()
+                && virtualDisplayConfig.getTaskToMirror() != null
+                && (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) == 0) {
+            throw new IllegalArgumentException(
+                    "Task to mirror can only be set on auto-mirror virtual displays.");
+        }
+
         // Sometimes users can have sensitive information in system decoration windows. An app
         // could create a virtual display with system decorations support and read the user info
         // from the surface.
@@ -2486,8 +2499,9 @@ public final class DisplayManagerService extends SystemService {
                 mWindowManagerInternal.clearDisplaySettings(displayUniqueId, Display.TYPE_VIRTUAL);
             }
 
-            // Build a session describing the MediaProjection instance, if there is one. A session
-            // for a VirtualDisplay or physical display mirroring is handled in DisplayContent.
+            // Build a session describing the task recording instance for single-app mirroring if
+            // configured, or the MediaProjection instance if there is one. A session for full
+            // VirtualDisplay or physical display mirroring is handled in DisplayContent.
             ContentRecordingSession session = null;
             try {
                 if (projection != null) {
@@ -2507,56 +2521,81 @@ public final class DisplayManagerService extends SystemService {
                         }
                     } else {
                         // Record a single task indicated by the launch cookie.
+                        session =
+                                ContentRecordingSession.createTaskSession(
+                                        taskWindowContainerToken, taskId);
+                    }
+                } else if (supportSingleAppMirroring()
+                        && virtualDisplayConfig.getTaskToMirror() != null) {
+                    // Initialize task recording session for VDM single-app mirroring.
+                    IBinder taskWindowContainerToken =
+                            virtualDisplayConfig.getTaskToMirror().binder;
+                    if (taskWindowContainerToken != null) {
                         session = ContentRecordingSession.createTaskSession(
-                                taskWindowContainerToken, taskId);
+                                taskWindowContainerToken);
                     }
                 }
             } catch (RemoteException e) {
                 Slog.e(TAG, "Unable to retrieve the projection's launch cookie", e);
             }
 
-            // Ensure session details are only set when mirroring (through VirtualDisplay flags or
-            // MediaProjection).
-            final boolean shouldMirror =
-                    projection != null || (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) != 0;
-            // When calling WindowManagerService#setContentRecordingSession, WindowManagerService
-            // attempts to acquire a lock before executing its main body. Due to this, we need
-            // to be sure that it isn't called while the DisplayManagerService is also holding
-            // a lock, to avoid a deadlock scenario.
-            if (shouldMirror && displayId != Display.INVALID_DISPLAY && session != null) {
-                // Only attempt to set content recording session if there are details to set and a
-                // VirtualDisplay has been successfully constructed.
+            // Configure and register the content recording session.
+            //
+            // Note: WindowManagerService#setContentRecordingSession acquires the global WMS lock.
+            // To avoid DMS-WMS deadlocks, we must perform this registration at the very end
+            // of the method, after all DMS lock-sensitive operations have completed.
+            //
+            // We route the registration based on the presence of a projection:
+            // - MediaProjection-based mirroring goes through the Projection Service.
+            // - VDM-based single-app mirroring bypasses the Projection Service and registers
+            //   directly with Window Manager.
+            //
+            // If registration fails on either path, we perform a clean rollback by releasing
+            // the constructed virtual display to avoid resource leaks.
+            if (displayId != Display.INVALID_DISPLAY && session != null) {
                 session.setVirtualDisplayId(displayId);
-                // Don't start mirroring until user re-grants consent.
-                session.setWaitingForConsent(waitForPermissionConsent);
-
-                // We set the content recording session here on the server side instead of using
-                // a second AIDL call in MediaProjection. By ensuring that a virtual display has
-                // been constructed before calling setContentRecordingSession, we avoid a race
-                // condition between the DisplayManagerService & WindowManagerService which could
-                // lead to the MediaProjection being pre-emptively torn down.
-                try {
-                    if (!getProjectionService().setContentRecordingSession(session, projection)) {
-                        // Unable to start mirroring, so release VirtualDisplay. Projection service
-                        // handles stopping the projection.
-                        Slog.w(TAG, "Content Recording: failed to start mirroring - "
-                                + "releasing virtual display " + displayId);
-                        releaseVirtualDisplayInternal(callback.asBinder());
-                        return Display.INVALID_DISPLAY;
-                    } else if (projection != null) {
-                        // Indicate that this projection has been used to record, and can't be used
-                        // again.
+                if (projection != null) {
+                    // We set the content recording session here on the server side instead of
+                    // using a second AIDL call in MediaProjection. By ensuring that a virtual
+                    // display has been constructed before calling setContentRecordingSession, we
+                    // avoid a race condition between the DisplayManagerService &
+                    // WindowManagerService which could lead to the MediaProjection being
+                    // pre-emptively torn down.
+                    // Don't start mirroring until user re-grants consent.
+                    session.setWaitingForConsent(waitForPermissionConsent);
+                    try {
+                        if (!getProjectionService().setContentRecordingSession(
+                                session, projection)) {
+                            // Unable to start mirroring, so release VirtualDisplay.
+                            // Projection service handles stopping the projection.
+                            Slog.w(TAG, "Content Recording: failed to start mirroring - "
+                                    + "releasing virtual display " + displayId);
+                            releaseVirtualDisplayInternal(callback.asBinder());
+                            return Display.INVALID_DISPLAY;
+                        }
+                        // Indicate that this projection has been used to record, and
+                        // can't be used again.
                         Slog.d(TAG, "Content Recording: notifying MediaProjection of successful"
                                 + " VirtualDisplay creation.");
                         projection.notifyVirtualDisplayCreated(displayId);
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Unable to set content recording session on projection", e);
+                        return Display.INVALID_DISPLAY;
                     }
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Unable to tell MediaProjectionManagerService to set the "
-                            + "content recording session", e);
-                    return displayId;
+                } else {
+                    // VDM-based single-app mirroring bypasses the projection service and calls
+                    // Window Manager directly to initiate task-level recording.
+                    session.setWaitingForConsent(false);
+                    if (!mWindowManagerInternal.setContentRecordingSession(session)) {
+                        // Clean rollback: if Window Manager fails to establish the session,
+                        // release the constructed virtual display to avoid resource leaks.
+                        Slog.w(TAG, "Content Recording: failed to start VDM mirroring - "
+                                + "releasing virtual display " + displayId);
+                        releaseVirtualDisplayInternal(callback.asBinder());
+                        return Display.INVALID_DISPLAY;
+                    }
                 }
-                Slog.d(TAG, "Virtual Display: successfully set up virtual display "
-                        + displayId);
+                Slog.d(TAG, "Virtual Display: successfully set up virtual display " + displayId);
             }
             return displayId;
         } finally {
