@@ -1,0 +1,9 @@
+package: "com.android.localtransport"
+container: "system"
+
+flag {
+    name: "enable_local_transport_configurable_quota"
+    namespace: "onboarding"
+    description: "Guard the changes that make LocalTransport quota representative and configurable"
+    bug: "519935926"
+}
