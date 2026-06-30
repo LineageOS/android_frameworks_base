@@ -1043,7 +1043,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 // window that matches the focused app. If no match is found, the current window
                 // will be focused.
                 mTmpWindow = w;
-                if (Flags.focusLauncherBehind()) {
+                if (Flags.focusLauncherBehind()
+                        && w.getActivityRecord() != null
+                        && !mTransitionController.inTransition(w)) {
                     ProtoLog.v(WM_DEBUG_FOCUS_LIGHT,
                             "findFocusedWindow: Found candidate for new focus @ %s", w);
                     return false;
