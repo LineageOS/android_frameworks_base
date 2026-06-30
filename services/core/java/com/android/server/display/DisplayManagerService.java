@@ -2280,9 +2280,16 @@ public final class DisplayManagerService extends SystemService {
         // Put the display in the virtual device's display group only if it's not a mirror display,
         // it is a trusted display, and it doesn't need its own display group. So effectively,
         // mirror and untrusted displays go into the default display group.
+        // Virtual Displays that are intended for connected displays mode (content mode switch &
+        // public & trusted) may be not put in separate groups - bypassing the
+        // VIRTUAL_DISPLAY_FLAG_DEVICE_DISPLAY_GROUP allows DisplayGroupAllocator to make the
+        // decision instead.
         if ((flags & VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP) == 0
                 && (flags & VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR) == 0
                 && (flags & VIRTUAL_DISPLAY_FLAG_TRUSTED) == VIRTUAL_DISPLAY_FLAG_TRUSTED
+                && !(Flags.virtualDisplaysSupportDesktopMode()
+                        && Flags.virtualDisplaysConnectedDisplaysInDms()
+                        && (flags & VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0)
                 && virtualDevice != null) {
             Slog.d(TAG, "Own content displays owned by virtual devices are put in that device's "
                     + "display group, hence adding VIRTUAL_DISPLAY_FLAG_DEVICE_DISPLAY_GROUP.");

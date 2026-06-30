@@ -1825,6 +1825,143 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+            Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS,
+            Flags.FLAG_VIRTUAL_SECONDARY_DISPLAYS,
+            com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE})
+    public void createVirtualDisplay_withAllowsContentModeSwitch_doesNotGetDeviceDisplayGroup()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_canInternalDisplayHostDesktops);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- no device display group")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_TRUSTED
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH);
+
+        int displayId =
+                localService.createVirtualDisplay(
+                        builder.build(),
+                        mMockAppToken /* callback */,
+                        virtualDevice /* virtualDeviceToken */,
+                        mock(DisplayWindowPolicyController.class),
+                        PACKAGE_NAME,
+                        Process.myUid());
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        int displayGroupId = localService.getDisplayInfo(displayId).displayGroupId;
+        assertEquals(Display.DEFAULT_DISPLAY_GROUP, displayGroupId);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE,
+            Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS})
+    public void createVirtualDisplay_withoutAllowsContentModeSwitch_getsDeviceDisplayGroup()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_canInternalDisplayHostDesktops);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- gets device display group")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_TRUSTED);
+
+        int displayId =
+                localService.createVirtualDisplay(
+                        builder.build(),
+                        mMockAppToken /* callback */,
+                        virtualDevice /* virtualDeviceToken */,
+                        mock(DisplayWindowPolicyController.class),
+                        PACKAGE_NAME,
+                        Process.myUid());
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        int displayGroupId = localService.getDisplayInfo(displayId).displayGroupId;
+        assertNotEquals(Display.DEFAULT_DISPLAY_GROUP, displayGroupId);
+    }
+
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    @DisableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_CONNECTED_DISPLAYS_IN_DMS)
+    public void createVirtualDisplay_connectedDisplaysInDmsDisabled_getsDeviceDisplayGroup()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
+        when(mMockFlags.isSeparateTimeoutsEnabled()).thenReturn(true);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_isDesktopModeSupported);
+        doReturn(true).when(mResources).getBoolean(
+                com.android.internal.R.bool.config_canInternalDisplayHostDesktops);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(mMockVirtualDeviceManagerInternal.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        when(mContext.checkCallingPermission(ADD_TRUSTED_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setUniqueId("uniqueId --- gets device display group")
+                        .setFlags(VIRTUAL_DISPLAY_FLAG_TRUSTED
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                                | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALLOWS_CONTENT_MODE_SWITCH);
+
+        int displayId =
+                localService.createVirtualDisplay(
+                        builder.build(),
+                        mMockAppToken /* callback */,
+                        virtualDevice /* virtualDeviceToken */,
+                        mock(DisplayWindowPolicyController.class),
+                        PACKAGE_NAME,
+                        Process.myUid());
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        int displayGroupId = localService.getDisplayInfo(displayId).displayGroupId;
+        assertNotEquals(Display.DEFAULT_DISPLAY_GROUP, displayGroupId);
+    }
+
+    @Test
     public void createVirtualDisplay_uniqueIdProvidedWithoutTrustedPermission_throwsException() {
         mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
         DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
