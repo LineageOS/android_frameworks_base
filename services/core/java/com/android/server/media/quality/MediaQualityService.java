@@ -1812,7 +1812,7 @@ public class MediaQualityService extends SystemService {
             ParamCapability[] caps = new ParamCapability[byteArray.length];
             try {
                 mMediaQuality.getParamCaps(byteArray, caps);
-            } catch (RemoteException e) {
+            } catch (RemoteException | RuntimeException e) {
                 Slog.e(TAG, "Failed to get parameter capabilities", e);
             }
 
@@ -1845,7 +1845,7 @@ public class MediaQualityService extends SystemService {
                 try {
                     mMediaQuality.getVendorParamCaps(
                             vendorParamIdentifierArray, vendorParamCapabilities);
-                } catch (RemoteException e) {
+                } catch (RemoteException | RuntimeException e) {
                     Slog.e(TAG, "Failed to get vendor parameter capabilities", e);
                 }
             }
