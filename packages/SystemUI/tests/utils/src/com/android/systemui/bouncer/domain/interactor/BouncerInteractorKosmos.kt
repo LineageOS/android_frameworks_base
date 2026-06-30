@@ -35,6 +35,9 @@ import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
+import com.android.systemui.user.domain.interactor.userLockedInteractor
+import com.android.systemui.user.domain.interactor.userLogoutInteractor
 import kotlinx.coroutines.flow.flowOf
 
 val Kosmos.bouncerInteractor by Fixture {
@@ -52,6 +55,9 @@ val Kosmos.bouncerInteractor by Fixture {
         sceneBackInteractor = sceneBackInteractor,
         configurationInteractor = configurationInteractor,
         activeUnlockInteractor = activeUnlockInteractor,
+        userLogoutInteractor = userLogoutInteractor,
+        userLockedInteractor = userLockedInteractor,
+        deviceProvisioningInteractor = deviceProvisioningInteractor,
     )
 }
 

@@ -19,6 +19,7 @@ package com.android.systemui.bouncer.domain.interactor
 import android.app.StatusBarManager.SESSION_KEYGUARD
 import android.app.compat.CompatChanges
 import android.content.res.Configuration
+import android.os.UserHandle
 import android.text.ShowSecretsSetting
 import com.android.app.tracing.FlowTracing.traceAsCounter
 import com.android.app.tracing.coroutines.asyncTraced as async
@@ -51,6 +52,9 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
+import com.android.systemui.user.domain.interactor.UserLockedInteractor
+import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import com.android.text.flags.Flags as TextFlags
 import javax.inject.Inject
@@ -83,6 +87,9 @@ constructor(
     sceneBackInteractor: SceneBackInteractor,
     private val activeUnlockInteractor: ActiveUnlockInteractor,
     @ShadeDisplayAware private val configurationInteractor: ConfigurationInteractor,
+    private val userLogoutInteractor: UserLogoutInteractor,
+    private val userLockedInteractor: UserLockedInteractor,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) {
     private val _onIncorrectBouncerInput = MutableSharedFlow<Unit>()
     val onIncorrectBouncerInput: SharedFlow<Unit> = _onIncorrectBouncerInput
@@ -364,6 +371,18 @@ constructor(
     /** Notifies that the input method editor (software keyboard) has been hidden by the user. */
     suspend fun onImeHiddenByUser() {
         _onImeHiddenByUser.emit(Unit)
+    }
+
+    /**
+     * Flow indicating if the user should be signed out when going back on the bouncer.
+     * True if logout is enabled, the device is provisioned, and the user's CE storage is not yet unlocked.
+     */
+    val shouldSignOutOnBouncerBack: Flow<Boolean> = combine(
+        userLogoutInteractor.isLogoutToSystemUserEnabled,
+        userLockedInteractor.isUserUnlocked(UserHandle.CURRENT),
+        deviceProvisioningInteractor.isDeviceProvisioned
+    ) { isLogoutEnabled, isUnlocked, isProvisioned ->
+        isLogoutEnabled && !isUnlocked && isProvisioned
     }
 
     private fun mapBackEventProgressToScale(progress: Float): Float {
