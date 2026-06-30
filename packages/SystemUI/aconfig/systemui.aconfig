@@ -2121,7 +2121,7 @@ flag {
 
 flag {
     name: "text_classifier_branding_update"
-    namespace: "systemui"
+    namespace: "ailabs"
     description: "Update text classifier branding"
     bug: "480794951"
 }
