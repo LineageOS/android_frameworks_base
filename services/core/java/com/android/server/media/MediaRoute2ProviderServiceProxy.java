@@ -690,10 +690,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         } else {
             notifySessionReleased(releasedSession);
         }
-        if (Flags.enableMirroringInMediaRouter2()) {
-            // We unbind if no active sessions are left and no scanning requests are active.
-            updateBinding();
-        }
     }
 
     private void dispatchSessionCreated(long requestId, RoutingSessionInfo session) {
