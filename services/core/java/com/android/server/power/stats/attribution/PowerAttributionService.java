@@ -49,12 +49,13 @@ public class PowerAttributionService extends SystemService {
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
     private static final int KEY_PID_SHIFT = 32;
     @VisibleForTesting static final int MAX_CPUS = 16;
+    @VisibleForTesting int mMaxStatsSize = 2048;
 
     public static class CpuEnergyAttributionStats {
-        public long energy;
         public long duration;
+        public long energy;
+        public long lastUpdateMs;
         public String name;
-        public int pid;
     }
 
     private final Context mContext;
@@ -179,6 +180,7 @@ public class PowerAttributionService extends SystemService {
             }
 
             synchronized (mProcessStats) {
+                long now = SystemClock.elapsedRealtime();
                 for (int i = 0; i < flattened.length; i += 3) {
                     long key = flattened[i];
                     long energy = flattened[i + 1];
@@ -188,7 +190,6 @@ public class PowerAttributionService extends SystemService {
                     CpuEnergyAttributionStats stats = mProcessStats.get(key);
                     if (stats == null) {
                         stats = new CpuEnergyAttributionStats();
-                        stats.pid = pid;
                         mProcessStats.put(key, stats);
                     }
                     stats.energy += energy;
@@ -199,6 +200,31 @@ public class PowerAttributionService extends SystemService {
                         if (!"unknown".equals(resolvedName)) {
                             stats.name = resolvedName;
                         }
+                    }
+                    stats.lastUpdateMs = now;
+                }
+
+                // Need to cap size of mProcessStats so it doesn't perpetually grow
+                int currentSize = mProcessStats.size();
+                if (currentSize > mMaxStatsSize) {
+                    long[] updateTimes = new long[currentSize];
+                    for (int i = 0; i < currentSize; i++) {
+                        updateTimes[i] = mProcessStats.valueAt(i).lastUpdateMs;
+                    }
+                    Arrays.sort(updateTimes);
+
+                    long threshold = updateTimes[currentSize - mMaxStatsSize - 1];
+                    int[] indicesToPrune = new int[currentSize];
+                    int pruneCount = 0;
+                    for (int i = 0; i < currentSize; i++) {
+                        if (mProcessStats.valueAt(i).lastUpdateMs <= threshold) {
+                            indicesToPrune[pruneCount++] = i;
+                        }
+                    }
+
+                    // Remove them all at once to defer LongSparseArray's GC
+                    for (int i = 0; i < pruneCount; i++) {
+                        mProcessStats.removeAt(indicesToPrune[i]);
                     }
                 }
             }
@@ -243,7 +269,6 @@ public class PowerAttributionService extends SystemService {
                 copy.energy = original.energy;
                 copy.duration = original.duration;
                 copy.name = original.name;
-                copy.pid = original.pid;
                 snapshot.put(key, copy);
             }
         }
@@ -265,6 +290,8 @@ public class PowerAttributionService extends SystemService {
             ipw.println("--------------------------------------------------------------------------"
                     + "-----------------------");
             for (int i = 0; i < snapshot.size(); i++) {
+                long key = snapshot.keyAt(i);
+                int pid = (int) (key >>> KEY_PID_SHIFT);
                 CpuEnergyAttributionStats stats = snapshot.valueAt(i);
                 double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
                 double durationSec = stats.duration / NANOS_PER_SECOND;
@@ -273,7 +300,7 @@ public class PowerAttributionService extends SystemService {
                 String name = stats.name != null ? stats.name : "unknown";
 
                 ipw.println(String.format(Locale.getDefault(),
-                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", stats.pid, name, energyMws,
+                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", pid, name, energyMws,
                         durationSec, powerMw));
             }
         }
