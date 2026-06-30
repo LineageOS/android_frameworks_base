@@ -5107,11 +5107,14 @@ public class AppOpsService extends IAppOpsService.Stub {
         try {
             PackageManagerInternal pmInt = LocalServices.getService(PackageManagerInternal.class);
             var pkgState = pmInt.getPackageStateInternal(packageName);
-            var pkg = pkgState == null ? null : pkgState.getAndroidPackage();
-            if (pkg != null) {
-                isAttributionTagValid = isAttributionInPackage(pkg, attributionTag);
+            AndroidPackage pkg = null;
+            if (pkgState != null) {
                 pkgUid = UserHandle.getUid(userId, pkgState.getAppId());
                 bypass = getBypassforPackage(pkgState);
+                pkg = pkgState.getAndroidPackage();
+                if (pkg != null) {
+                    isAttributionTagValid = isAttributionInPackage(pkg, attributionTag);
+                }
             }
             if (!isAttributionTagValid) {
                 AndroidPackage proxyPkg = proxyPackageName != null
