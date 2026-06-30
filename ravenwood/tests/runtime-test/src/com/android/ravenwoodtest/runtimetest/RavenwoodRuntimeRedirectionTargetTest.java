@@ -33,6 +33,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+
 
 /**
  * Make sure all `@RavenwoodRedirect`s has valid target methods.
@@ -82,32 +89,60 @@ public class RavenwoodRuntimeRedirectionTargetTest {
     @Test
     public void testRedirectionTargetsExist() throws Exception {
         Log.w(TAG, "Check start");
-        var totalClasses = 0;
-        var loadableClasses = 0;
+        var totalClasses = new AtomicInteger(0);
+        var loadableClasses = new AtomicInteger(0);
 
-        var errors = new StringBuilder();
+        var errorQueue = new ConcurrentLinkedQueue<String>();
 
-        // Check all loadable classes.
-        for (var cinfo : ClassPath.from(ClassLoader.getSystemClassLoader())
-                .getAllClasses()) {
-            if (!shouldCheckClass(cinfo)) {
-                continue;
-            }
-            totalClasses++;
-            try {
-                Class<?> clazz = cinfo.load();
+        // Filter classes first to know what to process
+        var classesToCheck = ClassPath.from(ClassLoader.getSystemClassLoader())
+                .getAllClasses()
+                .stream()
+                .filter(RavenwoodRuntimeRedirectionTargetTest::shouldCheckClass)
+                .collect(Collectors.toList());
 
-                loadableClasses++;
+        totalClasses.set(classesToCheck.size());
 
-                checkClass(clazz, errors);
+        int numThreads = Math.min(6, Runtime.getRuntime().availableProcessors());
+        Log.i(TAG, "Using " + numThreads + " threads");
+        var threadId = new AtomicInteger(0);
+        ExecutorService executor = Executors.newFixedThreadPool(numThreads, r -> {
+            Thread t = new Thread(r, "RavenwoodRedirectionTest-" + threadId.getAndIncrement());
+            t.setDaemon(true);
+            return t;
+        });
 
-            } catch (Throwable e) {
-                Log.e(TAG, "Class not loadable: " + cinfo.getName());
-            }
+        for (var cinfo : classesToCheck) {
+            executor.submit(() -> {
+                try {
+                    Class<?> clazz = cinfo.load();
+                    loadableClasses.incrementAndGet();
+
+                    StringBuilder localErrors = new StringBuilder();
+                    checkClass(clazz, localErrors);
+                    if (localErrors.length() > 0) {
+                        errorQueue.add(localErrors.toString());
+                    }
+                } catch (Throwable e) {
+                    Log.e(TAG, "Class not loadable: " + cinfo.getName());
+                }
+            });
         }
+
+        executor.shutdown();
+        if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
+            Log.e(TAG, "Executor did not terminate in time");
+            errorQueue.add("Executor did not terminate in time\n");
+        }
+
         Log.i(TAG, String.format(
                 "Check finish: totalClasses=%d, loadableClasses=%d",
-                totalClasses, loadableClasses));
+                totalClasses.get(), loadableClasses.get()));
+
+        StringBuilder errors = new StringBuilder();
+        for (String error : errorQueue) {
+            errors.append(error);
+        }
         assertThat(errors.toString()).isEmpty();
     }
 
