@@ -18,7 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
-import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.SingleInstanceRemoteListener
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.DeskChangeListener
@@ -42,8 +42,8 @@ import org.mockito.kotlin.whenever
 @SmallTest
 class DesktopRemoteListenerTest : ShellTestCase() {
 
-    private val shellExecutor = mock<ShellExecutor>()
-    private val currentRepository = mock<DesktopRepository>()
+    private val shellExecutor = TestShellExecutor()
+    private val repository = mock<DesktopRepository>()
     private val userRepositories = mock<DesktopUserRepositories>()
     private val shellController = mock<ShellController>()
     private val recentsTransitionStateTracker = mock<RecentsTransitionStateTracker>()
@@ -63,7 +63,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
-        whenever(userRepositories.current).thenReturn(currentRepository)
+        whenever(userRepositories.getProfile(USER_ID)).thenReturn(repository)
         // Set up the remote listener to execute the callback with the mock IDesktopTaskListener
         whenever(remoteListener.call(any())).thenAnswer {
             val callback =
@@ -74,48 +74,48 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun register_addsListeners() {
-        listener.register(remoteListener)
+        listener.register(remoteListener, USER_ID)
         // Verify listeners were added
-        verify(currentRepository).addDeskChangeListener(any(), any())
-        verify(currentRepository).addVisibleTasksListener(any(), any())
+        verify(repository).addDeskChangeListener(any(), any())
+        verify(repository).addVisibleTasksListener(any(), any())
     }
 
     @Test
     fun deskChangeListener_onDeskAdded_notifiesRemote() {
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onDeskAdded(1, 2)
         verify(desktopTaskListener).onDeskAdded(1, 2)
     }
 
     @Test
     fun deskChangeListener_onDeskRemoved_notifiesRemote() {
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onDeskRemoved(1, 2)
         verify(desktopTaskListener).onDeskRemoved(1, 2)
     }
 
     @Test
     fun deskChangeListener_onActiveDeskChanged_notifiesRemote() {
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onActiveDeskChanged(1, 2, 3)
         verify(desktopTaskListener).onActiveDeskChanged(1, 2, 3)
     }
 
     @Test
     fun deskChangeListener_onDefaultDeskChanged_notifiesRemote() {
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onDefaultDeskChanged(1, 2, 3)
         verify(desktopTaskListener).onDefaultDeskChanged(1, 2, 3)
     }
 
     @Test
     fun deskChangeListener_onCanCreateDesksChanged_notifiesRemote() {
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onCanCreateDesksChanged(true)
         verify(desktopTaskListener).onCanCreateDesksChanged(true)
     }
@@ -123,8 +123,8 @@ class DesktopRemoteListenerTest : ShellTestCase() {
     @Test
     fun deskChangeListener_onTaskAppearingInDesk_overviewVisible_notifiesRemote() {
         whenever(shellController.isOverviewVisible(any())).thenReturn(true)
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onTaskAppearingInDesk(1, 2, 3)
         verify(desktopTaskListener).onTaskAppearingInDeskWithOverviewShowing(1, 2, 3)
     }
@@ -132,8 +132,8 @@ class DesktopRemoteListenerTest : ShellTestCase() {
     @Test
     fun deskChangeListener_onTaskAppearingInDesk_overviewNotVisible_doesNotNotifyRemote() {
         whenever(shellController.isOverviewVisible(any())).thenReturn(false)
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onTaskAppearingInDesk(1, 2, 3)
         verify(desktopTaskListener, never())
             .onTaskAppearingInDeskWithOverviewShowing(any(), any(), any())
@@ -141,21 +141,19 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun visibleTasksListener_onTasksVisibilityChanged_notifiesRemote() {
-        listener.register(remoteListener)
-        verify(currentRepository)
-            .addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
         visibleTasksListenerCaptor.firstValue.onTasksVisibilityChanged(1, 5)
         verify(desktopTaskListener).onTasksVisibilityChanged(1, 5)
     }
 
     @Test
     fun unregister_afterRegister_stopsNotifications() {
-        listener.register(remoteListener)
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
-        verify(currentRepository)
-            .addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        verify(repository).addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
 
-        listener.unregister()
+        listener.unregister(USER_ID)
 
         // Simulate events after unregister
         deskChangeListenerCaptor.firstValue.onDeskAdded(1, 2)
@@ -167,7 +165,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun testOnEnterDesktopModeTransitionStarted() {
-        listener.register(remoteListener)
+        listener.register(remoteListener, USER_ID)
         val transitionDuration = 100
         listener.onEnterDesktopModeTransitionStarted(transitionDuration)
         verify(desktopTaskListener).onEnterDesktopModeTransitionStarted(transitionDuration)
@@ -175,7 +173,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun testOnExitDesktopModeTransitionStarted() {
-        listener.register(remoteListener)
+        listener.register(remoteListener, USER_ID)
         val transitionDuration = 200
         val shouldEndUpAtHome = true
         listener.onExitDesktopModeTransitionStarted(transitionDuration, shouldEndUpAtHome)
@@ -185,7 +183,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun onTaskbarCornerRoundingUpdate_callsRemoteListener() {
-        listener.register(remoteListener)
+        listener.register(remoteListener, USER_ID)
         listener.onTaskbarCornerRoundingUpdate(
             hasTasksRequiringTaskbarRounding = true,
             displayId = 2,
@@ -199,8 +197,8 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun unregister_directCallbacksCannotBeCalled() {
-        listener.register(remoteListener)
-        listener.unregister()
+        listener.register(remoteListener, USER_ID)
+        listener.unregister(USER_ID)
         // After stopping, the remote listener should not be called.
         val transitionDuration = 100
         val shouldEndUpAtHome = true
@@ -219,16 +217,15 @@ class DesktopRemoteListenerTest : ShellTestCase() {
 
     @Test
     fun unregister_removesListeners() {
-        listener.register(remoteListener)
+        listener.register(remoteListener, USER_ID)
 
         // Now capture listeners
-        verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
-        verify(currentRepository)
-            .addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        verify(repository).addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
 
-        listener.unregister()
-        verify(currentRepository).removeDeskChangeListener(deskChangeListenerCaptor.firstValue)
-        verify(currentRepository).removeVisibleTasksListener(visibleTasksListenerCaptor.firstValue)
+        listener.unregister(USER_ID)
+        verify(repository).removeDeskChangeListener(deskChangeListenerCaptor.firstValue)
+        verify(repository).removeVisibleTasksListener(visibleTasksListenerCaptor.firstValue)
     }
 
     @Test
@@ -241,10 +238,34 @@ class DesktopRemoteListenerTest : ShellTestCase() {
                 shellController,
                 recentsTransitionStateTracker,
             )
-        newListener.unregister()
+        newListener.unregister(USER_ID)
         // Verify removeDeskChangeListener is never called as it was not initialized
-        verify(currentRepository, never()).removeDeskChangeListener(any())
+        verify(repository, never()).removeDeskChangeListener(any())
         // Verify removeVisibleTasksListener is still called as it is not guarded
-        verify(currentRepository).removeVisibleTasksListener(any())
+        verify(repository).removeVisibleTasksListener(any())
+    }
+
+    @Test
+    fun register_secondUser_doesNotAffectFirstUser() {
+        listener.register(remoteListener, USER_ID)
+        verify(repository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
+        verify(repository).addVisibleTasksListener(visibleTasksListenerCaptor.capture(), any())
+
+        val secondUserId = 12
+        val secondRepository = mock<DesktopRepository>()
+        whenever(userRepositories.getProfile(secondUserId)).thenReturn(secondRepository)
+        listener.register(remoteListener, secondUserId)
+        listener.unregister(secondUserId)
+        shellExecutor.flushAll()
+
+        // Verify that the first user's listeners are not removed.
+        verify(repository, never()).removeDeskChangeListener(deskChangeListenerCaptor.firstValue)
+        verify(repository, never())
+            .removeVisibleTasksListener(visibleTasksListenerCaptor.firstValue)
+        listener.unregister(USER_ID)
+    }
+
+    private companion object {
+        private const val USER_ID = 11
     }
 }
