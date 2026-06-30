@@ -681,6 +681,7 @@ package android.aiseal {
 
   @FlaggedApi("android.aiseal.aiseal_host_apis") public final class AiSealManager {
     method @FlaggedApi("android.aiseal.aiseal_host_apis") @NonNull @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public android.os.IBinder connectService(@NonNull String) throws android.aiseal.AiSealException;
+    method @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public boolean isMemoryDonationSupported();
   }
 
 }

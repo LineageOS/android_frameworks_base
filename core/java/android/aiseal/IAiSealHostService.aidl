@@ -22,4 +22,7 @@ package android.aiseal;
 interface IAiSealHostService {
     /** Open a connection to the service hosted inside the VM */
     ParcelFileDescriptor connectService(String name);
+
+    /** Check if memory donation is supported */
+    boolean isMemoryDonationSupported();
 }
