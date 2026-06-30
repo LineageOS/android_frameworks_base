@@ -84,14 +84,15 @@ public class BeatingSegmentAdapterTest {
     private static final float F_RES = 137f;
     private static final float F_MAX = 174f;
 
-    // The path which contains the golden datasets for advanced PWLE segments, for the cases that
+    // The mPwleGoldens contains the golden datasets for advanced PWLE segments, for the cases that
     // the device supports advanced envelope effects.
-    private static final String PWLE_GOLDEN_PATH = "vibrator/goldens/beating/pwle";
-    // The path which contains the golden datasets for fallback amplitude waveform, and also On/Off
+    // The mFallbackGoldens contains the golden datasets for fallback amplitude waveform, and also
+    // On/Off
     // segments. This is all for the cases that the device doesn't support advanced envelope
     // effects. If the device supports amplitude control, the output is amplitude waveform.
     // Otherwise, the output is On/Off segments.
-    private static final String WAVEFORM_GOLDEN_PATH = "vibrator/goldens/beating/fallback";
+    private JSONObject mPwleGoldens;
+    private JSONObject mFallbackGoldens;
 
     public static class ControlPoint {
         public final float amplitude;
@@ -155,6 +156,10 @@ public class BeatingSegmentAdapterTest {
     @Before
     public void setUp() throws Exception {
         mAdapter = new BeatingSegmentAdapter();
+        mPwleGoldens =
+                new JSONObject(readAsset("vibrator/goldens/beating/beating_pwle_goldens.json"));
+        mFallbackGoldens =
+                new JSONObject(readAsset("vibrator/goldens/beating/beating_fallback_goldens.json"));
     }
 
     private String readAsset(String path) throws Exception {
@@ -202,11 +207,11 @@ public class BeatingSegmentAdapterTest {
 
         for (int envIndex = 0; envIndex < 5; envIndex++) {
             for (int bps = 1; bps <= 30; bps++) {
-                String filename =
+                String key =
                         String.format(
-                                "%s/pwle_advanced_envelope%d_sharpness0.7_bps%d.json",
-                                PWLE_GOLDEN_PATH, envIndex + 1, bps);
-                JSONObject json = new JSONObject(readAsset(filename));
+                                "pwle_advanced_envelope%d_sharpness0.7_bps%d",
+                                envIndex + 1, bps);
+                JSONObject json = mPwleGoldens.getJSONObject(key);
                 JSONArray elements =
                         json.getJSONObject("hapticObjectDTO").getJSONArray("elementArray");
 
@@ -248,14 +253,13 @@ public class BeatingSegmentAdapterTest {
         for (int envIndex : envIndices) {
             for (int bps = 1; bps <= 30; bps += 3) {
                 for (float sharpness : sharpnesses) {
-                    String filename =
+                    String key =
                             String.format(
-                                    "%s/waveform_with_amplitude_envelope%d_bps%d_sharpness%s.json",
-                                    WAVEFORM_GOLDEN_PATH,
+                                    "waveform_with_amplitude_envelope%d_bps%d_sharpness%s",
                                     envIndex + 1,
                                     bps,
                                     String.valueOf(sharpness));
-                    JSONArray elements = new JSONArray(readAsset(filename));
+                    JSONArray elements = mFallbackGoldens.getJSONArray(key);
 
                     List<VibrationEffectSegment> segments =
                             createBeatingSegments(envIndex, bps, sharpness);
@@ -277,14 +281,13 @@ public class BeatingSegmentAdapterTest {
         for (int envIndex : envIndices) {
             for (int bps = 1; bps <= 30; bps += 3) {
                 for (float sharpness : sharpnesses) {
-                    String filename =
+                    String key =
                             String.format(
-                                "%s/waveform_without_amplitude_envelope%d_bps%d_sharpness%s.json",
-                                WAVEFORM_GOLDEN_PATH,
+                                "waveform_without_amplitude_envelope%d_bps%d_sharpness%s",
                                 envIndex + 1,
                                 bps,
                                 String.valueOf(sharpness));
-                    JSONArray elements = new JSONArray(readAsset(filename));
+                    JSONArray elements = mFallbackGoldens.getJSONArray(key);
 
                     List<VibrationEffectSegment> segments =
                             createBeatingSegments(envIndex, bps, sharpness);
