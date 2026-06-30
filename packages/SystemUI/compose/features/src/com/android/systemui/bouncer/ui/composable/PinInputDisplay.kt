@@ -26,15 +26,17 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -63,15 +65,19 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -120,21 +126,22 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
 
     val isPinDisplayBorderVisible by
         viewModel.isPinDisplayBorderVisible.collectAsStateWithLifecycle(initialValue = false)
-    val borderColor = colorResource(R.color.bouncer_password_focus_color)
     val pinInputHeight = dimensionResource(id = R.dimen.keyguard_password_field_height)
     val pinInputWidth = dimensionResource(id = R.dimen.keyguard_password_field_width)
-    val roundedShape = remember { RoundedCornerShape(16.dp) }
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_pin_area)
     val focusRequester = remember { FocusRequester() }
     val interactionSource = remember { MutableInteractionSource() }
+
     val pinInputModifier =
         modifier
-            .thenIf(isPinDisplayBorderVisible) {
-                Modifier.border(width = 3.dp, color = borderColor, shape = roundedShape)
-                    .height(pinInputHeight)
-                    .width(pinInputWidth)
-                    .clip(roundedShape)
-            }
+            .then(
+                if (isPinDisplayBorderVisible) {
+                    Modifier.size(pinInputWidth, pinInputHeight)
+                        .pinDisplayFocusBorder(interactionSource)
+                } else {
+                    Modifier
+                }
+            )
             .semantics {
                 contentDescription = accessibilityLabel
                 text = AnnotatedString(PinInputBullet.repeat(viewModel.enteredPinLength))
@@ -173,6 +180,35 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
             else -> HintingPinInputDisplay(viewModel, shapeAnimations, length, pinInputModifier)
         }
     }
+}
+
+@Composable
+private fun Modifier.pinDisplayFocusBorder(interactionSource: InteractionSource): Modifier {
+    val borderRadius = 16.dp
+    val borderColor = MaterialTheme.colorScheme.secondary
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val borderWidth by
+        animateDpAsState(
+            targetValue = if (isFocused) 3.dp else 0.dp,
+            animationSpec = tween(durationMillis = 150),
+            label = "PinDisplayBorderWidth",
+        )
+
+    return drawWithContent {
+            drawContent()
+            val strokeWidthPx = borderWidth.toPx()
+            if (strokeWidthPx > 0f) {
+                val radiusPx = borderRadius.toPx()
+                drawRoundRect(
+                    color = borderColor,
+                    topLeft = Offset(strokeWidthPx / 2, strokeWidthPx / 2),
+                    size = Size(size.width - strokeWidthPx, size.height - strokeWidthPx),
+                    cornerRadius = CornerRadius(radiusPx, radiusPx),
+                    style = Stroke(width = strokeWidthPx),
+                )
+            }
+        }
+        .clip(RoundedCornerShape(borderRadius))
 }
 
 /** Represents the state of an individual slot in the hinting PIN input display. */
