@@ -25,7 +25,6 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
 import android.annotation.Nullable;
-import android.app.WallpaperManager;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -124,14 +123,8 @@ class WallpaperWindowToken extends WindowToken {
 
     void sendWindowWallpaperCommand(
             String action, int x, int y, int z, Bundle extras) {
-        final boolean isWallpaperInteraction = WallpaperManager.COMMAND_TAP.equals(action)
-                || WallpaperManager.COMMAND_SECONDARY_TAP.equals(action)
-                || WallpaperManager.COMMAND_LOCKSCREEN_TAP.equals(action);
         for (int wallpaperNdx = mChildren.size() - 1; wallpaperNdx >= 0; wallpaperNdx--) {
             final WindowState wallpaper = mChildren.get(wallpaperNdx);
-            if (isWallpaperInteraction) {
-                mWmService.mAtmService.mActiveUids.onWallpaperInteraction(wallpaper.getUid());
-            }
             try {
                 wallpaper.mClient.dispatchWallpaperCommand(action, x, y, z, extras);
             } catch (RemoteException e) {
