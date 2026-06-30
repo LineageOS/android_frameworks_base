@@ -904,6 +904,13 @@ public class BubbleBarAnimationHelper {
         bbev.setScaleX(1f);
         bbev.setScaleY(1f);
         bbev.maybeShowOverflow();
+        BubbleLog.d(
+                "BubbleBarAnimationHelper.updateExpandedView() bubble=%s targetBounds=%s"
+                        + " restingRadius=%f currentRadius=%f",
+                mExpandedBubble.getKey(),
+                rect,
+                bbev.getRestingCornerRadius(),
+                bbev.getCornerRadius());
     }
 
     private void startNewAnimator(Animator animator) {
