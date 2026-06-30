@@ -4089,6 +4089,104 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 && !canControlSystemRequiredPackages(snapshot, callingUid);
     }
 
+    private void checkEnabledSettingsPreLock(Computer snapshot,
+            List<ComponentEnabledSetting> settings, int callingUid, int userId,
+            String callingPackage, boolean allowedByPermission) {
+        final int targetSize = settings.size();
+        final Map<String, PackageStateInternal> verifiedPackages = new ArrayMap<>(targetSize);
+
+        for (int i = 0; i < targetSize; i++) {
+            final ComponentEnabledSetting setting = settings.get(i);
+            final String packageName = setting.getPackageName();
+            PackageStateInternal pkgState = verifiedPackages.get(packageName);
+            if (pkgState == null) {
+                final boolean isCallerTargetApp = ArrayUtils.contains(
+                        snapshot.getPackagesForUid(callingUid), packageName);
+                pkgState = snapshot.getPackageStateInternal(packageName);
+
+                // Limit who can change which apps
+                if (!isCallerTargetApp && !allowedByPermission) {
+                    throw new SecurityException("Attempt to change component state; "
+                            + "pid=" + Binder.getCallingPid()
+                            + ", uid=" + callingUid
+                            + (!setting.isComponent() ? ", package=" + packageName
+                            : ", component=" + setting.getComponentName()));
+                }
+
+                if (pkgState == null || snapshot.shouldFilterApplicationIncludingUninstalled(
+                        pkgState, callingUid, userId)) {
+                    throw new IllegalArgumentException(setting.isComponent()
+                            ? "Unknown component: " + setting.getComponentName()
+                            : "Unknown package: " + packageName);
+                }
+
+                // Don't allow changing protected packages.
+                if (!isCallerTargetApp
+                        && mProtectedPackages.isPackageStateProtected(userId, packageName)) {
+                    throw new SecurityException(
+                            "Cannot disable a protected package: " + packageName);
+                }
+                verifiedPackages.put(packageName, pkgState);
+            }
+
+            if (callingUid == Process.SHELL_UID
+                    && (pkgState.getFlags() & ApplicationInfo.FLAG_TEST_ONLY) == 0) {
+                final int oldState = pkgState.getUserStateOrDefault(userId).getEnabledState();
+                final int newState = setting.getEnabledState();
+                if (!setting.isComponent()
+                        &&
+                        (oldState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                                || oldState == COMPONENT_ENABLED_STATE_DEFAULT
+                                || oldState == COMPONENT_ENABLED_STATE_ENABLED)
+                        &&
+                        (newState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                                || newState == COMPONENT_ENABLED_STATE_DEFAULT
+                                || newState == COMPONENT_ENABLED_STATE_ENABLED)) {
+                    // ok
+                } else {
+                    throw new SecurityException(
+                            "Shell cannot change component state for "
+                                    + setting.getComponentName() + " to " + newState);
+                }
+            }
+
+            final int newState = setting.getEnabledState();
+            if (isRequiredSystemPackageThatCallerCannotControl(
+                    snapshot, packageName, callingUid)
+                    && (newState == COMPONENT_ENABLED_STATE_DISABLED
+                        || newState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                        || newState == COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED)
+                    && !setting.isComponent()) {
+                Log.w(TAG, "Cannot disable system required package " + packageName
+                        + ", callingPackage: " + callingPackage);
+                throw new SecurityException("Cannot disable required package "
+                        + packageName);
+            }
+        }
+
+        // Checks for target components
+        for (int i = 0; i < targetSize; i++) {
+            final ComponentEnabledSetting setting = settings.get(i);
+            if (!setting.isComponent()) continue;
+
+            final String className = setting.getClassName();
+            if (!allowedByPermission
+                    && PackageManager.APP_DETAILS_ACTIVITY_CLASS_NAME.equals(className)) {
+                throw new SecurityException("Cannot disable a system-generated component");
+            }
+            final String packageName = setting.getPackageName();
+            final PackageStateInternal pkgState = verifiedPackages.get(packageName);
+            final AndroidPackage pkg = pkgState != null ? pkgState.getPkg() : null;
+            if (pkg == null || !AndroidPackageUtils.hasComponentClassName(pkg, className)) {
+                if (pkg != null
+                        && pkg.getTargetSdkVersion() >= Build.VERSION_CODES.JELLY_BEAN) {
+                    throw new IllegalArgumentException("Component class " + className
+                            + " does not exist in " + packageName);
+                }
+            }
+        }
+    }
+
     private void setEnabledSettings(List<ComponentEnabledSetting> settings, int userId,
             @NonNull String callingPackage) {
         final int callingUid = Binder.getCallingUid();
@@ -4096,6 +4194,33 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         final Computer preLockSnapshot = snapshotComputer();
         preLockSnapshot.enforceCrossUserPermission(callingUid, userId,
                 false /* requireFullPermission */, true /* checkShell */, "set enabled");
+
+        if (Flags.avoidPmsLockContention()) {
+            final boolean allowedByPermission = mContext.checkCallingOrSelfPermission(
+                    android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE)
+                    == PERMISSION_GRANTED;
+            checkEnabledSettingsPreLock(preLockSnapshot, settings, callingUid, userId,
+                    callingPackage, allowedByPermission);
+
+            final int originalSize = settings.size();
+            List<ComponentEnabledSetting> filteredSettings = new ArrayList<>(originalSize);
+            for (int i = 0; i < originalSize; i++) {
+                final ComponentEnabledSetting setting = settings.get(i);
+                if (isNoOpSetting(preLockSnapshot, setting, callingUid, userId)) {
+                    continue;
+                }
+                if (!isValidComponentPreLock(preLockSnapshot, setting)) {
+                    continue;
+                }
+                filteredSettings.add(setting);
+            }
+            if (filteredSettings.isEmpty()) {
+                return; // All settings are no-ops and safe
+            }
+            if (filteredSettings.size() < originalSize) {
+                settings = filteredSettings;
+            }
+        }
 
         final int targetSize = settings.size();
         for (int i = 0; i < targetSize; i++) {
@@ -4149,102 +4274,117 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         Arrays.fill(updateAllowed, true);
 
         final Map<String, PackageSetting> pkgSettings = new ArrayMap<>(targetSize);
-        // reader
-        synchronized (mLock) {
-            final Computer snapshot = snapshotComputer();
-            // Checks for target packages
-            for (int i = 0; i < targetSize; i++) {
-                final ComponentEnabledSetting setting = settings.get(i);
-                final String packageName = setting.getPackageName();
-                if (pkgSettings.containsKey(packageName)) {
-                    // this package has verified
-                    continue;
-                }
-                final boolean isCallerTargetApp = ArrayUtils.contains(
-                        snapshot.getPackagesForUid(callingUid), packageName);
-                final PackageSetting pkgSetting = mSettings.getPackageLPr(packageName);
-                // Limit who can change which apps
-                if (!isCallerTargetApp && !allowedByPermission) {
-                    // Don't allow apps that don't have permission to modify other apps
-                    throw new SecurityException("Attempt to change component state; "
-                            + "pid=" + Binder.getCallingPid()
-                            + ", uid=" + callingUid
-                            + (!setting.isComponent() ? ", package=" + packageName
-                            : ", component=" + setting.getComponentName()));
-                }
-                if (pkgSetting == null || snapshot.shouldFilterApplicationIncludingUninstalled(
-                        pkgSetting, callingUid, userId)) {
-                    throw new IllegalArgumentException(setting.isComponent()
-                            ? "Unknown component: " + setting.getComponentName()
-                            : "Unknown package: " + packageName);
-                }
-                // Don't allow changing protected packages.
-                if (!isCallerTargetApp
-                        && mProtectedPackages.isPackageStateProtected(userId, packageName)) {
-                    throw new SecurityException(
-                            "Cannot disable a protected package: " + packageName);
-                }
-                if (callingUid == Process.SHELL_UID
-                        && (pkgSetting.getFlags() & ApplicationInfo.FLAG_TEST_ONLY) == 0) {
-                    // Shell can only change whole packages between ENABLED and DISABLED_USER states
-                    // unless it is a test package.
-                    final int oldState = pkgSetting.getEnabled(userId);
-                    final int newState = setting.getEnabledState();
-                    if (!setting.isComponent()
-                            &&
-                            (oldState == COMPONENT_ENABLED_STATE_DISABLED_USER
-                                    || oldState == COMPONENT_ENABLED_STATE_DEFAULT
-                                    || oldState == COMPONENT_ENABLED_STATE_ENABLED)
-                            &&
-                            (newState == COMPONENT_ENABLED_STATE_DISABLED_USER
-                                    || newState == COMPONENT_ENABLED_STATE_DEFAULT
-                                    || newState == COMPONENT_ENABLED_STATE_ENABLED)) {
-                        // ok
-                    } else {
-                        throw new SecurityException(
-                                "Shell cannot change component state for "
-                                        + setting.getComponentName() + " to " + newState);
+        if (Flags.avoidPmsLockContention()) {
+            synchronized (mLock) {
+                for (int i = 0; i < targetSize; i++) {
+                    final String packageName = settings.get(i).getPackageName();
+                    if (!pkgSettings.containsKey(packageName)) {
+                        final PackageSetting pkgSetting = mSettings.getPackageLPr(packageName);
+                        if (pkgSetting == null) {
+                            throw new IllegalArgumentException("Unknown package: " + packageName);
+                        }
+                        pkgSettings.put(packageName, pkgSetting);
                     }
                 }
-                final int newState = setting.getEnabledState();
-                if (isRequiredSystemPackageThatCallerCannotControl(
-                        preLockSnapshot, packageName, callingUid)
-                        && (newState == COMPONENT_ENABLED_STATE_DISABLED
-                            || newState == COMPONENT_ENABLED_STATE_DISABLED_USER
-                            || newState == COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED)
-                        && !setting.isComponent()) {
-                    Log.w(TAG, "Cannot disable system required package " + packageName
-                            + ", callingPackage: " + callingPackage);
-                    throw new SecurityException("Cannot disable required package "
-                            + packageName);
-                }
-                pkgSettings.put(packageName, pkgSetting);
             }
-            // Checks for target components
-            for (int i = 0; i < targetSize; i++) {
-                final ComponentEnabledSetting setting = settings.get(i);
-                // skip if it's application
-                if (!setting.isComponent()) continue;
-
-                // Only allow apps with CHANGE_COMPONENT_ENABLED_STATE permission to change hidden
-                // app details activity
-                final String packageName = setting.getPackageName();
-                final String className = setting.getClassName();
-                if (!allowedByPermission
-                        && PackageManager.APP_DETAILS_ACTIVITY_CLASS_NAME.equals(className)) {
-                    throw new SecurityException("Cannot disable a system-generated component");
+        } else {
+            // reader
+            synchronized (mLock) {
+                final Computer snapshot = snapshotComputer();
+                // Checks for target packages
+                for (int i = 0; i < targetSize; i++) {
+                    final ComponentEnabledSetting setting = settings.get(i);
+                    final String packageName = setting.getPackageName();
+                    if (pkgSettings.containsKey(packageName)) {
+                        // this package has verified
+                        continue;
+                    }
+                    final boolean isCallerTargetApp = ArrayUtils.contains(
+                            snapshot.getPackagesForUid(callingUid), packageName);
+                    final PackageSetting pkgSetting = mSettings.getPackageLPr(packageName);
+                    // Limit who can change which apps
+                    if (!isCallerTargetApp && !allowedByPermission) {
+                        // Don't allow apps that don't have permission to modify other apps
+                        throw new SecurityException("Attempt to change component state; "
+                                + "pid=" + Binder.getCallingPid()
+                                + ", uid=" + callingUid
+                                + (!setting.isComponent() ? ", package=" + packageName
+                                : ", component=" + setting.getComponentName()));
+                    }
+                    if (pkgSetting == null || snapshot.shouldFilterApplicationIncludingUninstalled(
+                            pkgSetting, callingUid, userId)) {
+                        throw new IllegalArgumentException(setting.isComponent()
+                                ? "Unknown component: " + setting.getComponentName()
+                                : "Unknown package: " + packageName);
+                    }
+                    // Don't allow changing protected packages.
+                    if (!isCallerTargetApp
+                            && mProtectedPackages.isPackageStateProtected(userId, packageName)) {
+                        throw new SecurityException(
+                                "Cannot disable a protected package: " + packageName);
+                    }
+                    if (callingUid == Process.SHELL_UID
+                            && (pkgSetting.getFlags() & ApplicationInfo.FLAG_TEST_ONLY) == 0) {
+                        // Shell can only change whole packages between ENABLED and
+                        // DISABLED_USER states unless it is a test package.
+                        final int oldState = pkgSetting.getEnabled(userId);
+                        final int newState = setting.getEnabledState();
+                        if (!setting.isComponent()
+                                &&
+                                (oldState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                                        || oldState == COMPONENT_ENABLED_STATE_DEFAULT
+                                        || oldState == COMPONENT_ENABLED_STATE_ENABLED)
+                                &&
+                                (newState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                                        || newState == COMPONENT_ENABLED_STATE_DEFAULT
+                                        || newState == COMPONENT_ENABLED_STATE_ENABLED)) {
+                            // ok
+                        } else {
+                            throw new SecurityException(
+                                    "Shell cannot change component state for "
+                                            + setting.getComponentName() + " to " + newState);
+                        }
+                    }
+                    final int newState = setting.getEnabledState();
+                    if (isRequiredSystemPackageThatCallerCannotControl(
+                            preLockSnapshot, packageName, callingUid)
+                            && (newState == COMPONENT_ENABLED_STATE_DISABLED
+                                || newState == COMPONENT_ENABLED_STATE_DISABLED_USER
+                                || newState == COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED)
+                            && !setting.isComponent()) {
+                        Log.w(TAG, "Cannot disable system required package " + packageName
+                                + ", callingPackage: " + callingPackage);
+                        throw new SecurityException("Cannot disable required package "
+                                + packageName);
+                    }
+                    pkgSettings.put(packageName, pkgSetting);
                 }
-                // Verify that this is a valid class name.
-                final AndroidPackage pkg = pkgSettings.get(packageName).getPkg();
-                if (pkg == null || !AndroidPackageUtils.hasComponentClassName(pkg, className)) {
-                    if (pkg != null
-                            && pkg.getTargetSdkVersion() >= Build.VERSION_CODES.JELLY_BEAN) {
-                        throw new IllegalArgumentException("Component class " + className
-                                + " does not exist in " + packageName);
-                    } else {
-                        Slog.w(TAG, "Failed setComponentEnabledSetting: component class "
-                                + className + " does not exist in " + packageName);
-                        updateAllowed[i] = false;
+                // Checks for target components
+                for (int i = 0; i < targetSize; i++) {
+                    final ComponentEnabledSetting setting = settings.get(i);
+                    // skip if it's application
+                    if (!setting.isComponent()) continue;
+
+                    // Only allow apps with CHANGE_COMPONENT_ENABLED_STATE permission
+                    // to change hidden app details activity
+                    final String packageName = setting.getPackageName();
+                    final String className = setting.getClassName();
+                    if (!allowedByPermission
+                            && PackageManager.APP_DETAILS_ACTIVITY_CLASS_NAME.equals(className)) {
+                        throw new SecurityException("Cannot disable a system-generated component");
+                    }
+                    // Verify that this is a valid class name.
+                    final AndroidPackage pkg = pkgSettings.get(packageName).getPkg();
+                    if (pkg == null || !AndroidPackageUtils.hasComponentClassName(pkg, className)) {
+                        if (pkg != null
+                                && pkg.getTargetSdkVersion() >= Build.VERSION_CODES.JELLY_BEAN) {
+                            throw new IllegalArgumentException("Component class " + className
+                                    + " does not exist in " + packageName);
+                        } else {
+                            Slog.w(TAG, "Failed setComponentEnabledSetting: component class "
+                                    + className + " does not exist in " + packageName);
+                            updateAllowed[i] = false;
+                        }
                     }
                 }
             }
@@ -4399,6 +4539,45 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         } finally {
             Binder.restoreCallingIdentity(callingId);
         }
+    }
+
+    private boolean isNoOpSetting(Computer snapshot, ComponentEnabledSetting setting,
+            int callingUid, int userId) {
+        final ComponentName componentName = setting.getComponentName();
+        if (componentName != null) {
+            try {
+                int currentState = snapshot.getComponentEnabledSetting(
+                        componentName, callingUid, userId);
+                return currentState == setting.getEnabledState();
+            } catch (IllegalArgumentException ignored) {
+                return false;
+            }
+        } else {
+            final String packageName = setting.getPackageName();
+            if (packageName != null) {
+                try {
+                    int currentState = snapshot.getApplicationEnabledSetting(packageName, userId);
+                    return currentState == setting.getEnabledState();
+                } catch (IllegalArgumentException ignored) {
+                    return false;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isValidComponentPreLock(Computer snapshot, ComponentEnabledSetting setting) {
+        if (!setting.isComponent()) {
+            return true;
+        }
+        final String packageName = setting.getPackageName();
+        final String className = setting.getClassName();
+        final PackageStateInternal pkgState = snapshot.getPackageStateInternal(packageName);
+        final AndroidPackage pkg = pkgState != null ? pkgState.getPkg() : null;
+        if (pkg == null || !AndroidPackageUtils.hasComponentClassName(pkg, className)) {
+            return false;
+        }
+        return true;
     }
 
     @GuardedBy("mLock")

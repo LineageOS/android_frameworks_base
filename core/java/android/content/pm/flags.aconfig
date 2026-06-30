@@ -394,3 +394,10 @@ flag {
     bug: "485810863"
 }
 
+flag {
+    name: "avoid_pms_lock_contention"
+    namespace: "system_performance"
+    description: "Avoid lock contention in PackageManagerService.setEnabledSettings for no-op changes."
+    bug: "528755271"
+}
+
