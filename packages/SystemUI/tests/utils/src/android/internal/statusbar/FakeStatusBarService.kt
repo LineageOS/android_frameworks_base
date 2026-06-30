@@ -462,7 +462,7 @@ class FakeStatusBarService : IStatusBarService.Stub() {
 
     override fun setAgentTask(
         packageName: String,
-        request: AgentTaskUpdate,
+        request: AgentTaskUpdate?,
         callback: IAgentTaskCallback,
         userId: Int,
     ) {}

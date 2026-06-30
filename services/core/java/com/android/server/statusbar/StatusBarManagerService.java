@@ -39,8 +39,6 @@ import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON_OVE
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL_OVERLAY;
 
 import android.Manifest;
-import android.agenticon.AgentTaskEvent;
-import android.agenticon.AgentTaskState;
 import android.agenticon.AgentTaskUpdate;
 import android.annotation.EnforcePermission;
 import android.annotation.Hide;
@@ -3033,15 +3031,13 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         }
     }
 
-    private void checkAgentTaskUpdateUriPermissions(@NonNull AgentTaskUpdate update,
+    private void checkAgentTaskUpdateUriPermissions(@Nullable AgentTaskUpdate update,
             int sourceUid, int resolvedUserId) {
-        AgentTaskState state = update.getAgentTaskState();
-        if (state != null) {
-            checkIconUriPermission(state.getIcon(), sourceUid, resolvedUserId);
+        if (update == null) {
+            return;
         }
-        AgentTaskEvent event = update.getAgentTaskEvent();
-        if (event != null) {
-            checkIconUriPermission(event.getTextBackground(), sourceUid, resolvedUserId);
-        }
+        update.checkPermissionForIcons(
+                icon -> checkIconUriPermission(icon, sourceUid, resolvedUserId)
+        );
     }
 }

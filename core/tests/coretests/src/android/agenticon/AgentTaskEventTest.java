@@ -16,6 +16,8 @@
 
 package android.agenticon;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
@@ -126,5 +128,21 @@ public class AgentTaskEventTest {
         assertTrue(scaledIconBitmap.getWidth() <= maxSize);
         assertTrue(scaledIconBitmap.getHeight() <= maxSize);
         assertEquals(ratioIcon, scaledIconBitmap.getWidth() / scaledIconBitmap.getHeight());
+    }
+
+    @Test
+    public void testAllIconsAreChecked() {
+        Icon backgroundIcon = Icon.createWithResource(mContext, android.R.drawable.btn_plus);
+        Icon sideIcon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
+
+        AgentTaskEvent event = new AgentTaskEvent.Builder("test", mActivityPendingIntent)
+                .setTextBackground(backgroundIcon)
+                .setIcon(sideIcon)
+                .build();
+
+        IconConsumer consumer = new IconConsumer();
+        event.checkPermissionForIcons(consumer);
+
+        assertThat(consumer.mAccepted).containsExactly(backgroundIcon, sideIcon);
     }
 }

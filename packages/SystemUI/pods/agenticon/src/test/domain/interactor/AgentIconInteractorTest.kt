@@ -156,6 +156,30 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_null_resetsToDefault() =
+        kosmos.runTest {
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            // First set to non-default state
+            val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
+            val stateIcon = UntrustedIconModel(icon, "Add Icon", "test_package")
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
+            underTest.setAgentTask(update)
+
+            val outcome = underTest.setAgentTask(null)
+
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.clickIntent).isEqualTo(package1DefaultState.clickAction)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+            assertThat(outcome).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
+            outcome as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_updatesEventRepositoryAndTransitionsScene() =
         kosmos.runTest {
             underTest.setDefaultAgentState(package1DefaultState)

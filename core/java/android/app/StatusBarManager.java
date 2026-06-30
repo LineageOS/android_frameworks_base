@@ -429,7 +429,12 @@ public class StatusBarManager {
      *
      * <p>Adding this action to the {@code intent-filter} of a component in the Manifest will set
      * that as the default icon and action to launch before a call to {@link #setAgentTask} with a
-     * non {@code null} {@link AgentTaskState} is made.
+     * non {@code null} {@link AgentTaskState} is made. This is effectively the default state.
+     *
+     * <p>In order to revert to this state, call {@link #setAgentTask} with a {@code null} request.
+     *
+     * <p>Having an activity with this {@code intent-filter} is a requirement to be able to use the
+     * {@link #setAgentTask} API.
      *
      * <p>Example use:
      * <pre>
@@ -1895,7 +1900,11 @@ public class StatusBarManager {
      * <p>The default state icon and action should be set in the Manifest, using
      * {@link #ACTION_AGENT_TASK_MAIN}.
      *
-     * @param request         the agent task information to show to the user
+     * <p>A {@code null} request will reset the state to the default, defined using
+     * {@link #ACTION_AGENT_TASK_MAIN}.
+     *
+     * @param request         the agent task information to show to the user, or {@code null} to
+     *                        reset to default
      * @param outcomeReceiver a callback for receiving the result of the request, or an error if the
      *                        call could not be processed.
      * @param executor        an executor for calling into {@code outcomeReceiver}
@@ -1905,11 +1914,10 @@ public class StatusBarManager {
     @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     @UserHandleAware
     public void setAgentTask(
-            @NonNull AgentTaskUpdate request,
+            @Nullable AgentTaskUpdate request,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull OutcomeReceiver<AgentTaskOutcome, Throwable> outcomeReceiver
     ) {
-        Objects.requireNonNull(request);
         Objects.requireNonNull(executor);
         Objects.requireNonNull(outcomeReceiver);
         try {

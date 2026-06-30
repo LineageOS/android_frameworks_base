@@ -21,8 +21,11 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
+import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
+
+import java.util.function.Consumer;
 
 /**
  * Data to request a change in the UI for Agent Task space in the status bar.
@@ -41,7 +44,7 @@ import android.os.Parcelable;
  * </ul>
  */
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
-public final class AgentTaskUpdate implements Parcelable {
+public final class AgentTaskUpdate implements Parcelable, IconUriPermissionCheckable {
 
     @Hide
     static final int MAX_ICON_SIZE_PX = 4096;
@@ -75,6 +78,17 @@ public final class AgentTaskUpdate implements Parcelable {
     @Nullable
     public AgentTaskEvent getAgentTaskEvent() {
         return mAgentTaskEvent;
+    }
+
+    @Hide
+    @Override
+    public void checkPermissionForIcons(Consumer<Icon> iconCheck) {
+        if (getAgentTaskState() != null) {
+            getAgentTaskState().checkPermissionForIcons(iconCheck);
+        }
+        if (getAgentTaskEvent() != null) {
+            getAgentTaskEvent().checkPermissionForIcons(iconCheck);
+        }
     }
 
     @Override
@@ -125,6 +139,11 @@ public final class AgentTaskUpdate implements Parcelable {
 
         /**
          * Sets the agent task state.
+         *
+         * <p>If {@code null} is set, the state will not change with this request. In order to
+         * reset to the default state, call {@link android.app.StatusBarManager#setAgentTask} with a
+         * {@code null} request.
+         *
          */
         @NonNull
         public Builder setAgentTaskState(@Nullable AgentTaskState agentTaskState) {
@@ -134,6 +153,8 @@ public final class AgentTaskUpdate implements Parcelable {
 
         /**
          * Sets the agent task event.
+         *
+         * <p>If {@code null} is set, no new event will be shown.
          */
         @NonNull
         public Builder setAgentTaskEvent(@Nullable AgentTaskEvent agentTaskEvent) {

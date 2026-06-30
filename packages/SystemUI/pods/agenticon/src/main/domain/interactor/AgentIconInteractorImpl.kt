@@ -102,7 +102,7 @@ constructor(
         }
     }
 
-    override suspend fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel {
+    override suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
 
         if (defaultState == null) {
@@ -112,19 +112,18 @@ constructor(
             )
         }
 
-        // TODO: b/515407627 - Support API that lets apps go back to the default icon if they
-        // provide a null update.
-
-        val event = request.event
-        return if (event != null) {
-            // Events take priority over states
-            processTaskEventAndState(event, request.state)
+        return if (request == null) {
+            val stateChanged = transitionToDefaultStateIcon()
+            SetAgentTaskResultModel.Outcome(wasStateChanged = stateChanged, wasEventShown = false)
         } else {
-            processTaskStateOnly(request.state)
+            val event = request.event
+            if (event != null) {
+                // Events take priority over states
+                processTaskEventAndState(event, request.state)
+            } else {
+                processTaskStateOnly(request.state)
+            }
         }
-
-        // TODO: b/514311839 - The event may not always be shown if Headline is showing a
-        // privacy-sensitive event, in which case `eventShown` should be false.
     }
 
     private suspend fun processTaskEventAndState(
@@ -181,15 +180,16 @@ constructor(
         return transitionToIconIfNoWhisper()
     }
 
-    private fun transitionToDefaultStateIcon() {
+    private fun transitionToDefaultStateIcon(): Boolean {
         val currentDefaultState =
             defaultState
                 ?: throw IllegalStateException(
                     "#setIconToDefaultState invoked when default state is null"
                 )
-
+        val changed = !iconSceneRepository.isShowingDefaultState
         iconSceneRepository.setToDefaultIcon(currentDefaultState)
         transitionToIconIfNoWhisper()
+        return changed
     }
 
     private fun transitionToIconIfNoWhisper(): SetAgentTaskResultModel {
