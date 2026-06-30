@@ -52,12 +52,6 @@ flag {
   is_exported: true
 }
 
-flag {
-    name: "scale_bitmap_directly_to_ashmem"
-    namespace: "system_performance"
-    description: "Enable creating scaled ashmem bitmaps directly."
-    bug: "458709877"
-}
 
 flag {
     name: "downscale_uri_icons"
