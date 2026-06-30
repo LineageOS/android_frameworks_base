@@ -36,6 +36,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.window.WindowContainerToken;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.window.flags.Flags;
 
 import java.util.function.Consumer;
@@ -310,7 +311,7 @@ class LaunchParamsUtil {
     }
 
     /**
-     * Tries to resolve a targeted {@link TaskDisplayArea} based on options, source activity,
+     * Resolves a targeted {@link TaskDisplayArea} based on options, source activity,
      * recycled task, caller and current parameters, without compatibility checks or fallbacks.
      */
     @Nullable
@@ -319,22 +320,8 @@ class LaunchParamsUtil {
             @Nullable ActivityOptions options, @Nullable ActivityRecord source,
             @Nullable LaunchParamsController.LaunchParams currentParams,
             @NonNull Consumer<String> logger) {
-        TaskDisplayArea taskDisplayArea = getDisplayAreaFromOption(options);
+        TaskDisplayArea taskDisplayArea = getPreferredDisplayAreaFromOptions(atms, options, logger);
         if (taskDisplayArea != null) {
-            logger.accept("display-area-token-from-option=" + taskDisplayArea);
-            return taskDisplayArea;
-        }
-
-        taskDisplayArea = getDisplayAreaFeatureFromOption(atms, options);
-        if (taskDisplayArea != null) {
-            logger.accept("display-area-feature-from-option=" + taskDisplayArea);
-            return taskDisplayArea;
-        }
-
-        // If task display area is not specified in options - try display id
-        taskDisplayArea = getDisplayFromOption(atms, options);
-        if (taskDisplayArea != null) {
-            logger.accept("display-from-option=" + options.getLaunchDisplayId());
             return taskDisplayArea;
         }
 
@@ -381,6 +368,39 @@ class LaunchParamsUtil {
     }
 
     /**
+     * Resolves the requested {@link TaskDisplayArea} from the {@link ActivityOptions} provided
+     * by the caller of activity start.
+     */
+    @Nullable
+    static TaskDisplayArea getPreferredDisplayAreaFromOptions(
+            @NonNull ActivityTaskManagerService atms, @Nullable ActivityOptions options,
+            @NonNull Consumer<String> logger) {
+        TaskDisplayArea taskDisplayArea = getDisplayAreaFromOption(options);
+        if (taskDisplayArea != null) {
+            logger.accept("display-area-token-from-option=" + taskDisplayArea);
+            return taskDisplayArea;
+        }
+
+        taskDisplayArea = getDisplayAreaFeatureFromOption(atms, options);
+        if (taskDisplayArea != null) {
+            logger.accept("display-area-feature-from-option=" + taskDisplayArea);
+            return taskDisplayArea;
+        }
+
+        // If task display area is not specified in options - try display id
+        taskDisplayArea = getDisplayFromOption(atms, options);
+        if (taskDisplayArea != null) {
+            logger.accept("display-from-option=" + options.getLaunchDisplayId());
+            return taskDisplayArea;
+        }
+
+        return null;
+    }
+
+    // TODO(b/529702649): Mark {@link #getDisplayAreaFromOption}, {@link #getDisplayFromOption} and
+    // {@link #getDisplayAreaFromCurrentParams} private after
+    // {@link Flags#alignDisplayAreaResolution()} is fully rolled out.
+    /**
      * Resolves the {@link TaskDisplayArea} from the window container token in the launch options.
      */
     @Nullable
@@ -400,6 +420,7 @@ class LaunchParamsUtil {
      * options.
      */
     @Nullable
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayAreaFeatureFromOption(@NonNull ActivityTaskManagerService atms,
             @Nullable ActivityOptions options) {
         if (options == null) {
@@ -457,6 +478,7 @@ class LaunchParamsUtil {
      * Resolves the {@link TaskDisplayArea} currently used by the activity's task.
      */
     @Nullable
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayFromTask(@Nullable Task task) {
         if (task == null) {
             return null;
@@ -485,6 +507,7 @@ class LaunchParamsUtil {
      * Resolves the handover {@link TaskDisplayArea} from a launching no-display source activity.
      */
     @Nullable
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayAreaFromNoDisplaySource(@Nullable ActivityRecord source) {
         if (source == null || !source.isNoDisplay()) {
             return null;
@@ -497,6 +520,7 @@ class LaunchParamsUtil {
      * no-display source activity.
      */
     @Nullable
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static TaskDisplayArea getDisplayFromNoDisplaySource(@NonNull ActivityTaskManagerService atms,
             @Nullable ActivityRecord source) {
         if (source == null || !source.isNoDisplay()) {
