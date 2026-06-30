@@ -921,6 +921,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             "The alias provided must be contained in the aliases specified in the credential "
                     + "management app's authentication policy";
     private static final String NOT_SYSTEM_CALLER_MSG = "Only the system can %s";
+    private static final String NOT_AUTHORIZED_TO_INSTALL_CERTIFICATES_MSG =
+            "Caller not authorized to install certificates or isn't the credential management app.";
 
     static final String PROVISIONING_PRECONDITIONS_FAILED_WITH_RESULT =
             "Provisioning preconditions failed with result: ";
@@ -6491,6 +6493,49 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mInjector.binderRestoreCallingIdentity(id);
         }
         return false;
+    }
+
+    @Override
+    public boolean setKeyPairCertificateWithScope(
+            @Nullable ComponentName admin,
+            String callerPackage,
+            String alias,
+            byte[] cert,
+            byte[] chain,
+            boolean isUserSelectable,
+            int scope) {
+        if (!android.security.Flags.enableDeviceCertificates()) {
+            throw new UnsupportedOperationException("Scoped certificate APIs are disabled.");
+        }
+        validateKeyScope(scope);
+        final CallerIdentity caller = getCallerIdentity(admin, callerPackage);
+        Preconditions.checkCallAuthorization(
+                canManageCertificates(caller, alias),
+                NOT_AUTHORIZED_TO_INSTALL_CERTIFICATES_MSG);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
+        if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            if (isCredentialManagementApp(caller)) {
+                throw new SecurityException(
+                        "Credential management app cannot manage device keys.");
+            }
+            if (!mDeviceAdmins.isUserAffiliatedWithDevice(caller.getUserId())) {
+                throw new SecurityException("Only affiliated users can manage device keys.");
+            }
+        }
+
+        KeyPairAlias keyPairAlias = new KeyPairAlias(alias, caller.getUserId(), scope);
+        return mInjector.binderWithCleanCallingIdentity(() -> {
+            final KeyChainManagerInternal keyChainLocalService =
+                    mInjector.getKeyChainManagerInternal();
+            if (!keyChainLocalService.setKeyPairCertificate(cert, chain, keyPairAlias)) {
+                return false;
+            }
+            keyChainLocalService.setKeyPairUserSelectable(keyPairAlias, isUserSelectable);
+            return true;
+        });
     }
 
     @Override
