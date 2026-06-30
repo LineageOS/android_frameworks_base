@@ -1793,6 +1793,13 @@ flag {
 }
 
 flag {
+    name: "shade_header_agent_icon"
+    namespace: "systemui"
+    description: "Feature flag for the Agent Icon in the Status Header"
+    bug: "515858669"
+}
+
+flag {
     name: "shade_header_clock_in_layout"
     namespace: "systemui"
     description: "Put Shade Header Clock in Layout instead of Box to directly handle measurement and placing"
