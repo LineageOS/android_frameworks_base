@@ -1848,6 +1848,10 @@ class MediaRouter2ServiceImpl {
                             RouterRecord::notifySessionCreationFailed,
                             routerRecord,
                             toOriginalRequestId(DUMMY_REQUEST_ID)));
+            mMediaRouterMetricLogger.logOperationFailure(
+                    EVENT_TYPE_TRANSFER_TO_ROUTE,
+                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_PERMISSION_DENIED,
+                    routingChangeInfo);
         } else {
             userHandler.sendMessage(
                     obtainMessage(
