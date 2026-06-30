@@ -175,13 +175,15 @@ java_import {
 
 // This library should contain all classes in bootclasspath that is NOT included in
 // framework-minus-apex, which includes all framework modules (updatable + non-updatable)
-// and core platform APIs (ART + i18 + conscrypt).
+// and core platform APIs (ART + i18n + conscrypt).
 java_library {
     name: "framework-modules-for-host",
     installable: false,
     static_libs: [
-        // This includes all framework modules + libart
+        // This includes all framework modules
         "all-modules-for-host",
+        // libart
+        "core-libart-for-host",
         // i18n
         "core-icu4j-for-host",
         // TODO: Add conscrypt. Ignore for now since we don't need it yet
@@ -193,6 +195,7 @@ java_library {
 framework_modules_options = ravenwood_common_options +
     "--debug-log $(location hoststubgen_framework-modules.log) " +
     "--in-jar $(location :framework-modules-for-host) " +
+    "--policy-override-file $(location :core-libart-ravenwood-policies) " +
     "--policy-override-file $(location :icu-ravenwood-policies) " +
     "--policy-override-file $(location :framework-configinfrastructure-ravenwood-policies) " +
     "--policy-override-file $(location :framework-statsd-ravenwood-policies) " +
@@ -203,6 +206,7 @@ genrule_defaults {
     defaults: ["ravenwood_hsg_defaults"],
     srcs: [
         ":framework-modules-for-host",
+        ":core-libart-ravenwood-policies",
         ":icu-ravenwood-policies",
         ":framework-configinfrastructure-ravenwood-policies",
         ":framework-statsd-ravenwood-policies",

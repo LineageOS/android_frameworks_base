@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,23 +14,18 @@
  * limitations under the License.
  */
 
-package com.android.okhttp.internalandroidapi;
+package com.android.ravenwood;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
-import java.util.List;
+import java.nio.ByteBuffer;
 
-/**
- * A domain name service that resolves IP addresses for host names.
- * @hide
- * @hide This class is not part of the Android public SDK API
- */
-public interface Dns {
-    /**
-     * Returns the IP addresses of {@code hostname}, in the order they should
-     * be attempted.
-     *
-     * @hide
-     */
-    List<InetAddress> lookup(String hostname) throws UnknownHostException;
+public final class RavenwoodNioUtils {
+    private RavenwoodNioUtils() {}
+
+    public static byte[] unsafeArray(ByteBuffer b) {
+        return b.array();
+    }
+
+    public static int unsafeArrayOffset(ByteBuffer b) {
+        return b.arrayOffset();
+    }
 }

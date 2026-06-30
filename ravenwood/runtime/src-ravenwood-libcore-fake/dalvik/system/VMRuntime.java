@@ -19,8 +19,9 @@ package dalvik.system;
 // The original is here:
 // $ANDROID_BUILD_TOP/libcore/libart/src/main/java/dalvik/system/VMRuntime.java
 
+import android.platform.test.ravenwood.RavenwoodVmState;
+
 import com.android.ravenwood.OpenJdkWorkaround;
-import com.android.ravenwood.RavenwoodVmState;
 
 import java.lang.reflect.Array;
 
@@ -54,8 +55,17 @@ public class VMRuntime {
         return OpenJdkWorkaround.addressOf(obj);
     }
 
-    public int getTargetSdkVersion() {
-        return RavenwoodVmState.getTargetSdkLevel();
+    private int mTargetSdkVersion = -1;
+
+    public synchronized int getTargetSdkVersion() {
+        if (mTargetSdkVersion != -1) {
+            return mTargetSdkVersion;
+        }
+        return RavenwoodVmState.getInstance().getTargetSdkVersion();
+    }
+
+    public synchronized void setTargetSdkVersion(int targetSdkVersion) {
+        mTargetSdkVersion = targetSdkVersion;
     }
 
     /** Ignored on ravenwood. */

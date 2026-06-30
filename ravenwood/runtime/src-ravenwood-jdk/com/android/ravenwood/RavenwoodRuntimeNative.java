@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 The Android Open Source Project
+ * Copyright (C) 2024 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,22 +13,24 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
-package android.system;
-
-import libcore.util.Objects;
+package com.android.ravenwood;
 
 /**
- * A signed 64bit integer reference suitable for passing to lower-level system calls.
+ * Class to host all the JNI methods used in ravenwood runtime.
  */
-public class Int64Ref {
-    public long value;
-
-    public Int64Ref(long value) {
-        this.value = value;
+public class RavenwoodRuntimeNative {
+    private RavenwoodRuntimeNative() {
     }
 
-    @Override public String toString() {
-        return Objects.toString(this);
+    public static native void reloadNativeLibrary(String libFile);
+
+    public static native String getSystemProperty(String key);
+
+    public static native boolean setSystemProperty(String key, String value);
+
+    public static native boolean removeSystemProperty(String key);
+
+    public static void clearSystemProperties() {
+        removeSystemProperty(null);
     }
 }

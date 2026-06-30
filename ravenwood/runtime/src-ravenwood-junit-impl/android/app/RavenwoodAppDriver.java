@@ -39,6 +39,7 @@ import android.platform.test.ravenwood.RavenwoodSettingsProvider;
 import android.platform.test.ravenwood.RavenwoodSystemServer;
 import android.platform.test.ravenwood.RavenwoodTimingLogger;
 import android.platform.test.ravenwood.RavenwoodUtils;
+import android.platform.test.ravenwood.RavenwoodVmState;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -294,7 +295,7 @@ public final class RavenwoodAppDriver {
         // Compat framework only uses the package name and the target SDK level.
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.packageName = env.getTargetPackageName();
-        appInfo.targetSdkVersion = env.getTargetSdkLevel();
+        appInfo.targetSdkVersion = RavenwoodVmState.getInstance().getTargetSdkVersion();
 
         PlatformCompat platformCompat = null;
         try {
@@ -353,8 +354,8 @@ public final class RavenwoodAppDriver {
         // http://screen/A8ggwXFuERBBUqt
 
         ApplicationInfo ai = new ApplicationInfo();
-        ai.uid = env.getUid();
-        ai.targetSdkVersion = env.getTargetSdkLevel();
+        ai.uid = RavenwoodVmState.getInstance().getUid();
+        ai.targetSdkVersion = RavenwoodVmState.getInstance().getTargetSdkVersion();
         ai.packageName = packageName;
         ai.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
 

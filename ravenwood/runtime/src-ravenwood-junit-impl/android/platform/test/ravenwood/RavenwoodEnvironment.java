@@ -26,16 +26,15 @@ import android.app.ActivityThread;
 import android.app.LoadedApk;
 import android.app.RavenwoodAppDriver;
 import android.os.Build;
+import android.system.Os;
 import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.ravenwood.RavenwoodVmState;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.RavenwoodInternalUtils.BoolCache;
 import com.android.ravenwood.common.RavenwoodInternalUtils.IntCache;
 import com.android.ravenwood.common.RavenwoodInternalUtils.RefCache;
-
 
 import java.io.File;
 import java.io.IOException;
@@ -44,7 +43,6 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -55,8 +53,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>
  * For details about the environment variables that configure this environment, see:
  * {@code $ANDROID_BUILD_TOP/frameworks/base/ravenwood/doc/Ravenwood-Env-Vars.md}
- *
- * It's also responsible for initializing {@link RavenwoodVmState}.
  *
  * This class's constructor has no external dependencies, so we can instantiate this class
  * at an early stage of initialization. Various other classes such as the {@code *_ravenwood}
@@ -94,9 +90,6 @@ public final class RavenwoodEnvironment {
 
     private final Object mLock = new Object();
 
-    private final int mUid;
-    private final int mPid;
-    private final int mTargetSdkLevel;
 
     @NonNull
     private final String mTargetPackageName;
@@ -134,9 +127,6 @@ public final class RavenwoodEnvironment {
      * initialization logic should be done its methods, or by RavenwoodAppDriver.
      */
     private RavenwoodEnvironment(
-            int uid,
-            int pid,
-            int targetSdkLevel,
             @NonNull String targetPackageName,
             @NonNull String instPackageName,
             @NonNull String instrumentationClass,
@@ -144,9 +134,6 @@ public final class RavenwoodEnvironment {
             @Nullable String resourceApk,
             @Nullable String targetResourceApk
     ) throws IOException {
-        mUid = uid;
-        mPid = pid;
-        mTargetSdkLevel = targetSdkLevel;
         mTargetPackageName = Objects.requireNonNull(targetPackageName);
         mInstPackageName = Objects.requireNonNull(instPackageName);
         mInstrumentationClass = Objects.requireNonNull(instrumentationClass);
@@ -172,7 +159,7 @@ public final class RavenwoodEnvironment {
     }
 
     /**
-     * Create and initialize the singleton instance. Also initializes {@link RavenwoodVmState}.
+     * Create and initialize the singleton instance.
      */
     public static void init() throws IOException {
         final var propFile = System.getProperty(
@@ -193,9 +180,6 @@ public final class RavenwoodEnvironment {
         RavenwoodSystemProperties.overrideWithJavaProperties(
                 props, "android.ravenwood.prop_override.");
 
-        // TODO: Why do we use a random PID? We can get the real PID via JNI. Why not use that?
-        final int pid = new Random().nextInt(100, 32768);
-
         // TODO(b/377765941) Read them from the manifest too?
         var targetSdkLevel = withDefault(
                 parseNullableInt(props.get("targetSdkVersionInt")), DEFAULT_TARGET_SDK_LEVEL);
@@ -208,10 +192,8 @@ public final class RavenwoodEnvironment {
         var targetResourceApk = withDefault(props.get("targetResourceApk"), null);
 
         Thread.currentThread().setName(TEST_THREAD_NAME);
+        RavenwoodVmState.init(FIRST_APPLICATION_UID, targetSdkLevel);
         final var instance = new RavenwoodEnvironment(
-                FIRST_APPLICATION_UID,
-                pid,
-                targetSdkLevel,
                 targetPackageName,
                 testPackageName,
                 instrumentationClass,
@@ -222,7 +204,6 @@ public final class RavenwoodEnvironment {
         if (!sInstance.compareAndSet(null, instance)) {
             throw new RuntimeException("RavenwoodEnvironment already initialized!");
         }
-        RavenwoodVmState.init(instance.getUid(), instance.getPid(), instance.getTargetSdkLevel());
     }
 
     /**
@@ -233,17 +214,6 @@ public final class RavenwoodEnvironment {
         return mTargetPackageName.equals(mInstPackageName);
     }
 
-    public int getUid() {
-        return mUid;
-    }
-
-    public int getPid() {
-        return mPid;
-    }
-
-    public int getTargetSdkLevel() {
-        return mTargetSdkLevel;
-    }
 
     @NonNull
     public String getTargetPackageName() {
@@ -288,7 +258,8 @@ public final class RavenwoodEnvironment {
     }
 
     public long getDefaultCallingIdentity() {
-        return RavenwoodDriver.packBinderIdentityToken(false, mUid, mPid);
+        return RavenwoodDriver.packBinderIdentityToken(false,
+                RavenwoodVmState.getInstance().getUid(), Os.getpid());
     }
 
     /**

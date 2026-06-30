@@ -18,12 +18,12 @@ package android.platform.test.ravenwood;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.platform.test.ravenwood.RavenwoodImplUtils.MapCache;
+import android.system.Os;
 import android.util.Log;
 
 import com.android.hoststubgen.hosthelper.HostTestUtils;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.ravenwood.RavenwoodRuntimeNative;
 import com.android.ravenwood.common.SneakyThrow;
 
 import java.io.BufferedOutputStream;
@@ -421,7 +421,7 @@ public class RavenwoodMethodCallLogger {
     /** To be overridden for unit tests */
     @VisibleForTesting
     public int getRawThreadId() {
-        return RavenwoodRuntimeNative.gettid();
+        return Os.gettid();
     }
 
     /**

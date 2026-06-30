@@ -173,9 +173,7 @@ public class RavenwoodDriver {
         RavenwoodInternalUtils.log(TAG, "globalInitInner()");
 
         // Registering the exit hook to flush log.
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            RavenwoodLogManager.flush();
-        }));
+        Runtime.getRuntime().addShutdownHook(new Thread(RavenwoodLogManager::flush));
 
         // Parse ravenwood properties and initialize the "environment".
         // This also unlocks the ability to use android.util.Log.
@@ -216,7 +214,7 @@ public class RavenwoodDriver {
         RavenwoodLogManager.refreshShouldAutoFlush();
 
         // We can start to use native code
-        Log_ravenwood.sUseRealTid = true;
+        Log_ravenwood.sUseNativeCode = true;
 
         // Do the basic set up for the android sysprops.
         RavenwoodSystemProperties.initialize();
@@ -377,12 +375,13 @@ public class RavenwoodDriver {
 
     private static void dumpRavenwoodProperties() {
         var env = RavenwoodEnvironment.getInstance();
+        var state = RavenwoodVmState.getInstance();
         StringBuilder sb = new StringBuilder();
         sb.append("Ravenwood properties:\n");
         sb.append("  moduleName=").append(env.getTestModuleName()).append("\n");
         sb.append("  targetPackageName=").append(env.getTargetPackageName()).append("\n");
         sb.append("  testPackageName=").append(env.getInstPackageName()).append("\n");
-        sb.append("  targetSdkLevel=").append(env.getTargetSdkLevel()).append("\n");
+        sb.append("  targetSdkLevel=").append(state.getTargetSdkVersion()).append("\n");
         sb.append("  Exp-API=").append(RavenwoodExperimentalApiChecker.isExperimentalApiEnabled()
                 ? "enabled" : "disabled").append("\n");
         Log.i(TAG, sb.toString().trim());

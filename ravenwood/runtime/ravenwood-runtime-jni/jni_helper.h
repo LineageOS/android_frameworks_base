@@ -21,6 +21,8 @@
 constexpr const char* kRunnerState = "android/platform/test/ravenwood/RavenwoodRunnerState";
 constexpr const char* kRuntimeNative = "com/android/ravenwood/RavenwoodRuntimeNative";
 constexpr const char* kNativeLoader = "android/platform/test/ravenwood/RavenwoodNativeLoader";
+constexpr const char* kVmState =
+        "android/platform/test/ravenwood/RavenwoodVmState";
 
 static inline JNIEnv* GetJNIEnvOrDie(JavaVM* vm) {
     JNIEnv* env = nullptr;
@@ -50,6 +52,14 @@ static inline jmethodID GetStaticMethodIDOrDie(JNIEnv* env, jclass clazz, const 
                                                const char* method_signature) {
     jmethodID res = env->GetStaticMethodID(clazz, method_name, method_signature);
     LOG_ALWAYS_FATAL_IF(res == NULL, "Unable to find static method %s with signature %s",
+                        method_name, method_signature);
+    return res;
+}
+
+static inline jmethodID GetMethodIDOrDie(JNIEnv* env, jclass clazz, const char* method_name,
+                                         const char* method_signature) {
+    jmethodID res = env->GetMethodID(clazz, method_name, method_signature);
+    LOG_ALWAYS_FATAL_IF(res == NULL, "Unable to find method %s with signature %s",
                         method_name, method_signature);
     return res;
 }

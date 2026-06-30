@@ -604,6 +604,7 @@ cc_library_host_shared {
     visibility: ["//frameworks/base/ravenwood"],
     cflags: [
         "-D__RAVENWOOD__",
+        "-DNATIVE_HELPER_EMULATE_ART_UTF_CHARS=1",
     ],
     shared_libs: [
         "libaconfig_storage_read_api_cc",
