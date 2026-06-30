@@ -79,6 +79,45 @@
       "name": "CtsStatsdAtomHostTestCases_appexit_appexithosttest"
     }
   ],
+  "kernel-presubmit": [
+    {
+      "name": "CtsAppTestCases",
+      "options": [
+        { "include-filter": "android.app.cts.TaskDescriptionTest" },
+        { "include-filter": "android.app.cts.ActivityManagerTest" },
+        { "include-filter": "android.app.cts.ActivityManagerProcessStateTest" },
+        { "include-filter": "android.app.cts.ServiceTest" },
+        { "include-filter": "android.app.cts.ForceStopTest" },
+        {
+          "include-annotation": "android.platform.test.annotations.Presubmit"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.LargeTest"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        { "exclude-annotation": "org.junit.Ignore" }
+      ]
+    },
+    {
+      "name": "CtsAppDataIsolationHostTestCases",
+      "options": [
+        { "include-filter": "android.appsecurity.cts.AppDataIsolationTests" },
+        {
+          "exclude-annotation": "androidx.test.filters.LargeTest"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        { "exclude-annotation": "org.junit.Ignore" }
+      ]
+    },
+    {
+      "file_patterns": ["MemoryLimiter.*"],
+      "name": "MemoryLimiterTests"
+    }
+  ],
   "postsubmit": [
     {
       "name": "FrameworksServicesTests_android_server_am"
