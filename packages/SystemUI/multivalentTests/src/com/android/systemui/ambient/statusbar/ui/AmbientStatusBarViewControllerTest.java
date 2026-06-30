@@ -35,6 +35,7 @@ import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Insets;
 import android.hardware.SensorPrivacyManager;
 import android.provider.Settings;
 import android.testing.TestableLooper;
@@ -58,6 +59,7 @@ import com.android.systemui.privacy.PrivacyItemController;
 import com.android.systemui.privacy.PrivacyType;
 import com.android.systemui.res.R;
 import com.android.systemui.settings.UserTracker;
+import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider;
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore;
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.FakeWifiRepository;
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController;
@@ -105,6 +107,8 @@ public class AmbientStatusBarViewControllerTest extends SysuiTestCase {
     DreamOverlayNotificationCountProvider mDreamOverlayNotificationCountProvider;
     @Mock
     StatusBarWindowStateController mStatusBarWindowStateController;
+    @Mock
+    StatusBarContentInsetsProvider mStatusBarContentInsetsProvider;
     @Mock private SystemUIDisplaySubcomponent mSystemUIDisplaySubcomponent;
     @Mock
     private PerDisplayRepository<SystemUIDisplaySubcomponent> mPerDisplaySubcomponentRepository;
@@ -152,6 +156,10 @@ public class AmbientStatusBarViewControllerTest extends SysuiTestCase {
 
         when(mSystemUIDisplaySubcomponent.getStatusBarWindowStateController())
                 .thenReturn(mStatusBarWindowStateController);
+        when(mSystemUIDisplaySubcomponent.getStatusBarContentInsetsProvider())
+                .thenReturn(mStatusBarContentInsetsProvider);
+        when(mStatusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation())
+                .thenReturn(Insets.NONE);
         when(mPerDisplaySubcomponentRepository.getOrDefault(anyInt()))
                 .thenReturn(mSystemUIDisplaySubcomponent);
         when(mView.getContext()).thenReturn(getContext());
@@ -191,6 +199,7 @@ public class AmbientStatusBarViewControllerTest extends SysuiTestCase {
         verify(mDreamOverlayStatusBarItemsProvider).addCallback(any());
         verify(mDreamOverlayStateController).addCallback(any());
         verify(mPrivacyItemController).addCallback(any());
+        verify(mStatusBarContentInsetsProvider).addCallback(any());
     }
 
     @Test
@@ -421,6 +430,20 @@ public class AmbientStatusBarViewControllerTest extends SysuiTestCase {
         verify(mDreamOverlayNotificationCountProvider).removeCallback(any());
         verify(mDreamOverlayStatusBarItemsProvider).removeCallback(any());
         verify(mDreamOverlayStateController).removeCallback(any());
+        verify(mStatusBarContentInsetsProvider).removeCallback(any());
+    }
+
+    @Test
+    public void testUpdatePaddingsSetsViewPaddingFromInsetsProvider() {
+        final Insets insets = Insets.of(15, 0, 25, 0);
+        when(mStatusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation())
+                .thenReturn(insets);
+        when(mView.getPaddingTop()).thenReturn(5);
+        when(mView.getPaddingBottom()).thenReturn(5);
+
+        mController.onViewAttached();
+
+        verify(mView).setPadding(15, 5, 25, 5);
     }
 
     @Test
