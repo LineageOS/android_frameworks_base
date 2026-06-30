@@ -33,6 +33,7 @@ import static android.media.audio.Flags.FLAG_FUSED_TELECOM_ROUTE_API;
 import static android.media.audio.Flags.FLAG_STREAM_ASSISTANT_PUBLIC;
 import static android.media.audio.Flags.FLAG_SUPPORTED_DEVICE_TYPES_API;
 import static android.media.audio.Flags.FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT;
+import static android.media.audio.Flags.FLAG_MULTI_DEVICE_SUPPORT_API;
 import static android.media.audio.Flags.audioFocusIsolation;
 import static android.media.audio.Flags.autoPublicVolumeApiHardening;
 import static android.media.audio.Flags.streamAssistantPublic;
@@ -9884,6 +9885,49 @@ public class AudioManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * Bitfield constant for {@link #getModeSessionSupport()} indicating support
+     * on the mode session APIs for multiple devices of the same type.
+     */
+    @SystemApi(client = MODULE_LIBRARIES)
+    @TestApi
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    public static final int MODE_SESSION_SUPPORT_MULTI_DEVICE = 1 << 0;
+
+    /**
+     * Bitfield constant for {@link #getModeSessionSupport()} indicating support
+     * on the mode session APIs for multiple concurrent sessions from the same UID.
+     */
+    @SystemApi(client = MODULE_LIBRARIES)
+    @TestApi
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    public static final int MODE_SESSION_SUPPORT_CONCURRENT = 1 << 1;
+
+    @Hide
+    @IntDef(flag = true, prefix = "MODE_SESSION_SUPPORT_", value = {
+            MODE_SESSION_SUPPORT_MULTI_DEVICE,
+            MODE_SESSION_SUPPORT_CONCURRENT
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ModeSessionSupport {}
+
+    /**
+     * Returns the mode session support capabilities of the device.
+     * @return the mode session support capabilities represented as a bitfield.
+     */
+    @SystemApi(client = MODULE_LIBRARIES)
+    @TestApi
+    @FlaggedApi(FLAG_MULTI_DEVICE_SUPPORT_API)
+    @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
+    public @ModeSessionSupport int getModeSessionSupport() {
+        try {
+            return getService().getModeSessionSupport();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     /**
      * Selects the audio device that should be used for communication use cases, for instance voice
      * or video calls. This method can be used by voice or video chat applications to select a
