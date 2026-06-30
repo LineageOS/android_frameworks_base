@@ -937,52 +937,7 @@ static jint CameraMetadata_getTypeFromTag(JNIEnv *env, jclass thiz, jint tag, jl
 }
 
 static jint CameraMetadata_setupGlobalVendorTagDescriptor(JNIEnv *env, jclass thiz) {
-    const String16 NAME("media.camera");
-    sp<hardware::ICameraService> cameraService;
-    status_t err = getService(NAME, /*out*/&cameraService);
-
-    if (err != OK) {
-        ALOGE("%s: Failed to get camera service, received error %s (%d)", __FUNCTION__,
-                strerror(-err), err);
-        return hardware::ICameraService::ERROR_DISCONNECTED;
-    }
-
-    sp<VendorTagDescriptor> desc = new VendorTagDescriptor();
-    binder::Status res = cameraService->getCameraVendorTagDescriptor(/*out*/desc.get());
-
-    if (res.serviceSpecificErrorCode() == hardware::ICameraService::ERROR_DISCONNECTED) {
-        // No camera module available, not an error on devices with no cameras
-        VendorTagDescriptor::clearGlobalVendorTagDescriptor();
-        return OK;
-    } else if (!res.isOk()) {
-        VendorTagDescriptor::clearGlobalVendorTagDescriptor();
-        ALOGE("%s: Failed to setup vendor tag descriptors: %s", __FUNCTION__,
-              res.toString8().c_str());
-        return res.serviceSpecificErrorCode();
-    }
-    if (0 < desc->getTagCount()) {
-        err = VendorTagDescriptor::setAsGlobalVendorTagDescriptor(desc);
-    } else {
-        sp<VendorTagDescriptorCache> cache = new VendorTagDescriptorCache();
-        binder::Status res = cameraService->getCameraVendorTagCache(/*out*/cache.get());
-        if (res.serviceSpecificErrorCode() == hardware::ICameraService::ERROR_DISCONNECTED) {
-            // No camera module available, not an error on devices with no cameras
-            VendorTagDescriptorCache::clearGlobalVendorTagCache();
-            return OK;
-        } else if (!res.isOk()) {
-            VendorTagDescriptorCache::clearGlobalVendorTagCache();
-            ALOGE("%s: Failed to setup vendor tag cache: %s", __FUNCTION__,
-                  res.toString8().c_str());
-            return res.serviceSpecificErrorCode();
-        }
-
-        err = VendorTagDescriptorCache::setAsGlobalVendorTagCache(cache);
-    }
-
-    if (err != OK) {
-        return hardware::ICameraService::ERROR_INVALID_OPERATION;
-    }
-    return OK;
+    return VendorTagDescriptorCache::updateGlobalVendorTagCache();
 }
 
 } // extern "C"
