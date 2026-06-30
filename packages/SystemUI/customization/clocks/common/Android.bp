@@ -53,6 +53,7 @@ android_library {
     resource_dirs: ["res"],
     min_sdk_version: "current",
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     kotlincflags: ["-Xjvm-default=all"],
     optimize: {
         proguard_flags_files: ["proguard_clocks.flags"],
