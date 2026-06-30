@@ -288,4 +288,15 @@ final class AppLockController {
             Trace.endSection();
         }
     }
+
+    @GuardedBy("mWmService.mGlobalLock")
+    @ActivityTaskManagerInternal.AppLockTaskVisibility
+    int getAppLockTaskVisibilityState(@NonNull String packageName, int userId) {
+        Trace.beginSection(TAG + ".getAppLockTaskVisibilityState");
+        try {
+            return mAppLockOverlayController.getAppLockTaskVisibilityState(packageName, userId);
+        } finally {
+            Trace.endSection();
+        }
+    }
 }

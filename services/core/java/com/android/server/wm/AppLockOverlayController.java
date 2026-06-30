@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -249,6 +250,136 @@ final class AppLockOverlayController {
                         && packageName.equals(task.realActivity.getPackageName())
                         && task.getTopNonFinishingActivity() != null
                         && !isActivityAppLockOverlay(task.getTopNonFinishingActivity())) != null;
+    }
+
+    /**
+     * Determines the visibility state of the specified package for App Lock purposes.
+     *
+     * <p>This method iterates through all tasks associated with the given {@code packageName} and
+     * {@code userId} to calculate a comprehensive visibility state. A task is considered associated
+     * with the package if there exists an activity in the task that belongs to the package. The
+     * state is determined based on the visibility of associated tasks, the presence of App Lock
+     * overlays, the relation of the activities to the task, and whether activities are allowed to
+     * show when locked as follows:
+     * <ul>
+     *     <li>{@link ActivityTaskManagerInternal#APP_LOCK_TASK_VISIBILITY_UNLOCKED}: At least one
+     *         associated task is visible, is not covered by an App Lock overlay, and the top
+     *         activity is not exempt (i.e., does not have {@code showWhenLocked} set). Furthermore,
+     *         the relevant package is either the owning package, or the package of the top
+     *         activity. This indicates that private content is potentially visible.</li>
+     *     <li>{@link ActivityTaskManagerInternal#APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS}: No
+     *         tasks associated with the package are currently visible.</li>
+     *     <li>{@link ActivityTaskManagerInternal
+     *         #APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY}:
+     *         Visible tasks associated with the package exist, but all of them are currently
+     *         covered by an App Lock overlay. The app is considered secure.</li>
+     *     <li>{@link ActivityTaskManagerInternal
+     *         #APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES}: At least one
+     *         associated task is visible, and not covered by the overlay, but the activities
+     *         belonging to the passed in package are neither the top activity, nor the owning
+     *         activity.
+     *         </li>
+     *     <li>{@link ActivityTaskManagerInternal
+     *         #APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED}:
+     *         Visible tasks associated with the package exist and are not covered by an overlay,
+     *         but all the top activities that are not an App Lock overlay have explicitly requested
+     *         to be shown when locked (e.g., incoming call UI). These are considered exempt from
+     *         locking.</li>
+     * </ul>
+     *
+     * @param packageName The name of the package to check.
+     * @param userId      The userId of the task to check
+     * @return The calculated {@link ActivityTaskManagerInternal.AppLockTaskVisibility} state.
+     */
+    @GuardedBy("mWmService.mGlobalLock")
+    @ActivityTaskManagerInternal.AppLockTaskVisibility
+    int getAppLockTaskVisibilityState(@NonNull String packageName, int userId) {
+        Objects.requireNonNull(packageName);
+
+        final AtomicBoolean foundVisibleTask = new AtomicBoolean(false);
+        final AtomicBoolean allHaveAppLockOverlay = new AtomicBoolean(true);
+        final AtomicBoolean middleActivityExists = new AtomicBoolean(false);
+
+        final boolean taskVisibilityUnlocked = getRootWindowContainer().forAllLeafTasks(task -> {
+            // Filter by package identity and current visibility state.
+            final ActivityRecord topActivity = task.getTopNonFinishingActivity();
+            if (task.getUserId() != userId || task.realActivity == null || topActivity == null
+                    || !task.isVisibleRequested()) {
+                // Task is not relevant because it either does not have an owning package, does
+                // not have a top activity, or is not visible.
+                return false;
+            }
+
+            final boolean taskHasAppLockOverlay = isActivityAppLockOverlay(topActivity);
+            final ActivityRecord topNonAppLockOverlayActivity =
+                    taskHasAppLockOverlay ? task.getActivity(
+                            activity -> !activity.finishing && !isActivityAppLockOverlay(activity))
+                            : topActivity;
+
+            if (topNonAppLockOverlayActivity == null) {
+                // This should not happen, this would indicate an orphan overlay.
+                ProtoLog.d(WM_DEBUG_APP_LOCK, "orphan overlay activity %s", topActivity.getName());
+                return false;
+            }
+
+            // If neither the top activity's package nor the task owner's package matches the
+            // passed-in package, the task is not associated with the package, but we should
+            // still check for intermediate activities.
+            if (!packageName.equals(task.realActivity.getPackageName()) && !packageName.equals(
+                    topNonAppLockOverlayActivity.packageName)) {
+                if (task.forAllActivities(activity -> {
+                    // Needs an explicit return here to resolve ambiguity.
+                    return packageName.equals(activity.packageName) && !activity.finishing;
+                })) {
+                    // If there exists an activity for the passed-in package that is neither the top
+                    // non-App Lock overlay activity, nor the owning activity, there is a visible
+                    // task for the activity, but it is in the middle of the stack.
+                    foundVisibleTask.set(true);
+                    if (!taskHasAppLockOverlay) {
+                        allHaveAppLockOverlay.set(false);
+                    }
+                    middleActivityExists.set(true);
+                }
+                return false;
+            }
+            foundVisibleTask.set(true);
+
+            if (taskHasAppLockOverlay) {
+                // Covered by the overlay, so the task can be considered locked. Continue checking
+                // other tasks.
+                return false;
+            }
+            // Found a visible non-overlay activity.
+            allHaveAppLockOverlay.set(false);
+
+            // Check if the activity tied to the package is permitted to show over the lockscreen
+            // Once we have a found a visible non-overlay activity that cannot be
+            // shown if the activity is locked, we can stop looking.
+            // TODO(b/461861228): May need to take into account real activity's showWhenLocked
+            // state as well.
+            return !topNonAppLockOverlayActivity.canShowWhenLocked();
+        });
+
+        if (taskVisibilityUnlocked) {
+            return ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED;
+        }
+
+        if (!foundVisibleTask.get()) {
+            return ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS;
+        }
+
+        if (allHaveAppLockOverlay.get()) {
+            return ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY;
+        }
+
+        if (middleActivityExists.get()) {
+            return ActivityTaskManagerInternal
+                    .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES;
+        }
+        // Visible tasks exist without an overlay, but all of them are allowed to be shown when
+        // locked
+        return ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED;
     }
 
     /**

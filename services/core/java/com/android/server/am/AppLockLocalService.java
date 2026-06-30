@@ -24,8 +24,6 @@ import android.app.ActivityManager.ProcessState;
 import android.app.AppLockInternal;
 import android.app.KeyguardManager;
 import android.content.Context;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
 import android.os.Binder;
@@ -50,7 +48,6 @@ import com.android.internal.content.PackageMonitor;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
-import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.util.ArrayList;
@@ -89,7 +86,6 @@ public final class AppLockLocalService implements AppLockInternal,
     private volatile long mAppLockGracePeriodMs;
 
     private final Object mLock = new Object();
-
     // Array where indices are userId and values are (map of package name -> AppLockLockedState)
     //
     // To keep this up to date and remove obsolete entries, the following events will be monitored:
@@ -326,35 +322,46 @@ public final class AppLockLocalService implements AppLockInternal,
                 return false;
             }
 
-            // 4. Check if the package has any visible tasks.
-            // TODO(b/462423789): Move the visible tasks logic in isPackageLocked into
-            //  WindowManager's AppLockController.
-            final List<ActivityAssistInfo> visibleAaInfoList =
-                    getVisibleActivityAssistInfosForPackage(packageName, userId);
-            if (!visibleAaInfoList.isEmpty()) {
-                // If there are visible tasks and any of them have showWhenLocked=false, the package
-                // is unlocked. showWhenLocked indicates that the activity should be shown even if
-                // the device is locked, so those activities should still be shown if the app is
-                // locked.
-                final int callingUid = mInjector.getCallingUid();
-                for (ActivityAssistInfo aaInfo : visibleAaInfoList) {
-                    final ActivityInfo info = getPackageManagerInternal().getActivityInfo(
-                            aaInfo.getComponentName(), PackageManager.MATCH_DIRECT_BOOT_AWARE
-                                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE, callingUid, userId);
-                    if (info != null && (info.flags & ActivityInfo.FLAG_SHOW_WHEN_LOCKED) == 0) {
-                        if (DEBUG) {
-                            Slog.d(TAG, "isPackageLocked: there are visible tasks with"
-                                    + " showWhenLocked=false, returning false");
-                        }
-                        return false;
+            // 4. Determine if the package is locked based on visible tasks containing an activity
+            //    belonging to that package:
+            //    - APP_LOCK_TASK_VISIBILITY_UNLOCKED: Sensitive content is visible without an
+            //      overlay, so the package is considered unlocked.
+            //    - APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY: All visible tasks are
+            //      covered by an authentication overlay, so the package is considered locked.
+            //    - APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES: There are
+            //      visible tasks that contain activities belonging to the package, but they are
+            //      neither the owning package, nor the package of the top activity. We should not
+            //      lock these packages if they are already unlocked, nor should we unlock them
+            //      until they become visible (on top), so we respect the last sent locked state.
+            //    - APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED: Only activities
+            //      exempt from App Lock (e.g., showWhenLocked=true) are visible. These do not
+            //      trigger state changes, so we respect the last sent locked state.
+            //    - APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS: No tasks for this package are visible
+            //      so proceed to check the package's process state.
+            switch (mAtmInternal.getAppLockTaskVisibilityState(packageName, userId)) {
+                case ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED -> {
+                    return false;
+                }
+                case ActivityTaskManagerInternal
+                             .APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY -> {
+                    return true;
+                }
+                case ActivityTaskManagerInternal
+                             .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES,
+                     ActivityTaskManagerInternal
+                             .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED -> {
+                    synchronized (mLock) {
+                        Boolean lastSentLockedState = getOrCreateAppLockLockedStateLocked(
+                                packageName, userId).mLastSentLockedState;
+                        // lastSentLockedState will only be null if the package was never locked.
+                        // As soon as it is locked once, there will always be a last sent state.
+                        return lastSentLockedState != null ? lastSentLockedState : false;
                     }
                 }
-                if (DEBUG) {
-                    Slog.d(TAG, "isPackageLocked: there are no visible tasks with"
-                            + " showWhenLocked=false, returning true");
+                case ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS -> {
+                    // No visible tasks, go to the next condition
                 }
-                // If all visible tasks have showWhenLocked=true, the package is locked.
-                return true;
+                default -> Slog.w(TAG, "Unhandled AppLockTaskVisibility state");
             }
 
             if (Thread.holdsLock(mLock)) {
@@ -366,9 +373,10 @@ public final class AppLockLocalService implements AppLockInternal,
             //    package should have a PROCESS_STATE_TOP state (includes the notification shade
             //    being pulled down while the app is in the foreground).
             final boolean isPackageInBackground;
+            final int uid = getPackageManagerInternal().getPackageUid(packageName, /* flags= */ 0,
+                    userId);
             synchronized (mAmService) {
-                isPackageInBackground = !anyProcessInPackageIsInForegroundLocked(packageName,
-                        userId);
+                isPackageInBackground = !anyProcessInPackageIsInForegroundLocked(packageName, uid);
             }
             if (DEBUG) {
                 Slog.d(TAG, "isPackageLocked: returning isPackageInBackground="
@@ -388,27 +396,11 @@ public final class AppLockLocalService implements AppLockInternal,
     }
 
     @GuardedBy("mAmService")
-    private boolean anyProcessInPackageIsInForegroundLocked(String packageName, int userId) {
-        final int uid = getPackageManagerInternal().getPackageUid(packageName, /* flags= */ 0,
-                userId);
+    private boolean anyProcessInPackageIsInForegroundLocked(String packageName, int uid) {
         final UidRecord uidRecord = mAmService.mProcessList.getUidRecordLOSP(uid);
 
         return uidRecord != null && uidRecord.anyProcessInPackageMatches(packageName,
                 process -> process.getProcState() <= PROCESS_STATE_TOP);
-    }
-
-    private ArrayList<ActivityAssistInfo> getVisibleActivityAssistInfosForPackage(
-            String packageName, int userId) {
-        final List<ActivityAssistInfo> aaInfoList = mAtmInternal.getTopVisibleActivities();
-        final ArrayList<ActivityAssistInfo> visibleAaInfoList = new ArrayList<>();
-        for (int i = 0; i < aaInfoList.size(); i++) {
-            final ActivityAssistInfo aaInfo = aaInfoList.get(i);
-            if (aaInfo.getUserId() == userId && aaInfo.getComponentName().getPackageName().equals(
-                    packageName)) {
-                visibleAaInfoList.add(aaInfo);
-            }
-        }
-        return visibleAaInfoList;
     }
 
     /**
