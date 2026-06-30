@@ -1970,10 +1970,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
-    fun testOnAnimationStart_veilLessEnabled_doesNotShowResizeVeil() {
-        desktopConfig.isVeiledResizeEnabled = false
-
+    fun testOnAnimationStart_shouldShowVeilFalse_doesNotShowResizeVeil() {
         val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
         shellInit.init()
         verify(mockDesktopTasksController)
@@ -1987,17 +1984,13 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
-
-        resizeListener.onAnimationStart(task.taskId, tx, bounds)
-
+        resizeListener.onAnimationStart(task.taskId, tx, bounds, shouldShowVeil = false)
         verify(decoration, never()).showResizeVeil(any(), any())
         verify(decoration).setAnimatingTaskResizeOrReposition(true)
     }
 
     @Test
-    fun testOnAnimationStart_veilLessDisabled_showsResizeVeil() {
-        desktopConfig.isVeiledResizeEnabled = true
-
+    fun testOnAnimationStart_shouldShowVeilTrue_showsResizeVeil() {
         val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
         shellInit.init()
         verify(mockDesktopTasksController)
@@ -2011,18 +2004,13 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
-
-        resizeListener.onAnimationStart(task.taskId, tx, bounds)
-
+        resizeListener.onAnimationStart(task.taskId, tx, bounds, shouldShowVeil = true)
         verify(decoration).showResizeVeil(tx, bounds)
         verify(decoration).setAnimatingTaskResizeOrReposition(true)
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
-    fun testOnBoundsChange_veilLessEnabled_doesNotUpdateResizeVeil() {
-        desktopConfig.isVeiledResizeEnabled = false
-
+    fun testOnBoundsChange_shouldShowVeilFalse_doesNotUpdateResizeVeil() {
         val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
         shellInit.init()
         verify(mockDesktopTasksController)
@@ -2036,16 +2024,14 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
 
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
-
+        resizeListener.onAnimationStart(task.taskId, tx, bounds, shouldShowVeil = false)
         resizeListener.onBoundsChange(task.taskId, tx, bounds)
 
         verify(decoration, never()).updateResizeVeil(any(), any())
     }
 
     @Test
-    fun testOnBoundsChange_veilLessDisabled_updatesResizeVeil() {
-        desktopConfig.isVeiledResizeEnabled = true
-
+    fun testOnBoundsChange_shouldShowVeilTrue_updatesResizeVeil() {
         val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
         shellInit.init()
         verify(mockDesktopTasksController)
@@ -2055,21 +2041,19 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
         val taskSurface = SurfaceControl()
         val decoration = setUpMockDecorationForTask(task)
+        whenever(decoration.isShowingVeil).thenReturn(true)
         onTaskOpening(task, taskSurface)
 
         val tx = mock<SurfaceControl.Transaction>()
         val bounds = Rect(0, 0, 100, 100)
-
+        resizeListener.onAnimationStart(task.taskId, tx, bounds, shouldShowVeil = true)
         resizeListener.onBoundsChange(task.taskId, tx, bounds)
 
         verify(decoration).updateResizeVeil(tx, bounds)
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
-    fun testOnAnimationEnd_veilLessEnabled_doesNotHideResizeVeil() {
-        desktopConfig.isVeiledResizeEnabled = false
-
+    fun testOnAnimationEnd_shouldShowVeilFalse_doesNotHideResizeVeil() {
         val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
         shellInit.init()
         verify(mockDesktopTasksController)
@@ -2080,7 +2064,9 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val taskSurface = SurfaceControl()
         val decoration = setUpMockDecorationForTask(task)
         onTaskOpening(task, taskSurface)
-
+        val tx = mock<SurfaceControl.Transaction>()
+        val bounds = Rect(0, 0, 100, 100)
+        resizeListener.onAnimationStart(task.taskId, tx, bounds, shouldShowVeil = false)
         resizeListener.onAnimationEnd(task.taskId)
 
         verify(decoration, never()).hideResizeVeil()
@@ -2088,9 +2074,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
-    fun testOnAnimationEnd_veilLessDisabled_hidesResizeVeil() {
-        desktopConfig.isVeiledResizeEnabled = true
-
+    fun testOnAnimationEnd_shouldShowVeilTrue_hidesResizeVeil() {
         val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
         shellInit.init()
         verify(mockDesktopTasksController)
@@ -2100,8 +2084,11 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
         val taskSurface = SurfaceControl()
         val decoration = setUpMockDecorationForTask(task)
+        whenever(decoration.isShowingVeil).thenReturn(true)
         onTaskOpening(task, taskSurface)
-
+        val tx = mock<SurfaceControl.Transaction>()
+        val bounds = Rect(0, 0, 100, 100)
+        resizeListener.onAnimationStart(task.taskId, tx, bounds, shouldShowVeil = true)
         resizeListener.onAnimationEnd(task.taskId)
 
         verify(decoration).hideResizeVeil()
