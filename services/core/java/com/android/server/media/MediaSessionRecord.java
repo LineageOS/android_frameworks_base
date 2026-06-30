@@ -988,6 +988,11 @@ public class MediaSessionRecord extends MediaSessionRecordImpl implements IBinde
                 call.performOn(holder);
             } catch (RemoteException | NoSuchElementException exception) {
                 deadCallbackHolders.add(holder);
+                try {
+                    holder.mCallback.asBinder().unlinkToDeath(holder.mDeathMonitor, 0);
+                } catch (NoSuchElementException e) {
+                    // Ignore if already unlinked
+                }
                 logCallbackException(
                         "Exception while executing: " + operationName, holder, exception);
             }
