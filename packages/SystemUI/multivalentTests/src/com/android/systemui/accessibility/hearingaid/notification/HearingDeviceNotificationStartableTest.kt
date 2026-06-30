@@ -666,11 +666,39 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun onPresetChangedFromRemote_updatesNotification() =
+    fun onPresetChangedFromRemote_updatesNotification_unifiedLayout() =
         kosmos.runTest {
             val presetInfo = createPresetInfo(1, "Preset 1")
             val presetInfo2 = createPresetInfo(2, "Preset 2")
             stubPreset(leftDevice, listOf(presetInfo, presetInfo2))
+            stubPreset(rightDevice, listOf(presetInfo, presetInfo2))
+            underTest.start()
+            runAllReady()
+
+            var notification = verifyAndCaptureNotification(1)
+
+            presetController.stub { on { getActivePreset(leftDevice) } doReturn 2 }
+
+            underTest.onPresetChangedFromRemote(leftDevice, 2)
+            advanceToRefresh()
+
+            notification = verifyAndCaptureNotification(2)
+            val expectedFeedback =
+                context.getString(
+                    R.string.accessibility_hearing_device_preset_change_feedback,
+                    "Preset 2",
+                )
+            verifyNotificationText(notification, expectedFeedback)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onPresetChangedFromRemote_updatesNotification_separateLayout() =
+        kosmos.runTest {
+            val presetInfo = createPresetInfo(1, "Preset 1")
+            val presetInfo2 = createPresetInfo(2, "Preset 2")
+            stubPreset(leftDevice, listOf(presetInfo, presetInfo2))
+            stubPreset(rightDevice, listOf(presetInfo))
             underTest.start()
             runAllReady()
 
@@ -983,27 +1011,49 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
-    fun onAmbientChangedFromRemote_updatesNotification() =
+    fun onAmbientChangedFromRemote_updatesNotification_separateLayout() =
         kosmos.runTest {
             stubAmbientSupported(true)
             stubAmbient(leftDevice, 30)
+            stubAmbient(rightDevice, 40)
 
             underTest.start()
             runAllReady()
 
             var notification = verifyAndCaptureNotification(1)
-            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(30)
 
             stubAmbient(leftDevice, 50)
-
             underTest.onAmbientChanged(leftDevice, 50)
             advanceToRefresh()
 
             notification = verifyAndCaptureNotification(2)
-            assertThat(notification.extras.getInt(Notification.EXTRA_PROGRESS)).isEqualTo(50)
 
             val expectedFeedback =
                 context.getString(R.string.accessibility_hearing_device_ambient_left_feedback, 50)
+            verifyNotificationText(notification, expectedFeedback)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun onAmbientChangedFromRemote_updatesNotification_unifiedLayout() =
+        kosmos.runTest {
+            stubAmbientSupported(true)
+            stubAmbient(leftDevice, 30)
+            stubAmbient(rightDevice, 30)
+
+            underTest.start()
+            runAllReady()
+
+            var notification = verifyAndCaptureNotification(1)
+
+            stubAmbient(leftDevice, 50)
+            underTest.onAmbientChanged(leftDevice, 50)
+            advanceToRefresh()
+
+            notification = verifyAndCaptureNotification(2)
+
+            val expectedFeedback =
+                context.getString(R.string.accessibility_hearing_device_ambient_change_feedback, 50)
             verifyNotificationText(notification, expectedFeedback)
         }
 

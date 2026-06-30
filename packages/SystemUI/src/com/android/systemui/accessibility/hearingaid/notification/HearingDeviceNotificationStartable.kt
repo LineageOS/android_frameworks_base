@@ -97,7 +97,8 @@ constructor(
     private var refreshJob: Job? = null
     private var ambientAdjustJob: Job? = null
     private var presetAdjustJob: Job? = null
-    private var ambientTargetDevice: TargetDevice = TargetDevice.LEFT
+    private var ambientTargetDevice: TargetDevice = TargetDevice.UNIFIED
+    private var presetTargetDevice: TargetDevice = TargetDevice.UNIFIED
     private val localAmbientVolume = mutableMapOf<String, Int>()
     private val localAmbientMuted = mutableMapOf<String, Boolean>()
     private val localActivePreset = mutableMapOf<String, Int>()
@@ -111,6 +112,7 @@ constructor(
         UNIFIED,
         LEFT,
         RIGHT,
+        LEFT_AND_RIGHT,
     }
 
     override fun start() {
@@ -308,6 +310,12 @@ constructor(
             cachedDevices.filter { presetController?.isConnectedToHap(it.device) == true }
         val supportsPreset = presetCachedDevices.isNotEmpty()
         val isPresetIdentical = isPresetListsIdentical(presetCachedDevices.map { it.device })
+        presetTargetDevice =
+            if (isPresetIdentical) {
+                TargetDevice.UNIFIED
+            } else {
+                TargetDevice.LEFT_AND_RIGHT
+            }
         val isPresetBilateral =
             presetCachedDevices.any { it.getDeviceSide() == SIDE_LEFT } &&
                 presetCachedDevices.any { it.getDeviceSide() == SIDE_RIGHT }
@@ -475,9 +483,9 @@ constructor(
         val presetDevices = trackedDevices.filter { presetController.isConnectedToHap(it.device) }
         val targetDevices =
             when (target) {
-                TargetDevice.UNIFIED -> presetDevices
                 TargetDevice.LEFT -> presetDevices.filter { it.getDeviceSide() == SIDE_LEFT }
                 TargetDevice.RIGHT -> presetDevices.filter { it.getDeviceSide() == SIDE_RIGHT }
+                else -> presetDevices
             }
         if (targetDevices.isEmpty()) return
 
@@ -489,11 +497,10 @@ constructor(
         if (nextPreset.name.isNotEmpty()) {
             val feedbackResId =
                 when (target) {
-                    TargetDevice.UNIFIED ->
-                        R.string.accessibility_hearing_device_preset_change_feedback
                     TargetDevice.LEFT -> R.string.accessibility_hearing_device_preset_left_feedback
                     TargetDevice.RIGHT ->
                         R.string.accessibility_hearing_device_preset_right_feedback
+                    else -> R.string.accessibility_hearing_device_preset_change_feedback
                 }
             showFeedback(context.getString(feedbackResId, nextPreset.name))
         }
@@ -523,9 +530,9 @@ constructor(
         val controller = ambientVolumeController ?: return
         val targetDevices =
             when (ambientTargetDevice) {
-                TargetDevice.UNIFIED -> trackedDevices
                 TargetDevice.LEFT -> trackedDevices.filter { it.getDeviceSide() == SIDE_LEFT }
                 TargetDevice.RIGHT -> trackedDevices.filter { it.getDeviceSide() == SIDE_RIGHT }
+                else -> trackedDevices
             }
         if (targetDevices.isEmpty()) return
 
@@ -548,10 +555,9 @@ constructor(
 
         val feedbackResId =
             when (ambientTargetDevice) {
-                TargetDevice.UNIFIED ->
-                    R.string.accessibility_hearing_device_ambient_change_feedback
                 TargetDevice.LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
                 TargetDevice.RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
+                else -> R.string.accessibility_hearing_device_ambient_change_feedback
             }
         // show the ui feedback first for better user experience
         showFeedback(context.getString(feedbackResId, percentage))
@@ -903,10 +909,15 @@ constructor(
             val activePreset = allPresets.find { it.index == presetIndex }
             if (activePreset != null && activePreset.name.isNotEmpty()) {
                 val feedbackResId =
-                    when (cachedDevice.getDeviceSide()) {
-                        SIDE_LEFT -> R.string.accessibility_hearing_device_preset_left_feedback
-                        SIDE_RIGHT -> R.string.accessibility_hearing_device_preset_right_feedback
-                        else -> R.string.accessibility_hearing_device_preset_change_feedback
+                    if (presetTargetDevice == TargetDevice.UNIFIED) {
+                        R.string.accessibility_hearing_device_preset_change_feedback
+                    } else {
+                        when (cachedDevice.getDeviceSide()) {
+                            SIDE_LEFT -> R.string.accessibility_hearing_device_preset_left_feedback
+                            SIDE_RIGHT ->
+                                R.string.accessibility_hearing_device_preset_right_feedback
+                            else -> R.string.accessibility_hearing_device_preset_change_feedback
+                        }
                     }
                 showFeedback(context.getString(feedbackResId, activePreset.name), false)
             }
@@ -950,10 +961,14 @@ constructor(
             val percentage = if (max > min) ((gainSettings - min) * 100) / (max - min) else 0
 
             val feedbackResId =
-                when (cachedDevice.getDeviceSide()) {
-                    SIDE_LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
-                    SIDE_RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
-                    else -> R.string.accessibility_hearing_device_ambient_change_feedback
+                if (ambientTargetDevice == TargetDevice.UNIFIED) {
+                    R.string.accessibility_hearing_device_ambient_change_feedback
+                } else {
+                    when (cachedDevice.getDeviceSide()) {
+                        SIDE_LEFT -> R.string.accessibility_hearing_device_ambient_left_feedback
+                        SIDE_RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
+                        else -> R.string.accessibility_hearing_device_ambient_change_feedback
+                    }
                 }
             showFeedback(context.getString(feedbackResId, percentage), false)
         }
