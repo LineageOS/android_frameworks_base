@@ -6738,6 +6738,7 @@ package android.hardware.display {
 
   public final class VirtualDisplayConfig implements android.os.Parcelable {
     method @Nullable public android.view.DisplayCutout getDisplayCutout();
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @Nullable public android.app.ActivityOptions.LaunchCookie getTaskToMirror();
     method @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") @Nullable public String getUniqueId();
     method public boolean isHomeSupported();
     method public boolean isIgnoreActivitySizeRestrictions();
@@ -6747,6 +6748,7 @@ package android.hardware.display {
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setDisplayCutout(@Nullable android.view.DisplayCutout);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setHomeSupported(boolean);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setIgnoreActivitySizeRestrictions(boolean);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setTaskToMirror(@NonNull android.app.ActivityOptions.LaunchCookie);
     method @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") @NonNull @RequiresPermission(android.Manifest.permission.ADD_TRUSTED_DISPLAY) public android.hardware.display.VirtualDisplayConfig.Builder setUniqueId(@Nullable String);
   }
 

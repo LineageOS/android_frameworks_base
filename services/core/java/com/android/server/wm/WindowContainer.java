@@ -3390,7 +3390,8 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
 
     @Nullable
     static WindowContainer fromBinder(IBinder binder) {
-        return RemoteToken.fromBinder(binder).getContainer();
+        RemoteToken token = RemoteToken.fromBinder(binder);
+        return token != null ? token.getContainer() : null;
     }
 
     @NonNull
@@ -3416,7 +3417,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         }
 
         static RemoteToken fromBinder(IBinder binder) {
-            return (RemoteToken) binder;
+            return binder instanceof RemoteToken ? (RemoteToken) binder : null;
         }
 
         WindowContainerToken toWindowContainerToken() {
