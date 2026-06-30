@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Дозволете &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; да синхронизира податоци како што се податоците за повикувачот и да извршува паметни дејства од вашиот <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Дајте му дозволи на уредот &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; да ги синхронизира податоците како на пр. податоците за повикувачот и да извршува паметни дејства од вашиот <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Дозволи"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"Потврди"</string>
     <string name="consent_no" msgid="2640796915611404382">"Не дозволувај"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Откажи"</string>
     <string name="consent_back" msgid="2560683030046918882">"Назад"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"уред"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"Да се спари со &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"Потврдете дека PIN-кодот подолу се совпаѓа со PIN-кодот прикажан на &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;."</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Да се потврди PIN-кодот за да се спари апликацијата &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; со &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"Апликацијата ќе може да ги гледа и да стапува во интеракција со вашите уреди за да користи функции, на пример, да ви помага да ги завршувате задачите дури и кога е заклучен уредот. Функциите може да ги вклучите или да ги исклучите во поставките за Android."</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Да се потврди PIN-кодот за да се спари со вашиот &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Автоматизација на екранот"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"Ги гледа и стапува во интеракција со содржините на екранот на апликациите што сте ги дозволиле за да ви помага да ги завршувате задачите дури и ако е заклучен екранот."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Проактивна помош"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"Користи содржини на екранот на конкретната апликација за да може да гледате предлози."</string>
 </resources>

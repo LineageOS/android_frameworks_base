@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"‏‫ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; کو آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> سے کالر کی معلومات جیسی معلومات کی مطابقت پذیری کرنے اور اسمارٹ کارروائیاں چلانے کی اجازت دیں"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"‏‫‎&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;‎ کو آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> سے کالر کی معلومات جیسی معلومات کی مطابقت پذیری کرنے اور اسمارٹ کارروائیاں چلانے کی اجازت دیں"</string>
     <string name="consent_yes" msgid="8344487259618762872">"اجازت دیں"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"تصدیق کریں"</string>
     <string name="consent_no" msgid="2640796915611404382">"اجازت نہ دیں"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"منسوخ کریں"</string>
     <string name="consent_back" msgid="2560683030046918882">"پیچھے"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"آلہ"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"‏‫&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; کے ساتھ جوڑا بنائیں؟"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"‏تصدیق کریں کہ نیچے دیا گیا PIN کوڈ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; پر دکھائے گئے PIN سے مماثل ہے۔"</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"‏ایپ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کا &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; کے ساتھ جوڑا بنانے کے لیے PIN کی تصدیق کریں؟"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"‏آلہ مقفل ہونے پر بھی، ایپ آپ کو ٹاسکس مکمل کرنے میں مدد کرنے جیسی خصوصیات کا استعمال کرنے کے لیے آپ کے آلات کو دیکھ سکے گی اور ان کے ساتھ تعامل کر سکے گی۔ آپ اپنی Android ترتیبات میں خصوصیات کو آن یا آف کر سکتے ہیں۔"</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"‏اپنے &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; کے ساتھ جوڑا بنانے کے لیے PIN کی تصدیق کریں؟"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"اسکرین آٹومیشن"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"اسکرین مقفل ہونے پر بھی ٹاسکس مکمل کرنے میں آپ کی مدد کرنے کے لیے ان ایپس کی اسکرین کا مواد دیکھیں اور ان کے ساتھ تعامل کریں جن کی آپ نے اجازت دی ہے۔"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"فعال معاونت"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ایپ کی اسکرین کا مواد استعمال کرتا ہے تاکہ آپ تجاویز دیکھ سکیں۔"</string>
 </resources>
