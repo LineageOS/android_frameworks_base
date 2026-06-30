@@ -147,3 +147,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "safe_boot_in_oobe_disabled"
+    namespace: "power"
+    description: "When set to true, the safe_boot is disabled in OOBE"
+    bug: "387460652"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
