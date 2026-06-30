@@ -429,7 +429,7 @@ final class CapabilityController {
         }
         return PROCESS_CAPABILITY_NONE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:bindTopClient)
+    // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindImportantBackground)
 
     /**
      * Evaluates whether network capabilities are propagated to a job (and its reachables).

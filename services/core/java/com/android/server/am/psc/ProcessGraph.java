@@ -109,6 +109,11 @@ final class ProcessGraph {
         long getNowMs() {
             return mNowMs;
         }
+
+        /** Returns whether the device is awake (e.g., the screen is on). */
+        boolean isAwake() {
+            return mOomGlobalState.isAwake();
+        }
     }
 
     /**
