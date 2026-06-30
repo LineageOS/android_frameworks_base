@@ -1682,6 +1682,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
 
         @Override
+        @NonNull
+        public ComputerControlPackageManager getComputerControlPackageManager() {
+            return mComputerControlSessionProcessor.getComputerControlPackageManager();
+        }
+
+        @Override
         public void onTopFocusedDisplayChanged(int displayId) {
             mComputerControlSessionProcessor.onTopFocusedDisplayChanged(displayId);
         }

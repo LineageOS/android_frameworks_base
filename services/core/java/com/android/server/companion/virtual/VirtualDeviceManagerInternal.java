@@ -19,6 +19,7 @@ package com.android.server.companion.virtual;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.annotation.WorkerThread;
 import android.companion.virtual.IVirtualDevice;
 import android.companion.virtual.sensor.VirtualSensor;
 import android.content.Context;
@@ -28,6 +29,7 @@ import android.os.LocaleList;
 import android.util.ArraySet;
 import android.window.DisplayWindowPolicyController;
 
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -284,6 +286,62 @@ public abstract class VirtualDeviceManagerInternal {
      */
     public abstract boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
             @NonNull String packageName, @UserIdInt int userId, @NonNull String channelId);
+
+    /**
+     * Interface for providing interactor and target package information for computer control
+     * automation.
+     */
+    public interface ComputerControlPackageManager {
+        /**
+         * Provides a list of installed packages that are approved to run automation. Returns
+         * {@code null} if the user is an invalid user for computer control.
+         *
+         * <p>Super agents (if installed) are included in the list of packages returned.
+         *
+         * @param userId the user ID to check for
+         */
+        @Nullable
+        @WorkerThread
+        List<String> getInteractorPackageNames(@UserIdInt int userId);
+
+        /**
+         * Provides a list of packages that can be automated by the given interactor. Returns
+         * {@code null} if the provided user id is an invalid user for computer control or the
+         * provided interactor package is an invalid interactor package.
+         *
+         * <p>If the provided interactor package is a super agent, we return all installed
+         * packages as valid targets, regardless of the target allowlist.
+         *
+         * @param interactorPackageName package name of the interactor
+         * @param userId the user ID to check for
+         */
+        @Nullable
+        @WorkerThread
+        List<String> getTargetPackageNamesForInteractor(
+                @NonNull String interactorPackageName, @UserIdInt int userId);
+
+        /**
+         * Provides a list of interactors that can automate the given target package. Returns
+         * {@code null} if the provided user id is an invalid user for computer control or the
+         * provided target package is an invalid target package.
+         *
+         * <p>If any super agent is installed, we consider all installed packages as valid
+         * targets, to ensure consistency in consent related UI. So, we would return the
+         * "super agent" in returned list of interactors, regardless of whether the provided
+         * target package is present in the target allowlist.
+         *
+         * @param targetPackageName package name of the target
+         * @param userId the user ID to check for
+         */
+        @Nullable
+        @WorkerThread
+        List<String> getInteractorPackageNamesForTarget(
+                @NonNull String targetPackageName, @UserIdInt int userId);
+    }
+
+    /** Returns the {@link VirtualDeviceManagerInternal.ComputerControlPackageManager} instance. */
+    @NonNull
+    public abstract ComputerControlPackageManager getComputerControlPackageManager();
 
     /** Notifies that the top focused display ID has changed. */
     public abstract void onTopFocusedDisplayChanged(int displayId);

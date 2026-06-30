@@ -75,6 +75,7 @@ import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
+import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
@@ -131,6 +132,8 @@ public final class ComputerControlSessionProcessor {
     /** The binders of all currently active sessions. */
     @GuardedBy("itself")
     private final ArraySet<ComputerControlSessionImpl> mSessions = new ArraySet<>();
+
+    private final ComputerControlPackageManager mComputerControlPackageManager;
 
     @GuardedBy("itself")
     private final List<FailedRequest> mFailedRequests = new ArrayList<>();
@@ -208,6 +211,9 @@ public final class ComputerControlSessionProcessor {
         mConsentController = consentController;
         mConsentController.setConsentRevocationListener(this::onConsentRevoked);
         mPermissionManager = permissionManager;
+        mComputerControlPackageManager = new ComputerControlPackageManager(context,
+                allowlistController, mDevicePolicyManagerInternal, mDevicePolicyManager,
+                mUserManager);
         mReferenceDisplayAddress = context.getString(
                 R.string.config_computerControlReferenceDisplayPhysicalAddress);
     }
@@ -390,15 +396,13 @@ public final class ComputerControlSessionProcessor {
 
     private void validateRequest(@NonNull ComputerControlSessionRequest request) {
         // TODO: b/445856399 - Support managed profiles.
-        Binder.withCleanCallingIdentity(() -> {
-            if (!isComputerControlAvailableForUser(request.ownerUserId())) {
-                ComputerControlStatsController.writeFailedSessionWithStatsReason(
-                        mPackageManager, request.attributionSource(), request.params(),
-                        COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__MANAGED_POLICY_DISABLED);
-                throw new SecurityException(
-                        "Managed profiles are not allowed to use Computer Control.");
-            }
-        });
+        if (!isComputerControlAvailableForUser(request.ownerUserId())) {
+            ComputerControlStatsController.writeFailedSessionWithStatsReason(
+                    mPackageManager, request.attributionSource(), request.params(),
+                    COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__MANAGED_POLICY_DISABLED);
+            throw new SecurityException(
+                    "Managed profiles are not allowed to use Computer Control.");
+        }
 
         if (!mAllowlistController.isPackageAllowedToCreateSession(
                 request.ownerPackageName(), request.ownerUid(), request.ownerPackageManager())) {
@@ -443,12 +447,12 @@ public final class ComputerControlSessionProcessor {
      */
     public boolean isComputerControlAvailable(@NonNull AttributionSource attributionSource) {
         final UserHandle ownerUser = UserHandle.getUserHandleForUid(attributionSource.getUid());
+        if (!isComputerControlAvailableForUser(ownerUser.getIdentifier())) {
+            return false;
+        }
         final Context ownerContext;
         final long token = Binder.clearCallingIdentity();
         try {
-            if (!isComputerControlAvailableForUser(ownerUser.getIdentifier())) {
-                return false;
-            }
             ownerContext = mContext.createContextAsUser(ownerUser, /* flags = */ 0);
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -466,25 +470,8 @@ public final class ComputerControlSessionProcessor {
     }
 
     private boolean isComputerControlAvailableForUser(@UserIdInt int userId) {
-        // On fully managed devices, follow nearbyAppStreamingPolicy.
-        if (mDevicePolicyManagerInternal.getDeviceOwnerComponent(/* callingUser= */ false)
-                != null) {
-            return mDevicePolicyManager.getNearbyAppStreamingPolicy(userId)
-                    != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
-        }
-
-        // TODO: b/445856399 - Support managed profiles. For now they are blocked.
-        if (mUserManager.isManagedProfile(userId)) {
-            return false;
-        }
-
-        // Organization-owned devices with managed profiles are allowed to use Computer Control
-        // on personal profile if nearby app streaming policy allows it.
-        if (mDevicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()) {
-            return mDevicePolicyManager.getNearbyAppStreamingPolicy(userId)
-                    != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
-        }
-        return true;
+        return ComputerControlUtils.isComputerControlAvailableForUser(userId,
+                mDevicePolicyManagerInternal, mDevicePolicyManager, mUserManager);
     }
 
     /**
@@ -568,13 +555,8 @@ public final class ComputerControlSessionProcessor {
      * the provided user.
      */
     public boolean isPackageApprovedToRunAutomation(@NonNull String packageName, int userId) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            if (!isComputerControlAvailableForUser(userId)) {
-                return false;
-            }
-        } finally {
-            Binder.restoreCallingIdentity(token);
+        if (!isComputerControlAvailableForUser(userId)) {
+            return false;
         }
         return mAllowlistController.isPackageApprovedToRunAutomation(packageName, userId);
     }
@@ -625,16 +607,17 @@ public final class ComputerControlSessionProcessor {
 
     private boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
             int userId, boolean isTestAgent) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            if (!isComputerControlAvailableForUser(userId)) {
-                return false;
-            }
-        } finally {
-            Binder.restoreCallingIdentity(token);
+        if (!isComputerControlAvailableForUser(userId)) {
+            return false;
         }
         return mAllowlistController.isPackageTargetableForAutomation(targetPackage, userId,
                 isTestAgent);
+    }
+
+    /** Returns the {@link ComputerControlPackageManager} instance. */
+    @NonNull
+    public ComputerControlPackageManager getComputerControlPackageManager() {
+        return mComputerControlPackageManager;
     }
 
     private PackageManager getPackageManagerForUser(int userId) {

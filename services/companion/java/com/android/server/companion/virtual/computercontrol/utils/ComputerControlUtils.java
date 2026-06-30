@@ -21,10 +21,17 @@ import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
+import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.companion.virtual.VirtualDeviceManager;
+import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.os.Binder;
 import android.os.Process;
+import android.os.UserHandle;
+import android.os.UserManager;
 import android.util.Slog;
 
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
@@ -79,5 +86,49 @@ public final class ComputerControlUtils {
     /** Returns whether the given package is marked as test-only. */
     public static boolean isPackageTestOnly(@NonNull ApplicationInfo applicationInfo) {
         return (applicationInfo.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0;
+    }
+
+    /** Returns whether Computer Control is available for the given user. */
+    public static boolean isComputerControlAvailableForUser(@UserIdInt int userId,
+            @NonNull DevicePolicyManagerInternal devicePolicyManagerInternal,
+            @NonNull DevicePolicyManager devicePolicyManager,
+            @NonNull UserManager userManager) {
+        final long token = Binder.clearCallingIdentity();
+        try {
+            // On fully managed devices, follow nearbyAppStreamingPolicy.
+            if (devicePolicyManagerInternal.getDeviceOwnerComponent(/* callingUser= */ false)
+                    != null) {
+                return devicePolicyManager.getNearbyAppStreamingPolicy(userId)
+                        != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
+            }
+
+            // TODO: b/445856399 - Support managed profiles. For now they are blocked.
+            if (userManager.isManagedProfile(userId)) {
+                return false;
+            }
+
+            // Organization-owned devices with managed profiles are allowed to use Computer Control
+            // on personal profile if nearby app streaming policy allows it.
+            if (devicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()) {
+                return devicePolicyManager.getNearbyAppStreamingPolicy(userId)
+                        != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
+            }
+            return true;
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    /** Returns the {@link PackageManager} for the specified user ID. */
+    @NonNull
+    public static PackageManager getPackageManagerForUser(@NonNull Context context,
+            @UserIdInt int userId) {
+        final UserHandle user = UserHandle.of(userId);
+        final long token = Binder.clearCallingIdentity();
+        try {
+            return context.createContextAsUser(user, /* flags = */ 0).getPackageManager();
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 }

@@ -282,7 +282,13 @@ public final class ComputerControlAllowlistController {
         return isInAllowlist;
     }
 
-    private boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
+    /**
+     * Returns whether the given {@code packageName} is allowlisted as a computer control agent.
+     *
+     * @param packageName package name of the package
+     * @param packageManager associated package manager
+     */
+    public boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
             @NonNull PackageManager packageManager) {
         final SigningDetails signingDetails = getSigningDetails(packageName, packageManager);
         if (signingDetails == null) {
@@ -365,6 +371,19 @@ public final class ComputerControlAllowlistController {
     public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
             @UserIdInt int userId, boolean isTestAgent) {
         final PackageManager packageManager = getPackageManagerForUser(userId);
+        return isPackageTargetableForAutomation(targetPackage, packageManager, isTestAgent);
+    }
+
+    /**
+     * Returns whether the given {@code targetPackage} is an approved computer control session
+     * target. This method checks whether the target package is a launchable app, is not
+     * denylisted and is part of device allowlist of automatable apps.
+     *
+     * @param targetPackage package name of the package that is being automated
+     * @param packageManager associated package manager
+     */
+    public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
+            @NonNull PackageManager packageManager, boolean isTestAgent) {
         if (packageManager.getLaunchIntentForPackage(targetPackage) == null) {
             Slog.i(TAG, "isPackageAutomatable: No launch intent for package "
                     + targetPackage);
