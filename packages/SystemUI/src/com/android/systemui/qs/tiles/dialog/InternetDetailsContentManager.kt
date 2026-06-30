@@ -834,7 +834,7 @@ constructor(
 
     private fun showSatelliteUi(context: Context, internetContent: InternetContent): Boolean {
         if (
-            internetContent.currentSatelliteState <=
+            internetContent.currentSatelliteState ==
                 InternetDetailsContentController.SATELLITE_NOT_STARTED
         ) {
             return false
@@ -863,8 +863,8 @@ constructor(
         val drawable =
             context.resources.getDrawable(
                 if (
-                    internetContent.currentSatelliteState >
-                        InternetDetailsContentController.SATELLITE_STARTED
+                    internetContent.currentSatelliteState ==
+                        InternetDetailsContentController.SATELLITE_CONNECTED
                 )
                     R.drawable.ic_satellite_connected_2
                 else R.drawable.ic_satellite_not_connected
@@ -1385,7 +1385,7 @@ constructor(
                 setProgressBarAnimating(isScan)
             }
 
-            override fun onSatelliteModemStateChanged(state: Int) {
+            override fun onSatelliteNetworkStateChanged(state: Int) {
                 updateContent(shouldUpdateMobileNetwork = true)
             }
         }

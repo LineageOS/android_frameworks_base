@@ -19,8 +19,8 @@ import static com.android.internal.telephony.flags.Flags.newSatelliteIcon;
 import static com.android.settingslib.satellite.SatelliteDialogUtils.TYPE_IS_WIFI;
 import static com.android.systemui.Prefs.Key.QS_HAS_TURNED_OFF_MOBILE_DATA;
 import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.MAX_WIFI_ENTRY_COUNT;
+import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.SATELLITE_CONNECTED;
 import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.SATELLITE_NOT_STARTED;
-import static com.android.systemui.qs.tiles.dialog.InternetDetailsContentController.SATELLITE_STARTED;
 
 import android.app.AlertDialog;
 import android.content.Context;
@@ -809,7 +809,7 @@ public class InternetDialogDelegateLegacy implements
             mMobileSummaryText.setVisibility(View.GONE);
         }
         Drawable drawable = context.getResources()
-                .getDrawable(internetContent.mCurrentSatelliteState > SATELLITE_STARTED
+                .getDrawable(internetContent.mCurrentSatelliteState == SATELLITE_CONNECTED
                         ? R.drawable.ic_satellite_connected_2
                         : R.drawable.ic_satellite_not_connected);
         drawable.setTint(context.getColor(R.color.connected_network_primary_color));
@@ -1138,7 +1138,7 @@ public class InternetDialogDelegateLegacy implements
     }
 
     @Override
-    public void onSatelliteModemStateChanged(int state) {
+    public void onSatelliteNetworkStateChanged(int state) {
         updateDialog(true /* shouldUpdateMobileNetwork */);
     }
 
