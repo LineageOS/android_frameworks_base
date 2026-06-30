@@ -131,14 +131,21 @@ abstract class ParcelableComponentTest(
             else -> throw IllegalArgumentException("Unsupported method name $getFunctionName")
         }
         val setFunctionName = "set" + getFunctionName.removePrefix(prefix)
-        val setFunction = setters.filter { it.name == setFunctionName }
-            .minByOrNull { it.parameters.size }
+        val matchingSetters = setters.filter { it.name == setFunctionName }
+            .filter { it.parameters.size == 2 }
+            .filter {
+                val setterParamType = it.parameters[1].type.jvmErasure
+                val getterReturnType = getFunction.returnType.jvmErasure
+                getterReturnType.isSubclassOf(setterParamType)
+            }
 
-        if (setFunction == null) {
+        if (matchingSetters.isEmpty()) {
             expect.withMessage("$getFunctionName does not have corresponding $setFunctionName")
                 .fail()
             return null
         }
+
+        val setFunction = matchingSetters.minByOrNull { it.visibility != KVisibility.PUBLIC }
 
         return setFunction as KFunction2<ObjectType, ReturnType, Any?>
     }
