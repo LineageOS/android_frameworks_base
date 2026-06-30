@@ -3656,7 +3656,8 @@ public class WindowManagerService extends IWindowManager.Stub
 
     @Override
     public void moveDisplayToTopIfAllowed(int displayId) {
-        moveDisplayToTopIfAllowed(displayId, true /* waitForAnimations */);
+        final boolean waitForAnimations = !Flags.syncInputTransactionsWithoutWaitAnimation();
+        moveDisplayToTopIfAllowed(displayId, waitForAnimations);
     }
 
     boolean moveDisplayToTopIfAllowed(int displayId, boolean waitForAnimations) {

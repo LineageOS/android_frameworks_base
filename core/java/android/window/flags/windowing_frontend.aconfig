@@ -656,6 +656,16 @@ flag {
 }
 
 flag {
+    name: "sync_input_transactions_without_wait_animation"
+    namespace: "windowing_frontend"
+    description: "Do not wait for animations in syncInputTransactions when called from production workflows."
+    bug: "529263406"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "use_initial_task_when_remove_starting_window"
     namespace: "windowing_frontend"
     description: "Fill starting window removal info with initial task to ensure taskId alignment."
