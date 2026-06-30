@@ -62,6 +62,10 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
     private static final int MIN_POINTS_SAFETY_LIMIT = 1000;
     // Default resonant frequency fallback if device does not expose it
     private static final float DEFAULT_RESONANT_FREQUENCY = 150f;
+    // Noise floor for dB calculation
+    private static final double DB_NOISE_FLOOR = 1e-3;
+    // Tolerance for floating point inaccuracies
+    private static final float FP_TOLERANCE = 1e-6f;
 
     private static class ControlPoint {
         final float amplitude;
@@ -562,7 +566,7 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
         List<ControlPoint> finalPoints = new ArrayList<>();
         float lastTime = -1f;
         for (ControlPoint p : allPoints) {
-            if (Math.abs(p.timeSec - lastTime) > 1e-6f) {
+            if (Math.abs(p.timeSec - lastTime) > FP_TOLERANCE) {
                 finalPoints.add(p);
                 lastTime = p.timeSec;
             }
@@ -576,8 +580,8 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
      * amplitude magnitudes.
      */
     private static double dbDiff(double a, double b) {
-        double aEps = Math.max(Math.abs(a), 1e-3);
-        double bEps = Math.max(Math.abs(b), 1e-3);
+        double aEps = Math.max(Math.abs(a), DB_NOISE_FLOOR);
+        double bEps = Math.max(Math.abs(b), DB_NOISE_FLOOR);
         return Math.abs(20.0 * Math.log10(aEps / bEps));
     }
 
@@ -698,12 +702,12 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
             }
 
             // 2. Stop if the tracked segment is already within JND difference limits
-            if (maxErr <= INTENSITY_JND - 1e-6) {
+            if (maxErr <= INTENSITY_JND - FP_TOLERANCE) {
                 continue;
             }
 
             // 3. Check minimal duration limits; limit search bound if candidate snaps too closely
-            if (t[j] - t[i] < minPointDuration * 2 - 1e-6f) {
+            if (t[j] - t[i] < minPointDuration * 2 - FP_TOLERANCE) {
                 continue;
             } else {
                 int nSampleMinDuration = (int) Math.rint(minPointDuration * SAMPLE_RATE);
@@ -713,7 +717,7 @@ final class BeatingSegmentAdapter implements VibrationSegmentsAdapter {
                     SegmentMaxError narrowedRes = segmentMaxDbError(t, y, leftIdx, rightIdx, i, j);
                     maxErr = narrowedRes.maxErr;
                     candidate = narrowedRes.argmaxIndex;
-                    if (maxErr <= INTENSITY_JND - 1e-6) {
+                    if (maxErr <= INTENSITY_JND - FP_TOLERANCE) {
                         continue;
                     }
                 }
