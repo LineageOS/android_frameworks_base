@@ -66,9 +66,11 @@ class VirtualDeviceShellCommand extends ShellCommand {
         pw.println("Virtual Device Manager (virtualdevice) commands:");
         pw.println("  help");
         pw.println("      Print this help text.");
-        pw.println("  create-device NAME [--owner-uid UID] [--owner-package PACKAGE]");
+        pw.println("  create-device NAME [--owner-uid UID] [--owner-package PACKAGE] "
+                + "[--custom-camera]");
         pw.println("      Creates a new virtual device and outputs its ID. Requires the device to");
         pw.println("      have insecure keyguard.");
+        pw.println("      --custom-camera: Sets the camera policy to custom.");
         pw.println("  create-display [--always-unlocked] DEVICE_ID");
         pw.println("      Creates a new trusted virtual display for the virtual device with the");
         pw.println("      given DEVICE_ID and outputs the ID of the new display. The device must");
@@ -88,11 +90,13 @@ class VirtualDeviceShellCommand extends ShellCommand {
         String deviceName = getNextArgRequired();
         int uid = Process.INVALID_UID;
         String packageName = null;
+        boolean customCamera = false;
         String opt;
         while ((opt = getNextOption()) != null) {
             switch (opt) {
                 case "--owner-uid" -> uid = Integer.parseInt(getNextArgRequired());
                 case "--owner-package" -> packageName = getNextArgRequired();
+                case "--custom-camera" -> customCamera = true;
             }
         }
         if ((uid == Process.INVALID_UID) != (packageName == null)) {
@@ -105,10 +109,16 @@ class VirtualDeviceShellCommand extends ShellCommand {
         } else {
             attributionSource = mService.getContext().getAttributionSource();
         }
+        VirtualDeviceParams.Builder paramsBuilder = new VirtualDeviceParams.Builder()
+                .setName(deviceName);
+        if (customCamera) {
+            paramsBuilder.setDevicePolicy(VirtualDeviceParams.POLICY_TYPE_CAMERA,
+                    VirtualDeviceParams.DEVICE_POLICY_CUSTOM);
+        }
         VirtualDeviceImpl virtualDevice = Binder.withCleanCallingIdentity(() ->
                 (VirtualDeviceImpl) mService.createShellVirtualDevice(
                         new Binder("VirtualDeviceShellCommand"), attributionSource,
-                        new VirtualDeviceParams.Builder().setName(deviceName).build()));
+                        paramsBuilder.build()));
         if (virtualDevice == null) {
             getErrPrintWriter().println("Failed to create virtual device");
             return 1;
