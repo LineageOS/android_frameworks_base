@@ -18,16 +18,21 @@ package com.android.server.notification;
 
 import static android.app.Notification.FLAG_FOREGROUND_SERVICE;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
+import static android.app.NotificationManager.IMPORTANCE_HIGH;
+import static android.app.NotificationManager.IMPORTANCE_LOW;
+import static android.app.NotificationManager.IMPORTANCE_MAX;
+import static android.app.NotificationManager.IMPORTANCE_MIN;
+import static android.app.NotificationManager.IMPORTANCE_NONE;
 import static android.service.notification.NotificationListenerService.REASON_CANCEL;
 import static android.service.notification.NotificationListenerService.REASON_GROUP_SUMMARY_CANCELED;
 import static android.service.notification.NotificationStats.DISMISSAL_BUBBLE;
 import static android.service.notification.NotificationStats.DISMISSAL_OTHER;
 
-import static com.android.server.notification.NotificationRecordLogger.NotificationCancelledEvent.NOTIFICATION_CANCEL_CLICK;
 import static com.android.server.notification.NotificationRecordLogger.NotificationCancelledEvent.NOTIFICATION_CANCEL_GROUP_SUMMARY_CANCELED;
 import static com.android.server.notification.NotificationRecordLogger.NotificationCancelledEvent.NOTIFICATION_CANCEL_USER_OTHER;
 import static com.android.server.notification.NotificationRecordLogger.NotificationReportedEvent.NOTIFICATION_POSTED;
 import static com.android.server.notification.NotificationRecordLogger.NotificationReportedEvent.NOTIFICATION_UPDATED;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
@@ -35,17 +40,22 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Flags;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.notification.StatusBarNotification;
+import android.stats.sysui.NotificationEnums;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.server.UiServiceTestCase;
 import com.android.internal.util.FrameworkStatsLog;
+import com.android.server.UiServiceTestCase;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -58,6 +68,9 @@ public class NotificationRecordLoggerTest extends UiServiceTestCase {
     private static final int UID = 9999;
     private static final String CHANNEL_ID = "NotificationRecordLoggerTestChannelId";
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private NotificationRecord getNotification(int id, String tag) {
         final String packageName = mContext.getPackageName();
         NotificationChannel channel = new NotificationChannel(
@@ -67,6 +80,14 @@ public class NotificationRecordLoggerTest extends UiServiceTestCase {
                 UID, 0, nb.build(), new UserHandle(UID), null,
                 0);
         return new NotificationRecord(mContext, sbn, channel);
+    }
+
+    private NotificationRecord getNotificationWithImportance(int id, String tag, int importance) {
+        // Force separate record importance via setSystemImportance, which will override initial
+        // channel-based importance.
+        NotificationRecord r = getNotification(id, tag);
+        r.setSystemImportance(importance);
+        return r;
     }
 
     private NotificationRecordLogger.NotificationRecordPair getNotificationRecordPair(int id,
@@ -226,5 +247,46 @@ public class NotificationRecordLoggerTest extends UiServiceTestCase {
         long whenMs = Duration.ofMinutes(2).toMillis();
         int age = NotificationRecordLogger.getAgeInMinutes(postTimeMs, whenMs);
         assertThat(age).isEqualTo(3);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testGetLoggingImportance_convertsToEnum() {
+        assertThat(NotificationRecordLogger.getLoggingImportance(
+                getNotificationWithImportance(0, null, IMPORTANCE_NONE))).isEqualTo(
+                NotificationEnums.IMPORTANCE_NONE);
+        assertThat(NotificationRecordLogger.getLoggingImportance(
+                getNotificationWithImportance(0, null, IMPORTANCE_MIN))).isEqualTo(
+                NotificationEnums.IMPORTANCE_MIN);
+        assertThat(NotificationRecordLogger.getLoggingImportance(
+                getNotificationWithImportance(0, null, IMPORTANCE_LOW))).isEqualTo(
+                NotificationEnums.IMPORTANCE_LOW);
+        assertThat(NotificationRecordLogger.getLoggingImportance(
+                getNotificationWithImportance(0, null, IMPORTANCE_DEFAULT))).isEqualTo(
+                NotificationEnums.IMPORTANCE_DEFAULT);
+        assertThat(NotificationRecordLogger.getLoggingImportance(
+                getNotificationWithImportance(0, null, IMPORTANCE_HIGH))).isEqualTo(
+                NotificationEnums.IMPORTANCE_HIGH);
+        assertThat(NotificationRecordLogger.getLoggingImportance(
+                getNotificationWithImportance(0, null, IMPORTANCE_MAX))).isEqualTo(
+                NotificationEnums.IMPORTANCE_MAX);
+    }
+
+    @Test
+    public void testGetLoggingImportance_outputsForPriorityChannel() {
+        // Create a channel that is a priority conversation, which is expected to be prioritized
+        // over the record-level importance
+        NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, CHANNEL_ID, IMPORTANCE_HIGH);
+        channel.setConversationId(CHANNEL_ID, "something");
+        channel.setImportantConversation(true);
+        Notification.Builder nb = new Notification.Builder(mContext, channel.getId());
+        StatusBarNotification sbn = new StatusBarNotification(mContext.getPackageName(),
+                mContext.getPackageName(), 0, null, UID, 0, nb.build(), new UserHandle(UID), null,
+                0);
+        NotificationRecord r = new NotificationRecord(mContext, sbn, channel);
+
+        assertThat(NotificationRecordLogger.getLoggingImportance(r)).isEqualTo(
+                NotificationEnums.IMPORTANCE_IMPORTANT_CONVERSATION);
     }
 }
