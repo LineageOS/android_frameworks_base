@@ -84,7 +84,6 @@ import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.topui.TopUiController;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 import com.android.systemui.util.kotlin.JavaAdapter;
-import com.android.systemui.Flags;
 
 import dagger.Lazy;
 
