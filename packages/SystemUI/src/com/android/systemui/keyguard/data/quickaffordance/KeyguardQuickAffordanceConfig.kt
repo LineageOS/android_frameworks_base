@@ -42,6 +42,9 @@ interface KeyguardQuickAffordanceConfig {
      */
     val lockScreenState: Flow<LockScreenState>
 
+    /** The package name where [pickerIconResourceId] is hosted. */
+    fun pickerIconPackageName(): String? = null
+
     /**
      * Returns a user-visible [String] that should be shown as the name for the option in the
      * wallpaper picker / settings app to select this quick affordance.
@@ -76,15 +79,16 @@ interface KeyguardQuickAffordanceConfig {
 
         /**
          * The picker does not show an item for selecting this affordance as it is not supported on
-         * the device at all. For example, missing hardware requirements.
+         * the device at all. For example, missing hardware requirements. This can happen in the
+         * case of a severe misconfiguration, as well.
          */
         object UnavailableOnDevice : PickerScreenState()
 
         /**
          * The picker shows the item for selecting this affordance as disabled. Clicking on it will
-         * show the given instructions to the user. If [actionText] and [actionIntent] are provided
-         * (optional) a button will be shown to open an activity to help the user complete the steps
-         * described in the instructions.
+         * show the given instructions to the user. If [enablementActionText] and
+         * [enablementActionIntent] are provided (optional) a button will be shown to open an
+         * activity to help the user complete the steps described in the instructions.
          */
         data class Disabled(
             /**
@@ -92,16 +96,21 @@ interface KeyguardQuickAffordanceConfig {
              * disabled affordance.
              */
             val enablementTitle: String? = null,
-            /** Human-readable explanation as to why the quick affordance is current disabled. */
+            /**
+             * Human-readable explanation as to why the quick affordance is current disabled. Must
+             * not be empty.
+             */
             val enablementExplanation: String,
             /**
              * Optional text to display on a button that the user can click to start a flow to go
-             * and set up the quick affordance and make it enabled.
+             * and set up the quick affordance and make it enabled. Must not be null/empty if
+             * [enablementActionIntent] is null/empty
              */
             val enablementActionText: String? = null,
             /**
              * Optional [Intent] that opens an `Activity` for the user to be able to set up the
-             * quick affordance and make it enabled.
+             * quick affordance and make it enabled. Must not be null/empty if
+             * [enablementActionText] is null/empty
              */
             val enablementActionIntent: Intent? = null,
             /**

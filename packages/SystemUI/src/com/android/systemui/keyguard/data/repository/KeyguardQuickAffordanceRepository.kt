@@ -175,6 +175,7 @@ constructor(
                     id = config.key,
                     name = config.pickerName(),
                     iconResourceId = config.pickerIconResourceId,
+                    iconPackageName = config.pickerIconPackageName(),
                     isEnabled =
                         pickerState is KeyguardQuickAffordanceConfig.PickerScreenState.Default,
                     enablementTitle =
