@@ -41,6 +41,7 @@ internal class MuxPromptNode<W, K, V, R>(
     var patches: PatchNode? = null
 
     override fun visit(logIndent: Int, evalScope: EvalScope) {
+        if (lifecycle.lifecycleState is MuxLifecycleState.Dead) return
         check(epoch < evalScope.epoch) { "node unexpectedly visited multiple times in transaction" }
         logDuration(logIndent, { "MuxPrompt.visit" }) {
             val patch: FastIterable<K, EventsImpl<V>?>? = patchData
@@ -171,6 +172,7 @@ internal class MuxPromptNode<W, K, V, R>(
             // schedule downstream nodes on the eval scheduler; this is more efficient and is only
             // safe if the depth hasn't increased
             depthTracker.applyChanges(
+                evalScope,
                 evalScope.scheduler,
                 downstreamSet,
                 owner = this@MuxPromptNode,

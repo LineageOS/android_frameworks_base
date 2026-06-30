@@ -49,15 +49,15 @@ internal class SchedulerImpl(private val enqueue: (MuxNode<*, *, *, *>) -> Boole
             }
             // If any visited MuxPromptNodes had their depths increased, eagerly propagate those
             // depth changes now before performing further network evaluation.
-            val numNodes = network.compactor.drainCompact(currentLogIndent)
+            val numNodes = network.compactor.drainCompact(currentLogIndent, evalScope)
             logLn { "promptly compacted $numNodes nodes" }
         }
 
-    internal fun drainCompact(logIndent: Int): Int =
+    internal fun drainCompact(logIndent: Int, evalScope: EvalScope): Int =
         drain(logIndent) { runStep ->
             runStep { muxNode ->
                 muxNode.markedForCompaction = false
-                muxNode.visitCompact(scheduler = this@SchedulerImpl)
+                muxNode.visitCompact(evalScope, scheduler = this@SchedulerImpl)
             }
         }
 

@@ -783,8 +783,10 @@ interface BuildScope : HasNetwork, StateScope {
      *
      * @see observe
      */
-    fun <A> State<A>.observeSync(block: TransactionEffectScope.(A) -> Unit = {}): DisposableHandle =
-        observeSync(nameTag("State.observeSync").toNameData("State.observeSync"), this, block)
+    fun <A> State<A>.observeSync(
+        name: NameTag? = null,
+        block: TransactionEffectScope.(A) -> Unit = {},
+    ): DisposableHandle = observeSync(name.toNameData("State.observeSync"), this, block)
 }
 
 /**
@@ -1441,8 +1443,8 @@ internal fun <A> BuildScope.observeBuild(
     state: State<A>,
     block: BuildScope.(A) -> Unit,
 ): DisposableHandle {
-    // TODO: defer this so that it isn't invoked if the handle is disposed immediately?
-    block(state.sample())
+    // TODO: ensure that block isn't invoked w/ current value if the handle is disposed immediately?
+    deferredBuildScope { block(state.sample()) }
     return observeBuild(nameData, state.changes(nameData + "changes"), block)
 }
 
@@ -1451,16 +1453,17 @@ internal fun <A> BuildScope.observe(
     state: State<A>,
     coroutineContext: CoroutineContext,
     block: EffectScope.(A) -> Unit,
-): DisposableHandle =
-    now.map(nameData + "sampleNow") { state.sample() }
-        .mergeWith(nameData + "currentOrNew", state.changes(nameData + "changes")) { _, new -> new }
-        .observe(coroutineContext, nameData, block)
+): DisposableHandle {
+    val init = state.sampleDeferred()
+    effect { block(init.value) }
+    return state.changes(nameData + "changes").observe(coroutineContext, nameData, block)
+}
 
 internal fun <A> BuildScope.observeSync(
     nameData: NameData,
     state: State<A>,
     block: TransactionEffectScope.(A) -> Unit = {},
-): DisposableHandle =
-    now.map(nameData + "sampleNow") { state.sample() }
-        .mergeWith(nameData + "currentOrNew", state.changes(nameData + "changes")) { _, new -> new }
-        .observeSync(nameData, block)
+): DisposableHandle {
+    effectSync { block(state.sample()) }
+    return state.changes(nameData + "changes").observeSync(nameData, block)
+}
