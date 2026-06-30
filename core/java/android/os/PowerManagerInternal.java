@@ -341,6 +341,15 @@ public abstract class PowerManagerInternal {
             int flags);
 
     /**
+     * Returns true if the specified power group has an active wake lock matching one of the
+     * requested wake lock levels.
+     *
+     * @param groupId The power group id to check.
+     * @param wakeLockLevels The wake lock levels to check for.
+     */
+    public abstract boolean hasWakeLock(int groupId, int... wakeLockLevels);
+
+    /**
      * Used to wake up certain power groups.
      *
      * @param groupIds Power groups that should be woken up
