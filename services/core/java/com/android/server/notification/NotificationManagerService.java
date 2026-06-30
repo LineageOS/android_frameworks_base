@@ -2453,6 +2453,11 @@ public class NotificationManagerService extends SystemService {
          public Map<String, NotificationRecord> getSummaryMap() {
              return mSummaryByGroupKey;
          }
+
+         @Override
+         public boolean hasEnabledNotificationAssistant(@UserIdInt  int userId) {
+             return !mAssistants.getAllowedComponents(userId).isEmpty();
+         }
      };
 
     @VisibleForTesting
@@ -8527,6 +8532,9 @@ public class NotificationManagerService extends SystemService {
                     } else {
                         mConditionProviders.setPackageOrComponentEnabled(
                                 assistant.flattenToString(), userId, false, granted);
+                    }
+                    if (nmContextualDisplayLaunch() && mAttentionHelper != null) {
+                        mAttentionHelper.setIntelligenceEnabled(userId, granted);
                     }
                     mAssistants.setPackageOrComponentEnabled(assistant.flattenToString(),
                             userId, true, granted, userSet);

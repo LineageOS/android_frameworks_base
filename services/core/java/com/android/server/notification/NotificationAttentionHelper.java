@@ -16,6 +16,7 @@
 
 package com.android.server.notification;
 
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.CATEGORY_MESSAGE;
 import static android.app.Notification.FLAG_INSISTENT;
 import static android.app.Notification.FLAG_ONLY_ALERT_ONCE;
@@ -35,6 +36,7 @@ import android.Manifest.permission;
 import android.annotation.ColorInt;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
@@ -269,6 +271,9 @@ public final class NotificationAttentionHelper {
     private boolean mNotificationCooldownForWorkEnabled;
     private boolean mNotificationCooldownApplyToAll;
     private boolean mNotificationCooldownVibrateUnlocked;
+
+    // intelligence setting
+    private final Map<Integer, Boolean> mIntelligenceEnabled = new HashMap<>();
 
     private boolean mFavoritesIncomingCallLightsEnabled;
     private boolean mFavoritesIncomingCallLightsForWorkEnabled;
@@ -559,6 +564,12 @@ public final class NotificationAttentionHelper {
             } catch (Exception e) {
                 Log.e(TAG, "Failed to read Settings: " + e);
             }
+        }
+
+        if (nmContextualDisplayLaunch()) {
+            int userId = ActivityManager.getCurrentUser();
+            mIntelligenceEnabled.put(userId,
+                    mNMP.hasEnabledNotificationAssistant(userId));
         }
     }
 
@@ -936,6 +947,11 @@ public final class NotificationAttentionHelper {
     }
 
     private boolean isPoliteNotificationFeatureEnabled(final NotificationRecord record) {
+        // The user can enable/disable all intelligence features in Settings
+        if (!mIntelligenceEnabled.getOrDefault(record.getSbn().getNormalizedUserId(), true)) {
+            return false;
+        }
+
         // The user can enable/disable notifications cooldown from the Settings app
         if (!mNotificationCooldownEnabled) {
             return false;
@@ -1529,9 +1545,15 @@ public final class NotificationAttentionHelper {
         }
     }
 
+    public void setIntelligenceEnabled(@UserIdInt int userId, boolean intelligenceEnabled) {
+        mIntelligenceEnabled.put(userId, intelligenceEnabled);
+    }
+
     public void dumpLocked(PrintWriter pw, String prefix,
             NotificationManagerService.DumpFilter filter) {
         pw.println("\n  Notification attention state:");
+        pw.print(prefix);
+        pw.println("  mIntelligenceEnabled=" + mIntelligenceEnabled);
         pw.print(prefix);
         pw.println("  mSoundNotificationKey=" + mSoundNotificationKey);
         pw.print(prefix);

@@ -17,6 +17,7 @@
 package com.android.server.notification;
 
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 
 import java.util.List;
 import java.util.Map;
@@ -40,4 +41,6 @@ interface NotificationManagerPrivate {
     List<NotificationRecord> getPostedNotifications();
 
     Map<String, NotificationRecord> getSummaryMap();
+
+    boolean hasEnabledNotificationAssistant(@UserIdInt int userId);
 }
