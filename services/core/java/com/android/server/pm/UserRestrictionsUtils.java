@@ -185,6 +185,7 @@ public class UserRestrictionsUtils {
      *
      * <p>See {@link SupervisionManager#isSupervisionEnabled()}.
      */
+    // LINT.IfChange(default_supervision_restrictions)
     public static final Set<String> DEFAULT_SUPERVISION_RESTRICTIONS =
             Sets.newArraySet(
                     UserManager.DISALLOW_FACTORY_RESET,
@@ -192,6 +193,7 @@ public class UserRestrictionsUtils {
                     UserManager.DISALLOW_ADD_USER,
                     UserManager.DISALLOW_REMOVE_USER,
                     UserManager.DISALLOW_GRANT_ADMIN);
+    // LINT.ThenChange(/packages/SettingsLib/src/com/android/settingslib/RestrictedPreferenceHelper.java:default_supervision_restrictions)
 
     /**
      * User restrictions that can only be set by profile owners on the main user, or by device

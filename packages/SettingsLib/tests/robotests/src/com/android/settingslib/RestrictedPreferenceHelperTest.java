@@ -16,6 +16,7 @@
 
 package com.android.settingslib;
 
+import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES;
 import static android.security.advancedprotection.AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -75,6 +77,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.robolectric.ParameterizedRobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 
 import java.util.Collections;
 import java.util.List;
@@ -90,7 +93,6 @@ public class RestrictedPreferenceHelperTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    @Mock
     private Context mContext;
     @Mock
     private Preference mPreference;
@@ -122,6 +124,7 @@ public class RestrictedPreferenceHelperTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        mContext = spy(RuntimeEnvironment.application);
         doReturn(mDevicePolicyResourcesManager).when(mDevicePolicyManager)
                 .getResources();
         doReturn(mDevicePolicyManager).when(mContext)
@@ -131,6 +134,7 @@ public class RestrictedPreferenceHelperTest {
         doReturn(mockSupervisionManager).when(mContext).getSystemService(SupervisionManager.class);
         when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(true);
         when(mUserManager.hasBaseUserRestriction(anyString(), any())).thenReturn(false);
+
         mViewHolder = PreferenceViewHolder.createInstanceForTests(mock(View.class));
         mHelper = new RestrictedPreferenceHelper(mContext, mPreference, null);
     }
@@ -173,7 +177,7 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
-    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void bindPreference_disabled_bySupervision_shouldKeepExistingSummary() {
         final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
         final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
@@ -197,7 +201,7 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
-    @DisableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void bindPreference_disabled_bySupervision_flagDisabled_shouldDisplayDisabledSummary() {
         final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
         final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
@@ -526,8 +530,7 @@ public class RestrictedPreferenceHelperTest {
 
     @Test
     @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
-    @EnableFlags(android.app.supervision.flags.Flags
-            .FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void setDisabledByAdmin_bySupervision_prefEnabled_beforeRefactor() {
         ComponentName supervisionComponent = new ComponentName(
                 "com.google.android.gms.supervision",
@@ -550,8 +553,7 @@ public class RestrictedPreferenceHelperTest {
 
     @Test
     @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
-    @EnableFlags(android.app.supervision.flags.Flags
-            .FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void setDisabledByAdmin_bySupervision_prefEnabled_afterRefactor() {
         PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
         when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
@@ -566,8 +568,7 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
-    @EnableFlags(
-            android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void performClick_isOverridableBySupervision_startsActivity() {
         Activity mockActivity = mock(Activity.class);
         when(mockActivity.canStartActivityForResult()).thenReturn(true);
@@ -614,8 +615,7 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
-    @EnableFlags(
-            android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void performClick_isOverridableBySupervision_enforcedOnOtherUser_showsAdminDialog() {
         Activity mockActivity = mock(Activity.class);
         when(mockActivity.canStartActivityForResult()).thenReturn(true);
@@ -663,7 +663,7 @@ public class RestrictedPreferenceHelperTest {
         typedValue.string = restriction;
         when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
                 .thenReturn(typedValue);
-        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+        doReturn(typedArray).when(mContext).obtainStyledAttributes(any(), any());
 
         // Provide a PolicyEnforcementInfo that is only enforced by the system
         final EnforcingAdmin admin = new EnforcingAdmin(
@@ -695,7 +695,7 @@ public class RestrictedPreferenceHelperTest {
         typedValue.string = restriction;
         when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
                 .thenReturn(typedValue);
-        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+        doReturn(typedArray).when(mContext).obtainStyledAttributes(any(), any());
 
         // Provide a PolicyEnforcementInfo that is enforced by a DPC
         final EnforcingAdmin admin = new EnforcingAdmin(mPackage, DpcAuthority.DPC_AUTHORITY,
@@ -725,7 +725,7 @@ public class RestrictedPreferenceHelperTest {
         typedValue.string = restriction;
         when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
                 .thenReturn(typedValue);
-        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+        doReturn(typedArray).when(mContext).obtainStyledAttributes(any(), any());
 
         when(mUserManager.hasBaseUserRestriction(eq(restriction), any())).thenReturn(true);
 
@@ -744,7 +744,7 @@ public class RestrictedPreferenceHelperTest {
         typedValue.string = restriction;
         when(typedArray.peekValue(R.styleable.RestrictedPreference_userRestriction))
                 .thenReturn(typedValue);
-        when(mContext.obtainStyledAttributes(any(), any())).thenReturn(typedArray);
+        doReturn(typedArray).when(mContext).obtainStyledAttributes(any(), any());
 
         when(mUserManager.hasBaseUserRestriction(eq(restriction), any())).thenReturn(false);
 
@@ -754,4 +754,67 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
         assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
     }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void hasTrailingIcon_supervisionEnabled_returnsTrue() {
+        mHelper.setUserRestriction(UserManager.DISALLOW_FACTORY_RESET);
+
+        assertThat(mHelper.hasTrailingIcon()).isTrue();
+        assertThat(mHelper.getTrailingIcon()).isNotNull();
+        assertThat(mHelper.getTrailingIconResourceId())
+                .isEqualTo(com.android.internal.R.drawable.ic_account_child_invert);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void hasTrailingIcon_supervisionDisabled_returnsFalse() {
+        SupervisionManager mockSupervisionManager =
+                mContext.getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(false);
+
+        mHelper.setUserRestriction(UserManager.DISALLOW_FACTORY_RESET);
+
+        assertThat(mHelper.hasTrailingIcon()).isFalse();
+        assertThat(mHelper.getTrailingIcon()).isNull();
+        assertThat(mHelper.getTrailingIconResourceId()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void hasTrailingIcon_restrictionNotInDefaultSupervisionSet_returnsFalse() {
+        mHelper.setUserRestriction(UserManager.DISALLOW_CONFIG_BLUETOOTH);
+
+        assertThat(mHelper.hasTrailingIcon()).isFalse();
+        assertThat(mHelper.getTrailingIcon()).isNull();
+        assertThat(mHelper.getTrailingIconResourceId()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void hasTrailingIcon_disabledBySupervision_returnsTrue() {
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mHelper.setUserRestriction("restriction");
+
+        assertThat(mHelper.hasTrailingIcon()).isTrue();
+        assertThat(mHelper.getTrailingIcon()).isNotNull();
+        assertThat(mHelper.getTrailingIconResourceId())
+                .isEqualTo(com.android.internal.R.drawable.ic_account_child_invert);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void hasTrailingIcon_flagDisabled_returnsFalse() {
+        mHelper.setUserRestriction(UserManager.DISALLOW_FACTORY_RESET);
+
+        assertThat(mHelper.hasTrailingIcon()).isFalse();
+        assertThat(mHelper.getTrailingIcon()).isNull();
+        assertThat(mHelper.getTrailingIconResourceId()).isEqualTo(0);
+    }
 }
+
+
