@@ -20,10 +20,6 @@ import static android.Manifest.permission.BYPASS_ROLE_QUALIFICATION;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.system.OsConstants.F_GETFL;
-import static android.system.OsConstants.O_ACCMODE;
-import static android.system.OsConstants.O_RDONLY;
-
 import static com.android.internal.util.Preconditions.checkCallAuthorization;
 
 import static android.app.contentsafety.ContentClassificationResult.TYPE_ALLOWED;
@@ -40,8 +36,8 @@ import android.annotation.UserIdInt;
 import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.ContentClassificationResult;
 import android.app.contentsafety.ContentSafetyManager;
-import android.app.contentsafety.IContentSafetyCallback;
 import android.app.contentsafety.IContentRestrictionService;
+import android.app.contentsafety.IContentSafetyCallback;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
 import android.content.Context;
@@ -49,12 +45,11 @@ import android.content.Intent;
 import android.content.LocusId;
 import android.content.pm.UserInfo;
 import android.os.Binder;
+import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.contentsafety.IContentSafetyAppService;
-import android.system.ErrnoException;
-import android.system.Os;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LruCache;
@@ -65,7 +60,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.ContentSafetyDialogActivity;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.DumpUtils;
-import com.android.internal.util.FunctionalUtils.RemoteExceptionIgnoringConsumer;
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -73,6 +67,11 @@ import com.android.server.appbinding.AppBindingService;
 import com.android.server.appbinding.AppServiceConnection;
 import com.android.server.appbinding.finders.ContentSafetyAppServiceFinder;
 import com.android.server.pm.UserManagerInternal;
+
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -97,6 +96,14 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 5000;
     @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 1000;
     private static final int MAX_CACHE_SIZE = 100;
+    private static final int MULTIPLEXING_READ_BUFFER_SIZE = 1024;
+    private static final int MAX_CONCURRENT_MULTIPLEX_TASKS = 100;
+
+    private final Executor mStreamCopyExecutor = Executors.newCachedThreadPool();
+
+    @GuardedBy("mLock")
+    @VisibleForTesting
+    final List<StreamMultiplexer> mActiveMultiplexers = new ArrayList<>();
 
     private final Context mContext;
     private final AppBindingService mAppBindingService;
@@ -185,21 +192,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
         boolean closeFd = true;
         try {
-            if (content.getId() == null || content.getMimeType() == null) {
-                throw new IllegalArgumentException("Content is invalid");
-            }
-            if (content.getData() != null) {
-                try {
-                    int readMode =
-                            Os.fcntlInt(content.getData().getFileDescriptor(), F_GETFL, 0)
-                                    & O_ACCMODE;
-                    if (readMode != O_RDONLY) {
-                        throw new IllegalArgumentException("ParcelFileDescriptor is not read-only");
-                    }
-                } catch (ErrnoException e) {
-                    throw new IllegalArgumentException("Invalid ParcelFileDescriptor", e);
-                }
-            }
+            content.validate();
             if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
                 enforcePermission(INTERACT_ACROSS_USERS);
             }
@@ -245,14 +238,179 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
             return;
         }
 
+        final Map<String, ClassifiableContent> packageContentMap;
+        if (content.requiresMultiplexing()) {
+            StreamMultiplexer multiplexer = new StreamMultiplexer(content, holders, this);
+            packageContentMap = multiplexer.multiplex();
+        } else {
+            packageContentMap = null;
+        }
+
         final Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap =
                 new HashMap<>();
         final List<CompletableFuture<ContentClassificationResult>> futures =
                 createTimedFutures(holders, packageFutureMap);
 
-        classifyAsync(userId, content, packageFutureMap);
+        classifyAsync(userId, content, packageContentMap, packageFutureMap);
 
-        aggregateAndRespond(userId, holders, packageFutureMap, futures, content, callback);
+        aggregateAndRespond(
+                userId, holders, packageFutureMap, futures, content, packageContentMap, callback);
+    }
+
+    boolean startMultiplexing(StreamMultiplexer multiplexer) {
+        synchronized (mLock) {
+            if (mActiveMultiplexers.size() >= MAX_CONCURRENT_MULTIPLEX_TASKS) {
+                Slog.w(TAG, "Max concurrent multiplexing tasks reached. Skipping multiplexing.");
+                return false;
+            }
+            mActiveMultiplexers.add(multiplexer);
+            try {
+                mStreamCopyExecutor.execute(multiplexer);
+                return true;
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to execute multiplexing task", e);
+                mActiveMultiplexers.remove(multiplexer);
+                return false;
+            }
+        }
+    }
+
+    void stopMultiplexing(StreamMultiplexer multiplexer) {
+        synchronized (mLock) {
+            mActiveMultiplexers.remove(multiplexer);
+        }
+    }
+
+    @VisibleForTesting
+    void addActiveMultiplexerForTesting(StreamMultiplexer multiplexer) {
+        synchronized (mLock) {
+            mActiveMultiplexers.add(multiplexer);
+        }
+    }
+
+    @VisibleForTesting
+    void clearActiveMultiplexersForTesting() {
+        synchronized (mLock) {
+            mActiveMultiplexers.clear();
+        }
+    }
+
+    static final class StreamMultiplexer implements Runnable {
+        private final ClassifiableContent mOriginalContent;
+        private final String mLocusId;
+        private final ParcelFileDescriptor mOriginalPfd;
+        private final ArraySet<String> mHolders;
+        private final ContentRestrictionService mService;
+        private final Map<String, ParcelFileDescriptor> mWritePfdMap = new HashMap<>();
+        private final List<ParcelFileDescriptor> mReadPfds = new ArrayList<>();
+        private final List<ParcelFileDescriptor> mWritePfds = new ArrayList<>();
+
+        StreamMultiplexer(
+                ClassifiableContent content,
+                ArraySet<String> holders,
+                ContentRestrictionService service) {
+            mOriginalContent = content;
+            mLocusId = content.getId().getId();
+            mOriginalPfd = content.getData();
+            mHolders = holders;
+            mService = service;
+        }
+
+        @Nullable
+        Map<String, ClassifiableContent> multiplex() {
+            final int numHolders = mHolders.size();
+            try {
+                for (int i = 0; i < numHolders; i++) {
+                    ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
+                    mReadPfds.add(pipe[0]);
+                    mWritePfds.add(pipe[1]);
+                }
+            } catch (IOException e) {
+                Slog.e(TAG, "Failed to create pipes for multiplexing");
+                cleanupPipes();
+                return null;
+            }
+
+            final Map<String, ClassifiableContent> packageContentMap = new HashMap<>();
+            int idx = 0;
+            for (String holder : mHolders) {
+                ParcelFileDescriptor readPfd = mReadPfds.get(idx);
+                ParcelFileDescriptor writePfd = mWritePfds.get(idx);
+                idx++;
+
+                ClassifiableContent.Builder builder =
+                        new ClassifiableContent.Builder(
+                                mOriginalContent.getId(), mOriginalContent.getMimeType());
+                if (mOriginalContent.getUri() != null) {
+                    builder.setUri(mOriginalContent.getUri());
+                }
+                builder.setData(readPfd);
+                ClassifiableContent customContent = builder.build();
+                customContent.setOriginatingPackageName(
+                        mOriginalContent.getOriginatingPackageName());
+                packageContentMap.put(holder, customContent);
+                mWritePfdMap.put(holder, writePfd);
+            }
+
+            if (!mService.startMultiplexing(this)) {
+                cleanupPipes();
+                IoUtils.closeQuietly(mOriginalPfd);
+                return null;
+            }
+
+            return packageContentMap;
+        }
+
+        private void cleanupPipes() {
+            for (ParcelFileDescriptor pfd : mReadPfds) IoUtils.closeQuietly(pfd);
+            for (ParcelFileDescriptor pfd : mWritePfds) IoUtils.closeQuietly(pfd);
+        }
+
+        @Override
+        public void run() {
+            try (ParcelFileDescriptor.AutoCloseInputStream is =
+                    new ParcelFileDescriptor.AutoCloseInputStream(mOriginalPfd)) {
+                Map<String, ParcelFileDescriptor.AutoCloseOutputStream> osMap = new HashMap<>();
+                for (Map.Entry<String, ParcelFileDescriptor> entry : mWritePfdMap.entrySet()) {
+                    osMap.put(
+                            entry.getKey(),
+                            new ParcelFileDescriptor.AutoCloseOutputStream(entry.getValue()));
+                }
+                try {
+                    byte[] buffer = new byte[MULTIPLEXING_READ_BUFFER_SIZE];
+                    int bytesRead;
+                    while ((bytesRead = is.read(buffer)) != -1) {
+                        for (var it = osMap.entrySet().iterator(); it.hasNext(); ) {
+                            var entry = it.next();
+                            try {
+                                entry.getValue().write(buffer, 0, bytesRead);
+                            } catch (IOException e) {
+                                Slog.w(
+                                        TAG,
+                                        "Failed to write to multiplexed pipe for"
+                                                + " package: "
+                                                + entry.getKey());
+                                IoUtils.closeQuietly(entry.getValue());
+                                it.remove();
+                            }
+                        }
+                    }
+                } finally {
+                    for (var os : osMap.values()) {
+                        IoUtils.closeQuietly(os);
+                    }
+                }
+            } catch (IOException e) {
+                Slog.e(TAG, "Error in pipe multiplexer loop for locus: " + mLocusId);
+            } finally {
+                mService.stopMultiplexing(this);
+            }
+        }
+
+        @Override
+        public String toString() {
+            return "StreamMultiplexer{locus=" + mLocusId + ", dests=" + mWritePfdMap.keySet() + "}";
+        }
     }
 
     /** Creates a list of futures for tracking classification results from role holders. */
@@ -287,6 +445,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
     private void classifyAsync(
             int userId,
             ClassifiableContent content,
+            @Nullable Map<String, ClassifiableContent> packageContentMap,
             Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap) {
         dispatchContentSafetyAppServiceEvent(
                 userId,
@@ -324,9 +483,17 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                         return;
                     }
 
+                    ClassifiableContent appContent = content;
+                    if (packageContentMap != null) {
+                        ClassifiableContent customContent = packageContentMap.get(packageName);
+                        if (customContent != null) {
+                            appContent = customContent;
+                        }
+                    }
+
                     try {
                         service.onClassifyContent(
-                                content,
+                                appContent,
                                 new IContentSafetyCallback.Stub() {
                                     @Override
                                     @RequiresNoPermission
@@ -359,6 +526,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
             Map<String, CompletableFuture<ContentClassificationResult>> packageFutureMap,
             List<CompletableFuture<ContentClassificationResult>> futures,
             ClassifiableContent content,
+            @Nullable Map<String, ClassifiableContent> packageContentMap,
             IContentSafetyCallback callback) {
         var unused =
                 CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
@@ -419,7 +587,15 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                                     content.getId(), TYPE_UNCLASSIFIED));
                                     return null;
                                 })
-                        .whenComplete((v, throwable) -> IoUtils.closeQuietly(content.getData()));
+                        .whenComplete(
+                                (v, throwable) -> {
+                                    IoUtils.closeQuietly(content.getData());
+                                    if (packageContentMap != null) {
+                                        for (ClassifiableContent cc : packageContentMap.values()) {
+                                            IoUtils.closeQuietly(cc.getData());
+                                        }
+                                    }
+                                });
     }
 
     @Override
@@ -716,6 +892,13 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
             synchronized (mLock) {
                 mContentRestrictionSettings.dump(pw);
+                pw.println();
+                pw.println("Active multiplexing copy tasks (" + mActiveMultiplexers.size() + "):");
+                pw.increaseIndent();
+                for (StreamMultiplexer multiplexer : mActiveMultiplexers) {
+                    pw.println(multiplexer);
+                }
+                pw.decreaseIndent();
             }
         }
     }
