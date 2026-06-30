@@ -20,14 +20,18 @@
 //! Zygote parent process. It identifies pages that were copied (CoW'ed) but contain identical bytes
 //! (redundant CoWs).
 
-use clap::Parser;
-use std::cmp::{max, min};
-use std::fs::File;
-use std::io::{BufRead, BufReader, BufWriter, Write};
-use std::os::unix::fs::FileExt;
-use std::process::exit;
+use std::{
+    cmp::{max, min},
+    fmt::Display,
+    fs::File,
+    io::{BufRead, BufReader, BufWriter, Write},
+    os::unix::fs::FileExt,
+    path::PathBuf,
+};
 
-#[allow(dead_code)]
+use clap::Parser;
+use itertools::Itertools;
+
 #[derive(Debug, Clone)]
 struct MapRange {
     start: u64,
@@ -35,61 +39,63 @@ struct MapRange {
     name: String,
 }
 
-/**
- * Parses the /proc/<pid>/maps file to identify virtual memory areas (VMAs)
- * mapped in the address space of a process.
- */
-fn parse_maps(pid: i64) -> Vec<MapRange> {
-    let mut ranges = Vec::new();
-    let maps_path = format!("/proc/{}/maps", pid);
-    let file = match File::open(&maps_path) {
-        Ok(f) => f,
-        Err(_) => {
-            eprintln!("Failed to open maps for PID {}", pid);
-            return ranges;
-        }
-    };
+impl MapRange {
+    fn intersect(&self, other: &MapRange) -> Option<MapRange> {
+        let start = max(self.start, other.start);
+        let end = min(self.end, other.end);
 
-    let reader = BufReader::new(file);
-    for line in reader.lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => continue,
-        };
-
-        // /proc/<pid>/maps format is typically:
-        //   address           perms offset  dev   inode      pathname
-        // e.g.:
-        //   7f00123000-7f00124000 r-xp 00000000 08:01 123456     /system/lib64/libc.so
-        //   7f00124000-7f00125000 rw-p 00001000 00:00 0          [anonymous]
-        let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() < 5 {
-            continue;
-        }
-
-        // fields[0]: Virtual address range (start-end)
-        let range_str = fields[0];
-        // fields[5..]: Optional VMA pathname or label (e.g. "/system/lib64/libc.so", "[stack]")
-        let mut name =
-            if fields.len() > 5 { fields[5..].join(" ").trim().to_string() } else { String::new() };
-
-        if name.is_empty() {
-            name = "[anonymous]".to_string();
-        }
-
-        if let Some((start_str, end_str)) = range_str.split_once('-') {
-            let start = match u64::from_str_radix(start_str, 16) {
-                Ok(v) => v,
-                Err(_) => continue,
-            };
-            let end = match u64::from_str_radix(end_str, 16) {
-                Ok(v) => v,
-                Err(_) => continue,
-            };
-            ranges.push(MapRange { start, end, name });
+        if self.name == other.name && start < end {
+            Some(MapRange { start, end, name: self.name.clone() })
+        } else {
+            None
         }
     }
-    ranges
+
+    fn step_by(&self, step: usize) -> std::iter::StepBy<std::ops::Range<u64>> {
+        (self.start..self.end).step_by(step)
+    }
+}
+
+/// Parses the /proc/<pid>/maps file to identify virtual memory areas (VMAs)
+/// mapped in the address space of a process.  Because the kernel prints the
+/// memory regions in sorted order this function's output is also sorted.
+fn parse_maps(pid: i64) -> Vec<MapRange> {
+    let field_splitter = regex::Regex::new(r"\s+").unwrap();
+    let file = File::open(std::format!("/proc/{}/maps", pid))
+        .unwrap_or_else(|e| panic!("Failed to open maps for PID {pid}: {e}"));
+
+    BufReader::new(file)
+        .lines()
+        .map_while(Result::ok)
+        .filter_map(|line| {
+            // /proc/<pid>/maps format is typically:
+            //   address           perms offset  dev   inode      pathname
+            // e.g.:
+            //   7f00123000-7f00124000 r-xp 00000000 08:01 123456     /system/lib64/libc.so
+            //   7f00124000-7f00125000 rw-p 00001000 00:00 0          [anonymous]
+            let fields: Vec<&str> = field_splitter.splitn(line.trim(), 6).collect();
+
+            // fields[0]: Virtual address range (start-end)
+            if fields.len() >= 5
+                && let Some((start_str, end_str)) = fields[0].split_once('-')
+            {
+                match (u64::from_str_radix(start_str, 16), u64::from_str_radix(end_str, 16)) {
+                    (Ok(start), Ok(end)) => {
+                        Some(MapRange {
+                            start,
+                            end,
+
+                            // fields[5]: Optional VMA pathname or label (e.g. "/system/lib64/libc.so", "[stack]")
+                            name: fields.get(5).unwrap_or(&"[anonymous]").to_string(),
+                        })
+                    }
+                    _ => None,
+                }
+            } else {
+                None
+            }
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,31 +105,35 @@ struct PagemapEntry {
     swapped: bool,
 }
 
-/**
- * Retrieves information from /proc/<pid>/pagemap for a given virtual address.
- */
+/// Retrieves information from /proc/<pid>/pagemap for a given virtual address.
 fn get_pagemap_info(pagemap_file: &File, addr: u64, page_size: usize) -> Option<PagemapEntry> {
     // /proc/<pid>/pagemap contains a 64-bit (8-byte) entry for each virtual page.
     // The offset into the file is (virtual_page_number * 8 bytes).
     let entry_size = std::mem::size_of::<u64>() as u64;
     let offset = (addr / page_size as u64) * entry_size;
+
     let mut buf = [0u8; 8];
-    if pagemap_file.read_exact_at(&mut buf, offset).is_err() {
-        return None;
-    }
-    let entry = u64::from_ne_bytes(buf);
-    Some(PagemapEntry {
-        // Bit 63: Page is present in RAM
-        present: (entry & (1u64 << 63)) != 0,
-        // Bit 62: Page is swapped out
-        swapped: (entry & (1u64 << 62)) != 0,
-        // Bits 0-54: Page Frame Number (PFN), representing the physical page frame address
-        pfn: entry & ((1u64 << 55) - 1),
+    pagemap_file.read_exact_at(&mut buf, offset).ok().map(|_| {
+        let entry = u64::from_ne_bytes(buf);
+        PagemapEntry {
+            // Bit 63: Page is present in RAM
+            present: (entry & (1u64 << 63)) != 0,
+            // Bit 62: Page is swapped out
+            swapped: (entry & (1u64 << 62)) != 0,
+            // Bits 0-54: Page Frame Number (PFN), representing the physical page frame address
+            pfn: entry & ((1u64 << 55) - 1),
+        }
     })
 }
 
 #[derive(Default, Debug)]
 struct CoWStats {
+    // Parameters
+    page_size: usize,
+    zygote_pid: i64,
+    app_pid: i64,
+
+    // Stats
     total_pages: u64,
     shared_pages: u64, // present, same PFN (Page Frame Number: physical page address)
     cow_pages: u64,    // present, diff PFN (copied but different physical page)
@@ -145,143 +155,250 @@ struct CoWStats {
     hist_full_page: u64,
 }
 
-fn print_report(stats: &CoWStats, page_size: usize) {
-    let page_size_kb = (page_size / 1024) as u64;
-    println!("\n=== Detailed Page Stats (Overlapping VMAs) ===");
-    println!(
-        "Total pages in overlap: {} ({} KB)",
-        stats.total_pages,
-        stats.total_pages * page_size_kb
-    );
-    println!(
-        "  Both present, same PFN (shared): {} ({} KB)",
-        stats.shared_pages,
-        stats.shared_pages * page_size_kb
-    );
-    println!(
-        "  Both present, diff PFN (CoW'ed): {} ({} KB)",
-        stats.cow_pages,
-        stats.cow_pages * page_size_kb
-    );
-    println!(
-        "  App only present (newly pop.):  {} ({} KB)",
-        stats.app_only,
-        stats.app_only * page_size_kb
-    );
-    println!(
-        "  Zygote only present:            {} ({} KB)",
-        stats.zygote_only,
-        stats.zygote_only * page_size_kb
-    );
-    println!(
-        "  Both not present (lazy/unpop):  {} ({} KB)",
-        stats.unpopulated,
-        stats.unpopulated * page_size_kb
-    );
-    println!(
-        "  App swapped pages:              {} ({} KB)",
-        stats.app_swapped,
-        stats.app_swapped * page_size_kb
-    );
-    println!(
-        "  Zygote swapped pages:            {} ({} KB)",
-        stats.zygote_swapped,
-        stats.zygote_swapped * page_size_kb
-    );
-    println!("  Pagemap read errors:            {}", stats.pagemap_errors);
-    if stats.mem_read_errors > 0 {
-        println!("  Memory read errors (/proc/mem): {}", stats.mem_read_errors);
+impl CoWStats {
+    fn new(zygote_pid: i64, app_pid: i64) -> Self {
+        // SAFETY: Calling sysconf with _SC_PAGESIZE is safe and thread-safe on Android/Linux systems.
+        let page_size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) as usize };
+        println!("Detected system page size: {} bytes", page_size);
+
+        Self { page_size, zygote_pid, app_pid, ..Default::default() }
     }
 
-    println!("\n=== CoW Page Dirtiness Histogram ===");
-    let red_percent = if stats.cow_pages != 0 {
-        stats.hist_0 as f64 * 100.0 / stats.cow_pages as f64
-    } else {
-        0.0
-    };
-    println!(
-        "  0 bytes changed (Redundant CoW): {} ({} KB) - {:.5}%",
-        stats.hist_0,
-        stats.hist_0 * page_size_kb,
-        red_percent
-    );
-    println!(
-        "  1-8 bytes changed:               {} ({} KB)",
-        stats.hist_1_8,
-        stats.hist_1_8 * page_size_kb
-    );
-    println!(
-        "  9-64 bytes changed:              {} ({} KB)",
-        stats.hist_9_64,
-        stats.hist_9_64 * page_size_kb
-    );
-    println!(
-        "  65-512 bytes changed:            {} ({} KB)",
-        stats.hist_65_512,
-        stats.hist_65_512 * page_size_kb
-    );
-    println!(
-        "  513-{} bytes changed:          {} ({} KB)",
-        page_size - 1,
-        stats.hist_large,
-        stats.hist_large * page_size_kb
-    );
-    println!(
-        "  {} bytes changed (Full Rewrite): {} ({} KB)",
-        page_size,
-        stats.hist_full_page,
-        stats.hist_full_page * page_size_kb
-    );
+    fn update(&mut self, addresses: impl Iterator<Item = u64>, mut writer: Option<impl Write>) {
+        let zygote_pagemap = File::open(format!("/proc/{}/pagemap", self.zygote_pid))
+            .expect("Failed to open Zygote pagemap. Are you root?");
+        let app_pagemap = File::open(format!("/proc/{}/pagemap", self.app_pid))
+            .expect("Failed to open App pagemap. Are you root?");
+        let zygote_mem = File::open(format!("/proc/{}/mem", self.zygote_pid))
+            .expect("Failed to open Zygote mem. Are you root?");
+        let app_mem = File::open(format!("/proc/{}/mem", self.app_pid))
+            .expect("Failed to open App mem. Are you root?");
 
-    let non_redundant_cow = stats.cow_pages - stats.hist_0;
-    if non_redundant_cow > 0 {
-        println!(
-            "Average changed bytes per non-redundant page: {} bytes / {}",
-            stats.total_diff_bytes / non_redundant_cow,
-            page_size
-        );
+        let mut zygote_page: Vec<u8> = vec![0u8; self.page_size];
+        let mut app_page: Vec<u8> = vec![0u8; self.page_size];
+
+        for addr in addresses {
+            self.total_pages += 1;
+
+            let (z_entry, a_entry) = match (
+                get_pagemap_info(&zygote_pagemap, addr, self.page_size),
+                get_pagemap_info(&app_pagemap, addr, self.page_size),
+            ) {
+                (Some(z), Some(a)) => (z, a),
+                _ => {
+                    self.pagemap_errors += 1;
+                    continue;
+                }
+            };
+
+            if z_entry.swapped {
+                self.zygote_swapped += 1;
+            }
+            if a_entry.swapped {
+                self.app_swapped += 1;
+            }
+
+            if z_entry.present && a_entry.present {
+                if z_entry.pfn == a_entry.pfn {
+                    self.shared_pages += 1;
+                } else {
+                    self.cow_pages += 1;
+
+                    if zygote_mem.read_exact_at(&mut zygote_page, addr).is_ok()
+                        && app_mem.read_exact_at(&mut app_page, addr).is_ok()
+                    {
+                        let diff_bytes =
+                            zygote_page.iter().zip(&app_page).filter(|(z, a)| z != a).count();
+
+                        self.total_diff_bytes += diff_bytes as u64;
+
+                        if let Some(writer) = &mut writer {
+                            writer.write_all(format!("0x{:x} {}", addr, diff_bytes).as_bytes()).unwrap();
+                        }
+
+                        match diff_bytes {
+                            0 => self.hist_0 += 1,
+                            1..=8 => self.hist_1_8 += 1,
+                            9..=64 => self.hist_9_64 += 1,
+                            65..=512 => self.hist_65_512 += 1,
+                            _ if diff_bytes < self.page_size => self.hist_large += 1,
+                            _ => self.hist_full_page += 1,
+                        }
+                    } else {
+                        self.mem_read_errors += 1;
+                    }
+                }
+            } else if a_entry.present && !z_entry.present {
+                self.app_only += 1;
+            } else if z_entry.present && !a_entry.present {
+                self.zygote_only += 1;
+            } else {
+                self.unpopulated += 1;
+            }
+        }
     }
+}
 
-    let app_dirty_present = stats.cow_pages + stats.app_only;
-    println!("\n=== Roofline Memory Savings Estimates ===");
-    println!(
-        "App Active Dirty Memory (Present in overlapping VMAs): {} KB",
-        app_dirty_present * page_size_kb
-    );
+impl Display for CoWStats {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let page_size_kb = (self.page_size / 1024) as u64;
+        writeln!(f, "\n=== Detailed Page Stats (Overlapping VMAs) ===")?;
+        writeln!(
+            f,
+            "Total pages in overlap: {} ({} KB)",
+            self.total_pages,
+            self.total_pages * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  Both present, same PFN (shared): {} ({} KB)",
+            self.shared_pages,
+            self.shared_pages * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  Both present, diff PFN (CoW'ed): {} ({} KB)",
+            self.cow_pages,
+            self.cow_pages * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  App only present (newly pop.):  {} ({} KB)",
+            self.app_only,
+            self.app_only * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  Zygote only present:            {} ({} KB)",
+            self.zygote_only,
+            self.zygote_only * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  Both not present (lazy/unpop):  {} ({} KB)",
+            self.unpopulated,
+            self.unpopulated * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  App swapped pages:              {} ({} KB)",
+            self.app_swapped,
+            self.app_swapped * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  Zygote swapped pages:            {} ({} KB)",
+            self.zygote_swapped,
+            self.zygote_swapped * page_size_kb
+        )?;
+        writeln!(f, "  Pagemap read errors:            {}", self.pagemap_errors)?;
+        if self.mem_read_errors > 0 {
+            writeln!(f, "  Memory read errors (/proc/mem): {}", self.mem_read_errors)?;
+        }
 
-    let strict_savings_pct = if app_dirty_present != 0 {
-        stats.hist_0 as f64 * 100.0 / app_dirty_present as f64
-    } else {
-        0.0
-    };
-    println!(
-        "1. Savings from avoiding same-value CoW writes (strict redundant CoW): {} KB ({:.5}% of active dirty)",
-        stats.hist_0 * page_size_kb,
-        strict_savings_pct
-    );
+        writeln!(f, "\n=== CoW Page Dirtiness Histogram ===")?;
+        let red_percent = if self.cow_pages != 0 {
+            self.hist_0 as f64 * 100.0 / self.cow_pages as f64
+        } else {
+            0.0
+        };
+        writeln!(
+            f,
+            "  0 bytes changed (Redundant CoW): {} ({} KB) - {:.5}%",
+            self.hist_0,
+            self.hist_0 * page_size_kb,
+            red_percent
+        )?;
+        writeln!(
+            f,
+            "  1-8 bytes changed:               {} ({} KB)",
+            self.hist_1_8,
+            self.hist_1_8 * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  9-64 bytes changed:              {} ({} KB)",
+            self.hist_9_64,
+            self.hist_9_64 * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  65-512 bytes changed:            {} ({} KB)",
+            self.hist_65_512,
+            self.hist_65_512 * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  513-{} bytes changed:          {} ({} KB)",
+            self.page_size - 1,
+            self.hist_large,
+            self.hist_large * page_size_kb
+        )?;
+        writeln!(
+            f,
+            "  {} bytes changed (Full Rewrite): {} ({} KB)",
+            self.page_size,
+            self.hist_full_page,
+            self.hist_full_page * page_size_kb
+        )?;
 
-    let savings_64 = (stats.hist_0 + stats.hist_1_8 + stats.hist_9_64) * page_size_kb;
-    let savings_64_pct = if app_dirty_present != 0 {
-        savings_64 as f64 * 100.0 / app_dirty_present as f64
-    } else {
-        0.0
-    };
-    println!(
-        "2. Savings if we could avoid CoW for pages with <= 64 bytes changed: {} KB ({:.5}% of active dirty)",
-        savings_64, savings_64_pct
-    );
+        let non_redundant_cow = self.cow_pages - self.hist_0;
+        if non_redundant_cow > 0 {
+            writeln!(
+                f,
+                "Average changed bytes per non-redundant page: {} bytes / {}",
+                self.total_diff_bytes / non_redundant_cow,
+                self.page_size
+            )?;
+        }
 
-    let savings_512 =
-        (stats.hist_0 + stats.hist_1_8 + stats.hist_9_64 + stats.hist_65_512) * page_size_kb;
-    let savings_512_pct = if app_dirty_present != 0 {
-        savings_512 as f64 * 100.0 / app_dirty_present as f64
-    } else {
-        0.0
-    };
-    println!(
-        "3. Savings if we could avoid CoW for pages with <= 512 bytes changed: {} KB ({:.5}% of active dirty)",
-        savings_512, savings_512_pct
-    );
+        let app_dirty_present = self.cow_pages + self.app_only;
+        writeln!(f, "\n=== Roofline Memory Savings Estimates ===")?;
+        writeln!(
+            f,
+            "App Active Dirty Memory (Present in overlapping VMAs): {} KB",
+            app_dirty_present * page_size_kb
+        )?;
+
+        let strict_savings_pct = if app_dirty_present != 0 {
+            self.hist_0 as f64 * 100.0 / app_dirty_present as f64
+        } else {
+            0.0
+        };
+        writeln!(
+            f,
+            "1. Savings from avoiding same-value CoW writes (strict redundant CoW): {} KB ({:.5}% of active dirty)",
+            self.hist_0 * page_size_kb,
+            strict_savings_pct
+        )?;
+
+        let savings_64 = (self.hist_0 + self.hist_1_8 + self.hist_9_64) * page_size_kb;
+        let savings_64_pct = if app_dirty_present != 0 {
+            savings_64 as f64 * 100.0 / app_dirty_present as f64
+        } else {
+            0.0
+        };
+        writeln!(
+            f,
+            "2. Savings if we could avoid CoW for pages with <= 64 bytes changed: {} KB ({:.5}% of active dirty)",
+            savings_64, savings_64_pct
+        )?;
+
+        let savings_512 =
+            (self.hist_0 + self.hist_1_8 + self.hist_9_64 + self.hist_65_512) * page_size_kb;
+        let savings_512_pct = if app_dirty_present != 0 {
+            savings_512 as f64 * 100.0 / app_dirty_present as f64
+        } else {
+            0.0
+        };
+        writeln!(
+            f,
+            "3. Savings if we could avoid CoW for pages with <= 512 bytes changed: {} KB ({:.5}% of active dirty)",
+            savings_512, savings_512_pct
+        )?;
+
+        Ok(())
+    }
 }
 
 /// Command line arguments for cow_estimator.
@@ -289,7 +406,7 @@ fn print_report(stats: &CoWStats, page_size: usize) {
 #[command(
     about = "Estimate memory savings from avoiding redundant Copy-on-Write (CoW) page faults."
 )]
-struct Args {
+struct Config {
     /// Zygote process ID
     zygote_pid: i64,
 
@@ -297,157 +414,53 @@ struct Args {
     app_pid: i64,
 
     /// Optional path to output map file
-    out_map_file: Option<String>,
+    out_map_path: Option<PathBuf>,
 }
 
-/**
- * Main entry point.
- *
- * Usage: cow_estimator <zygote_pid> <app_pid> [out_map_file]
- */
+impl Config {
+    fn map_writer(&self) -> Option<BufWriter<File>> {
+        if let Some(path) = &self.out_map_path {
+            match File::create(path) {
+                Ok(file) => Some(BufWriter::new(file)),
+                Err(e) => {
+                    println!("Failed to create output map file {}: {e}", path.as_path().display());
+                    None
+                }
+            }
+        } else {
+            None
+        }
+    }
+}
+
+impl Display for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Zygote PID: {}, App PID: {}, Out Map Path: {:?}",
+            self.zygote_pid, self.app_pid, self.out_map_path
+        )
+    }
+}
+
+/// Main entry point.
+///
+/// Usage: cow_estimator <zygote_pid> <app_pid> [out_map_file]
 fn main() {
-    let args = Args::parse();
-    let zygote_pid = args.zygote_pid;
-    let app_pid = args.app_pid;
-    let out_map_path = args.out_map_file.as_deref().unwrap_or("");
+    let config = Config::parse();
+    println!("{config}");
 
-    println!("Zygote PID: {}, App PID: {}", zygote_pid, app_pid);
-    if !out_map_path.is_empty() {
-        println!("Output map file: {}", out_map_path);
-    }
+    let zygote_maps = parse_maps(config.zygote_pid);
+    let app_maps = parse_maps(config.app_pid);
 
-    // SAFETY: Calling sysconf with _SC_PAGESIZE is safe and thread-safe on Android/Linux systems.
-    let page_size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) as usize };
-    println!("Detected system page size: {} bytes", page_size);
+    let mut stats = CoWStats::new(config.zygote_pid, config.app_pid);
+    let page_size = stats.page_size;
+    let overlapping_pages = app_maps
+        .iter()
+        .cartesian_product(zygote_maps.iter())
+        .filter_map(|(app_range, zygote_range)| app_range.intersect(zygote_range))
+        .flat_map(|range| range.step_by(page_size));
+    stats.update(overlapping_pages, config.map_writer());
 
-    let zygote_maps = parse_maps(zygote_pid);
-    let app_maps = parse_maps(app_pid);
-
-    let zygote_pagemap = match File::open(format!("/proc/{}/pagemap", zygote_pid)) {
-        Ok(f) => f,
-        Err(_) => {
-            eprintln!("Failed to open Zygote pagemap. Are you root?");
-            exit(1);
-        }
-    };
-    let app_pagemap = match File::open(format!("/proc/{}/pagemap", app_pid)) {
-        Ok(f) => f,
-        Err(_) => {
-            eprintln!("Failed to open App pagemap. Are you root?");
-            exit(1);
-        }
-    };
-    let zygote_mem = match File::open(format!("/proc/{}/mem", zygote_pid)) {
-        Ok(f) => f,
-        Err(_) => {
-            eprintln!("Failed to open Zygote mem. Are you root?");
-            exit(1);
-        }
-    };
-    let app_mem = match File::open(format!("/proc/{}/mem", app_pid)) {
-        Ok(f) => f,
-        Err(_) => {
-            eprintln!("Failed to open App mem. Are you root?");
-            exit(1);
-        }
-    };
-
-    let mut out_map = if !out_map_path.is_empty() {
-        match File::create(out_map_path) {
-            Ok(f) => Some(BufWriter::new(f)),
-            Err(_) => {
-                eprintln!("Failed to open output map file: {}", out_map_path);
-                None
-            }
-        }
-    } else {
-        None
-    };
-
-    let mut stats = CoWStats::default();
-    let mut zygote_page = vec![0u8; page_size];
-    let mut app_page = vec![0u8; page_size];
-
-    for app_range in &app_maps {
-        for zygote_range in &zygote_maps {
-            let start = max(app_range.start, zygote_range.start);
-            let end = min(app_range.end, zygote_range.end);
-
-            if start >= end {
-                continue;
-            }
-
-            for addr in (start..end).step_by(page_size) {
-                stats.total_pages += 1;
-
-                let (z_entry, a_entry) = match (
-                    get_pagemap_info(&zygote_pagemap, addr, page_size),
-                    get_pagemap_info(&app_pagemap, addr, page_size),
-                ) {
-                    (Some(z), Some(a)) => (z, a),
-                    _ => {
-                        stats.pagemap_errors += 1;
-                        continue;
-                    }
-                };
-
-                if z_entry.swapped {
-                    stats.zygote_swapped += 1;
-                }
-                if a_entry.swapped {
-                    stats.app_swapped += 1;
-                }
-
-                if z_entry.present && a_entry.present {
-                    if z_entry.pfn == a_entry.pfn {
-                        stats.shared_pages += 1;
-                    } else {
-                        stats.cow_pages += 1;
-
-                        if zygote_mem.read_exact_at(&mut zygote_page, addr).is_ok()
-                            && app_mem.read_exact_at(&mut app_page, addr).is_ok()
-                        {
-                            let diff_bytes =
-                                zygote_page.iter().zip(&app_page).filter(|(z, a)| z != a).count()
-                                    as u64;
-
-                            stats.total_diff_bytes += diff_bytes;
-
-                            if let Some(ref mut f) = out_map {
-                                let _ = writeln!(f, "0x{:x} {}", addr, diff_bytes);
-                            }
-
-                            if diff_bytes == 0 {
-                                stats.hist_0 += 1;
-                            } else if diff_bytes <= 8 {
-                                stats.hist_1_8 += 1;
-                            } else if diff_bytes <= 64 {
-                                stats.hist_9_64 += 1;
-                            } else if diff_bytes <= 512 {
-                                stats.hist_65_512 += 1;
-                            } else if diff_bytes < page_size as u64 {
-                                stats.hist_large += 1;
-                            } else {
-                                stats.hist_full_page += 1;
-                            }
-                        } else {
-                            stats.mem_read_errors += 1;
-                        }
-                    }
-                } else if a_entry.present && !z_entry.present {
-                    stats.app_only += 1;
-                } else if z_entry.present && !a_entry.present {
-                    stats.zygote_only += 1;
-                } else {
-                    stats.unpopulated += 1;
-                }
-            }
-        }
-    }
-
-    if let Some(ref mut f) = out_map {
-        let _ = f.flush();
-    }
-
-    print_report(&stats, page_size);
+    println!("{stats}");
 }
