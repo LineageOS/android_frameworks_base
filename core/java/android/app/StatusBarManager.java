@@ -34,6 +34,7 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.annotation.UserIdInt;
+import android.annotation.WorkerThread;
 import android.app.admin.DevicePolicyManager;
 import android.app.compat.CompatChanges;
 import android.app.motioncues.MotionCuesService;
@@ -45,6 +46,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.media.INearbyMediaDevicesProvider;
 import android.media.INearbyMediaDevicesUpdateCallback;
@@ -83,8 +85,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 /**
@@ -703,6 +708,7 @@ public class StatusBarManager {
     private static final long MEDIA_CONTROL_MEDIA3_ACTIONS = 360196209L;
 
     private static final long SHOW_POWER_MENU_TIMEOUT_MILLIS = 5000L;
+    private static final long GET_AGENT_STATE_SCREEN_LOCATION_TIMEOUT_MILLIS = 3000L;
 
     @UnsupportedAppUsage
     private Context mContext;
@@ -2005,5 +2011,53 @@ public class StatusBarManager {
             throw ex.rethrowFromSystemServer();
         }
         return false;
+    }
+
+    /**
+     * Fetches the absolute on-screen bounds of the agent task state UI for the given display.
+     *
+     * If an {@link android.agenticon.AgentTaskEvent} is showing, then this method will return the
+     * on-screen bounds of the {@link android.agenticon.AgentTaskState} underneath, *not* the
+     * bounds of the temporary event.
+     *
+     * @param displayId the ID of the display to query for the on-screen location.
+     *
+     * @return the absolute on-screen bounds of the agent state icon for the given display. Returns
+     *     null if agent task state is not visible on the given display or if there was a problem
+     *     fetching the value.
+     *
+     * @throws ExecutionException if the calling package is not able to control agent tasks (see
+     *      {@link #canSetAgentTask}), or if there was an error fetching the value.
+     */
+    @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    @WorkerThread
+    @UserHandleAware
+    @Nullable
+    public Rect getAgentStateScreenLocation(int displayId) throws ExecutionException {
+
+        try {
+            final IStatusBarService svc = getService();
+            if (svc != null) {
+                AndroidFuture<Rect> future = new AndroidFuture<Rect>();
+                svc.getAgentStateScreenLocation(
+                        mContext.getPackageName(),
+                        mContext.getUserId(),
+                        displayId,
+                        future
+                );
+                try {
+                    return future.get(
+                            GET_AGENT_STATE_SCREEN_LOCATION_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+                } catch (ExecutionException e) {
+                    throw e;
+                } catch (InterruptedException | CancellationException | TimeoutException e) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 }

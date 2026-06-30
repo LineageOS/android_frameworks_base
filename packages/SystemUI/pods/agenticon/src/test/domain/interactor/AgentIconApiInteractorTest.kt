@@ -16,10 +16,12 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.agenticon.AgentTaskOutcome
+import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.statusbar.IAgentStateScreenLocationCallback
 import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.createAgentTaskEvent
@@ -59,6 +61,16 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
         override fun onError(message: String?) {
             this.error = message
+        }
+    }
+
+    private class FakeAgentStateScreenLocationCallback : IAgentStateScreenLocationCallback.Stub() {
+        var bounds: Rect? = null
+        var isCalled: Boolean = false
+
+        override fun onResult(bounds: Rect?) {
+            this.bounds = bounds
+            this.isCalled = true
         }
     }
 
@@ -385,5 +397,67 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isTrue()
             assertThat(callback.outcome!!.isEventShown).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun getAgentStateScreenLocation_returnsBoundsFromRepo() =
+        kosmos.runTest {
+            underTest.start()
+            val bounds = Rect(10, 20, 30, 40)
+            iconSceneRepository.updateAgentIconBounds(displayId = 0, bounds = bounds)
+
+            val callback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 0,
+                callback = callback,
+            )
+
+            assertThat(callback.isCalled).isTrue()
+            assertThat(callback.bounds).isEqualTo(bounds)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun getAgentStateScreenLocation_unmappedDisplay_returnsNull() =
+        kosmos.runTest {
+            underTest.start()
+            iconSceneRepository.updateAgentIconBounds(displayId = 0, bounds = Rect(10, 20, 30, 40))
+
+            val callback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 2,
+                callback = callback,
+            )
+
+            assertThat(callback.isCalled).isTrue()
+            assertThat(callback.bounds).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun getAgentStateScreenLocation_multipleDisplays_returnsCorrectBounds() =
+        kosmos.runTest {
+            underTest.start()
+            val primaryBounds = Rect(0, 0, 100, 100)
+            val secondaryBounds = Rect(200, 200, 300, 300)
+            iconSceneRepository.updateAgentIconBounds(displayId = 0, bounds = primaryBounds)
+            iconSceneRepository.updateAgentIconBounds(displayId = 2, bounds = secondaryBounds)
+
+            val primaryCallback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 0,
+                callback = primaryCallback,
+            )
+            val secondaryCallback = FakeAgentStateScreenLocationCallback()
+            fakeCommandQueuePodInterface.getAgentStateScreenLocation(
+                displayId = 2,
+                callback = secondaryCallback,
+            )
+
+            assertThat(primaryCallback.isCalled).isTrue()
+            assertThat(primaryCallback.bounds).isEqualTo(primaryBounds)
+            assertThat(secondaryCallback.isCalled).isTrue()
+            assertThat(secondaryCallback.bounds).isEqualTo(secondaryBounds)
         }
 }

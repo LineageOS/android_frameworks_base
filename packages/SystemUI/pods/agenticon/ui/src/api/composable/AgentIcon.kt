@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.Rect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,12 +34,15 @@ interface AgentIcon {
      *   changes. It should not be invoked for temporary whisper width changes. The agent icon width
      *   value will be used to align the rest of the status bar content to make room for the agent
      *   icon.
+     * @param onAgentIconBoundsChanged should be invoked whenever the on-screen coordinates of the
+     *   agent **icon** changes. It should not be invoked for temporary whisper size changes.
      */
     @Composable
     fun Content(
         viewModel: AgentIconViewModel,
         iconColor: Color,
         onAgentIconWidthChanged: (Dp) -> Unit,
+        onAgentIconBoundsChanged: (Rect?) -> Unit,
         modifier: Modifier,
     )
 
