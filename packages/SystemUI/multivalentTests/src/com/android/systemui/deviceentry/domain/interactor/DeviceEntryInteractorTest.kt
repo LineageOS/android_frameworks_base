@@ -218,7 +218,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(onDeviceEntered).hasSize(1)
 
             // WHEN the device is locked again
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             runCurrent()
 
             // THEN the flow has not emited on lock
@@ -295,7 +295,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(isDeviceEntered).isTrue()
 
             // Device locks due to timeout.
-            underTest.lockNow("timeout")
+            underTest.tryLockNow("timeout")
 
             // Verify device is no longer entered.
             assertThat(currentScene).isEqualTo(Scenes.Dream)
@@ -859,13 +859,13 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
 
             // Return to communal, lock device, and verify device is not entered
             switchToScene(Scenes.Communal)
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             assertThat(isDeviceEntered).isFalse()
             assertThat(isDeviceEnteredDirectly).isFalse()
         }
 
     @Test
-    fun lockNow_authMethodSecure_locksAndSwitchesToLockscreen() =
+    fun tryLockNow_authMethodSecure_locksAndSwitchesToLockscreen() =
         kosmos.runTest {
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
@@ -879,14 +879,14 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
 
             assertThat(isUnlocked).isFalse()
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         }
 
     @Test
-    fun lockNow_swipeAuthMethod_switchesToLockscreen() =
+    fun tryLockNow_swipeAuthMethod_switchesToLockscreen() =
         kosmos.runTest {
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
@@ -895,7 +895,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
@@ -903,7 +903,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun lockNow_swipeAuthMethod_whenDreamingRemainsDreamingAndAddsLockscreenToBackstack() =
+    fun tryLockNow_swipeAuthMethod_whenDreamingRemainsDreamingAndAddsLockscreenToBackstack() =
         kosmos.runTest {
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
@@ -930,7 +930,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Dream)
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Dream)
@@ -938,7 +938,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
         }
 
     @Test
-    fun lockNow_lockscreenDisabled_doesNothing() =
+    fun tryLockNow_lockscreenDisabled_doesNothing() =
         kosmos.runTest {
             val isUnlocked by collectLastValue(underTest.isUnlocked)
             val currentScene by collectLastValue(sceneInteractor.currentScene)
@@ -948,7 +948,7 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Gone)
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
 
             assertThat(isUnlocked).isTrue()
             assertThat(currentScene).isEqualTo(Scenes.Gone)

@@ -757,13 +757,13 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun lockNow() =
+    fun tryLockNow() =
         testScope.runTest {
             setLockAfterScreenTimeout(5000)
             val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
             unlockDeviceAndEnter()
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             runCurrent()
 
             assertThat(isUnlocked).isFalse()
@@ -775,7 +775,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             setLockAfterScreenTimeout(5000)
             val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
             unlockDeviceAndEnter()
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             runCurrent()
             assertThat(isUnlocked).isFalse()
 
@@ -791,7 +791,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             setLockAfterScreenTimeout(5000)
             val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
             unlockDeviceAndEnter()
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             runCurrent()
             assertThat(isUnlocked).isFalse()
 
@@ -805,7 +805,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
     // Regression test for b/457867010
     @Test
-    fun deviceUnlockStatus_doesLock_whenLockNowIsCalled_beforeAuthenticationMethodChanges() =
+    fun deviceUnlockStatus_doesLock_whenTryLockNowIsCalled_beforeAuthenticationMethodChanges() =
         testScope.runTest {
             val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
 
@@ -815,7 +815,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
             // Simulate user switch, where lock requesting is coming in before authentication method
             // is switched.
-            underTest.lockNow("test-reason")
+            underTest.tryLockNow("test-reason")
             authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Password)
             runCurrent()
 
@@ -834,7 +834,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             runCurrent()
 
             // 2. Lock the device for User A.
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             runCurrent()
             assertThat(isUnlocked).isFalse()
 
@@ -862,7 +862,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
             assertThat(isUnlocked).isTrue()
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             assertThat(isUnlocked).isTrue()
         }
 
@@ -891,7 +891,7 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
             assertThat(isUnlocked).isTrue()
 
-            underTest.lockNow("test")
+            underTest.tryLockNow("test")
             assertThat(isUnlocked).isTrue()
         }
 
@@ -1474,6 +1474,19 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
             // 4. Device should REMAIN locked because the auth result was for a different user
             assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        }
+
+    @Test
+    fun lockNowRequestDoesNotOverrideTrustState() =
+        testScope.runTest {
+            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+            assertThat(isUnlocked).isTrue()
+
+            underTest.tryLockNow("test", overrideTrustState = false)
+            runCurrent()
+
+            assertThat(isUnlocked).isTrue()
         }
 
     private fun TestScope.unlockDeviceAndEnter() {

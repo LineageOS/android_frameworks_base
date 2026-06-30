@@ -235,7 +235,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(1f)
 
             assertTrue("Can't drag down on keyguard", transitionController.canDragDown(childView))
@@ -254,7 +254,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(0f)
 
             assertFalse("Can drag down on keyguard", transitionController.canDragDown(childView))
@@ -273,7 +273,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(1f)
 
             assertFalse("Can drag down on keyguard", transitionController.canDragDown(childView))
@@ -293,7 +293,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(1f)
 
             val startY = 10f
@@ -341,7 +341,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(0f)
 
             val startY = 10f
@@ -387,7 +387,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(0f)
 
             val startY = 100f
@@ -432,7 +432,7 @@ class LockscreenShadeTransitionControllerTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            kosmos.deviceEntryInteractor.lockNow("test")
+            kosmos.deviceEntryInteractor.tryLockNow("test")
             kosmos.shadeTestUtil.setShadeExpansion(1f)
 
             val startY = 100f
