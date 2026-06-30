@@ -3644,6 +3644,7 @@ public final class TvInputManagerService extends SystemService {
         private final List<TvInputHardwareInfo> hardwareDeviceRemovedBuffer = new ArrayList<>();
         private final List<HdmiDeviceInfo> hdmiDeviceRemovedBuffer = new ArrayList<>();
         private final List<HdmiDeviceInfo> hdmiDeviceUpdatedBuffer = new ArrayList<>();
+        private final List<Integer> mNotifiedHardwareDeviceIds = new ArrayList<>();
 
         private ITvInputService service;
         private ServiceCallback callback;
@@ -3819,6 +3820,7 @@ public final class TvInputManagerService extends SystemService {
         serviceState.bound = false;
         serviceState.service = null;
         serviceState.callback = null;
+        serviceState.mNotifiedHardwareDeviceIds.clear();
     }
 
     @GuardedBy("mLock")
@@ -3979,7 +3981,11 @@ public final class TvInputManagerService extends SystemService {
                     serviceState.hdmiDeviceRemovedBuffer.clear();
                     for (TvInputHardwareInfo hardware : mTvInputHardwareManager.getHardwareList()) {
                         try {
-                            serviceState.service.notifyHardwareAdded(hardware);
+                            if (!serviceState.mNotifiedHardwareDeviceIds.contains(
+                                    hardware.getDeviceId())) {
+                                serviceState.service.notifyHardwareAdded(hardware);
+                                serviceState.mNotifiedHardwareDeviceIds.add(hardware.getDeviceId());
+                            }
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in notifyHardwareAdded", e);
                         }
@@ -4038,6 +4044,7 @@ public final class TvInputManagerService extends SystemService {
                     serviceState.bound = false;
                     serviceState.service = null;
                     serviceState.callback = null;
+                    serviceState.mNotifiedHardwareDeviceIds.clear();
 
                     abortPendingCreateSessionRequestsLocked(serviceState, null, mUserId);
                 }
@@ -4955,10 +4962,18 @@ public final class TvInputManagerService extends SystemService {
                     if (!serviceState.isHardware) {
                         continue;
                     }
+                    if (serviceState.mNotifiedHardwareDeviceIds.contains(info.getDeviceId())) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "onHardwareDeviceAdded: deviceId " + info.getDeviceId()
+                                    + " already notified. Skipping.");
+                        }
+                        continue;
+                    }
                     try {
                         bindService(serviceState, mCurrentUserId);
                         if (serviceState.service != null) {
                             serviceState.service.notifyHardwareAdded(info);
+                            serviceState.mNotifiedHardwareDeviceIds.add(info.getDeviceId());
                         }
                     } catch (RemoteException e) {
                         Slog.e(TAG, "error in notifyHardwareAdded", e);
@@ -4988,6 +5003,8 @@ public final class TvInputManagerService extends SystemService {
                     try {
                         bindService(serviceState, mCurrentUserId);
                         if (serviceState.service != null) {
+                            serviceState.mNotifiedHardwareDeviceIds.remove(
+                                    Integer.valueOf(info.getDeviceId()));
                             serviceState.service.notifyHardwareRemoved(info);
                         } else {
                             serviceState.hardwareDeviceRemovedBuffer.add(info);
