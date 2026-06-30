@@ -38,12 +38,14 @@ import android.util.Slog;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.RingBuffer;
+import com.android.server.SystemServerInitThreadPool;
 import com.android.server.multisensory.logging.MultisensoryPlaybackRecord;
 import com.android.server.multisensory.playback.MultisensoryPlayerDefault;
 import com.android.server.multisensory.playback.MultisensoryRemotePlayerScope;
 import com.android.server.multisensory.repository.MultisensoryRepository;
 
 import java.util.Locale;
+import java.util.concurrent.Future;
 
 /**
  * The scope under which the {@link MultisensoryService} operates. It serves as an environment that
@@ -125,14 +127,18 @@ public class MultisensoryServiceScope {
             @NonNull Vibrator deviceVibrator, @NonNull ContentResolver contentResolver) {
         mRepository.initialize(deviceVibrator, contentResolver);
         int[] tokens = MultisensoryManager.getMultisensoryTokens();
-        synchronized (mLock) {
-            for (int tokenConstant : tokens) {
-                String audioEffect = mRepository.getSoundEffect(tokenConstant);
-                if (audioEffect != null) {
-                    mDefaultPlayer.loadTokenSound(tokenConstant, audioEffect);
-                }
-            }
-        }
+        Future<?> unused = SystemServerInitThreadPool.submit(
+                () -> {
+                    for (int tokenConstant : tokens) {
+                        String audioEffect = mRepository.getSoundEffect(tokenConstant);
+                        if (audioEffect != null) {
+                            synchronized (mLock) {
+                                mDefaultPlayer.loadTokenSound(tokenConstant, audioEffect);
+                            }
+                        }
+                    }
+                },
+                TAG + ".initialize");
     }
 
     private void onRemotePlayerDropped(long droppedPlayerId) {
