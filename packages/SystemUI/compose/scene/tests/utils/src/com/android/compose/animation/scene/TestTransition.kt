@@ -44,7 +44,7 @@ import platform.test.motion.compose.recordMotion
 import platform.test.motion.golden.FeatureCapture
 import platform.test.motion.golden.TimeSeriesCaptureScope
 
-@DslMarker annotation class TransitionTestDsl
+@DslMarker annotation internal class TransitionTestDsl
 
 @TransitionTestDsl
 interface TransitionTestBuilder {
