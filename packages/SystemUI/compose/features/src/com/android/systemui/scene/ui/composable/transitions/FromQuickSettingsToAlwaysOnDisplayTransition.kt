@@ -35,6 +35,7 @@ fun TransitionBuilder.quickSettingsToAlwaysOnDisplayTransition() {
     // Fade out the Quick Settings elements first.
     fractionRange(end = 0.15f) {
         fade(ShadeHeader.Elements.ExpandedContent)
+        fade(ShadeHeader.Elements.AgentIcon)
         fade(ShadeHeader.Elements.Clock)
         fade(ShadeHeader.Elements.ShadeCarrierGroup)
         fade(QuickSettings.Elements.BrightnessSlider)
