@@ -58,7 +58,8 @@ run() {
 
 filter() {
     # "ravenwood" is a pseudo test, so ignore it.
-    grep -vE '^ravenwood$'
+    # Also ignore all the tests used by ravenrunner-tests.sh
+    grep -vE '^(ravenwood|RavenRunnerRavenTest.*)$'
 }
 
 # If module-info.json or this script itself is newer than the cache file,

@@ -39,6 +39,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class RavenwoodBugreportManager {
@@ -155,6 +156,7 @@ public class RavenwoodBugreportManager {
     }
 
     private static volatile File sLastBugreportFile;
+    private static final AtomicInteger sBugreportCounter = new AtomicInteger();
 
     /** Return true if a bugreport has been previously taken. Used only by unit tests. */
     @VisibleForTesting
@@ -185,9 +187,11 @@ public class RavenwoodBugreportManager {
      */
     @NonNull
     private static OutputStream createBugreportFile(
-            File path, LocalDateTime now, boolean forUser) {
+             File path, LocalDateTime now, boolean forUser) {
         File outputFile = new File(path.getAbsolutePath(),
                 "ravenwood-bugreport_" + now.format(RavenwoodUtils.LOG_FILE_TIMESTAMP_FORMATTER)
+                        + "_" + RavenwoodEnvironment.getCurrentPid()
+                        + "_" + sBugreportCounter.incrementAndGet()
                         + ".txt");
 
         try {
