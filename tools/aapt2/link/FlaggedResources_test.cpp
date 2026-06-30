@@ -482,14 +482,38 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsBeforeAvailable) {
       out_apk,
   };
 
-  test::TestDiagnosticsImpl diag;
-  ASSERT_FALSE(Link(link_args, compiled_files_dir, &diag));
-  SCOPED_TRACE(diag.GetLog());
-  ASSERT_TRUE(diag.GetLog().contains(
-      "error: style resource "
-      "'com.aapt.command.test:style/style1' contains flagged elements, "
-      "which requires minSdkVersion or resource config version >= "
-      "10000 (current minSdkVersion is 36 and resource config version is 0.0)"));
+  ASSERT_TRUE(Link(link_args, compiled_files_dir, &noop_diag));
+
+  auto loaded_apk = LoadedApk::LoadApkFromPath(out_apk, &noop_diag);
+  auto search_result = loaded_apk->GetResourceTable()->FindResource(
+      test::ParseNameOrDie("com.aapt.command.test:style/style1"));
+  ASSERT_TRUE(search_result.has_value());
+  auto* entry = search_result->entry;
+  ASSERT_EQ(entry->values.size(), 2);
+
+  // Find the fallback and the split
+  ResourceConfigValue* fallback = nullptr;
+  ResourceConfigValue* split = nullptr;
+  for (auto& val : entry->values) {
+    if (val->config.sdkVersion == MIN_FLAGGED_BAG_ELEMENTS_SDK &&
+        val->config.minorVersion == MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION) {
+      split = val.get();
+    } else if (val->config.sdkVersion == 0) {
+      fallback = val.get();
+    }
+  }
+  ASSERT_NE(fallback, nullptr);
+  ASSERT_NE(split, nullptr);
+
+  // Verify Split (v37.2) has flagged elements intact
+  auto* split_style = ValueCast<Style>(split->value.get());
+  ASSERT_NE(split_style, nullptr);
+  EXPECT_TRUE(split_style->HasFlaggedElements());
+
+  // Verify Fallback (v0) is stripped
+  auto* fallback_style = ValueCast<Style>(fallback->value.get());
+  ASSERT_NE(fallback_style, nullptr);
+  EXPECT_FALSE(fallback_style->HasFlaggedElements());
 }
 
 TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsConfigSDKHighEnough) {
@@ -551,7 +575,7 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsMinSDKHighEnough) {
   const std::string out_apk = GetTestPath("out.apk");
   std::vector<std::string> link_args = {
       "--manifest",
-      GetDefaultManifest(kDefaultPackageName, MIN_FLAGGED_BAG_ELEMENTS_SDK),
+      GetDefaultManifest(kDefaultPackageName, MIN_FLAGGED_BAG_ELEMENTS_SDK + 1),
       "-o",
       out_apk,
   };
@@ -578,7 +602,7 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElements) {
   const std::string out_apk = GetTestPath("out.apk");
   std::vector<std::string> link_args = {
       "--manifest",
-      GetDefaultManifest(kDefaultPackageName, MIN_FLAGGED_BAG_ELEMENTS_SDK),
+      GetDefaultManifest(kDefaultPackageName, MIN_FLAGGED_BAG_ELEMENTS_SDK + 1),
       "-o",
       out_apk,
   };
@@ -638,7 +662,7 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagOnArrayElements) {
   const std::string out_apk = GetTestPath("out.apk");
   std::vector<std::string> link_args = {
       "--manifest",
-      GetDefaultManifest(kDefaultPackageName, MIN_FLAGGED_BAG_ELEMENTS_SDK),
+      GetDefaultManifest(kDefaultPackageName, MIN_FLAGGED_BAG_ELEMENTS_SDK + 1),
       "-o",
       out_apk,
   };

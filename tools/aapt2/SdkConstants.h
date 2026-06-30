@@ -66,8 +66,18 @@ enum : ApiVersion {
   SDK_CUR_DEVELOPMENT = 10000,
 };
 
-inline constexpr ApiVersion MIN_FLAGGED_BAG_ELEMENTS_SDK = SDK_CUR_DEVELOPMENT;
-inline constexpr uint16_t MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION = 0;
+inline constexpr ApiVersion MIN_FLAGGED_BAG_ELEMENTS_SDK = SDK_CINNAMON_BUN;
+inline constexpr uint16_t MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION = 2;
+
+// Returns true if the given SDK version and minor version meet or exceed the
+// minimum required version for flagged bag elements. Note that if the major
+// SDK version is greater than the minimum, the minor version is always
+// considered sufficient.
+inline bool IsSufficientForFlaggedBagElements(ApiVersion sdk_version, uint16_t minor_version = 0) {
+  return (sdk_version > MIN_FLAGGED_BAG_ELEMENTS_SDK) ||
+         (sdk_version == MIN_FLAGGED_BAG_ELEMENTS_SDK &&
+          minor_version >= MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION);
+}
 
 ApiVersion FindAttributeSdkLevel(const ResourceId& id);
 std::optional<ApiVersion> GetDevelopmentSdkCodeNameVersion(android::StringPiece code_name);

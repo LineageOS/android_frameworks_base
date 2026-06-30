@@ -58,6 +58,7 @@
 #include "java/ProguardRules.h"
 #include "link/FeatureFlagsFilter.h"
 #include "link/FlagNotEnabledResourceRemover.h"
+#include "link/FlaggedBagVersioner.h"
 #include "link/FlaggedXmlVersioner.h"
 #include "link/Linkers.h"
 #include "link/ManifestFixer.h"
@@ -1908,6 +1909,11 @@ class Linker {
   bool WriteApk(IArchiveWriter* writer, proguard::KeepSet* keep_set, xml::XmlResource* manifest,
                 ResourceTable* table) {
     TRACE_CALL();
+    FlaggedBagVersioner versioner(options_.feature_flag_values);
+    if (!versioner.Process(context_, table)) {
+      return false;
+    }
+
     FlagDisabledStringVisitor visitor(table->string_pool);
 
     for (auto& package : table->packages) {
@@ -1926,13 +1932,9 @@ class Linker {
               //   because an app with minSdkVersion = X can run on X.0 which does not
               //   support the feature.
               const bool min_sdk_sufficient =
-                  (context_->GetMinSdkVersion() > MIN_FLAGGED_BAG_ELEMENTS_SDK) ||
-                  (context_->GetMinSdkVersion() == MIN_FLAGGED_BAG_ELEMENTS_SDK &&
-                   MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION == 0);
-              const bool config_sufficient =
-                  (config_value->config.sdkVersion > MIN_FLAGGED_BAG_ELEMENTS_SDK) ||
-                  (config_value->config.sdkVersion == MIN_FLAGGED_BAG_ELEMENTS_SDK &&
-                   config_value->config.minorVersion >= MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION);
+                  IsSufficientForFlaggedBagElements(context_->GetMinSdkVersion());
+              const bool config_sufficient = IsSufficientForFlaggedBagElements(
+                  config_value->config.sdkVersion, config_value->config.minorVersion);
 
               if (!min_sdk_sufficient && !config_sufficient) {
                 auto diag_message = android::DiagMessage(config_value->value->GetSource());
