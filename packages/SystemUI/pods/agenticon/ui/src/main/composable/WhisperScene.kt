@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
@@ -70,6 +71,7 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.extraLarge),
                 contentScale = ContentScale.Crop,
+                alignment = Alignment.CenterStart,
             )
 
             val text = viewModel.text
@@ -109,12 +111,15 @@ private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): 
     val painter = rememberDrawablePainter(drawable)
     DisposableEffect(painter) {
         val loadedDrawable = drawable
-        // TODO: b/514310130 - Support other forms of animated icons.
-        if (loadedDrawable is AnimatedVectorDrawable) {
-            loadedDrawable.forceAnimationOnUI()
+        if (loadedDrawable is Animatable) {
+            if (loadedDrawable is AnimatedVectorDrawable) {
+                loadedDrawable.forceAnimationOnUI()
+            } else {
+                loadedDrawable.start()
+            }
         }
         onDispose {
-            if (loadedDrawable is AnimatedVectorDrawable) {
+            if (loadedDrawable is Animatable) {
                 loadedDrawable.stop()
             }
         }
