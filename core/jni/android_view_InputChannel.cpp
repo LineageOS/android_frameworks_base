@@ -119,7 +119,7 @@ jobject android_view_InputChannel_createJavaObject(JNIEnv* env,
     }
 
     env->CallVoidMethod(javaInputChannel, gInputChannelClassInfo.mSetNativeInputChannel, ptr);
-    if (env->ExceptionOccurred()) {
+    if (env->ExceptionCheck()) {
         ALOGE("Failed to set native ptr to the Java InputChannel for channel %s.",
               inputChannel->getName().c_str());
         return nullptr;
