@@ -322,7 +322,7 @@ public final class ContextualModeManagerService extends SystemService {
                 mUserProfiles.updateCache(context);
                 mZenModeHelper.onUserRemoved(userId);
                 mConditionProviders.onUserRemoved(userId);
-                getNotificationManagerInternal().triggerSettingsWrite();
+                triggerSettingsWrite();
             } else if (action.equals(Intent.ACTION_USER_UNLOCKED)) {
                 final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, USER_NULL);
                 mUserProfiles.updateCache(context);
@@ -403,7 +403,7 @@ public final class ContextualModeManagerService extends SystemService {
             mZenModeHelper.addCallback(new ZenModeHelper.Callback() {
                 @Override
                 public void onConfigApplied() {
-                    getNotificationManagerInternal().triggerSettingsWrite();
+                    triggerSettingsWrite();
                     getContext().sendBroadcastAsUser(
                             new Intent(
                                     NotificationManager.ACTION_ZEN_CONFIGURATION_CHANGED_INTERNAL)
@@ -417,7 +417,7 @@ public final class ContextualModeManagerService extends SystemService {
                         Slog.d(TAG, "onConfigChanged: user=" + user);
                     }
                     refreshModesCache(user, /* async= */ true);
-                    getNotificationManagerInternal().triggerSettingsWrite();
+                    triggerSettingsWrite();
                 }
 
                 @Override
@@ -433,9 +433,12 @@ public final class ContextualModeManagerService extends SystemService {
                                 mZenModeHelper.getZenModeListenerInterruptionFilter();
                         if (interruptionFilter == mInterruptionFilter) return;
                         mInterruptionFilter = interruptionFilter;
-                        getNotificationManagerInternal().onInterruptionFilterChanged(
-                                interruptionFilter);
-                        getNotificationManagerInternal().triggerRankingSort();
+                        getNotificationManagerInternal();
+                        if (mNotificationManagerInternal != null) {
+                            mNotificationManagerInternal.onInterruptionFilterChanged(
+                                    interruptionFilter);
+                            mNotificationManagerInternal.triggerRankingSort();
+                        }
                     });
                 }
 
@@ -460,7 +463,10 @@ public final class ContextualModeManagerService extends SystemService {
                         intent.putExtra(EXTRA_NOTIFICATION_POLICY, newConsolidatedPolicy);
                         sendRegisteredOnlyBroadcast(intent);
 
-                        getNotificationManagerInternal().triggerRankingSort();
+                        getNotificationManagerInternal();
+                        if (mNotificationManagerInternal != null) {
+                            mNotificationManagerInternal.triggerRankingSort();
+                        }
                     });
                 }
 
@@ -609,6 +615,13 @@ public final class ContextualModeManagerService extends SystemService {
         return mBinderService;
     }
 
+    private void triggerSettingsWrite() {
+        getNotificationManagerInternal();
+        if (mNotificationManagerInternal != null) {
+            mNotificationManagerInternal.triggerSettingsWrite();
+        }
+    }
+
     private void sendRegisteredOnlyBroadcast(String action) {
         sendRegisteredOnlyBroadcast(new Intent(action));
     }
@@ -674,10 +687,7 @@ public final class ContextualModeManagerService extends SystemService {
                                 .setPackage(pkg)
                                 .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
                         UserHandle.of(userId), null);
-                getNotificationManagerInternal();
-                if (mNotificationManagerInternal != null) {
-                    mNotificationManagerInternal.triggerSettingsWrite();
-                }
+                triggerSettingsWrite();
             }
         } finally {
             Binder.restoreCallingIdentity(identity);
@@ -1454,7 +1464,7 @@ public final class ContextualModeManagerService extends SystemService {
                 allowDndPackages(userId);
             }
             if (removed) {
-                getNotificationManagerInternal().triggerSettingsWrite();
+                triggerSettingsWrite();
             }
         }
 
@@ -1569,7 +1579,7 @@ public final class ContextualModeManagerService extends SystemService {
                                 .setPackage(packageName)
                                 .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
                         UserHandle.of(userId), null);
-                getNotificationManagerInternal().triggerSettingsWrite();
+                triggerSettingsWrite();
             }
         }
 
