@@ -1,0 +1,55 @@
+//
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_team: "trendy_team_android_core_graphics_stack",
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_test {
+    name: "HagcDemo",
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
+    asset_dirs: ["assets"],
+    platform_apis: true,
+    certificate: "platform",
+    static_libs: [
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.annotation_annotation",
+        "androidx.compose.animation_animation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.media3.media3-exoplayer",
+        "androidx.media3.media3-common",
+        "androidx.media3.media3-datasource",
+        "androidx.tracing_tracing",
+        "gson",
+        "kotlinx_coroutines_android",
+    ],
+}

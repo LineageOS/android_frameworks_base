@@ -54,6 +54,7 @@ import android.view.Surface;
 import android.view.Surface.Rotation;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl_ravenwood;
+import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
 import android.view.accessibility.IAccessibilityManager;
@@ -369,15 +370,21 @@ public class RavenwoodSystemServer {
             res.insetsState.setDisplayFrame(new Rect(0, 0, width, height));
         }
 
-        private static void fillAddWindowResult(AddWindowResult addWindowResult) {
+        private static void fillAddWindowResult(WindowManager.LayoutParams attrs,
+                AddWindowResult addWindowResult) {
             addWindowResult.relayoutResult = new WindowRelayoutResult();
             var driver = android.app.RavenwoodAppDriver.getInstance();
             fillWindowRelayoutResult(addWindowResult.relayoutResult,
                     driver.getDisplayLogicalWidth(),
                     driver.getDisplayLogicalHeight());
-            InputChannel[] channels = InputChannel.openInputChannelPair("ravenwood-window");
-            addWindowResult.inputChannel = channels[0];
-            channels[1].dispose();
+            if (attrs != null && (attrs.inputFeatures
+                    & WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) != 0) {
+                addWindowResult.inputChannel = null;
+            } else {
+                InputChannel[] channels = InputChannel.openInputChannelPair("ravenwood-window");
+                addWindowResult.inputChannel = channels[0];
+                channels[1].dispose();
+            }
         }
 
         public static final IWindowSession sIBinder =
@@ -385,11 +392,13 @@ public class RavenwoodSystemServer {
                     return switch (method.getName()) {
                         case "getWindowId" -> (Object) null;
                         case "addToDisplay" -> {
-                            fillAddWindowResult((AddWindowResult) args[5]);
+                            fillAddWindowResult((WindowManager.LayoutParams) args[1],
+                                    (AddWindowResult) args[5]);
                             yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
                         }
                         case "addToDisplayAsUser" -> {
-                            fillAddWindowResult((AddWindowResult) args[6]);
+                            fillAddWindowResult((WindowManager.LayoutParams) args[1],
+                                    (AddWindowResult) args[6]);
                             yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
                         }
                         case "relayout", "relayout2" -> {

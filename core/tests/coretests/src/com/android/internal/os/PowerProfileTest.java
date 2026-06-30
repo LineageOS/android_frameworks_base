@@ -29,7 +29,6 @@ import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.ravenwood.RavenwoodRule;
 import android.util.Xml;
 
@@ -135,7 +134,6 @@ public class PowerProfileTest {
                 PowerProfile.POWER_BLUETOOTH_CONTROLLER_OPERATING_VOLTAGE));
     }
 
-    @DisabledOnRavenwood
     @Test
     public void configDefaults() throws XmlPullParserException {
         Resources mockResources = mock(Resources.class);

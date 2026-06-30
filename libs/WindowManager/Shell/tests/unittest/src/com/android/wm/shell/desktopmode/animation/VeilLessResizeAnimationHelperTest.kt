@@ -29,6 +29,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Answers
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
@@ -72,29 +73,35 @@ class VeilLessResizeAnimationHelperTest : ShellTestCase() {
                 animationConfig = animationConfig,
             )
         val initialBounds = Rect(0, 0, 100, 100)
-        val startTx = mock<SurfaceControl.Transaction>()
+        val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
 
         helper.start(startTx, rootLeash, initialBounds)
 
-        // Verify snapshot setup
-        verify(startTx).reparent(snapshot, rootLeash)
-        verify(startTx).setLayer(snapshot, Integer.MAX_VALUE - 1)
-        verify(startTx).hide(taskLeash)
-        verify(startTx).setPosition(snapshot, 0f, 0f)
-        verify(startTx).setWindowCrop(snapshot, 100, 100)
+        // Verify container and snapshot setup
+        val containerCaptor = argumentCaptor<SurfaceControl>()
+        verify(startTx).reparent(eq(snapshot), containerCaptor.capture())
+        val container = containerCaptor.firstValue
 
-        // Verify show calls: one for snapshot, one for background
+        verify(startTx).setLayer(container, Integer.MAX_VALUE - 1)
+        verify(startTx).setPosition(container, 0f, 0f)
+        verify(startTx).setWindowCrop(container, 100, 100)
+
+        verify(startTx).reparent(snapshot, container)
+        verify(startTx).setLayer(snapshot, 1)
+        verify(startTx).setPosition(snapshot, 0f, 0f)
+        verify(startTx).hide(taskLeash)
+
+        // Verify show calls: container, background
         val showCaptor = argumentCaptor<SurfaceControl>()
         verify(startTx, times(2)).show(showCaptor.capture())
-        assertThat(showCaptor.allValues).contains(snapshot)
+        val background = showCaptor.allValues.first { it != container }
 
         // Verify background setup (color is BLUE)
         val expectedColor = Color.valueOf(Color.BLUE)
         val expectedColorArray =
             floatArrayOf(expectedColor.red(), expectedColor.green(), expectedColor.blue())
-        val backgroundLeash = showCaptor.allValues.first { it != snapshot }
-        verify(startTx).setColor(eq(backgroundLeash), eq(expectedColorArray))
-        verify(startTx).setLayer(eq(backgroundLeash), eq(-1))
+        verify(startTx).setColor(eq(background), eq(expectedColorArray))
+        verify(startTx).setLayer(eq(background), eq(0))
     }
 
     @Test
@@ -109,18 +116,22 @@ class VeilLessResizeAnimationHelperTest : ShellTestCase() {
                 taskInfo = taskInfo,
                 animationConfig = animationConfig,
             )
-        val startTx = mock<SurfaceControl.Transaction>()
+        val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.start(startTx, rootLeash, Rect(0, 0, 100, 100))
 
-        val updateTx = mock<SurfaceControl.Transaction>()
+        val containerCaptor = argumentCaptor<SurfaceControl>()
+        verify(startTx).reparent(eq(snapshot), containerCaptor.capture())
+        val container = containerCaptor.firstValue
+
+        val updateTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         val currentBounds = Rect(0, 0, 120, 120)
         helper.update(updateTx, interpolatedFraction = 0.4f, currentBounds = currentBounds)
 
         // Verify updateTx interactions
         verify(updateTx).hide(taskLeash)
-        verify(updateTx).setPosition(snapshot, 0f, 0f)
-        verify(updateTx).setWindowCrop(snapshot, 120, 120)
-        verify(updateTx, never()).hide(snapshot)
+        verify(updateTx).setPosition(container, 0f, 0f)
+        verify(updateTx).setWindowCrop(container, 120, 120)
+        verify(updateTx, never()).hide(container)
         verify(updateTx, never()).show(taskLeash)
     }
 
@@ -136,15 +147,19 @@ class VeilLessResizeAnimationHelperTest : ShellTestCase() {
                 taskInfo = taskInfo,
                 animationConfig = animationConfig,
             )
-        val startTx = mock<SurfaceControl.Transaction>()
+        val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.start(startTx, rootLeash, Rect(0, 0, 100, 100))
 
-        val updateTx = mock<SurfaceControl.Transaction>()
+        val containerCaptor = argumentCaptor<SurfaceControl>()
+        verify(startTx).reparent(eq(snapshot), containerCaptor.capture())
+        val container = containerCaptor.firstValue
+
+        val updateTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         val currentBounds = Rect(0, 0, 180, 180)
         helper.update(updateTx, interpolatedFraction = 0.6f, currentBounds = currentBounds)
 
-        // Should swap: hide snapshot, show task leash
-        verify(updateTx).hide(snapshot)
+        // Should swap: hide snapshot container, show task leash
+        verify(updateTx).hide(container)
         verify(updateTx).show(taskLeash)
     }
 
@@ -160,16 +175,20 @@ class VeilLessResizeAnimationHelperTest : ShellTestCase() {
                 taskInfo = taskInfo,
                 animationConfig = animationConfig,
             )
-        val startTx = mock<SurfaceControl.Transaction>()
+        val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.start(startTx, rootLeash, Rect(0, 0, 100, 100))
 
-        val cleanUpTx = mock<SurfaceControl.Transaction>()
+        val containerCaptor = argumentCaptor<SurfaceControl>()
+        verify(startTx).reparent(eq(snapshot), containerCaptor.capture())
+        val container = containerCaptor.firstValue
+
+        val cleanUpTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.cleanUp(cleanUpTx)
 
-        verify(cleanUpTx).hide(snapshot)
+        verify(cleanUpTx).hide(container)
         verify(cleanUpTx).show(taskLeash)
-        // should remove background
-        verify(cleanUpTx).remove(any())
+        // should remove background and container
+        verify(cleanUpTx, times(2)).remove(any())
     }
 
     @Test
@@ -184,21 +203,25 @@ class VeilLessResizeAnimationHelperTest : ShellTestCase() {
                 taskInfo = taskInfo,
                 animationConfig = animationConfig,
             )
-        val startTx = mock<SurfaceControl.Transaction>()
+        val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.start(startTx, rootLeash, Rect(0, 0, 100, 100))
 
-        val updateTx = mock<SurfaceControl.Transaction>()
+        val containerCaptor = argumentCaptor<SurfaceControl>()
+        verify(startTx).reparent(eq(snapshot), containerCaptor.capture())
+        val container = containerCaptor.firstValue
+
+        val updateTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.update(updateTx, interpolatedFraction = 0.6f, Rect(0, 0, 180, 180))
 
-        val cleanUpTx = mock<SurfaceControl.Transaction>()
+        val cleanUpTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
         helper.cleanUp(cleanUpTx)
 
-        // Should NOT hide snapshot or show leash in cleanUpTx because it already happened in
+        // Should NOT hide snapshot container or show leash in cleanUpTx because it already happened in
         // updateTx
-        verify(cleanUpTx, never()).hide(snapshot)
+        verify(cleanUpTx, never()).hide(container)
         verify(cleanUpTx, never()).show(taskLeash)
 
-        // CleanUp should remove background
-        verify(cleanUpTx).remove(any())
+        // CleanUp should remove background and container
+        verify(cleanUpTx, times(2)).remove(any())
     }
 }

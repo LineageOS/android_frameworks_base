@@ -34,7 +34,7 @@ public class BadgeExtractor implements NotificationSignalExtractor {
         if (DBG) Slog.d(TAG, "Initializing  " + getClass().getSimpleName() + ".");
     }
 
-    public RankingReconsideration process(NotificationRecord record) {
+    public RankingReconsideration process(NotificationRecord old, NotificationRecord record) {
         if (record == null || record.getNotification() == null) {
             if (DBG) Slog.d(TAG, "skipping empty notification");
             return null;

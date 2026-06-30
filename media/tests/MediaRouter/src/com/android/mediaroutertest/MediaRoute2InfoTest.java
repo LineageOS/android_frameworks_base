@@ -21,6 +21,7 @@ import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.media.MediaRoute2Info;
+import android.os.Bundle;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -68,5 +69,100 @@ public class MediaRoute2InfoTest {
     public void invalidConstantHasExpectedValue() {
         assertThat(MediaRoute2Info.getRoutingTypeString(Integer.MAX_VALUE))
                 .startsWith(UNKNOWN_TYPE_STRING);
+    }
+
+    @Test
+    public void equals_withIdenticalFields_returnsTrue() {
+        MediaRoute2Info route1 = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .build();
+        MediaRoute2Info route2 = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .build();
+
+        assertThat(route1).isEqualTo(route2);
+        assertThat(route1.hashCode()).isEqualTo(route2.hashCode());
+    }
+
+    @Test
+    public void equals_withDifferentFields_returnsFalse() {
+        MediaRoute2Info route1 = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .build();
+        MediaRoute2Info route2 = new MediaRoute2Info.Builder("id2", "name")
+                .addFeature("feature")
+                .build();
+
+        assertThat(route1).isNotEqualTo(route2);
+    }
+
+    @Test
+    public void equals_withDifferentExtras_returnsTrue() {
+        Bundle extras1 = new Bundle();
+        extras1.putString("key", "value1");
+        MediaRoute2Info route1 = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setExtras(extras1)
+                .build();
+
+        Bundle extras2 = new Bundle();
+        extras2.putString("key", "value2");
+        MediaRoute2Info route2 = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setExtras(extras2)
+                .build();
+
+        assertThat(route1).isEqualTo(route2);
+    }
+
+    @Test
+    public void getId_withProviderId_returnsUniqueId() {
+        MediaRoute2Info route = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setProviderId("providerId")
+                .build();
+        // MediaRouter2Utils.toUniqueId("providerId", "id") -> "providerId:id"
+        assertThat(route.getId()).isEqualTo("providerId:id");
+    }
+
+    @Test
+    public void isVisibleTo_publicVisibility_returnsTrue() {
+        MediaRoute2Info route = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setVisibilityPublic()
+                .build();
+        assertThat(route.isVisibleTo("com.example.any")).isTrue();
+    }
+
+    @Test
+    public void isVisibleTo_providerPackage_returnsTrue() {
+        MediaRoute2Info route = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setProviderPackageName("com.example.provider")
+                .setVisibilityRestricted(Set.of())
+                .build();
+        assertThat(route.isVisibleTo("com.example.provider")).isTrue();
+    }
+
+    @Test
+    public void isVisibleTo_allowedPackage_returnsTrue() {
+        MediaRoute2Info route = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setVisibilityRestricted(Set.of("com.example.allowed"))
+                .build();
+        assertThat(route.isVisibleTo("com.example.allowed")).isTrue();
+        assertThat(route.isVisibleTo("com.example.other")).isFalse();
+    }
+
+    @Test
+    public void isVisibleTo_privilegedAccess_returnsTrueWhenCallerIsPrivileged() {
+        MediaRoute2Info route = new MediaRoute2Info.Builder("id", "name")
+                .addFeature("feature")
+                .setVisibilityRestricted(Set.of(), /* alsoAllowPrivileged= */ true)
+                .build();
+        assertThat(route.isVisibleTo("com.example.other",
+                /* callerIsPrivileged= */ true)).isTrue();
+        assertThat(route.isVisibleTo("com.example.other",
+                /* callerIsPrivileged= */ false)).isFalse();
     }
 }

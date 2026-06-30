@@ -99,7 +99,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_NO_OVERRIDE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_NO_OVERRIDE, r.getPackageVisibilityOverride());
     }
@@ -117,7 +117,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_NO_OVERRIDE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_SECRET, r.getPackageVisibilityOverride());
     }
@@ -135,7 +135,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_NO_OVERRIDE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_PRIVATE, r.getPackageVisibilityOverride());
     }
@@ -154,7 +154,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_NO_OVERRIDE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_SECRET, r.getPackageVisibilityOverride());
     }
@@ -173,7 +173,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_NO_OVERRIDE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_PRIVATE, r.getPackageVisibilityOverride());
     }
@@ -191,7 +191,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_SECRET);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_SECRET, r.getPackageVisibilityOverride());
     }
@@ -210,7 +210,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
         NotificationRecord r = getNotificationRecord(VISIBILITY_NO_OVERRIDE);
         r.setOriginalChannelVisibility(VISIBILITY_SECRET);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_SECRET, r.getPackageVisibilityOverride());
     }
@@ -228,7 +228,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_PRIVATE);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_PRIVATE, r.getPackageVisibilityOverride());
     }
@@ -247,7 +247,7 @@ public class VisibilityExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(VISIBILITY_SECRET);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(VISIBILITY_SECRET, r.getPackageVisibilityOverride());
     }

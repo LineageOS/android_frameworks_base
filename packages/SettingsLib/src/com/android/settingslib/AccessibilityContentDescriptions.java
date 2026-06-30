@@ -94,13 +94,27 @@ public class AccessibilityContentDescriptions {
         R.string.accessibility_data_signal_full
     };
 
-    public static final int[] WIFI_CONNECTION_STRENGTH = {
-        R.string.accessibility_no_wifi,
-        R.string.accessibility_wifi_one_bar,
-        R.string.accessibility_wifi_two_bars,
-        R.string.accessibility_wifi_three_bars,
-        R.string.accessibility_wifi_signal_full
-    };
+    public static final int[] WIFI_CONNECTION_STRENGTH = getWifiConnectionStrength();
+
+    private static int[] getWifiConnectionStrength() {
+        if (com.android.settingslib.flags.Flags.newStatusBarIcons()) {
+            return new int[] {
+                R.string.accessibility_no_wifi,
+                R.string.accessibility_wifi_one_bar,
+                R.string.accessibility_wifi_two_bars,
+                R.string.accessibility_wifi_two_bars,
+                R.string.accessibility_wifi_signal_full
+            };
+        } else {
+            return new int[] {
+                R.string.accessibility_no_wifi,
+                R.string.accessibility_wifi_one_bar,
+                R.string.accessibility_wifi_two_bars,
+                R.string.accessibility_wifi_three_bars,
+                R.string.accessibility_wifi_signal_full
+            };
+        }
+    }
 
     public static final int WIFI_NO_CONNECTION = R.string.accessibility_no_wifi;
     public static final int WIFI_OTHER_DEVICE_CONNECTION = R.string.accessibility_wifi_other_device;

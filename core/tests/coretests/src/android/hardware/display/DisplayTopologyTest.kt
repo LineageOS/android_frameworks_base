@@ -51,6 +51,8 @@ class DisplayTopologyTest {
 
         assertThat(topology.primaryDisplayId).isEqualTo(displayId)
         verifyDisplay(topology.root!!, displayId, width, height, density, noOfChildren = 0)
+        assertThat(topology.containsDisplay(displayId)).isTrue()
+        assertThat(topology.findDisplay(displayId)).isEqualTo(topology.root)
 
         assertThat(topology.allNodesIdMap())
             .isEqualTo(mapOf(displayId to topology.root!!))
@@ -74,10 +76,15 @@ class DisplayTopologyTest {
         assertThat(topology.primaryDisplayId).isEqualTo(displayId1)
 
         val display1 = topology.root!!
-        val display2 = display1.children[0]
         verifyDisplay(display1, displayId1, width1, height1, density, noOfChildren = 1)
+        assertThat(topology.containsDisplay(displayId1)).isTrue()
+        assertThat(topology.findDisplay(displayId1)).isEqualTo(display1)
+
+        val display2 = display1.children[0]
         verifyDisplay(display2, displayId2, width2, height2, density, POSITION_TOP,
             offset = width1 / 2f - width2 / 2f, noOfChildren = 0)
+        assertThat(topology.containsDisplay(displayId2)).isTrue()
+        assertThat(topology.findDisplay(displayId2)).isEqualTo(display2)
 
         assertThat(topology.allNodesIdMap())
             .isEqualTo(mapOf(displayId1 to display1, displayId2 to display2))
@@ -107,10 +114,14 @@ class DisplayTopologyTest {
 
         val display1 = topology.root!!
         verifyDisplay(display1, displayId1, width1, height1, density, noOfChildren = 1)
+        assertThat(topology.containsDisplay(displayId1)).isTrue()
+        assertThat(topology.findDisplay(displayId1)).isEqualTo(display1)
 
         val display2 = display1.children[0]
         verifyDisplay(display2, displayId2, width2, height2, density, POSITION_TOP,
             offset = width1 / 2f - width2 / 2f, noOfChildren = 1)
+        assertThat(topology.containsDisplay(displayId2)).isTrue()
+        assertThat(topology.findDisplay(displayId2)).isEqualTo(display2)
 
         var display = display2
         for (i in 3..noOfDisplays) {
@@ -118,6 +129,8 @@ class DisplayTopologyTest {
             // The last display should have no children
             verifyDisplay(display, id = i, width1, height1, density, POSITION_RIGHT, offset = 0f,
                 noOfChildren = if (i < noOfDisplays) 1 else 0)
+            assertThat(topology.containsDisplay(i)).isTrue()
+            assertThat(topology.findDisplay(i)).isEqualTo(display)
         }
     }
 
@@ -220,6 +233,8 @@ class DisplayTopologyTest {
 
         var removedDisplays = arrayOf(20)
         assertThat(topology.removeDisplay(20)).isTrue()
+        assertThat(topology.containsDisplay(20)).isFalse()
+        assertThat(topology.findDisplay(20)).isNull()
 
         assertThat(topology.primaryDisplayId).isEqualTo(displayId1)
 
@@ -242,10 +257,18 @@ class DisplayTopologyTest {
         }
 
         assertThat(topology.removeDisplay(22)).isTrue()
+        assertThat(topology.containsDisplay(22)).isFalse()
+        assertThat(topology.findDisplay(22)).isNull()
         removedDisplays += 22
+
         assertThat(topology.removeDisplay(23)).isTrue()
+        assertThat(topology.containsDisplay(23)).isFalse()
+        assertThat(topology.findDisplay(23)).isNull()
         removedDisplays += 23
+
         assertThat(topology.removeDisplay(25)).isTrue()
+        assertThat(topology.containsDisplay(25)).isFalse()
+        assertThat(topology.findDisplay(25)).isNull()
         removedDisplays += 25
 
         assertThat(topology.primaryDisplayId).isEqualTo(displayId1)
@@ -281,6 +304,8 @@ class DisplayTopologyTest {
 
         assertThat(topology.primaryDisplayId).isEqualTo(Display.INVALID_DISPLAY)
         assertThat(topology.root).isNull()
+        assertThat(topology.containsDisplay(displayId)).isFalse()
+        assertThat(topology.findDisplay(displayId)).isNull()
     }
 
     @Test
@@ -934,18 +959,26 @@ class DisplayTopologyTest {
         val actualDisplay1 = copy.root!!
         verifyDisplay(actualDisplay1, id = 1, width = 200, height = 600, density = 160,
             noOfChildren = 2)
+        assertThat(copy.containsDisplay(1)).isTrue()
+        assertThat(copy.findDisplay(1)).isEqualTo(actualDisplay1)
 
         val actualDisplay2 = actualDisplay1.children[0]
         verifyDisplay(actualDisplay2, id = 2, width = 600, height = 200, density = 190,
             POSITION_RIGHT, offset = 0f, noOfChildren = 1)
+        assertThat(copy.containsDisplay(2)).isTrue()
+        assertThat(copy.findDisplay(2)).isEqualTo(actualDisplay2)
 
         val actualDisplay3 = actualDisplay1.children[1]
         verifyDisplay(actualDisplay3, id = 3, width = 600, height = 200, density = 300,
             POSITION_RIGHT, offset = 400f, noOfChildren = 0)
+        assertThat(copy.containsDisplay(3)).isTrue()
+        assertThat(copy.findDisplay(3)).isEqualTo(actualDisplay3)
 
         val actualDisplay4 = actualDisplay2.children[0]
         verifyDisplay(actualDisplay4, id = 4, width = 200, height = 600, density = 120,
             POSITION_RIGHT, offset = 0f, noOfChildren = 0)
+        assertThat(copy.containsDisplay(4)).isTrue()
+        assertThat(copy.findDisplay(4)).isEqualTo(actualDisplay4)
     }
 
     @Test

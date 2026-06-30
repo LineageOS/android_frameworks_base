@@ -84,7 +84,6 @@ import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.topui.TopUiController;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor;
 import com.android.systemui.util.kotlin.JavaAdapter;
-import com.android.systemui.Flags;
 
 import dagger.Lazy;
 
@@ -524,7 +523,7 @@ public class NotificationShadeWindowControllerImpl
     private void applyFocusableFlag(NotificationShadeWindowState state) {
         boolean isQuickActionsVisible = SceneContainerFlag.isEnabled()
                 && mSceneInteractor.get().getTransitionState().getCurrentOverlays()
-                        .contains(Overlays.QuickActions);
+                        .contains(Overlays.QuickAction);
         boolean panelFocusable = state.notificationShadeFocusable
                 && (state.shadeOrQsExpanded || isQuickActionsVisible);
         if (state.bouncerShowing && (state.keyguardOccluded || state.keyguardNeedsInput)

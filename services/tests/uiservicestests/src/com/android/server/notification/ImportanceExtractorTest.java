@@ -85,7 +85,7 @@ public class ImportanceExtractorTest extends UiServiceTestCase {
         NotificationRecord r = getNotificationRecord(channel);
         int notificationImportance = r.getImportance();
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(NotificationManager.IMPORTANCE_UNSPECIFIED, r.getImportance());
         assertEquals(notificationImportance, r.getImportance());
@@ -101,7 +101,7 @@ public class ImportanceExtractorTest extends UiServiceTestCase {
 
         NotificationRecord r = getNotificationRecord(channel);
 
-        extractor.process(r);
+        extractor.process(null, r);
 
         assertEquals(r.getImportance(), NotificationManager.IMPORTANCE_HIGH);
     }

@@ -141,9 +141,7 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
                 this@HearingDeviceNotificationStartableTest.cachedBluetoothDeviceManager
         }
 
-        doReturn(mockPendingIntent)
-            .whenever(underTest)
-            .getDeviceDetailsPendingIntent(leftCachedDevice)
+        doReturn(mockPendingIntent).whenever(underTest).getDeviceDetailsPendingIntent(any())
         underTest.presetController = presetController
         underTest.ambientVolumeController = ambientVolumeController
     }
@@ -273,6 +271,43 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
                     "60%",
                 ) + " • " + context.getString(R.string.quick_settings_bluetooth_device_connected)
             verifyNotificationText(notification, expectedMessage)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_hasBilateralBatteries_setsLowestBatteryOnChipText() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            val batteryInfo = BatteryLevelsInfo(50, 60, -1, -1)
+            leftCachedDevice.stub { on { batteryLevelsInfo } doReturn batteryInfo }
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.extras.getString(Notification.EXTRA_SHORT_CRITICAL_TEXT))
+                .isEqualTo("50%")
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun updateNotification_hasTrackedDevicesWithMultipleBatteries_setsLowestBatteryOnChipText() =
+        kosmos.runTest {
+            stubPresetSupported(true)
+            stubAmbientSupported(true)
+            leftCachedDevice.stub {
+                on { batteryLevelsInfo } doReturn null
+                on { batteryLevel } doReturn 70
+            }
+            rightCachedDevice.stub { on { batteryLevel } doReturn 45 }
+
+            underTest.start()
+            runAllReady()
+
+            val notification = verifyAndCaptureNotification()
+            assertThat(notification.extras.getString(Notification.EXTRA_SHORT_CRITICAL_TEXT))
+                .isEqualTo("45%")
         }
 
     @Test
@@ -882,6 +917,76 @@ class HearingDeviceNotificationStartableTest : SysuiTestCase() {
             val expectedFeedback =
                 context.getString(R.string.accessibility_hearing_device_ambient_left_feedback, 50)
             verifyNotificationText(notification, expectedFeedback)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceConnected_ambientNotAvailable_vcpCallbackNotRegistered() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(false)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController, never()).registerCallback(any(), any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceConnected_ambientAvailableLater_vcpCallbackRegistered() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(false)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController, never()).registerCallback(any(), any())
+
+            stubAmbientSupported(true)
+            underTest.onDeviceAttributesChanged()
+            runAllReady()
+
+            verify(ambientVolumeController).registerCallback(eq(fakeExecutor), eq(leftDevice))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceConnected_ambientAvailable_multipleAttributeChanges_vcpCallbackRegisteredOnce() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController, times(1))
+                .registerCallback(eq(fakeExecutor), eq(leftDevice))
+
+            underTest.onDeviceAttributesChanged()
+            runAllReady()
+
+            verify(ambientVolumeController, times(1))
+                .registerCallback(eq(fakeExecutor), eq(leftDevice))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HEARING_DEVICE_CONTROL_NOTIFICATION)
+    fun deviceDisconnected_vcpCallbackUnregistered() =
+        kosmos.runTest {
+            stubPresetSupported(false)
+            stubAmbientSupported(true)
+
+            underTest.start()
+            runAllReady()
+
+            verify(ambientVolumeController).registerCallback(eq(fakeExecutor), eq(leftDevice))
+
+            bluetoothRepository.setConnectedDevices(emptyList())
+            runAllReady()
+
+            verify(ambientVolumeController).unregisterCallback(eq(leftDevice))
         }
 
     private fun getDismissIntent(): Intent {

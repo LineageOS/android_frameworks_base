@@ -389,18 +389,22 @@ public:
 
             ALOGV("getInterfaceDescriptor() on %p calling object %p in env %p vm %p\n", this, mObject, env, mVM);
 
-            jstring descriptor = (jstring)env->CallObjectMethod(mObject, gBinderOffsets.mGetInterfaceDescriptor);
+            ScopedLocalRef<jstring>
+                    descriptor(env,
+                               (jstring)env
+                                       ->CallObjectMethod(mObject,
+                                                          gBinderOffsets.mGetInterfaceDescriptor));
 
-            if (descriptor == nullptr) {
+            if (descriptor.get() == nullptr) {
                 return;
             }
 
             static_assert(sizeof(jchar) == sizeof(char16_t), "");
-            const jchar* descriptorChars = env->GetStringChars(descriptor, nullptr);
+            const jchar* descriptorChars = env->GetStringChars(descriptor.get(), nullptr);
             const char16_t* rawDescriptor = reinterpret_cast<const char16_t*>(descriptorChars);
-            jsize rawDescriptorLen = env->GetStringLength(descriptor);
+            jsize rawDescriptorLen = env->GetStringLength(descriptor.get());
             mDescriptor = String16(rawDescriptor, rawDescriptorLen);
-            env->ReleaseStringChars(descriptor, descriptorChars);
+            env->ReleaseStringChars(descriptor.get(), descriptorChars);
         });
 
         return mDescriptor;
@@ -829,8 +833,8 @@ public:
         env->CallStaticVoidMethod(gBinderProxyOffsets.mClass, gBinderProxyOffsets.mSendDeathNotice,
                                   jRecipient.get(), jBinderProxy.get());
         if (env->ExceptionCheck()) {
-            jthrowable excep = env->ExceptionOccurred();
-            binder_report_exception(env, excep,
+            ScopedLocalRef<jthrowable> excep(env, env->ExceptionOccurred());
+            binder_report_exception(env, excep.get(),
                                     "*** Uncaught exception returned from death notification!");
         }
 
@@ -888,8 +892,8 @@ public:
                                   gBinderProxyOffsets.mInvokeFrozenStateChangeCallback,
                                   jCallback.get(), jBinderProxy.get(), state);
         if (env->ExceptionCheck()) {
-            jthrowable excep = env->ExceptionOccurred();
-            binder_report_exception(env, excep,
+            ScopedLocalRef<jthrowable> excep(env, env->ExceptionOccurred());
+            binder_report_exception(env, excep.get(),
                                     "*** Uncaught exception returned from frozen state change "
                                     "notification!");
         }

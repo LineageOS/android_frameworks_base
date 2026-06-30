@@ -237,8 +237,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
      */
     private boolean mIsMoreOptionsActivityInProgress;
 
-    // Print/save button.  Only one of these is used, depending on Flags.updatedButtonLayout.
-    private ImageView mPrintImageButton;
+    // Print/save button.
     private Button mPrintButton;
 
     private Button mCancelButton;
@@ -1613,16 +1612,10 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         mMoreOptionsButton.setOnClickListener(clickListener);
 
         // Action buttons
-        if (Flags.updatedButtonLayout()) {
-            mPrintButton = findViewById(R.id.print_button);
-            mPrintButton.setOnClickListener(clickListener);
-
-            mCancelButton = findViewById(R.id.cancel_button);
-            mCancelButton.setOnClickListener(clickListener);
-        } else {
-            mPrintImageButton = findViewById(R.id.print_button);
-            mPrintImageButton.setOnClickListener(clickListener);
-        }
+        mPrintButton = findViewById(R.id.print_button);
+        mPrintButton.setOnClickListener(clickListener);
+        mCancelButton = findViewById(R.id.cancel_button);
+        mCancelButton.setOnClickListener(clickListener);
 
         // The UI is now initialized
         mIsOptionsUiBound = true;
@@ -1707,8 +1700,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     private final class MyClickListener implements OnClickListener {
         @Override
         public void onClick(View view) {
-            if ((Flags.updatedButtonLayout() && view == mPrintButton)
-                    || (!Flags.updatedButtonLayout() && view == mPrintImageButton)) {
+            if (view == mPrintButton) {
                 if (mCurrentPrinter != null) {
                     setupAndPrint();
                 } else {
@@ -1724,7 +1716,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 if (mCurrentPrinter != null) {
                     startAdvancedPrintOptionsActivity(mCurrentPrinter);
                 }
-            } else if (Flags.updatedButtonLayout() && view == mCancelButton) {
+            } else if (view == mCancelButton) {
                 cancelPrint();
             }
         }
@@ -1754,20 +1746,16 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         mColorModeSpinner.setEnabled(false);
         mDuplexModeSpinner.setEnabled(false);
         mOrientationSpinner.setEnabled(false);
-        if (Flags.updatedButtonLayout()) {
-            if (needsSetup(mCurrentPrinter)) {
-                boolean isActive = mCurrentPrinter.getStatus() != PrinterInfo.STATUS_UNAVAILABLE;
-                PrinterHolder printerHolder =
-                        mDestinationSpinnerAdapter.getPrinterHolder(mCurrentPrinter.getId());
-                boolean isRemoved = printerHolder == null || printerHolder.removed;
-                // If the printer is available, the setup button is always enabled even if options
-                // aren't available.
-                mPrintButton.setEnabled(!Flags.setupUiFixes() || (isActive && !isRemoved));
-            } else {
-                mPrintButton.setEnabled(false);
-            }
+        if (needsSetup(mCurrentPrinter)) {
+            boolean isActive = mCurrentPrinter.getStatus() != PrinterInfo.STATUS_UNAVAILABLE;
+            PrinterHolder printerHolder =
+                    mDestinationSpinnerAdapter.getPrinterHolder(mCurrentPrinter.getId());
+            boolean isRemoved = printerHolder == null || printerHolder.removed;
+            // If the printer is available, the setup button is always enabled even if options
+            // aren't available.
+            mPrintButton.setEnabled(!Flags.setupUiFixes() || (isActive && !isRemoved));
         } else {
-            mPrintImageButton.setVisibility(View.GONE);
+            mPrintButton.setEnabled(false);
         }
         mMoreOptionsButton.setEnabled(false);
 
@@ -1790,35 +1778,25 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         // Update print button content so it shows the correct icon/text while the other
         // settings are loading.
         if (mDestinationSpinnerAdapter.getPdfPrinter() != mCurrentPrinter) {
-            if (Flags.updatedButtonLayout()) {
-                if (needsSetup(mCurrentPrinter)) {
-                    mPrintButton.setText(getString(R.string.setup_button));
-                    mPrintButton.setContentDescription(getString(R.string.setup_button));
-                } else if (Flags.setupUiFixes() && mShowDestinationPrompt) {
-                    mPrintButton.setText(getString(R.string.destination_default_text));
-                    mPrintButton.setContentDescription(
-                            getString(R.string.destination_default_text));
-                } else {
-                    mPrintButton.setText(getString(R.string.print_button));
-                    mPrintButton.setContentDescription(getString(R.string.print_button));
-                }
+            if (needsSetup(mCurrentPrinter)) {
+                mPrintButton.setText(getString(R.string.setup_button));
+                mPrintButton.setContentDescription(getString(R.string.setup_button));
+            } else if (Flags.setupUiFixes() && mShowDestinationPrompt) {
+                mPrintButton.setText(getString(R.string.destination_default_text));
+                mPrintButton.setContentDescription(
+                        getString(R.string.destination_default_text));
             } else {
-                mPrintImageButton.setImageResource(com.android.internal.R.drawable.ic_print);
-                mPrintImageButton.setContentDescription(getString(R.string.print_button));
+                mPrintButton.setText(getString(R.string.print_button));
+                mPrintButton.setContentDescription(getString(R.string.print_button));
             }
         } else {
-            if (Flags.updatedButtonLayout()) {
-                if (mShowDestinationPrompt) {
-                    mPrintButton.setText(getString(R.string.destination_default_text));
-                    mPrintButton.setContentDescription(
-                            getString(R.string.destination_default_text));
-                } else {
-                    mPrintButton.setText(getString(R.string.savetopdf_button));
-                    mPrintButton.setContentDescription(getString(R.string.savetopdf_button));
-                }
+            if (mShowDestinationPrompt) {
+                mPrintButton.setText(getString(R.string.destination_default_text));
+                mPrintButton.setContentDescription(
+                        getString(R.string.destination_default_text));
             } else {
-                mPrintImageButton.setImageResource(R.drawable.ic_menu_savetopdf);
-                mPrintImageButton.setContentDescription(getString(R.string.savetopdf_button));
+                mPrintButton.setText(getString(R.string.savetopdf_button));
+                mPrintButton.setContentDescription(getString(R.string.savetopdf_button));
             }
         }
 
@@ -2118,17 +2096,9 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 && (TextUtils.isEmpty(mPageRangeEditText.getText()) || hasErrors()))
                 || (mRangeOptionsSpinner.getSelectedItemPosition() == 0
                 && (mPrintedDocument.getDocumentInfo() == null || hasErrors()))) {
-            if (Flags.updatedButtonLayout()) {
-                mPrintButton.setEnabled(false);
-            } else {
-                mPrintImageButton.setVisibility(View.GONE);
-            }
+            mPrintButton.setEnabled(false);
         } else {
-            if (Flags.updatedButtonLayout()) {
-                mPrintButton.setEnabled(true);
-            } else {
-                mPrintImageButton.setVisibility(View.VISIBLE);
-            }
+            mPrintButton.setEnabled(true);
         }
 
         // Copies

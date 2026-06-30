@@ -89,6 +89,9 @@ import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.util.concurrency.DelayableExecutor;
 import com.android.systemui.util.concurrency.Execution;
+import com.android.systemui.biometrics.prompt.ui.AuthControllerUi;
+import com.android.systemui.biometrics.prompt.ui.AuthControllerUiManager;
+import com.android.systemui.biometrics.prompt.ui.AuthDialogCallback;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 
 import dagger.Lazy;

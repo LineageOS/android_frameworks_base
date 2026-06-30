@@ -510,11 +510,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             return;
         }
 
-        if (newSession == null) {
-            Slog.w(TAG, "onSessionCreated: Ignoring null session sent from " + mComponentName);
-            return;
-        }
-
         newSession = assignProviderIdForSession(newSession);
         String newSessionId = newSession.getId();
 
@@ -648,10 +643,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
     private void onSessionReleased(Connection connection, RoutingSessionInfo releasedSession) {
         if (mActiveConnection != connection) {
-            return;
-        }
-        if (releasedSession == null) {
-            Slog.w(TAG, "onSessionReleased: Ignoring null session sent from " + mComponentName);
             return;
         }
 
@@ -1025,8 +1016,28 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             }
         }
 
+        private static boolean shouldDropSession(
+                String methodName, @Nullable RoutingSessionInfo sessionInfo) {
+            if (sessionInfo == null) {
+                Slog.w(TAG, methodName + ": Ignoring null session");
+                return true;
+            }
+            if (sessionInfo.isSystemSession()) {
+                Slog.w(
+                        TAG,
+                        methodName
+                                + ": Ignoring system session from provider service: "
+                                + sessionInfo);
+                return true;
+            }
+            return false;
+        }
+
         @Override
         public void notifySessionCreated(long requestId, RoutingSessionInfo sessionInfo) {
+            if (shouldDropSession("notifySessionCreated", sessionInfo)) {
+                return;
+            }
             Connection connection = mConnectionRef.get();
             if (connection != null) {
                 connection.postSessionCreated(requestId, sessionInfo);
@@ -1034,15 +1045,26 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         }
 
         @Override
-        public void notifySessionsUpdated(List<RoutingSessionInfo> sessionInfo) {
+        public void notifySessionsUpdated(List<RoutingSessionInfo> sessionInfos) {
+            if (sessionInfos == null) {
+                sessionInfos = List.of();
+            }
+            for (RoutingSessionInfo session : sessionInfos) {
+                if (shouldDropSession("notifySessionsUpdated", session)) {
+                    return;
+                }
+            }
             Connection connection = mConnectionRef.get();
             if (connection != null) {
-                connection.postSessionsUpdated(sessionInfo);
+                connection.postSessionsUpdated(sessionInfos);
             }
         }
 
         @Override
         public void notifySessionReleased(RoutingSessionInfo sessionInfo) {
+            if (shouldDropSession("notifySessionReleased", sessionInfo)) {
+                return;
+            }
             Connection connection = mConnectionRef.get();
             if (connection != null) {
                 connection.postSessionReleased(sessionInfo);

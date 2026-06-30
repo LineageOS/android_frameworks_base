@@ -16,6 +16,7 @@
 
 package com.android.server.companion.devicetrust;
 
+import static android.companion.CompanionDeviceManager.ERROR_TRUST_RESUMPTION_FAILED;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUST_RESUMPTION;
 
 import static com.android.server.companion.utils.CryptoUtils.hkdfExpand;
@@ -27,8 +28,6 @@ import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.companion.AssociationInfo;
 import android.companion.IOnMessageReceivedListener;
-import android.companion.IOnTransportEventListener;
-import android.companion.IOnTransportsChangedListener;
 import android.content.Context;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -36,6 +35,8 @@ import android.util.SparseArray;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.CollectionUtils;
 import com.android.server.companion.association.AssociationStore;
+import com.android.server.companion.devicepresence.CompanionAppBinder;
+import com.android.server.companion.devicepresence.CompanionServiceConnector;
 import com.android.server.companion.transport.CompanionTransportManager;
 import com.android.server.companion.transport.Transport;
 import com.google.security.cryptauth.lib.securegcm.ukey2.D2DHandshakeContext.Role;
@@ -57,6 +58,7 @@ public class TrustResumptionProcessor {
     private final AssociationStore mAssociationStore;
     private final CompanionTransportManager mTransportManager;
     private final TrustKeyStore mTrustKeyStore;
+    private final CompanionAppBinder mCompanionAppBinder;
     private final Object mLock = new Object();
 
     private static final class ResumptionState {
@@ -70,60 +72,33 @@ public class TrustResumptionProcessor {
     public TrustResumptionProcessor(@NonNull Context context,
             @NonNull AssociationStore associationStore,
             @NonNull CompanionTransportManager transportManager,
-            @NonNull TrustKeyStore trustKeyStore) {
+            @NonNull TrustKeyStore trustKeyStore,
+            @NonNull CompanionAppBinder companionAppBinder) {
         mContext = context;
         mAssociationStore = associationStore;
         mTransportManager = transportManager;
         mTrustKeyStore = trustKeyStore;
+        mCompanionAppBinder = companionAppBinder;
 
         mTransportManager.addListener(MESSAGE_REQUEST_TRUST_RESUMPTION,
                 mOnMessageReceivedListener);
-        mTransportManager.addListener(mOnTransportsChangedListener);
+        mTransportManager.addOnTransportConnectedListener(this::handleTransportConnected);
     }
 
-    private final IOnTransportsChangedListener mOnTransportsChangedListener =
-            new IOnTransportsChangedListener.Stub() {
-                @Override
-                @RequiresNoPermission
-                public void onTransportsChanged(List<AssociationInfo> associations) {
-                    synchronized (mLock) {
-                        Set<Integer> activeAssociations = CollectionUtils.map(
-                                new HashSet<>(associations),
-                                AssociationInfo::getId);
-                        for (Integer associationId : activeAssociations) {
-                            handleTransportAvailable(associationId);
-                        }
-                    }
-                }
-            };
-
-    private void handleTransportAvailable(int associationId) {
-        AssociationInfo association = mAssociationStore.getAssociationById(associationId);
-        if (association == null) {
-            return;
-        }
-        byte[] oldSessionUnique = mTrustKeyStore.getSessionUnique(
-                association.getUserId(), associationId);
-        if (!association.isTrusted() && oldSessionUnique == null) {
-            return;
-        }
-
-        IOnTransportEventListener listener = new IOnTransportEventListener.Stub() {
-            @Override
-            @RequiresNoPermission
-            public void onTransportEvent(int event) {
-                mTransportManager.removeListener(associationId, this);
-
-                if (event != Transport.SUCCESSFUL_CONNECTION) {
-                    Slog.w(TAG, "Transport id=[" + associationId + "] failed to connect.");
-                    return;
-                }
-
-                initiateResumption(associationId);
+    private void handleTransportConnected(int associationId) {
+        synchronized (mLock) {
+            AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+            if (association == null) {
+                return;
             }
-        };
+            byte[] oldSessionUnique = mTrustKeyStore.getSessionUnique(
+                    association.getUserId(), associationId);
+            if (!association.isTrusted() && oldSessionUnique == null) {
+                return;
+            }
 
-        mTransportManager.addListener(associationId, listener);
+            initiateResumption(associationId);
+        }
     }
 
     private void initiateResumption(int associationId) {
@@ -148,7 +123,8 @@ public class TrustResumptionProcessor {
         transport.sendMessage(MESSAGE_REQUEST_TRUST_RESUMPTION, token)
                 .whenComplete((res, err) -> {
                     if (err != null) {
-                        Slog.e(TAG, "Failed sending trust resumption message.", err);
+                        Slog.e(TAG, "Failed sending trust resumption message for association id=["
+                                + associationId + "]", err);
                         handleResumptionFailure(associationId);
                     } else {
                         Slog.d(TAG, "Trust resumption message sent successfully and received ACK on"
@@ -178,11 +154,18 @@ public class TrustResumptionProcessor {
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         Transport transport = mTransportManager.getTransport(associationId);
         if (association == null || !association.isTrusted() || transport == null) {
+            Slog.e(TAG, "Cannot resume trust on associationId=[" + associationId
+                    + "]: association=" + association + ", isTrusted="
+                    + (association != null && association.isTrusted())
+                    + ", transport=" + transport);
+            handleResumptionFailure(associationId);
             return;
         }
 
         String role = transport.getSessionRole();
         if (role == null || data == null) {
+            Slog.e(TAG, "Cannot resume trust on associationId=[" + associationId
+                    + "]: role=" + role + ", hasData=" + (data != null));
             handleResumptionFailure(associationId);
             return;
         }
@@ -220,8 +203,24 @@ public class TrustResumptionProcessor {
         synchronized (mLock) {
             mResumptionStates.remove(associationId);
         }
-        mAssociationStore.updateAssociation(associationId,
-                a -> new AssociationInfo.Builder(a).setTrusted(false).build());
+        AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+        if (association != null) {
+            mAssociationStore.updateAssociation(associationId,
+                    a -> new AssociationInfo.Builder(a).setTrusted(false).build());
+            AssociationInfo updatedAssociation = mAssociationStore.getAssociationById(
+                    associationId);
+            if (updatedAssociation == null) {
+                updatedAssociation = association;
+            }
+            mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
+                    updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(), null);
+            CompanionServiceConnector connector =
+                    mCompanionAppBinder.getPrimaryServiceConnector(updatedAssociation.getUserId(),
+                            updatedAssociation.getPackageName());
+            if (connector != null) {
+                connector.postOnDeviceTrustFailure(updatedAssociation, ERROR_TRUST_RESUMPTION_FAILED);
+            }
+        }
     }
 
     /**

@@ -4,14 +4,6 @@ container: "system"
 # Important: Flags must be accessed through PowerManagerFlags.
 
 flag {
-    name: "enable_early_screen_timeout_detector"
-    namespace: "power"
-    description: "Feature flag for Early Screen Timeout detector"
-    bug: "309861917"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "disable_frozen_process_wakelocks"
     namespace: "power"
     description: "Feature flag to disable/enable wakelocks of a process when it is frozen/unfrozen"
@@ -143,6 +135,16 @@ flag {
     namespace: "power"
     description: "Enforce device admin maximum time to lock for secondary/profile users."
     bug: "444381053"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "safe_boot_in_oobe_disabled"
+    namespace: "power"
+    description: "When set to true, the safe_boot is disabled in OOBE"
+    bug: "387460652"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

@@ -960,10 +960,9 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
 
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.currentOverlaysAsState)
-                .containsExactly(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).containsExactly(Overlays.QuickAction)
 
             underTest.expandNotificationsShade("reason")
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
@@ -1047,10 +1046,9 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
             val currentScene by collectLastValue(sceneInteractor.currentScene)
             assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
 
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(sceneInteractor.currentOverlaysAsState)
-                .containsExactly(Overlays.QuickActions)
+            assertThat(sceneInteractor.currentOverlaysAsState).containsExactly(Overlays.QuickAction)
 
             underTest.expandQuickSettingsShade("reason")
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
@@ -1253,7 +1251,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         kosmos.runTest {
             // GIVEN dual shade is enabled and the Quick Actions overlay is open
             enableDualShade()
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
 
             // WHEN the notifications shade is toggled
             underTest.toggleNotificationsShade("reason")
@@ -1316,7 +1314,7 @@ class ShadeInteractorSceneContainerImplTest : SysuiTestCase() {
         kosmos.runTest {
             // GIVEN dual shade is enabled and the Quick Actions overlay is open
             enableDualShade()
-            showOverlay(Overlays.QuickActions)
+            showOverlay(Overlays.QuickAction)
 
             // WHEN the QS shade is toggled
             underTest.toggleQuickSettingsShade("reason")

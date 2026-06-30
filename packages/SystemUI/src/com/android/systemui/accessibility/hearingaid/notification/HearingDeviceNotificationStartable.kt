@@ -24,11 +24,15 @@ import android.bluetooth.BluetoothCsipSetCoordinator
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHapPresetInfo
 import android.bluetooth.BluetoothProfile
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Bundle
 import android.os.UserHandle
 import android.provider.Settings
@@ -36,6 +40,7 @@ import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.VisibleForTesting
 import com.android.settingslib.Utils
+import com.android.settingslib.bluetooth.BluetoothUtils
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_LEFT
 import com.android.settingslib.bluetooth.HearingAidInfo.DeviceSide.SIDE_RIGHT
@@ -84,6 +89,7 @@ constructor(
 
     private var targetDevice: CachedBluetoothDevice? = null
     private val trackedDevices = mutableSetOf<CachedBluetoothDevice>()
+    private val registeredVcpDevices = mutableSetOf<BluetoothDevice>()
     @VisibleForTesting var presetController: PresetController? = null
     @VisibleForTesting var ambientVolumeController: AmbientVolumeController? = null
     private var displayState: DisplayState = DisplayState.STATUS
@@ -91,6 +97,7 @@ constructor(
     private var resetToStatusJob: Job? = null
     private var refreshJob: Job? = null
     private var ambientTargetDevice: TargetDevice = TargetDevice.LEFT
+    private val localAmbientVolume = mutableMapOf<String, Int>()
 
     enum class DisplayState {
         STATUS,
@@ -208,14 +215,29 @@ constructor(
         val devicesToAdd = currentDevices - trackedDevices
         devicesToRemove.forEach { device ->
             device.unregisterCallback(this)
-            ambientVolumeController?.unregisterCallback(device.device)
+            if (registeredVcpDevices.contains(device.device)) {
+                registeredVcpDevices.remove(device.device)
+                ambientVolumeController?.unregisterCallback(device.device)
+            }
             trackedDevices.remove(device)
             dismissController.removeDevice(device.address)
         }
         devicesToAdd.forEach { device ->
             device.registerCallback(mainExecutor, this)
-            ambientVolumeController?.registerCallback(mainExecutor, device.device)
             trackedDevices.add(device)
+        }
+        trackedDevices.forEach { cachedDevice ->
+            val bluetoothDevice = cachedDevice.device
+            val registered = registeredVcpDevices.contains(bluetoothDevice)
+            if (!registered) {
+                val available =
+                    ambientVolumeController?.isAmbientControlAvailable(bluetoothDevice) ?: false
+                if (available) {
+                    ambientVolumeController?.registerCallback(mainExecutor, bluetoothDevice)
+                    registeredVcpDevices.add(bluetoothDevice)
+                    refreshNotification(delayMs = 1200L)
+                }
+            }
         }
     }
 
@@ -223,16 +245,20 @@ constructor(
         targetDevice = null
         trackedDevices.forEach { device ->
             device.unregisterCallback(this)
-            ambientVolumeController?.unregisterCallback(device.device)
+            if (registeredVcpDevices.contains(device.device)) {
+                ambientVolumeController?.unregisterCallback(device.device)
+            }
         }
         trackedDevices.clear()
+        registeredVcpDevices.clear()
         dismissController.reset()
     }
 
     private fun updateNotification(device: CachedBluetoothDevice) {
+        val batteryLevel = getLowestBatteryLevel(device) ?: BluetoothDevice.BATTERY_LEVEL_UNKNOWN
         if (
             isValidForNotification(device) &&
-                dismissController.updateAndCheckNotification(device.address, device.batteryLevel)
+                dismissController.updateAndCheckNotification(device.address, batteryLevel)
         ) {
             postNotification(device)
         } else {
@@ -240,13 +266,18 @@ constructor(
         }
     }
 
-    private fun refreshNotification() {
+    private fun refreshNotification(delayMs: Long = REFRESH_DELAY_MS) {
         refreshJob?.cancel()
         refreshJob =
             applicationScope.launch {
-                delay(REFRESH_DELAY_MS)
+                delay(delayMs)
                 targetDevice?.let { updateNotification(it) }
             }
+    }
+
+    private fun refreshNotificationImmediately() {
+        refreshJob?.cancel()
+        targetDevice?.let { updateNotification(it) }
     }
 
     private fun isValidForNotification(device: CachedBluetoothDevice): Boolean {
@@ -340,8 +371,10 @@ constructor(
                 .setShowWhen(true)
                 .setOngoing(true)
                 .setAutoCancel(false)
-                .setContentIntent(getDeviceDetailsPendingIntent(device))
-                .setDeleteIntent(getPendingBroadcastIntent(device, ACTION_DISMISS_NOTIFICATION))
+                .setContentIntent(getDeviceDetailsPendingIntent(device.address))
+                .setDeleteIntent(
+                    getPendingBroadcastIntent(device.address, ACTION_DISMISS_NOTIFICATION)
+                )
                 .addExtras(
                     Bundle().apply {
                         putString(
@@ -352,7 +385,13 @@ constructor(
                     }
                 )
 
-        // Setup the progress bar if ambient volume control available
+        getLargeIcon(device)?.let { largeIcon -> builder.setLargeIcon(largeIcon) }
+
+        getLowestBatteryLevel(device)?.let { lowestBattery ->
+            builder.setShortCriticalText("$lowestBattery%")
+        }
+
+        // Set up the progress bar if ambient volume control available
         if (supportsAmbient) {
             ambientVolumeController?.let { controller ->
                 val targetDevice =
@@ -367,7 +406,8 @@ constructor(
                         ?.device ?: ambientCachedDevices.first().device
                 val min = controller.getAmbientMin(targetDevice)
                 val max = controller.getAmbientMax(targetDevice)
-                val current = controller.getAmbient(targetDevice)
+                val current =
+                    localAmbientVolume[targetDevice.address] ?: controller.getAmbient(targetDevice)
                 val percentage = if (max > min) ((current - min) * 100) / (max - min) else 0
                 val accentColor = Utils.getColorAccentDefaultColor(context)
                 val startIcon =
@@ -385,7 +425,7 @@ constructor(
         }
 
         // Setup the buttons layout according to how many action buttons added
-        actionList.forEach { action -> builder.addAction(device, action, actionList.size) }
+        actionList.forEach { action -> builder.addAction(device.address, action, actionList.size) }
 
         val notification =
             builder.build().apply {
@@ -460,22 +500,21 @@ constructor(
                 TargetDevice.LEFT -> trackedDevices.filter { it.getDeviceSide() == SIDE_LEFT }
                 TargetDevice.RIGHT -> trackedDevices.filter { it.getDeviceSide() == SIDE_RIGHT }
             }
-
         if (targetDevices.isEmpty()) return
+
+        var percentage: Int? = null
         for (device in targetDevices) {
             val min = controller.getAmbientMin(device.device)
             val max = controller.getAmbientMax(device.device)
-            val current = controller.getAmbient(device.device)
+            val current = localAmbientVolume[device.address] ?: controller.getAmbient(device.device)
             val step = maxOf(1, (max - min) * 5 / 100)
             val targetVolume = (current + (direction * step)).coerceIn(min, max)
             controller.setAmbient(device.device, targetVolume)
+            localAmbientVolume[device.address] = targetVolume
+            if (percentage == null) {
+                percentage = if (max > min) ((targetVolume - min) * 100) / (max - min) else 0
+            }
         }
-
-        val sampleDevice = targetDevices.first().device
-        val min = controller.getAmbientMin(sampleDevice)
-        val max = controller.getAmbientMax(sampleDevice)
-        val current = controller.getAmbient(sampleDevice)
-        val percentage = if (max > min) ((current - min) * 100) / (max - min) else 0
 
         val feedbackResId =
             when (ambientTargetDevice) {
@@ -547,6 +586,10 @@ constructor(
     }
 
     private fun showFeedback(text: String) {
+        showFeedback(text, true)
+    }
+
+    private fun showFeedback(text: String, immediate: Boolean) {
         feedbackText = text
         displayState = DisplayState.FEEDBACK
         resetToStatusJob?.cancel()
@@ -555,16 +598,17 @@ constructor(
                 delay(FEEDBACK_TEXT_DURATION_MS)
                 displayState = DisplayState.STATUS
                 feedbackText = null
+                localAmbientVolume.clear()
                 refreshNotification()
             }
-        refreshNotification()
+        if (immediate) {
+            refreshNotificationImmediately()
+        } else {
+            refreshNotification()
+        }
     }
 
-    private fun Notification.Builder.addAction(
-        device: CachedBluetoothDevice,
-        action: String,
-        actionsCount: Int,
-    ) {
+    private fun Notification.Builder.addAction(address: String, action: String, actionsCount: Int) {
         val titleResId =
             when (action) {
                 ACTION_PRESET_NEXT -> R.string.accessibility_hearing_device_preset_change
@@ -611,7 +655,7 @@ constructor(
             Notification.Action.Builder(
                     Icon.createWithResource(context, iconResId),
                     context.getString(titleResId),
-                    getPendingBroadcastIntent(device, action),
+                    getPendingBroadcastIntent(address, action),
                 )
                 .setStyleHint(styleHint)
                 .build()
@@ -619,20 +663,20 @@ constructor(
     }
 
     @VisibleForTesting
-    fun getDeviceDetailsPendingIntent(device: CachedBluetoothDevice): PendingIntent? {
+    fun getDeviceDetailsPendingIntent(address: String): PendingIntent? {
         val intent =
             Intent(ACTION_BLUETOOTH_DEVICE_DETAILS).apply {
                 setPackage(context.getSettingsPackageName())
                 putExtra(
                     EXTRA_SHOW_FRAGMENT_ARGUMENTS,
-                    Bundle().apply { putString(KEY_BLUETOOTH_ADDRESS, device.address) },
+                    Bundle().apply { putString(KEY_BLUETOOTH_ADDRESS, address) },
                 )
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
 
         return PendingIntent.getActivityAsUser(
             context,
-            device.address.hashCode(),
+            address.hashCode(),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             null,
@@ -640,18 +684,69 @@ constructor(
         )
     }
 
-    private fun getPendingBroadcastIntent(
-        device: CachedBluetoothDevice,
-        action: String,
-    ): PendingIntent {
+    private fun getLowestBatteryLevel(device: CachedBluetoothDevice): Int? {
+        val batteryLevels = mutableListOf<Int>()
+
+        device.batteryLevelsInfo?.let { info ->
+            val leftLevel = info.leftBatteryLevel
+            val rightLevel = info.rightBatteryLevel
+            if (leftLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+                batteryLevels.add(leftLevel)
+            }
+            if (rightLevel != BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+                batteryLevels.add(rightLevel)
+            }
+        }
+
+        trackedDevices.forEach { trackedDevice ->
+            val level = trackedDevice.batteryLevel
+            if (level != BluetoothDevice.BATTERY_LEVEL_UNKNOWN) {
+                batteryLevels.add(level)
+            }
+        }
+
+        return batteryLevels.minOrNull()
+    }
+
+    private fun getLargeIcon(device: CachedBluetoothDevice): Icon? {
+        val bluetoothDevice = device.device
+        val iconUri =
+            BluetoothUtils.getUriMetaData(bluetoothDevice, BluetoothDevice.METADATA_MAIN_ICON)
+                ?: return null
+        if (!context.isValidUri(iconUri)) {
+            Log.w(TAG, "Rejected unsafe icon URI: $iconUri")
+            return null
+        }
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                iconUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Failed to take persistable permission for: $iconUri", e)
+        }
+        try {
+            val source = ImageDecoder.createSource(context.contentResolver, iconUri)
+            val bitmap =
+                ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            return Icon.createWithBitmap(bitmap)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get bitmap for: $iconUri", e)
+        }
+        return null
+    }
+
+    private fun getPendingBroadcastIntent(address: String, action: String): PendingIntent {
         val intent =
             Intent(action).apply {
                 setPackage(context.packageName)
-                putExtra(KEY_BLUETOOTH_ADDRESS, device.address)
+                putExtra(KEY_BLUETOOTH_ADDRESS, address)
             }
         return PendingIntent.getBroadcast(
             context,
-            device.address.hashCode(),
+            address.hashCode(),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -752,7 +847,7 @@ constructor(
                         SIDE_RIGHT -> R.string.accessibility_hearing_device_preset_right_feedback
                         else -> R.string.accessibility_hearing_device_preset_change_feedback
                     }
-                showFeedback(context.getString(feedbackResId, activePreset.name))
+                showFeedback(context.getString(feedbackResId, activePreset.name), false)
             }
         }
     }
@@ -775,6 +870,7 @@ constructor(
 
     override fun onAmbientChanged(device: BluetoothDevice, gainSettings: Int) {
         mainExecutor.execute {
+            localAmbientVolume.remove(device.address)
             // Skip remote feedback if showing local tap feedback to prevent flickers
             if (displayState == DisplayState.FEEDBACK) {
                 refreshNotification()
@@ -794,7 +890,7 @@ constructor(
                     SIDE_RIGHT -> R.string.accessibility_hearing_device_ambient_right_feedback
                     else -> R.string.accessibility_hearing_device_ambient_change_feedback
                 }
-            showFeedback(context.getString(feedbackResId, percentage))
+            showFeedback(context.getString(feedbackResId, percentage), false)
         }
     }
 
@@ -839,5 +935,19 @@ constructor(
                 PackageManager.MATCH_SYSTEM_ONLY or PackageManager.MATCH_DEFAULT_ONLY,
             )
         return resolveInfo?.activityInfo?.packageName ?: "com.android.settings"
+    }
+
+    private fun Context.isValidUri(uri: Uri): Boolean {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
+            return false
+        }
+
+        val authority = uri.authority ?: return false
+        val providerInfo =
+            context.packageManager.resolveContentProvider(authority, 0) ?: return false
+        val appInfo = providerInfo.applicationInfo ?: return false
+
+        return (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
+            (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
     }
 }

@@ -29,7 +29,6 @@ import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.datatransfer.continuity.TaskContinuityManager;
 import android.platform.test.annotations.Presubmit;
-
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
@@ -42,13 +41,10 @@ import com.android.server.companion.datatransfer.continuity.handoff.tasks.Remote
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-
+import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
-import org.mockito.verification.VerificationMode;
-
-import java.util.List;
 
 @Presubmit
 public class HandoffControllerTest extends TaskContinuityTest {
@@ -73,8 +69,8 @@ public class HandoffControllerTest extends TaskContinuityTest {
                         mMockLocalTaskStore,
                         mMockInboundHandoffRequestHandlerFactory,
                         mMockOutboundHandoffRequestHandler,
-                        mRemoteTaskListenerHolder);
-        mHandoffController.mTaskBroadcaster.set(mMockTaskBroadcaster);
+                        mRemoteTaskListenerHolder,
+                        mMockTaskBroadcaster);
 
         when(mMockInboundHandoffRequestHandlerFactory.startRequest(anyInt(), anyInt(), any()))
                 .thenReturn(mMockInboundHandoffRequestHandler);
@@ -166,20 +162,20 @@ public class HandoffControllerTest extends TaskContinuityTest {
         when(mMockTaskContinuityMessenger.getConnectedAssociations())
                 .thenReturn(List.of(createAssociationInfo(USER_ID, 1)));
         mHandoffController.enable();
-        verifyTaskStackBroadcasterRegistered(times(1));
+        verify(mMockTaskBroadcaster, times(1)).onDeviceConnected();
 
         mHandoffController.disable();
-        verifyTaskStackBroadcasterUnregistered(times(1));
+        verify(mMockTaskBroadcaster, times(1)).unregister();
     }
 
     @Test
-    public void onEnableAndDisable_associationNotConnected_doesNotListenToActivityTaskManager() {
+    public void onEnableAndDisable_associationNotConnected_stillUpdatesRegistration() {
         when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
         mHandoffController.enable();
-        verifyTaskStackBroadcasterRegistered(never());
+        verify(mMockTaskBroadcaster, times(1)).onDeviceConnected();
 
         mHandoffController.disable();
-        verifyTaskStackBroadcasterUnregistered(never());
+        verify(mMockTaskBroadcaster, times(1)).unregister();
     }
 
     @Test
@@ -223,37 +219,32 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onAssociationsChanged_notifiesStoreAndBroadcaster() {
+    public void onAssociationsChanged_notifiesBroadcaster() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
+        mHandoffController.enable();
         notifyAssociationsChanged(associationInfo);
-        verify(mMockTaskBroadcaster).onDeviceConnected();
-        verifyTaskStackBroadcasterRegistered(times(1));
+        verify(mMockTaskBroadcaster, times(2)).onDeviceConnected();
     }
 
     @Test
-    public void onAssociationsChangedTwice_onlyRegistersListenersOnce() {
-        AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
-        notifyAssociationsChanged(associationInfo);
-        notifyAssociationsChanged(associationInfo);
-        verifyTaskStackBroadcasterRegistered(times(1));
-    }
-
-    @Test
-    public void onAssociationsChangedToEmpty_notifiesStoreAndBroadcaster() {
+    public void onAssociationsChangedToEmpty_notifiesBroadcaster() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
+        mHandoffController.enable();
         notifyAssociationsChanged(associationInfo);
         when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
         mHandoffController.onAssociationsChanged(List.of());
         fakeRemoteTaskListener.verifyListenerEvents(List.of());
-        verifyTaskStackBroadcasterUnregistered(times(1));
+        // once for enable, once for connected, once for empty
+        verify(mMockTaskBroadcaster, times(3)).onDeviceConnected();
     }
 
     @Test
-    public void onAssociationsChanged_notListening_doesNotUnregisterListeners() {
+    public void onAssociationsChanged_notListening_stillUpdatesRegistration() {
         mHandoffController.onAssociationsChanged(List.of());
-        verifyTaskStackBroadcasterUnregistered(never());
+        verify(mMockTaskBroadcaster, never()).onDeviceConnected();
+        verify(mMockTaskBroadcaster, never()).unregister();
     }
 
     @Test
@@ -285,12 +276,14 @@ public class HandoffControllerTest extends TaskContinuityTest {
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
         String packageName = "package_name";
-        // Create association with null display name, but with a MAC address to satisfy builder validation
-        AssociationInfo associationInfo = new AssociationInfo.Builder(1, USER_ID, COMPANION_APP_PACKAGE_NAME)
-                .setDisplayName(null)
-                .setDeviceMacAddress(android.net.MacAddress.fromString("00:01:02:03:04:05"))
-                .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_TASK_CONTINUITY)
-                .build();
+        // Create association with null display name, but with a MAC address to satisfy builder
+        // validation
+        AssociationInfo associationInfo =
+                new AssociationInfo.Builder(1, USER_ID, COMPANION_APP_PACKAGE_NAME)
+                        .setDisplayName(null)
+                        .setDeviceMacAddress(android.net.MacAddress.fromString("00:01:02:03:04:05"))
+                        .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_TASK_CONTINUITY)
+                        .build();
         when(mMockTaskContinuityMessenger.getAssociationInfo(associationInfo.getId()))
                 .thenReturn(associationInfo);
         setApplicationInfo(packageName, "label");
@@ -313,19 +306,5 @@ public class HandoffControllerTest extends TaskContinuityTest {
         List<AssociationInfo> list = List.of(associationInfos);
         when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(list);
         mHandoffController.onAssociationsChanged(list);
-    }
-
-    private void verifyTaskStackBroadcasterRegistered(VerificationMode verificationMode) {
-        verify(mMockActivityTaskManager, verificationMode)
-                .registerTaskStackListener(mMockTaskBroadcaster);
-        verify(mMockActivityTaskManagerInternal, verificationMode)
-                .registerHandoffEnablementListener(mMockTaskBroadcaster);
-    }
-
-    private void verifyTaskStackBroadcasterUnregistered(VerificationMode verificationMode) {
-        verify(mMockActivityTaskManager, verificationMode)
-                .unregisterTaskStackListener(mMockTaskBroadcaster);
-        verify(mMockActivityTaskManagerInternal, verificationMode)
-                .unregisterHandoffEnablementListener(mMockTaskBroadcaster);
     }
 }

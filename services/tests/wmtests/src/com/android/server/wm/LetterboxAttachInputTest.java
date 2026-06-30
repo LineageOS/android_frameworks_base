@@ -43,6 +43,7 @@ import android.view.WindowManager;
 import com.android.testing.wm.util.StubTransaction;
 import com.android.window.flags.Flags;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -77,6 +78,11 @@ public class LetterboxAttachInputTest extends WindowTestsBase {
         mLetterbox = new Letterbox(mSurfaces, StubTransaction::new,
                 mock(AppCompatReachabilityPolicy.class), letterboxOverrides);
         mTransaction = spy(StubTransaction.class);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        mLetterbox.destroy();
     }
 
     @DisableFlags(Flags.FLAG_SCROLLING_FROM_LETTERBOX)

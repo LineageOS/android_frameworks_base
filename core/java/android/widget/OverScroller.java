@@ -18,6 +18,7 @@ package android.widget;
 
 import static android.view.flags.Flags.physicalScrolling;
 import static android.view.flags.Flags.physicalScrollingFeature;
+import static android.view.flags.Flags.physicalScrollingHorizontal;
 
 import android.annotation.Hide;
 import android.companion.virtualdevice.flags.Flags;
@@ -99,8 +100,8 @@ public class OverScroller {
         }
         mFlywheel = flywheel;
         mClock = clock;
-        mScrollerX = new SplineOverScroller(context, clock, flywheel);
-        mScrollerY = new SplineOverScroller(context, clock, flywheel);
+        mScrollerX = new SplineOverScroller(context, clock, flywheel, true /* isHorizontal */);
+        mScrollerY = new SplineOverScroller(context, clock, flywheel, false /* isHorizontal */);
     }
 
     /**
@@ -440,14 +441,14 @@ public class OverScroller {
             int minX, int maxX, int minY, int maxY, int overX, int overY) {
         // Continue a scroll or fling in progress
         if (mFlywheel && !isFinished()) {
-            if ((physicalScrolling() && physicalScrollingFeature())) {
-                // TODO(b/493889048): Integrate flywheel effect for physical scrolling.
-            } else {
-                float oldVelocityX = mScrollerX.mCurrVelocity;
-                float oldVelocityY = mScrollerY.mCurrVelocity;
-                if (Math.signum(velocityX) == Math.signum(oldVelocityX)
-                        && Math.signum(velocityY) == Math.signum(oldVelocityY)) {
+            float oldVelocityX = mScrollerX.mCurrVelocity;
+            float oldVelocityY = mScrollerY.mCurrVelocity;
+            if (Math.signum(velocityX) == Math.signum(oldVelocityX)
+                    && Math.signum(velocityY) == Math.signum(oldVelocityY)) {
+                if (!(physicalScrolling() && physicalScrollingHorizontal())) {
                     velocityX += oldVelocityX;
+                }
+                if (!(physicalScrolling() && physicalScrollingFeature())) {
                     velocityY += oldVelocityY;
                 }
             }
@@ -664,7 +665,8 @@ public class OverScroller {
             mFlingFriction = friction;
         }
 
-        SplineOverScroller(Context context, LongSupplier clock, boolean flywheel) {
+        SplineOverScroller(Context context, LongSupplier clock, boolean flywheel,
+                boolean isHorizontal) {
             mFinished = true;
             mClock = clock;
             mFlywheel = flywheel;
@@ -677,7 +679,11 @@ public class OverScroller {
                     ? ViewConfiguration.get(context).getScrollFrictionAmount()
                     : ViewConfiguration.getScrollFriction();
 
-            if ((physicalScrolling() && physicalScrollingFeature())) {
+            boolean physicalScrollingEnabled = physicalScrolling() && (isHorizontal
+                    ? physicalScrollingHorizontal()
+                    : physicalScrollingFeature());
+
+            if (physicalScrollingEnabled) {
                 mKinematicScrollerSystem = KinematicScrollerSystem.createDefaultScroller(context);
                 mFlingAccumulationTimeoutMillis =
                         ViewConfiguration.get(context).getFlingAccumulationTimeoutMillis();

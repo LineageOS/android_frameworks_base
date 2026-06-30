@@ -21,7 +21,6 @@ import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteDoneException;
 import android.database.sqlite.SQLiteStatement;
-import android.platform.test.annotations.DisabledOnRavenwood;
 import android.test.AndroidTestCase;
 import android.test.PerformanceTestCase;
 
@@ -217,7 +216,6 @@ public class DatabaseStatementTest extends AndroidTestCase implements Performanc
     }
 
     @MediumTest
-    @DisabledOnRavenwood(reason = "Test fails, but is the test actually passing on device side??")
     public void testStatementMultipleBindings() throws Exception {
         mDatabase.execSQL("CREATE TABLE test (num INTEGER, str TEXT);");
         SQLiteStatement statement =

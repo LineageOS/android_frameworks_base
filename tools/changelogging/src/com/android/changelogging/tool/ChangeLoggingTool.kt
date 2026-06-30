@@ -93,7 +93,9 @@ object ChangeLoggingTool {
         val allTypes = internalTypes + externalTypes
         val allFields = internalFields + externalFields
 
+        // Build graph
         val graph = TrackedGraph(allTypes, allFields)
+        ImmutabilityAnalyzer().analyze(graph)
 
         // Process java files: inject declarations, instrument tracked field mutations
         val declarationsInjector = DeclarationsInjector(graph)

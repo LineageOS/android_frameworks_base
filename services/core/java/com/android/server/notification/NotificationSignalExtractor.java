@@ -39,7 +39,7 @@ public interface NotificationSignalExtractor {
      * are re-ordered by that execution, the {@link NotificationManagerService} may send order
      * update events to the {@link android.service.notification.NotificationListenerService}s.
      */
-    public RankingReconsideration process(NotificationRecord notification);
+    public RankingReconsideration process(NotificationRecord old, NotificationRecord notification);
 
     /**
      * Called whenever the {@link RankingConfig} changes.

@@ -501,6 +501,30 @@ public final class TvInputManagerService extends SystemService {
                 }
                 continue;
             }
+
+            boolean isSingleUser = (si.flags & ServiceInfo.FLAG_SINGLE_USER) != 0;
+            // For singleUser TvInputService, we sync the TV input list for other non-system users.
+            // When building the TV input list for a secondary user (non-system user), we must check
+            // if the service is disabled for the system user. If disabled, it should be skipped.
+            if (isSingleUser && userId != UserHandle.USER_SYSTEM) {
+                PackageManagerInternal pmInternal = LocalServices.getService(
+                        PackageManagerInternal.class);
+                if (pmInternal != null) {
+                    PackageStateInternal packageState =
+                            pmInternal.getPackageStateInternal(si.packageName);
+                    if (packageState != null) {
+                        boolean systemComponentDisabled = packageState.getUserStateOrDefault(
+                                UserHandle.USER_SYSTEM).isComponentDisabled(si.name);
+                        if (systemComponentDisabled) {
+                            if (DEBUG) {
+                                Slog.d(TAG, "Skipping singleUser TIS service: " + component
+                                        + " because it is disabled in User 0");
+                            }
+                            continue;
+                        }
+                    }
+                }
+            }
             if (hasHardwarePermission(pm, component)) {
                 ServiceState serviceState = userState.serviceStateMap.get(component);
                 if (serviceState == null) {
@@ -1414,17 +1438,48 @@ public final class TvInputManagerService extends SystemService {
             try {
                 synchronized (mLock) {
                     UserState userState = getOrCreateUserStateLocked(resolvedUserId);
-                    TvInputState inputState = userState.inputMap.get(inputInfo.getId());
-                    if (inputState != null) {
-                        String existingPackageName = inputState.info.getServiceInfo().packageName;
-                        if (!TextUtils.equals(existingPackageName, callingPackageName)
-                                && !hasSecureSettingsPermission) {
-                            throw new IllegalArgumentException("calling package "
-                                    + callingPackageName + " is not allowed to change"
-                                    + " TvInputInfo for " + existingPackageName);
+                    // Single-user and hardware TV inputs are shared across all users.
+                    // Therefore, if the input is single-user or hardware, we need to verify
+                    // permissions and update the TvInputInfo across all user states.
+                    boolean isSingleUser = (inputInfo.getServiceInfo().flags
+                            & ServiceInfo.FLAG_SINGLE_USER) != 0;
+                    boolean isHardware = inputInfo.isHardwareInput();
+                    if (isSingleUser || isHardware) {
+                        for (int i = 0; i < mUserStates.size(); i++) {
+                            UserState otherUserState = mUserStates.valueAt(i);
+                            TvInputState otherInputState = otherUserState.inputMap.get(
+                                    inputInfo.getId());
+                            if (otherInputState != null) {
+                                String existingPackageName =
+                                        otherInputState.info.getServiceInfo().packageName;
+                                if (!TextUtils.equals(existingPackageName, callingPackageName)
+                                        && !hasSecureSettingsPermission) {
+                                    throw new IllegalArgumentException("calling package "
+                                            + callingPackageName + " is not allowed to change"
+                                            + " TvInputInfo for " + existingPackageName);
+                                }
+                            }
                         }
+                        for (int i = 0; i < mUserStates.size(); i++) {
+                            UserState otherUserState = mUserStates.valueAt(i);
+                            if (otherUserState.inputMap.get(inputInfo.getId()) != null) {
+                                updateTvInputInfoLocked(otherUserState, inputInfo);
+                            }
+                        }
+                    } else {
+                        TvInputState inputState = userState.inputMap.get(inputInfo.getId());
+                        if (inputState != null) {
+                            String existingPackageName =
+                                    inputState.info.getServiceInfo().packageName;
+                            if (!TextUtils.equals(existingPackageName, callingPackageName)
+                                    && !hasSecureSettingsPermission) {
+                                throw new IllegalArgumentException("calling package "
+                                        + callingPackageName + " is not allowed to change"
+                                        + " TvInputInfo for " + existingPackageName);
+                            }
+                        }
+                        updateTvInputInfoLocked(userState, inputInfo);
                     }
-                    updateTvInputInfoLocked(userState, inputInfo);
                 }
             } finally {
                 Binder.restoreCallingIdentity(identity);
@@ -3589,6 +3644,7 @@ public final class TvInputManagerService extends SystemService {
         private final List<TvInputHardwareInfo> hardwareDeviceRemovedBuffer = new ArrayList<>();
         private final List<HdmiDeviceInfo> hdmiDeviceRemovedBuffer = new ArrayList<>();
         private final List<HdmiDeviceInfo> hdmiDeviceUpdatedBuffer = new ArrayList<>();
+        private final List<Integer> mNotifiedHardwareDeviceIds = new ArrayList<>();
 
         private ITvInputService service;
         private ServiceCallback callback;
@@ -3764,6 +3820,7 @@ public final class TvInputManagerService extends SystemService {
         serviceState.bound = false;
         serviceState.service = null;
         serviceState.callback = null;
+        serviceState.mNotifiedHardwareDeviceIds.clear();
     }
 
     @GuardedBy("mLock")
@@ -3797,10 +3854,26 @@ public final class TvInputManagerService extends SystemService {
     private void addHardwareInputLocked(
             TvInputInfo inputInfo, ComponentName component, int userId) {
         ServiceState serviceState = getServiceStateLocked(component, userId);
-        if (serviceState == null) return;
-        serviceState.hardwareInputMap.put(inputInfo.getId(), inputInfo);
-        setPictureProfileLocked(inputInfo.getId());
-        buildTvInputListLocked(userId, null);
+        // First, add the hardware input to the requested user's service state if it exists.
+        if (serviceState != null) {
+            serviceState.hardwareInputMap.put(inputInfo.getId(), inputInfo);
+            setPictureProfileLocked(inputInfo.getId());
+            buildTvInputListLocked(userId, null);
+        }
+
+        // Hardware inputs are shared devices available to all users. We must add the hardware
+        // input to the system user (User 0) and any other running profiles.
+        for (int i = 0; i < mUserStates.size(); i++) {
+            int otherUserId = mUserStates.keyAt(i);
+            if (otherUserId == userId) continue;
+            if (otherUserId == UserHandle.USER_SYSTEM || mRunningProfiles.contains(otherUserId)) {
+                ServiceState otherServiceState = getServiceStateLocked(component, otherUserId);
+                if (otherServiceState != null) {
+                    otherServiceState.hardwareInputMap.put(inputInfo.getId(), inputInfo);
+                    buildTvInputListLocked(otherUserId, null);
+                }
+            }
+        }
     }
 
     @GuardedBy("mLock")
@@ -3828,6 +3901,20 @@ public final class TvInputManagerService extends SystemService {
             buildTvInputListLocked(userId, null);
         }
         mTvInputHardwareManager.removeHardwareInput(inputId);
+
+        // Hardware inputs are shared devices available to all users. We must remove the hardware
+        // input to the system user (User 0) and any other running profiles.
+        for (int i = 0; i < mUserStates.size(); i++) {
+            int otherUserId = mUserStates.keyAt(i);
+            if (otherUserId == userId) continue;
+            if (otherUserId == UserHandle.USER_SYSTEM || mRunningProfiles.contains(otherUserId)) {
+                ServiceState otherServiceState = getServiceStateLocked(component, otherUserId);
+                if (otherServiceState != null) {
+                    otherServiceState.hardwareInputMap.remove(inputId);
+                    buildTvInputListLocked(otherUserId, null);
+                }
+            }
+        }
     }
 
     private final class InputServiceConnection implements ServiceConnection {
@@ -3894,7 +3981,11 @@ public final class TvInputManagerService extends SystemService {
                     serviceState.hdmiDeviceRemovedBuffer.clear();
                     for (TvInputHardwareInfo hardware : mTvInputHardwareManager.getHardwareList()) {
                         try {
-                            serviceState.service.notifyHardwareAdded(hardware);
+                            if (!serviceState.mNotifiedHardwareDeviceIds.contains(
+                                    hardware.getDeviceId())) {
+                                serviceState.service.notifyHardwareAdded(hardware);
+                                serviceState.mNotifiedHardwareDeviceIds.add(hardware.getDeviceId());
+                            }
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in notifyHardwareAdded", e);
                         }
@@ -3953,6 +4044,7 @@ public final class TvInputManagerService extends SystemService {
                     serviceState.bound = false;
                     serviceState.service = null;
                     serviceState.callback = null;
+                    serviceState.mNotifiedHardwareDeviceIds.clear();
 
                     abortPendingCreateSessionRequestsLocked(serviceState, null, mUserId);
                 }
@@ -4870,10 +4962,18 @@ public final class TvInputManagerService extends SystemService {
                     if (!serviceState.isHardware) {
                         continue;
                     }
+                    if (serviceState.mNotifiedHardwareDeviceIds.contains(info.getDeviceId())) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "onHardwareDeviceAdded: deviceId " + info.getDeviceId()
+                                    + " already notified. Skipping.");
+                        }
+                        continue;
+                    }
                     try {
                         bindService(serviceState, mCurrentUserId);
                         if (serviceState.service != null) {
                             serviceState.service.notifyHardwareAdded(info);
+                            serviceState.mNotifiedHardwareDeviceIds.add(info.getDeviceId());
                         }
                     } catch (RemoteException e) {
                         Slog.e(TAG, "error in notifyHardwareAdded", e);
@@ -4903,6 +5003,8 @@ public final class TvInputManagerService extends SystemService {
                     try {
                         bindService(serviceState, mCurrentUserId);
                         if (serviceState.service != null) {
+                            serviceState.mNotifiedHardwareDeviceIds.remove(
+                                    Integer.valueOf(info.getDeviceId()));
                             serviceState.service.notifyHardwareRemoved(info);
                         } else {
                             serviceState.hardwareDeviceRemovedBuffer.add(info);

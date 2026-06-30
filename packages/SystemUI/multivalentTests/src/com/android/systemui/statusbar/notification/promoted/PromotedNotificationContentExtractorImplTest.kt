@@ -763,7 +763,7 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun extractContent_publicVersion_hasCustomPublicCompactContent() =
+    fun extractContent_publicVersion_hasPublicCompactContentFromPublicVersion() =
         kosmos.runTest {
             val entry = createEntry {
                 setShortCriticalText("Secret SCT")
@@ -783,7 +783,7 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
 
             val publicCC = content.publicVersion.compactContent as ResolvedBasicCompactContent
             assertThat(publicCC.text).isEqualTo(Notification.Metric.FixedText("Public SCT"))
-            assertThat(publicCC.icon.source).isEqualTo(ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON)
+            assertThat(publicCC.icon.source).isEqualTo(ResolvedCompactIcon.SOURCE_SMALL_ICON)
             assertThat(publicCC.icon.icon).isNotNull()
         }
 

@@ -346,6 +346,13 @@ flag {
 }
 
 flag {
+    name: "user_switching_dialog_guest_user_message"
+    namespace: "multiuser"
+    description: "Use a customized user switching message when switching to a guest user."
+    bug: "524533316"
+}
+
+flag {
     name: "kiosk_user"
     namespace: "multiuser"
     description: "Enables Kiosk User type"
@@ -386,16 +393,6 @@ flag {
     namespace: "multiuser"
     description: "Checks caller has proper permission when caller cmd user is-user-visible"
     bug: "469077650"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "remove_explicit_call_to_start_home_activity"
-    namespace: "multiuser"
-    description: "Remove explicit call to start home activity during user switch."
-    bug: "494638791"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

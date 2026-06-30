@@ -65,7 +65,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
                 r.getSummarization(),
-                r.getHighestPriorityMatchingRule());
+                r.getHighestPriorityMatchingRule(),
+                r.getSbn().isAppGroup());
 
         assertFalse(extractorData.hasDiffForRankingLocked(r, 1));
         assertFalse(extractorData.hasDiffForLoggingLocked(r, 1));
@@ -95,7 +96,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
                 r.getSummarization(),
-                r.getHighestPriorityMatchingRule());
+                r.getHighestPriorityMatchingRule(),
+                r.getSbn().isAppGroup());
 
         Bundle signals = new Bundle();
         signals.putInt(Adjustment.KEY_IMPORTANCE_PROPOSAL, IMPORTANCE_HIGH);
@@ -131,15 +133,19 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
                 r.getSummarization(),
-                r.getHighestPriorityMatchingRule());
+                r.getHighestPriorityMatchingRule(),
+                r.getSbn().isAppGroup());
 
         Bundle signals = new Bundle();
         signals.putString(Adjustment.KEY_GROUP_KEY, "ranker_group");
         Adjustment adjustment = new Adjustment("pkg", r.getKey(), signals, "", 0);
         r.addAdjustment(adjustment);
-        NotificationAdjustmentExtractor adjustmentExtractor = new NotificationAdjustmentExtractor();
-        adjustmentExtractor.process(r);
-
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
+            r.applyGroupingAdjustment();
+        } else {
+            NotificationAdjustmentExtractor adjustmentExtractor = new NotificationAdjustmentExtractor();
+            adjustmentExtractor.process(null, r);
+        }
         assertTrue(extractorData.hasDiffForRankingLocked(r, 1));
         assertTrue(extractorData.hasDiffForLoggingLocked(r, 1));
     }
@@ -168,7 +174,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
                 r.getSummarization(),
-                r.getHighestPriorityMatchingRule());
+                r.getHighestPriorityMatchingRule(),
+                r.getSbn().isAppGroup());
 
         Bundle signals = new Bundle();
         signals.putBoolean(Adjustment.KEY_SENSITIVE_CONTENT, true);
@@ -204,7 +211,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
                 r.getSummarization(),
-                r.getHighestPriorityMatchingRule());
+                r.getHighestPriorityMatchingRule(),
+                r.getSbn().isAppGroup());
 
         Bundle signals = new Bundle();
         signals.putString(Adjustment.KEY_SUMMARIZATION, "SUMMARIZED!");

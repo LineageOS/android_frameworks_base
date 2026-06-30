@@ -19,20 +19,28 @@ import android.os.Parcel
 import android.os.Parcelable
 import android.os.UserHandle
 import androidx.annotation.CallSuper
-import com.android.systemui.util.getParcelable
-import com.android.systemui.util.getSerializable
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion as LargeScreenCaptureRegion
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureType as LargeScreenCaptureType
+import com.android.systemui.util.getParcelable
+import com.android.systemui.util.getSerializable
 
 sealed interface ScreenCaptureUiParameters : Parcelable {
 
     val screenCaptureType: ScreenCaptureType
 
     /** Record screen content to the local device. */
-    data class Record(val largeScreenParameters: LargeScreenCaptureUiParameters? = null) :
-        ScreenCaptureUiParameters {
+    data class Record(
+        val largeScreenParameters: LargeScreenCaptureUiParameters? = null,
+        val recordingUiParameters: RecordingUiParameters = RecordingUiParameters(),
+    ) : ScreenCaptureUiParameters {
 
-        constructor(parcel: Parcel) : this(parcel.getParcelable<LargeScreenCaptureUiParameters>())
+        constructor(
+            parcel: Parcel
+        ) : this(
+            parcel.getParcelable<LargeScreenCaptureUiParameters>(),
+            parcel.getParcelable<RecordingUiParameters>() ?: RecordingUiParameters(),
+        )
 
         override val screenCaptureType: ScreenCaptureType = ScreenCaptureType.RECORD
 
@@ -70,6 +78,7 @@ sealed interface ScreenCaptureUiParameters : Parcelable {
         override fun writeToParcel(dest: Parcel, flags: Int) {
             super.writeToParcel(dest, flags)
             dest.writeParcelable(largeScreenParameters, flags)
+            dest.writeParcelable(recordingUiParameters, flags)
         }
     }
 

@@ -546,6 +546,13 @@ flag {
 }
 
 flag {
+    name: "enable_draft_message_app_function"
+    namespace: "ailabs"
+    description: "draft message app function"
+    bug: "498753188"
+}
+
+flag {
     name: "enable_inset_focus_rings"
     namespace: "systemui"
     description: "Decides whether to enable inset focus rings in the global actions dialog."
@@ -2114,7 +2121,7 @@ flag {
 
 flag {
     name: "text_classifier_branding_update"
-    namespace: "systemui"
+    namespace: "ailabs"
     description: "Update text classifier branding"
     bug: "480794951"
 }

@@ -55,7 +55,7 @@ public class NotificationAdjustmentExtractor implements NotificationSignalExtrac
         if (DBG) Slog.d(TAG, "Initializing  " + getClass().getSimpleName() + ".");
     }
 
-    public RankingReconsideration process(NotificationRecord record) {
+    public RankingReconsideration process(NotificationRecord old, NotificationRecord record) {
         if (record == null || record.getNotification() == null) {
             if (DBG) Slog.d(TAG, "skipping empty notification");
             return null;
@@ -169,6 +169,9 @@ public class NotificationAdjustmentExtractor implements NotificationSignalExtrac
             public void applyChangesLocked(NotificationRecord record) {
                 if ((getCurrentTime() - record.getLastAudiblyAlertedMs()) >= HANG_TIME_MS) {
                     record.applyAdjustments();
+                    if (nmContextualDisplayLaunch()) {
+                        record.applyGroupingAdjustment();
+                    }
                     getRegroupReconsideration(record, true, false).applyChangesLocked(record);
                 }
             }

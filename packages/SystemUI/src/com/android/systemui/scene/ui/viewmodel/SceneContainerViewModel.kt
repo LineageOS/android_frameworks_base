@@ -582,7 +582,7 @@ constructor(
                 Overlays.NotificationsShade -> Classifier.NOTIFICATION_DRAG_DOWN
                 Scenes.QuickSettings,
                 Overlays.QuickSettingsShade,
-                Overlays.QuickActions -> Classifier.QUICK_SETTINGS
+                Overlays.QuickAction -> Classifier.QUICK_SETTINGS
                 else -> null
             }
 

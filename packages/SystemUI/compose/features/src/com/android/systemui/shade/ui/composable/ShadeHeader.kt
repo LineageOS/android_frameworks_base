@@ -282,8 +282,10 @@ fun ContentScope.CollapsedShadeHeader(
                     if (isSplitShade) {
                         ShadeCarrierGroup(viewModel = viewModel)
                     }
+                    // TODO: b/529390851 - Use Row Instead of ShadeHighlightChip for Split Shade.
                     ShadeHighlightChip(
                         isClickable = isSplitShade,
+                        clipCircleShape = false,
                         onClick = viewModel::onSystemIconChipClicked,
                     ) {
                         val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
@@ -443,7 +445,7 @@ fun ContentScope.ExpandedShadeHeader(
                     textColor = textColor,
                     modifier = Modifier.sysuiResTag("expanded_shade_header_day_date"),
                 )
-                ShadeHighlightChip {
+                ShadeHighlightChip(isClickable = false) {
                     val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                     StatusIcons(
                         viewModel = viewModel,

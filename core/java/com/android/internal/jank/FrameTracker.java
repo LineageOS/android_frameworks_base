@@ -136,7 +136,7 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
         final long frameVsyncId;
         long totalDurationNanos;
         @JankType int jankTypeLegacy;
-        @JankType int jankTypeExperimental;
+        @JankType int jankType;
         long frameInterval;
         long presentDelay;
         long actualPresentDelta;
@@ -150,7 +150,7 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
 
         JankInfo update(SurfaceControl.JankData jankStat) {
             this.jankTypeLegacy = jankStat.getJankTypeLegacy();
-            this.jankTypeExperimental = jankStat.getJankTypeExperimental();
+            this.jankType = jankStat.getJankType();
             this.frameInterval = jankStat.getFrameIntervalNanos();
             if (this.frameInterval <= 0) {
                 Trace.instant(
@@ -189,8 +189,8 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
             StringBuilder str = new StringBuilder();
             str.append("jankTypeLegacy: ");
             appendJankType(str, jankTypeLegacy);
-            str.append(", jankTypeExperimental: ");
-            appendJankType(str, jankTypeExperimental);
+            str.append(", jankType: ");
+            appendJankType(str, jankType);
             str.append(", vsyncId: ").append(frameVsyncId);
             str.append(", totalDuration: ").append(totalDurationNanos);
             return str.toString();
@@ -578,13 +578,13 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
                 missedFramesCountLegacy++;
             }
 
-            // Count missed frames using the experimental classification for trace data.
+            // Count missed frames using standard classification for trace data.
             missedFrame = false;
-            if ((info.jankTypeExperimental & JANK_APPLICATION) != 0) {
+            if ((info.jankType & JANK_APPLICATION) != 0) {
                 missedAppFramesCount++;
                 missedFrame = true;
             }
-            if ((info.jankTypeExperimental & JANK_COMPOSER) != 0) {
+            if ((info.jankType & JANK_COMPOSER) != 0) {
                 missedSfFramesCount++;
                 missedFrame = true;
             }
@@ -600,7 +600,7 @@ public class FrameTracker implements SurfaceControl.OnJankDataListener {
 
             // Weighted jank metric see go/refined-jank-metric.
             int jankType = Flags.useNewJankClassificationForJps()
-                    ? info.jankTypeExperimental : info.jankTypeLegacy;
+                    ? info.jankType : info.jankTypeLegacy;
             if ((jankType & (JANK_APPLICATION | JANK_COMPOSER)) != 0) {
                 totalAnimationTime += info.actualPresentDelta;
                 totalWeightedJank += info.jankScore;

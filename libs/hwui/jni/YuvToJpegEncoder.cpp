@@ -175,7 +175,11 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
         // Jpeg library ignores the rows whose indices are greater than height.
         for (int i = 0; i < 16; i++) {
             // y row
-            y[i] = yPlanar + (cinfo->next_scanline + i) * fStrides[0];
+            int safe_i = cinfo->next_scanline + i;
+            if (safe_i >= height) {
+                safe_i = height - 1;
+            }
+            y[i] = yPlanar + safe_i * fStrides[0];
 
             // construct u row and v row
             if ((i & 1) == 0) {

@@ -49,11 +49,11 @@ object Overlays {
     @JvmField val NotificationsShade = LockscreenMovableParentKeys.NotificationsShade
 
     /**
-     * The quick actions overlay hosts QuickActionPanels. These are anchored panels that are shown
+     * The quick action overlay hosts a QuickActionPanel. This is an anchored panel that's shown
      * when a [QuickActionPopupChip] is selected in the status bar. Examples include: Media
      * Controls, Video Conferencing controls. This feature is only available on large screens.
      */
-    @JvmField val QuickActions = OverlayKey("quick_actions")
+    @JvmField val QuickAction = OverlayKey("quick_action")
 
     /**
      * The quick settings shade overlay shows the quick settings tiles UI.

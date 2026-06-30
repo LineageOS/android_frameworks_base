@@ -36,6 +36,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
+import com.android.settingslib.AccessibilityContentDescriptions;
 import com.android.settingslib.R;
 import com.android.settingslib.TronUtils;
 import com.android.settingslib.Utils;
@@ -55,13 +56,8 @@ public class AccessPointPreference extends Preference {
             R.attr.wifi_friction
     };
 
-    private static final int[] WIFI_CONNECTION_STRENGTH = {
-            R.string.accessibility_no_wifi,
-            R.string.accessibility_wifi_one_bar,
-            R.string.accessibility_wifi_two_bars,
-            R.string.accessibility_wifi_three_bars,
-            R.string.accessibility_wifi_signal_full
-    };
+    private static final int[] WIFI_CONNECTION_STRENGTH =
+            AccessibilityContentDescriptions.WIFI_CONNECTION_STRENGTH;
 
     @Nullable private final StateListDrawable mFrictionSld;
     private final int mBadgePadding;

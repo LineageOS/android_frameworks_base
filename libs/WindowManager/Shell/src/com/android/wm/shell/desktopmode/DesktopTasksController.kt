@@ -463,8 +463,9 @@ class DesktopTasksController(
                         taskId: Int,
                         t: SurfaceControl.Transaction,
                         bounds: Rect,
+                        shouldShowVeil: Boolean,
                     ) {
-                        listener.onAnimationStart(taskId, t, bounds)
+                        listener.onAnimationStart(taskId, t, bounds, shouldShowVeil)
                     }
 
                     override fun onBoundsChange(
@@ -7713,7 +7714,6 @@ class DesktopTasksController(
         }
     }
 
-    // TODO(b/366397912): Support full multi-user mode in Windowing.
     override fun onUserChanged(newUserId: Int, userContext: Context) {
         logV(
             "onUserChanged previousUserId=%d, newUserId=%d",

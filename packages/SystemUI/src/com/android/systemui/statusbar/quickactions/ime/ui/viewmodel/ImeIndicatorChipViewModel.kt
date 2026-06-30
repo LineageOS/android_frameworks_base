@@ -140,7 +140,7 @@ constructor(
                             setOf(
                                 Overlays.NotificationsShade,
                                 Overlays.QuickSettingsShade,
-                                Overlays.QuickActions,
+                                Overlays.QuickAction,
                             )
                     }
                     .forEach { overlay ->

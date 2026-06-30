@@ -261,6 +261,10 @@ constructor(
             }
         }
 
+    /** Whether this window decoration is currently showing a resize veil. */
+    val isShowingVeil: Boolean
+        get() = resizeVeil?.isVisible ?: false
+
     /**
      * Declares whether a real Recents transition is currently active.
      *

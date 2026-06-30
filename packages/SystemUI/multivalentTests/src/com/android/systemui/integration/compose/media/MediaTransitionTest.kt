@@ -74,11 +74,13 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.robolectric.annotation.LooperMode
 import platform.test.motion.compose.values.EnableMotionTestValueCollection
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(Flags.FLAG_DUAL_SHADE)
 @SystemUiIntegrationTest

@@ -18,6 +18,7 @@ package android.widget;
 
 import static android.view.flags.Flags.FLAG_PHYSICAL_SCROLLING;
 import static android.view.flags.Flags.FLAG_PHYSICAL_SCROLLING_FEATURE;
+import static android.view.flags.Flags.FLAG_PHYSICAL_SCROLLING_HORIZONTAL;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -63,6 +64,22 @@ public class OverScrollerTest {
     public void testFlingFinishes() {
         // Start a fling
         mScroller.fling(0, 0, 0, 1000, 0, 0, -10000, 10000);
+        assertFalse(mScroller.isFinished());
+
+        // Fast forward 5 seconds
+        mCurrentTime += 5000;
+
+        // One call to settle the simulation, another to verify it's stopped.
+        mScroller.computeScrollOffset();
+        mScroller.computeScrollOffset();
+        assertTrue(mScroller.isFinished());
+    }
+
+    @Test
+    @EnableFlags({FLAG_PHYSICAL_SCROLLING, FLAG_PHYSICAL_SCROLLING_HORIZONTAL})
+    public void testFlingFinishesHorizontal() {
+        // Start a horizontal fling
+        mScroller.fling(0, 0, 1000, 0, -10000, 10000, 0, 0);
         assertFalse(mScroller.isFinished());
 
         // Fast forward 5 seconds

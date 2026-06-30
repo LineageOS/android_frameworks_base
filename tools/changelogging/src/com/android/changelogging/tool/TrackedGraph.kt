@@ -22,6 +22,7 @@ class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
     class Type(val fqn: String, val entryPointProto: List<String>, val isPolymorphic: Boolean) {
         lateinit var fields: List<Field>
         var trackedParent: TrackedParent? = null
+        var isImmutable = false
 
         override fun toString(): String = "TrackedGraph.Type(fqn=$fqn)"
     }
@@ -35,8 +36,10 @@ class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
         val transform: TransformType,
         val isPolymorphic: Boolean,
         val isNullable: Boolean,
+        val isFinal: Boolean,
     ) {
         lateinit var containingClass: Type
+        var isImmutable = false
 
         val isNested
             get() = type is FieldType.Nested
@@ -117,6 +120,7 @@ class TrackedGraph(rawTypes: List<TrackedType>, rawFields: List<TrackedField>) {
                             isNullable = rawField.nullable,
                             transform = rawField.transform,
                             isPolymorphic = rawField.isPolymorphic,
+                            isFinal = rawField.isFinal,
                         )
                     rawField to field
                 }

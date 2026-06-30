@@ -18,6 +18,7 @@ package android.media;
 
 import android.annotation.Hide;
 import android.app.ActivityManager;
+import android.app.PendingIntent;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
 import android.content.Context;

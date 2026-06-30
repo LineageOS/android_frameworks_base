@@ -63,6 +63,7 @@ public final class Zygote {
     * in the native code.
     */
 
+    // LINT.IfChange(RuntimeFlags)
     /** enable debugging over JDWP */
     public static final int DEBUG_ENABLE_JDWP   = 1;
     /** enable JNI checks */
@@ -206,6 +207,10 @@ public final class Zygote {
 
     /** Whether this process sends a copy of its binder transactions to the PCC audit log. */
     public static final int AUDIT_OUTGOING_TRANSACTIONS = 1 << 27;
+    // LINT.ThenChange(
+    //     /core/jni/com_android_internal_os_Zygote.cpp:RuntimeFlags,
+    //     /libs/native_activity_thread/src/utils.rs:RuntimeFlags
+    // )
 
     /** No external storage should be mounted. */
     public static final int MOUNT_EXTERNAL_NONE = IVold.REMOUNT_MODE_NONE;

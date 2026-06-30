@@ -16,6 +16,11 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
 
@@ -31,25 +36,31 @@ public class EncodedClipDataTest extends ProtoTest<EncodedClipData> {
     @Test
     public void testRoundTrip_populated() throws Exception {
         EncodedClipDataItem item1 =
-                new EncodedClipDataItem.Builder()
-                        .setText("text1")
-                        .setHtmlText("html1")
-                        .build();
+                new EncodedClipDataItem.Builder().setText("text1").setHtmlText("html1").build();
         EncodedClipDataItem item2 =
-                new EncodedClipDataItem.Builder()
-                        .setText("text2")
-                        .setHtmlText("html2")
-                        .build();
+                new EncodedClipDataItem.Builder().setText("text2").setHtmlText("html2").build();
 
         EncodedClipData value =
                 new EncodedClipData.Builder()
-                        .setLabel("label")
-                        .setIsSensitive(true)
-                        .setTimestampMs(123456789L)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setLabel("label")
+                                        .setIsSensitive(true)
+                                        .setTimestampMs(123456789L)
+                                        .build())
                         .addItem(item1)
                         .addItem(item2)
                         .build();
 
         verifyRoundTrip(value);
+    }
+
+    @Test
+    public void testBuild_defaultDescription() {
+        EncodedClipData value = new EncodedClipData.Builder().build();
+        assertNotNull(value.description());
+        assertNull(value.description().label());
+        assertEquals(0L, value.description().timestampMs());
+        assertFalse(value.description().isSensitive());
     }
 }

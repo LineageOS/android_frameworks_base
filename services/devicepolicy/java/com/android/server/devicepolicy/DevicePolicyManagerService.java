@@ -24446,9 +24446,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setPolicy(
             String callerPackageName, String id, int scope, PolicyValueTransport value) {
-        if (!mHasFeature) {
-            return;
-        }
         if (!Flags.policyStreamlining()) {
             throw new UnsupportedOperationException("Policy streamlining is not enabled");
         }
@@ -24476,9 +24473,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public @Nullable PolicyValueTransport getPolicy(
             String callerPackageName, String id, int scope) {
-        if (!mHasFeature) {
-            return null;
-        }
         if (!Flags.policyStreamlining()) {
             throw new UnsupportedOperationException("Policy streamlining is not enabled");
         }

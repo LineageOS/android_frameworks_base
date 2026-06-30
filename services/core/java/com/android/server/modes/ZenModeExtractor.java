@@ -46,7 +46,7 @@ public class ZenModeExtractor implements NotificationSignalExtractor {
         mContext = ctx;
     }
 
-    public RankingReconsideration process(NotificationRecord record) {
+    public RankingReconsideration process(NotificationRecord old, NotificationRecord record) {
         if (record == null || record.getNotification() == null) {
             if (DBG) Slog.d(TAG, "skipping empty notification");
             return null;

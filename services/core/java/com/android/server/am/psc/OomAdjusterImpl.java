@@ -2111,12 +2111,16 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
             // LINT.ThenChange(CapabilityController.java:evaluateNetworkPolicy)
 
+            // LINT.IfChange(computeServiceHostOomAdjLSP_Cached)
             if (clientProcState >= PROCESS_STATE_CACHED_ACTIVITY) {
                 // If the other app is cached for any reason, for purposes here
                 // we are going to consider it empty.  The specific cached state
                 // doesn't propagate except under certain conditions.
                 clientProcState = PROCESS_STATE_CACHED_EMPTY;
             }
+            // LINT.ThenChange(
+            //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_Cached|
+            //     ProcStateController.java:ServiceBindingEdge_evaluateTreatLikeActivityPolicy)
             String adjType = null;
 
             // LINT.IfChange(computeServiceHostOomAdjLSP_BindAllowOomManagement)
@@ -2168,6 +2172,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                         adjType = "cch-bound-ui-services";
                     }
                 } else {
+                    // LINT.IfChange(computeServiceHostOomAdjLSP_BindAboveClient)
                     @OomAdjust int newAdj;
                     @OomAdjust int lbAdj = VISIBLE_APP_ADJ; // lower bound of adj.
                     if (cr.hasFlag(Context.BIND_ABOVE_CLIENT
@@ -2184,6 +2189,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                             }
                             trackedProcState = true;
                         }
+                        // LINT.ThenChange(
+                        //     ProcStateController.java:ServiceBindingEdge_evaluatePersistentPolicy)
+
                     } else if (cr.hasFlag(Context.BIND_NOT_PERCEPTIBLE)
                             && clientAdj <= PERCEPTIBLE_APP_ADJ
                             && adj >= (lbAdj = PERCEPTIBLE_LOW_APP_ADJ)) {
@@ -2243,6 +2251,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                     }
                 }
             }
+
+            // LINT.IfChange(computeServiceHostOomAdjLSP_BindImportantBackground)
             if (cr.notHasFlag(Context.BIND_NOT_FOREGROUND
                     | Context.BIND_IMPORTANT_BACKGROUND)) {
                 // This will treat important bound services identically to
@@ -2281,12 +2291,10 @@ public class OomAdjusterImpl extends OomAdjuster {
                     // flag, and this is already considered in preceding code, so within this
                     // specific block we only need to consider the case when the compat change is
                     // disabled.
-                    // LINT.IfChange(bindTopClient)
                     if (!client.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY)) {
                         // TOP process passes all capabilities to the service.
                         capability |= client.getCurCapability();
                     }
-                    // LINT.ThenChange(CapabilityController.java:evaluateTopSourcePolicy)
                 }
             } else if (cr.notHasFlag(Context.BIND_IMPORTANT_BACKGROUND)) {
                 if (clientProcState < PROCESS_STATE_TRANSIENT_BACKGROUND) {
@@ -2299,6 +2307,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                             PROCESS_STATE_IMPORTANT_BACKGROUND;
                 }
             }
+            // LINT.ThenChange(
+            //     CapabilityController.java:evaluateTopSourcePolicy|
+            //     ProcStateController.java:ServiceBindingEdge_evaluateMainPolicy)
 
             if (cr.hasFlag(Context.BIND_SCHEDULE_LIKE_TOP_APP) && clientIsSystem) {
                 schedGroup = SCHED_GROUP_TOP_APP;
@@ -2345,11 +2356,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
         }
 
-        // b/475982338 Inconsistent behavior in ProcStateController:
-        // ProcStateController makes the BIND_WAIVE_PRIORITY flag waive the effect of
-        // BIND_TREAT_LIKE_ACTIVITY.
-        // The rationale: the BIND_WAIVE_PRIORITY and BIND_TREAT_LIKE_ACTIVITY flags shouldn't be
-        // set at the same time. So the behavior change should be safe.
+        // LINT.IfChange(computeServiceHostOomAdjLSP_TreatLikeActivity)
         if (cr.hasFlag(Context.BIND_TREAT_LIKE_ACTIVITY)) {
             if (!dryRun) {
                 app.getServices().setTreatLikeActivity(true);
@@ -2362,6 +2369,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjType("cch-as-act");
             }
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ServiceBindingEdge_evaluateTreatLikeActivityPolicy)
         if (cr.hasFlag(Context.BIND_ADJUST_WITH_ACTIVITY)) {
             if (adj > FOREGROUND_APP_ADJ && cr.isClientActivityVisible()) {
                 adj = FOREGROUND_APP_ADJ;

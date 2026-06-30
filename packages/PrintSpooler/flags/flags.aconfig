@@ -2,14 +2,6 @@ package: "com.android.printspooler.flags"
 container: "system"
 
 flag {
-    name: "updated_button_layout"
-    namespace: "printing"
-    description: "Replace print icon button with explicit print and cancel buttons."
-    bug: "455021653"
-    is_fixed_read_only: true
-}
-
-flag {
   name: "enable_additional_printing_telemetry"
   namespace: "printing"
   description: "Add additional framework telemetry for printing."

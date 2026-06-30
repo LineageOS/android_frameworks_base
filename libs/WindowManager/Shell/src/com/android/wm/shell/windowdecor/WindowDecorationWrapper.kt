@@ -62,6 +62,15 @@ private constructor(
     private fun requireCaptionWindowDecor(): CaptionWindowDecoration =
         checkNotNull(captionWindowDecoration) { "expected non-null caption window decor" }
 
+    /** Whether this window decoration is currently showing a resize veil. */
+    val isShowingVeil: Boolean
+        get() =
+            when {
+                defaultWindowDecor != null -> requireDefaultWindowDecor().isShowingVeil
+                desktopWindowDecor != null -> requireDesktopWindowDecor().isShowingVeil
+                else -> error("Expected Non-null window decoration")
+            }
+
     /** Returns the window decor's [RunningTaskInfo]. */
     val taskInfo: RunningTaskInfo
         get() =

@@ -20,7 +20,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.Editable;
 import android.text.Selection;
@@ -49,7 +48,6 @@ import java.util.List;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-@DisabledOnRavenwood(blockedBy = KeyEvent.class, reason = "android.view.KeyEvent.<init> is missing")
 public class MultiTapKeyListenerTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();

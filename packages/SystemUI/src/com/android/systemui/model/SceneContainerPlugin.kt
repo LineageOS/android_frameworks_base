@@ -198,7 +198,7 @@ constructor(
                 SYSUI_STATE_COMMUNAL_HUB_SHOWING to { it.isVisible && it.scene == Scenes.Communal },
                 SYSUI_STATE_QUICK_ACTIONS_SHOWING to
                     {
-                        it.isVisible && Overlays.QuickActions in it.overlays
+                        it.isVisible && Overlays.QuickAction in it.overlays
                     },
             )
     }

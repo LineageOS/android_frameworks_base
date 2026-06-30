@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package com.android.systemui.statusbar.notification.domain.interactor
 
 import android.platform.test.annotations.EnableFlags
@@ -44,11 +46,15 @@ import com.android.systemui.statusbar.notification.stack.data.repository.headsUp
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.media.controls.data.repository.mediaDataRepository
+import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -641,5 +647,38 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(removed.key).isEqualTo(umoAlert.key)
             assertThat(removed.releaseImmediately).isTrue()
             assertThat(removed.reason).isEqualTo("media hun swipe up")
+        }
+
+    @Test
+    fun mediaHun_onSwipeDismiss_removesHunAndChip() =
+        testScope.runTest {
+            // GIVEN a media HUN
+            val session = kosmos.fakeMediaSessionModel
+            val umoAlert = AlertingMediaEntryImpl(session)
+            val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+            headsUpRepository.setNotifications(row)
+
+            val mediaData = kosmos.fakeActiveMediaData.copy(instanceId = session.key)
+            kosmos.mediaDataRepository.addMediaEntry(umoAlert.key, mediaData)
+            runCurrent()
+
+            val umoInteractor = underTest.headsUpUmo(row)
+            assertThat(umoInteractor).isNotNull()
+
+            // WHEN onSwipeDismiss is called
+            umoInteractor!!.onSwipeDismiss()
+
+            // THEN the HUN is removed with releaseImmediately = true
+            val fakeRepo = headsUpRepository as FakeHeadsUpNotificationRepository
+            assertThat(fakeRepo.removedNotifications).hasSize(1)
+            val removed = fakeRepo.removedNotifications[0]
+            assertThat(removed.key).isEqualTo(umoAlert.key)
+            assertThat(removed.releaseImmediately).isTrue()
+            assertThat(removed.reason).isEqualTo("media hun swipe dismiss")
+
+            // AND the media chip hides
+            kosmos.fakeExecutor.runAllReady()
+            runCurrent()
+            assertThat(kosmos.mediaDataRepository.mediaEntries.value[umoAlert.key]).isNull()
         }
 }

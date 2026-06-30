@@ -39,6 +39,7 @@ java_library {
     static_libs: [
         "com.android.systemui.agenticon.ui_testlib",
         "com.android.systemui.agenticon_testlib",
+        "com.android.systemui.auth.biometrics.prompt.ui_testlib",
         "com.android.systemui.brightness_testlib",
         "com.android.systemui.dump_testlib",
         "com.android.systemui.graphics_testlib",
@@ -50,6 +51,7 @@ java_library {
         "com.android.systemui.notifications.intelligence.rules.ui_testlib",
         "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
         "com.android.systemui.qs.panels.ui_testlib",
+        "com.android.systemui.screencapture.record.control_testlib",
         "com.android.systemui.retail_testlib",
         "com.android.systemui.statusbar.chips.ui_testlib",
         "com.android.systemui.statusbar.commandline_testlib",
@@ -67,6 +69,7 @@ filegroup {
         // go/keep-sorted start
         ":com.android.systemui.agenticon.ui_fixtureFiles",
         ":com.android.systemui.agenticon_fixtureFiles",
+        ":com.android.systemui.auth.biometrics.prompt.ui_fixtureFiles",
         ":com.android.systemui.brightness_fixtureFiles",
         ":com.android.systemui.commandqueue_fixtureFiles",
         ":com.android.systemui.demomode_fixtureFiles",

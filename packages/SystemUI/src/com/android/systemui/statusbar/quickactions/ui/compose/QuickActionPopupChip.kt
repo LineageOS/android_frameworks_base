@@ -283,7 +283,11 @@ private fun ChipText(
                     fadeType = fadeType,
                 )
                 .thenIf(useUpdatedMediaChip && isHovered) {
-                    Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 0)
+                    Modifier.basicMarquee(
+                        iterations = Int.MAX_VALUE,
+                        initialDelayMillis = 0,
+                        repeatDelayMillis = 0,
+                    )
                 }
                 .thenIf(useUpdatedMediaChip && !isHovered) {
                     Modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)

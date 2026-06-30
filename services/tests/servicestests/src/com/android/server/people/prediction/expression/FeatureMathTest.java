@@ -19,8 +19,8 @@ package com.android.server.people.prediction.expression;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.fail;
 
 import android.app.people.Feature;
 import android.app.people.Operator;
@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 @RunWith(JUnit4.class)
@@ -52,6 +53,22 @@ public final class FeatureMathTest {
     private static final Operator OP_SUM = new Operator.Builder(Operator.SUM).build();
     private static final Operator OP_SUM_REDUCE =
             new Operator.Builder(Operator.SUM).setReduce(true).build();
+    private static final Operator OP_DIV = new Operator.Builder(Operator.DIV).build();
+    private static final Operator OP_POW = new Operator.Builder(Operator.POW).build();
+    private static final Operator OP_LOG = new Operator.Builder(Operator.LOG).build();
+    private static final Operator OP_EQ = new Operator.Builder(Operator.EQ).build();
+    private static final Operator OP_NE = new Operator.Builder(Operator.NE).build();
+    private static final Operator OP_LT = new Operator.Builder(Operator.LT).build();
+    private static final Operator OP_LE = new Operator.Builder(Operator.LE).build();
+    private static final Operator OP_GT = new Operator.Builder(Operator.GT).build();
+    private static final Operator OP_GE = new Operator.Builder(Operator.GE).build();
+    private static final Operator OP_ANY_IN = new Operator.Builder(Operator.ANY_IN).build();
+    private static final Operator OP_ALL_IN = new Operator.Builder(Operator.ALL_IN).build();
+    private static final Operator OP_REGEX_MATCH =
+            new Operator.Builder(Operator.REGEX_MATCH).build();
+    private static final Operator OP_FIRST_N = new Operator.Builder(Operator.FIRST_N).build();
+    private static final Operator OP_LAST_N = new Operator.Builder(Operator.LAST_N).build();
+    private static final Operator OP_TAKE_IF = new Operator.Builder(Operator.TAKE_IF).build();
 
     // =============================================================================================
     // IDENTITY
@@ -74,11 +91,14 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyUnary_abs_valid_pass() {
+    public void testApplyUnary_abs_long_pass() {
         Feature fLong = Feature.longFeature(-10L, 20L, 0L);
         Feature resLong = FeatureMath.applyUnary(OP_ABS, fLong);
         assertEquals(List.of(10L, 20L, 0L), resLong.getLongValues());
+    }
 
+    @Test
+    public void testApplyUnary_abs_double_pass() {
         Feature fDouble = Feature.doubleFeature(-1.5, 2.5, 0.0);
         Feature resDouble = FeatureMath.applyUnary(OP_ABS, fDouble);
         assertEquals(List.of(1.5, 2.5, 0.0), resDouble.getDoubleValues());
@@ -100,11 +120,14 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyUnary_sgn_valid_pass() {
+    public void testApplyUnary_sgn_long_pass() {
         Feature fLong = Feature.longFeature(-10L, 20L, 0L);
         Feature resLong = FeatureMath.applyUnary(OP_SGN, fLong);
         assertEquals(List.of(-1L, 1L, 0L), resLong.getLongValues());
+    }
 
+    @Test
+    public void testApplyUnary_sgn_double_pass() {
         Feature fDouble = Feature.doubleFeature(-1.5, 2.5, 0.0);
         Feature resDouble = FeatureMath.applyUnary(OP_SGN, fDouble);
         assertEquals(List.of(-1.0, 1.0, 0.0), resDouble.getDoubleValues());
@@ -126,11 +149,14 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyUnary_relu_valid_pass() {
+    public void testApplyUnary_relu_long_pass() {
         Feature fLong = Feature.longFeature(-10L, 20L, 0L);
         Feature resLong = FeatureMath.applyUnary(OP_RELU, fLong);
         assertEquals(List.of(0L, 20L, 0L), resLong.getLongValues());
+    }
 
+    @Test
+    public void testApplyUnary_relu_double_pass() {
         Feature fDouble = Feature.doubleFeature(-1.5, 2.5, 0.0);
         Feature resDouble = FeatureMath.applyUnary(OP_RELU, fDouble);
         assertEquals(List.of(0.0, 2.5, 0.0), resDouble.getDoubleValues());
@@ -241,11 +267,14 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyUnary_sort_valid_pass() {
+    public void testApplyUnary_sort_long_pass() {
         Feature fLong = Feature.longFeature(30L, 10L, 20L);
         Feature resLong = FeatureMath.applyUnary(OP_SORT, fLong);
         assertEquals(List.of(10L, 20L, 30L), resLong.getLongValues());
+    }
 
+    @Test
+    public void testApplyUnary_sort_double_pass() {
         Feature fDouble = Feature.doubleFeature(3.5, 1.5, 2.5);
         Feature resDouble = FeatureMath.applyUnary(OP_SORT, fDouble);
         assertEquals(List.of(1.5, 2.5, 3.5), resDouble.getDoubleValues());
@@ -268,14 +297,17 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyUnary_present_valid_pass() {
-        Feature f1 = Feature.longFeature(10L);
-        Feature res1 = FeatureMath.applyUnary(OP_PRESENT, f1);
-        assertEquals(List.of(true), res1.getBooleanValues());
+    public void testApplyUnary_present_nonEmpty_pass() {
+        Feature f = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyUnary(OP_PRESENT, f);
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
 
-        Feature f2 = Feature.longFeature(List.of());
-        Feature res2 = FeatureMath.applyUnary(OP_PRESENT, f2);
-        assertEquals(List.of(false), res2.getBooleanValues());
+    @Test
+    public void testApplyUnary_present_empty_pass() {
+        Feature f = Feature.longFeature(List.of());
+        Feature res = FeatureMath.applyUnary(OP_PRESENT, f);
+        assertEquals(List.of(false), res.getBooleanValues());
     }
 
     @Test
@@ -290,14 +322,17 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyUnary_absent_valid_pass() {
-        Feature f1 = Feature.longFeature(10L);
-        Feature res1 = FeatureMath.applyUnary(OP_ABSENT, f1);
-        assertEquals(List.of(false), res1.getBooleanValues());
+    public void testApplyUnary_absent_nonEmpty_pass() {
+        Feature f = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyUnary(OP_ABSENT, f);
+        assertEquals(List.of(false), res.getBooleanValues());
+    }
 
-        Feature f2 = Feature.longFeature(List.of());
-        Feature res2 = FeatureMath.applyUnary(OP_ABSENT, f2);
-        assertEquals(List.of(true), res2.getBooleanValues());
+    @Test
+    public void testApplyUnary_absent_empty_pass() {
+        Feature f = Feature.longFeature(List.of());
+        Feature res = FeatureMath.applyUnary(OP_ABSENT, f);
+        assertEquals(List.of(true), res.getBooleanValues());
     }
 
     @Test
@@ -312,33 +347,49 @@ public final class FeatureMathTest {
     // =============================================================================================
 
     @Test
-    public void testApplyBinary_sub_valid_pass() {
-        Feature fLong1 = Feature.longFeature(30L);
-        Feature fLong2 = Feature.longFeature(10L, 20L);
-
-        // Scalar - Scalar
-        Feature res1 = FeatureMath.applyBinary(OP_SUB, fLong1, Feature.longFeature(10L));
-        assertEquals(List.of(20L), res1.getLongValues());
-
-        // Multivalent - Scalar (Broadcasting)
-        Feature res2 = FeatureMath.applyBinary(OP_SUB, fLong2, fLong1);
-        assertEquals(List.of(-20L, -10L), res2.getLongValues());
+    public void testApplyBinary_sub_scalarScalar_pass() {
+        Feature f1 = Feature.longFeature(30L);
+        Feature f2 = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyBinary(OP_SUB, f1, f2);
+        assertEquals(List.of(20L), res.getLongValues());
     }
 
     @Test
-    public void testApplyBinary_sub_nullInput_pass() {
+    public void testApplyBinary_sub_multivalentScalar_pass() {
+        Feature fMultivalent = Feature.longFeature(10L, 20L);
+        Feature fScalar = Feature.longFeature(30L);
+        Feature res = FeatureMath.applyBinary(OP_SUB, fMultivalent, fScalar);
+        assertEquals(List.of(-20L, -10L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_sub_nullLhs_pass() {
         Feature f = Feature.longFeature(10L);
         assertNull(FeatureMath.applyBinary(OP_SUB, null, f));
+    }
+
+    @Test
+    public void testApplyBinary_sub_nullRhs_pass() {
+        Feature f = Feature.longFeature(10L);
         assertNull(FeatureMath.applyBinary(OP_SUB, f, null));
+    }
+
+    @Test
+    public void testApplyBinary_sub_nullBoth_pass() {
         assertNull(FeatureMath.applyBinary(OP_SUB, null, null));
     }
 
     @Test
-    public void testApplyBinary_sub_emptyFeature_fail() {
+    public void testApplyBinary_sub_emptyLhs_fail() {
         Feature f = Feature.longFeature(10L);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> FeatureMath.applyBinary(OP_SUB, Feature.longFeature(List.of()), f));
+    }
+
+    @Test
+    public void testApplyBinary_sub_emptyRhs_fail() {
+        Feature f = Feature.longFeature(10L);
         assertThrows(
                 IllegalArgumentException.class,
                 () -> FeatureMath.applyBinary(OP_SUB, f, Feature.longFeature(List.of())));
@@ -346,11 +397,11 @@ public final class FeatureMathTest {
 
     @Test
     public void testApplyBinary_sub_bothMultivalent_fail() {
-        Feature fLong2Val = Feature.longFeature(10L, 20L);
-        Feature fLong3Val = Feature.longFeature(10L, 20L, 30L);
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.longFeature(10L, 20L, 30L);
         assertThrows(
                 IllegalArgumentException.class,
-                () -> FeatureMath.applyBinary(OP_SUB, fLong2Val, fLong3Val));
+                () -> FeatureMath.applyBinary(OP_SUB, f1, f2));
     }
 
     @Test
@@ -363,33 +414,564 @@ public final class FeatureMathTest {
     }
 
     // =============================================================================================
+    // DIV (Division)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_div_scalarScalar_pass() {
+        Feature f1 = Feature.longFeature(30L);
+        Feature f2 = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyBinary(OP_DIV, f1, f2);
+        assertEquals(List.of(3L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_div_multivalentScalar_pass() {
+        Feature fMultivalent = Feature.longFeature(10L, 20L);
+        Feature fScalar = Feature.doubleFeature(4.0);
+        Feature res = FeatureMath.applyBinary(OP_DIV, fMultivalent, fScalar);
+        assertEquals(List.of(2.5, 5.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyBinary_div_nullLhs_pass() {
+        Feature f = Feature.longFeature(10L);
+        assertNull(FeatureMath.applyBinary(OP_DIV, null, f));
+    }
+
+    @Test
+    public void testApplyBinary_div_nullRhs_pass() {
+        Feature f = Feature.longFeature(10L);
+        assertNull(FeatureMath.applyBinary(OP_DIV, f, null));
+    }
+
+    @Test
+    public void testApplyBinary_div_bothMultivalent_fail() {
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.longFeature(2L, 4L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_DIV, f1, f2));
+    }
+
+    @Test
+    public void testApplyBinary_div_divisionByZero_fail() {
+        Feature f1 = Feature.longFeature(10L);
+        Feature f2 = Feature.longFeature(0L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_DIV, f1, f2));
+    }
+
+    // =============================================================================================
+    // POW (Power)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_pow_multivalentScalar_pass() {
+        Feature fLong = Feature.longFeature(2L, 3L);
+        Feature fScalar = Feature.longFeature(2L);
+        Feature res = FeatureMath.applyBinary(OP_POW, fLong, fScalar);
+        assertEquals(List.of(4.0, 9.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyBinary_pow_nullInput_pass() {
+        Feature f = Feature.longFeature(10L);
+        assertNull(FeatureMath.applyBinary(OP_POW, null, f));
+    }
+
+    // =============================================================================================
+    // LOG (Logarithm)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_log_multivalentScalar_pass() {
+        Feature fLong = Feature.longFeature(100L, 1000L);
+        Feature fScalar = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyBinary(OP_LOG, fLong, fScalar);
+        assertEquals(2, res.getDoubleValues().size());
+        assertEquals(2.0, res.getDoubleValues().get(0), 0.00001);
+        assertEquals(3.0, res.getDoubleValues().get(1), 0.00001);
+    }
+
+    @Test
+    public void testApplyBinary_log_nullInput_pass() {
+        Feature f = Feature.longFeature(10L);
+        assertNull(FeatureMath.applyBinary(OP_LOG, null, f));
+    }
+
+    // =============================================================================================
+    // EQ (Equality)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_eq_numericScalar_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ, Feature.longFeature(10L), Feature.longFeature(10L));
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_numericMultivalent_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ, Feature.doubleFeature(10.0, 20.0), Feature.doubleFeature(20.0));
+        assertEquals(List.of(false, true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_numericBoth_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ, Feature.longFeature(10L, 20L), Feature.longFeature(10L, 30L));
+        assertEquals(List.of(true, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_stringBoth_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ, Feature.stringFeature("a", "b"), Feature.stringFeature("a", "c"));
+        assertEquals(List.of(true, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_bytes_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ,
+                Feature.bytesFeature(new byte[]{1}, new byte[]{2}),
+                Feature.bytesFeature(new byte[]{1}, new byte[]{3}));
+        assertEquals(List.of(true, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_mismatchedKinds_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ, Feature.stringFeature("10"), Feature.longFeature(10L));
+        assertEquals(List.of(false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_nullInput_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        // Null LHS compared with vector of size 2 broadcasts null to [false, false]
+        Feature res = FeatureMath.applyBinary(OP_EQ, null, f);
+        assertEquals(List.of(false, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_bothNull_pass() {
+        Feature res = FeatureMath.applyBinary(OP_EQ, null, null);
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_doublePrecisionWithinEpsilon_pass() {
+        // 10.0 and 10.0000000001 are within 1e-9 epsilon tolerance, so they should be equal
+        Feature res = FeatureMath.applyBinary(
+                OP_EQ, Feature.doubleFeature(10.0), Feature.doubleFeature(10.0000000001));
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_doublePrecisionOutsideEpsilon_pass() {
+        // 10.0 and 10.0000001 are outside epsilon tolerance, so they should be unequal
+        Feature resDiff = FeatureMath.applyBinary(
+                OP_EQ, Feature.doubleFeature(10.0), Feature.doubleFeature(10.0000001));
+        assertEquals(List.of(false), resDiff.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_eq_mismatchedSizes_fail() {
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.longFeature(10L, 20L, 30L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_EQ, f1, f2));
+    }
+
+    // =============================================================================================
+    // NE (Inequality)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_ne_numericBoth_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_NE, Feature.longFeature(10L, 20L), Feature.longFeature(10L, 30L));
+        assertEquals(List.of(false, true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_ne_stringBoth_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_NE, Feature.stringFeature("a", "b"), Feature.stringFeature("a", "c"));
+        assertEquals(List.of(false, true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_ne_mismatchedKinds_pass() {
+        Feature res = FeatureMath.applyBinary(
+                OP_NE, Feature.stringFeature("10"), Feature.longFeature(10L));
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_ne_nullInput_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        Feature res = FeatureMath.applyBinary(OP_NE, null, f);
+        assertEquals(List.of(true, true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_ne_bothNull_pass() {
+        Feature res = FeatureMath.applyBinary(OP_NE, null, null);
+        assertEquals(List.of(false), res.getBooleanValues());
+    }
+
+    // =============================================================================================
+    // LT (Less Than)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_lt_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.longFeature(20L);
+        Feature res = FeatureMath.applyBinary(OP_LT, f1, f2);
+        assertEquals(List.of(true, false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_lt_invalidKind_fail() {
+        Feature fString = Feature.stringFeature("a");
+        Feature fLong = Feature.longFeature(10L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_LT, fString, fLong));
+    }
+
+    // =============================================================================================
+    // LE (Less Than or Equal)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_le_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.longFeature(30L);
+        Feature res = FeatureMath.applyBinary(OP_LE, f1, f2);
+        assertEquals(List.of(true, true), res.getBooleanValues());
+    }
+
+    // =============================================================================================
+    // GT (Greater Than)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_gt_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.longFeature(20L);
+        Feature res = FeatureMath.applyBinary(OP_GT, f1, f2);
+        assertEquals(List.of(false, true), res.getBooleanValues());
+    }
+
+    // =============================================================================================
+    // GE (Greater Than or Equal)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_ge_pass() {
+        Feature f1 = Feature.longFeature(10L, 30L);
+        Feature f2 = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyBinary(OP_GE, f1, f2);
+        assertEquals(List.of(true, true), res.getBooleanValues());
+    }
+
+    // =============================================================================================
+    // ANY_IN (Set Membership - Existential)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_anyIn_numericMatch_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        Feature rhs = Feature.longFeature(20L, 30L, 40L);
+        Feature res = FeatureMath.applyBinary(OP_ANY_IN, lhs, rhs);
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_anyIn_numericNoMatch_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        Feature rhs = Feature.longFeature(30L, 40L);
+        Feature res = FeatureMath.applyBinary(OP_ANY_IN, lhs, rhs);
+        assertEquals(List.of(false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_anyIn_stringMatch_pass() {
+        Feature lhs = Feature.stringFeature("a", "b");
+        Feature rhs = Feature.stringFeature("b", "c");
+        Feature res = FeatureMath.applyBinary(OP_ANY_IN, lhs, rhs);
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_anyIn_nullLhs_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        Feature resNullLhs = FeatureMath.applyBinary(OP_ANY_IN, null, f);
+        assertEquals(List.of(false), resNullLhs.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_anyIn_nullRhs_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        Feature resNullRhs = FeatureMath.applyBinary(OP_ANY_IN, f, null);
+        assertEquals(List.of(false), resNullRhs.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_anyIn_bothNull_pass() {
+        Feature resNullBoth = FeatureMath.applyBinary(OP_ANY_IN, null, null);
+        assertEquals(List.of(false), resNullBoth.getBooleanValues());
+    }
+
+    // =============================================================================================
+    // ALL_IN (Set Membership - Universal)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_allIn_numericMatch_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        Feature rhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_ALL_IN, lhs, rhs);
+        assertEquals(List.of(true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_allIn_numericNoMatch_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        Feature rhs = Feature.longFeature(10L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_ALL_IN, lhs, rhs);
+        assertEquals(List.of(false), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_allIn_nullLhs_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        Feature resNullLhs = FeatureMath.applyBinary(OP_ALL_IN, null, f);
+        assertEquals(List.of(true), resNullLhs.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_allIn_nullRhs_pass() {
+        Feature f = Feature.longFeature(10L, 20L);
+        Feature resNullRhs = FeatureMath.applyBinary(OP_ALL_IN, f, null);
+        assertEquals(List.of(false), resNullRhs.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_allIn_bothNull_pass() {
+        Feature resNullBoth = FeatureMath.applyBinary(OP_ALL_IN, null, null);
+        assertEquals(List.of(true), resNullBoth.getBooleanValues());
+    }
+
+    // =============================================================================================
+    // REGEX_MATCH
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_regexMatch_valid_pass() {
+        Feature lhs = Feature.stringFeature("apple", "banana", "apricot");
+        Feature rhs = Feature.stringFeature("ap.*");
+        Feature res = FeatureMath.applyBinary(OP_REGEX_MATCH, lhs, rhs);
+        assertEquals(List.of(true, false, true), res.getBooleanValues());
+    }
+
+    @Test
+    public void testApplyBinary_regexMatch_nullInput_pass() {
+        Feature f = Feature.stringFeature("pattern");
+        assertNull(FeatureMath.applyBinary(OP_REGEX_MATCH, null, f));
+    }
+
+    @Test
+    public void testApplyBinary_regexMatch_invalidKind_fail() {
+        Feature fLong = Feature.longFeature(10L);
+        Feature fString = Feature.stringFeature("pattern");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_REGEX_MATCH, fLong, fString));
+    }
+
+    @Test
+    public void testApplyBinary_regexMatch_malformedRegex_fail() {
+        Feature lhs = Feature.stringFeature("apple");
+        Feature malformedRhs = Feature.stringFeature("[apple");
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_REGEX_MATCH, lhs, malformedRhs));
+    }
+
+    @Test
+    public void testApplyBinary_regexMatch_regexTooLong_fail() {
+        Feature lhs = Feature.stringFeature("apple");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 101; i++) {
+            sb.append('a');
+        }
+        Feature tooLongRhs = Feature.stringFeature(sb.toString());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_REGEX_MATCH, lhs, tooLongRhs));
+    }
+
+    // =============================================================================================
+    // FIRST_N (Slicing - Start)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_firstN_valid_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.longFeature(2L));
+        assertEquals(List.of(10L, 20L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_firstN_zero_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.longFeature(0L));
+        assertEquals(List.of(), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_firstN_doubleLimitFloored_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.doubleFeature(2.7));
+        assertEquals(List.of(10L, 20L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_firstN_stringLimit_fail() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.stringFeature("2")));
+    }
+
+    @Test
+    public void testApplyBinary_firstN_booleanLimit_fail() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.booleanFeature(true)));
+    }
+
+    @Test
+    public void testApplyBinary_firstN_limitLargerThanSize_returnsOriginal_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.longFeature(5L));
+        assertSame(lhs, res);
+    }
+
+    @Test
+    public void testApplyBinary_firstN_negativeLimit_returnsEmpty_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.longFeature(-2L));
+        assertEquals(List.of(), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_firstN_emptyLhs_returnsEmpty_pass() {
+        Feature lhs = Feature.longFeature(List.of());
+        Feature res = FeatureMath.applyBinary(OP_FIRST_N, lhs, Feature.longFeature(2L));
+        assertEquals(List.of(), res.getLongValues());
+    }
+
+    // =============================================================================================
+    // LAST_N (Slicing - End)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_lastN_valid_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_LAST_N, lhs, Feature.longFeature(2L));
+        assertEquals(List.of(20L, 30L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyBinary_lastN_limitLargerThanSize_returnsOriginal_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_LAST_N, lhs, Feature.longFeature(5L));
+        assertSame(lhs, res);
+    }
+
+    @Test
+    public void testApplyBinary_lastN_negativeLimit_returnsEmpty_pass() {
+        Feature lhs = Feature.longFeature(10L, 20L, 30L);
+        Feature res = FeatureMath.applyBinary(OP_LAST_N, lhs, Feature.longFeature(-2L));
+        assertEquals(List.of(), res.getLongValues());
+    }
+
+    // =============================================================================================
+    // TAKE_IF (Filtering)
+    // =============================================================================================
+
+    @Test
+    public void testApplyBinary_takeIf_scalarTrueMask_pass() {
+        Feature lhs = Feature.doubleFeature(10.0, 20.0, 30.0);
+        Feature res = FeatureMath.applyBinary(OP_TAKE_IF, lhs, Feature.booleanFeature(true));
+        assertEquals(List.of(10.0, 20.0, 30.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyBinary_takeIf_scalarFalseMask_pass() {
+        Feature lhs = Feature.doubleFeature(10.0, 20.0, 30.0);
+        Feature res = FeatureMath.applyBinary(OP_TAKE_IF, lhs, Feature.booleanFeature(false));
+        assertEquals(List.of(), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyBinary_takeIf_vectorMask_pass() {
+        Feature lhs = Feature.doubleFeature(10.0, 20.0, 30.0);
+        Feature mask = Feature.booleanFeature(true, false, true);
+        Feature res = FeatureMath.applyBinary(OP_TAKE_IF, lhs, mask);
+        assertEquals(List.of(10.0, 30.0), res.getDoubleValues());
+    }
+
+    @Test
+    public void testApplyBinary_takeIf_mismatchedSizes_fail() {
+        Feature lhs = Feature.longFeature(10L, 20L);
+        Feature mismatchedMask = Feature.booleanFeature(true, false, true);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> FeatureMath.applyBinary(OP_TAKE_IF, lhs, mismatchedMask));
+    }
+
+    // =============================================================================================
     // SUM (List Operator)
     // =============================================================================================
 
     @Test
-    public void testApplyList_sum_valid_pass() {
-        Feature fLong1 = Feature.longFeature(10L);
-        Feature fLong2 = Feature.longFeature(20L, 30L);
-
-        // Element-Wise SUM (reduce = false)
-        Feature res1 = FeatureMath.applyList(OP_SUM, List.of(fLong1, fLong2));
-        assertEquals(List.of(30L, 40L), res1.getLongValues());
-
-        // Reduce SUM (reduce = true)
-        Feature res2 = FeatureMath.applyList(OP_SUM_REDUCE, List.of(fLong1, fLong2));
-        assertEquals(List.of(60L), res2.getLongValues());
+    public void testApplyList_sum_elementWise_pass() {
+        Feature f1 = Feature.longFeature(10L);
+        Feature f2 = Feature.longFeature(20L, 30L);
+        Feature res = FeatureMath.applyList(OP_SUM, List.of(f1, f2));
+        assertEquals(List.of(30L, 40L), res.getLongValues());
     }
 
     @Test
-    public void testApplyList_sum_nullInput_pass() {
+    public void testApplyList_sum_reduce_pass() {
+        Feature f1 = Feature.longFeature(10L);
+        Feature f2 = Feature.longFeature(20L, 30L);
+        Feature res = FeatureMath.applyList(OP_SUM_REDUCE, List.of(f1, f2));
+        assertEquals(List.of(60L), res.getLongValues());
+    }
+
+    @Test
+    public void testApplyList_sum_nullAndValid_pass() {
         Feature f = Feature.longFeature(10L);
+        Feature res = FeatureMath.applyList(OP_SUM, Arrays.asList(null, f));
+        assertNotNull(res);
+        assertEquals(List.of(10L), res.getLongValues());
+    }
 
-        // SUM(null, f) reduces to SUM(f) -> f
-        Feature res1 = FeatureMath.applyList(OP_SUM, Arrays.asList(null, f));
-        assertNotNull(res1);
-        assertEquals(List.of(10L), res1.getLongValues());
-
-        // SUM(null, null) -> null
+    @Test
+    public void testApplyList_sum_allNull_pass() {
         assertNull(FeatureMath.applyList(OP_SUM, Arrays.asList(null, null)));
     }
 
@@ -398,28 +980,25 @@ public final class FeatureMathTest {
         Feature f = Feature.longFeature(10L);
         assertThrows(
                 IllegalArgumentException.class,
-                () -> FeatureMath.applyList(OP_SUM, List.of(Feature.longFeature(List.of()), f)));
+                () -> FeatureMath.applyList(
+                        OP_SUM, List.of(Feature.longFeature(Collections.emptyList()), f)));
     }
 
     @Test
     public void testApplyList_sum_mismatchedSizes_fail() {
-        Feature fLong2Val = Feature.longFeature(10L, 20L);
-        Feature fLong3Val = Feature.longFeature(10L, 20L, 30L);
+        Feature f1 = Feature.longFeature(10L, 20L);
+        Feature f2 = Feature.longFeature(10L, 20L, 30L);
         assertThrows(
                 IllegalArgumentException.class,
-                () -> FeatureMath.applyList(OP_SUM, List.of(fLong2Val, fLong3Val)));
+                () -> FeatureMath.applyList(OP_SUM, List.of(f1, f2)));
     }
 
     @Test
     public void testApplyList_sum_unpromotableKinds_fail() {
         Feature fLong = Feature.longFeature(10L);
         Feature fString = Feature.stringFeature(List.of("a"));
-
         assertThrows(
                 IllegalArgumentException.class,
                 () -> FeatureMath.applyList(OP_SUM, List.of(fLong, fString)));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> FeatureMath.applyList(OP_SUM_REDUCE, List.of(fLong, fString)));
     }
 }

@@ -102,7 +102,7 @@ public class MultiTap extends GestureMatcher {
                 return;
             }
             // Needs more taps.
-            cancelAfterDoubleTapTimeout(event, rawEvent, policyFlags);
+            cancelAfter(mDoubleTapTimeout, event, rawEvent, policyFlags);
         } else {
             // Either too many taps or nonsensical event stream.
             cancelGesture(event, rawEvent, policyFlags);

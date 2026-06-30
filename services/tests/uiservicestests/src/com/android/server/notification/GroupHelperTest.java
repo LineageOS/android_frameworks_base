@@ -15,6 +15,7 @@
  */
 package com.android.server.notification;
 
+import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.COLOR_DEFAULT;
 import static android.app.Notification.FLAG_AUTOGROUP_SUMMARY;
 import static android.app.Notification.FLAG_AUTO_CANCEL;
@@ -52,6 +53,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -131,7 +133,8 @@ public class GroupHelperTest extends UiServiceTestCase {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf();
+        return FlagsParameterization.allCombinationsOf(
+                android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
     }
 
     public GroupHelperTest(FlagsParameterization flags) {
@@ -438,8 +441,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(autogroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -462,8 +465,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(autogroupKey), anyInt(),
                 eq(getNotificationAttributes(BASE_FLAGS | FLAG_ONGOING_EVENT)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -485,8 +488,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(autogroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(autogroupKey), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(autogroupKey), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -507,8 +510,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(autogroupKey), anyInt(),
                 eq(getNotificationAttributes(BASE_FLAGS | FLAG_AUTO_CANCEL)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(autogroupKey), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(autogroupKey), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -532,8 +535,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(autogroupKey), anyInt(),
                 eq(getNotificationAttributes(BASE_FLAGS | FLAG_AUTO_CANCEL | FLAG_NO_CLEAR)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(autogroupKey), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(autogroupKey), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -860,7 +863,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         mGroupHelper.onNotificationPosted(updatedNotification, true);
 
         // Check that nothing was updated
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -883,9 +886,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Check that notifications were autogrouped
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
-        verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(), anyString(),
+                eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -901,7 +904,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         updatedNotification.getNotification().flags |= FLAG_ONGOING_EVENT;
         mGroupHelper.onNotificationPosted(updatedNotification, true);
 
-        verify(mCallback, times(1)).removeAutoGroup(updatedNotification.getKey());
+        verify(mCallback, times(1)).removeAutoGroup(
+                updatedNotification.getKey(), !nmContextualDisplayLaunch());
         updatedNotification.setOverrideGroupKey(null);
 
         mGroupHelper.onNotificationPostedWithDelay(updatedNotification, notificationList,
@@ -928,9 +932,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         }
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
-        verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(), anyString(),
+                eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -946,7 +950,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         updatedNotification.getNotification().flags |= FLAG_ONGOING_EVENT;
         mGroupHelper.onNotificationPosted(updatedNotification, true);
 
-        verify(mCallback, times(1)).removeAutoGroup(updatedNotification.getKey());
+        verify(mCallback, times(1)).removeAutoGroup(
+                updatedNotification.getKey(), !nmContextualDisplayLaunch());
         updatedNotification.setOverrideGroupKey(null);
 
         mGroupHelper.onNotificationPostedWithDelay(updatedNotification, notificationList,
@@ -969,21 +974,28 @@ public class GroupHelperTest extends UiServiceTestCase {
         }
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(), anyString(),
                 anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(), anyString(),
+                    eq(false), eq(false));
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
+                    eq(false), eq(true));
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
+                    eq(true), eq(true));
+        }
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         Mockito.reset(mCallback);
 
         for (int i = 0; i < AUTOGROUP_AT_COUNT - 1; i++) {
             mGroupHelper.onNotificationRemoved(posted.remove(0), new ArrayList<>(), false);
         }
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         Mockito.reset(mCallback);
 
         mGroupHelper.onNotificationRemoved(posted.remove(0), new ArrayList<>(), false);
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), anyString(), anyString());
     }
 
@@ -999,9 +1011,14 @@ public class GroupHelperTest extends UiServiceTestCase {
         }
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 anyString(), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(), anyString(),
+                    anyBoolean(), anyBoolean());
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
+                    anyBoolean(), anyBoolean());
+        }
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         Mockito.reset(mCallback);
 
@@ -1010,7 +1027,7 @@ public class GroupHelperTest extends UiServiceTestCase {
                     UserHandle.SYSTEM, "app group", false);
             r.getSbn().setOverrideGroupKey("autogrouped");
             mGroupHelper.onNotificationPosted(r, true);
-            verify(mCallback, times(1)).removeAutoGroup(r.getKey());
+            verify(mCallback, times(1)).removeAutoGroup(r.getKey(), !nmContextualDisplayLaunch());
             if (i < AUTOGROUP_AT_COUNT - 1) {
                 verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(),
                         anyString());
@@ -1039,8 +1056,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         Mockito.reset(mCallback);
 
@@ -1052,7 +1069,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             r.updateSystemNotificationChannel(socialChannel);
             mGroupHelper.onNotificationPosted(r, true);
         }
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -1072,15 +1089,15 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 anyString(), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         Mockito.reset(mCallback);
 
         for (int i = posted.size() - 2; i >= 0; i--) {
             mGroupHelper.onNotificationRemoved(posted.remove(i), new ArrayList<>(), false);
         }
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         Mockito.reset(mCallback);
 
@@ -1092,7 +1109,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         assertThat(mGroupHelper.onNotificationPosted(r, true)).isTrue();
         // addAutoGroup not called on sbn, because the autogrouping is expected to be done
         // synchronously.
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 eq(getNotificationAttributes(BASE_FLAGS)));
@@ -1115,8 +1132,9 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(expectedGroupKey));
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(
+                anyString(), anyString(), anyBoolean(), anyBoolean());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
     }
 
     @Test
@@ -1139,8 +1157,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 anyString(), anyInt(), eq(attr));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
 
         // After auto-grouping, add new notification with the same color
@@ -1182,9 +1200,16 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Check that the summary would have the same icon and color
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 anyString(), anyInt(), eq(initialAttr));
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(), anyString(),
+                    eq(false), eq(false));
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
+                    eq(false), eq(true));
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
+                    eq(true), eq(true));
+        }
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
 
         // After auto-grouping, add new notification with a different color
@@ -1229,8 +1254,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                 anyInt(), eq(attr));
         // The last sbn is expected to be added to autogroup synchronously.
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
-                anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
 
         // After auto-grouping, add new notification with public visibility
@@ -1678,8 +1703,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
             eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-            eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+            eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
             any());
@@ -1702,8 +1727,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -1738,11 +1763,11 @@ public class GroupHelperTest extends UiServiceTestCase {
             eq(expectedGroupKey_silent), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
 
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-            eq(expectedGroupKey_silent), eq(true));
+            eq(expectedGroupKey_silent), eq(true), eq(true));
 
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
     }
 
@@ -1763,8 +1788,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
             eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-            eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+            eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
             any());
@@ -1779,10 +1804,10 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), eq(pkg),
             eq(expectedGroupKey), eq(getNotificationAttributes(BASE_FLAGS)));
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
             anyString(), anyInt(), any());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
     }
 
@@ -1821,10 +1846,10 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
             eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT + 1)).addAutoGroup(anyString(),
-            eq(expectedGroupKey), eq(true));
+            eq(expectedGroupKey), eq(true), eq(true));
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), eq(pkg),
             eq(expectedGroupKey), any());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
     }
 
@@ -1845,8 +1870,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -1912,8 +1937,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -1975,8 +2000,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_SINGLETONS_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -2202,7 +2227,7 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
     }
 
     @Test
@@ -2228,8 +2253,15 @@ public class GroupHelperTest extends UiServiceTestCase {
                 AGGREGATE_GROUP_KEY + "SilentSection", UserHandle.SYSTEM.getIdentifier());
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), any());
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(false), eq(false));
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(false), eq(true));
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(true), eq(true));
+        }
 
         // Update a notification to invalid section
         Mockito.reset(mCallback);
@@ -2241,7 +2273,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         assertThat(needsAutogrouping).isFalse();
 
         // Check that the updated notification was removed from the autogroup
-        verify(mCallback, times(1)).removeAutoGroup(eq(notifToInvalidate.getKey()));
+        verify(mCallback, times(1)).removeAutoGroup(
+                eq(notifToInvalidate.getKey()), eq(!nmContextualDisplayLaunch()));
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey), any());
@@ -2251,7 +2284,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     public void testUpdateToUngroupableSection_onRemoved_isUngrouped() {
         final String pkg = "package";
         final List<NotificationRecord> notificationList = new ArrayList<>();
-        // Post notification w/o group in a valid section
+        // Post notifications w/o group in a valid section
         for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
             NotificationRecord notification = spy(getNotificationRecord(pkg, i, "" + i, mUser,
                     "", false, IMPORTANCE_LOW));
@@ -2270,8 +2303,15 @@ public class GroupHelperTest extends UiServiceTestCase {
                 AGGREGATE_GROUP_KEY + "SilentSection", UserHandle.SYSTEM.getIdentifier());
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), any());
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(false), eq(false));
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(!nmContextualDisplayLaunch()), eq(true));
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(true), eq(true));
+        }
 
         // Update a notification to invalid section and removed it
         Mockito.reset(mCallback);
@@ -2283,7 +2323,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         mGroupHelper.onNotificationRemoved(notifToInvalidate, notificationList, false);
 
         // Check that the autogroup was updated
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey), any());
@@ -2317,7 +2357,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
+                eq(expectedGroupKey), eq(true), eq(true));
 
         // Update a notification to invalid section
         Mockito.reset(mCallback);
@@ -2329,7 +2369,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         assertThat(needsAutogrouping).isFalse();
 
         // Check that GH internal state (ungrouped list) was cleaned-up
-        verify(mCallback, times(1)).removeAutoGroup(eq(notifToInvalidate.getKey()));
+        verify(mCallback, times(1)).removeAutoGroup(
+                eq(notifToInvalidate.getKey()), eq(!nmContextualDisplayLaunch()));
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey), any());
@@ -2351,8 +2392,15 @@ public class GroupHelperTest extends UiServiceTestCase {
                 AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), any());
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(false), eq(false));
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(false), eq(true));
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey), eq(true), eq(true));
+        }
 
         // Post ungrouped notifications to a different section, below autogroup limit
         Mockito.reset(mCallback);
@@ -2368,7 +2416,7 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
 
         // Update a notification to a different channel that moves it to a different section
         Mockito.reset(mCallback);
@@ -2386,9 +2434,17 @@ public class GroupHelperTest extends UiServiceTestCase {
                 AGGREGATE_GROUP_KEY + "SilentSection", UserHandle.SYSTEM.getIdentifier());
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(silentSectionGroupKey), anyInt(), any());
-        verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
-                eq(silentSectionGroupKey), eq(true));
-        verify(mCallback, times(1)).removeAutoGroup(eq(notifToInvalidate.getKey()));
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(silentSectionGroupKey), eq(false), eq(false));
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(silentSectionGroupKey), eq(false), eq(true));
+        } else {
+            verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(),
+                    eq(silentSectionGroupKey), eq(true), eq(true));
+        }
+        verify(mCallback, times(1)).removeAutoGroup(
+                eq(notifToInvalidate.getKey()), eq(!nmContextualDisplayLaunch()));
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey), any());
@@ -2414,7 +2470,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
+                eq(expectedGroupKey), eq(true), eq(true));
 
         // Update a notification to a different channel that moves it to a different section
         Mockito.reset(mCallback);
@@ -2431,7 +2487,8 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         // Check that the updated notification is removed from the autogroup
         assertThat(needsAutogrouping).isFalse();
-        verify(mCallback, times(1)).removeAutoGroup(eq(notifToInvalidate.getKey()));
+        verify(mCallback, times(1)).removeAutoGroup(eq(notifToInvalidate.getKey()),
+                eq(!nmContextualDisplayLaunch()));
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey), any());
@@ -2456,7 +2513,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(silentSectionGroupKey), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(silentSectionGroupKey), eq(true));
+                eq(silentSectionGroupKey), eq(true), eq(true));
     }
 
     @Test
@@ -2478,8 +2535,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
             any());
@@ -2499,7 +2556,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_silent), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_silent), eq(true));
+                eq(expectedGroupKey_silent), eq(true), eq(true));
 
         // Check that the alerting section group is removed
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(pkg),
@@ -2604,8 +2661,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), eq(expectedSummaryAttr));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -2633,7 +2690,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         // and a group summary is created + notifications are added to the group
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), eq(pkg), anyString(), anyString(),
                 anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
 
         // Check that the alerting section group is not removed, only updated
         expectedSummaryAttr = new NotificationAttributes(BASE_FLAGS,
@@ -2679,8 +2736,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), eq(expectedSummaryAttr));
         verify(mCallback, times(numNotifications)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(numNotifications - AUTOGROUP_AT_COUNT)).updateAutogroupSummary(
                 anyInt(), anyString(), anyString(), any());
@@ -2709,7 +2766,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_silent), anyInt(), any());
         verify(mCallback, times(numNotificationChannel1)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_silent), anyBoolean());
+                eq(expectedGroupKey_silent), anyBoolean(), eq(true));
 
         // Check that the alerting section group is not removed, only updated
         expectedSummaryAttr = new NotificationAttributes(BASE_FLAGS,
@@ -2781,11 +2838,18 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_news), anyInt(), eq(expectedSummaryAttr_news));
         // Check that half of the child notifications were grouped in each new section
-        verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_news), eq(true));
-        verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_news), eq(false), eq(false));
+            verify(mCallback, times(1)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_social), eq(false), eq(false));
+        } else {
+            verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_news), eq(true), eq(true));
+            verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_social), eq(true), eq(true));
+        }
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -2848,10 +2912,12 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(expectedGroupKey_news), anyInt(), eq(expectedSummaryAttr_news));
         // Check that half of the notifications were grouped in each new section
         verify(mCallback, times(numNotif / 2)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_news), eq(true));
+                eq(expectedGroupKey_news), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
         verify(mCallback, times(numNotif / 2)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -2959,9 +3025,14 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Check that notifications are forced grouped and app-provided summaries are canceled
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
-        verify(mCallback, times(numChildNotifications)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(numChildNotifications)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_social), eq(false), eq(false));
+        } else {
+            verify(mCallback, times(numChildNotifications)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_social), eq(true), eq(true));
+        }
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(numChildNotifications - AUTOGROUP_BUNDLES_AT_COUNT))
                 .updateAutogroupSummary(anyInt(), anyString(), anyString(), any());
@@ -2985,8 +3056,8 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3025,12 +3096,14 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg),
                 eq(expectedTriggeringKey), eq(expectedGroupKey_alerting), anyInt(),
                 eq(getNotificationAttributes(BASE_FLAGS)));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         assertThat(mGroupHelper.findCanceledSummary(pkg, String.valueOf(0), 0,
                 UserHandle.SYSTEM.getIdentifier())).isNotNull();
         assertThat(mGroupHelper.findCanceledSummary(pkg, String.valueOf(1), 1,
                 UserHandle.SYSTEM.getIdentifier())).isNotNull();
+        verify(mCallback, atLeast(numChildNotifications * 2)).addAutoGroup(anyString(),
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
 
         // Classify/bundle child notifications
         reset(mCallback);
@@ -3054,7 +3127,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(numChildNotifications)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
+                eq(expectedGroupKey_social), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
         verify(mCallback,
                 times(numChildNotifications - AUTOGROUP_BUNDLES_AT_COUNT)).updateAutogroupSummary(
                 anyInt(), anyString(), eq(expectedGroupKey_social), any());
@@ -3110,8 +3184,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(numChildren)).addAutoGroup(anyString(), eq(expectedGroupKey_social),
-                eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3165,8 +3239,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(numChildren)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3206,8 +3281,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), anyString(),
                 anyString());
         verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT - 1))
@@ -3258,8 +3334,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Check that no autogroup summaries were created for the social section
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(
+                anyString(), anyString(), anyBoolean(), anyBoolean());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3299,8 +3376,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, times(numChildren)).removeAutoGroupSummary(anyInt(), anyString(),
                 anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
@@ -3357,9 +3435,14 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Check that 1 autogroup summaries were created for the social section
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
-        verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        if (nmContextualDisplayLaunch()) {
+            verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_social), eq(false), eq(false));
+        } else {
+            verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT)).addAutoGroup(anyString(),
+                    eq(expectedGroupKey_social), eq(true), eq(true));
+        }
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3402,8 +3485,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         // and that no new autogroup summaries were created
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(
+                anyString(), anyString(), anyBoolean(), eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(pkg),
                 eq(expectedGroupKey_social));
         verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT - 1)).updateAutogroupSummary(anyInt(),
@@ -3468,8 +3552,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3513,8 +3598,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         // and that no new autogroup summaries were created
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(
+                anyString(), anyString(), anyBoolean(), anyBoolean());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(pkg),
                 eq(expectedGroupKey_social));
 
@@ -3578,8 +3664,9 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(AUTOGROUP_BUNDLES_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3630,8 +3717,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), any());
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(pkg),
                 eq(expectedGroupKey_social));
         verify(mCallback, never()).removeAppProvidedSummaryOnClassification(anyString(),
@@ -3683,8 +3770,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Check that no autogroup summaries were created for the social section
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3713,8 +3800,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3741,7 +3828,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             notificationList.add(r);
             mGroupHelper.onNotificationPostedWithDelay(r, notificationList, summaryByGroup);
         }
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
 
@@ -3762,8 +3849,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3782,7 +3869,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_silent), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(numSilentGroupNotifications)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_silent), eq(true));
+                eq(expectedGroupKey_silent), eq(true), eq(true));
 
         // Check that the alerting section group is removed
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(pkg),
@@ -3815,8 +3902,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         }
         verify(mCallback, never()).addAutoGroupSummary(anyInt(), anyString(), anyString(),
                 anyString(), anyInt(), any());
-        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean());
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).addAutoGroup(anyString(), anyString(), anyBoolean(), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3839,7 +3926,7 @@ public class GroupHelperTest extends UiServiceTestCase {
                 mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
                 "TEST_CHANNEL_ID1");
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_silent), eq(true));
+                eq(expectedGroupKey_silent), eq(true), eq(true));
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(expectedGroupKey_silent), anyInt(), eq(expectedSummaryAttr));
     }
@@ -3891,8 +3978,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(expectedTriggeringKey), eq(expectedGroupKey), anyInt(),
                 eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_SINGLETONS_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -3940,8 +4027,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(expectedTriggeringKey), eq(expectedGroupKey), anyInt(),
                 eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_SINGLETONS_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -4478,7 +4565,7 @@ public class GroupHelperTest extends UiServiceTestCase {
                 anyInt(), eq(mPkg), anyString(), eq(expectedGroupKey),
                 anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), anyBoolean());
+                eq(expectedGroupKey), anyBoolean(), eq(true));
     }
 
     @Test
@@ -4505,8 +4592,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(mPkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(numChildNotif)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -4526,7 +4613,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         mGroupHelper.onNotificationPostedWithDelay(groupSummary, notifList, summaryByGroupKey);
 
         // Check that the updated notification was removed from the autogroup
-        verify(mCallback, times(numChildNotif)).removeAutoGroup(anyString());
+        verify(mCallback, times(numChildNotif)).removeAutoGroup(anyString(), eq(true));
         verify(mCallback, times(numChildNotif - 1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey_alerting), any());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(mPkg),
@@ -4564,8 +4651,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(mPkg), anyString(),
                 eq(expectedGroupKey_alerting), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(numChildNotif)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_alerting), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_alerting), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -4585,7 +4672,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         mGroupHelper.onNotificationPostedWithDelay(groupSummary, notifList, summaryByGroupKey);
 
         // Check that the updated notification was removed from the autogroup
-        verify(mCallback, times(numChildNotif)).removeAutoGroup(anyString());
+        verify(mCallback, times(numChildNotif)).removeAutoGroup(anyString(), eq(true));
         verify(mCallback, times(numChildNotif - 1)).updateAutogroupSummary(anyInt(), anyString(),
                 eq(expectedGroupKey_alerting), any());
         verify(mCallback, times(1)).removeAutoGroupSummary(anyInt(), eq(mPkg),
@@ -4629,8 +4716,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(mPkg), anyString(),
                 eq(expectedGroupKey_social), anyInt(), eq(expectedSummaryAttr_social));
         verify(mCallback, times(numChildNotif)).addAutoGroup(anyString(),
-                eq(expectedGroupKey_social), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKey_social), eq(true), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, times(numChildNotif - AUTOGROUP_BUNDLES_AT_COUNT))
                 .updateAutogroupSummary(anyInt(), anyString(), anyString(), any());
@@ -4650,7 +4737,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         mGroupHelper.onNotificationPostedWithDelay(groupSummary, notifList, summaryByGroupKey);
 
         // Check that the updated notification were not removed from the autogroup
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(),
                 anyString(), any());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
@@ -4819,10 +4906,12 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(expectedGroupKeyHappy), anyInt(), eq(expectedSummaryAttrHappy));
         // Check that half of the child notifications were grouped in each new section
         verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
-                eq(expectedGroupKeySad), eq(true));
+                eq(expectedGroupKeySad), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
         verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
-                eq(expectedGroupKeyHappy), eq(true));
-        verify(mCallback, never()).removeAutoGroup(anyString());
+                eq(expectedGroupKeyHappy), eq(!nmContextualDisplayLaunch()),
+                eq(!nmContextualDisplayLaunch()));
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
                 any());
@@ -4878,9 +4967,9 @@ public class GroupHelperTest extends UiServiceTestCase {
                 eq(expectedGroupKey), anyInt(), eq(expectedSummaryAttr));
         // Check that the child notifications were grouped in the highlights section
         verify(mCallback, times(numChildNotif)).addAutoGroup(anyString(),
-                eq(expectedGroupKey), eq(true));
+                eq(expectedGroupKey), eq(false), eq(false));
 
-        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroup(anyString(), anyBoolean());
         verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
         // the first notification that moves creates the summary, the second triggers an update
         verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(), anyString(),

@@ -257,6 +257,7 @@ flag {
 flag {
   name: "set_backdrop_render_effect_api"
   namespace: "core_graphics"
+  is_exported: true
   description: "Enables setBackdropRenderEffect API"
   bug: "424498240"
 }

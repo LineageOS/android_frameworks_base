@@ -579,6 +579,9 @@ final class LogicalDisplay {
             mBaseDisplayInfo.userPreferredModeId = deviceInfo.userPreferredModeId;
             mBaseDisplayInfo.supportedModes = Arrays.copyOf(
                     deviceInfo.supportedModes, deviceInfo.supportedModes.length);
+
+            mBaseDisplayInfo.appRequestRenderRefreshRateRange = getCappedRenderRangeLocked(
+                    mDesiredDisplayModeSpecs);
             mBaseDisplayInfo.colorMode = deviceInfo.colorMode;
             mBaseDisplayInfo.supportedColorModes = Arrays.copyOf(
                     deviceInfo.supportedColorModes,
@@ -910,6 +913,10 @@ final class LogicalDisplay {
     public void setDesiredDisplayModeSpecsLocked(
             DisplayModeDirector.DesiredDisplayModeSpecs specs) {
         mDesiredDisplayModeSpecs = specs;
+
+        mBaseDisplayInfo.appRequestRenderRefreshRateRange = getCappedRenderRangeLocked(specs);
+        mInfo.set(DisplayInfo.DisplayInfoGroup.BASIC_PROPERTIES.getMask(),
+                DisplayInfo.DisplayInfoChangeSource.DISPLAY_MANAGER);
     }
 
     /**
@@ -1309,6 +1316,19 @@ final class LogicalDisplay {
         return sw.toString();
     }
 
+
+    private SurfaceControl.RefreshRateRange getCappedRenderRangeLocked(
+            DisplayModeDirector.DesiredDisplayModeSpecs specs) {
+        if (specs == null) {
+            return null;
+        }
+        float renderMin = specs.appRequest.render.min;
+        float renderMax = specs.appRequest.render.max;
+        float physicalMax = specs.appRequest.physical.max;
+        renderMax = Math.min(renderMax, physicalMax);
+        renderMin = Math.min(renderMin, physicalMax);
+        return new SurfaceControl.RefreshRateRange(renderMin, renderMax);
+    }
 
     /**
      * A class that holds the display info and the frame rate overrides for a display.

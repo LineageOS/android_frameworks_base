@@ -86,6 +86,8 @@ android_test {
 
     plugins: ["dagger2-compiler"],
 
+    enable_ksp: true,
+
     optimize: {
         enabled: false,
     },

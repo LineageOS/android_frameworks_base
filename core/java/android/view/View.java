@@ -64,6 +64,7 @@ import static android.view.flags.Flags.viewVelocityApi;
 import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
 
+import static com.android.graphics.hwui.flags.Flags.FLAG_SET_BACKDROP_RENDER_EFFECT_API;
 import static com.android.hardware.input.Flags.relativeCaptureModeByDefault;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__DEEP_PRESS;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__LONG_PRESS;
@@ -23905,7 +23906,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param renderEffect to be applied to the View. Passing null clears the previously configured
      *                     {@link RenderEffect}
      */
-    @Hide
+    @FlaggedApi(FLAG_SET_BACKDROP_RENDER_EFFECT_API)
     public void setBackdropRenderEffect(@Nullable RenderEffect renderEffect) {
         if (mRenderNode.setBackdropRenderEffect(renderEffect)) {
             invalidateParentCaches();

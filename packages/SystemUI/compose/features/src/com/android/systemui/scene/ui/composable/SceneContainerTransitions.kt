@@ -58,7 +58,7 @@ import com.android.systemui.scene.ui.composable.transitions.sharedBouncerTransit
 import com.android.systemui.scene.ui.composable.transitions.toBouncerTransition
 import com.android.systemui.scene.ui.composable.transitions.toGoneWithActivityLaunchTransition
 import com.android.systemui.scene.ui.composable.transitions.toNotificationsShadeTransition
-import com.android.systemui.scene.ui.composable.transitions.toQuickActionsTransition
+import com.android.systemui.scene.ui.composable.transitions.toQuickActionTransition
 import com.android.systemui.scene.ui.composable.transitions.toQuickSettingsShadeTransition
 import com.android.systemui.scene.ui.viewmodel.ToBouncerTransitionViewModel
 import com.android.systemui.shade.ui.composable.Shade
@@ -355,10 +355,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                     )
                 }
                 sharedElement(Notifications.Elements.StackPlaceholder, enabled = false)
-                sharedElement(
-                    Notifications.Elements.HeadsUpPlaceholder,
-                    enabled = false,
-                )
+                sharedElement(Notifications.Elements.HeadsUpPlaceholder, enabled = false)
             }
             from(
                 Scenes.Shade,
@@ -437,9 +434,9 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
 
             // Overlay transitions
 
-            to(Overlays.QuickActions) { toQuickActionsTransition() }
+            to(Overlays.QuickAction) { toQuickActionTransition() }
 
-            to(Overlays.QuickActions, key = ClickTriggeredTransition) { toQuickActionsTransition() }
+            to(Overlays.QuickAction, key = ClickTriggeredTransition) { toQuickActionTransition() }
 
             to(
                 Overlays.QuickSettingsShade,
@@ -459,9 +456,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 toNotificationsShadeTransition()
             }
 
-            from(Overlays.QuickActions, key = ClickTriggeredTransition) {
-                toQuickActionsTransition()
-            }
+            from(Overlays.QuickAction, key = ClickTriggeredTransition) { toQuickActionTransition() }
 
             from(
                 Overlays.QuickSettingsShade,

@@ -1170,7 +1170,6 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
     public static @Nullable EnforcedAdmin checkIfWifiTetheringSecurityLevelIsRestricted(
             @NonNull Context context, int securityType) {
         if (!policyStreamlining()
-                || !policyStreamliningSubscriptions()
                 || !policyStreamliningWifiTetheringMinimumSecurityLevel()) {
             return null;
         }

@@ -44,6 +44,7 @@ import com.android.server.companion.datatransfer.continuity.connectivity.TaskCon
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDataItem;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.EncodedClipDescription;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
@@ -117,7 +118,8 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ClipData clipData = ClipData.newPlainText("label", "text");
         EncodedClipData encodedClipData =
                 new EncodedClipData.Builder()
-                        .setLabel("label")
+                        .setDescription(
+                                new EncodedClipDescription.Builder().setLabel("label").build())
                         .addItem(
                                 new EncodedClipDataItem.Builder()
                                         .setText(longText.toString())
@@ -151,9 +153,12 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ClipData clipData = ClipData.newPlainText("label", text);
         EncodedClipData encodedClipData =
                 new EncodedClipData.Builder()
-                        .setLabel("label")
-                        .setIsSensitive(true)
-                        .setTimestampMs(123456789L)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setLabel("label")
+                                        .setIsSensitive(true)
+                                        .setTimestampMs(123456789L)
+                                        .build())
                         .build();
         when(mMockClipDataEncoder.encode(eq(clipData))).thenReturn(encodedClipData);
 
@@ -218,9 +223,12 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         ClipData incomingClipData = ClipData.newPlainText("label", "text content");
         EncodedClipData encodedClipData =
                 new EncodedClipData.Builder()
-                        .setLabel("label")
-                        .setIsSensitive(true)
-                        .setTimestampMs(123456789L)
+                        .setDescription(
+                                new EncodedClipDescription.Builder()
+                                        .setLabel("label")
+                                        .setIsSensitive(true)
+                                        .setTimestampMs(123456789L)
+                                        .build())
                         .build();
         when(mMockClipDataEncoder.encode(eq(incomingClipData))).thenReturn(encodedClipData);
 
