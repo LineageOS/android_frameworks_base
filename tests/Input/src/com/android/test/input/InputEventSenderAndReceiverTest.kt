@@ -363,4 +363,33 @@ class InputEventSenderAndReceiverTest(private val mFlags: FlagsParameterization)
         mReceiver.assertNoEvents()
         mSender.assertNoEvents()
     }
+
+    /**
+     * Test to reproduce race condition during InputEventReceiver construction when there is already
+     * pending data in the input channel.
+     */
+    @Test
+    fun testConstructorRaceCondition() {
+        val channels = InputChannel.openInputChannelPair("RaceTestChannel")
+        val looperThread = HandlerThread("LooperThread")
+        looperThread.start()
+        val looper = looperThread.looper
+
+        val sender = SpyInputEventSender(channels[0], looper)
+        val key = getTestKeyEvent()
+        sender.sendInputEvent(1, key)
+
+        // Construct receiver on main thread, but using the already running looper
+        val receiver = SpyInputEventReceiver(channels[1], looper)
+
+        // Verify it receives the event and doesn't crash
+        receiver.assertReceivedKey(withKeyCode(key.keyCode))
+
+        // Clean up
+        val handler = Handler(looper)
+        handler.runWithScissors({ receiver.dispose() }, 0)
+        sender.dispose()
+        looperThread.quitSafely()
+        looperThread.join()
+    }
 }
