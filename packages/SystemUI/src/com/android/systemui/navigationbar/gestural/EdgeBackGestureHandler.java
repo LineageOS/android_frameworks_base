@@ -138,7 +138,7 @@ public class EdgeBackGestureHandler {
     private static final int MAX_NUM_LOGGED_PREDICTIONS = 10;
     private static final int MAX_NUM_LOGGED_GESTURES = 10;
 
-    public static final boolean DEBUG_MISSING_GESTURE = false;
+    public static final boolean DEBUG_MISSING_GESTURE = android.os.Build.IS_DEBUGGABLE;
     public static final String DEBUG_MISSING_GESTURE_TAG = "NoBackGesture";
 
     private ISystemGestureExclusionListener mGestureExclusionListener =
@@ -1158,14 +1158,15 @@ public class EdgeBackGestureHandler {
             (isWithinInsets ? mGestureLogInsideInsets : mGestureLogOutsideInsets).log(String.format(
                     "Gesture [%d [%s],alw=%B, t3fs=%B, left=%B, defLeft=%B, backAlw=%B, disbld=%B,"
                             + " qsDisbld=%b, blkdAct=%B, pip=%B,"
-                            + " disp=%s, wl=%d, il=%d, wr=%d, ir=%d, excl=%s]",
+                            + " disp=%s, wl=%d, il=%d, wr=%d, ir=%d, excl=%s, sysui=%s]",
                     curTime, curTimeStr, mAllowGesture, mIsTrackpadThreeFingerSwipe,
                     mIsOnLeftEdge, mDeferSetIsOnLeftEdge, mIsBackGestureAllowed,
                     QuickStepContract.isBackGestureDisabled(mSysUiFlags,
                             mIsTrackpadThreeFingerSwipe), mDisabledForQuickstep,
                     mGestureBlockingActivityRunning.get(), mIsInPip, mDisplaySize,
                     mEdgeWidthLeft, mLeftInset, mEdgeWidthRight, mRightInset,
-                    displayBackGestureHandler.getExcludeRegion()));
+                    displayBackGestureHandler.getExcludeRegion(),
+                    QuickStepContract.getSystemUiStateString(mSysUiFlags)));
         } else if (mAllowGesture || mLogGesture) {
             boolean mLastFrameThresholdCrossed = mThresholdCrossed;
             if (!mThresholdCrossed) {
