@@ -42,5 +42,6 @@ android_library {
     sdk_version: "current",
     min_sdk_version: "current",
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     strict_deps: "error",
 }
