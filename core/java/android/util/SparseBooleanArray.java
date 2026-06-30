@@ -17,11 +17,15 @@
 package android.util;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.GrowingArrayUtils;
+
+import java.util.function.IntBinaryOperator;
 
 /**
  * SparseBooleanArrays map integers to booleans.
@@ -148,6 +152,37 @@ public class SparseBooleanArray implements Cloneable {
             mValues = GrowingArrayUtils.insert(mValues, mSize, i, value);
             mSize++;
         }
+    }
+
+    /**
+     * Attempts to compute a new mapped value for the specified key based on its current mapped
+     * value (or false if there is no current mapping). The boolean values passed to and returned
+     * from the function are converted to integers (0 for false and true otherwise) to avoid type
+     * boxing.
+     *
+     * @param key The key to compute the value for.
+     * @param function The function to compute the new value. For the second argument that
+     *     represents the current mapped value, 0 is used for false and 1 for true. The returned
+     *     value will be converted to a boolean similarly, 0 for false and true otherwise.
+     * @return The new mapped value.
+     */
+    @SuppressLint("UnflaggedApi")
+    public boolean compute(int key, @NonNull IntBinaryOperator function) {
+        int i = indexOfKey(key);
+
+        if (i >= 0) {
+            boolean newValue = function.applyAsInt(key, mValues[i] ? 1 : 0) != 0;
+            mValues[i] = newValue;
+            return newValue;
+        }
+
+        i = ~i;
+        boolean value = function.applyAsInt(key, 0) != 0;
+        mKeys = GrowingArrayUtils.insert(mKeys, mSize, i, key);
+        mValues = GrowingArrayUtils.insert(mValues, mSize, i, value);
+        mSize++;
+
+        return value;
     }
 
     /**

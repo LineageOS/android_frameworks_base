@@ -17,12 +17,15 @@
 package android.util;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.annotation.SuppressLint;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.GrowingArrayUtils;
 
 import java.util.Arrays;
+import java.util.function.IntBinaryOperator;
 
 /**
  * SparseIntArrays map integers to integers.  Unlike a normal array of integers,
@@ -151,6 +154,33 @@ public class SparseIntArray implements Cloneable {
             mValues = GrowingArrayUtils.insert(mValues, mSize, i, value);
             mSize++;
         }
+    }
+
+    /**
+     * Attempts to compute a new mapped value for the specified key based on its current mapped
+     * value (or 0 if there is no current mapping).
+     *
+     * @param key The key to compute the value for.
+     * @param function The function to compute the new value.
+     * @return The new mapped value.
+     */
+    @SuppressLint("UnflaggedApi")
+    public int compute(int key, @NonNull IntBinaryOperator function) {
+        int i = indexOfKey(key);
+
+        if (i >= 0) {
+            int newValue = function.applyAsInt(key, mValues[i]);
+            mValues[i] = newValue;
+            return newValue;
+        }
+
+        i = ~i;
+        int value = function.applyAsInt(key, 0);
+        mKeys = GrowingArrayUtils.insert(mKeys, mSize, i, key);
+        mValues = GrowingArrayUtils.insert(mValues, mSize, i, value);
+        mSize++;
+
+        return value;
     }
 
     /**

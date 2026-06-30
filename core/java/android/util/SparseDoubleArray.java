@@ -15,7 +15,12 @@
  */
 
 package android.util;
+
 import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.annotation.SuppressLint;
+
+import java.util.function.DoubleBinaryOperator;
 
 
 /**
@@ -118,6 +123,26 @@ public class SparseDoubleArray implements Cloneable {
     public void incrementValue(int key, double summand) {
         final double oldValue = get(key);
         put(key, oldValue + summand);
+    }
+
+    /**
+     * Attempts to compute a new mapped value for the specified key based on its current mapped
+     * value (or 0.0 if there is no current mapping).
+     *
+     * @param key The key to compute the value for.
+     * @param function The function to compute the new value.
+     * @return The new mapped value.
+     */
+    @SuppressLint("UnflaggedApi")
+    public double compute(int key, @NonNull DoubleBinaryOperator function) {
+        long value =
+                mValues.compute(
+                        key,
+                        (k, v) ->
+                                Double.doubleToRawLongBits(
+                                        function.applyAsDouble(
+                                                (double) k, Double.longBitsToDouble(v))));
+        return Double.longBitsToDouble(value);
     }
 
     /** Returns the number of key-value mappings that this SparseDoubleArray currently stores. */

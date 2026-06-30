@@ -16,6 +16,7 @@
 
 package android.util;
 
+import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -111,6 +112,49 @@ public class LongSparseLongArrayTest {
             final long value = e.getValue();
             assertEquals(value, array.get(key));
         }
+    }
+
+    @Test
+    public void testCompute() {
+        LongSparseLongArray sparseArray = new LongSparseLongArray();
+
+        // Test case 1: Key does not exist.
+        // It should insert the new key-value pair and return the new value.
+        long value1 = sparseArray.compute(1L, (key, oldValue) -> {
+            assertThat(oldValue).isEqualTo(0L);
+            assertThat(key).isEqualTo(1L);
+            return 10L;
+        });
+        assertThat(value1).isEqualTo(10L);
+        assertThat(sparseArray.size()).isEqualTo(1);
+        assertThat(sparseArray.get(1L)).isEqualTo(10L);
+
+        // Test case 2: Key exists.
+        // It should update the existing value and return the new value.
+        long value2 = sparseArray.compute(1L, (key, oldValue) -> {
+            assertThat(oldValue).isEqualTo(10L);
+            assertThat(key).isEqualTo(1L);
+            return 20L;
+        });
+        assertThat(value2).isEqualTo(20L);
+        assertThat(sparseArray.size()).isEqualTo(1);
+        assertThat(sparseArray.get(1L)).isEqualTo(20L);
+
+        // Test case 3: Key was deleted, behaves like it does not exist (oldValue is 0L).
+        sparseArray.put(2L, 30L);
+        sparseArray.put(3L, 40L);
+        assertThat(sparseArray.size()).isEqualTo(3);
+        sparseArray.delete(2L);
+        assertThat(sparseArray.size()).isEqualTo(2);
+
+        long value3 = sparseArray.compute(2L, (key, oldValue) -> {
+            assertThat(oldValue).isEqualTo(0L);
+            assertThat(key).isEqualTo(2L);
+            return 50L;
+        });
+        assertThat(value3).isEqualTo(50L);
+        assertThat(sparseArray.size()).isEqualTo(3);
+        assertThat(sparseArray.get(2L)).isEqualTo(50L);
     }
 
     private static <E> E getKeyAtIndex(Map<E, ?> map, int index) {
