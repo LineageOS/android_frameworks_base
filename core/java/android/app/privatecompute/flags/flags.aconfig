@@ -51,7 +51,7 @@ flag {
     name: "implement_backoff_on_pcc_service_crash"
     namespace: "private_compute"
     description: "Defer unbinding private compute services on crash to allow auto-restart and backoff."
-    bug: "500972822"
+    bug: "507736524"
 }
 
 flag {
