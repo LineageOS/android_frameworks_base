@@ -130,7 +130,11 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
     @GuardedBy("mLock")
     private AudioDeviceInfo mSetCommDevice = null;
 
-    /*package*/ void onAvailableDevicesChanged(List<AudioDeviceInfo> availableDevices) {
+    /**
+     * Called from broker when the available devices to route communication to changes (output
+     * devices for now).
+     */
+    public void onAvailableDevicesChanged(List<AudioDeviceInfo> availableDevices) {
         if (DEBUG) {
             Slog.d(TAG, "onAvailableDevicesChanged: " + availableDevices);
         }
@@ -164,7 +168,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
         }
     }
 
-    /*package*/ void onCommunicationDeviceChanged(AudioDeviceInfo device) {
+    public void onCommunicationDeviceChanged(AudioDeviceInfo device) {
         if (DEBUG) {
             Slog.d(TAG, "onCommunicationDeviceChanged: " + device);
         }
@@ -416,6 +420,45 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 dispatchRemote(() -> mCallback.onResumed(requestId));
             }
         }
+    }
+
+    /*
+     * Iff this particular route is routed to (either by user preference *or* default,
+     * force routing back to earpiece/speaker.
+     * Typically used for HFP remote endpoint audio disconnect.
+     */
+    public void preemptRoute(IAudioModeSession.Route route) {
+        synchronized (mLock) {
+            if (mIsClosed) {
+                return;
+            }
+            var winningRoute = mRequestedRoute != null ? mRequestedRoute : getComputedRoute();
+            if (winningRoute != null
+                    && winningRoute.output != null
+                    && winningRoute.output.equals(route.output)) {
+                if (DEBUG) {
+                    Slog.d(TAG, "preemptRoute: preempting route " + route + " to fallback");
+                }
+                AudioDeviceInfo fallback = getFallbackDevice();
+                if (fallback != null) {
+                    preemptClientRoute(deviceToRoute(fallback));
+                }
+            }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private AudioDeviceInfo getFallbackDevice() {
+        AudioDeviceInfo speaker = null;
+        for (AudioDeviceInfo device : mAvailableDevices) {
+            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE) {
+                return device;
+            }
+            if (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                speaker = device;
+            }
+        }
+        return speaker;
     }
 
     public void preemptClientRoute(@Nullable IAudioModeSession.Route route) {

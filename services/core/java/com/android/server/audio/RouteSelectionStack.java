@@ -101,6 +101,9 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
 
     public synchronized void removeClientPreference(Predicate<AudioDeviceAttributes> pred) {
         for (var client : mClients) {
+            if (client.isForModeSession()) {
+                continue;
+            }
             client.setDevice(client.getDevice().filter(pred.negate()));
         }
         mLogger.enqueueAndSlog("removeClientPreference: " + getStackStateString(), ALOGI);

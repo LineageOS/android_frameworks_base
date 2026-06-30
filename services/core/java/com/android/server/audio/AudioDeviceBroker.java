@@ -15,8 +15,6 @@
  */
 package com.android.server.audio;
 
-import static android.media.audio.Flags.scoManagedByAudio;
-import static android.media.audio.Flags.unifyAbsoluteVolumeManagement;
 import static android.media.AudioSystem.DEVICE_IN_ALL_SCO_SET;
 import static android.media.AudioSystem.DEVICE_IN_BLE_HEADSET;
 import static android.media.AudioSystem.DEVICE_IN_BLE_HEARING_AID;
@@ -35,6 +33,8 @@ import static android.media.AudioSystem.DEVICE_OUT_SPEAKER;
 import static android.media.AudioSystem.DEVICE_OUT_USB_HEADSET;
 import static android.media.AudioSystem.DEVICE_OUT_WIRED_HEADSET;
 import static android.media.AudioSystem.isBluetoothScoOutDevice;
+import static android.media.audio.Flags.scoManagedByAudio;
+import static android.media.audio.Flags.unifyAbsoluteVolumeManagement;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
@@ -81,6 +81,8 @@ import android.media.ICommunicationDeviceDispatcher;
 import android.media.IStrategyNonDefaultDevicesDispatcher;
 import android.media.IStrategyPreferredDevicesDispatcher;
 import android.media.MediaMetrics;
+import android.media.audio.DeviceIdentity;
+import android.media.audio.IAudioModeSession;
 import android.media.audiopolicy.AudioProductStrategy;
 import android.os.Binder;
 import android.os.Handler;
@@ -2127,11 +2129,9 @@ public class AudioDeviceBroker {
                     }
                 } break;
                 case MSG_IL_BT_HFP_AUDIO_DISCONNECTED: {
-                    synchronized (mSetModeLock) {
-                        synchronized (mDeviceStateLock) {
-                            onHfpAudioDisconnected((BluetoothDevice) msg.obj, msg.arg1);
-                        }
-                    }
+                        BluetoothDevice device = (BluetoothDevice) msg.obj;
+                        int reason = msg.arg1;
+                        onHfpAudioDisconnected(device, reason);
                 } break;
                 case MSG_CHECK_MUTE_MUSIC:
                     synchronized (mDeviceStateLock) {
@@ -2722,7 +2722,6 @@ public class AudioDeviceBroker {
         }
     }
 
-    @GuardedBy("mDeviceStateLock")
     private void onHfpAudioDisconnected(BluetoothDevice device, int reason) {
         int protoReason = switch (reason) {
             case AudioManager.HFP_AUDIO_DISCONNECT_REMOTE_INITIATED ->
@@ -2736,16 +2735,30 @@ public class AudioDeviceBroker {
             default -> HFP_AUDIO_DISCONNECT_REPORTED__REASON__HFP_AUDIO_DISCONNECT_REASON_UNKNOWN;
         };
 
-        AudioAtomsLog.write(AudioAtomsLog.HFP_AUDIO_DISCONNECT_REPORTED,
-                safeUidFromAttributionSource(bluetoothScoRequestOwnerAttributionSource()),
+        AttributionSource attr;
+        synchronized (mSetModeLock) {
+            synchronized (mDeviceStateLock) {
+                // Since we currently operate on device types within the stack for BT,
+                // unconditionally remove any preference for a SCO device
+
+                // Only applies for legacy (non-mode session) clients
+                mCommunicationStack.removeClientPreference(
+                        x -> x.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
+
+                onUpdateCommunicationRouteClient("onBluetoothHfpAudioDisconnected(" + reason + ")");
+                attr = bluetoothScoRequestOwnerAttributionSource();
+            }
+        }
+        preemptModeSessionsRoute(
+                makeRoute(
+                        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                        device != null ? device.getAddress() : null));
+
+        AudioAtomsLog.write(
+                AudioAtomsLog.HFP_AUDIO_DISCONNECT_REPORTED,
+                safeUidFromAttributionSource(attr),
                 protoReason,
                 isBluetoothScoRequested());
-        // Since we currently operate on device types within the stack for BT,
-        // unconditionally remove any preference for a SCO device
-
-        mCommunicationStack.removeClientPreference(
-                x -> x.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
-        onUpdateCommunicationRouteClient("onBluetoothHfpAudioDisconnected(" + reason + ")");
     }
 
     List<String> getDeviceIdentityAddresses(AudioDeviceAttributes device) {
@@ -2928,11 +2941,11 @@ public class AudioDeviceBroker {
         mDeviceInventory.clearDeviceInventory();
     }
 
-    //----------------------------------------------------------
+    // ----------------------------------------------------------
     // For AudioModeSession
 
-    private final ArrayList<AudioModeSession> mAudioModeSessions =
-            new ArrayList<>();
+    @GuardedBy("mAudioModeSessions")
+    private final ArrayList<AudioModeSession> mAudioModeSessions = new ArrayList<>();
 
     private final Executor mSessionExecutor = Executors.newSingleThreadExecutor();
 
@@ -2952,6 +2965,26 @@ public class AudioDeviceBroker {
         synchronized (mAudioModeSessions) {
             mAudioModeSessions.remove(session);
         }
+    }
+
+    /*package*/ void preemptModeSessionsRoute(IAudioModeSession.Route route) {
+        List<AudioModeSession> snap;
+        synchronized (mAudioModeSessions) {
+            snap = new ArrayList<>(mAudioModeSessions);
+        }
+        for (AudioModeSession session : snap) {
+            session.preemptRoute(route);
+        }
+    }
+
+    private IAudioModeSession.Route makeRoute(int deviceType, @Nullable String address) {
+        IAudioModeSession.Route route = new IAudioModeSession.Route();
+        DeviceIdentity output = new DeviceIdentity();
+        output.role = AudioDeviceAttributes.ROLE_OUTPUT;
+        output.type = deviceType;
+        output.address = address != null ? address : "";
+        route.output = output;
+        return route;
     }
 
     void postOnConnectedDevicesChanged() {
