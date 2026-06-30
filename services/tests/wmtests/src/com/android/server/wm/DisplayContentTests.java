@@ -3605,13 +3605,36 @@ public class DisplayContentTests extends WindowTestsBase {
         displayInfo.flags = (FLAG_ALLOWS_CONTENT_MODE_SWITCH | FLAG_TRUSTED);
         final DisplayContent dc = createNewDisplay(displayInfo);
 
-        spyOn(dc.mDisplay);
-        doReturn(false).when(dc.mDisplay).canHostTasks();
+        dc.getDisplayInfo().canHostTasks = false;
         dc.updateContentMode();
         assertFalse(dc.mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(dc));
 
-        doReturn(true).when(dc.mDisplay).canHostTasks();
+        dc.getDisplayInfo().canHostTasks = true;
         dc.updateContentMode();
+        assertTrue(dc.mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(dc));
+    }
+
+    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    @Test
+    public void testUpdateContentMode_usesDisplayInfoNotDisplay() {
+        final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
+        displayInfo.displayId = DEFAULT_DISPLAY + 1;
+        displayInfo.flags = (FLAG_ALLOWS_CONTENT_MODE_SWITCH | FLAG_TRUSTED);
+        displayInfo.canHostTasks = false;
+        final DisplayContent dc = createNewDisplay(displayInfo);
+
+        spyOn(dc.mDisplay);
+        // Mock Display to return false (stale info)
+        doReturn(false).when(dc.mDisplay).canHostTasks();
+
+        // Update DisplayInfo to be true (simulating it was updated via DisplayManager)
+        dc.getDisplayInfo().canHostTasks = true;
+
+        // Call updateContentMode. If it uses mDisplay.canHostTasks(), it will use false.
+        // If it uses getDisplayInfo().canHostTasks, it will use true.
+        dc.updateContentMode();
+
+        // We want it to use the up-to-date DisplayInfo, so it should be true.
         assertTrue(dc.mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(dc));
     }
 
@@ -3621,9 +3644,8 @@ public class DisplayContentTests extends WindowTestsBase {
         final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
         displayInfo.displayId = DEFAULT_DISPLAY + 1;
         displayInfo.flags = (FLAG_ALLOWS_CONTENT_MODE_SWITCH | FLAG_TRUSTED);
+        displayInfo.canHostTasks = true;
         final DisplayContent dc = createNewDisplay(displayInfo);
-        spyOn(dc.mDisplay);
-        doReturn(true).when(dc.mDisplay).canHostTasks();
         dc.updateContentMode();
         final DisplayPolicy displayPolicy = dc.getDisplayPolicy();
         spyOn(displayPolicy);
@@ -3639,9 +3661,8 @@ public class DisplayContentTests extends WindowTestsBase {
         final DisplayInfo displayInfo = new DisplayInfo(mDisplayInfo);
         displayInfo.displayId = DEFAULT_DISPLAY + 1;
         displayInfo.flags = (FLAG_ALLOWS_CONTENT_MODE_SWITCH | FLAG_TRUSTED);
+        displayInfo.canHostTasks = false;
         final DisplayContent dc = createNewDisplay(displayInfo);
-        spyOn(dc.mDisplay);
-        doReturn(false).when(dc.mDisplay).canHostTasks();
         dc.updateContentMode();
         final DisplayPolicy displayPolicy = dc.getDisplayPolicy();
         spyOn(displayPolicy);
@@ -3817,6 +3838,7 @@ public class DisplayContentTests extends WindowTestsBase {
     ) {
         final DisplayInfo displayInfo = new DisplayInfo();
         displayInfo.copyFrom(mDisplayInfo);
+        displayInfo.canHostTasks = canHostTasks;
         final int displayId = SystemServicesTestRule.sNextDisplayId++;
         displayInfo.displayId = displayId;
         displayInfo.uniqueId = "TEST_DISPLAY_ID-" + System.currentTimeMillis();
@@ -3825,7 +3847,6 @@ public class DisplayContentTests extends WindowTestsBase {
         mAtm.mWindowManager.mDisplayWindowSettingsProvider
                 .updateOverrideSettings(displayInfo, savedSettingsEntry);
         spyOn(display);
-        doReturn(canHostTasks).when(display).canHostTasks();
         doReturn(true).when(display).isValid();
 
         return new TestDisplayContent.Builder(mAtm, displayInfo, /*generateUniqueId=*/ false)

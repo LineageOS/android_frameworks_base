@@ -1360,7 +1360,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         // If the display cannot host task, make sure there is no system decoration initially.
         // This needs to be applied before the DisplayPolicy is created, as this is where it is
         // first used.
-        if (!display.canHostTasks()) {
+        if (!canHostTasks()) {
             // Using the internal version as the DisplayPolicy hasn't been created yet.
             mWmService.mDisplayWindowSettings.setShouldShowSystemDecorsInternalLocked(this, false);
         }
@@ -3741,7 +3741,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 return;
             }
 
-            final boolean shouldShowContent = mDisplay.canHostTasks();
+            final boolean shouldShowContent = canHostTasks();
             if (shouldShowContent == mWmService.mDisplayWindowSettings
                 .shouldShowSystemDecorsLocked(this)) {
                 return;
@@ -3773,7 +3773,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * decorations, such as wallpapaer, status bar and navigation bar.
      * If the content mode is mirroring, the display will not show home activity or system
      * decorations.
-     * The content mode is switched when {@link Display#canHostTasks()} changes.
+     * The content mode is switched when {@link #canHostTasks()} changes.
      *
      * Note that we only allow displays that are able to show system decorations to use the content
      * mode switch; however, not all displays that are able to show system decorations are allowed
@@ -3808,13 +3808,22 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     }
 
     void updateShouldShowSystemDecorations() {
-        final boolean shouldShow = mDisplay.canHostTasks();
+        final boolean shouldShow = canHostTasks();
         if (allowContentModeSwitch() &&
                 (shouldShow != mWmService.mDisplayWindowSettings
                         .shouldShowSystemDecorsLocked(this))) {
             mWmService.mDisplayWindowSettings
                     .setShouldShowSystemDecorsInternalLocked(this, shouldShow);
         }
+    }
+
+    /**
+     * Uses {@code mDisplayInfo.canHostTasks} instead of {@link Display#canHostTasks()} because
+     * the former one represents the actual display state in WM, while the later one relies on
+     * the cached state in DisplayManagerGlobal, which could be out-of-sync.
+     */
+    private boolean canHostTasks() {
+        return mDisplayInfo.canHostTasks;
     }
 
     DisplayCutout loadDisplayCutout(int displayWidth, int displayHeight) {
