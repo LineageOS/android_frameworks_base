@@ -248,6 +248,7 @@ Options:
   --no-color, --no-colors     Force disable colored output.
   --progress                  Force enable advanced terminal progress bar (only in terminal).
   --no-progress               Force disable advanced terminal progress bar.
+  --class-timeout SECONDS     Timeout for each test class in seconds. Default is 300 (5 minutes).
   -t, --test                  Test only: Skip building target modules.
   -b, --build                 Build only: Skip running tests after build.
   --no-build-ravenwood-runtime Skip building 'ravenwood-runtime' framework libraries.

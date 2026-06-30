@@ -49,6 +49,7 @@ ravenrunner [OPTIONS] TEST-MODULE[:CLASS[#METHOD]] [TEST-MODULE ...]
 ### Options
 
 *   `--sharding NUMBER`           Number of parallel shards (threads) to use. Default is 1.
+*   `--class-timeout SECONDS`     Timeout for each test class in seconds. Default is 300 (5 minutes). Can also be set via `RAVENRUNNER_CLASS_TIMEOUT` environment variable.
 *   `--show-log-path`             Append the log file path to each class summary line.
 *   `--color`, `--colors`         Force enable colored output (even when redirected).
 *   `--no-color`, `--no-colors`   Force disable colored output.

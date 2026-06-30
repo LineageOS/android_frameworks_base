@@ -37,6 +37,7 @@ public class CommandLineParser {
     private boolean mShowLogPath = false;
     private ColorMode mColorMode = ColorMode.AUTO;
     private Boolean mProgressEnabled = null; // Nullable
+    private Integer mClassTimeout = null;
     private boolean mBuild = true;
     private boolean mRun = true;
     private boolean mBuildRavenwoodRuntime = true;
@@ -100,6 +101,23 @@ public class CommandLineParser {
                 hasBuildFlag = true;
             } else if ("--no-build-ravenwood-runtime".equals(arg)) {
                 mBuildRavenwoodRuntime = false;
+            } else if ("--class-timeout".equals(arg)) {
+                if (i + 1 < args.length) {
+                    String val = args[++i];
+                    try {
+                        mClassTimeout = Integer.parseInt(val);
+                        if (mClassTimeout <= 0) {
+                            throw new CommandLineParseException(
+                                    "Invalid value for --class-timeout: "
+                                    + val + " (must be positive)");
+                        }
+                    } catch (NumberFormatException e) {
+                        throw new CommandLineParseException(
+                                "Invalid value for --class-timeout: " + val);
+                    }
+                } else {
+                    throw new CommandLineParseException("Missing value for --class-timeout");
+                }
             } else {
                 if (arg.startsWith("-")) {
                     throw new CommandLineParseException("Unknown option: " + arg);
@@ -205,6 +223,15 @@ public class CommandLineParser {
     }
 
     /**
+     * Gets the per-class timeout in seconds.
+     *
+     * @return The timeout in seconds, or null if not specified.
+     */
+    public Integer getClassTimeout() {
+        return mClassTimeout;
+    }
+
+    /**
      * Checks if the help message should be shown.
      *
      * @return True if help is requested, false otherwise.
@@ -245,6 +272,8 @@ public class CommandLineParser {
                 + "Force enable advanced terminal progress bar (only in terminal).");
         System.out.println("  --no-progress               "
                 + "Force disable advanced terminal progress bar.");
+        System.out.println("  --class-timeout SECONDS     "
+                + "Timeout for each test class in seconds. Default is 300 (5 minutes).");
         System.out.println("  -t, --test                  "
                 + "Test only: Skip building target modules.");
         System.out.println("  -b, --build                 "
