@@ -63,16 +63,18 @@ constructor(
     darkIconInteractor: ShadeDarkIconInteractor,
     val statusBarIconBlockListInteractor: HomeStatusBarIconBlockListInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
+
+    val useDesktopStatusBar: Boolean by
+        desktopInteractor.useDesktopStatusBar.hydratedStateOf(initialValue = false)
+
     /** True if this view should be visible and false otherwise. */
     val isVisible: Flow<Boolean> =
         combine(
-            desktopInteractor.useDesktopStatusBar,
             sceneInteractor.currentScene,
             sceneInteractor.currentOverlays,
             keyguardInteractor.isDozing,
-        ) { useDesktopStatusBar, currentScene, currentOverlays, isDozing ->
-            !useDesktopStatusBar &&
-                (currentScene == Scenes.Lockscreen || currentScene == Scenes.Communal) &&
+        ) { currentScene, currentOverlays, isDozing ->
+            (currentScene == Scenes.Lockscreen || currentScene == Scenes.Communal) &&
                 Overlays.NotificationsShade !in currentOverlays &&
                 Overlays.QuickSettingsShade !in currentOverlays &&
                 Overlays.Bouncer !in currentOverlays &&
