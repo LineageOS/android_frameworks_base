@@ -198,7 +198,7 @@ public final class DisplayTopology implements Parcelable {
     @Hide
     public void addDisplay(
             int displayId, int logicalWidth, int logicalHeight, int logicalDensity) {
-        if (findDisplay(displayId, mRoot) != null) {
+        if (containsDisplay(displayId)) {
             return;
         }
         if (mRoot == null) {
@@ -242,7 +242,7 @@ public final class DisplayTopology implements Parcelable {
     @Hide
     public boolean updateDisplay(int displayId, int logicalWidth, int logicalHeight,
             int logicalDensity) {
-        TreeNode display = findDisplay(displayId, mRoot);
+        TreeNode display = findDisplay(displayId);
         if (display == null) {
             return false;
         }
@@ -268,7 +268,7 @@ public final class DisplayTopology implements Parcelable {
      */
     @Hide
     public boolean removeDisplay(int displayId) {
-        if (findDisplay(displayId, mRoot) == null) {
+        if (!containsDisplay(displayId)) {
             return false;
         }
 
@@ -679,9 +679,25 @@ public final class DisplayTopology implements Parcelable {
         return result;
     }
 
+    /**
+     * True if the logical display ID is present in the topology.
+     */
+    @Hide
+    public boolean containsDisplay(int displayId) {
+        return findDisplay(displayId) != null;
+    }
+
+    /**
+     * Get the tree node for the given logical display ID.
+     */
     @Hide
     @Nullable
-    public static TreeNode findDisplay(int displayId, @Nullable TreeNode startingNode) {
+    public TreeNode findDisplay(int displayId) {
+        return findDisplay(displayId, mRoot);
+    }
+
+    @Nullable
+    private static TreeNode findDisplay(int displayId, @Nullable TreeNode startingNode) {
         if (startingNode == null) {
             return null;
         }
@@ -878,7 +894,7 @@ public final class DisplayTopology implements Parcelable {
     private @NonNull PointF getDpCenterPosition(int displayId, RectF displayRectDp,
             @Nullable Rect windowBoundsPx) {
         if (windowBoundsPx != null) {
-            TreeNode displayNode = findDisplay(displayId, mRoot);
+            TreeNode displayNode = findDisplay(displayId);
             if (displayNode != null) {
                 PointF positionDp = new PointF(displayRectDp.left, displayRectDp.top);
                 final int density = displayNode.getLogicalDensity();

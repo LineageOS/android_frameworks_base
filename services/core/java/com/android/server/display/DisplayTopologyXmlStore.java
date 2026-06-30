@@ -390,8 +390,7 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
                     + persistentDisplay.getId() + " to displayId");
         }
 
-        var displayNode = DisplayTopology.findDisplay(displayId,
-                currentDisplayTopology.getRoot());
+        var displayNode = currentDisplayTopology.findDisplay(displayId);
         if (null == displayNode) {
             throw new IllegalStateException("Can't find displayId="
                     + displayId + " in current topology");
