@@ -20,7 +20,6 @@ import android.annotation.DrawableRes
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
-import com.android.settingslib.AccessibilityContentDescriptions.WIFI_CONNECTION_STRENGTH
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_NO_CONNECTION
 import com.android.settingslib.AccessibilityContentDescriptions.WIFI_OTHER_DEVICE_CONNECTION
 import com.android.systemui.common.shared.model.ContentDescription
@@ -128,7 +127,8 @@ sealed interface WifiIcon : Diffable<WifiIcon> {
         }
 
         private fun WifiNetworkModel.Active.toBasicIcon(context: Context): Visible {
-            val levelDesc = context.getString(WIFI_CONNECTION_STRENGTH[this.level])
+            val levelDesc =
+                context.getString(WifiIcons.getWifiConnectionStrengthBasedOnFlag()[this.level])
             return if (this.showExclamation) {
                 Visible(
                     WifiIcons.WIFI_NO_INTERNET_ICONS[this.level],

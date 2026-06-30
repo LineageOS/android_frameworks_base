@@ -26,10 +26,12 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.net.wifi.WifiManager;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -37,8 +39,13 @@ import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
+import java.lang.reflect.Method;
+
 @RunWith(RobolectricTestRunner.class)
 public class AccessPointPreferenceTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Context mContext;
 
@@ -106,5 +113,19 @@ public class AccessPointPreferenceTest {
 
         AccessPointPreference.setTitle(preference, ap);
         verify(preference).setTitle(ssid);
+    }
+
+    @Test
+    public void getWifiConnectionStrength_newStatusBarIconsEnabled_level3IsTwoBars()
+            throws Exception {
+        mSetFlagsRule.enableFlags(com.android.settingslib.flags.Flags.FLAG_NEW_STATUS_BAR_ICONS);
+
+        Method method = com.android.settingslib.AccessibilityContentDescriptions.class
+                .getDeclaredMethod("getWifiConnectionStrength");
+        method.setAccessible(true);
+        int[] result = (int[]) method.invoke(null);
+
+        assertThat(result[3]).isEqualTo(
+                com.android.settingslib.R.string.accessibility_wifi_two_bars);
     }
 }
