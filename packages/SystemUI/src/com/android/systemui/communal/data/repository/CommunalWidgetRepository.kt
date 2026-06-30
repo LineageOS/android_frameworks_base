@@ -50,12 +50,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Encapsulates the state of widgets for communal mode. */
 interface CommunalWidgetRepository {
@@ -319,10 +319,14 @@ constructor(
             val oldUserSerialNumbers = state.widgets.map { it.userSerialNumber }.distinct()
             val usersMap =
                 oldUserSerialNumbers.associateWith { oldUserSerialNumber ->
-                    if (oldUserSerialNumber == CommunalWidgetItem.USER_SERIAL_NUMBER_UNDEFINED) {
-                        // If user serial number from the backup is undefined, the widget was added
-                        // to the hub before user serial numbers are stored in the database. In this
-                        // case, we restore the widget with the main user.
+                    if (
+                        oldUserSerialNumber == CommunalWidgetItem.USER_SERIAL_NUMBER_UNDEFINED ||
+                            oldUserSerialNumber == 0
+                    ) {
+                        // If the user serial number from the backup is undefined (from an older
+                        // backup) or 0 (the system user), we restore the widget to the main user.
+                        // getUserForAncestralSerialNumber(0) might return null because the system
+                        // user is not a restored profile.
                         mainUser
                     } else {
                         // If the user serial number is defined, look up whether the user is
