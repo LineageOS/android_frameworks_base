@@ -341,6 +341,9 @@ LIBANDROID {
     AMemoryBudgetManager_getProcessCurrentUsageBytes; # introduced=38
     AMemoryBudgetManager_getPackageMemoryEventsFd; # introduced=38
     AMemoryBudgetManager_getProcessMemoryEventsFd; # introduced=38
+    AMemoryBudgetWatcher_create; # introduced=38
+    AMemoryBudgetWatcher_destroy; # introduced=38
+    AMemoryBudgetEvent_parseEvents; # introduced=38
     ASystemHealth_getMaxCpuHeadroomTidsSize; # introduced=36
     ASystemHealth_getCpuHeadroomCalculationWindowRange; # introduced=36
     ASystemHealth_getGpuHeadroomCalculationWindowRange; # introduced=36
