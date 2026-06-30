@@ -140,9 +140,12 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
         signals.putString(Adjustment.KEY_GROUP_KEY, "ranker_group");
         Adjustment adjustment = new Adjustment("pkg", r.getKey(), signals, "", 0);
         r.addAdjustment(adjustment);
-        NotificationAdjustmentExtractor adjustmentExtractor = new NotificationAdjustmentExtractor();
-        adjustmentExtractor.process(null, r);
-
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
+            r.applyGroupingAdjustment();
+        } else {
+            NotificationAdjustmentExtractor adjustmentExtractor = new NotificationAdjustmentExtractor();
+            adjustmentExtractor.process(null, r);
+        }
         assertTrue(extractorData.hasDiffForRankingLocked(r, 1));
         assertTrue(extractorData.hasDiffForLoggingLocked(r, 1));
     }
