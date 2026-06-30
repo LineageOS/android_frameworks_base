@@ -8796,7 +8796,7 @@ package android.app.admin {
     method public boolean isProvisioningAllowed(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD, conditional=true) public boolean isResetPasswordTokenActive(@Nullable android.content.ComponentName);
     method public boolean isSafeOperation(int);
-    method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public boolean isSecurityLoggingEnabled(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING", "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"}, conditional=true) public boolean isSecurityLoggingEnabled(@Nullable android.content.ComponentName);
     method public boolean isStatusBarDisabled();
     method public boolean isUninstallBlocked(@Nullable android.content.ComponentName, String);
     method public boolean isUniqueDeviceAttestationSupported();
@@ -8819,7 +8819,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD, conditional=true) public boolean resetPasswordWithToken(@Nullable android.content.ComponentName, String, byte[], int);
     method @Nullable public java.util.List<android.app.admin.NetworkEvent> retrieveNetworkLogs(@Nullable android.content.ComponentName, long);
     method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrievePreRebootSecurityLogs(@Nullable android.content.ComponentName);
-    method @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrieveSecurityLogs(@Nullable android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_security_logging_enabled") @Nullable @RequiresPermission(anyOf={android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING, "android.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING", "android.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING"}, conditional=true) public java.util.List<android.app.admin.SecurityLog.SecurityEvent> retrieveSecurityLogs(@Nullable android.content.ComponentName);
     method public boolean revokeKeyPairFromApp(@Nullable android.content.ComponentName, @NonNull String, @NonNull String);
     method public boolean revokeKeyPairFromWifiAuth(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT, conditional=true) public void setAccountManagementDisabled(@Nullable android.content.ComponentName, String, boolean);

@@ -46,6 +46,8 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STATUS_BAR;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
@@ -18237,7 +18239,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return mInjector.securityLogGetLoggingEnabledProperty();
         }
 
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            mPermissions.enforce(new String[] {
+                    MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING
+            }, caller);
+        } else {
+            mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        }
         final EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
         return isSecurityLoggingEnabledInternal(enforcingAdmin, caller);
     }
@@ -18261,6 +18271,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            mPermissions.enforce(new String[] {
+                    MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING
+            }, caller);
+        }
         if (admin != null) {
             Preconditions.checkCallAuthorization(
                     mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller)
@@ -18310,7 +18327,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final CallerIdentity caller = getCallerIdentity(admin, packageName);
 
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+            mPermissions.enforce(new String[] {
+                    MANAGE_DEVICE_POLICY_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING,
+                    MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING
+            }, caller);
+        } else {
+            mPermissions.enforce(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, caller);
+        }
         EnforcingAdmin enforcingAdmin = getEnforcingAdmin(caller);
 
         synchronized (getLockObject()) {
