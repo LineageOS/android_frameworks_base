@@ -18,6 +18,8 @@ package com.android.settingslib.bluetooth
 
 import android.bluetooth.BluetoothLeBroadcastMetadata
 import android.bluetooth.BluetoothLeBroadcastSink
+import android.bluetooth.BluetoothLeBroadcastSinkSettings
+import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -79,7 +81,21 @@ constructor(
     @Volatile private var targetSession: TargetSession? = null
 
     private var isCallbackRegistered = false
+    private var isSearching = false
     private var targetSourceFound = false
+    private var isSearchTimingOut = false
+
+    private val searchTimeoutRunnable = Runnable {
+        Log.w(TAG, "Search timeout reached, stopping search")
+        val targetId = synchronized(lock) { targetSession?.broadcastId }
+        if (targetId != null) {
+            synchronized(lock) {
+                isSearching = false
+                isSearchTimingOut = true
+            }
+            localLeBroadcastSink?.stopSearchingForSources()
+        }
+    }
 
     private fun clearTargetSession() {
         synchronized(lock) { clearTargetSessionLocked() }
@@ -87,6 +103,10 @@ constructor(
 
     private fun clearTargetSessionLocked() {
         targetSession = null
+        isSearching = false
+        targetSourceFound = false
+        isSearchTimingOut = false
+        mainHandler.removeCallbacks(searchTimeoutRunnable)
     }
 
     private val localLeBroadcastSink: LocalBluetoothLeBroadcastSink?
@@ -138,6 +158,8 @@ constructor(
                 synchronized(lock) {
                     if (targetSourceFound) {
                         targetSourceFound = false
+                    } else if (isSearchTimingOut) {
+                        isSearchTimingOut = false
                     } else {
                         clearTargetSessionLocked()
                     }
@@ -147,11 +169,22 @@ constructor(
 
             override fun onSourceFound(metadata: BluetoothLeBroadcastMetadata) {
                 Log.d(TAG, "onSourceFound: broadcastId=${metadata.broadcastId}")
+                var code: ByteArray? = null
+                var selectedChannels: Long = 0
                 val shouldSyncTarget =
                     synchronized(lock) {
                         val session = targetSession
-                        if (session != null && metadata.broadcastId == session.broadcastId) {
+                        // It is possible that during BIG sync, PA sync is also done automatically.
+                        // To prevent onSourceFound from triggering another sync, we need to verify
+                        // that this was triggered by our active search (i.e. isSearching is true).
+                        if (
+                            isSearching &&
+                                session != null &&
+                                metadata.broadcastId == session.broadcastId
+                        ) {
                             targetSourceFound = true
+                            code = session.broadcastCode ?: metadata.broadcastCode
+                            selectedChannels = session.selectedChannels
                             true
                         } else {
                             false
@@ -165,8 +198,32 @@ constructor(
 
                 Log.d(TAG, "onSourceFound: found target broadcast, stopping search and syncing")
                 localLeBroadcastSink?.stopSearchingForSources()
+                synchronized(lock) { isSearching = false }
+                mainHandler.removeCallbacks(searchTimeoutRunnable)
 
-                // TODO(b/523538521): start sync to the remote source.
+                try {
+                    val settings =
+                        BluetoothLeBroadcastSinkSettings.Builder()
+                            .setBroadcastId(metadata.broadcastId)
+                            .setBroadcastCode(code)
+                            .setSelectedChannels(selectedChannels)
+                            .build()
+                    val result =
+                        localLeBroadcastSink?.syncSourceStream(settings)
+                            ?: BluetoothStatusCodes.ERROR_PROFILE_SERVICE_NOT_BOUND
+                    handleSyncResult(
+                        metadata.broadcastId,
+                        result,
+                        fallbackToSearchOnFailure = false,
+                    )
+                } catch (exception: Exception) {
+                    Log.e(TAG, "onSourceFound: failed to sync stream or bad parameters", exception)
+                    handleSyncResult(
+                        metadata.broadcastId,
+                        BluetoothStatusCodes.ERROR_UNKNOWN,
+                        fallbackToSearchOnFailure = false,
+                    )
+                }
             }
 
             override fun onSourceLost(broadcastId: Int) {
@@ -242,7 +299,85 @@ constructor(
         callbacks.remove(callback)
     }
 
+    private fun handleSearchStartFailed(reason: Int) {
+        Log.e(TAG, "handleSearchStartFailed: reason=$reason")
+        val targetId = synchronized(lock) { targetSession?.broadcastId }
+        if (targetId == null) {
+            return
+        }
+        synchronized(lock) { isSearching = false }
+        mainHandler.removeCallbacks(searchTimeoutRunnable)
+    }
+
+    private fun startSearchFallback(broadcastId: Int, reason: Int) {
+        val sink = localLeBroadcastSink
+        if (sink == null) {
+            Log.w(TAG, "startSearchFallback: sink is null")
+            callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, reason) }
+            return
+        }
+        var shouldStartSearch = false
+        synchronized(lock) {
+            if (!isSearching) {
+                isSearching = true
+                shouldStartSearch = true
+            }
+        }
+        if (shouldStartSearch) {
+            val result = sink.startSearchingForSources(emptyList(), null)
+            if (result != BluetoothStatusCodes.SUCCESS) {
+                handleSearchStartFailed(result)
+            } else {
+                mainHandler.removeCallbacks(searchTimeoutRunnable)
+                mainHandler.postDelayed(searchTimeoutRunnable, SEARCH_TIMEOUT_MS)
+            }
+        } else if (synchronized(lock) { targetSession == null }) {
+            callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, reason) }
+        }
+    }
+
+    private fun handleSyncFailureAndNotify(broadcastId: Int, result: Int) {
+        clearTargetSession()
+        callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, result) }
+    }
+
+    private fun handleSyncResult(
+        broadcastId: Int,
+        result: Int,
+        fallbackToSearchOnFailure: Boolean,
+    ) {
+        if (result == BluetoothStatusCodes.SUCCESS) {
+            return
+        }
+        if (result == BluetoothStatusCodes.ERROR_ALREADY_IN_TARGET_STATE) {
+            Log.d(TAG, "handleSyncResult: Already synced to broadcastId=$broadcastId")
+            callbacks.forEach { it.onSourceStreamSynced(broadcastId) }
+            return
+        }
+        if (result == BluetoothStatusCodes.ERROR_LE_BROADCAST_DUPLICATE_SYNC_STREAM_REQUEST) {
+            Log.d(TAG, "handleSyncResult: Duplicate sync request in progress")
+            return
+        }
+
+        if (
+            result == BluetoothStatusCodes.ERROR_LE_BROADCAST_INVALID_BROADCAST_ID ||
+                fallbackToSearchOnFailure
+        ) {
+            Log.d(
+                TAG,
+                "handleSyncResult: syncSourceStream returned error $result," +
+                    " fallbackToSearchOnFailure=$fallbackToSearchOnFailure." +
+                    " Starting fallback search",
+            )
+
+            startSearchFallback(broadcastId, result)
+            return
+        }
+        handleSyncFailureAndNotify(broadcastId, result)
+    }
+
     companion object {
         private const val TAG = "BroadcastSinkController"
+        private const val SEARCH_TIMEOUT_MS = 15000L
     }
 }
