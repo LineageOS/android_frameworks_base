@@ -74,9 +74,6 @@ public class EnableRequestAttributes implements Parcelable {
 
     /**
      * The connect type to be used for satellite connection.
-     *
-     * Note that {@link #CARRIER_ROAMING_NTN_CONNECT_HYBRID} is not supported for satellite
-     * enablement request.
      */
     @CarrierConfigManager.CARRIER_ROAMING_NTN_CONNECT_TYPE
     private int mConnectType;
@@ -268,10 +265,6 @@ public class EnableRequestAttributes implements Parcelable {
         }
 
         private void validate(Builder builder) {
-            if (builder.mConnectType == CARRIER_ROAMING_NTN_CONNECT_HYBRID) {
-                throw new IllegalStateException("CARRIER_ROAMING_NTN_CONNECT_HYBRID is not "
-                        + "supported.");
-            }
 
             if (builder.mConnectType == CARRIER_ROAMING_NTN_CONNECT_MANUAL) {
                 if (builder.mIsPrioritizedScanningRequired) {
