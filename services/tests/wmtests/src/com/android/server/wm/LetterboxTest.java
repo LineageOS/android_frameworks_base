@@ -44,6 +44,7 @@ import androidx.test.filters.SmallTest;
 import com.android.testing.wm.util.StubTransaction;
 import com.android.window.flags.Flags;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -85,6 +86,11 @@ public class LetterboxTest {
         mLetterbox = new Letterbox(mSurfaces, StubTransaction::new,
                 mock(AppCompatReachabilityPolicy.class), mLetterboxOverrides);
         mTransaction = spy(StubTransaction.class);
+    }
+
+    @After
+    public void tearDown() {
+        mLetterbox.destroy();
     }
 
     private static final int TOP_BAR = 0x1;
