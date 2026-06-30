@@ -224,6 +224,13 @@ public final class ContentService extends IContentService.Stub {
         }
     }
 
+    @VisibleForTesting
+    void setSyncManager(SyncManager syncManager) {
+        synchronized (mSyncManagerLock) {
+            mSyncManager = syncManager;
+        }
+    }
+
     void onStartUser(int userHandle) {
         if (mSyncManager != null) mSyncManager.onStartUser(userHandle);
     }
@@ -484,6 +491,13 @@ public final class ContentService extends IContentService.Stub {
             }
         }
 
+        if (com.android.server.signalcollector.flags.Flags.contentObserverSignalCollector()) {
+            // Log notifyChange call with the number of observers at the time of the call.
+            final int observerCount = collector.getObserverCount();
+            FrameworkStatsLog.write(FrameworkStatsLog.NOTIFY_CHANGE_CALL_REPORTED,
+                    callingUid, uris.length, observerCount);
+        }
+
         final long token = clearCallingIdentity();
         try {
             // Actually dispatch all the notifications we collected
@@ -579,6 +593,10 @@ public final class ContentService extends IContentService.Stub {
                 collected.put(key, value);
             }
             value.add(uri);
+        }
+
+        public int getObserverCount() {
+            return collected.size();
         }
 
         public void dispatch() {
