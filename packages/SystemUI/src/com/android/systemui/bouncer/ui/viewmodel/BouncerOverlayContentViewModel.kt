@@ -69,6 +69,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -573,11 +574,11 @@ constructor(
 
     /**
      * Handles back button clicks. Signs out the user or navigates back based on
-     * `shouldSignOutOnGoBack()`.
+     * `shouldSignOutOnGoBack`.
      */
     fun onGoBack() {
         enqueueOnActivatedScope {
-            if (shouldSignOutOnGoBack()) {
+            if (shouldSignOutOnGoBack) {
                 userLogoutInteractor.logOutToSystemUser()
             } else {
                 navigateBack()
@@ -588,15 +589,13 @@ constructor(
     /**
      * Checks if the user should be signed out when going back.
      *
-     * True if the user logged in, but not yet unlocked and the device is provisioned.
+     * True if logout is enabled, the device is provisioned, but the user's CE storage is not yet unlocked.
      *
      * @return True to sign out, false otherwise.
      */
-    private suspend fun shouldSignOutOnGoBack(): Boolean {
-        return userLogoutInteractor.isLogoutToSystemUserEnabled.value &&
-            userLockedInteractor.isCurrentUserStorageLocked() &&
-            deviceProvisioningInteractor.isDeviceProvisioned()
-    }
+    val shouldSignOutOnGoBack: Boolean by bouncerInteractor.shouldSignOutOnBouncerBack.hydratedStateOf(
+        initialValue = false
+    )
 
     private fun navigateBack() {
         sceneInteractor.hideOverlay(Overlays.Bouncer, "back button clicked")

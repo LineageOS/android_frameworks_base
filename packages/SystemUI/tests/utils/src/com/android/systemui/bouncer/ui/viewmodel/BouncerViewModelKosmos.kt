@@ -46,7 +46,11 @@ import com.android.systemui.user.domain.interactor.userLogoutInteractor
 import com.android.systemui.user.ui.viewmodel.userSwitcherViewModel
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
-val Kosmos.bouncerUserActionsViewModel by Fixture { BouncerUserActionsViewModel() }
+val Kosmos.bouncerUserActionsViewModel by Fixture {
+    BouncerUserActionsViewModel(
+        bouncerInteractor = bouncerInteractor,
+    )
+}
 
 val Kosmos.bouncerUserActionsViewModelFactory by Fixture {
     object : BouncerUserActionsViewModel.Factory {
