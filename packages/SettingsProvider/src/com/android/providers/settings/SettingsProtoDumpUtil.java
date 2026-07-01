@@ -2808,6 +2808,10 @@ class SettingsProtoDumpUtil {
                 SecureSettingsProto.CHARGE_OPTIMIZATION_MODE);
         p.end(zenToken);
 
+        dumpSetting(s, p,
+                Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE,
+                SecureSettingsProto.EXTERNAL_DISPLAY_NAVBAR_MODE);
+
         // Please insert new settings using the same order as in SecureSettingsProto.
         p.end(token);
 
