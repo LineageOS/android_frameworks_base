@@ -23,29 +23,32 @@ import com.android.systemui.screencapture.record.control.IScreenRecordingControl
 import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingControlServiceInteractor
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /** Control Service for Screen Recording within System UI. */
 class ScreenRecordingControlService
 @Inject
-constructor(screenRecordingControlServiceInteractor: ScreenRecordingControlServiceInteractor) :
-    ComponentService() {
+constructor(
+    private val screenRecordingControlServiceInteractor: ScreenRecordingControlServiceInteractor
+) : ComponentService() {
 
-    private val binder = Binder(interactor = screenRecordingControlServiceInteractor)
+    private val binder = Binder()
 
     override fun onBind(intent: Intent?): IBinder = binder
 
-    private class Binder(private val interactor: ScreenRecordingControlServiceInteractor) :
-        IScreenRecordingControlService.Stub() {
+    private inner class Binder() : IScreenRecordingControlService.Stub() {
 
         override fun showScreenRecordingUi(
             parameters: RecordingUiParameters?,
             callback: ICallback?,
         ) {
-            interactor.showScreenRecordingUi(parameters, callback)
+            coroutineScope.launch {
+                screenRecordingControlServiceInteractor.showScreenRecordingUi(parameters, callback)
+            }
         }
 
         override fun stopScreenRecording() {
-            interactor.stopScreenRecording()
+            screenRecordingControlServiceInteractor.stopScreenRecording()
         }
     }
 }

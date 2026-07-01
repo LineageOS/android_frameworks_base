@@ -80,7 +80,7 @@ class IssueRecordingServiceSession(
                             shouldShowTaps = true,
                             shouldShowSeconds = true,
                             notificationId = notificationId,
-                            recordingStrings = IrsStrings(),
+                            recordingStrings = IssueRecordingService.recordingServiceStrings,
                         )
 
                     screenRecordingServiceInteractor.startRecording(params)

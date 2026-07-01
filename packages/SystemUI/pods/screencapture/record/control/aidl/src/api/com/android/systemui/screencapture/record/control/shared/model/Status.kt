@@ -35,6 +35,8 @@ sealed class Status(protected val status: Int) : Parcelable {
         }
     }
 
+    object NotSaved : Status(STATUS_NOT_SAVED)
+
     private object Hidden : Status(STATUS_HIDDEN)
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
@@ -49,6 +51,7 @@ sealed class Status(protected val status: Int) : Parcelable {
         private const val STATUS_CANCELLED = 2
         private const val STATUS_STARTED = 3
         private const val STATUS_SAVED = 5
+        private const val STATUS_NOT_SAVED = 6
 
         @JvmField
         val CREATOR =
@@ -57,13 +60,14 @@ sealed class Status(protected val status: Int) : Parcelable {
                     val statusValue: Int = source.readInt()
                     return when (statusValue) {
                         STATUS_STOPPED -> Stopped
-                        STATUS_STARTED -> Started
                         STATUS_CANCELLED -> Cancelled
+                        STATUS_STARTED -> Started
                         STATUS_SAVED -> {
                             val uri =
                                 source.readParcelable(Uri::class.java.classLoader, Uri::class.java)
                             uri?.let { Saved(it) }
                         }
+                        STATUS_NOT_SAVED -> NotSaved
                         else -> null
                     }
                 }
