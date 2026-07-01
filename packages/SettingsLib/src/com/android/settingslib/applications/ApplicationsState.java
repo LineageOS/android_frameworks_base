@@ -1408,6 +1408,9 @@ public class ApplicationsState {
                                                                 mCurComputingSizePkg,
                                                                 UserHandle.of(
                                                                         mCurComputingSizeUserId));
+                                                if (stats == null) {
+                                                    throw new IOException("StorageStats is null!");
+                                                }
                                                 final PackageStats legacy = new PackageStats(
                                                         mCurComputingSizePkg,
                                                         mCurComputingSizeUserId);
