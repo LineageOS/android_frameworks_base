@@ -720,5 +720,91 @@ public class TextViewContextMenuTest {
         verify(resolveInfo, never()).loadIcon(any());
         verify(mockLookUpMenuItem).setIcon(any());
     }
+
+    @Test
+    @EnableFlags({
+            android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
+            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI
+    })
+    public void testUpdateActionModeTextSelection_forwardsSelection_whenFlagEnabled() {
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test text");
+        // Select "text" (start=5, end=9)
+        et.setSelection(5, 9);
+
+        ActionMode mockActionMode = mock(ActionMode.class);
+        ArgumentCaptor<ActionMode.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(ActionMode.Callback.class);
+        doReturn(mockActionMode)
+                .when(et)
+                .startActionMode(callbackCaptor.capture(), anyInt());
+
+        Editor editor = et.getEditorForTesting();
+        editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
+
+        // Act
+        editor.updateActionModeTextSelection();
+
+        // Assert
+        verify(mockActionMode).setTextSelection(
+                eq("test text"),
+                eq(5),
+                eq(9),
+                eq(et.getTextLocales())
+        );
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
+    public void testUpdateActionModeTextSelection_doesNotForwardSelection_whenFlagDisabled() {
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test text");
+        et.setSelection(5, 9);
+
+        ActionMode mockActionMode = mock(ActionMode.class);
+        ArgumentCaptor<ActionMode.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(ActionMode.Callback.class);
+        doReturn(mockActionMode)
+                .when(et)
+                .startActionMode(callbackCaptor.capture(), anyInt());
+
+        Editor editor = et.getEditorForTesting();
+        editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
+
+        // Act
+        editor.updateActionModeTextSelection();
+
+        // Assert
+        verify(mockActionMode, never()).setTextSelection(any(), anyInt(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags({
+            android.permission.flags.Flags.FLAG_SYSTEM_SELECTION_TOOLBAR_SESSION_ENABLED,
+            android.view.flags.Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI
+    })
+    public void testDestroyActionMode_clearsSelection_whenFlagEnabled() {
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test");
+
+        ActionMode mockActionMode = mock(ActionMode.class);
+        ArgumentCaptor<ActionMode.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(ActionMode.Callback.class);
+        doReturn(mockActionMode)
+                .when(et)
+                .startActionMode(callbackCaptor.capture(), anyInt());
+
+        Editor editor = et.getEditorForTesting();
+        editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
+
+        // Act
+        callbackCaptor.getValue().onDestroyActionMode(mockActionMode);
+
+        // Assert
+        verify(mockActionMode).clearTextSelection();
+    }
 }
 

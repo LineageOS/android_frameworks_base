@@ -4844,6 +4844,9 @@ public class Editor {
         public void onDestroyActionMode(ActionMode mode) {
             // Clear mTextActionMode not to recursively destroy action mode by clearing selection.
             getSelectionActionModeHelper().onDestroyActionMode();
+            if (android.view.flags.Flags.forwardTextSelectionToSystemui()) {
+                mode.clearTextSelection();
+            }
             mTextActionMode = null;
             Callback customCallback = getCustomCallback();
             if (customCallback != null) {
@@ -8407,6 +8410,17 @@ public class Editor {
             Log.d(TAG, location);
         } else {
             Log.d(TAG, location + ": " + String.format(msgFormat, msgArgs));
+        }
+    }
+
+    void updateActionModeTextSelection() {
+        if (mTextActionMode != null
+                && android.view.flags.Flags.forwardTextSelectionToSystemui()) {
+            mTextActionMode.setTextSelection(
+                    mTextView.getText(),
+                    mTextView.getSelectionStart(),
+                    mTextView.getSelectionEnd(),
+                    mTextView.getTextLocales());
         }
     }
 }
