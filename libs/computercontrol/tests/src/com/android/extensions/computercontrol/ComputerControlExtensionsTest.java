@@ -207,4 +207,11 @@ public class ComputerControlExtensionsTest {
         verify(mIComputerControlConsentManager).getUserConsent(anyInt(), anyString(),
                 eq(targetPackage));
     }
+
+    @Test
+    public void testComputerControlVersion_matchesFlagState() {
+        int expectedVersion = Flags.computerControlV6() ? 6
+                : Flags.computerControlSupportV5() ? 5 : 4;
+        assertThat(VirtualDeviceManager.COMPUTER_CONTROL_VERSION).isEqualTo(expectedVersion);
+    }
 }
