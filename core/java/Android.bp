@@ -898,6 +898,22 @@ aidl_interface {
     },
 }
 
+aidl_interface {
+    name: "android.os.safeboot_aidl",
+    unstable: true,
+    srcs: [
+        "android/os/ISafeBootService.aidl",
+    ],
+    backend: {
+        java: {
+            enabled: true,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}
+
 filegroup {
     name: "android-os-binderstatsconsumer-aidl",
     srcs: [

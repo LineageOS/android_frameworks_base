@@ -37,6 +37,8 @@ import android.content.pm.PackageManagerInternal;
 import android.os.Bundle;
 import android.os.FileUtils;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.ISafeBootService;
 import android.os.PowerManager;
 import android.os.RecoverySystem;
 import android.os.RemoteException;
@@ -67,14 +69,11 @@ import com.android.server.LocalServices;
 import com.android.server.PackageWatchdog;
 import com.android.server.statusbar.StatusBarManagerInternal;
 
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
 
 
 public final class ShutdownThread extends Thread {
@@ -1032,66 +1031,24 @@ public final class ShutdownThread extends Thread {
         }
 
         public boolean isFwmpDevModeBlocked() {
-            if (!new File("/system/bin/gscutil").exists()) {
-                Slog.i(TAG, "gscutil not present, skipping FWMP check");
+            IBinder binder = ServiceManager.waitForDeclaredService(
+                    "android.os.ISafeBootService/default");
+
+            if (binder == null) {
+                return false;
+            }
+
+            ISafeBootService service = ISafeBootService.Stub.asInterface(binder);
+            if (service == null) {
+                Slog.e(TAG, "Failed to get ISafeBootService interface");
                 return false;
             }
             try {
-                // Read FWMP from GSC NVMEM index 0x0100100a.
-                // The data format at this index is 'struct vb2_secdata_fwmp' (40 bytes total):
-                //   - offset 0: crc8 (1 byte)
-                //   - offset 1: struct_size (1 byte)
-                //   - offset 2: struct_version (1 byte)
-                //   - offset 3: reserved0 (1 byte)
-                //   - offset 4: flags (4 bytes, uint32_t) -> hex chars 8-15 (substring 8-16)
-                //   - offset 8: dev_key_hash (32 bytes)
-                //
-                // The flag we need is VB2_SECDATA_FWMP_DEV_DISABLE_BOOT = (1 << 0)
-                // (bit 0 of flags).
-                // Since the GSC and system are little-endian, the least significant byte of 'flags'
-                // (containing bit 0) is stored at the lowest address (offset 4, hex chars 8-9).
-                // We only extract and parse this first byte to avoid complex byte-swapping
-                // that would be needed if we parsed the entire 32-bit integer.
-                Process process = new ProcessBuilder(
-                        "/system/bin/gscutil", "nvmem-read", "--index", "0x0100100a")
-                        .redirectErrorStream(true)
-                        .start();
-
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream()));
-                StringBuilder output = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    output.append(line);
-                }
-
-                if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                    Slog.e(TAG, "gscutil timed out");
-                    process.destroyForcibly();
-                    return false;
-                }
-                int exitCode = process.exitValue();
-                if (exitCode != 0) {
-                    Slog.e(TAG, "gscutil exited with code " + exitCode + ", output: " + output);
-                    return false;
-                }
-
-                String hexResult = output.toString().trim();
-                if (hexResult.length() < 10) {
-                    Slog.e(TAG, "gscutil output too short: " + hexResult);
-                    return false;
-                }
-
-                String flagsByteHex = hexResult.substring(8, 10);
-                int flagsByte = Integer.parseInt(flagsByteHex, 16);
-                boolean devDisableBoot = (flagsByte & 0x01) != 0;
-
-                Slog.i(TAG, "FWMP flags byte: " + flagsByteHex
-                        + ", devDisableBoot: " + devDisableBoot);
+                boolean devDisableBoot = service.isSafeModeDisabled();
+                Slog.i(TAG, "FWMP devDisableBoot from safe boot service: " + devDisableBoot);
                 return devDisableBoot;
-
-            } catch (Exception e) {
-                Slog.e(TAG, "Failed to read FWMP", e);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to query safe boot service", e);
                 return false;
             }
         }
