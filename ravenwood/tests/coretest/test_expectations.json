@@ -1,0 +1,14 @@
+[
+  {
+    "description": "expected method failure",
+    "names": [
+      "com.android.ravenwoodtest.coretest.RavenwoodCoreExceptionTest#testExpectedFailure"
+    ]
+  },
+  {
+    "description": "expected class failure",
+    "names": [
+      "com.android.ravenwoodtest.coretest.RavenwoodCoreExceptionClassTest"
+    ]
+  }
+]
