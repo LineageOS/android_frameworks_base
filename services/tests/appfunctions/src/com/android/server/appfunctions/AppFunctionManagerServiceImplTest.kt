@@ -42,9 +42,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doNothing
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
+import android.app.appfunctions.IAppFunctionSession
+import android.app.appfunctions.IAppFunctionSessionLifecycleCallback
+import android.os.ParcelableException
 
 @RunWith(AndroidJUnit4::class)
 @RequiresFlagsEnabled(Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
@@ -126,5 +132,26 @@ class AppFunctionManagerServiceImplTest {
         val lock2 = serviceImpl.getLockForPackage("com.example.app")
         // Assert that the lock objects are different
         assertThat(lock1Hash).isNotEqualTo(lock2.hashCode())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
+    fun testCreateSession_callerProcessDied_invokesSessionClosed() {
+        var isSessionClosed = false
+        val customCallback = object : IAppFunctionSessionLifecycleCallback.Stub() {
+            override fun onSessionCreated(session: IAppFunctionSession?) {}
+            override fun onError(exception: ParcelableException?) {}
+            override fun onSessionClosed() {
+                isSessionClosed = true
+            }
+        }
+        val callback = spy(customCallback)
+        val deathRecipientCaptor = argumentCaptor<IBinder.DeathRecipient>()
+        doNothing().whenever(callback).linkToDeath(deathRecipientCaptor.capture(), eq(0))
+
+        serviceImpl.createSession(context.packageName, context.user.identifier, callback)
+
+        deathRecipientCaptor.firstValue.binderDied()
+        assertThat(isSessionClosed).isTrue()
     }
 }
