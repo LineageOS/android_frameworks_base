@@ -181,13 +181,19 @@ public final class ScanConstants {
     public static final String KEY_LCN_TYPE = "LCN_TYPE";
 
     /*****************************************Scan Action******************************************/
-    @IntDef({ACTION_RESOLVE_LCN_CONFLICT, ACTION_NETWORK_CHANGE, ACTION_FAST_SCAN, ACTION_CAM_SCAN})
+    @IntDef({
+            ACTION_RESOLVE_LCN_CONFLICT,
+            ACTION_NETWORK_CHANGE,
+            ACTION_FAST_SCAN,
+            ACTION_CAM_SCAN,
+            ACTION_BACKGROUND_SCAN})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ScanAction {}
     public static final int ACTION_RESOLVE_LCN_CONFLICT = 0;
     public static final int ACTION_NETWORK_CHANGE = 1;
     public static final int ACTION_FAST_SCAN = 2;
     public static final int ACTION_CAM_SCAN = 3;
+    public static final int ACTION_BACKGROUND_SCAN = 4;
 
     /************************************ClearServiceListBundle************************************/
     @StringDef({

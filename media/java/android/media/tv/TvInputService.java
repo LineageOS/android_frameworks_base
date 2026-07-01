@@ -234,6 +234,13 @@ public abstract class TvInputService extends Service {
     @Hide
     public static final String EXTRA_CAS_CC_URI_STATUS = "extra_cas_cc_uri_status";
 
+    /*
+     * Session event to notify there is a network service change when a stream switch occurs.
+     *
+     */
+    @Hide
+    public static final String EVENT_NETWORK_CHANGE = "network_change";
+
     @Hide
     @IntDef({
             CAS_CC_URI_UNKNOWN,
@@ -287,7 +294,8 @@ public abstract class TvInputService extends Service {
             EVENT_EAS_START,
             EVENT_EAS_STOP,
             EVENT_FIRST_TUNE,
-            EVENT_CAS_PLAYBACK_ERROR
+            EVENT_CAS_PLAYBACK_ERROR,
+            EVENT_NETWORK_CHANGE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SessionEventType {}
