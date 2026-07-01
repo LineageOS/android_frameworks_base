@@ -33,7 +33,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void setStateAndUpdateValue() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
 
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.setState(0, 1000);
@@ -50,7 +51,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void increment() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
 
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.setState(0, 1000);
@@ -62,13 +64,36 @@ public class LongArrayMultiStateCounterTest {
     }
 
     @Test
+    public void increment_badArrayLength() {
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
+        assertThrows(IllegalArgumentException.class,
+                () -> counter.incrementValues(new long[]{1, 2, 3}, 2000));
+        assertThrows(IllegalArgumentException.class,
+                () -> counter.incrementValues(new long[]{1, 2, 3, 4, 5}, 2000));
+    }
+
+    @Test
+    public void increment_nullValues() {
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
+        counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
+        counter.setState(0, 1000);
+        // Should not throw and should be interpreted as zeros
+        counter.incrementValues(null, 2000);
+        assertCounts(counter, 0, new long[]{0, 0, 0, 0});
+    }
+
+    @Test
     public void copyStatesFrom() {
-        LongArrayMultiStateCounter source = new LongArrayMultiStateCounter(2, 1);
+        LongArrayMultiStateCounter source = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 1);
         source.updateValues(new long[]{0}, 1000);
         source.setState(0, 1000);
         source.setState(1, 2000);
 
-        LongArrayMultiStateCounter target = new LongArrayMultiStateCounter(2, 1);
+        LongArrayMultiStateCounter target = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 1);
         target.copyStatesFrom(source);
         target.updateValues(new long[]{1000}, 5000);
 
@@ -78,7 +103,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void setValue() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
 
         counter.setValues(0, new long[]{1, 2, 3, 4});
         counter.setValues(1, new long[]{5, 6, 7, 8});
@@ -88,7 +114,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void setEnabled() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
         counter.setState(0, 1000);
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.updateValues(new long[]{100, 200, 300, 400}, 2000);
@@ -116,7 +143,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void reset() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
         counter.setState(0, 1000);
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.updateValues(new long[]{100, 200, 300, 400}, 2000);
@@ -135,7 +163,8 @@ public class LongArrayMultiStateCounterTest {
 
     @Test
     public void parceling() {
-        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(2, 4);
+        LongArrayMultiStateCounter counter = new LongArrayMultiStateCounter(
+                /* stateCount= */ 2, /* arrayLength= */ 4);
         counter.updateValues(new long[]{0, 0, 0, 0}, 1000);
         counter.setState(0, 1000);
         counter.updateValues(new long[]{100, 200, 300, 400}, 2000);
