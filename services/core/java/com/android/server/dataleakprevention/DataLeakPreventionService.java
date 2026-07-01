@@ -253,6 +253,15 @@ public final class DataLeakPreventionService {
         }
 
         @Override
+        public DataLeakPreventionVerdict isScreenRecordingAllowed(
+                @NonNull int[] sourceUids,
+                int targetUid,
+                @ScreenRecordingSessionState int sessionState) {
+            // TODO: b/522112506 - implement
+            return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+        }
+
+        @Override
         public boolean isDataTransferDataLeakPreventionEnabled(@UserIdInt int userId) {
             // TODO: Implement user managed check.
             return false;

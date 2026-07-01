@@ -107,6 +107,24 @@ public abstract class DataLeakPreventionManagerInternal {
     public abstract void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed);
 
     /**
+     * Returns the {@link DataLeakPreventionVerdict} indicating whether the screen recording
+     * session is allowed by the Data Leak Prevention policy.
+     *
+     * <p> This is the same as {@link #isScreenCaptureAllowed(List, int)} with additional
+     * information of the recording session state.
+     *
+     * @param sourceUids the UIDs of the applications whose windows are currently visible in
+     *                   the recording
+     * @param targetUid the UID of the application performing the recording
+     * @param sessionState the current state of the recording session (START, UPDATE, STOP)
+     * @return the {@link DataLeakPreventionVerdict}
+     */
+    public abstract DataLeakPreventionVerdict isScreenRecordingAllowed(
+            @NonNull int[] sourceUids,
+            int targetUid,
+            @ScreenRecordingSessionState int sessionState);
+
+    /**
      * Checks if data transfer action is managed by Data Leak Prevention policies for the given
      * user.
      *
