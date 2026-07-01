@@ -83,15 +83,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
     private static final boolean DEBUG = false;
     private static final boolean TRACE_ANIMATION_FRACTION = SystemProperties.getBoolean(
             "persist.debug.animator.trace_fraction", false);
-    /**
-     * When enabled via {@code adb shell setprop persist.debug.animator.track_start_trace true},
-     * captures a stacktrace at animation start time. This trace is attached to the
-     * {@link android.util.Log#wtf} report when a leak is detected, helping identify
-     * the call site that started the runaway animation.
-     */
-    private static final boolean TRACK_START_TRACE = SystemProperties.getBoolean(
-            "persist.debug.animator.track_start_trace", false);
-    private static final long DEFAULT_LEAK_THRESHOLD_MS = 30000L;
 
     /**
      * Internal constants
@@ -202,14 +193,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      * Flag that tracks whether animation has been requested to end.
      */
     private boolean mAnimationEndRequested = false;
-
-    private boolean mLeakLogReported = false;
-    /**
-     * Stacktrace captured at animation start when {@link #TRACK_START_TRACE} is enabled.
-     * Attached to the {@link android.util.Log#wtf} call as the cause when a leak is detected,
-     * so the log shows exactly where the animation was started.
-     */
-    private Throwable mDebugStartTrace;
 
     //
     // Backing variables
@@ -1123,9 +1106,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
         if (Looper.myLooper() == null) {
             throw new AndroidRuntimeException("Animators may only be run on Looper threads");
         }
-        if (TRACK_START_TRACE) {
-            mDebugStartTrace = new Throwable("ValueAnimator start trace");
-        }
         mReversing = playBackwards;
         mSelfPulse = !mSuppressSelfPulseRequested;
         // Special case: reversing from seek-to-0 should act as if not seeked at all.
@@ -1142,7 +1122,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
         mPaused = false;
         mRunning = false;
         mAnimationEndRequested = false;
-        mLeakLogReported = false;
         // Resets mLastFrameTime when start() is called, so that if the animation was running,
         // calling start() would put the animation in the
         // started-but-not-yet-reached-the-first-frame phase.
@@ -1599,19 +1578,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
         // time to avoid animating frames at negative time intervals.  In practice, this
         // is very rare and only happens when seeking backwards.
         final long currentTime = Math.max(frameTime, mStartTime);
-
-        if (!mLeakLogReported) {
-            if ((currentTime - mStartTime) > DEFAULT_LEAK_THRESHOLD_MS) {
-                mLeakLogReported = true;
-                Log.wtf(TAG, "Animation leaky? " + getNameForTrace() + " running for more than "
-                        + (DEFAULT_LEAK_THRESHOLD_MS / 1000) + " seconds."
-                        + (mDebugStartTrace != null ? ""
-                                : " Enable persist.debug.animator.track_start_trace"
-                                        + " to see the start trace."),
-                        mDebugStartTrace);
-            }
-        }
-
         boolean finished = animateBasedOnTime(currentTime);
 
         if (finished) {
