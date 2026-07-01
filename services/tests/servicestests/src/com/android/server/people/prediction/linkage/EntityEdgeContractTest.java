@@ -20,15 +20,11 @@ import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_CO
 import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_FIELD_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_SHORTCUT_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_FIELD_ID_IDX;
-import static com.android.server.people.prediction.utils.CursorUtils.getIntOrNull;
-import static com.android.server.people.prediction.utils.CursorUtils.getLongOrNull;
-import static com.android.server.people.prediction.utils.CursorUtils.getStringOrNull;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.people.EntityId;
 import android.app.people.flags.Flags;
 import android.content.ContentValues;
-import android.database.Cursor;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -39,6 +35,7 @@ import com.android.server.people.prediction.linkage.EntityEdgeContract.AppPackag
 import com.android.server.people.prediction.linkage.EntityEdgeContract.ContactEdge;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.CoupledEdge;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.ShortcutEdge;
+import com.android.server.people.prediction.utils.Cursor;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -167,11 +164,11 @@ public final class EntityEdgeContractTest {
         // Verify querying
         try (Cursor cursor = testDb.queryAll(ContactEdge.TABLE_NAME)) {
             assertThat(cursor.moveToFirst()).isTrue();
-            assertThat(getIntOrNull(cursor, ContactEdge._ID)).isEqualTo(rowId);
-            assertThat(getIntOrNull(cursor, ContactEdge.CONTACT_ID)).isEqualTo(contactId);
-            assertThat(getIntOrNull(cursor, ContactEdge.FIELD_TYPE))
+            assertThat(cursor.getIntOrNull(ContactEdge._ID)).isEqualTo(rowId);
+            assertThat(cursor.getIntOrNull(ContactEdge.CONTACT_ID)).isEqualTo(contactId);
+            assertThat(cursor.getIntOrNull(ContactEdge.FIELD_TYPE))
                     .isEqualTo(EntityId.TYPE_EMAIL_ADDRESS);
-            assertThat(getStringOrNull(cursor, ContactEdge.FIELD_ID)).isEqualTo(email);
+            assertThat(cursor.getStringOrNull(ContactEdge.FIELD_ID)).isEqualTo(email);
         }
 
         // Verify table dropping
@@ -237,10 +234,10 @@ public final class EntityEdgeContractTest {
         // Verify querying
         try (Cursor cursor = testDb.queryAll(ShortcutEdge.TABLE_NAME)) {
             assertThat(cursor.moveToFirst()).isTrue();
-            assertThat(getIntOrNull(cursor, ShortcutEdge._ID)).isEqualTo(rowId);
-            assertThat(getIntOrNull(cursor, ShortcutEdge.APP_PACKAGE_ID)).isEqualTo(appPackageId);
-            assertThat(getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID)).isEqualTo(shortcutId);
-            assertThat(getStringOrNull(cursor, ShortcutEdge.FIELD_ID)).isEqualTo(email);
+            assertThat(cursor.getIntOrNull(ShortcutEdge._ID)).isEqualTo(rowId);
+            assertThat(cursor.getIntOrNull(ShortcutEdge.APP_PACKAGE_ID)).isEqualTo(appPackageId);
+            assertThat(cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID)).isEqualTo(shortcutId);
+            assertThat(cursor.getStringOrNull(ShortcutEdge.FIELD_ID)).isEqualTo(email);
         }
 
         // Verify table dropping
@@ -298,8 +295,8 @@ public final class EntityEdgeContractTest {
         // Verify querying
         try (Cursor cursor = testDb.queryAll(AppPackage.TABLE_NAME)) {
             assertThat(cursor.moveToFirst()).isTrue();
-            assertThat(getIntOrNull(cursor, AppPackage._ID)).isEqualTo(rowId);
-            assertThat(getStringOrNull(cursor, AppPackage.NAME)).isEqualTo(appPackageName);
+            assertThat(cursor.getIntOrNull(AppPackage._ID)).isEqualTo(rowId);
+            assertThat(cursor.getStringOrNull(AppPackage.NAME)).isEqualTo(appPackageName);
         }
 
         // Verify table dropping
@@ -335,8 +332,8 @@ public final class EntityEdgeContractTest {
         try (Cursor cursor = testDb.queryAll(AppPackage.TABLE_NAME)) {
             assertThat(cursor.getCount()).isEqualTo(1);
             assertThat(cursor.moveToFirst()).isTrue();
-            assertThat(getIntOrNull(cursor, AppPackage._ID)).isEqualTo(rowId);
-            assertThat(getStringOrNull(cursor, AppPackage.NAME)).isEqualTo(appPackageName);
+            assertThat(cursor.getIntOrNull(AppPackage._ID)).isEqualTo(rowId);
+            assertThat(cursor.getStringOrNull(AppPackage.NAME)).isEqualTo(appPackageName);
         }
     }
 
@@ -350,13 +347,14 @@ public final class EntityEdgeContractTest {
 
         // Query CONTACT_TO_SHORTCUT_TABLE
         Set<CoupledEdge> edges = new HashSet<>();
-        try (Cursor cursor = testDb.get().rawQuery(CoupledEdge.CONTACT_TO_SHORTCUT_TABLE, null)) {
+        try (Cursor cursor =
+                new Cursor(testDb.get().rawQuery(CoupledEdge.CONTACT_TO_SHORTCUT_TABLE, null))) {
             while (cursor.moveToNext()) {
-                Long contactId = getLongOrNull(cursor, ContactEdge.CONTACT_ID);
-                Integer fieldType = getIntOrNull(cursor, ContactEdge.FIELD_TYPE);
-                String fieldId = getStringOrNull(cursor, ContactEdge.FIELD_ID);
-                String shortcutId = getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID);
-                String appPkgName = getStringOrNull(cursor, AppPackage.NAME);
+                Long contactId = cursor.getLongOrNull(ContactEdge.CONTACT_ID);
+                Integer fieldType = cursor.getIntOrNull(ContactEdge.FIELD_TYPE);
+                String fieldId = cursor.getStringOrNull(ContactEdge.FIELD_ID);
+                String shortcutId = cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID);
+                String appPkgName = cursor.getStringOrNull(AppPackage.NAME);
                 edges.add(new CoupledEdge(contactId, fieldType, fieldId, shortcutId, appPkgName));
             }
         }
@@ -400,13 +398,14 @@ public final class EntityEdgeContractTest {
 
         // Query CONTACT_TO_SHORTCUT_TABLE
         Set<CoupledEdge> edges = new HashSet<>();
-        try (Cursor cursor = testDb.get().rawQuery(CoupledEdge.SHORTCUT_TO_CONTACT_TABLE, null)) {
+        try (Cursor cursor =
+                new Cursor(testDb.get().rawQuery(CoupledEdge.SHORTCUT_TO_CONTACT_TABLE, null))) {
             while (cursor.moveToNext()) {
-                Long contactId = getLongOrNull(cursor, ContactEdge.CONTACT_ID);
-                Integer fieldType = getIntOrNull(cursor, ContactEdge.FIELD_TYPE);
-                String fieldId = getStringOrNull(cursor, ContactEdge.FIELD_ID);
-                String shortcutId = getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID);
-                String appPkgName = getStringOrNull(cursor, AppPackage.NAME);
+                Long contactId = cursor.getLongOrNull(ContactEdge.CONTACT_ID);
+                Integer fieldType = cursor.getIntOrNull(ContactEdge.FIELD_TYPE);
+                String fieldId = cursor.getStringOrNull(ContactEdge.FIELD_ID);
+                String shortcutId = cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID);
+                String appPkgName = cursor.getStringOrNull(AppPackage.NAME);
                 edges.add(new CoupledEdge(contactId, fieldType, fieldId, shortcutId, appPkgName));
             }
         }
@@ -450,13 +449,14 @@ public final class EntityEdgeContractTest {
 
         // Query SHORTCUT_TO_APP_TABLE
         Set<CoupledEdge> edges = new HashSet<>();
-        try (Cursor cursor = testDb.get().rawQuery(CoupledEdge.SHORTCUT_TO_APP_TABLE, null)) {
+        try (Cursor cursor =
+                new Cursor(testDb.get().rawQuery(CoupledEdge.SHORTCUT_TO_APP_TABLE, null))) {
             while (cursor.moveToNext()) {
-                Long contactId = getLongOrNull(cursor, ContactEdge.CONTACT_ID);
-                Integer fieldType = getIntOrNull(cursor, ContactEdge.FIELD_TYPE);
-                String fieldId = getStringOrNull(cursor, ContactEdge.FIELD_ID);
-                String shortcutId = getStringOrNull(cursor, ShortcutEdge.SHORTCUT_ID);
-                String appPkgName = getStringOrNull(cursor, AppPackage.NAME);
+                Long contactId = cursor.getLongOrNull(ContactEdge.CONTACT_ID);
+                Integer fieldType = cursor.getIntOrNull(ContactEdge.FIELD_TYPE);
+                String fieldId = cursor.getStringOrNull(ContactEdge.FIELD_ID);
+                String shortcutId = cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID);
+                String appPkgName = cursor.getStringOrNull(AppPackage.NAME);
                 edges.add(new CoupledEdge(contactId, fieldType, fieldId, shortcutId, appPkgName));
             }
         }

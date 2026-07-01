@@ -157,8 +157,7 @@ public class SmsFetcherTest {
         mMockContentResolver = new MockContentResolver();
         mContext = new TestContext(mMockContentResolver);
 
-        SmsFetcher.resetInstance();
-        mSmsFetcher = SmsFetcher.getInstance(mContext);
+        mSmsFetcher = SmsFetcher.getInstance();
 
         mNowMillis = Instant.now().toEpochMilli();
         mNowSeconds = mNowMillis / 1000;
@@ -166,6 +165,7 @@ public class SmsFetcherTest {
         // Request SMS_SENT_TIME_MILLIS feature
         mRequestContext =
                 new RequestContext(
+                        mContext,
                         mContext,
                         Instant.ofEpochMilli(mNowMillis),
                         Collections.singleton(Constants.SMS_SENT_TIME_MILLIS));
@@ -395,9 +395,9 @@ public class SmsFetcherTest {
     public void testFetchAll_ignoredIfFeatureNotRequested() {
         // Create context without SMS_SENT_TIME_MILLIS
         RequestContext emptyContext =
-                new RequestContext(mContext, Instant.now(), Collections.emptySet());
+                new RequestContext(mContext, mContext, Instant.now(), Collections.emptySet());
 
-        MatrixCursor cursor = new MatrixCursor(new String[] { "address", "date" });
+        MatrixCursor cursor = new MatrixCursor(new String[] {"address", "date"});
         cursor.addRow(new Object[] {"1234567890", mNowMillis});
         mTestSmsProvider.setCursor(Telephony.Sms.CONTENT_URI, cursor);
 
@@ -411,8 +411,8 @@ public class SmsFetcherTest {
 
     @Test
     public void testFetchSpecific_emptyTargets() {
-        EntityStore.Builder builder = mSmsFetcher.fetchSpecific(
-                mRequestContext, Collections.emptySet());
+        EntityStore.Builder builder =
+                mSmsFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
         assertEquals(0, store.getEntitiesStream().count());
@@ -443,18 +443,18 @@ public class SmsFetcherTest {
 
     @Test
     public void testFetchSpecific_multipleTargets() {
-        MatrixCursor cursor = new MatrixCursor(new String[] {
-            Telephony.Sms.ADDRESS,
-            Telephony.Sms.DATE,
-            Telephony.Sms.BODY,
-            Telephony.Sms.TYPE
-        });
-        cursor.addRow(new Object[] {
-                "1234567890", mNowMillis, "Hello", Telephony.Sms.MESSAGE_TYPE_SENT
-        });
-        cursor.addRow(new Object[] {
-                "0987654321", mNowMillis, "World", Telephony.Sms.MESSAGE_TYPE_SENT
-        });
+        MatrixCursor cursor =
+                new MatrixCursor(
+                        new String[] {
+                            Telephony.Sms.ADDRESS,
+                            Telephony.Sms.DATE,
+                            Telephony.Sms.BODY,
+                            Telephony.Sms.TYPE
+                        });
+        cursor.addRow(
+                new Object[] {"1234567890", mNowMillis, "Hello", Telephony.Sms.MESSAGE_TYPE_SENT});
+        cursor.addRow(
+                new Object[] {"0987654321", mNowMillis, "World", Telephony.Sms.MESSAGE_TYPE_SENT});
 
         mTestSmsProvider.setCursor(Telephony.Sms.CONTENT_URI, cursor);
 
@@ -473,24 +473,24 @@ public class SmsFetcherTest {
     @Test
     public void testFetchAll_withMmsData_includesCcAndBcc() {
         Uri mmsUri = Telephony.Mms.CONTENT_URI;
-        MatrixCursor mmsCursor = new MatrixCursor(
-                new String[] {
-                        Telephony.Mms._ID,
-                        Telephony.Mms.DATE,
-                        Telephony.Mms.MESSAGE_BOX,
-                        Telephony.Mms.THREAD_ID
-                });
-        mmsCursor.addRow(new Object[] {
-                1L, mNowSeconds, Telephony.Mms.MESSAGE_BOX_SENT, 100L
-        });
+        MatrixCursor mmsCursor =
+                new MatrixCursor(
+                        new String[] {
+                            Telephony.Mms._ID,
+                            Telephony.Mms.DATE,
+                            Telephony.Mms.MESSAGE_BOX,
+                            Telephony.Mms.THREAD_ID
+                        });
+        mmsCursor.addRow(new Object[] {1L, mNowSeconds, Telephony.Mms.MESSAGE_BOX_SENT, 100L});
         mTestSmsProvider.setCursor(mmsUri, mmsCursor);
 
         Uri addrUri = Telephony.Mms.Addr.getAddrUriForMessage("1");
-        MatrixCursor addrCursor = new MatrixCursor(
-                new String[] { Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE });
-        addrCursor.addRow(new Object[] { "0987654321", PduHeaders.TO });
-        addrCursor.addRow(new Object[] { "1122334455", PduHeaders.CC });
-        addrCursor.addRow(new Object[] { "5544332211", PduHeaders.BCC });
+        MatrixCursor addrCursor =
+                new MatrixCursor(
+                        new String[] {Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE});
+        addrCursor.addRow(new Object[] {"0987654321", PduHeaders.TO});
+        addrCursor.addRow(new Object[] {"1122334455", PduHeaders.CC});
+        addrCursor.addRow(new Object[] {"5544332211", PduHeaders.BCC});
         mTestSmsProvider.setCursor(addrUri, addrCursor);
 
         EntityStore.Builder builder = mSmsFetcher.fetchAll(mRequestContext);
@@ -500,9 +500,8 @@ public class SmsFetcherTest {
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
         assertEquals(3, entities.size());
 
-        Set<EntityId> entityIds = entities.stream()
-                .map(e -> e.getCore().build().getId())
-                .collect(Collectors.toSet());
+        Set<EntityId> entityIds =
+                entities.stream().map(e -> e.getCore().build().getId()).collect(Collectors.toSet());
 
         assertTrue(entityIds.contains(EntityId.phoneNumber("0987654321")));
         assertTrue(entityIds.contains(EntityId.phoneNumber("1122334455")));
@@ -512,24 +511,24 @@ public class SmsFetcherTest {
     @Test
     public void testFetchSpecific_withMmsData_includesCcAndBcc() {
         Uri mmsUri = Telephony.Mms.CONTENT_URI;
-        MatrixCursor mmsCursor = new MatrixCursor(
-                new String[] {
-                        Telephony.Mms._ID,
-                        Telephony.Mms.DATE,
-                        Telephony.Mms.MESSAGE_BOX,
-                        Telephony.Mms.THREAD_ID
-                });
-        mmsCursor.addRow(new Object[] {
-                1L, mNowSeconds, Telephony.Mms.MESSAGE_BOX_SENT, 100L
-        });
+        MatrixCursor mmsCursor =
+                new MatrixCursor(
+                        new String[] {
+                            Telephony.Mms._ID,
+                            Telephony.Mms.DATE,
+                            Telephony.Mms.MESSAGE_BOX,
+                            Telephony.Mms.THREAD_ID
+                        });
+        mmsCursor.addRow(new Object[] {1L, mNowSeconds, Telephony.Mms.MESSAGE_BOX_SENT, 100L});
         mTestSmsProvider.setCursor(mmsUri, mmsCursor);
 
         Uri addrUri = Telephony.Mms.Addr.getAddrUriForMessage("1");
-        MatrixCursor addrCursor = new MatrixCursor(
-                new String[] { Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE });
-        addrCursor.addRow(new Object[] { "0987654321", PduHeaders.TO });
-        addrCursor.addRow(new Object[] { "1122334455", PduHeaders.CC });
-        addrCursor.addRow(new Object[] { "5544332211", PduHeaders.BCC });
+        MatrixCursor addrCursor =
+                new MatrixCursor(
+                        new String[] {Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE});
+        addrCursor.addRow(new Object[] {"0987654321", PduHeaders.TO});
+        addrCursor.addRow(new Object[] {"1122334455", PduHeaders.CC});
+        addrCursor.addRow(new Object[] {"5544332211", PduHeaders.BCC});
         mTestSmsProvider.setCursor(addrUri, addrCursor);
 
         EntityId targetId1 = EntityId.phoneNumber("1122334455"); // CC
@@ -543,9 +542,8 @@ public class SmsFetcherTest {
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
         assertEquals(2, entities.size());
 
-        Set<EntityId> entityIds = entities.stream()
-                .map(e -> e.getCore().build().getId())
-                .collect(Collectors.toSet());
+        Set<EntityId> entityIds =
+                entities.stream().map(e -> e.getCore().build().getId()).collect(Collectors.toSet());
 
         assertTrue(entityIds.contains(targetId1));
         assertTrue(entityIds.contains(targetId2));

@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.android.server.people.prediction.fetch;
 
 import static android.provider.ContactsContract.PinnedPositions.UNPINNED;
@@ -23,9 +24,7 @@ import android.annotation.Nullable;
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.content.Context;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Event;
 import android.provider.ContactsContract.CommonDataKinds.Nickname;
@@ -35,40 +34,36 @@ import android.provider.ContactsContract.CommonDataKinds.StructuredName;
 import android.provider.ContactsContract.CommonDataKinds.StructuredPostal;
 import android.provider.ContactsContract.Data;
 import android.provider.ContactsContract.RawContacts;
-import android.text.TextUtils;
+import android.util.ArraySet;
 import android.util.Log;
+import android.util.LongArray;
 import android.util.LongSparseArray;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
-import com.android.server.people.prediction.utils.CursorUtils;
+import com.android.server.people.prediction.utils.Cursor;
 import com.android.server.people.prediction.utils.Normalizer;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.function.Function;
 
 /** Fetches contact data from ContactsProvider (CP2). */
-public class ContactFetcher implements Fetcher {
+public final class ContactFetcher implements Fetcher {
     private static final String TAG = "ContactFetcher";
 
-    private static final List<String> COMMON_PROJECTION_LIST =
-            List.of(Data.CONTACT_ID, Data.MIMETYPE);
-
+    private static final String[] COMMON_DATA_PROJECTION =
+            new String[] {Data.CONTACT_ID, Data.MIMETYPE};
     private static final String[] RAW_CONTACTS_PROJECTION =
             new String[] {
                 RawContacts.CONTACT_ID, RawContacts.ACCOUNT_NAME, RawContacts.ACCOUNT_TYPE
             };
-
     private static final String DATA_SORT_ORDER =
             Data.STARRED + " DESC, " + Data.CONTACT_ID + " DESC";
-
     private static final int MAX_CONTACTS_TO_FETCH = 2500;
-
     private static final String CONTACT_VIP_MIMETYPE = "vnd.android.cursor.item/bestie";
 
     /** Holds the parameters and state for a fetch operation. */
@@ -86,10 +81,6 @@ public class ContactFetcher implements Fetcher {
             this.cursor = cursor;
             this.normalizer = normalizer;
         }
-
-        void setMimeType(@Nullable String mimeType) {
-            this.mimeType = mimeType;
-        }
     }
 
     /** A consumer that extracts data from the cursor and adds it to the entity builder. */
@@ -102,7 +93,7 @@ public class ContactFetcher implements Fetcher {
      * Represents a feature extractor that handles a set of related features, requires a set of CP2
      * columns.
      */
-    private static class FeatureExtractor {
+    private static final class FeatureExtractor {
         // The list of feature keys that this extractor can handle.
         @NonNull final List<Integer> featureKeys;
         // The list of CP2 columns needed by this extractor.
@@ -175,10 +166,8 @@ public class ContactFetcher implements Fetcher {
                                 if (!Event.CONTENT_ITEM_TYPE.equals(mimeType)) {
                                     return;
                                 }
-                                Integer type = CursorUtils.getIntOrNull(params.cursor, Event.TYPE);
-                                String date =
-                                        CursorUtils.getStringOrNull(
-                                                params.cursor, Event.START_DATE);
+                                Integer type = params.cursor.getIntOrNull(Event.TYPE);
+                                String date = params.cursor.getStringOrNull(Event.START_DATE);
                                 if (type == null || date == null) {
                                     return;
                                 }
@@ -219,8 +208,7 @@ public class ContactFetcher implements Fetcher {
                                     return;
                                 }
                                 String givenName =
-                                        CursorUtils.getStringOrNull(
-                                                params.cursor, StructuredName.GIVEN_NAME);
+                                        params.cursor.getStringOrNull(StructuredName.GIVEN_NAME);
                                 if (givenName != null && !givenName.isEmpty()) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_FIRST_NAME,
@@ -236,8 +224,7 @@ public class ContactFetcher implements Fetcher {
                                     return;
                                 }
                                 String familyName =
-                                        CursorUtils.getStringOrNull(
-                                                params.cursor, StructuredName.FAMILY_NAME);
+                                        params.cursor.getStringOrNull(StructuredName.FAMILY_NAME);
                                 if (familyName != null && !familyName.isEmpty()) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_LAST_NAME,
@@ -252,8 +239,7 @@ public class ContactFetcher implements Fetcher {
                                 if (!Nickname.CONTENT_ITEM_TYPE.equals(mimeType)) {
                                     return;
                                 }
-                                String nickname =
-                                        CursorUtils.getStringOrNull(params.cursor, Nickname.NAME);
+                                String nickname = params.cursor.getStringOrNull(Nickname.NAME);
                                 if (nickname != null && !nickname.isEmpty()) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_NICKNAME,
@@ -264,8 +250,7 @@ public class ContactFetcher implements Fetcher {
                             List.of(Constants.CONTACT_IS_STARRED),
                             List.of(Data.STARRED),
                             (params, builder) -> {
-                                Integer starred =
-                                        CursorUtils.getIntOrNull(params.cursor, Data.STARRED);
+                                Integer starred = params.cursor.getIntOrNull(Data.STARRED);
                                 if (starred != null && starred != 0) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_IS_STARRED,
@@ -277,8 +262,7 @@ public class ContactFetcher implements Fetcher {
                             List.of(Data.PHOTO_THUMBNAIL_URI),
                             (params, builder) -> {
                                 String uri =
-                                        CursorUtils.getStringOrNull(
-                                                params.cursor, Data.PHOTO_THUMBNAIL_URI);
+                                        params.cursor.getStringOrNull(Data.PHOTO_THUMBNAIL_URI);
                                 if (uri != null && !uri.isEmpty()) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_AVATAR, Feature.stringFeature(uri));
@@ -288,9 +272,7 @@ public class ContactFetcher implements Fetcher {
                             List.of(Constants.CONTACT_CUSTOM_RINGTONE),
                             List.of(Data.CUSTOM_RINGTONE),
                             (params, builder) -> {
-                                String uri =
-                                        CursorUtils.getStringOrNull(
-                                                params.cursor, Data.CUSTOM_RINGTONE);
+                                String uri = params.cursor.getStringOrNull(Data.CUSTOM_RINGTONE);
                                 if (uri != null && !uri.isEmpty()) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_CUSTOM_RINGTONE,
@@ -302,8 +284,7 @@ public class ContactFetcher implements Fetcher {
                             List.of(Data.SEND_TO_VOICEMAIL),
                             (params, builder) -> {
                                 Integer sendToVoicemail =
-                                        CursorUtils.getIntOrNull(
-                                                params.cursor, Data.SEND_TO_VOICEMAIL);
+                                        params.cursor.getIntOrNull(Data.SEND_TO_VOICEMAIL);
                                 if (sendToVoicemail != null && sendToVoicemail != 0) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_SENT_TO_VOICEMAIL,
@@ -314,8 +295,7 @@ public class ContactFetcher implements Fetcher {
                             List.of(Constants.CONTACT_PINNED_POSITION),
                             List.of(Data.PINNED),
                             (params, builder) -> {
-                                Integer pinned =
-                                        CursorUtils.getIntOrNull(params.cursor, Data.PINNED);
+                                Integer pinned = params.cursor.getIntOrNull(Data.PINNED);
                                 if (pinned != null && pinned != UNPINNED) {
                                     builder.addOrMergeFeature(
                                             Constants.CONTACT_PINNED_POSITION,
@@ -403,24 +383,15 @@ public class ContactFetcher implements Fetcher {
                                             Constants.CONTACT_METHOD_LABEL,
                                             Email.TYPE)));
 
-    private static ContactFetcher sInstance;
-    private final Context mSystemContext;
+    private ContactFetcher() {}
 
-    private ContactFetcher(Context systemContext) {
-        mSystemContext = systemContext;
+    private static final class FetcherHolder {
+        static final ContactFetcher INSTANCE = new ContactFetcher();
     }
 
     @NonNull
-    public static synchronized ContactFetcher getInstance(Context systemContext) {
-        if (sInstance == null) {
-            sInstance = new ContactFetcher(systemContext);
-        }
-        return sInstance;
-    }
-
-    @VisibleForTesting
-    static synchronized void resetInstance() {
-        sInstance = null;
+    public static ContactFetcher getInstance() {
+        return FetcherHolder.INSTANCE;
     }
 
     @Override
@@ -433,22 +404,22 @@ public class ContactFetcher implements Fetcher {
     @NonNull
     public EntityStore.Builder fetchSpecific(
             @NonNull RequestContext requestContext, @NonNull Set<EntityId> targetEntities) {
-        Set<Long> contactIds = new HashSet<>();
+        LongArray contactIds = new LongArray();
         for (EntityId entityId : targetEntities) {
             if (entityId.getType() == EntityId.TYPE_CONTACT_ID) {
                 contactIds.add(entityId.getContactId());
             }
         }
 
-        if (contactIds.isEmpty()) {
+        if (contactIds.size() == 0) {
             return new EntityStore.Builder();
         }
         return fetchContacts(requestContext, contactIds);
     }
 
     @NonNull
-    private String[] buildProjection(@NonNull List<FeatureExtractor> extractors) {
-        Set<String> projection = new HashSet<>(COMMON_PROJECTION_LIST);
+    private static String[] buildProjection(@NonNull List<FeatureExtractor> extractors) {
+        ArraySet<String> projection = new ArraySet<>(COMMON_DATA_PROJECTION);
         for (FeatureExtractor extractor : extractors) {
             projection.addAll(extractor.cp2Columns);
         }
@@ -462,15 +433,16 @@ public class ContactFetcher implements Fetcher {
      * - It builds and adds Phone and Email entities directly to the store builder in the loop,
      *   as they typically have fewer rows per contact.
      */
-    private EntityStore.Builder fetchContacts(
-            @NonNull RequestContext requestContext, @Nullable Set<Long> contactIds) {
-        if (mSystemContext.checkCallingOrSelfPermission(Manifest.permission.READ_CONTACTS)
+    private static EntityStore.Builder fetchContacts(
+            @NonNull RequestContext requestContext, @Nullable LongArray contactIds) {
+        if (requestContext.systemContext.checkCallingOrSelfPermission(
+                        Manifest.permission.READ_CONTACTS)
                 != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "READ_CONTACTS permission not granted.");
             return new EntityStore.Builder();
         }
 
-        Set<Integer> requiredFeatures = requestContext.getRequiredFeatures();
+        Set<Integer> requiredFeatures = requestContext.requiredFeatures;
 
         List<FeatureExtractor> activeContactExtractors = new ArrayList<>();
         List<FeatureExtractor> activePhoneExtractors = new ArrayList<>();
@@ -520,27 +492,20 @@ public class ContactFetcher implements Fetcher {
         EntityStore.Builder storeBuilder = new EntityStore.Builder();
         LongSparseArray<EntityInternal.Builder> contactBuilders = new LongSparseArray<>();
         try (Cursor dataCursor =
-                requestContext
-                        .getCallingContext()
-                        .getContentResolver()
-                        .query(
-                                Data.CONTENT_URI,
-                                projection,
-                                selection,
-                                selectionArgs,
-                                DATA_SORT_ORDER)) {
+                requestContext.queryAsCallingUser(
+                        Data.CONTENT_URI, projection, selection, selectionArgs, DATA_SORT_ORDER)) {
 
             if (dataCursor == null) {
                 Log.e(TAG, "Failed to query ContactsProvider Data table.");
                 return new EntityStore.Builder();
             }
 
-            Normalizer normalizer = Normalizer.getInstance(mSystemContext);
+            Normalizer normalizer = Normalizer.getInstance(requestContext.systemContext);
             FetchParams fetchParams = new FetchParams(requiredFeatures, dataCursor, normalizer);
             EntityInternal.Builder currentBuilder = null;
 
             while (dataCursor.moveToNext()) {
-                Long contactId = CursorUtils.getLongOrNull(dataCursor, Data.CONTACT_ID);
+                Long contactId = dataCursor.getLongOrNull(Data.CONTACT_ID);
                 if (contactId == null) continue;
 
                 if (currentBuilder == null
@@ -552,8 +517,8 @@ public class ContactFetcher implements Fetcher {
                     contactBuilders.put(contactId, currentBuilder);
                 }
 
-                String mimeType = CursorUtils.getStringOrNull(dataCursor, Data.MIMETYPE);
-                fetchParams.setMimeType(mimeType);
+                String mimeType = dataCursor.getStringOrNull(Data.MIMETYPE);
+                fetchParams.mimeType = mimeType;
 
                 for (FeatureExtractor extractor : activeContactExtractors) {
                     extractor.cursorConsumer.extract(fetchParams, currentBuilder);
@@ -592,12 +557,11 @@ public class ContactFetcher implements Fetcher {
         if (contactBuilders.size() > 0
                 && (requiredFeatures.contains(Constants.CONTACT_ACCOUNT_NAMES)
                         || requiredFeatures.contains(Constants.CONTACT_ACCOUNT_TYPES))) {
-            Set<Long> activeContactIds = new HashSet<>();
+            LongArray activeContactIds = new LongArray(contactBuilders.size());
             for (int i = 0; i < contactBuilders.size(); i++) {
                 activeContactIds.add(contactBuilders.keyAt(i));
             }
-            fetchAndMergeAccountInfo(
-                    requestContext, contactBuilders, activeContactIds, requiredFeatures);
+            fetchAndMergeAccountInfo(requestContext, contactBuilders, activeContactIds);
         }
 
         for (int i = 0; i < contactBuilders.size(); i++) {
@@ -607,41 +571,35 @@ public class ContactFetcher implements Fetcher {
         return storeBuilder;
     }
 
-    private void fetchAndMergeAccountInfo(
+    private static void fetchAndMergeAccountInfo(
             @NonNull RequestContext requestContext,
             @NonNull LongSparseArray<EntityInternal.Builder> contactBuilders,
-            @NonNull Set<Long> contactIds,
-            @NonNull Set<Integer> requiredFeatures) {
+            @NonNull LongArray contactIds) {
         String rawContactsSelection =
                 buildSelectionWithContactIds(null, contactIds, RawContacts.CONTACT_ID);
-        try (Cursor rawContactsCursor =
-                requestContext
-                        .getCallingContext()
-                        .getContentResolver()
-                        .query(
-                                RawContacts.CONTENT_URI,
-                                RAW_CONTACTS_PROJECTION,
-                                rawContactsSelection,
-                                null,
-                                null)) {
+        try (Cursor cursor =
+                requestContext.queryAsCallingUser(
+                        RawContacts.CONTENT_URI,
+                        RAW_CONTACTS_PROJECTION,
+                        rawContactsSelection,
+                        /* selectionArgs= */ null,
+                        /* sortOrder= */ null)) {
 
-            if (rawContactsCursor == null) {
+            if (cursor == null) {
                 Log.e(TAG, "Failed to query ContactsProvider RawContacts table.");
                 return;
             }
 
-            while (rawContactsCursor.moveToNext()) {
-                Long contactId =
-                        CursorUtils.getLongOrNull(rawContactsCursor, RawContacts.CONTACT_ID);
+            Set<Integer> requiredFeatures = requestContext.requiredFeatures;
+            while (cursor.moveToNext()) {
+                Long contactId = cursor.getLongOrNull(RawContacts.CONTACT_ID);
                 if (contactId == null) continue;
 
                 EntityInternal.Builder builder = contactBuilders.get(contactId);
                 if (builder == null) continue;
 
-                String accountName =
-                        CursorUtils.getStringOrNull(rawContactsCursor, RawContacts.ACCOUNT_NAME);
-                String accountType =
-                        CursorUtils.getStringOrNull(rawContactsCursor, RawContacts.ACCOUNT_TYPE);
+                String accountName = cursor.getStringOrNull(RawContacts.ACCOUNT_NAME);
+                String accountType = cursor.getStringOrNull(RawContacts.ACCOUNT_TYPE);
 
                 boolean wantName = requiredFeatures.contains(Constants.CONTACT_ACCOUNT_NAMES);
                 boolean wantType = requiredFeatures.contains(Constants.CONTACT_ACCOUNT_TYPES);
@@ -680,7 +638,7 @@ public class ContactFetcher implements Fetcher {
     @NonNull
     private static String buildSelectionWithContactIds(
             @Nullable String baseSelection,
-            @NonNull Set<Long> contactIds,
+            @NonNull LongArray contactIds,
             @NonNull String idColumnName) {
         StringBuilder selectionBuilder = new StringBuilder();
         if (baseSelection != null) {
@@ -688,7 +646,11 @@ public class ContactFetcher implements Fetcher {
         }
         selectionBuilder.append(idColumnName).append(" IN (");
         // TODO: b/503390194 - Maybe apply batching here.
-        selectionBuilder.append(TextUtils.join(", ", contactIds)).append(")");
+        StringJoiner contactIdArg = new StringJoiner(",");
+        for (int i = 0; i < contactIds.size(); i++) {
+            contactIdArg.add(String.valueOf(contactIds.get(i)));
+        }
+        selectionBuilder.append(contactIdArg.toString()).append(")");
         return selectionBuilder.toString();
     }
 
@@ -697,7 +659,7 @@ public class ContactFetcher implements Fetcher {
         if (!params.requiredFeatures.contains(Constants.CONTACT_METHOD_IS_PRIMARY)) {
             return;
         }
-        Integer isPrimary = CursorUtils.getIntOrNull(params.cursor, Data.IS_PRIMARY);
+        Integer isPrimary = params.cursor.getIntOrNull(Data.IS_PRIMARY);
         if (isPrimary != null && isPrimary != 0) {
             builder.addOrMergeFeature(
                     Constants.CONTACT_METHOD_IS_PRIMARY, Feature.booleanFeature(true));
@@ -712,7 +674,7 @@ public class ContactFetcher implements Fetcher {
         if (!params.requiredFeatures.contains(featureKey)) {
             return;
         }
-        Integer type = CursorUtils.getIntOrNull(params.cursor, typeColumn);
+        Integer type = params.cursor.getIntOrNull(typeColumn);
         if (type != null) {
             builder.addOrMergeFeature(featureKey, Feature.longFeature((long) type));
         }
@@ -726,8 +688,8 @@ public class ContactFetcher implements Fetcher {
             int stringFeatureKey,
             int labelFeatureKey,
             @Nullable Function<String, String> normalizer) {
-        String stringValue = CursorUtils.getStringOrNull(params.cursor, stringColumn);
-        Integer labelValue = CursorUtils.getIntOrNull(params.cursor, labelColumn);
+        String stringValue = params.cursor.getStringOrNull(stringColumn);
+        Integer labelValue = params.cursor.getIntOrNull(labelColumn);
 
         if (stringValue != null && normalizer != null) {
             stringValue = normalizer.apply(stringValue);
@@ -765,7 +727,7 @@ public class ContactFetcher implements Fetcher {
             @NonNull List<FeatureExtractor> activeExtractors,
             @Nullable Function<String, String> normalizer) {
 
-        String value = CursorUtils.getStringOrNull(params.cursor, stringColumn);
+        String value = params.cursor.getStringOrNull(stringColumn);
         if (value != null && !value.isEmpty()) {
             if (normalizer != null) {
                 value = normalizer.apply(value);

@@ -92,9 +92,9 @@ public final class ContactFetcherTest {
         when(mContext.getSystemService(Context.COUNTRY_DETECTOR)).thenReturn(mMockCountryDetector);
         Country country = new Country("US", Country.COUNTRY_SOURCE_NETWORK);
         when(mMockCountryDetector.detectCountry()).thenReturn(country);
-        ContactFetcher.resetInstance();
-        mContactFetcher = ContactFetcher.getInstance(mContext);
-        mRequestContext = new RequestContext(mContext, Instant.now(), Collections.emptySet());
+        mContactFetcher = ContactFetcher.getInstance();
+        mRequestContext =
+                new RequestContext(mContext, mContext, Instant.now(), Collections.emptySet());
     }
 
     private MatrixCursor setupContactCursor() {
@@ -255,9 +255,7 @@ public final class ContactFetcherTest {
 
         assertTrue(selection.contains("display_name IS NOT NULL"));
         assertTrue(
-                selection.contains(Data.CONTACT_ID + " IN (1, 2)")
-                        || selection.contains(Data.CONTACT_ID + " IN (2, 1)")
-                        || selection.contains(Data.CONTACT_ID + " IN (1,2)")
+                selection.contains(Data.CONTACT_ID + " IN (1,2)")
                         || selection.contains(Data.CONTACT_ID + " IN (2,1)"));
 
         assertThat(selectionArgs).isNull();
@@ -287,6 +285,7 @@ public final class ContactFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
+                        mContext,
                         mContext,
                         Instant.now(),
                         Set.of(
@@ -462,6 +461,7 @@ public final class ContactFetcherTest {
         RequestContext requestContext =
                 new RequestContext(
                         mContext,
+                        mContext,
                         Instant.now(),
                         Set.of(Constants.CONTACT_PHONE_NUMBERS, Constants.CONTACT_PHONE_LABELS));
 
@@ -505,6 +505,7 @@ public final class ContactFetcherTest {
 
         RequestContext requestContext =
                 new RequestContext(
+                        mContext,
                         mContext,
                         Instant.now(),
                         Set.of(Constants.CONTACT_EMAIL_ADDRESSES, Constants.CONTACT_EMAIL_LABELS));
@@ -617,12 +618,12 @@ public final class ContactFetcherTest {
                 .thenReturn(dataCursor);
 
         RequestContext requestContext =
-                new RequestContext(mContext, Instant.now(), Set.of(Constants.CONTACT_FIRST_NAME));
+                new RequestContext(
+                        mContext, mContext, Instant.now(), Set.of(Constants.CONTACT_FIRST_NAME));
         EntityStore.Builder builder = mContactFetcher.fetchAll(requestContext);
         EntityStore store = builder.build();
 
-        List<EntityInternal> entities =
-                store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
         assertThat(entities).hasSize(2500);
 
         // Verify features are extracted for fetched contacts

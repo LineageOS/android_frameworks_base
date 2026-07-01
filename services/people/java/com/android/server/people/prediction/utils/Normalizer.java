@@ -30,36 +30,33 @@ import com.android.internal.annotations.VisibleForTesting;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
-
-/**
- * Centralized definition for normalizing identifiers such as email addresses and phone numbers.
- */
-public class Normalizer {
-
+/** Centralized definition for normalizing identifiers such as email addresses and phone numbers. */
+public final class Normalizer {
     private static final String TAG = "Normalizer";
 
-    private final Context mContext;
-    private CountryDetector mCountryDetector;
-    private final AtomicReference<String> mCountryIso = new AtomicReference<>();
+    private static volatile Normalizer sInstance;
 
-    private static Normalizer sInstance;
-
-    public static synchronized Normalizer getInstance(@NonNull Context context) {
+    public static Normalizer getInstance(@NonNull Context context) {
         if (sInstance == null) {
-            sInstance = new Normalizer(context);
+            synchronized (Normalizer.class) {
+                if (sInstance == null) {
+                    sInstance = new Normalizer(context);
+                }
+            }
         }
         return sInstance;
     }
 
+    private final AtomicReference<String> mCountryIso;
+
     @VisibleForTesting
     Normalizer(@NonNull Context context) {
-        mContext = context;
-        refreshCountryIso();
+        mCountryIso = new AtomicReference<>(getCountryIso(context));
     }
 
     /** Returns the normalized email address if feasible, or null otherwise. */
     @Nullable
-    public String normalizeEmailAddress(@NonNull String emailAddress) {
+    public String normalizeEmailAddress(@Nullable String emailAddress) {
         if (TextUtils.isEmpty(emailAddress)) {
             return null;
         }
@@ -80,16 +77,13 @@ public class Normalizer {
     /** Returns the normalized email address if feasible, or the raw email address otherwise. */
     @Nullable
     public String normalizeEmailAddressOrUseRaw(@Nullable String emailAddress) {
-        if (emailAddress == null) {
-            return null;
-        }
         String normalized = normalizeEmailAddress(emailAddress);
         return normalized != null ? normalized : emailAddress;
     }
 
     /** Returns the normalized phone number if feasible, or null otherwise. */
     @Nullable
-    public String normalizePhoneNumber(@NonNull String phoneNumber) {
+    public String normalizePhoneNumber(@Nullable String phoneNumber) {
         if (TextUtils.isEmpty(phoneNumber)) {
             return null;
         }
@@ -102,28 +96,22 @@ public class Normalizer {
         }
     }
 
-    /**
-     * Returns the normalized phone number if feasible, or the raw phone number otherwise.
-     */
+    /** Returns the normalized phone number if feasible, or the raw phone number otherwise. */
     @Nullable
     public String normalizePhoneNumberOrUseRaw(@Nullable String phoneNumber) {
-        if (phoneNumber == null) {
-            return null;
-        }
         String normalized = normalizePhoneNumber(phoneNumber);
         return normalized != null ? normalized : phoneNumber;
     }
 
-    /**
-     * Re-fetches the ISO country code for phone number normalization.
-     */
-    public void refreshCountryIso() {
-        mCountryIso.set(getCountryIso());
+    /** Re-fetches the ISO country code for phone number normalization. */
+    public void refreshCountryIso(@NonNull Context context) {
+        mCountryIso.set(getCountryIso(context));
     }
 
     @VisibleForTesting
-    String getCountryIso() {
-        CountryDetector detector = getCountryDetector();
+    @Nullable
+    static String getCountryIso(@NonNull Context context) {
+        CountryDetector detector = context.getSystemService(CountryDetector.class);
         if (detector != null) {
             Country country = detector.detectCountry();
             if (country != null) {
@@ -134,12 +122,5 @@ public class Normalizer {
         // Fallback if CountryDetector fails or is unavailable
         String iso = Locale.getDefault().getCountry();
         return TextUtils.isEmpty(iso) ? null : iso.toUpperCase(Locale.ROOT);
-    }
-
-    private synchronized CountryDetector getCountryDetector() {
-        if (mCountryDetector == null) {
-            mCountryDetector = mContext.getSystemService(CountryDetector.class);
-        }
-        return mCountryDetector;
     }
 }

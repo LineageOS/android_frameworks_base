@@ -59,7 +59,6 @@ import java.util.stream.Collectors;
 
 import androidx.test.runner.AndroidJUnit4;
 
-
 @RunWith(AndroidJUnit4.class)
 public class BlocksFetcherTest {
 
@@ -125,7 +124,10 @@ public class BlocksFetcherTest {
 
         @Override
         public Cursor query(
-                Uri uri, String[] projection, String selection, String[] selectionArgs,
+                Uri uri,
+                String[] projection,
+                String selection,
+                String[] selectionArgs,
                 String sortOrder) {
             return mCursors.getOrDefault(uri, new MatrixCursor(new String[] {}));
         }
@@ -148,10 +150,14 @@ public class BlocksFetcherTest {
         mMockContentResolver = new MockContentResolver();
         mContext = new TestContext(mMockContentResolver);
 
-        mBlocksFetcher = new BlocksFetcher(mContext);
+        mBlocksFetcher = BlocksFetcher.getInstance();
 
-        mRequestContext = new RequestContext(mContext, Instant.now(),
-                Collections.singleton(Constants.BLOCKS_IS_PHONE_BLOCKED));
+        mRequestContext =
+                new RequestContext(
+                        mContext,
+                        mContext,
+                        Instant.now(),
+                        Collections.singleton(Constants.BLOCKS_IS_PHONE_BLOCKED));
 
         mTestBlocksProvider = new TestBlocksProvider();
         mMockContentResolver.addProvider(
@@ -165,12 +171,13 @@ public class BlocksFetcherTest {
 
     @Test
     public void testFetchAll_withBlockedNumbers() {
-        MatrixCursor cursor = new MatrixCursor(new String[] {
-                BlockedNumbers.COLUMN_ORIGINAL_NUMBER,
-                BlockedNumbers.COLUMN_E164_NUMBER
-        });
-        cursor.addRow(new Object[] { "+11234567890", "+11234567890" });
-        cursor.addRow(new Object[] { "+10987654321", null });
+        MatrixCursor cursor =
+                new MatrixCursor(
+                        new String[] {
+                            BlockedNumbers.COLUMN_ORIGINAL_NUMBER, BlockedNumbers.COLUMN_E164_NUMBER
+                        });
+        cursor.addRow(new Object[] {"+11234567890", "+11234567890"});
+        cursor.addRow(new Object[] {"+10987654321", null});
 
         mTestBlocksProvider.setCursor(BlockedNumbers.CONTENT_URI, cursor);
 
@@ -182,9 +189,8 @@ public class BlocksFetcherTest {
         assertFalse(entities.isEmpty());
         assertEquals(2, entities.size());
 
-        Set<EntityId> entityIds = entities.stream()
-                .map(e -> e.getCore().build().getId())
-                .collect(Collectors.toSet());
+        Set<EntityId> entityIds =
+                entities.stream().map(e -> e.getCore().build().getId()).collect(Collectors.toSet());
 
         assertTrue(entityIds.contains(EntityId.phoneNumber("+11234567890")));
         assertTrue(entityIds.contains(EntityId.phoneNumber("+10987654321")));
@@ -192,11 +198,12 @@ public class BlocksFetcherTest {
 
     @Test
     public void testFetchSpecific_withBlockedNumbers() {
-        MatrixCursor cursor = new MatrixCursor(new String[] {
-                BlockedNumbers.COLUMN_ORIGINAL_NUMBER,
-                BlockedNumbers.COLUMN_E164_NUMBER
-        });
-        cursor.addRow(new Object[] { "1234567890", "+11234567890" });
+        MatrixCursor cursor =
+                new MatrixCursor(
+                        new String[] {
+                            BlockedNumbers.COLUMN_ORIGINAL_NUMBER, BlockedNumbers.COLUMN_E164_NUMBER
+                        });
+        cursor.addRow(new Object[] {"1234567890", "+11234567890"});
 
         mTestBlocksProvider.setCursor(BlockedNumbers.CONTENT_URI, cursor);
 
@@ -222,13 +229,12 @@ public class BlocksFetcherTest {
 
     @Test
     public void testFetchAll_ignoredIfFeatureNotRequested() {
-        RequestContext emptyContext = new RequestContext(mContext, Instant.now(),
-                Collections.emptySet());
+        RequestContext emptyContext =
+                new RequestContext(mContext, mContext, Instant.now(), Collections.emptySet());
 
-        MatrixCursor cursor = new MatrixCursor(new String[] {
-                BlockedNumbers.COLUMN_ORIGINAL_NUMBER
-        });
-        cursor.addRow(new Object[] { "1234567890" });
+        MatrixCursor cursor =
+                new MatrixCursor(new String[] {BlockedNumbers.COLUMN_ORIGINAL_NUMBER});
+        cursor.addRow(new Object[] {"1234567890"});
         mTestBlocksProvider.setCursor(BlockedNumbers.CONTENT_URI, cursor);
 
         EntityStore.Builder builder = mBlocksFetcher.fetchAll(emptyContext);
@@ -240,8 +246,8 @@ public class BlocksFetcherTest {
 
     @Test
     public void testFetchSpecific_emptyTargets() {
-        EntityStore.Builder builder = mBlocksFetcher.fetchSpecific(
-                mRequestContext, Collections.emptySet());
+        EntityStore.Builder builder =
+                mBlocksFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
         assertEquals(0, store.getEntitiesStream().count());
