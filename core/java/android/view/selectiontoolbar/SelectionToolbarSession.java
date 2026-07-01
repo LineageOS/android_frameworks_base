@@ -19,6 +19,7 @@ package android.view.selectiontoolbar;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
+import android.os.LocaleList;
 
 import java.util.List;
 
@@ -44,6 +45,16 @@ public interface SelectionToolbarSession extends AutoCloseable {
      * Request to hide selection toolbar for the current UID.
      */
     void hide();
+
+    /**
+     * Sets the selected text range.
+     */
+    void selectText(CharSequence text, int start, int end, LocaleList locales);
+
+    /**
+     * Clears the selected text range.
+     */
+    void clearTextSelection();
 
     /**
      * Closes the session and releases all associated resources.
