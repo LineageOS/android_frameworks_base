@@ -42993,6 +42993,7 @@ package android.security.authenticationpolicy {
     ctor public CrossDeviceAuthenticationException(int, @NonNull String);
     ctor public CrossDeviceAuthenticationException(int, @NonNull String, @NonNull Throwable);
     method public int getErrorCode();
+    field public static final int ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT = 7; // 0x7
     field public static final int ERROR_DECRYPTION_FAILED = 2; // 0x2
     field public static final int ERROR_INVALID_PACKAGE = 3; // 0x3
     field public static final int ERROR_INVALID_TIMESTAMP = 4; // 0x4
