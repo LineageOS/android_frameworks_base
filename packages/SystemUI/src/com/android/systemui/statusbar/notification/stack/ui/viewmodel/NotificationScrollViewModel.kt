@@ -369,6 +369,10 @@ constructor(
         }
     }
 
+    /** Whether allowed to generate AnimationEvents for [LockscreenDisplayConfig] changes. */
+    val shouldAnimateLockscreenDisplayConfigChange: Flow<Boolean> =
+        combine(animationsEnabled, stackVisibilityInteractor.isStackAtAllVisible, Boolean::and)
+
     /** Whether the Notification Stack is visibly on the lockscreen scene. */
     val isShowingStackOnLockscreen: Flow<Boolean> =
         sceneInteractor.transitionStateFlow

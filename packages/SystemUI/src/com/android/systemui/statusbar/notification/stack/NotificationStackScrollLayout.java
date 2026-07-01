@@ -5512,6 +5512,11 @@ public class NotificationStackScrollLayout
      * Requests an animation for the next stack height update, to animate from the constrained stack
      * displayed on the lock screen, to the scrollable stack displayed in the expanded shade.
      */
+    public void animateGoToFullShade() {
+        animateGoToFullShade(0);
+    }
+
+    /** @see #animateGoToFullShade(long)  */
     public void animateGoToFullShade(long delay) {
         mGoToFullShadeNeedsAnimation = true;
         mGoToFullShadeDelay = delay;
@@ -6107,9 +6112,6 @@ public class NotificationStackScrollLayout
             if (SceneContainerFlag.isEnabled()) {
                 updateIntrinsicStackHeight();
                 updateStackEndHeightAndStackHeight(mAmbientState.getExpansionFraction());
-                if (maxDisplayedNotifications == -1) {
-                    animateGoToFullShade(0);
-                }
             } else {
                 updateContentHeight();
             }
