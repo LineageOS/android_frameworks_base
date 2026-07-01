@@ -228,4 +228,10 @@ interface IAccessibilityServiceConnection {
 
     @EnforcePermission("MANAGE_ACCESSIBILITY")
     void setTestBrailleDisplayData(in List<Bundle> brailleDisplays);
+
+    @RequiresNoPermission
+    oneway void reportUiDrawn();
+
+    @RequiresNoPermission
+    oneway void reportServiceReady();
 }
