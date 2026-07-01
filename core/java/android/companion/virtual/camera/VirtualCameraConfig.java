@@ -21,7 +21,6 @@ import static android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT;
 
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -30,7 +29,6 @@ import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.companion.virtual.VirtualDevice;
-import android.companion.virtualdevice.flags.Flags;
 import android.graphics.ImageFormat;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -290,7 +288,6 @@ public final class VirtualCameraConfig implements Parcelable {
      * @see Builder#setConcurrentStreamConfigSupported(boolean)
      * @return true if this virtual camera has been configured to support multiple input streams.
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTIPLE_INPUT_STREAMS)
     public boolean isConcurrentStreamConfigSupported() {
         return mIsMultiStreamEnabled;
     }
@@ -527,13 +524,8 @@ public final class VirtualCameraConfig implements Parcelable {
          * Enabling this will ensure that {@link CaptureRequest} for different configuration can be
          * submitted concurrently.
          */
-        @FlaggedApi(Flags.FLAG_CAMERA_MULTIPLE_INPUT_STREAMS)
         @NonNull
         public Builder setConcurrentStreamConfigSupported(boolean supported) {
-            if (!Flags.cameraMultipleInputStreams()) {
-                throw new UnsupportedOperationException("Flag %s is not enabled".formatted(
-                        Flags.FLAG_CAMERA_MULTIPLE_INPUT_STREAMS));
-            }
             mIsMultiStreamEnabled = supported;
             return this;
         }
