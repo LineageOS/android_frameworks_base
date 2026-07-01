@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.Looper;
 import android.os.Trace;
+import android.os.LooperDoctor;
 
 import java.util.concurrent.Executor;
 
@@ -41,6 +42,7 @@ public final class IoThread extends ServiceThread {
         start();
         final Looper looper = getLooper();
         looper.setTraceTag(Trace.TRACE_TAG_SYSTEM_SERVER);
+        LooperDoctor.install(this);
         mHandler = new Handler(looper, /*callback=*/ null, /* async=*/ false, /* shared=*/ true);
         mHandlerExecutor = new HandlerExecutor(mHandler);
     }
