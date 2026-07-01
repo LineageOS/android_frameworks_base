@@ -38,6 +38,7 @@ import java.io.PrintWriter;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -292,7 +293,8 @@ public class RavenwoodTestStats {
             try {
                 Files.deleteIfExists(symlink);
                 Files.createSymbolicLink(symlink, Paths.get(outputFile.getName()));
-
+            } catch (FileAlreadyExistsException e) {
+                // Ignore, another concurrent process created it
             } catch (IOException e) {
                 throw new RuntimeException("Failed to create logfile. File=" + outputFile, e);
             }

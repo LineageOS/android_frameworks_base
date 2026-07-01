@@ -59,6 +59,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * Provides access to App Functions.
@@ -69,7 +70,6 @@ import java.util.concurrent.Executor;
 @SystemService(Context.APP_FUNCTION_SERVICE)
 public final class AppFunctionManager {
     private static final String TAG = "AppFunctionManager";
-
 
     /**
      * The default state of the app function.
@@ -96,9 +96,7 @@ public final class AppFunctionManager {
     private final IAppFunctionManager mService;
     private final Context mContext;
 
-    /**
-     * The enabled state of the app function.
-     */
+    /** The enabled state of the app function. */
     @Hide
     @IntDef(
             prefix = {"APP_FUNCTION_STATE_"},
@@ -382,8 +380,8 @@ public final class AppFunctionManager {
      *       android.content.pm.PackageManager#canPackageQuery} when holding the {@link
      *       android.Manifest.permission#EXECUTE_APP_FUNCTIONS} permission.
      *   <li>Functions in other packages that it is allowed to query via {@link
-     *       android.content.pm.PackageManager#canPackageQuery} when holding either the
-     *       {@code android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} or {@code
+     *       android.content.pm.PackageManager#canPackageQuery} when holding either the {@code
+     *       android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} or {@code
      *       android.permission.DISCOVER_APP_FUNCTIONS} permission on API level 37 and above.
      * </ul>
      *
@@ -742,6 +740,65 @@ public final class AppFunctionManager {
                     mContext.getUser(),
                     newEnabledState,
                     callbackWrapper);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Creates an app function session.
+     *
+     * @param executor The executor to run the callbacks on.
+     * @param callback The callback to receive the session creation results.
+     */
+    @Hide
+    @FlaggedApi(android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
+    @RequiresPermission(
+            anyOf = {
+                Manifest.permission.EXECUTE_APP_FUNCTIONS,
+                Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+            },
+            conditional = true)
+    @UserHandleAware
+    public void createSession(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull AppFunctionSessionLifecycleCallback callback) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        try {
+            mService.createSession(
+                    mContext.getPackageName(),
+                    mContext.getUserId(),
+                    new IAppFunctionSessionLifecycleCallback.Stub() {
+                        @Override
+                        public void onSessionCreated(IAppFunctionSession session) {
+                            executor.execute(
+                                    () ->
+                                            callback.onSessionCreated(
+                                                    new AppFunctionSession(session)));
+                        }
+
+                        @Override
+                        public void onError(ParcelableException exception) {
+                            executor.execute(
+                                    () -> {
+                                        Throwable cause = exception.getCause();
+                                        if (cause instanceof Exception) {
+                                            callback.onError((Exception) cause);
+                                        } else if (cause != null) {
+                                            callback.onError(new RuntimeException(cause));
+                                        } else {
+                                            callback.onError(exception);
+                                        }
+                                    });
+                        }
+
+                        @Override
+                        public void onSessionClosed() {
+                            executor.execute(() -> callback.onSessionClosed());
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

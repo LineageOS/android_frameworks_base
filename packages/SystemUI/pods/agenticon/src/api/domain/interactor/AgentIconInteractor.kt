@@ -44,7 +44,7 @@ interface AgentIconInteractor {
      * event at the same time, we will only return once the event has shown for a few seconds and
      * then the state has been updated afterwards.
      */
-    suspend fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel
+    suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel
 
     /** Clears the current on-demand agent task state and transitions back to the default icon. */
     fun clearAgentTask()

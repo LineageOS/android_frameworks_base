@@ -328,6 +328,7 @@ final class MetricsLogger {
         private boolean mAuthorityFallback = false;
         private int mNumRootKey = 0;
         private int mDeviceTokenCounts = 0;
+        private boolean mInitialized = false;
 
         TrustTokenState setHasProvider(boolean hasProvider) {
             mHasProvider = hasProvider;
@@ -354,6 +355,11 @@ final class MetricsLogger {
             return this;
         }
 
+        TrustTokenState setInitialized(boolean initialized) {
+            mInitialized = initialized;
+            return this;
+        }
+
         StatsEvent build() {
             return FrameworkStatsLog.buildStatsEvent(
                     TRUST_TOKEN_STATE,
@@ -361,7 +367,8 @@ final class MetricsLogger {
                     mHasTrustAnchor,
                     mAuthorityFallback,
                     mNumRootKey,
-                    mDeviceTokenCounts);
+                    mDeviceTokenCounts,
+                    mInitialized);
         }
     }
 }

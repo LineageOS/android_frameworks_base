@@ -17,6 +17,7 @@
 package com.android.server.theming;
 
 import static android.app.Flags.earlyWallpaperColorsCaching;
+import static android.content.res.Flags.keepThemeSettingsNullOnBoot;
 
 import android.Manifest;
 import android.annotation.Hide;
@@ -618,12 +619,18 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
                     Slog.d(TAG, "onUserStart: user " + userId
                             + " is not setup, creating device default settings = " + userSettings);
                 }
-                mThemeSettingsManager.setSettings(userId, resolver, userSettings);
+                if (!keepThemeSettingsNullOnBoot()) {
+                    mThemeSettingsManager.setSettings(userId, resolver, userSettings);
+                    Slog.d(TAG, "onUserStart: persisted default settings for user " + userId);
+                }
             }
         } else {
             if (userSettings == null) {
                 userSettings = mThemeSettingsManager.createDefaultThemeSettings(userId);
-                mThemeSettingsManager.setSettings(userId, resolver, userSettings);
+                if (!keepThemeSettingsNullOnBoot()) {
+                    mThemeSettingsManager.setSettings(userId, resolver, userSettings);
+                    Slog.d(TAG, "onUserStart: persisted default settings for user " + userId);
+                }
             }
         }
 

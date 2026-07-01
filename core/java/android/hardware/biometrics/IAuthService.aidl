@@ -156,4 +156,7 @@ interface IAuthService {
 
     // Sets whether authentication is delayed for the given session.
     void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
+
+    // Updates the next translation offset for the given requestId.
+    void updateNextTranslationOffset(long requestId, int offset);
 }

@@ -1120,6 +1120,13 @@ public class BiometricService extends SystemService {
 
         @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
         @Override // Binder call
+        public void updateNextTranslationOffset(long requestId, int offset) {
+            super.updateNextTranslationOffset_enforcePermission();
+            mHandler.post(() -> handleUpdateNextTranslationOffset(requestId, offset));
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.USE_BIOMETRIC_INTERNAL)
+        @Override // Binder call
         public int canAuthenticate(String opPackageName, int userId, int callingUserId,
                 @Authenticators.Types int authenticators, int displayId) {
 
@@ -1964,6 +1971,17 @@ public class BiometricService extends SystemService {
         }
 
         session.setIsAuthenticationDelayed(isDelayed);
+    }
+    private void handleUpdateNextTranslationOffset(long requestId, int offset) {
+        Slog.d(TAG, "handleUpdateNextTranslationOffset");
+
+        final AuthSession session = getAuthSessionIfCurrent(requestId);
+        if (session == null) {
+            Slog.w(TAG, "handleUpdateNextTranslationOffset: AuthSession is not current");
+            return;
+        }
+
+        session.updateNextTranslationOffset(offset);
     }
 
     private void handleOnSurfacePackageAvailable(IBinder token, long requestId,

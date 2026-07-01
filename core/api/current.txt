@@ -54,7 +54,7 @@ package android {
     field public static final String BIND_MIDI_DEVICE_SERVICE = "android.permission.BIND_MIDI_DEVICE_SERVICE";
     field public static final String BIND_NFC_SERVICE = "android.permission.BIND_NFC_SERVICE";
     field public static final String BIND_NOTIFICATION_LISTENER_SERVICE = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE";
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final String BIND_PCC_EGRESS_PROXY = "android.permission.BIND_PCC_EGRESS_PROXY";
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final String BIND_PCC_EGRESS_SERVICE = "android.permission.BIND_PCC_EGRESS_SERVICE";
     field public static final String BIND_PRINT_SERVICE = "android.permission.BIND_PRINT_SERVICE";
     field public static final String BIND_QUICK_ACCESS_WALLET_SERVICE = "android.permission.BIND_QUICK_ACCESS_WALLET_SERVICE";
     field public static final String BIND_QUICK_SETTINGS_TILE = "android.permission.BIND_QUICK_SETTINGS_TILE";
@@ -5633,6 +5633,7 @@ package android.app {
     method @NonNull public android.os.UserHandle getUserHandle();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.ApplicationExitInfo> CREATOR;
+    field @FlaggedApi("android.app.anomaly_treatments_platform") public static final int REASON_ANOMALY = 18; // 0x12
     field public static final int REASON_ANR = 6; // 0x6
     field public static final int REASON_CRASH = 4; // 0x4
     field public static final int REASON_CRASH_NATIVE = 5; // 0x5
@@ -8140,7 +8141,7 @@ package android.app {
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean canSetAgentTask();
     method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskFeatureSupported();
     method public void requestAddTileService(@NonNull android.content.ComponentName, @NonNull CharSequence, @NonNull android.graphics.drawable.Icon, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
-    method @FlaggedApi("android.app.status_bar_agent_icon") public void setAgentTask(@NonNull android.agenticon.AgentTaskUpdate, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.agenticon.AgentTaskOutcome, Throwable>);
+    method @FlaggedApi("android.app.status_bar_agent_icon") public void setAgentTask(@Nullable android.agenticon.AgentTaskUpdate, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.agenticon.AgentTaskOutcome, Throwable>);
     method @FlaggedApi("android.app.statusbar_api_show_power_menu") @RequiresPermission(anyOf={android.Manifest.permission.SHOW_POWER_MENU, android.Manifest.permission.SHOW_POWER_MENU_PRIVILEGED}) public void showPowerMenu(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Integer, Throwable>);
     field @FlaggedApi("android.app.status_bar_agent_icon") public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
     field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1; // 0x1
@@ -9504,6 +9505,9 @@ package android.app.admin.policy {
   }
 
   @FlaggedApi("android.app.admin.flags.physical_sim_policy") public class DeviceConnectivityManagement {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CELLULAR_DATA_USAGE;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_DISABLED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1; // 0x1
@@ -9524,6 +9528,24 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL = 4; // 0x4
+  }
+
+  @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final class DeviceConnectivityManagement.MobileNetworks {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CELLULAR_DATA_USAGE;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final class DeviceConnectivityManagement.Usb {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_DATA_SIGNALING;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
@@ -10508,6 +10530,7 @@ package android.app.privatecompute {
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class AssistantQueryResponse extends android.app.privatecompute.EgressResponse implements android.os.Parcelable {
+    method @Nullable public byte[] getMetadata();
     method @Nullable public String getQueryId();
     method @Nullable public String getQueryResponse();
     field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryResponse> CREATOR;
@@ -10516,6 +10539,7 @@ package android.app.privatecompute {
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryResponse.Builder {
     ctor public AssistantQueryResponse.Builder();
     method @NonNull public android.app.privatecompute.AssistantQueryResponse build();
+    method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setMetadata(@Nullable byte[]);
     method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryId(@Nullable String);
     method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryResponse(@Nullable String);
   }
@@ -10577,14 +10601,9 @@ package android.app.privatecompute {
     method public int getStatusCode();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException> CREATOR;
-    field public static final int STATUS_FAILURE_CALLER_NOT_PCC = 2; // 0x2
-    field public static final int STATUS_FAILURE_INDICATOR_UNAVAILABLE = 5; // 0x5
-    field public static final int STATUS_FAILURE_INVALID_REQUEST = 7; // 0x7
-    field public static final int STATUS_FAILURE_MISSING_CONSENT = 1; // 0x1
-    field public static final int STATUS_FAILURE_NO_RESPONSE_FROM_PROXY = 6; // 0x6
-    field public static final int STATUS_FAILURE_REQUEST_TOO_LARGE = 3; // 0x3
-    field public static final int STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST = 4; // 0x4
-    field public static final int STATUS_FAILURE_UNKNOWN = -1; // 0xffffffff
+    field public static final int ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE = 2; // 0x2
+    field public static final int ERROR_UNABLE_TO_DELIVER_REQUEST = 1; // 0x1
+    field public static final int ERROR_UNKNOWN = -1; // 0xffffffff
   }
 
   public final class PccSandboxManager {
@@ -20805,6 +20824,17 @@ package android.hardware.biometrics {
     method @Nullable public java.security.Signature getSignature();
   }
 
+  @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public final class BiometricPromptStyleSpec implements android.os.Parcelable {
+    ctor public BiometricPromptStyleSpec(@ColorInt int, int, int, int);
+    method public int describeContents();
+    method @ColorInt public int getBackgroundColor();
+    method public int getCornerRadius();
+    method public int getHeight();
+    method public int getWidth();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.biometrics.BiometricPromptStyleSpec> CREATOR;
+  }
+
   @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public final class EmbeddedBiometricPrompt {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getAllowedAuthenticators();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback getAuthenticationCallback();
@@ -20821,11 +20851,15 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.content.DialogInterface.OnClickListener getNegativeButton();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public java.util.concurrent.Executor getNegativeButtonExecutor();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getNegativeButtonText();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getNextTranslationOffset();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getPreviousTranslationOffset();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.hardware.biometrics.BiometricPromptStyleSpec getStyleSpec();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getSubtitle();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getTitle();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public boolean isConfirmationRequired();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void pauseAuthentication();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void resumeAuthentication();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void setNextTranslationOffset(int);
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, int, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_DEFERRED = 2; // 0x2
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE = 0; // 0x0
@@ -20859,6 +20893,8 @@ package android.hardware.biometrics {
     method @NonNull @RequiresPermission(android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED) public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setLogoDescription(@NonNull String);
     method @NonNull @RequiresPermission(android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED) public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setLogoRes(@DrawableRes int);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setNegativeButton(@NonNull CharSequence, @NonNull java.util.concurrent.Executor, @NonNull android.content.DialogInterface.OnClickListener);
+    method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setNextTranslationOffset(int);
+    method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setPreviousTranslationOffset(int);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setSubtitle(@NonNull CharSequence);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setTitle(@NonNull CharSequence);
   }
@@ -37329,7 +37365,7 @@ package android.os {
     method @FlaggedApi("android.os.vibrator.normalized_pwle_effects") @NonNull public android.os.vibrator.VibratorEnvelopeEffectInfo getEnvelopeEffectInfo();
     method @FlaggedApi("android.os.vibrator.normalized_pwle_effects") @Nullable public android.os.vibrator.VibratorFrequencyProfile getFrequencyProfile();
     method public int getId();
-    method @FlaggedApi("android.os.vibrator.composition_api") public int getPresetDuration(int);
+    method @FlaggedApi("android.os.vibrator.composition_api") @NonNull public java.time.Duration getPresetDuration(int);
     method @NonNull public int[] getPrimitiveDurations(@NonNull int...);
     method public float getQFactor();
     method public float getResonantFrequency();
@@ -55284,6 +55320,7 @@ package android.view {
     field public static final int JANK_NONE = 0; // 0x0
     field public static final int JANK_OTHER = 4; // 0x4
     field @FlaggedApi("com.android.window.flags.extended_jank_api") public static final long PRESENTATION_TIME_UNKNOWN = -1L; // 0xffffffffffffffffL
+    field @FlaggedApi("com.android.window.flags.extended_jank_api") public static final long PRESENTATION_TIME_UNSET = 0L; // 0x0L
   }
 
   @FlaggedApi("com.android.window.flags.jank_api") public static interface SurfaceControl.OnJankDataListener {

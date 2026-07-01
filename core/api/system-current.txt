@@ -51,6 +51,7 @@ package android {
     field public static final String ALLOW_ANY_CODEC_FOR_PLAYBACK = "android.permission.ALLOW_ANY_CODEC_FOR_PLAYBACK";
     field public static final String ALLOW_PLACE_IN_MULTI_PANE_SETTINGS = "android.permission.ALLOW_PLACE_IN_MULTI_PANE_SETTINGS";
     field public static final String ALLOW_SLIPPERY_TOUCHES = "android.permission.ALLOW_SLIPPERY_TOUCHES";
+    field @FlaggedApi("android.content.pm.use_three_button_sideloading_app_screen") public static final String ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES = "android.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES";
     field @FlaggedApi("com.android.window.flags.always_update_wallpaper_permission") public static final String ALWAYS_UPDATE_WALLPAPER = "android.permission.ALWAYS_UPDATE_WALLPAPER";
     field public static final String AMBIENT_WALLPAPER = "android.permission.AMBIENT_WALLPAPER";
     field public static final String APPROVE_INCIDENT_REPORTS = "android.permission.APPROVE_INCIDENT_REPORTS";
@@ -681,6 +682,7 @@ package android.aiseal {
 
   @FlaggedApi("android.aiseal.aiseal_host_apis") public final class AiSealManager {
     method @FlaggedApi("android.aiseal.aiseal_host_apis") @NonNull @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public android.os.IBinder connectService(@NonNull String) throws android.aiseal.AiSealException;
+    method @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public boolean isMemoryDonationSupported();
   }
 
 }
@@ -4593,7 +4595,7 @@ package android.companion.virtual.camera {
     method @NonNull public String getName();
     method public int getSensorOrientation();
     method @NonNull public java.util.Set<android.companion.virtual.camera.VirtualCameraStreamConfig> getStreamConfigs();
-    method @FlaggedApi("android.companion.virtualdevice.flags.camera_multiple_input_streams") public boolean isConcurrentStreamConfigSupported();
+    method public boolean isConcurrentStreamConfigSupported();
     method public boolean isPerFrameCameraMetadataEnabled();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.virtual.camera.VirtualCameraConfig> CREATOR;
@@ -4609,7 +4611,7 @@ package android.companion.virtual.camera {
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder addStreamConfig(@IntRange(from=1) int, @IntRange(from=1) int, int, @IntRange(from=1) int);
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig build();
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder setCameraCharacteristics(@Nullable android.hardware.camera2.CameraCharacteristics);
-    method @FlaggedApi("android.companion.virtualdevice.flags.camera_multiple_input_streams") @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder setConcurrentStreamConfigSupported(boolean);
+    method @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder setConcurrentStreamConfigSupported(boolean);
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder setLensFacing(int);
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder setPerFrameCameraMetadataEnabled(boolean);
     method @NonNull public android.companion.virtual.camera.VirtualCameraConfig.Builder setSensorOrientation(int);
@@ -5169,6 +5171,7 @@ package android.content.pm {
     method @FlaggedApi("android.content.pm.verification_service") public final boolean setDeveloperVerificationPolicy(int);
     method @FlaggedApi("android.content.pm.verification_service") @RequiresPermission(android.Manifest.permission.SET_DEVELOPER_VERIFICATION_USER_RESPONSE) public void setDeveloperVerificationUserResponse(int, int);
     method @RequiresPermission(android.Manifest.permission.INSTALL_PACKAGES) public void setPermissionsResult(int, boolean);
+    method @FlaggedApi("android.content.pm.use_three_button_sideloading_app_screen") @RequiresPermission(android.Manifest.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES) public void setSessionAllowedForUnknownSources(int);
     field @FlaggedApi("android.content.pm.verification_service") public static final String ACTION_CONFIRM_DEVELOPER_VERIFICATION = "android.content.pm.action.CONFIRM_DEVELOPER_VERIFICATION";
     field public static final String ACTION_CONFIRM_INSTALL = "android.content.pm.action.CONFIRM_INSTALL";
     field public static final String ACTION_CONFIRM_PRE_APPROVAL = "android.content.pm.action.CONFIRM_PRE_APPROVAL";
@@ -6057,18 +6060,24 @@ package android.graphics.fonts {
   public static final class FontFamilyUpdateRequest.FontFamily {
     method @NonNull public java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font> getFonts();
     method @NonNull public String getName();
+    method @FlaggedApi("com.android.text.flags.add_supplemental_font") public boolean isSupplemental();
   }
 
   public static final class FontFamilyUpdateRequest.FontFamily.Builder {
     ctor public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull String, @NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>);
+    ctor @FlaggedApi("com.android.text.flags.add_supplemental_font") public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>, boolean);
     method @NonNull public android.graphics.fonts.FontFamilyUpdateRequest.FontFamily.Builder addFont(@NonNull android.graphics.fonts.FontFamilyUpdateRequest.Font);
     method @NonNull public android.graphics.fonts.FontFamilyUpdateRequest.FontFamily build();
   }
 
   public final class FontFileUpdateRequest {
     ctor public FontFileUpdateRequest(@NonNull android.os.ParcelFileDescriptor, @NonNull byte[]);
+    ctor @FlaggedApi("com.android.text.flags.add_supplemental_font") public FontFileUpdateRequest(@NonNull android.os.ParcelFileDescriptor, @NonNull byte[], int);
     method @NonNull public android.os.ParcelFileDescriptor getParcelFileDescriptor();
     method @NonNull public byte[] getSignature();
+    method @FlaggedApi("com.android.text.flags.add_supplemental_font") public int getType();
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_DEFAULT = 0; // 0x0
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_SUPPLEMENTAL = 1; // 0x1
   }
 
   public class FontManager {
@@ -6087,6 +6096,8 @@ package android.graphics.fonts {
     field public static final int RESULT_ERROR_INVALID_FONT_NAME = -4; // 0xfffffffc
     field @FlaggedApi("com.android.text.flags.insert_font_family") public static final int RESULT_ERROR_INVALID_PRIORITY = -12; // 0xfffffff4
     field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int RESULT_ERROR_OLD_SUPPLEMENTAL_FONT = -13; // 0xfffffff3
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int RESULT_ERROR_OPERATION_NOT_SUPPORTED = -16; // 0xfffffff0
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND = -15; // 0xfffffff1
     field public static final int RESULT_ERROR_VERIFICATION_FAILURE = -2; // 0xfffffffe
     field public static final int RESULT_ERROR_VERSION_MISMATCH = -8; // 0xfffffff8
     field public static final int RESULT_SUCCESS = 0; // 0x0
@@ -6738,6 +6749,7 @@ package android.hardware.display {
 
   public final class VirtualDisplayConfig implements android.os.Parcelable {
     method @Nullable public android.view.DisplayCutout getDisplayCutout();
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @Nullable public android.app.ActivityOptions.LaunchCookie getTaskToMirror();
     method @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") @Nullable public String getUniqueId();
     method public boolean isHomeSupported();
     method public boolean isIgnoreActivitySizeRestrictions();
@@ -6747,6 +6759,7 @@ package android.hardware.display {
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setDisplayCutout(@Nullable android.view.DisplayCutout);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setHomeSupported(boolean);
     method @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setIgnoreActivitySizeRestrictions(boolean);
+    method @FlaggedApi("android.companion.virtualdevice.flags.support_single_app_mirroring") @NonNull public android.hardware.display.VirtualDisplayConfig.Builder setTaskToMirror(@NonNull android.app.ActivityOptions.LaunchCookie);
     method @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") @NonNull @RequiresPermission(android.Manifest.permission.ADD_TRUSTED_DISPLAY) public android.hardware.display.VirtualDisplayConfig.Builder setUniqueId(@Nullable String);
   }
 
@@ -13424,6 +13437,7 @@ package android.os.allowlist {
     field public static final int ALLOWLIST_ID_APP_FUNCTION = 2; // 0x2
     field public static final int ALLOWLIST_ID_COMPUTER_CONTROL = 3; // 0x3
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final int ALLOWLIST_ID_REGISTERED_STORE = 6; // 0x6
+    field @FlaggedApi("android.permission.flags.search_engine_role_enabled") public static final int ALLOWLIST_ID_SEARCH_ENGINE = 7; // 0x7
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_NAME = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_NAME";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_DEVELOPER_URL = "android.allowlist.metadata.key.REGISTERED_STORE_DEVELOPER_URL";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String METADATA_KEY_REGISTERED_STORE_IS_RESTRICTED = "android.allowlist.metadata.key.REGISTERED_STORE_IS_RESTRICTED";
@@ -21303,6 +21317,7 @@ package android.text {
     method @Deprecated @Nullable public String getName();
     method @FlaggedApi("com.android.text.flags.insert_font_family") public int getPriority();
     method public int getVariant();
+    method @FlaggedApi("com.android.text.flags.add_supplemental_font") public boolean isSupplemental();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.text.FontConfig.FontFamily> CREATOR;
     field public static final int VARIANT_COMPACT = 1; // 0x1

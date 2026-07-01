@@ -11,14 +11,6 @@ package: "android.companion.virtualdevice.flags"
 container: "system"
 
 flag {
-    name: "camera_multiple_input_streams"
-    is_exported: true
-    namespace: "virtual_devices"
-    description: "Expose multiple surface for the virtual camera owner for different stream resolution"
-    bug: "341083465"
-}
-
-flag {
     namespace: "virtual_devices"
     name: "enable_limited_vdm_role"
     description: "New VDM role without trusted displays or input"

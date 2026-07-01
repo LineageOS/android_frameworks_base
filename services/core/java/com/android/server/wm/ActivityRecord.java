@@ -4518,8 +4518,7 @@ final class ActivityRecord extends WindowToken {
         }
         // upgrade transition trigger to task if this is the last activity since it means we are
         // closing the task.
-        final WindowContainer trigger = remove && task != null && task.getChildCount() == 1
-                ? task : this;
+        final WindowContainer trigger = remove && isLastActivityInTask() ? task : this;
         final ActionChain chain = mAtmService.mChainTracker.startTransit("appDied");
         if (!chain.isCollecting()) {
             chain.attachTransition(mTransitionController.requestCloseTransitionIfNeeded(trigger));
@@ -4540,6 +4539,23 @@ final class ActivityRecord extends WindowToken {
             removeFromHistory("appDied");
         }
         mAtmService.mChainTracker.end();
+    }
+
+    private boolean isLastActivityInTask() {
+        if (task == null) {
+            return false;
+        }
+        if (!Flags.transitInvisibleExistenceChangeV2()) {
+            return task.getChildCount() == 1;
+        }
+        // ignore activities already slated for removal from child count
+        for (int i = task.getChildCount() - 1; i >= 0; --i) {
+            WindowContainer<?> child = task.getChildAt(i);
+            if (child != this && child != null && !child.isRemovalRequested()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -6149,10 +6165,9 @@ final class ActivityRecord extends WindowToken {
             return false;
         }
 
-        // Check if the activity is on a sleeping display and keyguard is not going away (to
-        // align with TaskFragment#shouldSleepActivities), canTurnScreenOn will also check keyguard
-        // visibility
-        if (mDisplayContent.isSleeping() && !mDisplayContent.isKeyguardGoingAway()) {
+        // Align sleep check with TaskFragment#shouldSleepActivities(). Note that canTurnScreenOn()
+        // will also check keyguard visibility.
+        if (isSleeping()) {
             return canTurnScreenOn();
         } else {
             return mTaskSupervisor.getKeyguardController().checkKeyguardVisibility(this);

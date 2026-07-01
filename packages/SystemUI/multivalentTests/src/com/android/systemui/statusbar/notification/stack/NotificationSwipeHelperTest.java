@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -808,5 +809,35 @@ public class NotificationSwipeHelperTest extends SysuiTestCase {
         when(mEvent.getAction()).thenReturn(MotionEvent.ACTION_DOWN);
         mSwipeHelper.onInterceptTouchEvent(mEvent);
         verify(mCallback).getChildAtPosition(mEvent);
+    }
+
+    @Test
+    public void testOnInterceptTouchEvent_perpendicularMoveCancelsLongPress() {
+        View mockView = mock(View.class);
+        when(mCallback.getChildAtPosition(any())).thenReturn(mockView);
+
+        int touchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+
+        long downTime = 0;
+        float startX = 100f;
+        float startY = 100f;
+        MotionEvent downEvent =
+                MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, startX, startY, 0);
+        mSwipeHelper.onInterceptTouchEvent(downEvent);
+
+        clearInvocations(mSwipeHelper);
+
+        float movedX = startX + touchSlop - 1; // Within slop
+        float movedY = startY + touchSlop + 1; // Outside of slop
+        MotionEvent moveEvent =
+                MotionEvent.obtain(
+                        downTime, downTime + 10, MotionEvent.ACTION_MOVE, movedX, movedY, 0);
+
+        mSwipeHelper.onInterceptTouchEvent(moveEvent);
+
+        verify(mSwipeHelper).cancelLongPress();
+
+        downEvent.recycle();
+        moveEvent.recycle();
     }
 }

@@ -457,6 +457,16 @@ flag {
 }
 
 flag {
+    name: "fix_task_view_rotation_bounds"
+    namespace: "multitasking"
+    description: "Fixes TaskView bounds being trimmed during device rotation"
+    bug: "517844408"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_bubble_from_recents"
     namespace: "multitasking"
     description: "Enables an option to bubble tasks shown in recents"

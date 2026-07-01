@@ -586,74 +586,90 @@ public class DisplayManagerServiceTest {
         when(mContext.getContentResolver()).thenReturn(resolver);
         resolver.addProvider(Settings.AUTHORITY, mFakeSettingsProvider);
         mResources = Mockito.spy(mContext.getResources());
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                Looper.getMainLooper()));
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                DisplayThread.get().getLooper()));
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                BackgroundThread.getHandler().getLooper()));
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                UiThread.getHandler().getLooper()));
-        manageDisplaysPermission(/* granted= */ false);
-        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
-                .checkCallingPermission(eq(ADD_TRUSTED_DISPLAY));
-        when(mContext.getResources()).thenReturn(mResources);
-        doReturn(60).when(mResources).getInteger(
-                com.android.internal.R.integer.config_defaultPeakRefreshRate);
-        doReturn(60).when(mResources).getInteger(
-                com.android.internal.R.integer.config_defaultRefreshRate);
-        mUserManager = Mockito.spy(mContext.getSystemService(UserManager.class));
-        when(mMockDisplayDeviceConfig.getTempSensor()).thenReturn(
-                SensorData.loadTempSensorUnspecifiedConfig());
-        when(mMockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
-                com.android.server.display.config.RefreshRateData.DEFAULT_REFRESH_RATE_DATA);
-        when(mMockDisplayDeviceConfig.getLowDisplayBrightnessThresholds()).thenReturn(new float[0]);
-        when(mMockDisplayDeviceConfig.getLowAmbientBrightnessThresholds()).thenReturn(new float[0]);
-        when(mMockDisplayDeviceConfig.getHighDisplayBrightnessThresholds()).thenReturn(
-                new float[0]);
-        when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
-                new float[0]);
+        try {
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(Looper.getMainLooper()));
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(DisplayThread.get().getLooper()));
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(BackgroundThread.getHandler().getLooper()));
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(UiThread.getHandler().getLooper()));
+            manageDisplaysPermission(/* granted= */ false);
+            doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                    .checkCallingPermission(eq(ADD_TRUSTED_DISPLAY));
+            when(mContext.getResources()).thenReturn(mResources);
+            doReturn(60).when(mResources).getInteger(
+                    com.android.internal.R.integer.config_defaultPeakRefreshRate);
+            doReturn(60).when(mResources).getInteger(
+                    com.android.internal.R.integer.config_defaultRefreshRate);
+            mUserManager = Mockito.spy(mContext.getSystemService(UserManager.class));
+            when(mMockDisplayDeviceConfig.getTempSensor()).thenReturn(
+                    SensorData.loadTempSensorUnspecifiedConfig());
+            when(mMockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
+                    com.android.server.display.config.RefreshRateData.DEFAULT_REFRESH_RATE_DATA);
+            when(mMockDisplayDeviceConfig.getLowDisplayBrightnessThresholds())
+                    .thenReturn(new float[0]);
+            when(mMockDisplayDeviceConfig.getLowAmbientBrightnessThresholds())
+                    .thenReturn(new float[0]);
+            when(mMockDisplayDeviceConfig.getHighDisplayBrightnessThresholds()).thenReturn(
+                    new float[0]);
+            when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
+                    new float[0]);
 
-        when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
-                ActivityManager.LOCK_TASK_MODE_NONE);
+            when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
+                    ActivityManager.LOCK_TASK_MODE_NONE);
 
-        doReturn(Context.PERMISSION_ENFORCER_SERVICE).when(mContext).getSystemServiceName(
-                eq(PermissionEnforcer.class));
-        doReturn(mPermissionEnforcer).when(mContext).getSystemService(
-                eq(Context.PERMISSION_ENFORCER_SERVICE));
-        doReturn(mock(JobScheduler.class)).when(mContext).getSystemService(JobScheduler.class);
-        doAnswer(invocationOnMock -> mock(SmallAreaDetectionController.class)).when(
-                () -> SmallAreaDetectionController.create(any(Context.class)));
+            doReturn(Context.PERMISSION_ENFORCER_SERVICE).when(mContext).getSystemServiceName(
+                    eq(PermissionEnforcer.class));
+            doReturn(mPermissionEnforcer).when(mContext).getSystemService(
+                    eq(Context.PERMISSION_ENFORCER_SERVICE));
+            doReturn(mock(JobScheduler.class)).when(mContext).getSystemService(JobScheduler.class);
+            doAnswer(invocationOnMock -> mock(SmallAreaDetectionController.class)).when(
+                    () -> SmallAreaDetectionController.create(any(Context.class)));
 
-        VirtualDeviceManager vdm = new VirtualDeviceManager(mIVirtualDeviceManager, mContext);
-        when(mContext.getSystemService(VirtualDeviceManager.class)).thenReturn(vdm);
-        when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
-        // Disable binder caches in this process.
-        PropertyInvalidatedCache.disableForTestMode();
-        setUpDisplay();
+            VirtualDeviceManager vdm = new VirtualDeviceManager(mIVirtualDeviceManager, mContext);
+            when(mContext.getSystemService(VirtualDeviceManager.class)).thenReturn(vdm);
+            when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+            // Disable binder caches in this process.
+            PropertyInvalidatedCache.disableForTestMode();
+            setUpDisplay();
 
-        when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any()))
-                .thenReturn(true);
+            when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any()))
+                    .thenReturn(true);
 
-        // Setup for CallbackRecord tests
-        IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
-        IBinder mockBinder = mock(IBinder.class);
-        when(mockCallback.asBinder()).thenReturn(mockBinder);
-        mCallbackRecord = new DisplayManagerService(mContext, mBasicInjector).new CallbackRecord(
-                CALLBACK_RECORD_PID, CALLBACK_RECORD_UID,
-                mockCallback, -1L,
-                ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
+            // Setup for CallbackRecord tests
+            IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
+            IBinder mockBinder = mock(IBinder.class);
+            when(mockCallback.asBinder()).thenReturn(mockBinder);
+            mCallbackRecord =
+                    new DisplayManagerService(mContext, mBasicInjector).new CallbackRecord(
+                            CALLBACK_RECORD_PID, CALLBACK_RECORD_UID,
+                            mockCallback, -1L,
+                            ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
+        } catch (Throwable t) {
+            releaseLooperManagers();
+            throw t;
+        }
     }
 
     @After
     public void tearDown() {
-        if (mDisplayManager != null) {
-            mDisplayManager.stop();
+        try {
+            if (mDisplayManager != null) {
+                mDisplayManager.stop();
+            }
+            flushHandlers();
+        } finally {
+            releaseLooperManagers();
         }
-        flushHandlers();
+    }
+
+    private void releaseLooperManagers() {
         for (TestLooperManager tlm : mLooperManagers) {
             tlm.release();
         }
+        mLooperManagers.clear();
     }
 
     private void setUpDisplay() {
@@ -2237,6 +2253,52 @@ public class DisplayManagerServiceTest {
         // be invalid.
         assertEquals(localDisplayManager.getDisplayIdToMirror(secondDisplayId),
                 Display.INVALID_DISPLAY);
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testCreateVirtualDisplay_setTaskToMirror_enablesWindowManagerMirroring()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        doReturn(PackageManager.PERMISSION_GRANTED)
+                .when(mContext).checkCallingPermission(eq(CAPTURE_VIDEO_OUTPUT));
+        doReturn(true).when(mMockWindowManagerInternal)
+                .setContentRecordingSession(any(ContentRecordingSession.class));
+
+        registerDefaultDisplays(mDisplayManager);
+        mDisplayManager.windowManagerAndInputReady();
+
+        DisplayManagerService.BinderService binderService =
+                mDisplayManager.new BinderService();
+        DisplayManagerService.LocalService localDisplayManager =
+                mDisplayManager.new LocalService();
+
+        final String uniqueId = "uniqueId --- setTaskToMirrorTest";
+        final int width = 600;
+        final int height = 800;
+        final int dpi = 320;
+
+        LaunchCookie launchCookie = new LaunchCookie();
+
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+        final VirtualDisplayConfig.Builder builder = new VirtualDisplayConfig.Builder(
+                VIRTUAL_DISPLAY_NAME, width, height, dpi)
+                .setUniqueId(uniqueId)
+                .setFlags(VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                .setTaskToMirror(launchCookie);
+
+        final int displayId = binderService.createVirtualDisplay(builder.build(),
+                mMockAppToken /* callback */, null /* projection */, PACKAGE_NAME);
+        verify(mMockProjectionService, never()).setContentRecordingSession(any(),
+                nullable(IMediaProjection.class));
+        performTraversalInternal(mDisplayManager);
+
+        flushHandlers();
+
+        // Verify that the Display Manager instructs WMS to NOT start display mirroring,
+        // which ensures that WindowManager mirroring will be used instead.
+        assertThat(localDisplayManager.getDisplayIdToMirror(displayId))
+                .isEqualTo(Display.INVALID_DISPLAY);
     }
 
     @Test
@@ -7553,6 +7615,7 @@ public class DisplayManagerServiceTest {
                         any(), any(), eq(Process.SYSTEM_UID), any(), any(), any(), anyInt(), any(), eq(true));
     }
 
+    @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
     @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
@@ -8011,5 +8074,104 @@ public class DisplayManagerServiceTest {
         DisplayInfo displayInfo = localService.getDisplayInfo(displayId);
         assertTrue("FLAG_ALLOWS_CONTENT_MODE_SWITCH should be kept when flag is enabled",
                 (displayInfo.flags & Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH) != 0);
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_taskToMirrorWithoutAutoMirror_throwsIllegalArgumentException()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        IVirtualDevice virtualDevice = mock(IVirtualDevice.class);
+        when(virtualDevice.getDeviceId()).thenReturn(1);
+        when(virtualDevice.canCreateMirrorDisplays()).thenReturn(true);
+        when(mIVirtualDeviceManager.isValidVirtualDeviceId(1)).thenReturn(true);
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setTaskToMirror(new LaunchCookie())
+                        // Explicitly do NOT set VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            localService.createVirtualDisplay(
+                    builder.build(),
+                    mMockAppToken /* callback */,
+                    virtualDevice /* virtualDeviceToken */,
+                    mock(DisplayWindowPolicyController.class),
+                    PACKAGE_NAME,
+                    Process.myUid());
+        });
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_taskToMirrorUnprivileged_throwsSecurityException()
+            throws Exception {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerInternal localService = mDisplayManager.new LocalService();
+
+        registerDefaultDisplays(mDisplayManager);
+        when(mMockAppToken.asBinder()).thenReturn(mMockAppToken);
+
+        // Caller is NOT system, and does NOT have a valid virtual device (virtualDevice is null)
+        // and does NOT hold CAPTURE_VIDEO_OUTPUT or ADD_MIRROR_DISPLAY permissions.
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkCallingPermission(any(String.class));
+
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setTaskToMirror(new LaunchCookie())
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
+
+        assertThrows(SecurityException.class, () -> {
+            localService.createVirtualDisplay(
+                    builder.build(),
+                    mMockAppToken /* callback */,
+                    null /* virtualDeviceToken */,
+                    mock(DisplayWindowPolicyController.class),
+                    PACKAGE_NAME,
+                    Process.myUid());
+        });
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_taskToMirrorAndProjectionBothSet_throwsException() {
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+
+        IMediaProjection projection = mock(IMediaProjection.class);
+        VirtualDisplayConfig config =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setTaskToMirror(new LaunchCookie())
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
+                        .build();
+
+        DisplayManagerService.BinderService binderService = mDisplayManager.new BinderService();
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            binderService.createVirtualDisplay(
+                    config,
+                    mMockAppToken /* callback */,
+                    projection,
+                    PACKAGE_NAME);
+        });
+    }
+
+    @Test
+    @DisableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDisplay_vdmSingleAppMirroringDisabled_throwsException() {
+        final VirtualDisplayConfig.Builder builder =
+                new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320)
+                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
+
+        assertThrows(UnsupportedOperationException.class, () -> {
+            builder.setTaskToMirror(new LaunchCookie());
+        });
     }
 }

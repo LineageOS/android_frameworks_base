@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
@@ -86,17 +87,20 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
     val painter = rememberDrawablePainter(drawable)
     DisposableEffect(painter) {
         val loadedDrawable = drawable
-        // TODO: b/514310130 - Support other forms of animated icons.
-        if (loadedDrawable is AnimatedVectorDrawable) {
+        if (loadedDrawable is Animatable) {
             scope.launch {
                 // Allow the animation for a maximum for 3 seconds.
-                loadedDrawable.forceAnimationOnUI()
+                if (loadedDrawable is AnimatedVectorDrawable) {
+                    loadedDrawable.forceAnimationOnUI()
+                } else {
+                    loadedDrawable.start()
+                }
                 delay(3.seconds)
                 loadedDrawable.stop()
             }
         }
         onDispose {
-            if (loadedDrawable is AnimatedVectorDrawable) {
+            if (loadedDrawable is Animatable) {
                 loadedDrawable.stop()
             }
         }

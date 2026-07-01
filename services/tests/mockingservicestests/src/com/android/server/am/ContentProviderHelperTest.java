@@ -41,7 +41,9 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProviderInfo;
+import android.content.pm.UserInfo;
 import android.content.pm.UserProperties;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -49,6 +51,7 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -56,8 +59,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.OomAdjuster;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.UserManagerInternal;
@@ -68,6 +71,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -141,6 +145,7 @@ public final class ContentProviderHelperTest {
         mMockingSession = mockitoSession()
                 .initMocks(this)
                 .mockStatic(AppGlobals.class)
+                .mockStatic(Settings.Global.class)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
 
@@ -418,5 +423,115 @@ public final class ContentProviderHelperTest {
         String result = mHelper.checkContentProviderAccess("some-authority", UserHandle.USER_ALL);
         org.junit.Assert.assertNotNull(result);
         org.junit.Assert.assertTrue(result.contains("Failed to find provider"));
+    }
+
+    @Test
+    public void testDevelopmentSettingsObserver_onlyEnablesForFullUsers() throws Exception {
+        // Stub Settings.Global
+        doReturn(Uri.parse("content://settings/global/development_settings_enabled"))
+                .when(
+                        () ->
+                                Settings.Global.getUriFor(
+                                        Settings.Global.DEVELOPMENT_SETTINGS_ENABLED));
+        // Developer options are enabled
+        doReturn(1)
+                .when(
+                        () ->
+                                Settings.Global.getInt(
+                                        any(),
+                                        eq(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+                                        anyInt()));
+
+        // Stub UserManagerInternal with users 0 (headless system), 10 (full human
+        // owner), and 13 (guest)
+        doReturn(new int[] {0, 10, 13}).when(mUserManagerInternal).getUserIds();
+
+        UserInfo systemUser = new UserInfo(0, "system", 0); // No FLAG_FULL
+        UserInfo fullUser = new UserInfo(10, "owner", UserInfo.FLAG_FULL);
+        UserInfo guestUser = new UserInfo(13, "guest", UserInfo.FLAG_FULL | UserInfo.FLAG_GUEST);
+        doReturn(systemUser).when(mUserManagerInternal).getUserInfo(0);
+        doReturn(fullUser).when(mUserManagerInternal).getUserInfo(10);
+        doReturn(guestUser).when(mUserManagerInternal).getUserInfo(13);
+
+        // Instantiate observer
+        mHelper.new DevelopmentSettingsObserver();
+
+        // BugreportStorageProvider is the component name
+        ComponentName bugreportStorageProvider =
+                new ComponentName(
+                        "com.android.shell", "com.android.shell.BugreportStorageProvider");
+
+        // Verify it was enabled for user 10 (full user)
+        verify(mPackageManager)
+                .setComponentEnabledSetting(
+                        eq(bugreportStorageProvider),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_ENABLED),
+                        eq(0),
+                        eq(10),
+                        anyString());
+
+        // Verify it was NEVER enabled for user 0 (headless system user)
+        org.mockito.Mockito.verify(mPackageManager, org.mockito.Mockito.never())
+                .setComponentEnabledSetting(
+                        eq(bugreportStorageProvider),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_ENABLED),
+                        eq(0),
+                        eq(0),
+                        anyString());
+
+        // Verify it was NEVER enabled for user 13 (guest user)
+        org.mockito.Mockito.verify(mPackageManager, org.mockito.Mockito.never())
+                .setComponentEnabledSetting(
+                        eq(bugreportStorageProvider),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_ENABLED),
+                        eq(0),
+                        eq(13),
+                        anyString());
+
+        // Verify UserLifecycleListener is registered and we can capture it
+        ArgumentCaptor<UserManagerInternal.UserLifecycleListener> listenerCaptor =
+                ArgumentCaptor.forClass(UserManagerInternal.UserLifecycleListener.class);
+        verify(mUserManagerInternal).addUserLifecycleListener(listenerCaptor.capture());
+
+        UserManagerInternal.UserLifecycleListener listener = listenerCaptor.getValue();
+
+        // Create a new full user (11), system user (12), and guest user (14)
+        UserInfo newUserFull = new UserInfo(11, "new_full", UserInfo.FLAG_FULL);
+        UserInfo newUserSystem = new UserInfo(12, "new_system", 0); // No FLAG_FULL
+        UserInfo newUserGuest =
+                new UserInfo(14, "new_guest", UserInfo.FLAG_FULL | UserInfo.FLAG_GUEST);
+
+        // Trigger onUserCreated for new full user
+        listener.onUserCreated(newUserFull, null);
+        // Verify it enables provider for user 11
+        verify(mPackageManager)
+                .setComponentEnabledSetting(
+                        eq(bugreportStorageProvider),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_ENABLED),
+                        eq(0),
+                        eq(11),
+                        anyString());
+
+        // Trigger onUserCreated for new non-full system user
+        listener.onUserCreated(newUserSystem, null);
+        // Verify it does NOT enable provider for user 12
+        org.mockito.Mockito.verify(mPackageManager, org.mockito.Mockito.never())
+                .setComponentEnabledSetting(
+                        eq(bugreportStorageProvider),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_ENABLED),
+                        eq(0),
+                        eq(12),
+                        anyString());
+
+        // Trigger onUserCreated for new guest user
+        listener.onUserCreated(newUserGuest, null);
+        // Verify it does NOT enable provider for user 14
+        org.mockito.Mockito.verify(mPackageManager, org.mockito.Mockito.never())
+                .setComponentEnabledSetting(
+                        eq(bugreportStorageProvider),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_ENABLED),
+                        eq(0),
+                        eq(14),
+                        anyString());
     }
 }

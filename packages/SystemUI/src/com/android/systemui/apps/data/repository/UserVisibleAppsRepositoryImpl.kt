@@ -136,6 +136,7 @@ constructor(
                 className = launcherActivityInfo.componentName.className,
                 launcherLabel = launcherActivityInfo.label,
                 applicationIconRes = launcherActivityInfo.applicationInfo.iconRes,
+                icon = launcherActivityInfo.getIcon(0),
             )
         }
     }

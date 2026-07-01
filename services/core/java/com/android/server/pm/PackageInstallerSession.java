@@ -570,6 +570,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @GuardedBy("mLock")
     private boolean mPermissionsManuallyAccepted = false;
 
+    /** Session allowed to install from unknown sources temporarily. */
+    @GuardedBy("mLock")
+    private boolean mAllowedForUnknownSources = false;
+
     @GuardedBy("mLock")
     private int mFinalStatus;
     @GuardedBy("mLock")
@@ -5686,6 +5690,15 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         } finally {
             IoUtils.closeQuietly(handle);
             Watchdog.getInstance().resumeWatchingCurrentThread("extract_native_libraries");
+        }
+    }
+
+    void setSessionAllowedForUnknownSources() {
+        mLock.lock();
+        try {
+            mAllowedForUnknownSources = true;
+        } finally {
+            mLock.unlock();
         }
     }
 

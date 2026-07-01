@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.os.LocaleList;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -304,6 +305,16 @@ public final class FloatingActionMode extends ActionMode {
     @Override
     public MenuInflater getMenuInflater() {
         return new MenuInflater(mContext);
+    }
+
+    @Override
+    public void setTextSelection(CharSequence text, int start, int end, LocaleList locales) {
+        mFloatingToolbar.selectText(text, start, end, locales);
+    }
+
+    @Override
+    public void clearTextSelection() {
+        mFloatingToolbar.clearTextSelection();
     }
 
     private void reset() {

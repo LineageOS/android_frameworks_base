@@ -42,6 +42,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
@@ -750,6 +751,39 @@ public class ContentRecorderTests extends WindowTestsBase {
         defaultInit();
         mContentRecorder.stopRecording();
         assertThat(mContentRecorder.isCurrentlyRecording()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testUpdateRecording_task_invalidTokenBinder() {
+        defaultInit();
+        WindowContainer.RemoteToken invalidToken = mock(WindowContainer.RemoteToken.class);
+        ContentRecordingSession session = ContentRecordingSession.createTaskSession(invalidToken);
+        session.setVirtualDisplayId(mDisplaySession.getVirtualDisplayId());
+        mContentRecorder.setContentRecordingSession(session);
+        mContentRecorder.updateRecording();
+
+        assertThat(mContentRecorder.isCurrentlyRecording()).isFalse();
+        verify(mMediaProjectionManagerWrapper).stopActiveProjection(StopReason.STOP_ERROR);
+    }
+
+    @Test
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testStopRecording_pausedState_clearsSession() {
+        defaultInit();
+        mContentRecorder.setContentRecordingSession(mTaskSession);
+        mContentRecorder.updateRecording();
+        assertThat(mContentRecorder.isCurrentlyRecording()).isTrue();
+
+        // Pause recording (sets mRecordedSurface = null)
+        mContentRecorder.pauseRecording();
+        assertThat(mContentRecorder.isCurrentlyRecording()).isFalse();
+        assertThat(mContentRecorder.isContentRecordingSessionSet()).isTrue();
+
+        // Stop recording while paused - must still clear the session from the controller
+        mContentRecorder.stopRecording();
+        assertThat(mContentRecorder.isContentRecordingSessionSet()).isFalse();
+        assertThat(mWm.mContentRecordingController.getContentRecordingSessionLocked()).isNull();
     }
 
     @Test

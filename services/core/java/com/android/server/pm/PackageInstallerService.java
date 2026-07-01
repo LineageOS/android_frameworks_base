@@ -1366,6 +1366,24 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
     }
 
+    @EnforcePermission(android.Manifest.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES)
+    @Override
+    public void setSessionAllowedForUnknownSources(int sessionId) {
+        setSessionAllowedForUnknownSources_enforcePermission();
+        mSessionsLock.lock();
+        try {
+            final PackageInstallerSession session = mSessions.get(sessionId);
+            if (session != null) {
+                session.setSessionAllowedForUnknownSources();
+            } else {
+                Slog.e(TAG, "Session " + sessionId
+                        + " not found for setSessionAllowedForUnknownSources");
+            }
+        } finally {
+            mSessionsLock.unlock();
+        }
+    }
+
     @Override
     public IPackageInstallerSession openSession(int sessionId) {
         try {

@@ -86,9 +86,7 @@ public class DateTime {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
     public static final int AUTO_TIME_ENABLED = 4;
 
-    /**
-     * Possible values {@link AUTO_TIME}
-     */
+    /** Possible values {@link AUTO_TIME} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -166,9 +164,7 @@ public class DateTime {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
     public static final int AUTO_TIME_ZONE_ENABLED = 4;
 
-    /**
-     * Possible values {@link #AUTO_TIME_ZONE}
-     */
+    /** Possible values {@link #AUTO_TIME_ZONE} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(

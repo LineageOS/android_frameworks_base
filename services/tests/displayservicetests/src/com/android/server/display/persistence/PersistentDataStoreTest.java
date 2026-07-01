@@ -429,21 +429,34 @@ public class PersistentDataStoreTest {
     @Before
     public void setUp() {
         mMocksCloseable = MockitoAnnotations.openMocks(this);
-        mLooperManager = InstrumentationRegistry.getInstrumentation().acquireLooperManager(mLooper);
-        Handler handler = new Handler(mLooper);
-        mDataStore = new PersistentDataStore(mInjector, handler);
+        try {
+            mLooperManager =
+                    InstrumentationRegistry.getInstrumentation().acquireLooperManager(mLooper);
+            Handler handler = new Handler(mLooper);
+            mDataStore = new PersistentDataStore(mInjector, handler);
 
-        mDisplayDevices.put(DISPLAY_UNIQUE_IDS[0],
-                createTestDisplayDevice(mDisplayAdapter, DISPLAY_UNIQUE_IDS[0]));
-        mDisplayDevices.put(DISPLAY_UNIQUE_IDS[1],
-                createTestDisplayDevice(mDisplayAdapter, DISPLAY_UNIQUE_IDS[1]));
+            mDisplayDevices.put(DISPLAY_UNIQUE_IDS[0],
+                    createTestDisplayDevice(mDisplayAdapter, DISPLAY_UNIQUE_IDS[0]));
+            mDisplayDevices.put(DISPLAY_UNIQUE_IDS[1],
+                    createTestDisplayDevice(mDisplayAdapter, DISPLAY_UNIQUE_IDS[1]));
+        } catch (Throwable t) {
+            if (mLooperManager != null) {
+                mLooperManager.release();
+            }
+            throw t;
+        }
     }
 
     @After
     public void tearDown() throws Exception {
-        flushLoopers(mLooperManager);
-        mLooperManager.release();
-        mMocksCloseable.close();
+        try {
+            flushLoopers(mLooperManager);
+        } finally {
+            if (mLooperManager != null) {
+                mLooperManager.release();
+            }
+            mMocksCloseable.close();
+        }
     }
 
     @Test

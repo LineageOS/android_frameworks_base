@@ -146,16 +146,13 @@ class KeyguardStatusBarViewModelTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun isVisible_useDesktopStatusBarEnabled_false() =
+    fun useDesktopStatusBar_reflectsDesktopInteractor() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.isVisible)
-            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Lockscreen)
-
-            assertThat(latest).isTrue()
+            assertThat(kosmos.underTest.useDesktopStatusBar).isFalse()
 
             kosmos.enableUsingDesktopStatusBar()
 
-            assertThat(latest).isFalse()
+            assertThat(kosmos.underTest.useDesktopStatusBar).isTrue()
         }
 
     @Test

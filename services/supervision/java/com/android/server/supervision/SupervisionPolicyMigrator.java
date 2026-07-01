@@ -64,7 +64,8 @@ class SupervisionPolicyMigrator {
                 SupervisionLog.TAG,
                 "Upgrading supervision settings from " + fromVersion + " to " + toVersion);
 
-        List<UserInfo> users = mUserManagerInternal.getUsers(false /*excludeDying*/);
+        List<UserInfo> users = mUserManagerInternal.getUsers(
+                UserManagerInternal.USER_FILTER_WITH_DYING_USERS);
 
         for (int version = fromVersion + 1; version <= toVersion; version++) {
             switch (version) {

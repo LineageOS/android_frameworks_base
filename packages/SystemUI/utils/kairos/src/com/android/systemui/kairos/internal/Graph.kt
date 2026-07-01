@@ -219,6 +219,7 @@ internal class DepthTracker {
     }
 
     fun applyChanges(
+        evalScope: EvalScope,
         scheduler: Scheduler,
         downstreamSet: DownstreamSet,
         owner: MuxNode<*, *, *, *>,
@@ -291,6 +292,7 @@ internal class DepthTracker {
             else -> {
                 // die
                 owner.lifecycle.lifecycleState = MuxLifecycleState.Dead
+                owner.die(evalScope)
 
                 if (snapshotIsDirect) {
                     downstreamSet.removeDirectUpstream(scheduler, depth = snapshotDirectDepth)

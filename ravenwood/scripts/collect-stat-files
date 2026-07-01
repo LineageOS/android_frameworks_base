@@ -35,27 +35,23 @@ fi
 
 modules=("$@")
 
-for m in "${modules[@]}"; do
-    echo "Processing $m..."
+process_module() {
+    local m="$1"
+    local out_msg="Processing $m...
+"
+    local size
+    local lines
 
     # Test stats files. Just combine all the files, but keep the header line.
-    out=/tmp/Ravenwood-stats_${m}_latest.csv
-    files=(/tmp/Ravenwood-stats_${m}-${marker}*.csv)
+    local out=/tmp/Ravenwood-stats_${m}_latest.csv
+    local files=(/tmp/Ravenwood-stats_${m}-${marker}*.csv)
     if (( ${#files[@]} > 0 )); then
         rm -f "$out"
-        {
-            first=1
-            for f in "${files[@]}"; do
-                if (( first )) ; then
-                    cat "$f"
-                    first=0
-                else
-                    sed -e '1d' "$f"
-                fi
-            done
-        } > $out
-        echo "  Generated $out" 1>&2
-        ls -l "$out"
+        awk 'FNR==1 && NR!=1 {next} {print}' "${files[@]}" > "$out"
+        lines=$(wc -l < "$out")
+        size=$(stat -c %s "$out")
+        out_msg+="Generated $out ($lines lines, $size bytes)
+"
     fi
 
     # Exp-api call stas. We sum up all the lines.
@@ -64,8 +60,15 @@ for m in "${modules[@]}"; do
     if (( ${#files[@]} > 0 )); then
         rm -f "$out"
         awk '{stats[$1] += $2} END {for (k in stats) print k, stats[k]}' "${files[@]}" | sort > $out
-        echo "  Generated $out" 1>&2
-        ls -l "$out"
+        lines=$(wc -l < "$out")
+        size=$(stat -c %s "$out")
+        out_msg+="Generated $out ($lines lines, $size bytes)
+"
     fi
+    printf "%s" "$out_msg"
+}
 
+for m in "${modules[@]}"; do
+    process_module "$m" &
 done
+wait

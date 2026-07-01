@@ -47,8 +47,10 @@ android_library {
         "com.android.systemui.agenticon_api",
         "com.android.systemui.commandqueue_api",
         "com.android.systemui.demomode_api",
+        "com.android.systemui.lifecycle_api",
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui.user.data_api",
+        "com.android.systemui.user.domain_api",
         "com.android.systemui_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
@@ -65,6 +67,7 @@ java_library {
         "SystemUISharedLib",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_main",
+        "com.android.systemui.lifecycle_api",
         "com.android.systemui_api",
         // go/keep-sorted end
     ],
@@ -88,6 +91,7 @@ android_library {
         "com.android.systemui.agenticon_main",
         "com.android.systemui.commandqueue_api",
         "com.android.systemui.demomode_api",
+        "com.android.systemui.lifecycle_api",
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui.user.data_api",
         "com.android.systemui.util.concurrency_api",

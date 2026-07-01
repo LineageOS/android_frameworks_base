@@ -25,6 +25,7 @@ flag {
 
 flag {
     name: "enable_intent_classification"
+    is_exported: true
     namespace: "private_compute"
     description: "Enable egress query intent classification"
     bug: "507469257"

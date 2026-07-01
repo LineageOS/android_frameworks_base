@@ -33,6 +33,7 @@ import com.android.systemui.kairos.LocalNetwork
 import com.android.systemui.kairos.MutableEvents
 import com.android.systemui.kairos.TransactionEffectScope
 import com.android.systemui.kairos.TransactionScope
+import com.android.systemui.kairos.changes
 import com.android.systemui.kairos.groupByKey
 import com.android.systemui.kairos.init
 import com.android.systemui.kairos.internal.util.childScope
@@ -257,13 +258,15 @@ internal class BuildScopeImpl(
             Output<A>(
                 nameData,
                 onDeath = { subRef.set(Maybe.absent) },
-                onDeactivated = { (childScope.coroutineContext.job as CompletableJob).complete() },
-                onEmit = onEmit@{ output ->
-                        subRef.get()?.whenPresent {
-                            // Not cancelled, safe to emit
-                            block(effectScope, output)
-                        }
-                    },
+                onDeactivated = {
+                    scheduleJobCompletion(childScope.coroutineContext.job as CompletableJob)
+                },
+                onEmit = { output ->
+                    subRef.get()?.whenPresent {
+                        // Not cancelled, safe to emit
+                        block(effectScope, output)
+                    }
+                },
             )
         // Defer, in case any EventsLoops / StateLoops still need to be set
         deferAction {
@@ -355,15 +358,13 @@ internal class BuildScopeImpl(
                     scope.launchImmediate {
                         network
                             .transaction("buildEvents") {
-                                val effectJob =
-                                    reenterBuildScope(this@BuildScopeImpl, scope).launchEffect(
-                                        nameData + "activatedBuilderEffect"
-                                    ) {
-                                        builder(emitterAndScope.second)
-                                        stopEmitter.emit(Unit)
-                                        (scope.coroutineContext.job as CompletableJob).complete()
-                                    }
-                                effectJob
+                                reenterBuildScope(this@BuildScopeImpl, scope).launchEffect(
+                                    nameData + "activatedBuilderEffect"
+                                ) {
+                                    builder(emitterAndScope.second)
+                                    stopEmitter.emit(Unit)
+                                    (scope.coroutineContext.job as CompletableJob).complete()
+                                }
                             }
                             .await()
                             .join()
@@ -426,11 +427,7 @@ internal class BuildScopeImpl(
     ): BuildScopeImpl {
         // Ensure that once this transaction is done, the new child scope enters the completing
         // state (kept alive so long as there are child jobs).
-        scheduleOutput(
-            OneShot(nameData + "completeJob") {
-                (newCoroutineScope.coroutineContext.job as CompletableJob).complete()
-            }
-        )
+        scheduleJobCompletion(newCoroutineScope.coroutineContext.job as CompletableJob)
         return BuildScopeImpl(
             nameData,
             epoch,

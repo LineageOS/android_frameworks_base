@@ -749,8 +749,8 @@ public class RootTaskTests extends WindowTestsBase {
 
     @Test
     public void testShouldSleepActivities() {
-        final Task task = new TaskBuilder(mSupervisor).build();
-        task.mDisplayContent = mock(DisplayContent.class);
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+
         // When focused activity and keyguard is going away, we should not sleep regardless
         // of the display state, but keyguard-going-away should only take effects on default
         // display because the keyguard-going-away state of secondary displays are already the
@@ -759,6 +759,9 @@ public class RootTaskTests extends WindowTestsBase {
                 true /* displaySleeping */, true /* isDefaultDisplay */, false /* expected */);
         verifyShouldSleepActivities(task, true /* isVisibleTask */, true /* keyguardGoingAway */,
                 true /* displaySleeping */, false /* isDefaultDisplay */, true /* expected */);
+        // Verify that ActivityRecord#shouldBeVisible() respects the sleep state on non-default
+        // display when keyguard is going away.
+        assertFalse(task.getTopMostActivity().shouldBeVisible());
 
         // When not the focused root task, defer to display sleeping state.
         verifyShouldSleepActivities(task, false /* isVisibleTask */, true /* keyguardGoingAway */,

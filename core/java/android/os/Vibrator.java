@@ -46,6 +46,7 @@ import android.view.HapticFeedbackConstants;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.time.Duration;
 import java.util.concurrent.Executor;
 
 /**
@@ -836,14 +837,13 @@ public abstract class Vibrator {
     /**
      * Query the estimated duration of the given preset.
      *
-     * <p>The duration will be positive for presets that are supported and zero for the
-     * unsupported ones, in correspondence with {@link #isPresetSupported(int)}.
-     *
      * @param presetId Which preset to query for.
-     * @return The duration of the preset in milliseconds, or zero if the preset is not supported.
+     * @return The duration of the preset as a {@link Duration}.
+     * @throws IllegalArgumentException if the preset is not supported.
      */
     @FlaggedApi(Flags.FLAG_COMPOSITION_API)
-    public int getPresetDuration(
+    @NonNull
+    public Duration getPresetDuration(
             @VibrationEffect.Preset.PresetType int presetId) {
         return getInfo().getPresetDuration(presetId);
     }

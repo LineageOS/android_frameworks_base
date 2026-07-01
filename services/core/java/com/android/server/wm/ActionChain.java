@@ -188,7 +188,7 @@ public class ActionChain {
         if (transition.mController.getCollectingTransition() != mTransition) {
             Slog.e(TAG, "Mismatch between current collecting ("
                     + transition.mController.getCollectingTransition() + ") and chain ("
-                    + transition + ")");
+                    + transition + ")", new Throwable());
             return null;
         }
         return transition;

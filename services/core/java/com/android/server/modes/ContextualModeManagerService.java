@@ -757,9 +757,9 @@ public final class ContextualModeManagerService extends SystemService {
         int uid = Binder.getCallingUid();
         int userId = UserHandle.getUserId(uid);
         if (rule.getType() == AutomaticZenRule.TYPE_MANAGED) {
-            boolean isDeviceOwner = Binder.withCleanCallingIdentity(
-                    () -> mDevicePolicyManagerInternal.isActiveDeviceOwner(uid));
-            if (!isDeviceOwner) {
+            boolean isActiveDeviceManagementApp = Binder.withCleanCallingIdentity(
+                    () -> mDevicePolicyManagerInternal.isActiveDeviceManagementApp(uid));
+            if (!isActiveDeviceManagementApp) {
                 throw new IllegalArgumentException(
                         "Only Device Owners can use AutomaticZenRules with TYPE_MANAGED");
             }
@@ -1259,9 +1259,13 @@ public final class ContextualModeManagerService extends SystemService {
 
         // TODO(b/169395065) Figure out if this flow makes sense in Device Owner mode.
         return mConditionProviders.isPackageOrComponentAllowed(pkg, userId)
-                || (mDevicePolicyManagerInternal != null
+                || isDeviceOrProfileManagementApp(uid);
+    }
+
+    private boolean isDeviceOrProfileManagementApp(int uid) {
+        return mDevicePolicyManagerInternal != null
                 && (mDevicePolicyManagerInternal.isActiveProfileOwner(uid)
-                || mDevicePolicyManagerInternal.isActiveDeviceOwner(uid)));
+                || mDevicePolicyManagerInternal.isActiveDeviceManagementApp(uid));
     }
 
     private boolean checkPolicyAccess(String pkg) {

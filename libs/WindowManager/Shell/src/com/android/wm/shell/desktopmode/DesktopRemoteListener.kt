@@ -43,6 +43,22 @@ constructor(
     private var remoteListener:
         SingleInstanceRemoteListener<DesktopTasksController, IDesktopTaskListener>? =
         null
+    private lateinit var deskChangeListener: DeskChangeListener
+    private val visibleTasksListener: VisibleTasksListener =
+        object : VisibleTasksListener {
+            override fun onTasksVisibilityChanged(displayId: Int, visibleTasksCount: Int) {
+                // protolog:skip-transform
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "$TAG: onVisibilityChanged display=%d visible=%d",
+                    displayId,
+                    visibleTasksCount,
+                )
+                remoteListener?.call { l ->
+                    l.onTasksVisibilityChanged(displayId, visibleTasksCount)
+                }
+            }
+        }
 
     /**
      * Registers the remote listener to receive desktop mode transition callbacks.
@@ -51,20 +67,22 @@ constructor(
      */
     fun register(
         remoteDesktopTaskListener:
-            SingleInstanceRemoteListener<DesktopTasksController, IDesktopTaskListener>
+            SingleInstanceRemoteListener<DesktopTasksController, IDesktopTaskListener>,
+        userId: Int,
     ) {
         remoteListener = remoteDesktopTaskListener
         if (!::deskChangeListener.isInitialized) deskChangeListener = createDeskChangeListener()
-        with(userRepositories.current) {
+        with(userRepositories.getProfile(userId)) {
             addDeskChangeListener(deskChangeListener, mainExecutor)
             addVisibleTasksListener(visibleTasksListener, mainExecutor)
         }
     }
 
     /** Unregisters the current remote listener and stops further callbacks. */
-    fun unregister() {
+    fun unregister(userId: Int) {
+        val repository = userRepositories.getProfile(userId)
         if (::deskChangeListener.isInitialized) {
-            userRepositories.current.removeDeskChangeListener(deskChangeListener)
+            repository.removeDeskChangeListener(deskChangeListener)
         } else {
             // protolog:skip-transform
             ProtoLog.v(
@@ -72,7 +90,7 @@ constructor(
                 "$TAG: unregister() invoked with uninitialized deskChangeListener",
             )
         }
-        userRepositories.current.removeVisibleTasksListener(visibleTasksListener)
+        repository.removeVisibleTasksListener(visibleTasksListener)
         remoteListener = null
     }
 
@@ -131,8 +149,6 @@ constructor(
             l.onTaskbarCornerRoundingUpdate(hasTasksRequiringTaskbarRounding, displayId)
         }
     }
-
-    private lateinit var deskChangeListener: DeskChangeListener
 
     private fun createDeskChangeListener(): DeskChangeListener =
         object : DeskChangeListener {
@@ -207,8 +223,12 @@ constructor(
 
             override fun onTaskAppearingInDesk(taskId: Int, displayId: Int, deskId: Int) {
                 if (shellController.isOverviewVisible(displayId) != true) return
-                if (recentsTransitionStateTracker
-                    .forDisplay(displayId)?.isRecentsTransitionRunning() == true) return
+                if (
+                    recentsTransitionStateTracker
+                        .forDisplay(displayId)
+                        ?.isRecentsTransitionRunning() == true
+                )
+                    return
                 // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
@@ -219,22 +239,6 @@ constructor(
                 )
                 remoteListener?.call { l ->
                     l.onTaskAppearingInDeskWithOverviewShowing(taskId, displayId, deskId)
-                }
-            }
-        }
-
-    private val visibleTasksListener: VisibleTasksListener =
-        object : VisibleTasksListener {
-            override fun onTasksVisibilityChanged(displayId: Int, visibleTasksCount: Int) {
-                // protolog:skip-transform
-                ProtoLog.v(
-                    WM_SHELL_DESKTOP_MODE,
-                    "$TAG: onVisibilityChanged display=%d visible=%d",
-                    displayId,
-                    visibleTasksCount,
-                )
-                remoteListener?.call { l ->
-                    l.onTasksVisibilityChanged(displayId, visibleTasksCount)
                 }
             }
         }

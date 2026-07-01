@@ -17,6 +17,7 @@
 package android.service.ondeviceintelligence;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2;
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
@@ -39,12 +40,14 @@ import android.app.ondeviceintelligence.IListFeaturesCallback;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager.StateParams;
+import android.app.ondeviceintelligence.contentprotection.ContentProtectionModel;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
 import android.app.ondeviceintelligence.embedding.EmbeddingModel;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelListCallback;
-import android.app.ondeviceintelligence.imagedescription.ImageDescriptionModel;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
+import android.app.ondeviceintelligence.imagedescription.ImageDescriptionModel;
 import android.content.Intent;
 import android.os.Binder;
 import android.os.Bundle;
@@ -324,6 +327,17 @@ public abstract class OnDeviceIntelligenceService extends Service {
                             obtainMessage(
                                     OnDeviceIntelligenceService::onInferenceServiceDisconnected,
                                     OnDeviceIntelligenceService.this));
+                }
+
+                @Override
+                public void fetchContentProtectionModel(int callerUid,
+                        IContentProtectionModelCallback callback) {
+                    Objects.requireNonNull(callback);
+                    mHandler.executeOrSendMessage(
+                            obtainMessage(
+                                    OnDeviceIntelligenceService::onFetchContentProtectionModel,
+                                    OnDeviceIntelligenceService.this, callerUid,
+                                    wrapContentProtectionModelCallback(callback)));
                 }
             };
         }
@@ -734,6 +748,23 @@ public abstract class OnDeviceIntelligenceService extends Service {
                         "Service unavailable"));
     }
 
+    /**
+     * Invoked when the caller requests to fetch the content protection model.
+     *
+     * @param callerUid UID of the caller that initiated this call chain.
+     * @param callback Callback to populate with the {@link ContentProtectionModel}.
+     */
+    @FlaggedApi(FLAG_ENABLE_INTENT_CLASSIFICATION)
+    public void onFetchContentProtectionModel(
+            int callerUid,
+            @NonNull OutcomeReceiver<ContentProtectionModel,
+                    OnDeviceIntelligenceException> callback) {
+        callback.onError(
+                new OnDeviceIntelligenceException(
+                        OnDeviceIntelligenceException.PROCESSING_ERROR_SERVICE_UNAVAILABLE,
+                        "Service unavailable"));
+    }
+
     private OutcomeReceiver<List<EmbeddingModel>, OnDeviceIntelligenceException>
             wrapEmbeddingModelListCallback(IEmbeddingModelListCallback callback) {
         return new OutcomeReceiver<>() {
@@ -817,6 +848,32 @@ public abstract class OnDeviceIntelligenceService extends Service {
         return new OutcomeReceiver<>() {
             @Override
             public void onResult(ImageDescriptionModel result) {
+                try {
+                    callback.onSuccess(result);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error sending result: " + e);
+                }
+            }
+
+            @Override
+            public void onError(OnDeviceIntelligenceException exception) {
+                try {
+                    callback.onFailure(
+                            exception.getErrorCode(),
+                            exception.getMessage(),
+                            exception.getErrorParams());
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Error sending failure: " + e);
+                }
+            }
+        };
+    }
+
+    private OutcomeReceiver<ContentProtectionModel, OnDeviceIntelligenceException>
+            wrapContentProtectionModelCallback(IContentProtectionModelCallback callback) {
+        return new OutcomeReceiver<>() {
+            @Override
+            public void onResult(ContentProtectionModel result) {
                 try {
                     callback.onSuccess(result);
                 } catch (RemoteException e) {

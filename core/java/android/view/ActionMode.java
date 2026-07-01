@@ -17,10 +17,16 @@
 package android.view;
 
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Rect;
+import android.os.LocaleList;
+import android.view.flags.Flags;
 
 /**
  * Represents a contextual mode of the user interface. Action modes can be used to provide
@@ -284,6 +290,36 @@ public abstract class ActionMode {
     public boolean isUiFocusable() {
         return true;
     }
+
+    /**
+     * Forward text selection data for ActionMode to process. The method is called when text
+     * selection changes. An implementation of this API processes the text selection data such as
+     * running the text classification task and handles the resulting actions, rendering them in the
+     * action bar.
+     *
+     * @param text The text of the text view. If the text is empty or null, it clears the previous
+     *     text selection and its action classification results, equivalent to calling
+     *     clearTextSelection().
+     * @param start The start of the selection. If this parameter is < 0 or > end, it throws an
+     *     IllegalArgumentException.
+     * @param end The end of the selection. If this parameter is < 0 or < start, it throws an
+     *     IllegalArgumentException.
+     * @param locales The locales of the texts/view/selection. If it is empty, a default/unknown
+     *     locale will be used.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
+    public void setTextSelection(
+            @Nullable CharSequence text, int start, int end, @NonNull LocaleList locales) {}
+
+    /**
+     * Clear the text selection. The method is called when the previous text selection needs to be
+     * cleared. Calling it will also clear the actions resulted from previous text selection set by
+     * setTextSelection.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_FORWARD_TEXT_SELECTION_TO_SYSTEMUI)
+    public void clearTextSelection() {}
 
     /**
      * Callback interface for action modes. Supplied to

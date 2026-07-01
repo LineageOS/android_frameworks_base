@@ -16,6 +16,7 @@
 
 package com.android.systemui.apps.shared.model
 
+import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 
 data class UserVisibleAppModel(
@@ -24,4 +25,5 @@ data class UserVisibleAppModel(
     val className: String,
     val launcherLabel: CharSequence,
     @DrawableRes val applicationIconRes: Int,
+    val icon: Drawable,
 )

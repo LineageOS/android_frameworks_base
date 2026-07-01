@@ -26,6 +26,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
+import android.content.pm.UserInfo
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -37,6 +38,8 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.model.SelectedUserModel
+import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -243,6 +246,77 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
             assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
             assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
         }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun userSwitched_updatesState() =
+        kosmos.runTest {
+            // Start with initial user and assistant
+            val initialUser = fakeUserRepository.getSelectedUserInfo().userHandle
+            setPackageAsAssistantRoleHolderForUser(
+                packageName = ASSISTANT_APP_PACKAGE,
+                user = initialUser,
+            )
+
+            underTest.start()
+            assertThat(agentIconRepository.defaultState).isNotNull()
+            assertThat(agentIconRepository.defaultState!!.packageName)
+                .isEqualTo(ASSISTANT_APP_PACKAGE)
+
+            // WHEN we switch to a new user with a different assistant package
+            val newUserHandle = UserHandle.of(10)
+            val newUserInfo = UserInfo(10, "new_user", 0)
+            setPackageAsAssistantRoleHolderForUser(
+                packageName = "com.example.new.assistant",
+                user = newUserHandle,
+            )
+            fakeUserRepository.selectedUser.value =
+                SelectedUserModel(newUserInfo, SelectionStatus.SELECTION_COMPLETE)
+            fakeExecutor.runAllReady()
+
+            // THEN the state is updated for the new user
+            val defaultState = agentIconRepository.defaultState
+            assertThat(defaultState).isNotNull()
+            assertThat(defaultState!!.packageName).isEqualTo("com.example.new.assistant")
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun userUnlocked_updatesState() =
+        kosmos.runTest {
+            val user = fakeUserRepository.getSelectedUserInfo().userHandle
+
+            // Start with user locked
+            fakeUserRepository.setUserUnlocked(user, false)
+            setPackageAsAssistantRoleHolderForUser(packageName = null, user = user)
+
+            underTest.start()
+            assertThat(agentIconRepository.defaultState).isNull()
+
+            // WHEN the data is loaded & the user is unlocked
+            setPackageAsAssistantRoleHolderForUser(packageName = ASSISTANT_APP_PACKAGE, user = user)
+            fakeUserRepository.setUserUnlocked(user, true)
+            fakeExecutor.runAllReady()
+
+            // THEN the state is updated
+            val defaultState = agentIconRepository.defaultState
+            assertThat(defaultState).isNotNull()
+            assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+        }
+
+    private fun Kosmos.setPackageAsAssistantRoleHolderForUser(
+        packageName: String?,
+        user: UserHandle,
+    ) {
+        if (packageName != null) {
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(listOf(packageName))
+            setUpPackageManagerForAssistant(packageName)
+        } else {
+            whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), eq(user)))
+                .thenReturn(emptyList())
+        }
+    }
 
     private fun Kosmos.setUpPackageManagerForAssistant(packageName: String) {
         val appInfo = ApplicationInfo().apply { this.packageName = packageName }

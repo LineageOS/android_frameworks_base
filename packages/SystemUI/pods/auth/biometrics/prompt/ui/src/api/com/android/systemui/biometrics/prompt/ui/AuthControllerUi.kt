@@ -115,4 +115,11 @@ public interface AuthControllerUi {
         width: Int,
         height: Int,
     )
+
+    /**
+     * Called when the next translation offset is updated.
+     *
+     * @param offset the new next translation offset
+     */
+    fun onNextTranslationOffsetUpdated(offset: Int)
 }

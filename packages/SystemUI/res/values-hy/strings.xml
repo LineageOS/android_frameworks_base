@@ -1503,6 +1503,8 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Հաստատեք փոփոխությունը <xliff:g id="DEVICE">%s</xliff:g> սարքի համար"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Սահեցրեք մատը՝ ավելին իմանալու համար"</string>
     <string name="retry_face" msgid="416380073082560186">"Նորից փորձեք դեմքով իսկորոշումը"</string>
+    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
+    <skip />
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Բեռնման խորհուրդներ"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Մեդիա"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Թաքցնե՞լ <xliff:g id="APP_NAME">%1$s</xliff:g>-ի մեդիա աշխատաշրջանի կառավարման տարրը։"</string>
@@ -1948,41 +1950,24 @@
     <string name="av_live_captions" msgid="802763867449401889">"Կենդանի ենթագրեր"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Որոշ էֆեկտներ կարող են չաշխատել ձեր խոսափողի հետ։"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Հետ"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3183977983693131333) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (8797965076958421047) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (7359479985998865443) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (1446512407898715752) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3183977983693131333">"Մարտկոցի լիցքը՝ <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="8797965076958421047">"Ձախ՝ <xliff:g id="LEFT_BATTERY_PERCENTAGE">%1$s</xliff:g> • Աջ՝ <xliff:g id="RIGHT_BATTERY_PERCENTAGE">%2$s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="7359479985998865443">"Ձախ սարքի մարտկոցի լիցքը՝ <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="1446512407898715752">"Աջ սարքի մարտկոցի լիցքը՝ <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
     <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Լսողական սարքի կառավարում"</string>
-    <!-- no translation found for accessibility_hearing_device_preset_change (4110766860269871750) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left (3142614537651358181) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right (8654603669603433427) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_change_feedback (5761447854030384829) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left_feedback (1571183892973339890) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right_feedback (3391284021924029981) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_down (8839197833974267687) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_up (4479422517860199455) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left (3768985938519432233) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right (4754534291302971726) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_change_feedback (1574841452613412805) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left_feedback (5289214478296948579) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right_feedback (7962900597674530427) -->
-    <skip />
+    <string name="accessibility_hearing_device_preset_change" msgid="4110766860269871750">"Փոխել կարգավոր․ հավաքածուները"</string>
+    <string name="accessibility_hearing_device_preset_left" msgid="3142614537651358181">"Կարգավոր․ հավաքածուներ (ձախ)"</string>
+    <string name="accessibility_hearing_device_preset_right" msgid="8654603669603433427">"Կարգավոր․ հավաքածուներ (աջ)"</string>
+    <string name="accessibility_hearing_device_preset_change_feedback" msgid="5761447854030384829">"Կարգավորումների հավաքածու՝ <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_left_feedback" msgid="1571183892973339890">"Կարգավորումների հավաքածուներ (ձախ)՝ <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_right_feedback" msgid="3391284021924029981">"Կարգավորումների հավաքածուներ (աջ)՝ <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_ambient_down" msgid="8839197833974267687">"Իջեցնել շրջակա ձայնը"</string>
+    <string name="accessibility_hearing_device_ambient_up" msgid="4479422517860199455">"Բարձրացնել շրջակա ձայնը"</string>
+    <string name="accessibility_hearing_device_ambient_left" msgid="3768985938519432233">"Ձախ կողմ"</string>
+    <string name="accessibility_hearing_device_ambient_right" msgid="4754534291302971726">"Աջ կողմ"</string>
+    <string name="accessibility_hearing_device_ambient_change_feedback" msgid="1574841452613412805">"Շրջակա ձայնի ուժգնությունը՝ <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_left_feedback" msgid="5289214478296948579">"Ձախ կողմում շրջակա ձայնի ուժգնությունը՝ <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_right_feedback" msgid="7962900597674530427">"Աջ կողմում շրջակա ձայնի ուժգնությունը՝ <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Փոփոխել"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Տեղափոխել"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Հեռացնել բոլորը"</string>

@@ -69,9 +69,10 @@ class PreferenceScreenRegistryTest {
     }
 
     private fun setMetadataFactory(screenKey: String, factory: PreferenceScreenMetadataFactory) {
-        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1, Consumer { initializer ->
-            initializer.put(screenKey, factory)
-        })
+        val testFactories =
+            FixedArrayMap<String, PreferenceScreenMetadataFactory>(1, Consumer { initializer ->
+                initializer.put(screenKey, factory)
+            })
         PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
         PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
     }
@@ -245,21 +246,21 @@ class PreferenceScreenRegistryTest {
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onKeyAndInexistentFactory_returnsNull() {
+    fun createScreenInstanceForMetadata_onKeyAndInexistentFactory_returnsNull() = runBlocking {
         val result = PreferenceScreenRegistry.createScreenInstanceForMetadata(context, notAScreenKey, mMockApiContext)
 
         assertThat(result).isNull()
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onNullKey_returnsNull() {
+    fun createScreenInstanceForMetadata_onNullKey_returnsNull() = runBlocking {
         val result = PreferenceScreenRegistry.createScreenInstanceForMetadata(context, null, mMockApiContext)
 
         assertThat(result).isNull()
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onValidKey_returnsMetadata() {
+    fun createScreenInstanceForMetadata_onValidKey_returnsMetadata() = runBlocking {
         setMetadataFactory(screenKey) { mockScreen }
 
         val result = PreferenceScreenRegistry.createScreenInstanceForMetadata(context, screenKey, mMockApiContext)
@@ -268,7 +269,7 @@ class PreferenceScreenRegistryTest {
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onNotParameterizedFactory_returnsMetadata() {
+    fun createScreenInstanceForMetadata_onNotParameterizedFactory_returnsMetadata() = runBlocking {
         val factory = PreferenceScreenMetadataFactory { mockScreen }
 
         val result = PreferenceScreenRegistry.createScreenInstanceForMetadata(context, factory, mMockApiContext)
@@ -277,7 +278,7 @@ class PreferenceScreenRegistryTest {
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onParameterizedFactory_flagEnabled_returnsMetadata() {
+    fun createScreenInstanceForMetadata_onParameterizedFactory_flagEnabled_returnsMetadata() = runBlocking {
         setCatalystUseKeyParameters(true)
         val schema = KeyParametersSchema {
             parameter("id", R.string.required_param_purpose, type = AnyString)
@@ -297,7 +298,7 @@ class PreferenceScreenRegistryTest {
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onParameterizedFactory_flagEnabled_noParameters_returnsNull() {
+    fun createScreenInstanceForMetadata_onParameterizedFactory_flagEnabled_noParameters_returnsNull() = runBlocking {
         setCatalystUseKeyParameters(true)
         val factory = object : TestParameterizedFactory {
             override fun keyParameters(context: Context, apiContext: ApiContext): Flow<ValidatedKeyParameters> = flowOf()
@@ -309,7 +310,7 @@ class PreferenceScreenRegistryTest {
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onParameterizedFactory_flagDisabled_returnsMetadata() {
+    fun createScreenInstanceForMetadata_onParameterizedFactory_flagDisabled_returnsMetadata() = runBlocking {
         setCatalystUseKeyParameters(false)
         val args = Bundle().apply { putString("id", "123") }
         val factory = object : TestParameterizedFactory {
@@ -326,7 +327,7 @@ class PreferenceScreenRegistryTest {
     }
 
     @Test
-    fun createScreenInstanceForMetadata_onParameterizedFactory_flagDisabled_noParameters_returnsNull() {
+    fun createScreenInstanceForMetadata_onParameterizedFactory_flagDisabled_noParameters_returnsNull() = runBlocking {
         setCatalystUseKeyParameters(false)
         val factory = object : TestParameterizedFactory {
             override fun parameters(context: Context): Flow<Bundle> = flowOf()
@@ -335,6 +336,22 @@ class PreferenceScreenRegistryTest {
         val result = PreferenceScreenRegistry.createScreenInstanceForMetadata(context, factory, mMockApiContext)
 
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun getScreenKeyForPreference_resolvesMappingAfterEagerInit() = runBlocking {
+        val targetPrefKey = "target_pref_key"
+        val targetScreenKey = "target_screen_key"
+        val factory = PreferenceScreenMetadataFactory {
+            PreferenceScreenRegistry.registerPreferenceToScreenMapping(targetPrefKey, targetScreenKey)
+            mockScreen
+        }
+        setMetadataFactory(targetScreenKey, factory)
+        PreferenceScreenRegistry.apiContextGenerator = { mMockApiContext }
+
+        val resolvedScreenKey = PreferenceScreenRegistry.getScreenKeyForPreference(context, targetPrefKey)
+
+        assertThat(resolvedScreenKey).isEqualTo(targetScreenKey)
     }
 
     interface TestParameterizedFactory : PreferenceScreenMetadataParameterizedFactory {

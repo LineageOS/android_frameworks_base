@@ -24,6 +24,7 @@ import android.app.appfunctions.IIsAppFunctionEnabledCallback;
 import android.app.appfunctions.ISetAppFunctionEnabledCallback;
 import android.app.appfunctions.IExecuteAppFunctionCallback;
 import android.app.appfunctions.IAppFunctionExecutor;
+import android.app.appfunctions.IAppFunctionSessionLifecycleCallback;
 import android.app.appfunctions.IObserveAppFunctionChangesCallback;
 import android.app.appfunctions.IGetAppFunctionStatesCallback;
 import android.app.appfunctions.AppFunctionName;
@@ -96,4 +97,11 @@ interface IAppFunctionManager {
         in String callingPackageName,
         int targetUserId,
         in IGetAppFunctionActivityStatesCallback callback);
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = android.Manifest.permission.EXECUTE_APP_FUNCTIONS, conditional = true)")
+    void createSession(
+        in String callingPackage,
+        int targetUserId,
+        in IAppFunctionSessionLifecycleCallback lifecycleCallback
+    );
 }

@@ -86,3 +86,11 @@ flag {
     description: "Enables dynamic icons and badging in the launcher"
     bug: "472296334"
 }
+
+flag {
+     namespace: "backstage_power"
+     name: "anomaly_treatments_platform"
+     is_exported: true
+     description: "Gates the platform-side infrastructure for anomaly treatments (crash/kill)."
+     bug: "527171058"
+}

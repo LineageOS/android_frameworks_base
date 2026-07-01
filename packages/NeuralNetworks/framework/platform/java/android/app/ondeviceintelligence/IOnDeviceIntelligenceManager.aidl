@@ -44,6 +44,9 @@ import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelC
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
 import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
+import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 
 
 /**
@@ -129,4 +132,13 @@ interface IOnDeviceIntelligenceManager {
       @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q2)")
       void requestTokenInfoWithContent(in Feature feature, in Content content, in  AndroidFuture cancellationSignalFuture,
                                                                 in ITokenInfoCallback tokenInfocallback) = 19;
+
+      @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
+      @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)")
+      void fetchContentProtectionModel(in IContentProtectionModelCallback callback) = 21;
+
+      @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)")
+      @JavaPassthrough(annotation="@android.annotation.FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)")
+      void scanContent(in Feature feature, in ProtectionRequest request, in AndroidFuture cancellationSignalFuture, in IContentProtectionCallback callback) = 22;
  }
+

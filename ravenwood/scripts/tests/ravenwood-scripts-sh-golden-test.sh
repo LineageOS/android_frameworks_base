@@ -87,6 +87,15 @@ date() {
 }
 export -f date
 
+# Mock m command to avoid actual builds.
+m() {
+    echo "Mocked m: $*"
+    if [[ "$M_FAIL" == "1" ]] ; then
+        return 1
+    fi
+}
+export -f m
+
 # Print the whole command line, and execute it.
 run() {
     echo "Running: $*"
@@ -146,7 +155,7 @@ run_all_commands() {
     run_test "Run specific tests with -s (long option)" run-ravenwood-tests-wrapper --smoke TestX TestY
 
     run_test "Run specific tests with -m with more flags" run-ravenwood-tests-wrapper -m TestX -m "TestY TestZ" -t
-    run_test "Run specific tests with -m with more flags (long option)" run-ravenwood-tests-wrapper --test-module TestX --test-module "TestY TestZ" --no-build
+    run_test "Run specific tests with -m with more flags (long option)" run-ravenwood-tests-wrapper --test-module TestX --test-module "TestY TestZ" --test
 
     run_test "Inclusion" run-ravenwood-tests-wrapper -f '(Test[2345])'
     run_test "Inclusion (long option)" run-ravenwood-tests-wrapper --include-re '(Test[2345])'
@@ -172,7 +181,18 @@ run_all_commands() {
     run_test "Clean output (long option)" run-ravenwood-tests-wrapper --clean-output
 
     run_test "Live logcat" run-ravenwood-tests-wrapper -t
-    run_test "Live logcat (long option)" run-ravenwood-tests-wrapper --no-build
+    run_test "Live logcat (long option)" run-ravenwood-tests-wrapper --test
+
+    run_test "Build only" run-ravenwood-tests-wrapper -b
+    run_test "Build only (long option)" run-ravenwood-tests-wrapper --build
+
+    run_test "Ravenrunner" run-ravenwood-tests-wrapper -p
+    run_test "Ravenrunner (long option)" run-ravenwood-tests-wrapper --ravenrunner
+    run_test "Ravenrunner no build" run-ravenwood-tests-wrapper -p -t
+    run_test "Ravenrunner build only" run-ravenwood-tests-wrapper -p -b
+    M_FAIL=1 run_test "Ravenrunner build only with build failure" run-ravenwood-tests-wrapper -p -b
+    run_test "Ravenrunner with debugger fallback" run-ravenwood-tests-wrapper -p -w
+    run_test "Ravenrunner with device fallback" run-ravenwood-tests-wrapper -p -D
 
     RAVENWOOD_LOG_OUT=- run_test "No live logcat" run-ravenwood-tests-wrapper -T
     RAVENWOOD_LOG_OUT=- run_test "No live logcat (long option)" run-ravenwood-tests-wrapper --no-live-log

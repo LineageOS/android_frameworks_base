@@ -54,6 +54,7 @@ constructor(
     fun startEntireScreenMediaProjection(wmHelper: WindowManagerStateHelper) {
         clickStartMediaProjectionButton()
         chooseEntireScreenOption()
+        if (isComposeUI) selectDisplayCompose()
         startScreenSharing()
         wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
     }
@@ -64,8 +65,13 @@ constructor(
     ) {
         clickStartMediaProjectionButton()
         chooseSingleAppOption()
-        startScreenSharing()
-        selectTargetApp(targetApp.appName)
+        if (isComposeUI) {
+            selectTargetApp(targetApp.appName)
+            startScreenSharing()
+        } else {
+            startScreenSharing()
+            selectTargetApp(targetApp.appName)
+        }
         wmHelper
             .StateSyncBuilder()
             .withAppTransitionIdle()
@@ -125,19 +131,33 @@ constructor(
     }
 
     private fun chooseEntireScreenOption() {
-        findObject(By.res(SYSTEMUI_PACKAGE, SCREEN_SHARE_SPINNER_ID)).also { it.click() }
-        // Screen recording is "Record entire screen" while screen sharing is "Share entire screen"
-        findObject(By.textContains("entire screen")).also { it.click() }
+        if (isComposeUI) {
+            findObject(By.res(SHARE_ENTIRE_SCREEN_TEST_TAG)).also { it.click() }
+        } else {
+            findObject(By.res(SYSTEMUI_PACKAGE, SCREEN_SHARE_SPINNER_ID)).also { it.click() }
+            // Screen recording is "Record entire screen" while screen sharing is "Share entire screen"
+            findObject(By.textContains("entire screen")).also { it.click() }
+        }
+    }
+
+    private fun selectDisplayCompose() {
+        val contentList = findObject(By.res(SHARE_CONTENT_LIST_TEST_TAG))
+        contentList.findObject(By.clickable(true)).also { it.click() }
     }
 
     private fun chooseSingleAppOption() {
-        findObject(By.res(SYSTEMUI_PACKAGE, SCREEN_SHARE_SPINNER_ID)).also { it.click() }
-        // Screen recording is "Record one app" while screen sharing is "Share one app"
-        retryIfStaleObject { findObject(By.textContains("one app")).also { it.click() } }
+        if (isComposeUI) {
+            findObject(By.res(SHARE_APP_WINDOW_TEST_TAG)).also { it.click() }
+        } else {
+            findObject(By.res(SYSTEMUI_PACKAGE, SCREEN_SHARE_SPINNER_ID)).also { it.click() }
+            // Screen recording is "Record one app" while screen sharing is "Share one app"
+            retryIfStaleObject { findObject(By.textContains("one app")).also { it.click() } }
+        }
     }
 
     private fun startScreenSharing() {
-        retryIfStaleObject { findObject(By.res(ACCEPT_RESOURCE_ID)).also { it.click() } }
+        val buttonId = if (isComposeUI) SHARE_BUTTON_TEST_TAG else ACCEPT_RESOURCE_ID
+        retryIfStaleObject { findObject(By.res(buttonId)).also { it.click() } }
     }
 
     private fun selectTargetApp(targetAppName: String) {
@@ -177,6 +197,10 @@ constructor(
         const val TAG: String = "StartMediaProjectionAppHelper"
         const val TIMEOUT: Long = 5000L
         const val ACCEPT_RESOURCE_ID: String = "android:id/button1"
+        const val SHARE_BUTTON_TEST_TAG: String = "ShareButton"
+        const val SHARE_CONTENT_LIST_TEST_TAG: String = "ShareContentList"
+        const val SHARE_APP_WINDOW_TEST_TAG: String = "ShareAppWindowOption"
+        const val SHARE_ENTIRE_SCREEN_TEST_TAG: String = "ShareEntireScreenOption"
         const val START_MEDIA_PROJECTION_BUTTON_ID: String = "button_start_mp"
         const val START_MEDIA_PROJECTION_NEW_INTENT_BUTTON_ID: String = "button_start_mp_new_intent"
         const val SCREEN_SHARE_SPINNER_ID: String = "screen_share_mode_options"

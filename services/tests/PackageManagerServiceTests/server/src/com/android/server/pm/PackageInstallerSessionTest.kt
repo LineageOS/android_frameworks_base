@@ -615,6 +615,13 @@ class PackageInstallerSessionTest {
         assertThat(expected.currentVerificationPolicy).isEqualTo(actual.currentVerificationPolicy)
     }
 
+    @Test
+    fun testSetSessionAllowedForUnknownSources() {
+        val session = createSession()
+        // Default should not throw
+        session.setSessionAllowedForUnknownSources()
+    }
+
     private fun assertInstallSourcesEquivalent(expected: InstallSource, actual: InstallSource) {
         assertThat(expected.mInstallerPackageName).isEqualTo(actual.mInstallerPackageName)
         assertThat(expected.mInitiatingPackageName).isEqualTo(actual.mInitiatingPackageName)

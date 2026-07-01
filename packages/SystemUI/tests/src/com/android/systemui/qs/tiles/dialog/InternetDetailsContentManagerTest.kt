@@ -1005,9 +1005,9 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     }
 
     @Test
-    fun updateContent_satelliteStarted_showSatelliteUI() {
+    fun updateContent_satelliteConnected_showSatelliteUI() {
         whenever(internetDetailsContentController.getCurrentSatelliteState())
-            .thenReturn(InternetDetailsContentController.SATELLITE_STARTED)
+            .thenReturn(InternetDetailsContentController.SATELLITE_CONNECTED)
         whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
         mobileDataLayout!!.visibility = View.GONE
 
@@ -1080,24 +1080,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                         strSat,
                     )
                 )
-        }
-    }
-
-    @Test
-    fun updateContent_satelliteStarted_mobileSwitchDisabled() {
-        whenever(internetDetailsContentController.hasActiveSubIdOnDds()).thenReturn(true)
-        whenever(internetDetailsContentController.isCarrierNetworkActive).thenReturn(true)
-        whenever(internetDetailsContentController.isMobileDataEnabled).thenReturn(false)
-        whenever(internetDetailsContentController.getCurrentSatelliteState())
-            .thenReturn(InternetDetailsContentController.SATELLITE_STARTED)
-        mobileToggleSwitch!!.isChecked = false
-        internetDetailsContentManager.updateContent(true)
-        bgExecutor.runAllReady()
-
-        internetDetailsContentManager.internetContentData.observe(
-            internetDetailsContentManager.lifecycleOwner!!
-        ) {
-            assertThat(mobileToggleSwitch!!.visibility).isEqualTo(View.INVISIBLE)
         }
     }
 

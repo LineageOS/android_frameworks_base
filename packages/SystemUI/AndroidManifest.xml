@@ -210,7 +210,8 @@
                 android:protectionLevel="signature" />
 
     <permission android:name="android.permission.CUSTOMIZE_SYSTEM_UI"
-        android:protectionLevel="signature|privileged" />
+        android:protectionLevel="signature|privileged|knownSigner"
+        android:knownCerts="@array/config_customize_sysui_known_signers" />
 
     <!-- Adding Quick Settings tiles -->
     <uses-permission android:name="android.permission.BIND_QUICK_SETTINGS_TILE" />

@@ -251,6 +251,7 @@ public final class PccSandboxManager {
         return false;
     }
 
+    // TODO(b/513168502): Implement rate limiting
     /**
      * Initiates an egress request from a PCC process.
      *
@@ -260,6 +261,13 @@ public final class PccSandboxManager {
      * @param request The base EgressRequest containing the payload and use-case.
      * @param executor The Executor on which the callback should be invoked.
      * @param callback The callback to receive the EgressResponse containing the status.
+     * @throws SecurityException If the calling application is not running in a valid Private
+     *     Compute Core sandbox.
+     * @throws IllegalArgumentException If the {@code request} is invalid.
+     * @throws IllegalStateException If the request cannot be processed due to the current state
+     *     of the system (e.g., missing consent or rate limit exceeded).
+     * @throws NullPointerException If {@code request}, {@code executor}, or {@code callback} is
+     *     {@code null}.
      */
     @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
     public <T extends EgressResponse> void egressData(
@@ -286,7 +294,7 @@ public final class PccSandboxManager {
                                                 callback.onError(
                                                         new PccEgressException(
                                                                 PccEgressException
-                                                                        .STATUS_FAILURE_UNKNOWN));
+                                                                        .ERROR_UNKNOWN));
                                             }
                                         });
                             } finally {

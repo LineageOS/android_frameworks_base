@@ -382,6 +382,7 @@ flag {
 flag {
     name: "use_three_button_sideloading_app_screen"
     namespace: "package_manager_service"
+    is_exported: true
     description: "Flag used to enable/disable three button sideloading app screen"
     bug: "522233838"
 }
@@ -392,5 +393,12 @@ flag {
     namespace: "package_manager_service"
     description: "Expose API for determining the original installer package and originating package for an install session"
     bug: "485810863"
+}
+
+flag {
+    name: "avoid_pms_lock_contention"
+    namespace: "system_performance"
+    description: "Avoid lock contention in PackageManagerService.setEnabledSettings for no-op changes."
+    bug: "528755271"
 }
 

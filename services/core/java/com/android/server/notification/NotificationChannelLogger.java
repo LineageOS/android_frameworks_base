@@ -16,7 +16,13 @@
 
 package com.android.server.notification;
 
+import static android.app.Flags.nmContextualDisplayLaunch;
+import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_HIGH;
+import static android.app.NotificationManager.IMPORTANCE_LOW;
+import static android.app.NotificationManager.IMPORTANCE_MAX;
+import static android.app.NotificationManager.IMPORTANCE_MIN;
+import static android.app.NotificationManager.IMPORTANCE_NONE;
 
 import android.annotation.NonNull;
 import android.app.NotificationChannel;
@@ -240,13 +246,44 @@ public interface NotificationChannelLogger {
      * @return Logging importance for a channel or notification: the regular importance, or
      *     IMPORTANCE_IMPORTANT_CONVERSATION for a HIGH-importance conversation tagged important.
      */
-    static int getLoggingImportance(@NonNull NotificationChannel channel, int importance) {
-        if (channel.getConversationId() == null || importance < IMPORTANCE_HIGH) {
-            return importance;
+    static int getLoggingImportance(NotificationChannel channel, int importance) {
+        final int logImportance = toLogImportance(importance);
+        if (channel == null || channel.getConversationId() == null
+                || importance < IMPORTANCE_HIGH) {
+            return logImportance;
         }
         return (channel.isImportantConversation())
                 ? NotificationEnums.IMPORTANCE_IMPORTANT_CONVERSATION
-                : importance;
+                : logImportance;
+    }
+
+    /**
+     * Converts an importance (one of the IMPORTANCE_ static constants as defined in
+     * NotificationManager) to the enum value used in emitted logs.
+     *
+     * @return the NotificationImportance enum value associated with the given importance.
+     */
+    static int toLogImportance(int importance) {
+        if (!nmContextualDisplayLaunch()) {
+            return importance;
+        }
+
+        switch (importance) {
+            case IMPORTANCE_NONE:
+                return NotificationEnums.IMPORTANCE_NONE;
+            case IMPORTANCE_MIN:
+                return NotificationEnums.IMPORTANCE_MIN;
+            case IMPORTANCE_LOW:
+                return NotificationEnums.IMPORTANCE_LOW;
+            case IMPORTANCE_DEFAULT:
+                return NotificationEnums.IMPORTANCE_DEFAULT;
+            case IMPORTANCE_HIGH:
+                return NotificationEnums.IMPORTANCE_HIGH;
+            case IMPORTANCE_MAX:
+                return NotificationEnums.IMPORTANCE_MAX;
+            default:
+                return NotificationEnums.IMPORTANCE_UNSPECIFIED;
+        }
     }
 
     /**

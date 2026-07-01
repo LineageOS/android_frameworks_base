@@ -209,6 +209,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_BIOMETRIC_SET_IS_AUTHENTICATION_DELAYED = 94 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_PAUSE_AUTHENTICATION = 95 << MSG_SHIFT;
     private static final int MSG_BIOMETRIC_ON_SURFACE_PACKAGE_AVAILABLE = 96 << MSG_SHIFT;
+    private static final int MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED = 97 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -448,6 +449,9 @@ public class CommandQueue extends IStatusBar.Stub implements
 
         /** @see IStatusBar#setIsAuthenticationDelayed(long, boolean) */
         default void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {}
+
+        /** @see IStatusBar#onNextTranslationOffsetUpdated(long, int) */
+        default void onNextTranslationOffsetUpdated(long requestId, int offset) {}
 
         /**
          * @see IStatusBar#setBiometicContextListener(IBiometricContextListener)
@@ -1307,6 +1311,17 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     @Override
+    public void onNextTranslationOffsetUpdated(long requestId, int offset) {
+        synchronized (mLock) {
+            SomeArgs args = SomeArgs.obtain();
+            args.argl1 = requestId;
+            args.argi1 = offset;
+            mHandler.obtainMessage(MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED, args)
+                    .sendToTarget();
+        }
+    }
+
+    @Override
     public void resumeAuthentication(long sessionId) {
         synchronized (mLock) {
             SomeArgs args = SomeArgs.obtain();
@@ -2055,6 +2070,16 @@ public class CommandQueue extends IStatusBar.Stub implements
                                 (SurfacePackage) someArgs.arg1 /* surfacePackage */,
                                 someArgs.argi1 /* width */,
                                 someArgs.argi2 /* height */);
+                    }
+                    someArgs.recycle();
+                    break;
+                }
+                case MSG_BIOMETRIC_ON_NEXT_TRANSLATION_OFFSET_UPDATED: {
+                    final SomeArgs someArgs = (SomeArgs) msg.obj;
+                    for (Callbacks callback : mCallbacks) {
+                        callback.onNextTranslationOffsetUpdated(
+                                someArgs.argl1 /* requestId */,
+                                someArgs.argi1 /* offset */);
                     }
                     someArgs.recycle();
                     break;

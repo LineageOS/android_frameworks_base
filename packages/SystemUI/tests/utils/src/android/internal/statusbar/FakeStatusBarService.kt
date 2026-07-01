@@ -462,7 +462,7 @@ class FakeStatusBarService : IStatusBarService.Stub() {
 
     override fun setAgentTask(
         packageName: String,
-        request: AgentTaskUpdate,
+        request: AgentTaskUpdate?,
         callback: IAgentTaskCallback,
         userId: Int,
     ) {}
@@ -481,6 +481,8 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         width: Int,
         height: Int,
     ) {}
+
+    override fun onNextTranslationOffsetUpdated(requestId: Long, offset: Int) {}
 
     override fun pauseAuthentication(sessionId: Long) {}
 

@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඇමතුම්කරු තොරතුරු වැනි තතු සමමුහුර්ත කිරීමට සහ ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> වෙතින් ස්මාර්ට් ක්‍රියා ධාවනය කිරීමට ඉඩ දෙන්න"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඇමතුම්කරු තොරතුරු වැනි තතු සමමුහුර්ත කිරීමට සහ ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> වෙතින් ස්මාර්ට් ක්‍රියා ධාවනය කිරීමට අවසර දෙන්න"</string>
     <string name="consent_yes" msgid="8344487259618762872">"ඉඩ දෙන්න"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"තහවුරු කරන්න"</string>
     <string name="consent_no" msgid="2640796915611404382">"ඉඩ නොදෙන්න"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"අවලංගු කරන්න"</string>
     <string name="consent_back" msgid="2560683030046918882">"ආපසු"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"උපාංගය"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; සමග යුගල කරන්න ද?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"පහත PIN කේතය &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; හි පෙන්වන PIN අංකය සමග ගැළපෙන බව තහවුරු කරන්න."</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; යෙදුම &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; සමග යුගල කිරීමට PIN අංකය තහවුරු කරන්න ද?"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"උපාංගය අගුළු දමා ඇති විට පවා ඔබට කාර්යයන් සම්පූර්ණ කිරීමට උදවු කිරීම වැනි විශේෂාංග භාවිත කිරීම සඳහා යෙදුමට ඔබේ උපාංග බැලීමට සහ අන්තර් ක්‍රියා කිරීමට හැකි වනු ඇත. ඔබට ඔබේ Android සැකසීම් තුළ විශේෂාංග ක්‍රියාත්මක කිරීමට හෝ ක්‍රියාවිරහිත කිරීමට හැක."</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ඔබේ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; සමග යුගල කිරීමට PIN අංකය තහවුරු කරන්න ද?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"තිර ස්වයංක්‍රීයකරණය"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"තිරය අගුළු දමා තිබුණත් ඔබට කාර්යයන් සම්පූර්ණ කිරීමට උදවු කිරීමට ඔබ ඉඩ දී ඇති යෙදුම්වල තිර අන්තර්ගතය බලන්න සහ අන්තර් ක්‍රියා කරන්න."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"පූර්වසක්‍රිය සහය"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ඔබට යෝජනා පෙන්වීම සඳහා යෙදුමක තිරයේ ඇති අන්තර්ගතය භාවිත කරයි."</string>
 </resources>

@@ -493,7 +493,7 @@ public class BackgroundActivityStartControllerExemptionTests {
     }
 
     @Test
-    public void testCaller_appHasVisibleWallpaper_blockedWithoutInteraction() {
+    public void testCaller_appHasVisibleWallpaper() {
         int callingUid = REGULAR_UID_1;
         int callingPid = REGULAR_PID_1;
         final String callingPackage = REGULAR_PACKAGE_1;
@@ -516,40 +516,6 @@ public class BackgroundActivityStartControllerExemptionTests {
                 checkedOptions);
         assertThat(balState.toString()).contains("callingUidHasVisibleActivity: false");
         assertThat(balState.toString()).contains("callingUidHasNonAppVisibleWindow: true");
-
-        // call
-        BalVerdict callerVerdict = mController.checkBackgroundActivityStartAllowedByCaller(
-                balState);
-        balState.setResultForCaller(callerVerdict);
-
-        // assertions
-        assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
-                BAL_BLOCK);
-    }
-
-    @Test
-    public void testCaller_appHasVisibleWallpaper_allowedWithInteraction() {
-        int callingUid = REGULAR_UID_1;
-        int callingPid = REGULAR_PID_1;
-        final String callingPackage = REGULAR_PACKAGE_1;
-        int realCallingUid = REGULAR_UID_2;
-        int realCallingPid = REGULAR_PID_2;
-
-        // setup state
-        mActiveUids.onNonAppSurfaceVisibilityChanged(callingUid,
-                WindowManager.LayoutParams.TYPE_WALLPAPER, true);
-        mActiveUids.onWallpaperInteraction(callingUid);
-        when(mService.getBalAppSwitchesState()).thenReturn(APP_SWITCH_ALLOW);
-
-        // prepare call
-        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
-        boolean allowBalExemptionForSystemProcess = false;
-        Intent intent = TEST_INTENT;
-        ActivityOptions checkedOptions = mCheckedOptions;
-        BackgroundActivityStartController.BalState balState = mController.new BalState(callingUid,
-                callingPid, callingPackage, realCallingUid, realCallingPid, mCallerApp,
-                originatingPendingIntent, allowBalExemptionForSystemProcess, mResultRecord, intent,
-                checkedOptions);
 
         // call
         BalVerdict callerVerdict = mController.checkBackgroundActivityStartAllowedByCaller(
@@ -597,7 +563,7 @@ public class BackgroundActivityStartControllerExemptionTests {
     }
 
     @Test
-    public void testRealCaller_appHasVisibleWallpaper_blockedWithoutInteraction() {
+    public void testRealCaller_appHasVisibleWallpaper() {
         int callingUid = REGULAR_UID_1;
         int callingPid = REGULAR_PID_1;
         final String callingPackage = REGULAR_PACKAGE_1;
@@ -620,40 +586,6 @@ public class BackgroundActivityStartControllerExemptionTests {
                 checkedOptions);
         assertThat(balState.toString()).contains("realCallingUidHasVisibleActivity: false");
         assertThat(balState.toString()).contains("realCallingUidHasNonAppVisibleWindow: true");
-
-        // call
-        BalVerdict realCallerVerdict = mController.checkBackgroundActivityStartAllowedByRealCaller(
-                balState);
-        balState.setResultForRealCaller(realCallerVerdict);
-
-        // assertions
-        assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
-                BAL_BLOCK);
-    }
-
-    @Test
-    public void testRealCaller_appHasVisibleWallpaper_allowedWithInteraction() {
-        int callingUid = REGULAR_UID_1;
-        int callingPid = REGULAR_PID_1;
-        final String callingPackage = REGULAR_PACKAGE_1;
-        int realCallingUid = REGULAR_UID_2;
-        int realCallingPid = REGULAR_PID_2;
-
-        // setup state
-        mActiveUids.onNonAppSurfaceVisibilityChanged(realCallingUid,
-                WindowManager.LayoutParams.TYPE_WALLPAPER, true);
-        mActiveUids.onWallpaperInteraction(realCallingUid);
-        when(mService.getBalAppSwitchesState()).thenReturn(APP_SWITCH_ALLOW);
-
-        // prepare call
-        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
-        boolean allowBalExemptionForSystemProcess = false;
-        Intent intent = TEST_INTENT;
-        ActivityOptions checkedOptions = mCheckedOptions;
-        BackgroundActivityStartController.BalState balState = mController.new BalState(callingUid,
-                callingPid, callingPackage, realCallingUid, realCallingPid, mCallerApp,
-                originatingPendingIntent, allowBalExemptionForSystemProcess, mResultRecord, intent,
-                checkedOptions);
 
         // call
         BalVerdict realCallerVerdict = mController.checkBackgroundActivityStartAllowedByRealCaller(

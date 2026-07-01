@@ -60,7 +60,9 @@ public class FontManager {
                     RESULT_ERROR_FONT_UPDATER_DISABLED, RESULT_ERROR_FONT_NOT_FOUND,
                     RESULT_ERROR_INVALID_FONT_FAMILY_NAME_TO_INSERT_BEFORE,
                     RESULT_ERROR_INVALID_ARGUMENT, RESULT_ERROR_INVALID_PRIORITY,
-                    RESULT_ERROR_OLD_SUPPLEMENTAL_FONT, RESULT_ERROR_BASE_FONT_NOT_FOUND})
+                    RESULT_ERROR_OLD_SUPPLEMENTAL_FONT, RESULT_ERROR_BASE_FONT_NOT_FOUND,
+                    RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND,
+                    RESULT_ERROR_OPERATION_NOT_SUPPORTED})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ResultCode {}
 
@@ -172,6 +174,19 @@ public class FontManager {
     public static final int RESULT_ERROR_BASE_FONT_NOT_FOUND = -14;
 
     /**
+     * Indicates a failure occurred because a supplemental font with the specified PostScript name
+     * could not be found when updating the supplemental font family.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public static final int RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND = -15;
+
+    /**
+     * Indicates that the requested operation is not supported.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public static final int RESULT_ERROR_OPERATION_NOT_SUPPORTED = -16;
+
+    /**
      * Indicates a failure of opening font file.
      *
      * This error code is only used with the shell command interaction.
@@ -264,13 +279,21 @@ public class FontManager {
         List<FontFileUpdateRequest> fontFileUpdateRequests = request.getFontFileUpdateRequests();
         for (int i = 0; i < fontFileUpdateRequests.size(); i++) {
             FontFileUpdateRequest fontFile = fontFileUpdateRequests.get(i);
+            int requestType = fontFile.getType() == FontFileUpdateRequest.TYPE_SUPPLEMENTAL
+                    ? FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE
+                    : FontUpdateRequest.TYPE_UPDATE_FONT_FILE;
             requests.add(new FontUpdateRequest(fontFile.getParcelFileDescriptor(),
-                    fontFile.getSignature()));
+                    fontFile.getSignature(), requestType));
         }
         List<FontFamilyUpdateRequest.FontFamily> fontFamilies = request.getFontFamilies();
         for (int i = 0; i < fontFamilies.size(); i++) {
             FontFamilyUpdateRequest.FontFamily fontFamily = fontFamilies.get(i);
-            requests.add(new FontUpdateRequest(fontFamily.getName(), fontFamily.getFonts()));
+            if (!fontFamily.isFallback()) {
+                requests.add(new FontUpdateRequest(fontFamily.getName(), fontFamily.getFonts()));
+            } else {
+                requests.add(
+                        new FontUpdateRequest(fontFamily.getFonts(), fontFamily.isSupplemental()));
+            }
         }
 
         return requests;
@@ -329,6 +352,8 @@ public class FontManager {
      * @see #RESULT_ERROR_FONT_NOT_FOUND
      * @see #RESULT_ERROR_OLD_SUPPLEMENTAL_FONT
      * @see #RESULT_ERROR_BASE_FONT_NOT_FOUND
+     * @see #RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND
+     * @see #RESULT_ERROR_OPERATION_NOT_SUPPORTED
      */
     @RequiresPermission(Manifest.permission.UPDATE_FONTS) public @ResultCode int updateFontFamily(
             @NonNull FontFamilyUpdateRequest request, @IntRange(from = 0) int baseVersion) {

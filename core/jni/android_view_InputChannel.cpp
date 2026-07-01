@@ -41,7 +41,6 @@ static struct {
     jclass clazz;
 
     jmethodID mCtor;
-    jmethodID mSetNativeInputChannel;
 
     jfieldID mPtr;   // native object attached to the DVM InputChannel
 } gInputChannelClassInfo;
@@ -112,18 +111,12 @@ jobject android_view_InputChannel_createJavaObject(JNIEnv* env,
     std::string name = inputChannel->getName();
     jlong ptr = android_view_InputChannel_createInputChannel(env, std::move(inputChannel));
     jobject javaInputChannel =
-            env->NewObject(gInputChannelClassInfo.clazz, gInputChannelClassInfo.mCtor);
+            env->NewObject(gInputChannelClassInfo.clazz, gInputChannelClassInfo.mCtor, ptr);
     if (!javaInputChannel) {
-        ALOGE("Failed to create a Java InputChannel for channel %s.", name.c_str());
+        LOG(FATAL) << "Failed to create a Java InputChannel for channel " << name;
         return nullptr;
     }
 
-    env->CallVoidMethod(javaInputChannel, gInputChannelClassInfo.mSetNativeInputChannel, ptr);
-    if (env->ExceptionOccurred()) {
-        ALOGE("Failed to set native ptr to the Java InputChannel for channel %s.",
-              inputChannel->getName().c_str());
-        return nullptr;
-    }
     return javaInputChannel;
 }
 
@@ -184,8 +177,8 @@ static void android_view_InputChannel_nativeDispose(JNIEnv* env, jobject obj, jl
     }
 }
 
-static jlong android_view_InputChannel_nativeReadFromParcel(JNIEnv* env, jobject obj,
-        jobject parcelObj) {
+static jlong android_view_InputChannel_nativeReadFromParcel(JNIEnv* env, jclass clazz,
+                                                            jobject parcelObj) {
     Parcel* parcel = parcelForJavaObject(env, parcelObj);
     if (parcel) {
         bool isInitialized = parcel->readInt32();
@@ -298,9 +291,7 @@ int register_android_view_InputChannel(JNIEnv* env) {
     gInputChannelClassInfo.clazz = MakeGlobalRefOrDie(env, clazz);
 
     gInputChannelClassInfo.mCtor =
-            GetMethodIDOrDie(env, gInputChannelClassInfo.clazz, "<init>", "()V");
-    gInputChannelClassInfo.mSetNativeInputChannel =
-            GetMethodIDOrDie(env, gInputChannelClassInfo.clazz, "setNativeInputChannel", "(J)V");
+            GetMethodIDOrDie(env, gInputChannelClassInfo.clazz, "<init>", "(J)V");
 
     gInputChannelClassInfo.mPtr = GetFieldIDOrDie(env, gInputChannelClassInfo.clazz, "mPtr", "J");
 

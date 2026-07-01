@@ -19,6 +19,7 @@ package android.view.selectiontoolbar;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
+import android.os.LocaleList;
 
 import java.util.List;
 
@@ -50,6 +51,16 @@ final class SelectionToolbarSessionWrapper implements SelectionToolbarSession {
     @Override
     public void hide() {
         mProvider.hideSession(mClientWrapper);
+    }
+
+    @Override
+    public void selectText(CharSequence text, int start, int end, LocaleList locales) {
+        // TODO(b/494071416): Implement this
+    }
+
+    @Override
+    public void clearTextSelection() {
+        // TODO(b/494071416): Implement this
     }
 
     @Override

@@ -17,6 +17,7 @@
 package android.agenticon;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Flags;
@@ -27,6 +28,7 @@ import android.os.Parcelable;
 import android.text.TextUtils;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Information about a one-time agent-related event to communicate to the user.
@@ -39,7 +41,7 @@ import java.util.Objects;
  * displayed in the status bar instead.
  */
 @FlaggedApi(Flags.FLAG_STATUS_BAR_AGENT_ICON)
-public final class AgentTaskEvent implements Parcelable {
+public final class AgentTaskEvent implements Parcelable, IconUriPermissionCheckable {
 
     @NonNull
     private final CharSequence mText;
@@ -124,6 +126,13 @@ public final class AgentTaskEvent implements Parcelable {
     @NonNull
     public PendingIntent getClickAction() {
         return mClickAction;
+    }
+
+    @Hide
+    @Override
+    public void checkPermissionForIcons(Consumer<Icon> iconCheck) {
+        iconCheck.accept(getTextBackground());
+        iconCheck.accept(getIcon());
     }
 
     @Override

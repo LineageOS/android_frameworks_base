@@ -20,6 +20,7 @@ import com.android.compose.animation.scene.Back
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.ui.viewmodel.UserActionsViewModel
 import dagger.assisted.AssistedFactory
@@ -29,15 +30,21 @@ import dagger.assisted.AssistedInject
  * Models UI state for user actions that can lead to navigation to other scenes when showing the
  * bouncer overlay.
  */
-class BouncerUserActionsViewModel @AssistedInject constructor() : UserActionsViewModel() {
+class BouncerUserActionsViewModel @AssistedInject constructor(
+    private val bouncerInteractor: BouncerInteractor,
+) : UserActionsViewModel() {
 
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
-        setActions(
-            mapOf(
-                Back to UserActionResult.HideOverlay(Overlays.Bouncer),
-                Swipe.Down to UserActionResult.HideOverlay(Overlays.Bouncer),
+        bouncerInteractor.shouldSignOutOnBouncerBack.collect { signOut ->
+            setActions(
+                buildMap {
+                    if (!signOut) {
+                        put(Back, UserActionResult.HideOverlay(Overlays.Bouncer))
+                        put(Swipe.Down, UserActionResult.HideOverlay(Overlays.Bouncer))
+                    }
+                }
             )
-        )
+        }
     }
 
     @AssistedFactory

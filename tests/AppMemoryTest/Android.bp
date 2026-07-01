@@ -142,7 +142,9 @@ rust_binary {
     static_executable: true,
     rustlibs: [
         "libclap",
+        "libitertools",
         "liblibc",
+        "libregex",
     ],
 }
 

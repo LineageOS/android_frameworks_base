@@ -146,6 +146,7 @@ cc_library_static {
         "io/ZipArchive.cpp",
         "link/AutoVersioner.cpp",
         "link/FeatureFlagsFilter.cpp",
+        "link/FlaggedBagVersioner.cpp",
         "link/FlaggedXmlVersioner.cpp",
         "link/FlagNotEnabledResourceRemover.cpp",
         "link/ManifestFixer.cpp",

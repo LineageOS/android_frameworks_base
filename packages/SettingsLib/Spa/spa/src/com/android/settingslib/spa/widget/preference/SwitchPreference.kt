@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.AirplanemodeActive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -118,19 +119,20 @@ internal fun InternalSwitchPreference(
     paddingVertical: Dp = SettingsDimension.itemPaddingVertical,
     onCheckedChange: ((newChecked: Boolean) -> Unit)?,
 ) {
-    val indication = LocalIndication.current
     val onChangeWithLog = wrapOnSwitchWithLog(onCheckedChange)
     val interactionSource = remember { MutableInteractionSource() }
     val localModifier =
         if (checked != null && onChangeWithLog != null) {
-            modifier.toggleable(
-                value = checked,
-                interactionSource = interactionSource,
-                indication = indication,
-                enabled = changeable,
-                role = Role.Switch,
-                onValueChange = onChangeWithLog,
-            )
+            modifier.composed {
+                toggleable(
+                    value = checked,
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    enabled = changeable,
+                    role = Role.Switch,
+                    onValueChange = onChangeWithLog,
+                )
+            }
         } else modifier
     BasePreference(
         title = title,
@@ -149,7 +151,7 @@ internal fun InternalSwitchPreference(
             // The onCheckedChange is handled on the whole SwitchPreference.
             // DO NOT set it on SettingsSwitch.
             onCheckedChange = null,
-            interactionSource = interactionSource,
+            interactionSource = remember { MutableInteractionSource() },
         )
     }
 }

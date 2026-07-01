@@ -2062,7 +2062,8 @@ public class AccessibilityManagerServiceTest {
             Intent capturedIntent = intentCaptor.getValue();
             assertThat(capturedIntent.getAction()).isEqualTo(
                     "com.android.settings.accessibility.ACTION_COLOR_CORRECTION_RESTORED");
-            assertThat(capturedIntent.getPackage()).isEqualTo("com.android.settings");
+            assertThat(capturedIntent.getPackage()).isEqualTo(
+                    AccessibilityManagerService.getSettingsAppPackage(mTestableContext));
             assertThat(capturedIntent.getFlags() & Intent.FLAG_RECEIVER_REGISTERED_ONLY)
                     .isEqualTo(0);
             assertThat(userCaptor.getValue().getIdentifier()).isEqualTo(userState.mUserId);

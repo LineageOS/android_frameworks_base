@@ -1503,6 +1503,8 @@
     <string name="controls_confirmation_message" msgid="7744104992609594859">"Konfirmasi perubahan untuk <xliff:g id="DEVICE">%s</xliff:g>"</string>
     <string name="controls_structure_tooltip" msgid="4355922222944447867">"Geser untuk melihat selengkapnya"</string>
     <string name="retry_face" msgid="416380073082560186">"Coba autentikasi wajah lagi"</string>
+    <!-- no translation found for retry_unlock_with_face_button (7210964487752702257) -->
+    <skip />
     <string name="controls_seeding_in_progress" msgid="3033855341410264148">"Memuat rekomendasi"</string>
     <string name="controls_media_title" msgid="1746947284862928133">"Media"</string>
     <string name="controls_media_close_session" msgid="4780485355795635052">"Sembunyikan kontrol media untuk <xliff:g id="APP_NAME">%1$s</xliff:g> ini?"</string>
@@ -1948,41 +1950,24 @@
     <string name="av_live_captions" msgid="802763867449401889">"Teks otomatis"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Beberapa efek mungkin tidak berfungsi dengan mikrofon Anda."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Kembali"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3183977983693131333) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (8797965076958421047) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (7359479985998865443) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (1446512407898715752) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3183977983693131333">"Baterai: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="8797965076958421047">"Kiri: <xliff:g id="LEFT_BATTERY_PERCENTAGE">%1$s</xliff:g> • Kanan: <xliff:g id="RIGHT_BATTERY_PERCENTAGE">%2$s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="7359479985998865443">"Baterai sisi kiri: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="1446512407898715752">"Baterai sisi kanan: <xliff:g id="BATTERY_PERCENTAGE">%s</xliff:g>"</string>
     <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Kontrol Alat Bantu Dengar"</string>
-    <!-- no translation found for accessibility_hearing_device_preset_change (4110766860269871750) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left (3142614537651358181) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right (8654603669603433427) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_change_feedback (5761447854030384829) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_left_feedback (1571183892973339890) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_preset_right_feedback (3391284021924029981) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_down (8839197833974267687) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_up (4479422517860199455) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left (3768985938519432233) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right (4754534291302971726) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_change_feedback (1574841452613412805) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_left_feedback (5289214478296948579) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_ambient_right_feedback (7962900597674530427) -->
-    <skip />
+    <string name="accessibility_hearing_device_preset_change" msgid="4110766860269871750">"Ubah preset"</string>
+    <string name="accessibility_hearing_device_preset_left" msgid="3142614537651358181">"Preset sisi kiri"</string>
+    <string name="accessibility_hearing_device_preset_right" msgid="8654603669603433427">"Preset sisi kanan"</string>
+    <string name="accessibility_hearing_device_preset_change_feedback" msgid="5761447854030384829">"Preset: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_left_feedback" msgid="1571183892973339890">"Preset sisi kiri: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_preset_right_feedback" msgid="3391284021924029981">"Preset sisi kanan: <xliff:g id="PRESET_NAME">%s</xliff:g>"</string>
+    <string name="accessibility_hearing_device_ambient_down" msgid="8839197833974267687">"Turunkan volume sekitar"</string>
+    <string name="accessibility_hearing_device_ambient_up" msgid="4479422517860199455">"Naikkan volume sekitar"</string>
+    <string name="accessibility_hearing_device_ambient_left" msgid="3768985938519432233">"Sisi kiri"</string>
+    <string name="accessibility_hearing_device_ambient_right" msgid="4754534291302971726">"Sisi kanan"</string>
+    <string name="accessibility_hearing_device_ambient_change_feedback" msgid="1574841452613412805">"Volume sekitar: <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_left_feedback" msgid="5289214478296948579">"Volume suara sekitar sisi kiri: <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
+    <string name="accessibility_hearing_device_ambient_right_feedback" msgid="7962900597674530427">"Volume suara sekitar sisi kanan: <xliff:g id="VOLUME_LEVEL">%d</xliff:g>%%"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Edit"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Pindahkan"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Hapus semua"</string>

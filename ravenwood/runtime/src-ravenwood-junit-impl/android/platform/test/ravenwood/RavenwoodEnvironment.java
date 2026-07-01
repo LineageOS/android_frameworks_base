@@ -644,7 +644,7 @@ public final class RavenwoodEnvironment {
      *
      * @return the PID, or 123456 if it cannot be determined.
      */
-    private static long getCurrentPid() {
+    public static long getCurrentPid() {
         try {
             Class<?> processHandleClass = Class.forName("java.lang.ProcessHandle");
             Method currentMethod = processHandleClass.getMethod("current");

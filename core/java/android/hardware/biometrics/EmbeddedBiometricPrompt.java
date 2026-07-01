@@ -36,6 +36,7 @@ import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -50,7 +51,9 @@ import android.view.Gravity;
 import android.view.Surface;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.TextView;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -324,6 +327,52 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         }
 
         /**
+         * Optional: Sets the starting layout translation offset in pixels (px) for the
+         * appear (entry) animation of the biometric prompt.
+         *
+         * <p>When the prompt is shown, its initial position is translated by this offset
+         * relative to its final resting position, and it animates to its final centered position
+         * (0 translation). If not set, or set to -1, a default system vertical translation is used.
+         *
+         * <p>In portrait mode, the offset is applied vertically along the Y-axis.
+         *
+         * <p>This absolute pixel value can be used to synchronize the entry of the prompt
+         * with the exit animation of a preceding screen in the client application.
+         *
+         * @param previousTranslationOffset The starting translation offset in pixels (px).
+         * @return This builder.
+         */
+        @NonNull
+        public Builder setPreviousTranslationOffset(int previousTranslationOffset) {
+            mPromptBuilder.mPromptInfo.setPreviousTranslationOffset(previousTranslationOffset);
+            return this;
+        }
+
+        /**
+         * Optional: Sets the ending target layout translation offset in pixels (px) for the
+         * disappear (exit) animation of the biometric prompt.
+         *
+         * <p>When the prompt is dismissed, it animates from its resting position to this
+         * target layout offset.
+         *
+         * <p>In portrait mode, the offset is applied vertically along the Y-axis (vertical slide).
+         *
+         * <p>In landscape mode, the offset is applied horizontally along the X-axis (horizontal slide),
+         * relative to the display boundaries based on the current screen rotation (e.g. 90 or 270 degrees).
+         *
+         * <p>This absolute pixel value can be used to synchronize the exit of the prompt with
+         * the entry animation of a subsequent screen in the client application.
+         *
+         * @param nextTranslationOffset The ending target translation offset in pixels (px).
+         * @return This builder.
+         */
+        @NonNull
+        public Builder setNextTranslationOffset(int nextTranslationOffset) {
+            mPromptBuilder.mPromptInfo.setNextTranslationOffset(nextTranslationOffset);
+            return this;
+        }
+
+        /**
          * Optional: Sets the text, icon, executor, and click listener for a fallback option.
          *
          * @param text     The text to display for the fallback option.
@@ -533,6 +582,60 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @Nullable
     public Executor getAuthenticationExecutor() {
         return mBiometricPrompt.getAuthenticationExecutorInternal();
+    }
+
+    /**
+     * Gets the starting layout translation offset in pixels (px) for the appear (entry) animation.
+     *
+     * <p>In portrait mode, this offset is applied vertically along the Y-axis.
+     *
+     * @return The starting translation offset in pixels (px), or -1 if the system default is used.
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public int getPreviousTranslationOffset() {
+        return mBiometricPrompt.getPreviousTranslationOffsetInternal();
+    }
+
+    /**
+     * Gets the ending target layout translation offset in pixels (px) for the disappear (exit) animation.
+     *
+     * <p>In portrait mode, this target offset is applied vertically along the Y-axis.
+     *
+     * <p>In landscape mode, this target offset is applied horizontally along the X-axis.
+     *
+     * @return The ending target translation offset in pixels (px).
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public int getNextTranslationOffset() {
+        return mBiometricPrompt.getNextTranslationOffsetInternal();
+    }
+
+    /**
+     * Sets the ending target layout translation offset in pixels (px) for the disappear (exit) animation.
+     *
+     * <p>When the prompt is dismissed, it animates from its resting position to this target layout offset.
+     *
+     * <p>In portrait mode, the target offset is applied vertically along the Y-axis.
+     *
+     * <p>In landscape mode, the target offset is applied horizontally along the X-axis.
+     *
+     * @param offset The target translation offset in pixels (px).
+     */
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public void setNextTranslationOffset(int offset) {
+        mBiometricPrompt.setNextTranslationOffsetInternal(offset);
+    }
+
+    /**
+     * Returns a {@link BiometricPromptStyleSpec} containing the style specifications of
+     * BiometricPrompt
+     *
+     * @return the style specifications of BiometricPrompt
+     */
+    @Nullable
+    @FlaggedApi(FLAG_EMBEDDED_BP_API)
+    public BiometricPromptStyleSpec getStyleSpec() {
+        return mBiometricPrompt.getStyleSpecInternal();
     }
 
     /**
@@ -935,6 +1038,16 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         }
     }
 
+    private void matchStyle() {
+        BiometricPromptStyleSpec spec = mBiometricPrompt.getStyleSpecInternal();
+        if (spec == null || mEmbeddedContent == null) {
+            Log.w(TAG, "Failed to match style, style spec or embedded content is null");
+            return;
+        }
+
+        mEmbeddedContent.setBackgroundColor(spec.getBackgroundColor());
+    }
+
     private void showEmbeddedContent(int hostDisplayId, IBinder hostToken, int maxWidth,
             int maxHeight) {
         mContext.getMainExecutor().execute(() -> {
@@ -1120,6 +1233,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 mEmbeddedContent.addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
             }
             registerActivityLifecycleCallbacks();
+            matchStyle();
         });
     }
 

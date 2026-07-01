@@ -33,12 +33,15 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.user.data.repository.UserRepository
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
+import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -53,17 +56,21 @@ constructor(
     @Application private val applicationContext: Context,
     private val roleManager: RoleManager,
     private val packageManager: PackageManager,
-    private val userRepository: UserRepository,
+    private val selectedUserInteractor: SelectedUserInteractor,
+    private val userLockedInteractor: UserLockedInteractor,
     @Background private val backgroundScope: CoroutineScope,
     @Background private val backgroundExecutor: Executor,
     private val agentIconInteractor: AgentIconInteractor,
     @AgentIconLog logBuffer: LogBuffer,
-) : CoreStartable {
-    private val logger = Logger(logBuffer, "CurrentAgent")
+) : CoreStartable, HydratedActivatable(traceName = "CurrentAssistantInteractor") {
+    private val logger = Logger(logBuffer, "CurrentAssistant")
+
+    private val selectedUserInfo by
+        selectedUserInteractor.selectedUserInfo.hydratedStateOf(initialValue = null)
 
     private val assistantRoleChangedListener = OnRoleHoldersChangedListener { roleName, user ->
         if (roleName == RoleManager.ROLE_ASSISTANT) {
-            logger.d({ " #updateCurrentAgentDefaultState via role holder change" }) {}
+            logger.d({ "#updateCurrentAgentDefaultState via role holder change" }) {}
             updateCurrentAgentDefaultState(user)
         }
     }
@@ -72,6 +79,8 @@ constructor(
         if (!StatusBarAgentIcon.isEnabled) {
             return
         }
+
+        backgroundScope.launch { activate() }
 
         // Listen for role updates
         roleManager.addOnRoleHoldersChangedListenerAsUser(
@@ -82,12 +91,28 @@ constructor(
 
         // Listen for user changes
         backgroundScope.launch {
-            userRepository.selectedUserInfo
+            selectedUserInteractor.selectedUserInfo
                 .map { it.userHandle }
                 .distinctUntilChanged()
                 .collect { selectedUserHandle ->
-                    logger.d({ " #updateCurrentAgentDefaultState via user switch" }) {}
+                    logger.d({ "#updateCurrentAgentDefaultState via user switch" }) {}
                     updateCurrentAgentDefaultState(selectedUserHandle)
+                }
+        }
+
+        // Some information (like role information) is only available after first unlock, so
+        // we should also re-fetch on first unlock.
+        backgroundScope.launch {
+            userLockedInteractor
+                .isUserUnlocked(UserHandle.CURRENT)
+                .distinctUntilChanged()
+                .collect { isUserUnlocked ->
+                    selectedUserInfo?.userHandle?.let {
+                        if (isUserUnlocked) {
+                            logger.d({ "#updateCurrentAgentDefaultState via user unlocked" }) {}
+                            updateCurrentAgentDefaultState(it)
+                        }
+                    }
                 }
         }
 

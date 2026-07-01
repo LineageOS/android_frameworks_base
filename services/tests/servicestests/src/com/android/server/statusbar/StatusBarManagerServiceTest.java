@@ -49,6 +49,7 @@ import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,6 +60,7 @@ import android.agenticon.AgentTaskEvent;
 import android.agenticon.AgentTaskState;
 import android.agenticon.AgentTaskUpdate;
 import android.app.ActivityManagerInternal;
+import android.app.Flags;
 import android.app.PendingIntent;
 import android.app.StatusBarManager;
 import android.app.role.RoleManager;
@@ -1435,6 +1437,35 @@ public class StatusBarManagerServiceTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask_eventIconUriPermissionCheckFails_throwsSecurityException()
+            throws RemoteException {
+        int userId = 0;
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+        Uri badUri = Uri.parse("content://bad_provider/icon");
+        Icon uriIcon = Icon.createWithContentUri(badUri);
+        AgentTaskEvent event = new AgentTaskEvent.Builder("text", createPendingIntent())
+                .setIcon(uriIcon)
+                .build();
+        AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskEvent(event).build();
+
+        // Mock UriGrantsManagerInternal to throw SecurityException for this URI
+        when(mUriGrantsManagerInternal.checkGrantUriPermission(
+                anyInt(),
+                nullable(String.class),
+                eq(badUri),
+                eq(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                anyInt()
+        )).thenThrow(new SecurityException("No permission to URI"));
+
+        assertThrows(SecurityException.class, () ->
+                mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback,
+                        userId));
+
+        verify(mMockStatusBar, never()).setAgentTask(any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testSetAgentTask_uriPermissionCheckPasses_delegatesToStatusBar()
             throws RemoteException {
         int userId = 0;
@@ -1747,6 +1778,19 @@ public class StatusBarManagerServiceTest {
         );
 
         assertFalse(mStatusBarManagerService.isAgentTaskFeatureSupported());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testNullAgentTask_ok() throws RemoteException {
+        int userId = 0;
+        enableAgentTaskFeature(TEST_PACKAGE, userId);
+        mockUidCheck();
+
+        mStatusBarManagerService.setAgentTask(TEST_PACKAGE, null, mMockAgentTaskCallback, userId);
+
+        verify(mMockStatusBar)
+                .setAgentTask(isNull(), eq(mMockAgentTaskCallback), eq(TEST_PACKAGE), eq(userId));
     }
 
     private void mockUidCheck() {

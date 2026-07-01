@@ -44,9 +44,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
+
+import vogar.expect.Expectation;
+import vogar.expect.ExpectationStore;
+import vogar.expect.ModeId;
+import vogar.expect.Result;
 
 /**
  * Class to check if a class / method should be executed.
@@ -338,6 +345,26 @@ public abstract class RavenwoodEnablementChecker {
      */
     public abstract boolean wouldRunDisabledTests();
 
+    private static ExpectationStore loadExpectationStore(String paths) {
+        if (paths == null || paths.isEmpty()) {
+            return null;
+        }
+        Set<String> resources = new LinkedHashSet<>();
+        for (String path : paths.split(",")) {
+            path = path.trim();
+            if (!path.isEmpty()) {
+                resources.add(path);
+            }
+        }
+        try {
+            return ExpectationStore.parseResources(
+                    RavenwoodEnablementChecker.class, resources, ModeId.DEVICE);
+        } catch (IOException e) {
+            Log.e(TAG, "Could not initialize ExpectationStore from " + paths, e);
+            return null;
+        }
+    }
+
     /** @return as a Junit filter */
     public Filter asJunitFilter() {
         return new Filter() {
@@ -433,6 +460,16 @@ public abstract class RavenwoodEnablementChecker {
 
                 // Annotations always win over the text policy file.
                 chain.add(new AnnotationPolicyChecker(excludeFlakyTests, excludeLargeTests));
+
+                // Core exception policy (known failures)
+                var coreExceptionProps = System.getProperty(
+                        "android.ravenwood.prop.ravenwood.core_exception");
+                if (coreExceptionProps != null && !coreExceptionProps.isEmpty()) {
+                    var store = loadExpectationStore(coreExceptionProps);
+                    if (store != null) {
+                        chain.add(new CoreExceptionPolicyChecker(store));
+                    }
+                }
 
                 // Text policy changes the default behavior.
                 chain.add(subChecker);
@@ -992,5 +1029,45 @@ class RegexRunFilter implements PolicyChecker {
         }
         return classMatches(RavenwoodImplUtils.getDescriptionTestClass(description))
                 ? mMatchingPolicy : mNonMatchingPolicy;
+    }
+}
+
+/**
+ * {@link PolicyChecker} based on Vogar expectations (core_exception).
+ */
+class CoreExceptionPolicyChecker implements PolicyChecker {
+    private static final Pattern sParamMatcher = Pattern.compile("\\[.*$");
+    private final ExpectationStore mStore;
+
+    CoreExceptionPolicyChecker(ExpectationStore store) {
+        mStore = store;
+    }
+
+    @Override
+    public RunPolicy getClassPolicy(Class<?> testClass) {
+        if (mStore != null && testClass != null) {
+            Expectation expectation = mStore.get(testClass.getName());
+            if (expectation != null && expectation.getResult() != Result.SUCCESS) {
+                return RunPolicy.Disabled;
+            }
+        }
+        return RunPolicy.Unspecified;
+    }
+
+    @Override
+    public RunPolicy getMethodPolicy(Description description) {
+        if (mStore != null) {
+            String className = description.getClassName();
+            String methodName = description.getMethodName();
+            if (methodName != null) {
+                var cleanMethodName = sParamMatcher.matcher(methodName).replaceFirst("");
+                String testName = className + "#" + cleanMethodName;
+                Expectation expectation = mStore.get(testName);
+                if (expectation != null && expectation.getResult() != Result.SUCCESS) {
+                    return RunPolicy.Disabled;
+                }
+            }
+        }
+        return getClassPolicy(RavenwoodImplUtils.getDescriptionTestClass(description));
     }
 }

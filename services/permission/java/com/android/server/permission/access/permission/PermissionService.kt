@@ -562,24 +562,6 @@ class PermissionService(private val service: AccessCheckingService) :
             return PackageManager.PERMISSION_DENIED
         }
 
-        if (Process.isPrivateComputeCoreUid(uid)) {
-            val permission = service.getState { with(policy) { getPermissions()[permissionName] } }
-            if (permission?.isAllowedInPrivateComputeCore != true) {
-                PrivateComputeStatsLogUtil.logPccPermissionCheckResult(
-                    PCC_PERMISSION_CHECK_RESULT__RESULT__PERMISSION_DENIED_NOT_IN_PCC_ALLOWLIST,
-                    permissionName,
-                    uid,
-                )
-                return PackageManager.PERMISSION_DENIED
-            } else {
-                PrivateComputeStatsLogUtil.logPccPermissionCheckResult(
-                    PCC_PERMISSION_CHECK_RESULT__RESULT__PERMISSION_INHERITED_FROM_MAIN_APP,
-                    permissionName,
-                    uid,
-                )
-            }
-        }
-
         val appUid =
             if (Flags.checkUidPermissionNonInstalledAppsEnabled()) {
                 when {
@@ -645,9 +627,10 @@ class PermissionService(private val service: AccessCheckingService) :
             }
 
         if (packageState != null) {
+            val isPccUid = Process.isPrivateComputeCoreUid(uid)
             val isPermissionGranted =
                 service.getState {
-                    isPermissionGranted(packageState, userId, permissionName, deviceId)
+                    isPermissionGranted(packageState, userId, permissionName, deviceId, isPccUid)
                 }
             return if (isPermissionGranted) {
                 PackageManager.PERMISSION_GRANTED
@@ -707,12 +690,22 @@ class PermissionService(private val service: AccessCheckingService) :
         userId: Int,
         permissionName: String,
         deviceId: String,
+        isPccUid: Boolean = false,
     ): Boolean {
         val appId = packageState.appId
         // Note that instant apps can't have shared UIDs, so we only need to check the current
         // package state.
         val isInstantApp = packageState.getUserStateOrDefault(userId).isInstantApp
-        if (isSinglePermissionGranted(appId, userId, isInstantApp, permissionName, deviceId)) {
+        if (
+            isSinglePermissionGranted(
+                appId,
+                userId,
+                isInstantApp,
+                permissionName,
+                deviceId,
+                isPccUid,
+            )
+        ) {
             return true
         }
 
@@ -725,6 +718,7 @@ class PermissionService(private val service: AccessCheckingService) :
                     isInstantApp,
                     fullerPermissionName,
                     deviceId,
+                    isPccUid,
                 )
         ) {
             return true
@@ -732,6 +726,7 @@ class PermissionService(private val service: AccessCheckingService) :
 
         return false
     }
+
     // LINT.ThenChange(PermissionService.kt:getBpfMapPermissionBits)
 
     /** Internal implementation that should only be called by [isPermissionGranted]. */
@@ -742,10 +737,38 @@ class PermissionService(private val service: AccessCheckingService) :
         isInstantApp: Boolean,
         permissionName: String,
         deviceId: String,
+        isPccUid: Boolean,
     ): Boolean {
         val flags = getPermissionFlagsWithPolicy(appId, userId, permissionName, deviceId)
         if (!PermissionFlags.isPermissionGranted(flags)) {
             return false
+        }
+
+        if (android.app.privatecompute.flags.Flags.pccPermissionChangesV2()) {
+            if (!isPccUid && flags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)) {
+                return false
+            }
+        }
+
+        if (isPccUid) {
+            val permission = with(policy) { getPermissions()[permissionName] } ?: return false
+
+            val appUid = UserHandle.getUid(userId, appId)
+            val pccUidForLog = Process.getPrivateComputeCoreUidForAppUid(appUid)
+
+            if (!permission.isAllowedInPrivateComputeCore) {
+                PrivateComputeStatsLogUtil.logPccPermissionCheckResult(
+                    PCC_PERMISSION_CHECK_RESULT__RESULT__PERMISSION_DENIED_NOT_IN_PCC_ALLOWLIST,
+                    permissionName,
+                    pccUidForLog,
+                )
+                return false
+            }
+            PrivateComputeStatsLogUtil.logPccPermissionCheckResult(
+                PCC_PERMISSION_CHECK_RESULT__RESULT__PERMISSION_INHERITED_FROM_MAIN_APP,
+                permissionName,
+                pccUidForLog,
+            )
         }
 
         if (isInstantApp) {
@@ -757,6 +780,7 @@ class PermissionService(private val service: AccessCheckingService) :
 
         return true
     }
+
     // LINT.ThenChange(PermissionService.kt:getBpfMapPermissionBits)
 
     override fun getGrantedPermissions(packageName: String, userId: Int): Set<String> {
@@ -2724,7 +2748,9 @@ class PermissionService(private val service: AccessCheckingService) :
         }
         return permissionBits
     }
-    // LINT.ThenChange(PermissionService.kt:isPermissionGranted | PermissionService.kt:isSinglePermissionGranted)
+
+    // LINT.ThenChange(PermissionService.kt:isPermissionGranted |
+    // PermissionService.kt:isSinglePermissionGranted)
 
     private fun GetStateScope.isBpfMapPermissionGranted(
         appId: Int,

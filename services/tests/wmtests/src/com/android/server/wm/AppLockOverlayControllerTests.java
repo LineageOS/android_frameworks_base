@@ -62,6 +62,7 @@ import java.util.function.Predicate;
  * Build/Install/Run:
  * atest WmTests:AppLockOverlayControllerTests
  */
+@SuppressWarnings("GuardedBy")
 @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
 @MediumTest
 @Presubmit
@@ -407,6 +408,396 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
 
         // THEN the result is false
         assertThat(hasVisibleTask).isFalse();
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_noVisibleTasks_returnsNoVisibleTasks() {
+        // GIVEN a task that is invisible
+        final Task task = createLockedTask(/* isVisible= */ false);
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setVisible(false)
+                .setTask(task)
+                .build();
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // WHEN querying the visibility state
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+        // THEN it returns NO_VISIBLE_TASKS
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_differentUserId_returnsNoVisibleTasks() {
+        // GIVEN a visible task for a specific user
+        final Task task = createLockedTask(/* isVisible= */ true);
+        new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task)
+                .build();
+        task.mUserId = TEST_USER_ID_1;
+
+        // WHEN querying state for a DIFFERENT user ID
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(
+                TEST_PACKAGE_1,
+                TEST_USER_ID_2);
+
+        // THEN it returns NO_VISIBLE_TASKS because the user ID doesn't match
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_visibleTaskUnlocked_returnsUnlocked() {
+        // GIVEN a visible task with no overlay
+        final Task task = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task)
+                .build();
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the content is visible and unsecured
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_visibleTaskWithOverlay_returnsAllHaveOverlay() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task)
+                .build();
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // AND an App Lock overlay is on top
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+        task.positionChildAt(POSITION_TOP, overlay, false);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns ALL_HAVE_APP_LOCK_OVERLAY
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_visibleTaskShowWhenLocked_returnsAllCanBeShown() {
+        // GIVEN a visible task
+        final Task task = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task)
+                .build();
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // AND the top activity is allowed to show when locked (e.g. incoming call)
+        final ActivityRecord top = task.getTopMostActivity();
+        top.setShowWhenLocked(true);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns ALL_CAN_BE_SHOWN_WHEN_LOCKED
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_mixedOverlayAndUnlocked_returnsUnlocked() {
+        // GIVEN Task 1 is locked (has overlay)
+        final Task task1 = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity1 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task1)
+                .build();
+        task1.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        final ActivityRecord overlay = createOverlayActivity(task1, TEST_PACKAGE_1, TEST_USER_ID_1);
+        task1.positionChildAt(POSITION_TOP, overlay, false);
+
+        // AND Task 2 is unlocked (visible, no overlay)
+        final Task task2 = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity2 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task2)
+                .build();
+        task2.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because at least one task is exposing content
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_mixedOverlayAndShowWhenLocked_returnsAllCanBeShown() {
+        // GIVEN Task 1 is locked (has overlay)
+        final Task task1 = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity1 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task1)
+                .build();
+        task1.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        final ActivityRecord overlay = createOverlayActivity(task1, TEST_PACKAGE_1, TEST_USER_ID_1);
+        task1.positionChildAt(POSITION_TOP, overlay, false);
+
+        // AND Task 2 is visible but allowed to show when locked
+        final Task task2 = createLockedTask(/* isVisible= */ true);
+        final ActivityRecord lockedActivity2 = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task2)
+                .build();
+        task2.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        final ActivityRecord top = task2.getTopMostActivity();
+        top.setShowWhenLocked(true);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns ALL_CAN_BE_SHOWN_WHEN_LOCKED
+        // (The locked task is safe because of the overlay, the other task is safe because of flags)
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_lockedTaskWithTopUnlockedActivity_returnsUnlocked() {
+        // GIVEN a visible task owned by the locked package (TEST_PACKAGE_1)
+        final Task task = createLockedTask(/* isVisible= */ true);
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        // AND the top activity is from a different, unlocked package (TEST_PACKAGE_2)
+        final ActivityRecord unlockedTopActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_2) // This activity's package is not locked
+                .setTask(task)
+                .build();
+        task.positionChildAt(POSITION_TOP, unlockedTopActivity, false);
+
+        // WHEN querying the visibility state for the locked package
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(
+                TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the visible content is from an unlocked app
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_unlockedTaskWithTopLockedActivity_returnsUnlocked() {
+        // GIVEN a visible task owned by an unlocked package (TEST_PACKAGE_2)
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.realActivity = TEST_COMPONENT_2; // Belongs to unlocked TEST_PACKAGE_2
+        task.setVisibleRequested(true);
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        doReturn(false).when(mWm).isPackageLockedByAppLockLocked(TEST_PACKAGE_2, TEST_USER_ID_1);
+        doReturn(true).when(mWm).isPackageLockedByAppLockLocked(TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // AND the top activity is from the locked package (TEST_PACKAGE_1)
+        final ActivityRecord lockedTopActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1) // This activity's package is locked
+                .setTask(task)
+                .build();
+        task.positionChildAt(POSITION_TOP, lockedTopActivity, false);
+
+        // WHEN querying the visibility state for the locked package
+        final int state = mAppLockOverlayController.getAppLockTaskVisibilityState(
+                TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // THEN it returns UNLOCKED because the top visible activity is from the locked package
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_allCanShowWhenLocked_returnsAllCanShowWhenLocked() {
+        // GIVEN a visible task with many activities, all belonging to the locked package
+        // and all allowed to show when locked.
+        final int numActivities = 5;
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        for (int i = 0; i < numActivities; i++) {
+            ActivityRecord activity = new ActivityBuilder(mAtm)
+                    .setComponent(new ComponentName(TEST_PACKAGE_1, "Activity" + i))
+                    .setTask(task)
+                    .build();
+            activity.setShowWhenLocked(true);
+            task.positionChildAt(POSITION_TOP, activity, false);
+        }
+        task.setVisibleRequested(true);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_onlyMiddleActivity_returnsIntermediateActivities() {
+        // GIVEN a visible task with many activities.
+        // The top activities are NOT from the locked package.
+        // One activity in the middle IS from the locked package and is sensitive.
+        final int numActivities = 5;
+        final int targetActivityIndex = 3;
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        for (int i = 0; i < numActivities; i++) {
+            String pkg = (i == targetActivityIndex) ? TEST_PACKAGE_1 : "other.package." + i;
+            ActivityRecord activity = new ActivityBuilder(mAtm)
+                    .setComponent(new ComponentName(pkg, "Activity" + i))
+                    .setTask(task)
+                    .build();
+            activity.setShowWhenLocked(false);
+            task.positionChildAt(POSITION_TOP, activity, false);
+        }
+        task.setVisibleRequested(true);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal
+                .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_noMatchingPackage_returnsNoVisibleTasks() {
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        task.realActivity = TEST_COMPONENT_2; // Task belongs to package 2
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_3) // Top activity belongs to package 3
+                .setTask(task)
+                .build();
+        task.positionChildAt(POSITION_TOP, activity, false);
+        task.setVisibleRequested(true);
+
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_nullRealActivity_returnsNoVisibleTasks() {
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        task.realActivity = null; // Null realActivity
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(task)
+                .build();
+        task.positionChildAt(POSITION_TOP, activity, false);
+        task.setVisibleRequested(true);
+
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_topActivityIsOverlay_returnsAllHaveOverlay() {
+        // GIVEN a visible task with many activities from the locked package.
+        // The top activity is an App Lock overlay.
+        final int numActivities = 5;
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.mUserId = TEST_USER_ID_1;
+        task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+
+        for (int i = 0; i < numActivities; i++) {
+            ActivityRecord activity = new ActivityBuilder(mAtm)
+                    .setComponent(new ComponentName(TEST_PACKAGE_1, "Activity" + i))
+                    .setTask(task)
+                    .build();
+            activity.setShowWhenLocked(false);
+            task.positionChildAt(POSITION_TOP, activity, false);
+        }
+
+        // Add overlay on top
+        final ActivityRecord overlay = createOverlayActivity(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+        task.positionChildAt(POSITION_TOP, overlay, false);
+        task.setVisibleRequested(true);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        // THEN it returns ALL_HAVE_APP_LOCK_OVERLAY because the overlay covers the whole task
+        assertThat(state).isEqualTo(
+                ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_ALL_HAVE_APP_LOCK_OVERLAY);
+    }
+
+    @Test
+    public void getAppLockTaskVisibilityState_multipleTasksWithActivities_returnsCorrectState() {
+        final Task task1 = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task1.mUserId = TEST_USER_ID_1;
+        task1.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        for (int i = 0; i < 5; i++) {
+            ActivityRecord activity = new ActivityBuilder(mAtm)
+                    .setComponent(new ComponentName(TEST_PACKAGE_1, "T1A" + i))
+                    .setTask(task1).build();
+            task1.positionChildAt(POSITION_TOP, activity, false);
+        }
+        task1.setVisibleRequested(true);
+
+        // AND Task 2 has many activities, one is sensitive (unlocked)
+        final Task task2 = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task2.mUserId = TEST_USER_ID_1;
+        task2.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
+        for (int i = 0; i < 5; i++) {
+            ActivityRecord activity = new ActivityBuilder(mAtm)
+                    .setComponent(new ComponentName(TEST_PACKAGE_1, "T2A" + i))
+                    .setTask(task2).build();
+            activity.setShowWhenLocked(i != 2); // T2A2 is sensitive
+            task2.positionChildAt(POSITION_TOP, activity, false);
+        }
+        task2.setVisibleRequested(true);
+
+        // WHEN querying the visibility state
+        final int state;
+        state = mAppLockOverlayController.getAppLockTaskVisibilityState(TEST_PACKAGE_1,
+                    TEST_USER_ID_1);
+
+        assertThat(state).isEqualTo(ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_UNLOCKED);
     }
 
     @Test

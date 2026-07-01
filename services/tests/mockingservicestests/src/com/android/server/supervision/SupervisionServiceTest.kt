@@ -1699,7 +1699,8 @@ class SupervisionServiceTest {
         // Setup settings file with version 0
         val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v0, 0)
         val userInfo = UserInfo(USER_ID, "testuser", 0)
-        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
+        whenever(mockUserManagerInternal.getUsers(UserManagerInternal.USER_FILTER_WITH_DYING_USERS))
+            .thenReturn(listOf(userInfo))
 
         whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
             .thenReturn(emptyList())
@@ -1726,7 +1727,8 @@ class SupervisionServiceTest {
         // Setup settings file with version 2
         val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v2, 2)
         val userInfo = UserInfo(USER_ID, "testuser", 0)
-        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
+        whenever(mockUserManagerInternal.getUsers(UserManagerInternal.USER_FILTER_WITH_DYING_USERS))
+            .thenReturn(listOf(userInfo))
 
         whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
             .thenReturn(listOf("com.example.supervisionapp1"))
@@ -2550,7 +2552,7 @@ class SupervisionServiceTest {
         val userInfos = userData.map { (userId, flags) ->
             UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
         }
-        whenever(mockUserManagerInternal.getUsers(any<Boolean>())).thenReturn(userInfos)
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>())).thenReturn(userInfos)
     }
 
     private fun addDefaultAndTestUsers() {
@@ -2563,7 +2565,7 @@ class SupervisionServiceTest {
                 .map { (userId, flags) ->
                     UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
                 }
-        whenever(mockUserManagerInternal.getUsers(any<Boolean>())).thenReturn(userInfos)
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>())).thenReturn(userInfos)
     }
 
     private fun supervisionApprovalActivityResolveInfo(
@@ -2609,7 +2611,7 @@ class SupervisionServiceTest {
             userData.map { (userId, flags) ->
                 UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
             } + UserInfo(USER_ID, "user$USER_ID", USER_ICON, FLAG_FULL, USER_TYPE)
-        whenever(mockUserManagerInternal.getUsers(any<Boolean>())).thenReturn(userInfos)
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>())).thenReturn(userInfos)
     }
 
     private fun putSecureSetting(name: String, value: Int) {

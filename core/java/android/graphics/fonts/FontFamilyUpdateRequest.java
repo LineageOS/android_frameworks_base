@@ -16,6 +16,9 @@
 
 package android.graphics.fonts;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -64,6 +67,32 @@ import java.util.Objects;
  *             Collections.emptyList()))))
  *     .build(), fm.getFontConfig().getConfigVersion());
  * </pre>
+ *
+ * <p>You can update or add a supplemental font family so that it is used as a fallback font family,
+ * which is appended to the bottom of the font fallback list. The supplemental font file must
+ * supplement an existing base font on the system with the same PostScript name and must have a
+ * strictly higher revision.
+ *
+ * <p>The font family must be flagged as supplemental by constructing the builder using
+ * {@link FontFamilyUpdateRequest.FontFamily.Builder#Builder(List, boolean)} with
+ * {@code isSupplemental} set to {@code true}. The font file associated with the
+ * supplemental family must also be updated with the request type
+ * {@link FontFileUpdateRequest#TYPE_SUPPLEMENTAL}.
+ * <pre>
+ * FontManager fm = getContext().getSystemService(FontManager.class);
+ * fm.updateFontFamily(new FontFamilyUpdateRequest.Builder()
+ *     .addFontFileUpdateRequest(new FontFileUpdateRequest(yourSupplementalFontFd, signature,
+ *         FontFileUpdateRequest.TYPE_SUPPLEMENTAL))
+ *     .addFontFamily(new FontFamilyUpdateRequest.FontFamily.Builder(
+ *         Arrays.asList(
+ *             new FontFamilyUpdateRequest.Font.Builder(
+ *                 "YourSupplementalFont",
+ *                 new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)
+ *             ).build()),
+ *         true)
+ *         .build())
+ *     .build(), fm.getFontConfig().getConfigVersion());
+ * </pre>
  */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -80,9 +109,15 @@ public final class FontFamilyUpdateRequest {
         public static final class Builder {
             @NonNull private final String mName;
             @NonNull private final List<Font> mFonts;
+            private boolean mIsFallback;
+            private boolean mIsSupplemental;
 
             /**
-             * Constructs a {@link FontFamily.Builder}.
+             * Constructs a {@link FontFamily.Builder} for a named font family.
+             *
+             * <p>A named font family is defined by a non-empty string identifier. This request
+             * creates a new named fallback (for example, "sans-serif"). Because it always creates
+             * a new named fallback, a named font family cannot be a supplemental font family.
              */
             public Builder(@NonNull String name, @NonNull List<Font> fonts) {
                 Objects.requireNonNull(name);
@@ -92,6 +127,37 @@ public final class FontFamilyUpdateRequest {
                 Preconditions.checkCollectionNotEmpty(fonts, "fonts");
                 mName = name;
                 mFonts = new ArrayList<>(fonts);
+            }
+
+            /**
+             * Constructs a {@link FontFamily.Builder} for a fallback font family.
+             *
+             * <p>Both main fallback and supplemental font families are integrated into the system
+             * fallback lists for all named fallbacks.
+             *
+             * <p>A supplemental font family coexists with the currently installed version and is
+             * placed at the very bottom of the fallback stack with the lowest priority. Most text
+             * will still be rendered by the original font; the supplemental font is only used as
+             * a last resort if a code point is unsupported by both the original font and all other
+             * system fonts. This is useful for adding new Unicode symbol coverage without
+             * risking behavior changes in existing applications.
+             *
+             * <p>Note: A supplemental font family strictly requires a corresponding base fallback
+             * font family to already be installed on the system; if the base font family is not
+             * found, the installation of the supplemental font family will fail. Currently, only
+             * installing or updating supplemental font families is supported. Attempting to
+             * install or update a main fallback font family will fail with
+             * {@link FontManager#RESULT_ERROR_OPERATION_NOT_SUPPORTED}.
+             */
+            @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+            public Builder(@NonNull List<Font> fonts, boolean isSupplemental) {
+                Objects.requireNonNull(fonts);
+                Preconditions.checkCollectionElementsNotNull(fonts, "fonts");
+                Preconditions.checkCollectionNotEmpty(fonts, "fonts");
+                mName = "";
+                mFonts = new ArrayList<>(fonts);
+                mIsFallback = true;
+                mIsSupplemental = isSupplemental;
             }
 
             /**
@@ -108,7 +174,7 @@ public final class FontFamilyUpdateRequest {
              * Builds a {@link FontFamily}.
              */
             public @NonNull FontFamily build() {
-                return new FontFamily(mName, mFonts);
+                return new FontFamily(mName, mFonts, mIsFallback, mIsSupplemental);
             }
         }
 
@@ -116,13 +182,15 @@ public final class FontFamilyUpdateRequest {
         private final String mName;
         @NonNull
         private final List<Font> mFonts;
+        private final boolean mIsFallback;
+        private final boolean mIsSupplemental;
 
         /**
          * Constructs a FontFamily.
          *
-         * <p>A font family has a name to identify the font family. Apps can use
-         * {@link android.graphics.Typeface#create(String, int)} or XML resources to use a specific
-         * font family.
+         * <p>A font family has a name to identify the font family. Apps can use {@link
+         * android.graphics.Typeface#create(String, int)} or XML resources to use a specific font
+         * family.
          *
          * <p>A font family consists of multiple fonts with different styles. The style information
          * can be specified by {@link Font}.
@@ -130,9 +198,37 @@ public final class FontFamilyUpdateRequest {
          * @see android.graphics.Typeface#create(String, int)
          * @see Font
          */
-        private FontFamily(@NonNull String name, @NonNull List<Font> fonts) {
+        private FontFamily(
+                @NonNull String name,
+                @NonNull List<Font> fonts,
+                boolean isFallback,
+                boolean isSupplemental) {
             mName = name;
             mFonts = fonts;
+            mIsFallback = isFallback;
+            mIsSupplemental = isSupplemental;
+        }
+
+        /**
+         * Returns whether the font family is a fallback font family or not.
+         *
+         * @return {@code true} if this font family is a fallback font family, {@code false}
+         *     otherwise.
+         */
+        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+        @Hide
+        public boolean isFallback() {
+            return mIsFallback;
+        }
+
+        /**
+         * Returns whether the font family is supplemental or not.
+         *
+         * @return {@code true} if this font family is supplemental, {@code false} otherwise.
+         */
+        @FlaggedApi(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+        public boolean isSupplemental() {
+            return mIsSupplemental;
         }
 
         /**

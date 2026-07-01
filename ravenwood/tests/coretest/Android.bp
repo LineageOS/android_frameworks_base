@@ -37,6 +37,7 @@ android_ravenwood_test {
     ],
     java_resources: [
         "ravenwood.properties",
+        "test_expectations.json",
     ],
     test_options: {
         // This is injected outside of the <test> element.

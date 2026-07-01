@@ -39,6 +39,7 @@ internal class MuxDeferredNode<W, K, V, R>(
     lifecycle: MuxLifecycle<W, K, V, R>,
     val spec: MuxActivator<W, K, V, R>,
     val combiner: EvalScope.(MuxResult<W, K, V>) -> R,
+    val patchesConnectionCanRevive: Boolean = true,
 ) : MuxNode<W, K, V, R>(nameData, lifecycle) {
 
     val schedulable = Schedulable.M(this)
@@ -46,11 +47,13 @@ internal class MuxDeferredNode<W, K, V, R>(
     var patchData: FastIterable<K, EventsImpl<V>?>? = null
 
     override fun visit(logIndent: Int, evalScope: EvalScope) {
+        if (lifecycle.lifecycleState is MuxLifecycleState.Dead) return
         check(epoch < evalScope.epoch) { "node unexpectedly visited multiple times in transaction" }
         logDuration(logIndent, { "MuxDeferred[$nameData].visit" }) {
             if (depthTracker.isDirty()) {
                 logDuration(getPrefix = { "compactDownstream" }, start = false) {
                     depthTracker.applyChanges(
+                        evalScope,
                         evalScope.scheduler,
                         downstreamSet,
                         owner = this@MuxDeferredNode,
@@ -71,6 +74,14 @@ internal class MuxDeferredNode<W, K, V, R>(
                 }
             }
         }
+    }
+
+    override fun die(evalScope: EvalScope) {
+        patches?.removeDownstreamAndDeactivateIfNeeded(
+            downstream = schedulable,
+            evalScope = evalScope,
+        )
+        patches = null
     }
 
     private fun compactIfNeeded(evalScope: EvalScope) {
@@ -212,7 +223,7 @@ internal class MuxDeferredNode<W, K, V, R>(
         if (
             depthTracker.updateIndirectRoots(removals = oldIndirectSet) or
                 depthTracker.removeIndirectUpstream(oldIndirectDepth) or
-                depthTracker.setIsIndirectRoot(true)
+                depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
         ) {
             depthTracker.schedule(scheduler, this)
         }
@@ -224,9 +235,12 @@ internal class MuxDeferredNode<W, K, V, R>(
         newIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         // indirectly connected patches forward the indirectSet
+        val rootsChanged =
+            patchesConnectionCanRevive &&
+                depthTracker.updateIndirectRoots(additions = newIndirectSet, butNot = this)
         if (
             depthTracker.setIsIndirectRoot(false) or
-                depthTracker.updateIndirectRoots(additions = newIndirectSet, butNot = this) or
+                rootsChanged or
                 depthTracker.addIndirectUpstream(oldDepth = null, newDepth = newIndirectDepth)
         ) {
             depthTracker.schedule(scheduler, this)
@@ -241,12 +255,16 @@ internal class MuxDeferredNode<W, K, V, R>(
         additions: ScatterSet<MuxDeferredNode<*, *, *, *>>,
     ) {
         // indirectly connected patches forward the indirectSet
+        val rootsChanged =
+            patchesConnectionCanRevive &&
+                depthTracker.updateIndirectRoots(
+                    additions = additions,
+                    removals = removals,
+                    butNot = this,
+                )
         if (
-            depthTracker.updateIndirectRoots(
-                additions = additions,
-                removals = removals,
-                butNot = this,
-            ) or depthTracker.addIndirectUpstream(oldDepth = oldDepth, newDepth = newDepth)
+            rootsChanged or
+                depthTracker.addIndirectUpstream(oldDepth = oldDepth, newDepth = newDepth)
         ) {
             depthTracker.schedule(scheduler, this)
         }
@@ -266,6 +284,7 @@ internal class MuxDeferredNode<W, K, V, R>(
 
 internal inline fun <A> switchDeferredImplSingle(
     nameData: NameData,
+    patchesConnectionCanRevive: Boolean = true,
     crossinline getStorage: EvalScope.() -> EventsImpl<A>,
     crossinline getPatches: EvalScope.() -> EventsImpl<EventsImpl<A>>,
 ): EventsImpl<A> {
@@ -277,6 +296,7 @@ internal inline fun <A> switchDeferredImplSingle(
             getStorage = { singletonMapKOf(getStorage()) },
             getPatches = { patches },
             storeFactory = SingletonMapK.Factory,
+            patchesConnectionCanRevive = patchesConnectionCanRevive,
         ) { singletonMap ->
             @Suppress("UNCHECKED_CAST")
             singletonMap.asSingletonMapK().value as PullNode<A>
@@ -292,15 +312,26 @@ internal fun <W, K, V, R> switchDeferredImpl(
     getStorage: EvalScope.() -> FastIterable<K, EventsImpl<V>>,
     getPatches: EvalScope.() -> EventsImpl<FastIterable<K, EventsImpl<V>?>>,
     storeFactory: MutableMapK.Factory<W, K>,
+    patchesConnectionCanRevive: Boolean = true,
     combiner: EvalScope.(MuxResult<W, K, V>) -> R,
 ): EventsImpl<R> =
-    MuxLifecycle(MuxDeferredActivator(nameData, getStorage, storeFactory, getPatches, combiner))
+    MuxLifecycle(
+        MuxDeferredActivator(
+            nameData,
+            getStorage,
+            storeFactory,
+            getPatches,
+            patchesConnectionCanRevive,
+            combiner,
+        )
+    )
 
 private class MuxDeferredActivator<W, K, V, R>(
     private val nameData: NameData,
     private val getStorage: EvalScope.() -> FastIterable<K, EventsImpl<V>>,
     private val storeFactory: MutableMapK.Factory<W, K>,
     private val getPatches: EvalScope.() -> EventsImpl<FastIterable<K, EventsImpl<V>?>>,
+    private val patchesConnectionCanRevive: Boolean = true,
     private val combiner: EvalScope.(MuxResult<W, K, V>) -> R,
 ) : MuxActivator<W, K, V, R> {
 
@@ -314,14 +345,15 @@ private class MuxDeferredActivator<W, K, V, R>(
     ): Pair<MuxNode<W, K, V, R>, (() -> Boolean)?> {
         // Initialize mux node and switched-in connections.
         val muxNode =
-            MuxDeferredNode(nameData, lifecycle, this, combiner).apply {
+            MuxDeferredNode(nameData, lifecycle, this, combiner, patchesConnectionCanRevive).apply {
                 initializeUpstream(evalScope, getStorage, storeFactory)
                 // Update depth based on all initial switched-in nodes.
                 initializeDepth()
-                // We don't have our patches connection established yet, so for now pretend we have
+                // We don't have our patches connection established yet, so for now pretend we
+                // have
                 // a direct connection to patches. We will update downstream nodes later if this
                 // turns out to be a lie.
-                depthTracker.setIsIndirectRoot(true)
+                depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
                 depthTracker.reset(this)
             }
 
@@ -348,16 +380,19 @@ private class MuxDeferredActivator<W, K, V, R>(
                 if (!patchesConn.depthTracker.snapshotIsDirect) {
                     // Turns out patches is indirect, so we are not a root. Update depth and
                     // propagate.
+                    val rootsChanged =
+                        muxNode.patchesConnectionCanRevive &&
+                            muxNode.depthTracker.updateIndirectRoots(
+                                additions = patchesConn.depthTracker.snapshotIndirectRoots,
+                                butNot = muxNode,
+                            )
                     if (
                         muxNode.depthTracker.setIsIndirectRoot(false) or
                             muxNode.depthTracker.addIndirectUpstream(
                                 oldDepth = null,
                                 newDepth = patchesConn.depthTracker.snapshotIndirectDepth,
                             ) or
-                            muxNode.depthTracker.updateIndirectRoots(
-                                additions = patchesConn.depthTracker.snapshotIndirectRoots,
-                                butNot = muxNode,
-                            )
+                            rootsChanged
                     ) {
                         muxNode.depthTracker.schedule(evalScope.scheduler, muxNode)
                     }

@@ -26,6 +26,7 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
+import static com.android.wm.shell.Flags.FLAG_FIX_TASK_VIEW_ROTATION_BOUNDS;
 import static com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyExitBubbleTransaction;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -94,7 +95,8 @@ public class TaskViewTransitionsTest extends ShellTestCase {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(FLAG_ENABLE_BUBBLE_ANYTHING);
+        return FlagsParameterization.allCombinationsOf(
+                FLAG_ENABLE_BUBBLE_ANYTHING, FLAG_FIX_TASK_VIEW_ROTATION_BOUNDS);
     }
 
     @Mock
@@ -210,6 +212,90 @@ public class TaskViewTransitionsTest extends ShellTestCase {
                 new Rect(0, 0, 100, 100));
         assertThat(mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_CHANGE))
                 .isNull();
+    }
+
+    @Test
+    public void testSetTaskBounds_withPendingUnclaimed_updatesInPlace() {
+        // Make visible and consume TO_FRONT
+        mTaskViewTransitions.setTaskViewVisible(mTaskViewTaskController, true);
+        TaskViewTransitions.PendingTransition pendingToFront =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_TO_FRONT);
+        mTaskViewTransitions.startAnimation(
+                pendingToFront.mClaimed,
+                mock(TransitionInfo.class),
+                new SurfaceControl.Transaction(),
+                new SurfaceControl.Transaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // Call setTaskBounds first time (queues C1, unclaimed)
+        mTaskViewTransitions.setTaskBounds(mTaskViewTaskController, new Rect(0, 0, 100, 100));
+
+        // Verify C1 is queued and unclaimed
+        TaskViewTransitions.PendingTransition pending1 =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_CHANGE);
+        assertThat(pending1).isNotNull();
+        assertThat(pending1.mClaimed).isNull();
+
+        // Clear invocations to check if updateTaskViewTaskBounds is called again
+        clearInvocations(mTaskViewTransitions);
+
+        // Call setTaskBounds second time with different bounds
+        mTaskViewTransitions.setTaskBounds(mTaskViewTaskController, new Rect(0, 0, 200, 200));
+
+        if (Flags.fixTaskViewRotationBounds()) {
+            // Should update in-place
+            verify(mTaskViewTransitions)
+                    .updateTaskViewTaskBounds(any(), any(), eq(new Rect(0, 0, 200, 200)));
+        } else {
+            // Should skip (old behavior)
+            verify(mTaskViewTransitions, never()).updateTaskViewTaskBounds(any(), any(), any());
+        }
+    }
+
+    @Test
+    public void testSetTaskBounds_withPendingClaimed_queuesChange() {
+        // Make visible and consume TO_FRONT
+        mTaskViewTransitions.setTaskViewVisible(mTaskViewTaskController, true);
+        TaskViewTransitions.PendingTransition pendingToFront =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_TO_FRONT);
+        mTaskViewTransitions.startAnimation(
+                pendingToFront.mClaimed,
+                mock(TransitionInfo.class),
+                new SurfaceControl.Transaction(),
+                new SurfaceControl.Transaction(),
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // Stub startTransition to claim the transition
+        IBinder token = new Binder();
+        when(mTransitions.startTransition(eq(TRANSIT_CHANGE), any(), eq(mTaskViewTransitions)))
+                .thenReturn(token);
+
+        // Call setTaskBounds first time (queues C1, and it gets claimed immediately)
+        mTaskViewTransitions.setTaskBounds(mTaskViewTaskController, new Rect(0, 0, 100, 100));
+
+        // Verify C1 is queued and claimed
+        TaskViewTransitions.PendingTransition pending1 =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_CHANGE);
+        assertThat(pending1).isNotNull();
+        assertThat(pending1.mClaimed).isEqualTo(token);
+
+        // Call setTaskBounds second time
+        mTaskViewTransitions.setTaskBounds(mTaskViewTaskController, new Rect(0, 0, 200, 200));
+
+        TaskViewTransitions.PendingTransition latestPending =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_CHANGE);
+
+        if (Flags.fixTaskViewRotationBounds()) {
+            // Should queue a new CHANGE transition (C2, unclaimed)
+            assertThat(latestPending).isNotNull();
+            assertThat(latestPending.mClaimed).isNull();
+            assertThat(latestPending).isNotEqualTo(pending1);
+        } else {
+            // Should skip (old behavior, returns C1)
+            assertThat(latestPending).isNotNull();
+            assertThat(latestPending.mClaimed).isEqualTo(token);
+            assertThat(latestPending).isEqualTo(pending1);
+        }
     }
 
     @Test

@@ -51,7 +51,7 @@ constructor(
      * @param[clipSide] The [ExpandableView.ClipSide] that clips the notification as it translates
      *   into place.
      */
-    abstract fun onAppearAnimationStart(
+    abstract fun onAppearAnimationStarted(
         targetWidth: Int,
         targetHeight: Int,
         clipSide: ExpandableView.ClipSide,
@@ -69,7 +69,7 @@ constructor(
      * @param[right] The right bound of the notification outline rectangle
      * @param[bottom] The bottom bound of the notification outline rectangle
      */
-    abstract fun onAppearAnimationUpdate(
+    abstract fun onAppearAnimationUpdated(
         fraction: Float,
         left: Int,
         top: Int,

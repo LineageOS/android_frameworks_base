@@ -36,46 +36,23 @@ public final class PccEgressException extends Exception implements Parcelable {
 
     @Hide
     @IntDef(
-            prefix = {"STATUS_"},
+            prefix = {"ERROR_"},
             value = {
-                STATUS_FAILURE_MISSING_CONSENT,
-                STATUS_FAILURE_CALLER_NOT_PCC,
-                STATUS_FAILURE_REQUEST_TOO_LARGE,
-                STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST,
-                STATUS_FAILURE_INDICATOR_UNAVAILABLE,
-                STATUS_FAILURE_NO_RESPONSE_FROM_PROXY,
-                STATUS_FAILURE_INVALID_REQUEST,
-                STATUS_FAILURE_UNKNOWN
+                ERROR_UNABLE_TO_DELIVER_REQUEST,
+                ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE,
+                ERROR_UNKNOWN
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface StatusCode {}
 
-    /** Indicates that the request failed because user consent is missing. */
-    public static final int STATUS_FAILURE_MISSING_CONSENT = 1;
-
-    /**
-     * Indicates that the request failed because the caller is not a valid Private Compute Core
-     * (PCC) process.
-     */
-    public static final int STATUS_FAILURE_CALLER_NOT_PCC = 2;
-
-    /** Indicates that the request size exceeds the maximum allowed limit. */
-    public static final int STATUS_FAILURE_REQUEST_TOO_LARGE = 3;
-
     /** Indicates that the request failed because the system was unable to deliver the egress. */
-    public static final int STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST = 4;
-
-    /** Indicates that the request failed because system indicator is unavailable. */
-    public static final int STATUS_FAILURE_INDICATOR_UNAVAILABLE = 5;
+    public static final int ERROR_UNABLE_TO_DELIVER_REQUEST = 1;
 
     /** Indicates that the request failed because the proxy service did not respond or timed out. */
-    public static final int STATUS_FAILURE_NO_RESPONSE_FROM_PROXY = 6;
-
-    /** Indicates that the request failed because the request arguments were invalid. */
-    public static final int STATUS_FAILURE_INVALID_REQUEST = 7;
+    public static final int ERROR_NO_RESPONSE_FROM_EGRESS_SERVICE = 2;
 
     /** Indicates an unspecified or unexpected failure. */
-    public static final int STATUS_FAILURE_UNKNOWN = -1;
+    public static final int ERROR_UNKNOWN = -1;
 
     private final @StatusCode int mStatusCode;
 

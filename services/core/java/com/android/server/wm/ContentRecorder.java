@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.content.Context.MEDIA_PROJECTION_SERVICE;
 import static android.content.res.Configuration.ORIENTATION_UNDEFINED;
 import static android.view.ContentRecordingSession.RECORD_CONTENT_BELOW_OVERLAY;
@@ -57,14 +58,13 @@ import java.util.Queue;
  * Manages content recording for a particular {@link DisplayContent}.
  */
 final class ContentRecorder implements WindowContainerListener {
-    /**
-     * The display content this class is handling recording for.
-     */
-    @NonNull
-    private final DisplayContent mDisplayContent;
+    /** The display content this class is handling recording for. */
+    @NonNull private final DisplayContent mDisplayContent;
 
-    @NonNull
-    private final MediaProjectionManagerWrapper mMediaProjectionManager;
+    // TODO(b/522999267): consider decoupling this from MediaProjection, need to check if
+    // it needs to be cleaned up now that we do single task mirroring without MediaProjection.
+    // Maybe not, since the general AUTO_MIRROR displays are handled the same way
+    @NonNull private final MediaProjectionManagerWrapper mMediaProjectionManager;
 
     /**
      * The session for content recording, or null if this DisplayContent is not being used for
@@ -343,9 +343,23 @@ final class ContentRecorder implements WindowContainerListener {
                 mRecordedPointer = null;
             }
             transaction.apply();
-            clearContentRecordingSession();
+            if (!supportSingleAppMirroring()) {
+                clearContentRecordingSession();
+            }
             // Do not need to force remove the VirtualDisplay; this is handled by the media
             // projection service when the display is removed.
+        }
+        if (supportSingleAppMirroring()) {
+            // VDM single-app mirroring uses persistent virtual displays that can
+            // be turned off (paused) and stopped independently. When paused,
+            // pauseRecording() sets mRecordedSurface = null. If stopRecording()
+            // is subsequently called while paused, we must still clear the active
+            // recording session in WMS to prevent it from blocking future
+            // mirroring runs on this display.
+            //
+            // Note: This is safe for MediaProjection mirroring because calling
+            // clearContentRecordingSession() is idempotent.
+            clearContentRecordingSession();
         }
     }
 
@@ -816,13 +830,18 @@ final class ContentRecorder implements WindowContainerListener {
     // WindowContainerListener
     @Override
     public void onRemoved() {
-        ProtoLog.v(WM_DEBUG_CONTENT_RECORDING,
+        ProtoLog.v(
+                WM_DEBUG_CONTENT_RECORDING,
                 "Content Recording: Recorded task is removed, so stop recording on display %d",
                 mDisplayContent.getDisplayId());
 
-        unregisterListener();
-        // Stop mirroring and teardown.
-        clearContentRecordingSession();
+        if (supportSingleAppMirroring()) {
+            stopRecording();
+        } else {
+            unregisterListener();
+            // Stop mirroring and teardown.
+            clearContentRecordingSession();
+        }
         // Clean up the cached session first to ensure recording doesn't re-start, since
         // tearing down the display will generate display events which will trickle back here.
         stopMediaProjection(StopReason.STOP_TARGET_REMOVED);

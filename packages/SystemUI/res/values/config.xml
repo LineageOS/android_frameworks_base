@@ -1143,6 +1143,9 @@
     -->
     <bool name="config_isDesktopForFalsingPurposes">false</bool>
 
+    <!-- Whether to dismiss the edit mode tooltip immediately on hover exit. -->
+    <bool name="config_editModeTooltipDismissOnHoverExit">false</bool>
+
     <!--
     Whether to enable heads up notifications expansion by default.
     -->
@@ -1297,4 +1300,8 @@
 
     <!-- Whether to show a scrollbar in the dual shade Quick Settings edit mode. -->
     <bool name="config_enableScrollbarInDualShadeQSEditMode">false</bool>
+
+    <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
+         permission for CUSTOMIZE_SYSTEM_UI. This allows access to the keyguard preview. -->
+    <string-array name="config_customize_sysui_known_signers" translatable="false" />
 </resources>

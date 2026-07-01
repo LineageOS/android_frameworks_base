@@ -36,6 +36,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.os.LocaleList;
 import android.os.Trace;
 import android.text.TextUtils;
 import android.util.Log;
@@ -277,6 +278,22 @@ public final class RemoteFloatingToolbarPopup2
     @Override
     public void setWidthChanged(boolean widthChanged) {
         mWidthChanged = widthChanged;
+    }
+
+    @UiThread
+    @Override
+    public void selectText(CharSequence text, int start, int end, LocaleList locales) {
+        if (mSession != null) {
+            mSession.selectText(text, start, end, locales);
+        }
+    }
+
+    @UiThread
+    @Override
+    public void clearTextSelection() {
+        if (mSession != null) {
+            mSession.clearTextSelection();
+        }
     }
 
     @UiThread

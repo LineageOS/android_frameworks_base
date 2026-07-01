@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;ને કૉલરની માહિતી જેવી માહિતી સિંક કરવાની અને તમારા <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>માંથી સ્માર્ટ ઍક્શન ચલાવવાની મંજૂરી આપો"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;ને કૉલરની માહિતી જેવી માહિતી સિંક કરવાની અને તમારા <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>માંથી સ્માર્ટ ઍક્શન ચલાવવાની મંજૂરી આપો"</string>
     <string name="consent_yes" msgid="8344487259618762872">"મંજૂરી આપો"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"કન્ફર્મ કરો"</string>
     <string name="consent_no" msgid="2640796915611404382">"મંજૂરી આપશો નહીં"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"રદ કરો"</string>
     <string name="consent_back" msgid="2560683030046918882">"પાછળ"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"ડિવાઇસ"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; સાથે જોડાણ કરીએ?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"નીચેનો પિન કોડ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; પર બતાવેલા પિન કોડ સાથે મેળ ખાય છે કે નહીં તે કન્ફર્મ કરો."</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ઍપનું &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; સાથે જોડાણ કરવા માટે પિન કન્ફર્મ કરીએ?"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"ડિવાઇસ લૉક કરેલું હોય ત્યારે પણ ટાસ્ક પૂર્ણ કરવામાં તમારી મદદ કરવા જેવી સુવિધાઓનો ઉપયોગ કરવા માટે, ઍપ તમારા ડિવાઇસને જોઈ શકશે અને તેની સાથે ક્રિયાપ્રતિક્રિયા કરી શકશે. તમે તમારા Android સેટિંગમાં સુવિધાઓ ચાલુ કે બંધ કરી શકો છો."</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"તમારા &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; સાથે જોડાણ કરવા માટે પિન કન્ફર્મ કરીએ?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"સ્ક્રીન ઑટોમેશન"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"સ્ક્રીન લૉક કરેલી હોય તો પણ ટાસ્ક પૂર્ણ કરવામાં તમારી મદદ કરવા માટે, તમે મંજૂરી આપેલી ઍપની સ્ક્રીન પરનું કન્ટેન્ટ જુઓ અને તેની સાથે ક્રિયાપ્રતિક્રિયા કરો."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"પ્રોઍક્ટિવ આસિસ્ટન્સ"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"ઍપના સ્ક્રીન કન્ટેન્ટનો ઉપયોગ કરે છે, જેથી તમે સૂચનો જોઈ શકો."</string>
 </resources>

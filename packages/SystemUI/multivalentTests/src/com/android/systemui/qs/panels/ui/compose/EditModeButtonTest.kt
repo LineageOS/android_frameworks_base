@@ -16,17 +16,23 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performMouseInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.desktop.domain.interactor.disableDesktopStatusBar
 import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
-import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
@@ -64,14 +70,13 @@ class EditModeButtonTest : SysuiTestCase() {
 
         kosmos.enableUsingDesktopStatusBar()
         kosmos.fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
-        val underTest = kosmos.editModeButtonViewModelFactory.create(ignoreTestHarness = true).apply {
-            activateIn(kosmos.testScope)
-        }
+        val underTest =
+            kosmos.editModeButtonViewModelFactory.create(ignoreTestHarness = true).apply {
+                activateIn(kosmos.testScope)
+            }
         kosmos.qsPreferencesRepository.writeEditTooltipShown(false)
 
-        composeTestRule.setContent {
-            EditModeButton(viewModel = underTest)
-        }
+        composeTestRule.setContent { EditModeButton(viewModel = underTest) }
         composeTestRule.waitForIdle()
 
         val tooltipText = mContext.getString(R.string.qs_edit_mode_tooltip)
@@ -113,14 +118,13 @@ class EditModeButtonTest : SysuiTestCase() {
 
         kosmos.disableDesktopStatusBar()
         kosmos.fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
-        val underTest = kosmos.editModeButtonViewModelFactory.create(ignoreTestHarness = true).apply {
-            activateIn(kosmos.testScope)
-        }
+        val underTest =
+            kosmos.editModeButtonViewModelFactory.create(ignoreTestHarness = true).apply {
+                activateIn(kosmos.testScope)
+            }
         kosmos.qsPreferencesRepository.writeEditTooltipShown(false)
 
-        composeTestRule.setContent {
-            EditModeButton(viewModel = underTest)
-        }
+        composeTestRule.setContent { EditModeButton(viewModel = underTest) }
         composeTestRule.waitForIdle()
 
         val tooltipText = mContext.getString(R.string.qs_edit_mode_tooltip)
@@ -142,5 +146,71 @@ class EditModeButtonTest : SysuiTestCase() {
 
         // The tooltip should STILL be displayed (does not auto-dismiss)
         composeTestRule.onNodeWithText(tooltipText).assertIsDisplayed()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_EDIT_MODE_TOOLTIP_HOVER_DISMISS)
+    fun editModeButton_hoverExitDismissesTooltip_whenConfigAndFlagEnabled() {
+        runHoverExitTest(configDismissEnabled = true, expectDismissed = true)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_EDIT_MODE_TOOLTIP_HOVER_DISMISS)
+    fun editModeButton_hoverExitDoesNotDismissTooltip_whenConfigDisabled() {
+        runHoverExitTest(configDismissEnabled = false, expectDismissed = false)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_QS_EDIT_MODE_TOOLTIP_HOVER_DISMISS)
+    fun editModeButton_hoverExitDoesNotDismissTooltip_whenFlagDisabled() {
+        runHoverExitTest(configDismissEnabled = true, expectDismissed = false)
+    }
+
+    private fun runHoverExitTest(configDismissEnabled: Boolean, expectDismissed: Boolean) {
+        composeTestRule.mainClock.autoAdvance = false
+
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_editModeTooltipDismissOnHoverExit,
+            configDismissEnabled,
+        )
+
+        kosmos.fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+        val underTest =
+            kosmos.editModeButtonViewModelFactory.create(ignoreTestHarness = true).apply {
+                activateIn(kosmos.testScope)
+            }
+        kosmos.qsPreferencesRepository.writeEditTooltipShown(true)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalContext provides mContext) {
+                EditModeButton(viewModel = underTest)
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val tooltipText = mContext.getString(R.string.qs_edit_mode_tooltip)
+        val buttonTag = resIdToTestTag("qs_edit_mode_button")
+
+        composeTestRule.onNodeWithText(tooltipText).assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag(buttonTag).performMouseInput { enter(center) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.mainClock.advanceTimeBy(1000L)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(tooltipText).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(buttonTag).performMouseInput { exit(Offset(-1f, -1f)) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.mainClock.advanceTimeBy(200L)
+        composeTestRule.waitForIdle()
+
+        if (expectDismissed) {
+            composeTestRule.onNodeWithText(tooltipText).assertDoesNotExist()
+        } else {
+            composeTestRule.onNodeWithText(tooltipText).assertIsDisplayed()
+        }
     }
 }

@@ -78,4 +78,9 @@ interface KeyguardRepositoryModule {
     fun keyguardSmartspaceRepository(
         impl: KeyguardSmartspaceRepositoryImpl
     ): KeyguardSmartspaceRepository
+
+    @Binds
+    fun appLaunchQuickAffordanceRepository(
+        impl: AppLaunchQuickAffordanceRepositoryImpl
+    ): AppLaunchQuickAffordanceRepository
 }

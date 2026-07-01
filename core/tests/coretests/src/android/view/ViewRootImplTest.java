@@ -134,7 +134,6 @@ import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
@@ -2942,6 +2941,41 @@ public class ViewRootImplTest {
 
             assertWithMessage("State machine is stuck in non-unset state")
                     .that((int) stateVal).isEqualTo((int) unsetVal);
+        }
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_PREVENT_LOCALLY_MANAGED_WINDOW_CONFIG_LEAK)
+    public void testPerformConfigurationChange_locallyManaged_doesNotTriggerCallbacks() {
+        boolean[] callbackTriggered = new boolean[1];
+        ViewRootImpl.ConfigChangedCallback callback = globalConfig -> callbackTriggered[0] = true;
+
+        ViewRootImpl[] viewRoot = new ViewRootImpl[1];
+
+        sInstrumentation.runOnMainSync(() -> {
+            ViewRootImpl.addConfigCallback(callback);
+            // Create a ViewRootImpl with a WindowlessWindowLayout
+            viewRoot[0] = new ViewRootImpl(sContext, sContext.getDisplayNoVerify(),
+                    WindowManagerGlobal.getWindowSession(), new WindowlessWindowLayout());
+        });
+
+        try {
+            // Force a configuration change with a newer sequence number to bypass seq checks
+            Configuration newConfig = new Configuration();
+            newConfig.setToDefaults();
+            newConfig.fontScale = 2.0f;
+            newConfig.seq = 99999;
+
+            sInstrumentation.runOnMainSync(() -> viewRoot[0].requestUpdateConfiguration(newConfig));
+
+            // Wait for the handler to process the message
+            sInstrumentation.waitForIdleSync();
+
+            assertFalse(
+                    "Callback should not be triggered for locally managed windows!",
+                    callbackTriggered[0]);
+        } finally {
+            sInstrumentation.runOnMainSync(() -> ViewRootImpl.removeConfigCallback(callback));
         }
     }
 }

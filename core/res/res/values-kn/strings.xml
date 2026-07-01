@@ -1308,7 +1308,8 @@
     <string name="undo" msgid="3175318090002654673">"ರದ್ದುಗೊಳಿಸಿ"</string>
     <string name="redo" msgid="7231448494008532233">"ಪುನಃ ಮಾಡು"</string>
     <string name="autofill" msgid="511224882647795296">"ಸ್ವಯಂತುಂಬುವಿಕೆ"</string>
-    <string name="look_up" msgid="8408830447823037446">"ಮೇಲೆ ನೋಡಿ"</string>
+    <!-- no translation found for lookUp (2415826305167260229) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"ಪಠ್ಯದ ಆಯ್ಕೆ"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ"</string>
     <string name="deleteText" msgid="4200807474529938112">"ಅಳಿಸಿ"</string>
@@ -1938,6 +1939,8 @@
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"ಸೆಟ್ಟಿಂಗ್‌ಗಳು"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g>ಗೆ ಬದಲಾಯಿಸಲಾಗುತ್ತಿದೆ…"</string>
     <string name="user_switching_message_new_user" msgid="4618393752161559104">"ಹೊಸ ಬಳಕೆದಾರರಿಗೆ ಬದಲಿಸಲಾಗುತ್ತಿದೆ…"</string>
+    <!-- no translation found for user_switching_message_guest_user (8365344503261246007) -->
+    <skip />
     <string name="user_logging_out_message" msgid="2968888364742643174">"ಸೈನ್ ಔಟ್ ಮಾಡಲಾಗುತ್ತಿದೆ…"</string>
     <string name="owner_name" msgid="8713560351570795743">"ಮಾಲೀಕರು"</string>
     <string name="guest_name" msgid="8502103277839834324">"ಅತಿಥಿ"</string>
@@ -2217,6 +2220,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"ನಿಮ್ಮ ಫೋಟೋಗಳಿಗೆ ಆ್ಯಕ್ಸೆಸ್‌ ಇರುವ ಆ್ಯಪ್‌ಗಳು"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ನಿಮ್ಮ ಫೈಲ್‌ಗಳು ಇತರ ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ಈಗಲೂ ಕಾಣಿಸಬಹುದು"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ನಿಮ್ಮ ಫೈಲ್‌ಗಳಿಗೆ ಆ್ಯಕ್ಸೆಸ್‌ ಇರುವ ಆ್ಯಪ್‌ಗಳು"</string>
+    <!-- no translation found for app_lock_permission_review_dialog_title_messages (4581796875253576995) -->
+    <skip />
+    <!-- no translation found for app_lock_permission_review_dialog_subtitle_messages (199947617572335069) -->
+    <skip />
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ಮುಂದುವರಿಸಿ"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ನೀವು ಈಗ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಒಂದೇ ಬಾರಿಗೆ ಬಹು ಆ್ಯಪ್‌ಗಳಿಗೆ ಆ್ಯಪ್ ಲಾಕ್ ಅನ್ನು ಸೇರಿಸಬಹುದು"</string>
@@ -2753,6 +2760,10 @@
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ಈ ಸಾಧನದಲ್ಲಿ <xliff:g id="APP_NAME">%1$s</xliff:g> ಗಾಗಿ ಇಂದಿನ ಸಮಯದ ಮಿತಿಯನ್ನು ನೀವು ತಲುಪಿದ್ದೀರಿ. ಈ ಮಿತಿಯನ್ನು ನಿಮ್ಮ ಪೋಷಕರು ಸೆಟ್ ಮಾಡಿದ್ದಾರೆ ಮತ್ತು ನಾಳೆ ಪುನರಾರಂಭವಾಗುತ್ತದೆ."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ಆ್ಯಪ್ ಮಿತಿಗಳನ್ನು ವೀಕ್ಷಿಸಿ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ಇತರರಿಗೆ ಬಿತ್ತರಿಸಿ"</string>
+    <!-- no translation found for usb_rndis_unsupported_title (5667647503209349403) -->
+    <skip />
+    <!-- no translation found for usb_rndis_unsupported_message (6094658236970352062) -->
+    <skip />
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ಡ್ರ್ಯಾಗ್ ಮಾಡಬಹುದಾದ ಡಿವೈಡರ್"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ಬ್ರೈಟ್‌ನೆಸ್ ಟಾಪ್ ಆ್ಯಪ್ ನಿಯಂತ್ರಿಸುತ್ತಿರುವ ಕಾರಣ ಅದನ್ನು ಅಡ್ಜಸ್ಟ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ"</string>
     <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"ಈ ಡಿಸ್‌ಪ್ಲೇಯಲ್ಲಿ ಬ್ರೈಟ್‌ನೆಸ್ ಅನ್ನು ಅಡ್ಜಸ್ಟ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ"</string>

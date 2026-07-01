@@ -24,7 +24,10 @@ import com.android.settingslib.datastore.ApiContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Generator of [ApiContext] */
 typealias ApiContextGenerator = (Context) -> ApiContext
@@ -95,12 +98,12 @@ object PreferenceScreenRegistry {
         return (apiPreferenceScreenFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parameters(context) ?: emptyFlow()
     }
 
-     fun getKeyParameters(
+    fun getKeyParameters(
          context: Context,
          apiContext: ApiContext,
          screenKey: String
-     ): Flow<ValidatedKeyParameters> = when(val factory = apiPreferenceScreenFactories[screenKey]) {
-         is PreferenceScreenMetadataParameterizedFactory  -> factory.keyParameters(context, apiContext)
+    ): Flow<ValidatedKeyParameters> = when (val factory = apiPreferenceScreenFactories[screenKey]) {
+         is PreferenceScreenMetadataParameterizedFactory -> factory.keyParameters(context, apiContext)
          else -> emptyFlow()
     }
 
@@ -192,11 +195,11 @@ object PreferenceScreenRegistry {
      * Create an instance of a specific screen based on key, regardless of parameterization.
      * This method is used solely for getting the metadata of a screen.
      */
-    fun createScreenInstanceForMetadata(
+    suspend fun createScreenInstanceForMetadata(
         context: Context,
-        screenKey:String?,
+        screenKey: String?,
         apiContext: ApiContext
-    ) : PreferenceScreenMetadata? =
+    ): PreferenceScreenMetadata? =
         screenKey
             ?.let {apiPreferenceScreenFactories[it]}
             ?.let {
@@ -211,25 +214,63 @@ object PreferenceScreenRegistry {
      * Create an instance of a specific screen based on key, regardless of parameterization.
      * This method is used solely for getting the metadata of a screen.
      */
-    fun createScreenInstanceForMetadata(context: Context, factory: PreferenceScreenMetadataFactory, apiContext: ApiContext): PreferenceScreenMetadata? =
+    suspend fun createScreenInstanceForMetadata(context: Context, factory: PreferenceScreenMetadataFactory, apiContext: ApiContext): PreferenceScreenMetadata? =
         when (factory) {
             !is PreferenceScreenMetadataParameterizedFactory -> factory.create(context)
             else -> {
-                if(CatalystFlagProviderFactory.catalystUseKeyParameters()) {
-                    runBlocking {
-                        factory.keyParameters(context, apiContext).firstOrNull()?.let {
-                            factory.createWithKeyParameters(context, it)
-                        }
+                if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
+                    factory.keyParameters(context, apiContext).firstOrNull()?.let {
+                        factory.createWithKeyParameters(context, it)
                     }
                 } else {
-                    runBlocking {
-                        factory.parameters(context).firstOrNull() ?.let {
-                            factory.create(context, it)
-                        }
+                    factory.parameters(context).firstOrNull() ?.let {
+                        factory.create(context, it)
                     }
                 }
             }
         }
+
+    private val preferenceToScreenMap = ConcurrentHashMap<String, String>()
+    private val isEagerInitDone = AtomicBoolean(false)
+    private val mutex = Mutex()
+
+    /** Registers a mapping between preference key and screen key. */
+    @JvmStatic
+    fun registerPreferenceToScreenMapping(preferenceKey: String, screenKey: String) {
+        preferenceToScreenMap[preferenceKey] = screenKey
+    }
+
+    /**
+     * Returns the screen key for the given preference key.
+     * If the mapping is not found, it triggers eager initialization of all screens.
+     */
+    suspend fun getScreenKeyForPreference(context: Context, preferenceKey: String): String? {
+        preferenceToScreenMap[preferenceKey]?.let { return it }
+
+        // Synchronize the eager initialization process to prevent race conditions.
+        mutex.withLock {
+            // Check again inside the synchronized block in case another thread
+            // completed the initialization while this thread was waiting for the lock.
+            preferenceToScreenMap[preferenceKey]?.let { return it }
+            if (!isEagerInitDone.getAndSet(true)) {
+                eagerInitialize(context)
+            }
+            // After eager initialization is complete, try reading from the map again.
+            return preferenceToScreenMap[preferenceKey]
+        }
+    }
+
+    private suspend fun eagerInitialize(context: Context) {
+        val apiContext = apiContextGenerator(context)
+        apiPreferenceScreenFactories.forEachAsync { screenKey, factory ->
+            try {
+                // Trigger screen creation to run its DSL and register preferences
+                createScreenInstanceForMetadata(context, factory, apiContext)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to eagerly create screen $screenKey for mapping", e)
+            }
+        }
+    }
 }
 
 /** Provider of [KeyValueStore]. */

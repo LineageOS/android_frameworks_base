@@ -1048,6 +1048,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
         Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
     )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun onStatusBarHoverChanged_outsideBounds_staysInvisible() = runTest {
         val taskInfo = createFullscreenTask()
         taskInfo.configuration.windowConfiguration.bounds.set(0, 0, 1000, 1000)
@@ -1073,9 +1074,52 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
         assertFalse(controller.shouldShowCaption())
-        assertFalse(
-            onCaptionVisibilityChangedCalled
-        ) // No new callback should be triggered since the state did not change
+        // No new callback should be triggered since the state did not change
+        assertFalse(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun onStatusBarHoverChanged_outsideBounds_flagOn_staysInvisible() = runTest {
+        val taskInfo = createFullscreenTask()
+        taskInfo.configuration.windowConfiguration.bounds.set(0, 0, 1000, 1000)
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // Let the initial flow emission run and settle
+        testScheduler.runCurrent()
+
+        // With flag enabled, it should be initially visible due to initial persistence
+        assertTrue(controller.shouldShowCaption())
+
+        // Advance past initial visibility delay so persistence expires
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        testScheduler.runCurrent()
+
+        // Now it should be hidden
+        assertFalse(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        // Reset the tracker for the actual hover target check
+        onCaptionVisibilityChangedCalled = false
+
+        // Hover outside bounds (X=1200)
+        controller.onStatusBarHoverChanged(true, 1200f, 0f)
+
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
+        assertFalse(controller.shouldShowCaption())
+        // No new callback should be triggered since the state did not change
+        assertFalse(onCaptionVisibilityChangedCalled)
     }
 
     private fun FullscreenHeaderController.relayoutWithResult(

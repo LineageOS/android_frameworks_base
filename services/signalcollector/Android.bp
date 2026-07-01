@@ -53,6 +53,7 @@ java_aconfig_library {
     aconfig_declarations: "signal_collector_flags",
     visibility: [
         "//frameworks/base/services",
+        "//frameworks/base/services/core",
         "//frameworks/base/services/tests/servicestests",
     ],
 }

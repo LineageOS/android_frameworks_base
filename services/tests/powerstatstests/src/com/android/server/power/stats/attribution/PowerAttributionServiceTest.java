@@ -104,6 +104,22 @@ public class PowerAttributionServiceTest {
         }
     }
 
+    private void putProcessStatsForTest(
+            PowerAttributionService service, long key, CpuEnergyAttributionStats stats) {
+        try {
+            java.lang.reflect.Field field =
+                PowerAttributionService.class.getDeclaredField("mProcessStats");
+            field.setAccessible(true);
+            LongSparseArray<CpuEnergyAttributionStats> mProcessStats =
+                    (LongSparseArray<CpuEnergyAttributionStats>) field.get(service);
+            synchronized (mProcessStats) {
+                mProcessStats.put(key, stats);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Test
     public void testPollEnergyDataInternal_handlesExceptions() {
         TestPowerAttributionService throwingService = new TestPowerAttributionService(mContext) {
@@ -276,5 +292,47 @@ public class PowerAttributionServiceTest {
         assertThat(stats.get(key1).energy).isEqualTo(energy1);
         assertThat(stats.get(key2).energy).isEqualTo(energy2);
         assertThat(stats.size()).isEqualTo(2);
+    }
+
+    @Test
+    public void testPollEnergyDataInternal_prunesOldestEntriesWhenExceedingCapacity() {
+        mService.mMaxStatsSize = 3;
+        mService.mInitResult = true;
+
+        long key1 = (1001L << 32) | 100L;
+        CpuEnergyAttributionStats stats1 = new CpuEnergyAttributionStats();
+        stats1.lastUpdateMs = 1000;
+        putProcessStatsForTest(mService, key1, stats1);
+
+        long key2 = (1002L << 32) | 100L;
+        CpuEnergyAttributionStats stats2 = new CpuEnergyAttributionStats();
+        stats2.lastUpdateMs = 2000;
+        putProcessStatsForTest(mService, key2, stats2);
+
+        long key3 = (1003L << 32) | 100L;
+        CpuEnergyAttributionStats stats3 = new CpuEnergyAttributionStats();
+        stats3.lastUpdateMs = 3000;
+        putProcessStatsForTest(mService, key3, stats3);
+
+        long key4 = (1004L << 32) | 100L;
+        CpuEnergyAttributionStats stats4 = new CpuEnergyAttributionStats();
+        stats4.lastUpdateMs = 4000;
+        putProcessStatsForTest(mService, key4, stats4);
+
+        long key5 = (1005L << 32) | 100L;
+        CpuEnergyAttributionStats stats5 = new CpuEnergyAttributionStats();
+        stats5.lastUpdateMs = 5000;
+        putProcessStatsForTest(mService, key5, stats5);
+
+        mService.mMockDeltas.clear();
+        mService.pollEnergyDataInternal();
+
+        LongSparseArray<CpuEnergyAttributionStats> stats = mService.getProcessStatsForTest();
+        assertThat(stats.size()).isEqualTo(3);
+        assertThat(stats.get(key1)).isNull();
+        assertThat(stats.get(key2)).isNull();
+        assertThat(stats.get(key3)).isNotNull();
+        assertThat(stats.get(key4)).isNotNull();
+        assertThat(stats.get(key5)).isNotNull();
     }
 }

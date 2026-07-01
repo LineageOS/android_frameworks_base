@@ -75,8 +75,12 @@ public final class ApkSigningBlockUtils {
         Pair<ByteBuffer, Long> eocdAndOffsetInFile = getEocd(apk);
         ByteBuffer eocd = eocdAndOffsetInFile.first;
         long eocdOffset = eocdAndOffsetInFile.second;
-        if (ZipUtils.isZip64EndOfCentralDirectoryLocatorPresent(apk, eocdOffset)) {
-            throw new SignatureNotFoundException("ZIP64 APK not supported");
+        if (ZipUtils.isZip64EndOfCentralDirectoryLocatorPresent(apk, eocdOffset)
+                && ZipUtils.isZip64SentinelPresent(eocd)) {
+            Pair<ByteBuffer, Long> zip64EocdAndOffset =
+                    ZipUtils.findZip64EndOfCentralDirectoryRecord(apk, eocdOffset);
+            eocd = zip64EocdAndOffset.first;
+            eocdOffset = zip64EocdAndOffset.second;
         }
 
         // Find the APK Signing Block. The block immediately precedes the Central Directory.

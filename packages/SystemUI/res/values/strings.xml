@@ -4479,6 +4479,24 @@
     available. [CHAR LIMIT=NONE] -->
     <string name="keyguard_affordance_enablement_dialog_notes_app_action">Select app</string>
 
+    <!-- App Launch Quick Affordance default name with index [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_default_name">App Shortcut %1$d</string>
+
+    <!-- App Launch Builder Quick Affordance name [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_setup_name">App Launch</string>
+
+    <!-- App Launch Builder Quick Affordance enablement dialog title [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_setup_enablement_title">Create App Launch Shortcut</string>
+
+    <!-- App Launch Builder Quick Affordance enablement dialog explanation when space is remaining [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_setup_enablement_explanation">You can create up to %1$d app launch shortcuts. You can create %2$d more shortcut(s).\nLong press on an existing app launch shortcut to configure or remove.</string>
+
+    <!-- App Launch Builder Quick Affordance enablement dialog explanation when limit is reached [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit">You have reached the maximum limit of %1$d app launch shortcuts. Please delete an existing app launch shortcut first.\nLong press on an existing app launch shortcut to configure or remove.</string>
+
+    <!-- App Launch Builder Quick Affordance enablement dialog action button text [CHAR LIMIT=NONE] -->
+    <string name="app_launch_quick_affordance_setup_enablement_action">Select App</string>
+
     <!--
     Explains the privacy implications of allowing note taking from the lock screen.
     This is shown as part of the lock screen shortcut picker in settings as an explanation for why

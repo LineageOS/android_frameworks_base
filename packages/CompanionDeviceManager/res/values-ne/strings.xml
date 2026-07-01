@@ -55,8 +55,7 @@
     <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई कलरसम्बन्धी जानकारी जस्ता जानकारी सिंक गर्ने र तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> बाट स्मार्ट कारबाहीहरू गर्ने अनुमति दिनुहोस्"</string>
     <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई कल गर्ने व्यक्तिसम्बन्धी जानकारी जस्ता जानकारी सिंक गर्ने र तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> बाट स्मार्ट कारबाहीहरू गर्ने अनुमति दिनुहोस्"</string>
     <string name="consent_yes" msgid="8344487259618762872">"अनुमति दिनुहोस्"</string>
-    <!-- no translation found for consent_confirm (6864700274115125956) -->
-    <skip />
+    <string name="consent_confirm" msgid="6864700274115125956">"पुष्टि गर्नुहोस्"</string>
     <string name="consent_no" msgid="2640796915611404382">"अनुमति नदिनुहोस्"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"रद्द गर्नुहोस्"</string>
     <string name="consent_back" msgid="2560683030046918882">"पछाडि"</string>
@@ -107,16 +106,11 @@
     <string name="device_type" product="device" msgid="1526125965802507189">"डिभाइस"</string>
     <string name="trust_pairing_title" msgid="5017268220381886400">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; सँग कनेक्ट गर्ने हो?"</string>
     <string name="trust_pairing_summary" msgid="4959513089263523138">"तल दिइएको PIN कोड &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; मा देखाइएको PIN सँग ठ्याक्कै मिल्छ भन्ने कुरा पुष्टि गर्नुहोस्।"</string>
-    <!-- no translation found for trust_pairing_initiator_title (5628268362987392149) -->
-    <skip />
-    <!-- no translation found for trust_pairing_initiator_summary (532987266392635828) -->
-    <skip />
-    <!-- no translation found for trust_pairing_responder_title (8016928393951237124) -->
-    <skip />
+    <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; एपलाई &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; सँग कनेक्ट गर्न PIN पुष्टि गर्ने हो?"</string>
+    <string name="trust_pairing_initiator_summary" msgid="532987266392635828">"यो एपले तपाईंलाई कार्यहरू पूरा गर्न मद्दत गर्ने जस्ता सुविधाहरू प्रयोग गर्न तपाईंको डिभाइस लक भएका बेला पनि उक्त डिभाइस हेर्न र उक्त डिभाइससँग अन्तर्क्रिया गर्न सक्ने छ। तपाईं Android का सेटिङमा गई सुविधाहरू अन वा अफ गर्न सक्नुहुन्छ।"</string>
+    <string name="trust_pairing_responder_title" msgid="8016928393951237124">"आफ्नो &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; सँग पेयर गर्न PIN पुष्टि गर्ने हो?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"स्क्रिन अटोमेसन"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (2913180757663845028) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="2913180757663845028">"तपाईंलाई कार्यहरू पूरा गर्न सघाउन तपाईंले अनुमति दिनुभएका एपहरूको स्क्रिनमा भएको सामग्री हेर्न र उक्त सामग्रीसँग अन्तर्क्रिया गर्न सक्छन्। स्क्रिन लक भएका बेला पनि यसो गर्न सक्छन्।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"प्रोएक्टिभ एसिस्टेन्स"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (2799736856738683240) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="2799736856738683240">"तपाईं सुझावहरू देख्न सक्नुहोस् भन्नाका लागि एपको स्क्रिनमा भएको सामग्री प्रयोग गर्छ।"</string>
 </resources>

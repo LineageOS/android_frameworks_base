@@ -24,8 +24,12 @@ import android.platform.test.ravenwood.RavenwoodEnablementChecker;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.PolicyChecker;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.RunMode;
 
+import com.android.ravenwoodtest.coretest.RavenwoodCoreExceptionClassTest;
+import com.android.ravenwoodtest.coretest.RavenwoodCoreExceptionTest;
+
 import org.junit.After;
 import org.junit.Test;
+import org.junit.runner.Description;
 
 import java.util.concurrent.Callable;
 
@@ -174,5 +178,64 @@ x@ # Invalid char, but this file should be ignored.
         assertThat(RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()).isTrue();
         assertThat(RavenwoodEnablementChecker.getStandardChecker().wouldRunDisabledTests())
                 .isFalse();
+    }
+
+    @Test
+    public void testCoreExceptionPolicy() throws Exception {
+        // We need to set the property and re-initialize
+        System.setProperty("android.ravenwood.prop.ravenwood.core_exception",
+                "/test_expectations.json");
+        try {
+            RavenwoodEnablementChecker.setDefaultInstance();
+            var checker = RavenwoodEnablementChecker.getInstance();
+
+            // Create a description for the expected failure test (disabled)
+            var descDisabled = Description.createTestDescription(
+                    RavenwoodCoreExceptionTest.class, "testExpectedFailure");
+
+            // Create a description for another test in the same class (should be enabled)
+            var descEnabled = Description.createTestDescription(
+                    RavenwoodCoreExceptionTest.class, "testExpectedSuccess");
+
+            // The disabled method should be disabled
+            assertThat(checker.shouldRunMethodOnRavenwood(descDisabled)).isFalse();
+
+            // The enclosing class should still be enabled
+            assertThat(checker.shouldRunClassOnRavenwood(
+                    RavenwoodCoreExceptionTest.class)).isTrue();
+
+            // Other methods in the class should still be enabled
+            assertThat(checker.shouldRunMethodOnRavenwood(descEnabled)).isTrue();
+        } finally {
+            System.clearProperty("android.ravenwood.prop.ravenwood.core_exception");
+            RavenwoodEnablementChecker.setDefaultInstance();
+        }
+    }
+
+    @Test
+    public void testCoreExceptionClassPolicy() throws Exception {
+        // We need to set the property and re-initialize
+        System.setProperty("android.ravenwood.prop.ravenwood.core_exception",
+                "/test_expectations.json");
+        try {
+            RavenwoodEnablementChecker.setDefaultInstance();
+            var checker = RavenwoodEnablementChecker.getInstance();
+
+            // The class itself should be disabled
+            assertThat(checker.shouldRunClassOnRavenwood(
+                    RavenwoodCoreExceptionClassTest.class)).isFalse();
+
+            // All methods in the class should be disabled
+            var desc1 = Description.createTestDescription(
+                    RavenwoodCoreExceptionClassTest.class, "testMethod1");
+            var desc2 = Description.createTestDescription(
+                    RavenwoodCoreExceptionClassTest.class, "testMethod2");
+
+            assertThat(checker.shouldRunMethodOnRavenwood(desc1)).isFalse();
+            assertThat(checker.shouldRunMethodOnRavenwood(desc2)).isFalse();
+        } finally {
+            System.clearProperty("android.ravenwood.prop.ravenwood.core_exception");
+            RavenwoodEnablementChecker.setDefaultInstance();
+        }
     }
 }

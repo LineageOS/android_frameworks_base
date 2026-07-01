@@ -7743,7 +7743,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         return finalAllowedPackageNames;
     }
 
-    private static String getSettingsAppPackage(Context context) {
+    @VisibleForTesting
+    static String getSettingsAppPackage(Context context) {
         String settingsAppPackage = null;
         PackageManager packageManager = context.getPackageManager();
         if (packageManager != null) {

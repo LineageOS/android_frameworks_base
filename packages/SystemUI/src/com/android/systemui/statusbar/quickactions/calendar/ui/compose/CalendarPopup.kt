@@ -17,8 +17,6 @@
 package com.android.systemui.statusbar.quickactions.calendar.ui.compose
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,9 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -46,7 +42,6 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
     val panelSpec = OverlayPanel.rememberPanelExpansionMotion(isFullWidth = false)
 
     Box(modifier = modifier.sysuiResTag("calendar_popup_panel")) {
-        val dateFormatter = remember { DatePickerDefaults.dateFormatter() }
         val colors =
             DatePickerDefaults.colors(
                 containerColor = OverlayPanel.Colors.panelBackground(transparencyEnabled = false),
@@ -75,23 +70,7 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
                     state = datePickerState,
                     showModeToggle = false,
                     title = null,
-                    headline = {
-                        DatePickerDefaults.DatePickerHeadline(
-                            selectedDateMillis = datePickerState.selectedDateMillis,
-                            displayMode = datePickerState.displayMode,
-                            dateFormatter = dateFormatter,
-                            contentColor = colors.headlineContentColor,
-                            modifier =
-                                Modifier.padding(
-                                    PaddingValues(
-                                        start = 24.dp,
-                                        end = 12.dp,
-                                        top = 16.dp,
-                                        bottom = 12.dp,
-                                    )
-                                ),
-                        )
-                    },
+                    headline = null,
                     colors = colors,
                 )
             }

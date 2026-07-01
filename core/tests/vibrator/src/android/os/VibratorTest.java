@@ -44,6 +44,8 @@ import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
+import java.time.Duration;
+
 import androidx.test.InstrumentationRegistry;
 
 import com.android.internal.util.test.FakeSettingsProvider;
@@ -135,8 +137,11 @@ public class VibratorTest {
         VibratorInfo mockInfo = mock(VibratorInfo.class);
         when(mVibratorSpy.getInfo()).thenReturn(mockInfo);
 
-        when(mockInfo.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK)).thenReturn(123);
-        assertEquals(123, mVibratorSpy.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK));
+        Duration mockDuration = Duration.ofMillis(123);
+        when(mockInfo.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK))
+                .thenReturn(mockDuration);
+        assertEquals(mockDuration,
+                mVibratorSpy.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK));
     }
 
     @Test

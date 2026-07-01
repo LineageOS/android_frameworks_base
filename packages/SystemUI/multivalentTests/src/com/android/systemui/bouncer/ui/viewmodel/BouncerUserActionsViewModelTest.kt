@@ -30,9 +30,12 @@ import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.fakeSceneDataSource
+import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.truth.containsEntriesExactly
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -42,6 +45,7 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @EnableSceneContainer
+@OptIn(ExperimentalCoroutinesApi::class)
 class BouncerUserActionsViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
@@ -56,11 +60,86 @@ class BouncerUserActionsViewModelTest : SysuiTestCase() {
         underTest.activateIn(testScope)
     }
 
+    private fun prepareState(
+        userManagerLogoutEnabled: Boolean,
+        currentUserIsUnlocked: Boolean,
+        deviceIsProvisioned: Boolean,
+    ) {
+        kosmos.fakeUserRepository.setUserManagerLogoutEnabled(userManagerLogoutEnabled)
+        val currentUserId = kosmos.fakeUserRepository.getSelectedUserInfo().id
+        kosmos.fakeUserRepository.setUserUnlocked(
+            currentUserId,
+            currentUserIsUnlocked,
+        )
+        kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(deviceIsProvisioned)
+    }
+
+    /**
+     * Verifies that if the user does not need to sign out on back, the Back action
+     * is mapped to hiding the bouncer overlay.
+     */
     @Test
-    fun actions() =
+    fun actions_whenShouldNotSignOut_containsBack() =
         testScope.runTest {
+            prepareState(
+                userManagerLogoutEnabled = true,
+                currentUserIsUnlocked = true,
+                deviceIsProvisioned = true,
+            )
+
             val actions by collectLastValue(underTest.actions)
-            kosmos.fakeSceneDataSource.changeScene(Scenes.QuickSettings)
+            kosmos.fakeSceneDataSource.changeScene(Scenes.Lockscreen)
+            runCurrent()
+
+            kosmos.fakeSceneDataSource.showOverlay(Overlays.Bouncer)
+            runCurrent()
+
+            assertThat(actions)
+                .containsEntriesExactly(
+                    Back to UserActionResult.HideOverlay(Overlays.Bouncer),
+                    Swipe.Down to UserActionResult.HideOverlay(Overlays.Bouncer),
+                )
+        }
+
+    /**
+     * Verifies that if the user needs to sign out on back, both Back and Swipe.Down actions
+     * are omitted from the actions map. This prevents swiping down to the lockscreen and allows
+     * the UI back handler to intercept back gestures.
+     */
+    @Test
+    fun actions_whenShouldSignOut_isEmpty() =
+        testScope.runTest {
+            prepareState(
+                userManagerLogoutEnabled = true,
+                currentUserIsUnlocked = false,
+                deviceIsProvisioned = true,
+            )
+
+            val actions by collectLastValue(underTest.actions)
+            kosmos.fakeSceneDataSource.changeScene(Scenes.Lockscreen)
+            runCurrent()
+
+            kosmos.fakeSceneDataSource.showOverlay(Overlays.Bouncer)
+            runCurrent()
+
+            assertThat(actions).isEmpty()
+        }
+
+    /**
+     * Verifies that on non-desktop devices (e.g. phones where logout is disabled), even if the user
+     * is locked after a reboot, the Back action is still mapped to hiding the bouncer overlay.
+     */
+    @Test
+    fun actions_whenLogoutDisabledAndLocked_containsBack() =
+        testScope.runTest {
+            prepareState(
+                userManagerLogoutEnabled = false,
+                currentUserIsUnlocked = false,
+                deviceIsProvisioned = true,
+            )
+
+            val actions by collectLastValue(underTest.actions)
+            kosmos.fakeSceneDataSource.changeScene(Scenes.Lockscreen)
             runCurrent()
 
             kosmos.fakeSceneDataSource.showOverlay(Overlays.Bouncer)

@@ -312,6 +312,9 @@ object PermissionFlags {
      */
     const val TRUSTED_UI_CONSENTED = 1 shl 26
 
+    /** Permission flag for a requested permission that is restricted to Private Compute Core. */
+    const val PRIVATE_COMPUTE_CORE_ONLY = 1 shl 27
+
     /** Mask for all permission flags. */
     const val MASK_ALL = 0.inv()
 
@@ -565,6 +568,7 @@ object PermissionFlags {
             PURPOSE_REVOKED -> "PURPOSE_REVOKED"
             TRUSTED_UI_SHOWN -> "TRUSTED_UI_SHOWN"
             TRUSTED_UI_CONSENTED -> "TRUSTED_UI_CONSENTED"
+            PRIVATE_COMPUTE_CORE_ONLY -> "PRIVATE_COMPUTE_CORE_ONLY"
             else -> "0x${flag.toUInt().toString(16).uppercase()}"
         }
 

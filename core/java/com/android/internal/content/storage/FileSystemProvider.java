@@ -1125,7 +1125,11 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             final boolean isDir = mimeType.equals(Document.MIME_TYPE_DIR);
             boolean isTrashedFile = isTrashFile(file);
             int flags = 0;
-            if (file.canWrite()) {
+            // Trashed items (files and directories inside .trash-storage) are restricted at the
+            // FUSE layer against direct modifications, causing file.canWrite() to return false.
+            // However, trashed items must remain permanently deletable from the trash bin, so
+            // we grant FLAG_SUPPORTS_DELETE regardless of file.canWrite().
+            if (file.canWrite() || isTrashedFile) {
                 flags |= Document.FLAG_SUPPORTS_DELETE;
                 if (!isTrashedFile) {
                     flags |= Document.FLAG_SUPPORTS_RENAME;
@@ -1143,7 +1147,7 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             }
 
             if (enableDocumentsTrashApi()) {
-                if (isTrashFile(file)) {
+                if (isTrashedFile) {
                     flags |= Document.FLAG_SUPPORTS_RESTORE;
                     final int pathColumnIndex = ArrayUtils.indexOf(columns,
                             Document.COLUMN_ORIGINAL_RELATIVE_PATH);

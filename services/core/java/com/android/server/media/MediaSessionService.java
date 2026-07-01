@@ -1351,9 +1351,11 @@ public class MediaSessionService extends SystemService implements Monitor {
 
         private IOnVolumeKeyLongPressListener mOnVolumeKeyLongPressListener;
         private int mOnVolumeKeyLongPressListenerUid;
+        private IBinder.DeathRecipient mOnVolumeKeyLongPressListenerDeathRecipient;
 
         private IOnMediaKeyListener mOnMediaKeyListener;
         private int mOnMediaKeyListenerUid;
+        private IBinder.DeathRecipient mOnMediaKeyListenerDeathRecipient;
 
         FullUserRecord(int fullUserId) {
             mFullUserId = fullUserId;
@@ -1394,7 +1396,9 @@ public class MediaSessionService extends SystemService implements Monitor {
             IBinder cbBinder = listener.asBinder();
             OnMediaKeyEventDispatchedListenerRecord cr =
                     mOnMediaKeyEventDispatchedListeners.remove(cbBinder);
-            cbBinder.unlinkToDeath(cr, 0);
+            if (cr != null) {
+                cbBinder.unlinkToDeath(cr, 0);
+            }
         }
 
         public void addOnMediaKeyEventSessionChangedListenerLocked(
@@ -1416,7 +1420,9 @@ public class MediaSessionService extends SystemService implements Monitor {
             IBinder cbBinder = listener.asBinder();
             OnMediaKeyEventSessionChangedListenerRecord cr =
                     mOnMediaKeyEventSessionChangedListeners.remove(cbBinder);
-            cbBinder.unlinkToDeath(cr, 0);
+            if (cr != null) {
+                cbBinder.unlinkToDeath(cr, 0);
+            }
         }
 
         public void dumpLocked(PrintWriter pw, String prefix) {
@@ -2238,23 +2244,38 @@ public class MediaSessionService extends SystemService implements Monitor {
                         return;
                     }
 
+                    if (user.mOnVolumeKeyLongPressListener != null
+                            && user.mOnVolumeKeyLongPressListenerDeathRecipient != null) {
+                        try {
+                            user.mOnVolumeKeyLongPressListener.asBinder().unlinkToDeath(
+                                    user.mOnVolumeKeyLongPressListenerDeathRecipient,
+                                    /* flags= */ 0);
+                        } catch (Exception e) {
+                            // ignore
+                        }
+                    }
+
                     user.mOnVolumeKeyLongPressListener = listener;
                     user.mOnVolumeKeyLongPressListenerUid = uid;
+                    user.mOnVolumeKeyLongPressListenerDeathRecipient = null;
 
                     Log.d(TAG, "The volume key long-press listener "
                             + listener + " is set by " + getCallingPackageName(uid));
 
                     if (user.mOnVolumeKeyLongPressListener != null) {
+                        IBinder.DeathRecipient deathRecipient = new IBinder.DeathRecipient() {
+                            @Override
+                            public void binderDied() {
+                                synchronized (mLock) {
+                                    user.mOnVolumeKeyLongPressListener = null;
+                                    user.mOnVolumeKeyLongPressListenerDeathRecipient = null;
+                                }
+                            }
+                        };
                         try {
                             user.mOnVolumeKeyLongPressListener.asBinder().linkToDeath(
-                                    new IBinder.DeathRecipient() {
-                                        @Override
-                                        public void binderDied() {
-                                            synchronized (mLock) {
-                                                user.mOnVolumeKeyLongPressListener = null;
-                                            }
-                                        }
-                                    }, 0);
+                                    deathRecipient, /* flags= */ 0);
+                            user.mOnVolumeKeyLongPressListenerDeathRecipient = deathRecipient;
                         } catch (RemoteException e) {
                             Log.w(TAG, "Failed to set death recipient "
                                     + user.mOnVolumeKeyLongPressListener);
@@ -2295,23 +2316,38 @@ public class MediaSessionService extends SystemService implements Monitor {
                         return;
                     }
 
+                    if (user.mOnMediaKeyListener != null
+                            && user.mOnMediaKeyListenerDeathRecipient != null) {
+                        try {
+                            user.mOnMediaKeyListener.asBinder().unlinkToDeath(
+                                    user.mOnMediaKeyListenerDeathRecipient,
+                                    /* flags= */ 0);
+                        } catch (Exception e) {
+                            // ignore
+                        }
+                    }
+
                     user.mOnMediaKeyListener = listener;
                     user.mOnMediaKeyListenerUid = uid;
+                    user.mOnMediaKeyListenerDeathRecipient = null;
 
                     Log.d(TAG, "The media key listener " + user.mOnMediaKeyListener
                             + " is set by " + getCallingPackageName(uid));
 
                     if (user.mOnMediaKeyListener != null) {
+                        IBinder.DeathRecipient deathRecipient = new IBinder.DeathRecipient() {
+                            @Override
+                            public void binderDied() {
+                                synchronized (mLock) {
+                                    user.mOnMediaKeyListener = null;
+                                    user.mOnMediaKeyListenerDeathRecipient = null;
+                                }
+                            }
+                        };
                         try {
                             user.mOnMediaKeyListener.asBinder().linkToDeath(
-                                    new IBinder.DeathRecipient() {
-                                        @Override
-                                        public void binderDied() {
-                                            synchronized (mLock) {
-                                                user.mOnMediaKeyListener = null;
-                                            }
-                                        }
-                                    }, 0);
+                                    deathRecipient, /* flags= */ 0);
+                            user.mOnMediaKeyListenerDeathRecipient = deathRecipient;
                         } catch (RemoteException e) {
                             Log.w(TAG, "Failed to set death recipient " + user.mOnMediaKeyListener);
                             user.mOnMediaKeyListener = null;

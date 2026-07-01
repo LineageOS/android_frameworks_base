@@ -53,7 +53,7 @@ constructor(
     private val callback =
         object : CommandQueuePodCallback {
             override fun setAgentTask(
-                request: AgentTaskUpdate,
+                request: AgentTaskUpdate?,
                 callback: IAgentTaskCallback,
                 packageName: String,
                 userId: Int,
@@ -71,7 +71,7 @@ constructor(
     }
 
     private fun updateAgentState(
-        request: AgentTaskUpdate,
+        request: AgentTaskUpdate?,
         callback: IAgentTaskCallback,
         packageName: String,
         userId: Int,
@@ -81,23 +81,10 @@ constructor(
         backgroundScope.launch {
             // TODO: b/514310130 - Implement better logging.
             logger.d({ "Received agent task from package=$str1" }) { str1 = packageName }
-            val agentTaskUpdate = request.toInternalModel(packageName)
-            if (agentTaskUpdate != null) {
-                // TODO: b/514310130 - Only set this if demo mode is disabled.
-                val outcome = agentIconInteractor.setAgentTask(agentTaskUpdate)
-                invokeAgentTaskCallback(callback, outcome)
-            } else {
-                // TODO: b/515407627 - Support API that lets apps go back to the default icon if
-                // they provide a null update.
-                invokeAgentTaskCallback(
-                    callback,
-                    result =
-                        SetAgentTaskResultModel.Outcome(
-                            wasStateChanged = false,
-                            wasEventShown = false,
-                        ),
-                )
-            }
+            val agentTaskUpdate = request?.toInternalModel(packageName)
+            // TODO: b/514310130 - Only set this if demo mode is disabled.
+            val outcome = agentIconInteractor.setAgentTask(agentTaskUpdate)
+            invokeAgentTaskCallback(callback, outcome)
         }
     }
 
@@ -116,12 +103,9 @@ constructor(
         }
     }
 
-    private fun AgentTaskUpdate.toInternalModel(packageName: String): AgentTaskUpdateModel? {
+    private fun AgentTaskUpdate.toInternalModel(packageName: String): AgentTaskUpdateModel {
         val state = agentTaskState?.toInternalModel(packageName)
         val event = agentTaskEvent?.toInternalModel(packageName)
-        if (state == null && event == null) {
-            return null
-        }
         return AgentTaskUpdateModel(state = state, event = event)
     }
 

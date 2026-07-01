@@ -521,6 +521,14 @@ public class AuthContainerView extends LinearLayout
         mPromptViewModel.onSurfacePackageAvailable(surfacePackage, width, height);
     }
 
+    /**
+     * Called when the next translation offset is updated.
+     * @param offset the new next translation offset
+     */
+    public void onNextTranslationOffsetUpdated(int offset) {
+        mConfig.mPromptInfo.setNextTranslationOffset(offset);
+    }
+
     @Override
     public void onAttachedToWindow() {
         ComposeInitializer.INSTANCE.onAttachedToWindow(this);

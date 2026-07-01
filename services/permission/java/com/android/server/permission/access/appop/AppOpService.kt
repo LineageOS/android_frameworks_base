@@ -36,14 +36,17 @@ import com.android.server.appop.AppOpsCheckingServiceInterface.AppOpsModeChanged
 import com.android.server.permission.access.AccessCheckingService
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.appop.AppOpModes.MODE_ALLOWED
+import com.android.server.permission.access.appop.AppOpModes.MODE_ERRORED
 import com.android.server.permission.access.appop.AppOpModes.MODE_FOREGROUND
 import com.android.server.permission.access.appop.AppOpModes.MODE_IGNORED
 import com.android.server.permission.access.collection.forEachIndexed
+import com.android.server.permission.access.collection.minusAssign
 import com.android.server.permission.access.collection.set
 import com.android.server.permission.access.permission.DevicePermissionPolicy
 import com.android.server.permission.access.permission.PermissionFlags
 import com.android.server.permission.access.permission.PermissionPolicy
 import com.android.server.permission.access.permission.PermissionService
+import com.android.server.permission.access.util.hasBits
 
 class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingServiceInterface {
     private val packagePolicy = service.getPolicy(PackageAppOpPolicy::class.java)
@@ -52,6 +55,9 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
     private val devicePermissionPolicy = service.getPolicy(DevicePermissionPolicy::class.java)
 
     private val context = service.context
+
+    // Maps appop code to its permission.
+    private val uidAppOpToPermissionNames = SparseArray<String>()
 
     // Maps appop code to its runtime permission
     private val runtimeAppOpToPermissionNames = SparseArray<String>()
@@ -120,6 +126,11 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
                             "Missing permission definition for permission \"$permissionName\"" +
                                 " associated with app op $appOpCode"
                         }
+
+                    // TODO(b/496602954): Handle package-based app op permissions for PCC.
+                    if (permission.isRuntime || AppOpsManager.opIsUidAppOpPermission(appOpCode)) {
+                        uidAppOpToPermissionNames[appOpCode] = permissionName
+                    }
                     if (permission.isRuntime) {
                         runtimePermissionNameToAppOp[permissionName] = appOpCode
                         runtimeAppOpToPermissionNames[appOpCode] = permissionName
@@ -140,16 +151,33 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         }
     }
 
-    override fun getNonDefaultUidModes(uid: Int, deviceId: String): SparseIntArray {
+    override fun getNonDefaultUidModes(
+        uid: Int,
+        deviceId: String,
+        isPccUid: Boolean,
+    ): SparseIntArray {
         val appId = UserHandle.getAppId(uid)
         val userId = UserHandle.getUserId(uid)
         service.getState {
             val modes =
                 with(appIdPolicy) { opNameMapToOpSparseArray(getAppOpModes(appId, userId)?.map) }
-            runtimePermissionNameToAppOp.forEachIndexed { _, permissionName, appOpCode ->
-                val mode = getUidModeFromPermissionState(appId, userId, permissionName, deviceId)
+            uidAppOpToPermissionNames.forEachIndexed { _, appOpCode, permissionName ->
+                val isRuntimePermission = appOpCode in runtimeAppOpToPermissionNames
+                val appOpName = AppOpsManager.opToPublicName(appOpCode)
+                val mode =
+                    getUidModeWithPermissionState(
+                        appId,
+                        userId,
+                        deviceId,
+                        appOpName,
+                        permissionName,
+                        isRuntimePermission,
+                        isPccUid,
+                    )
                 if (mode != AppOpsManager.opToDefaultMode(appOpCode)) {
                     modes[appOpCode] = mode
+                } else {
+                    modes -= appOpCode
                 }
             }
 
@@ -166,18 +194,27 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         return service.getState { with(appIdPolicy) { getUidsWithOpMode(opName, mode, userId) } }
     }
 
-    override fun getUidMode(uid: Int, deviceId: String, op: Int): Int {
+    override fun getUidMode(uid: Int, deviceId: String, op: Int, isPccUid: Boolean): Int {
         val appId = UserHandle.getAppId(uid)
         val userId = UserHandle.getUserId(uid)
-        val opName = AppOpsManager.opToPublicName(op)
-        val permissionName = runtimeAppOpToPermissionNames[op]
+        val appOpName = AppOpsManager.opToPublicName(op)
+        val permissionName = uidAppOpToPermissionNames[op]
 
-        return if (permissionName == null) {
-            service.getState { with(appIdPolicy) { getAppOpMode(appId, userId, opName) } }
-        } else {
-            service.getState {
-                getUidModeFromPermissionState(appId, userId, permissionName, deviceId)
-            }
+        if (permissionName == null) {
+            return service.getState { with(appIdPolicy) { getAppOpMode(appId, userId, appOpName) } }
+        }
+
+        val isRuntimePermission = op in runtimeAppOpToPermissionNames
+        return service.getState {
+            getUidModeWithPermissionState(
+                appId,
+                userId,
+                deviceId,
+                appOpName,
+                permissionName,
+                isRuntimePermission,
+                isPccUid,
+            )
         }
     }
 
@@ -187,11 +224,14 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         return service.getState { with(appIdPolicy) { getAppOpModes(appId, userId) } }?.map
     }
 
-    private fun GetStateScope.getUidModeFromPermissionState(
+    private fun GetStateScope.getUidModeWithPermissionState(
         appId: Int,
         userId: Int,
-        permissionName: String,
         deviceId: String,
+        appOpName: String,
+        permissionName: String,
+        isRuntimePermission: Boolean,
+        isPccUid: Boolean,
     ): Int {
         val checkDevicePermissionFlags =
             deviceId != VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT &&
@@ -204,6 +244,17 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
             } else {
                 with(permissionPolicy) { getPermissionFlags(appId, userId, permissionName) }
             }
+
+        if (!isRuntimePermission) {
+            // We don't need to handle fuller permission in this non-runtime permission case,
+            // because we are only inspecting the PRIVATE_COMPUTE_CORE_ONLY flag and not
+            // inspecting the granted state here.
+            if (!isPccUid && permissionFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)) {
+                return MODE_ERRORED
+            }
+            return with(appIdPolicy) { getAppOpMode(appId, userId, appOpName) }
+        }
+
         val backgroundPermissionName = foregroundToBackgroundPermissionName[permissionName]
         val backgroundPermissionFlags =
             if (backgroundPermissionName != null) {
@@ -219,22 +270,43 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
             } else {
                 PermissionFlags.RUNTIME_GRANTED
             }
-        val result = evaluateModeFromPermissionFlags(permissionFlags, backgroundPermissionFlags)
+        val result =
+            evaluateModeFromPermissionFlags(permissionFlags, backgroundPermissionFlags, isPccUid)
         if (result != MODE_IGNORED) {
             return result
         }
 
         val fullerPermissionName =
             PermissionService.getFullerPermission(permissionName) ?: return result
-        return getUidModeFromPermissionState(appId, userId, fullerPermissionName, deviceId)
+        val fullerAppOpName =
+            runtimePermissionNameToAppOp[fullerPermissionName]?.let {
+                AppOpsManager.opToPublicName(it)
+            } ?: appOpName
+        return getUidModeWithPermissionState(
+            appId,
+            userId,
+            deviceId,
+            fullerAppOpName,
+            fullerPermissionName,
+            isRuntimePermission,
+            isPccUid,
+        )
     }
 
     private fun evaluateModeFromPermissionFlags(
         foregroundFlags: Int,
-        backgroundFlags: Int = PermissionFlags.RUNTIME_GRANTED,
-    ): Int =
-        if (PermissionFlags.isAppOpGranted(foregroundFlags)) {
-            if (PermissionFlags.isAppOpGranted(backgroundFlags)) {
+        backgroundFlags: Int,
+        isPccUid: Boolean,
+    ): Int {
+        val isForegroundGranted =
+            PermissionFlags.isAppOpGranted(foregroundFlags) &&
+                (isPccUid || !foregroundFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY))
+        return if (isForegroundGranted) {
+            val isBackgroundGranted =
+                PermissionFlags.isAppOpGranted(backgroundFlags) &&
+                    (isPccUid ||
+                        !backgroundFlags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY))
+            if (isBackgroundGranted) {
                 MODE_ALLOWED
             } else {
                 MODE_FOREGROUND
@@ -242,6 +314,7 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         } else {
             MODE_IGNORED
         }
+    }
 
     override fun setUidMode(uid: Int, deviceId: String, code: Int, mode: Int): Boolean {
         val appId = UserHandle.getAppId(uid)
@@ -331,7 +404,11 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
         // and we have our own persistence.
     }
 
-    override fun getForegroundOps(uid: Int, deviceId: String): SparseBooleanArray {
+    override fun getForegroundOps(
+        uid: Int,
+        deviceId: String,
+        isPccUid: Boolean,
+    ): SparseBooleanArray {
         return SparseBooleanArray().apply {
             getUidModes(uid)?.forEachIndexed { _, op, mode ->
                 if (mode == AppOpsManager.MODE_FOREGROUND) {
@@ -339,7 +416,7 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
                 }
             }
             foregroundableOps.forEachIndexed { _, op, _ ->
-                if (getUidMode(uid, deviceId, op) == AppOpsManager.MODE_FOREGROUND) {
+                if (getUidMode(uid, deviceId, op, isPccUid) == AppOpsManager.MODE_FOREGROUND) {
                     this[op] = true
                 }
             }
@@ -549,8 +626,10 @@ class AppOpService(private val service: AccessCheckingService) : AppOpsCheckingS
             newForegroundFlags: Int,
             newBackgroundFlags: Int,
         ) {
-            val oldMode = evaluateModeFromPermissionFlags(oldForegroundFlags, oldBackgroundFlags)
-            val newMode = evaluateModeFromPermissionFlags(newForegroundFlags, newBackgroundFlags)
+            val oldMode =
+                evaluateModeFromPermissionFlags(oldForegroundFlags, oldBackgroundFlags, false)
+            val newMode =
+                evaluateModeFromPermissionFlags(newForegroundFlags, newBackgroundFlags, false)
 
             if (oldMode != newMode) {
                 val uid = UserHandle.getUid(userId, appId)

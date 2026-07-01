@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.AirplanemodeActive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -111,21 +112,20 @@ internal fun InternalCheckboxPreference(
     paddingVertical: Dp = SettingsDimension.itemPaddingVertical,
     onCheckedChange: ((newChecked: Boolean) -> Unit)?,
 ) {
-    val indication = LocalIndication.current
     val onChangeWithLog = wrapOnSwitchWithLog(onCheckedChange)
     val interactionSource = remember { MutableInteractionSource() }
-    val modifier = remember(checked, changeable) {
-        if (checked != null && onChangeWithLog != null) {
-            Modifier.toggleable(
+    val modifier = if (checked != null && onChangeWithLog != null) {
+        Modifier.composed {
+            toggleable(
                 value = checked,
                 interactionSource = interactionSource,
-                indication = indication,
+                indication = LocalIndication.current,
                 enabled = changeable,
                 role = Role.Checkbox,
                 onValueChange = onChangeWithLog,
             )
-        } else Modifier
-    }
+        }
+    } else Modifier
     BasePreference(
         title = title,
         summary = summary,
@@ -143,7 +143,7 @@ internal fun InternalCheckboxPreference(
             // The onCheckedChange is handled on the whole CheckboxPreference.
             // DO NOT set it on SettingsCheckbox.
             onCheckedChange = null,
-            interactionSource = interactionSource,
+            interactionSource = remember { MutableInteractionSource() },
         )
     }
 }

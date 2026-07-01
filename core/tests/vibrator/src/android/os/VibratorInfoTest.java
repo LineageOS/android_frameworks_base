@@ -19,6 +19,7 @@ package android.os;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
@@ -28,6 +29,8 @@ import android.hardware.vibrator.IVibrator;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Range;
+
+import java.time.Duration;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -144,10 +147,13 @@ public class VibratorInfoTest {
                 .setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS)
                 .setSupportedPrimitive(VibrationEffect.Preset.PRESET_CLICK, 20)
                 .build();
-        assertEquals(20, info.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK));
-        assertEquals(0, info.getPresetDuration(VibrationEffect.Preset.PRESET_TICK));
-        assertEquals(0, new VibratorInfo.Builder(TEST_VIBRATOR_ID).build()
-                .getPresetDuration(VibrationEffect.Preset.PRESET_TICK));
+        assertEquals(Duration.ofMillis(20),
+                info.getPresetDuration(VibrationEffect.Preset.PRESET_CLICK));
+        assertThrows(IllegalArgumentException.class,
+                () -> info.getPresetDuration(VibrationEffect.Preset.PRESET_TICK));
+        assertThrows(IllegalArgumentException.class,
+                () -> new VibratorInfo.Builder(TEST_VIBRATOR_ID).build()
+                        .getPresetDuration(VibrationEffect.Preset.PRESET_TICK));
     }
 
     @Test

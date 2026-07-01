@@ -21,6 +21,7 @@ import com.android.systemui.keyguard.data.repository.keyguardTransitionRepositor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.scene.domain.interactor.onBootTransitionInteractor
+import com.android.systemui.scene.sceneContainerConfig
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 
 val Kosmos.keyguardTransitionBootInteractor: KeyguardTransitionBootInteractor by
@@ -34,5 +35,6 @@ val Kosmos.keyguardTransitionBootInteractor: KeyguardTransitionBootInteractor by
             internalTransitionInteractor = internalKeyguardTransitionInteractor,
             onBootTransitionInteractor = onBootTransitionInteractor,
             keyguardInteractor = keyguardInteractor,
+            sceneContainerConfig = sceneContainerConfig,
         )
     }

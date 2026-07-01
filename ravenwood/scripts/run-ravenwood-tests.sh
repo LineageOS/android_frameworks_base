@@ -91,7 +91,9 @@ $my_command: Run all or specified ravenwood tests
         Disable live logcat
      -a, --atest-opt OPT
         Set atest options (e.g. "-t")
-     -t, --no-build
+     -b, --build
+        Build only, no running (i.e. "atest -b")
+     -t, --test
         Run only, no building (i.e. "atest -t")
      -w, --wait-for-debugger
         Enable the debugger (i.e. "atest -w")
@@ -137,6 +139,8 @@ $my_command: Run all or specified ravenwood tests
         Set logcat level to VERBOSE (set RAVENWOOD_ANDROID_LOG_TAGS='*:V')
      --sharding NUMBER
         Enable sharded run
+     -p, --ravenrunner
+        Run tests using ravenrunner (disables tools tests, enables sharding)
      -h, --help
         Show help
      --bash-completion
@@ -162,7 +166,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -h --help --bash-completion"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --test -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -193,8 +197,8 @@ EOF
 }
 
 # Parse options
-TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW: \
-  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,help,bash-completion \
+TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW:p \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,test,build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -207,12 +211,20 @@ exclude_re=""
 smoke_exclude_re=""
 dry_run=""
 exclude_large_tests=0
-atest_opts=""
+
+# Options supported both by atest and ravenrunner. Basically -b and -t.
+core_opts=()
+
+# Atest specific options
+atest_opts=()
 list_options=""
 with_tools_tests=1
 no_experimental_api=0
 sharding=0
 target_args=()
+use_ravenrunner=0
+build_required=1
+test_required=1
 
 while true; do
     case "$1" in
@@ -243,15 +255,23 @@ while true; do
             shift
             ;;
         -a|--atest-opt)
-            atest_opts="$atest_opts $2"
+            atest_opts+=($2)
             shift 2
             ;;
-        -t|--no-build)
-            atest_opts="$atest_opts -t"
+        -b|--build)
+            core_opts+=(-b)
+            test_required=0
+            shift
+            ;;
+        -t|--test)
+            core_opts+=(-t)
+            build_required=0
             shift
             ;;
         -w|--wait-for-debugger)
-            atest_opts="$atest_opts -w"
+            atest_opts+=(-w)
+            echo "Warning: Ravenrunner doesn't support --wait-for-debugger! Switching to atest."
+            use_ravenrunner=0
             shift
             ;;
         -L|--exclude-large)
@@ -265,6 +285,8 @@ while true; do
         -D|--device-only)
             list_options="$list_options -D"
             with_tools_tests=0
+            echo "Warning: Ravenrunner doesn't support device tests! Switching to atest."
+            use_ravenrunner=0
             shift
             ;;
         -R|--run-disabled)
@@ -348,6 +370,14 @@ while true; do
             sharding="$2"
             shift 2
             ;;
+        -p|--ravenrunner)
+            use_ravenrunner=1
+            with_tools_tests=0
+            if (( 0$sharding == 0 )) ; then
+                sharding=40 # default shard count
+            fi
+            shift
+            ;;
         -h|--help)
             show_help
             exit 0
@@ -385,6 +415,7 @@ host_tests=(
     ravenwood-stats-checker
     ravenhelpertest
     ravenwood-scripts-sh-golden-test
+    ravenrunner-test
 )
 
 if (( $with_tools_tests )) ; then
@@ -545,12 +576,26 @@ echo "RAVENWOOD_STAT_FILE_MARKER=$RAVENWOOD_STAT_FILE_MARKER"
 
 # =========================================================
 
+atest_opts+=(--class-level-report)
 
+if (( use_ravenrunner )) ; then
+    echo "** Running with Ravenrunner **"
+    export ATEST="ravenrunner"
+    atest_opts=() # Don't pass atest options.
 
-
+    if (( $build_required )) ; then
+        # In this case, we need to build ravenrunner too, so let's do a build here explicitly
+        # and use `-t` to run the test.
+        run m ravenrunner "${targets[@]}"
+        core_opts+=(-t)
+    fi
+    if (( ! test_required )) ; then
+        exit 0
+    fi
+fi
 
 set +e # Do not exit even if the atest command fails
-run $dry_run ${ATEST:-atest} --class-level-report $atest_opts "${targets[@]}" "${extra_args[@]}"
+run $dry_run ${ATEST:-atest} "${core_opts[@]}" "${atest_opts[@]}" "${targets[@]}" "${extra_args[@]}"
 rc=$?
 
 if [[ "$(ls -A $RAVENWOOD_BUGREPORT_DIR >&1 )" != "" ]] ; then

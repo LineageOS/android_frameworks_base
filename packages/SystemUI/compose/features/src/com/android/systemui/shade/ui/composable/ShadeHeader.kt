@@ -1123,18 +1123,16 @@ private fun Modifier.bouncy(
         }
     }
 
-    return this.thenIf(isEnabled) {
-        Modifier.onGloballyPositioned { coordinates ->
-                val offset = coordinates.positionInWindow()
-                onBoundsChange(
-                    IntRect(
-                        offset = IntOffset(x = offset.x.roundToInt(), y = offset.y.roundToInt()),
-                        size = coordinates.size,
-                    )
+    return onGloballyPositioned { coordinates ->
+            val offset = coordinates.positionInWindow()
+            onBoundsChange(
+                IntRect(
+                    offset = IntOffset(x = offset.x.roundToInt(), y = offset.y.roundToInt()),
+                    size = coordinates.size,
                 )
-            }
-            .offset { IntOffset(x = 0, y = animatable.value.roundToInt()) }
-    }
+            )
+        }
+        .offset { IntOffset(x = 0, y = animatable.value.roundToInt()) }
 }
 
 private const val TAG = "ShadeHeader"

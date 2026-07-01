@@ -4975,12 +4975,18 @@ public class AppOpsService extends IAppOpsService.Stub {
                 return pccMode;
             }
         }
-        return mAppOpsCheckingService.getUidMode(resolveToAppUid(uid), persistentDeviceId, op);
+        return mAppOpsCheckingService.getUidMode(
+                resolveToAppUid(uid),
+                persistentDeviceId,
+                op,
+                isPccUidAndPccOnlyFlagEnabled(uid));
     }
 
     private SparseBooleanArray getForegroundOps(int uid, String persistentDeviceId) {
-        SparseBooleanArray ops = mAppOpsCheckingService.getForegroundOps(resolveToAppUid(uid),
-                persistentDeviceId);
+        SparseBooleanArray ops = mAppOpsCheckingService.getForegroundOps(
+                resolveToAppUid(uid),
+                persistentDeviceId,
+                isPccUidAndPccOnlyFlagEnabled(uid));
         if (Process.isPrivateComputeCoreUid(uid)) {
             for (int op : mPccOverriddenOps) {
                 int pccMode = AppOpsManager.opToPccMode(op);
@@ -4995,8 +5001,10 @@ public class AppOpsService extends IAppOpsService.Stub {
     }
 
     private SparseIntArray getNonDefaultUidModes(int uid, String persistentDeviceId) {
-        SparseIntArray modes = mAppOpsCheckingService.getNonDefaultUidModes(resolveToAppUid(uid),
-                persistentDeviceId);
+        SparseIntArray modes = mAppOpsCheckingService.getNonDefaultUidModes(
+                resolveToAppUid(uid),
+                persistentDeviceId,
+                isPccUidAndPccOnlyFlagEnabled(uid));
         if (Process.isPrivateComputeCoreUid(uid)) {
             for (int op : mPccOverriddenOps) {
                 int pccMode = AppOpsManager.opToPccMode(op);
@@ -5008,6 +5016,11 @@ public class AppOpsService extends IAppOpsService.Stub {
             }
         }
         return modes;
+    }
+
+    private static boolean isPccUidAndPccOnlyFlagEnabled(int uid) {
+        return android.app.privatecompute.flags.Flags.pccPermissionChangesV2()
+            && Process.isPrivateComputeCoreUid(uid);
     }
 
     private int resolveToAppUid(int uid) {
@@ -5107,11 +5120,14 @@ public class AppOpsService extends IAppOpsService.Stub {
         try {
             PackageManagerInternal pmInt = LocalServices.getService(PackageManagerInternal.class);
             var pkgState = pmInt.getPackageStateInternal(packageName);
-            var pkg = pkgState == null ? null : pkgState.getAndroidPackage();
-            if (pkg != null) {
-                isAttributionTagValid = isAttributionInPackage(pkg, attributionTag);
+            AndroidPackage pkg = null;
+            if (pkgState != null) {
                 pkgUid = UserHandle.getUid(userId, pkgState.getAppId());
                 bypass = getBypassforPackage(pkgState);
+                pkg = pkgState.getAndroidPackage();
+                if (pkg != null) {
+                    isAttributionTagValid = isAttributionInPackage(pkg, attributionTag);
+                }
             }
             if (!isAttributionTagValid) {
                 AndroidPackage proxyPkg = proxyPackageName != null

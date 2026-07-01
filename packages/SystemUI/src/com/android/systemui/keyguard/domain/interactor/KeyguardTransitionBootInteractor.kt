@@ -27,6 +27,8 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
 import com.android.systemui.keyguard.shared.model.KeyguardState.OFF
 import com.android.systemui.scene.domain.interactor.OnBootTransitionInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.SceneContainerConfig
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +46,7 @@ constructor(
     val onBootTransitionInteractor: OnBootTransitionInteractor,
     val keyguardInteractor: KeyguardInteractor,
     val repository: KeyguardTransitionRepository,
+    private val sceneContainerConfig: SceneContainerConfig,
 ) {
     fun start() {
         scope.launch {
@@ -55,7 +58,14 @@ constructor(
                 )
             } else {
                 if (SceneContainerFlag.isEnabled) {
-                    repository.emitInitialStepsFromOff(LOCKSCREEN)
+                    val initialScene = sceneContainerConfig.initialSceneKey
+                    val initialState =
+                        if (initialScene == Scenes.Gone) {
+                            KeyguardState.UNDEFINED
+                        } else {
+                            LOCKSCREEN
+                        }
+                    repository.emitInitialStepsFromOff(initialState)
                 } else {
                     val state =
                         if (keyguardInteractor.primaryBouncerShowing.value) {

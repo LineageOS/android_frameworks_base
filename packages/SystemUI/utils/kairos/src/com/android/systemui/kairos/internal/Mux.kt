@@ -68,6 +68,8 @@ internal sealed class MuxNode<W, K, V, R>(
         downstreamSet.add(downstream)
     }
 
+    open fun die(evalScope: EvalScope) {}
+
     final override fun removeDownstream(downstream: Schedulable) {
         // TODO: return boolean?
         downstreamSet.remove(downstream)
@@ -182,9 +184,9 @@ internal sealed class MuxNode<W, K, V, R>(
         }
     }
 
-    fun visitCompact(scheduler: Scheduler) {
+    fun visitCompact(evalScope: EvalScope, scheduler: Scheduler) {
         if (depthTracker.isDirty()) {
-            depthTracker.applyChanges(scheduler, downstreamSet, this@MuxNode)
+            depthTracker.applyChanges(evalScope, scheduler, downstreamSet, this@MuxNode)
         }
     }
 

@@ -19,6 +19,7 @@ package com.android.systemui.bouncer.ui.composable
 import android.app.AlertDialog
 import android.content.DialogInterface
 import android.security.Flags.secureLockDeviceFlexiglass
+import androidx.activity.compose.BackHandler
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -156,6 +157,10 @@ fun ContentScope.BouncerContentLayout(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier,
 ) {
+    BackHandler(enabled = viewModel.shouldSignOutOnGoBack) {
+        viewModel.onGoBack()
+    }
+
     if (focusAnythingOnBouncer2()) {
         DisposableEffect(Unit) { onDispose { viewModel.onBouncerContentFocusChanged(false) } }
     }

@@ -60,7 +60,6 @@ import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyDisplayInfo;
 import android.telephony.TelephonyManager;
-import android.telephony.satellite.SatelliteManager;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
 import android.testing.TestableResources;
@@ -112,7 +111,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -141,8 +139,6 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
     private WifiManager mWifiManager;
     @Mock
     private ConnectivityManager mConnectivityManager;
-    @Mock
-    private Optional<SatelliteManager> mSatelliteManager;
     @Mock
     private Network mNetwork;
     @Mock
@@ -223,6 +219,8 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
 
     private Configuration mConfig;
 
+    private ConnectivityManager.NetworkCallback mNetworkCallback;
+
     @Before
     public void setUp() {
         mStaticMockSession = mockitoSession()
@@ -273,7 +271,7 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
         mInternetDetailsContentController = new InternetDetailsContentController(mContext,
                 mock(UiEventLogger.class), mock(ActivityStarter.class), mAccessPointController,
                 mSubscriptionManager, mTelephonyManager, mWifiManager,
-                mConnectivityManager, mSatelliteManager, mHandler, mExecutor, mBroadcastDispatcher,
+                mConnectivityManager, mHandler, mExecutor, mBroadcastDispatcher,
                 mock(KeyguardUpdateMonitor.class), mGlobalSettings, mKeyguardStateController,
                 mWindowManager, mToastFactory, mWorkerHandler, mCarrierConfigTracker,
             mLocationController, mDialogTransitionAnimator, mWifiStateWorker, mFlags,
@@ -292,6 +290,7 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
         Configuration c2 = new Configuration(mConfig);
         c2.setLocale(Locale.US);
         mContext.getResources().updateConfiguration(c2, null);
+
     }
 
     @After
@@ -1430,6 +1429,39 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
         verify(mInternetDialogCallback).dismissDialog();
         verify(mActivityStarter).executeRunnableDismissingKeyguard(any(), any(), eq(true),
                 eq(false), eq(false));
+    }
+
+    @Test
+    public void onCapabilitiesChanged_satelliteNetworkConnected_sendCallback() {
+        ArgumentCaptor<ConnectivityManager.NetworkCallback> captor =
+                ArgumentCaptor.forClass(ConnectivityManager.NetworkCallback.class);
+        verify(mConnectivityManager)
+                .registerBestMatchingNetworkCallback(any(), captor.capture(), eq(mHandler));
+        mNetworkCallback = captor.getValue();
+        NetworkCapabilities caps = mock(NetworkCapabilities.class);
+        when(caps.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE)).thenReturn(true);
+
+        mNetworkCallback.onCapabilitiesChanged(mNetwork, caps);
+
+        verify(mInternetDialogCallback).onSatelliteNetworkStateChanged(
+                InternetDetailsContentController.SATELLITE_CONNECTED);
+    }
+
+    @Test
+    public void onCapabilitiesChanged_satelliteNetworkLost_sendCallback() {
+        ArgumentCaptor<ConnectivityManager.NetworkCallback> captor =
+                ArgumentCaptor.forClass(ConnectivityManager.NetworkCallback.class);
+        verify(mConnectivityManager)
+                .registerBestMatchingNetworkCallback(any(), captor.capture(), eq(mHandler));
+        mNetworkCallback = captor.getValue();
+        NetworkCapabilities caps = mock(NetworkCapabilities.class);
+        when(caps.hasTransport(NetworkCapabilities.TRANSPORT_SATELLITE)).thenReturn(true);
+
+        mNetworkCallback.onCapabilitiesChanged(mNetwork, caps);
+        mNetworkCallback.onLost(mNetwork);
+
+        verify(mInternetDialogCallback).onSatelliteNetworkStateChanged(
+                InternetDetailsContentController.SATELLITE_NOT_STARTED);
     }
 
     private String getResourcesString(String name) {
