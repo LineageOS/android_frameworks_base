@@ -153,7 +153,7 @@ java_host_for_device {
 // We use java_import to ignore sdk_version of libraries, e.g. AndroidX.
 // This allows us to build ravenwood-junit-impl with core_current.
 java_import {
-    name: "ravenwood-deps",
+    name: "ravenwood-static-deps",
     jars: [
         ":androidx.test.runner",
         // Adds android.os.ext.SdkExtensions
@@ -166,6 +166,14 @@ java_import {
         ":testable-framework-libs{.jar}",
         // Adds vogar.expect.ExpectationStore
         ":vogarexpect",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+java_import {
+    name: "ravenwood-shared-deps",
+    jars: [
+        ":okhttp-for-host",
     ],
     visibility: ["//visibility:private"],
 }
@@ -183,7 +191,7 @@ java_library {
     ],
     java_resource_dirs: ["runtime/javares"],
     static_libs: [
-        "ravenwood-deps",
+        "ravenwood-static-deps",
         "ravenwood-common-utils",
         "ravenwood-openjdk",
         "ow2-asm",
@@ -193,6 +201,7 @@ java_library {
         "ow2-asm-util",
     ],
     libs: [
+        "ravenwood-shared-deps",
         "framework-minus-apex.ravenwood",
         "framework-modules.ravenwood",
         "hoststubgen-runtime-helper",
@@ -226,7 +235,7 @@ java_library {
     sdk_version: "core_current",
     static_libs: ["ravenwood-common-utils"],
     libs: [
-        "ravenwood-deps",
+        "ravenwood-static-deps",
         "framework-minus-apex.ravenwood",
         "junit",
     ],
@@ -685,6 +694,7 @@ android_ravenwood_libgroup {
     libs: [
         "ext",
         "apache-xml",
+        "okhttp-for-host",
         "icu4j-icudata-jarjar",
         "icu4j-icutzdata-jarjar",
         "mockito-ravenwood-prebuilt",

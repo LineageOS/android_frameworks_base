@@ -28,6 +28,8 @@ import org.apache.harmony.xml.parsers.DocumentBuilderFactoryImpl;
 import java.io.FileDescriptor;
 import java.lang.reflect.Method;
 import java.net.DatagramSocket;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -225,5 +227,29 @@ public class RavenwoodJdkPatch {
      */
     public static void logW(String message, Throwable th) {
         Log.e(SYSTEM_TAG, message, th);
+    }
+
+    /**
+     * Implements InetAddress.getHostAddress()
+     */
+    public static String getHostAddress(InetAddress addr) {
+        if (addr instanceof Inet6Address) {
+            return OpenJdkWorkaround.formatIPv6Address(addr.getAddress());
+        }
+        return addr.getHostAddress();
+    }
+
+    /**
+     * Implements Inet6Address.getHostAddress()
+     */
+    public static String getHostAddress(Inet6Address addr) {
+        return getHostAddress((InetAddress) addr);
+    }
+
+    /**
+     * Implements Inet4Address.getHostAddress()
+     */
+    public static String getHostAddress(Inet4Address addr) {
+        return getHostAddress((InetAddress) addr);
     }
 }

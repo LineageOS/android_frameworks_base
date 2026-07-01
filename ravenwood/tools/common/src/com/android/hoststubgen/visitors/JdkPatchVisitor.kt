@@ -54,6 +54,15 @@ private val methodRemap = mapOf(
     "java/net/SocketImpl" to mapOf(
         "getFD\$" to "getFD\$",
     ),
+    "java/net/InetAddress" to mapOf(
+        "getHostAddress" to "getHostAddress",
+    ),
+    "java/net/Inet6Address" to mapOf(
+        "getHostAddress" to "getHostAddress",
+    ),
+    "java/net/Inet4Address" to mapOf(
+        "getHostAddress" to "getHostAddress",
+    ),
     "java/util/LinkedHashMap" to mapOf(
         "eldest" to "eldest",
     ),
