@@ -1219,6 +1219,51 @@ class BubbleControllerTest {
         verify(wct).setBounds(eq(bubble.taskView.taskInfo!!.token), any())
     }
 
+    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
+    @Test
+    fun onDisplayChanging_rotating_layerExpanded_updatesTaskBounds() {
+        val displayChangingListenerCaptor = argumentCaptor<OnDisplayChangingListener>()
+        verify(displayController)
+            .addDisplayChangingController(displayChangingListenerCaptor.capture())
+        val displayChangingListener = displayChangingListenerCaptor.lastValue
+
+        // Switch to bubble bar mode
+        bubblePositioner.update(deviceConfigUnfolded)
+        bubblePositioner.isShowingInBubbleBar = true
+        getInstrumentation().runOnMainSync {
+            bubbleController.setLauncherHasBubbleBar(true)
+            bubbleController.registerBubbleStateListener(FakeBubblesStateListener())
+        }
+
+        displayLayout.rotateTo(context.resources, ROTATION_90)
+        displayController.stub { on { getDisplayContext(0) } doReturn context }
+
+        val bubble = createBubble("key")
+        // this is kinda hacky but ensures that the task view is created using the fake factory
+        // which ensures we have a token
+        bubble.getOrCreateBubbleTaskView(FakeBubbleTaskViewFactory(context, mainExecutor))
+        bubble.setShouldAutoExpand(true)
+        bubble.setIsTaskValidToBubbleOnSmallScreen(true)
+        getInstrumentation().runOnMainSync {
+            bubbleController.inflateAndAdd(
+                bubble,
+                /* suppressFlyout= */ true,
+                /* showInShade= */ true,
+            )
+            // Show expanded view for bubble bar
+            bubbleController.layerView!!.showExpandedView(bubble)
+        }
+        assertThat(bubbleData.hasBubbles()).isTrue()
+        assertThat(bubbleData.isExpanded).isTrue()
+        assertThat(bubbleData.selectedBubble).isEqualTo(bubble)
+        assertThat(bubble.taskView.taskInfo!!.token).isNotNull()
+
+        val wct = mock<WindowContainerTransaction>()
+        displayChangingListener.onDisplayChange(0, ROTATION_0, ROTATION_90, null, wct)
+
+        verify(wct).setBounds(eq(bubble.taskView.taskInfo!!.token), any())
+    }
+
     @Test
     fun onDisplayChanging_resizing_stackExpanded_doesNotUpdateTaskBounds() {
         val displayChangingListenerCaptor = argumentCaptor<OnDisplayChangingListener>()
