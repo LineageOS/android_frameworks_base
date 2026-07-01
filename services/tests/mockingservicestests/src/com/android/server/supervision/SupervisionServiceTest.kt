@@ -54,11 +54,11 @@ import android.content.pm.PackageManagerInternal
 import android.content.pm.ResolveInfo
 import android.content.pm.SuspendDialogInfo
 import android.content.pm.UserInfo
+import android.content.pm.UserInfo.FLAG_ADMIN
 import android.content.pm.UserInfo.FLAG_FOR_TESTING
 import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_SYSTEM
-import android.content.pm.UserInfo.FLAG_ADMIN
 import android.content.res.Resources
 import android.net.Uri
 import android.os.Handler
@@ -228,11 +228,12 @@ class SupervisionServiceTest {
                     "user_system",
                     null,
                     FLAG_SYSTEM or FLAG_MAIN or FLAG_FULL or FLAG_ADMIN,
-                    UserManager.USER_TYPE_FULL_SYSTEM
+                    UserManager.USER_TYPE_FULL_SYSTEM,
                 )
             )
         whenever(mockUserManagerInternal.getUserInfo(USER_ID_SECONDARY))
             .thenReturn(UserInfo(USER_ID_SECONDARY, "user_secondary", FLAG_FULL))
+        mockApplicationInfo(PACKAGE_NAME)
     }
 
     @After
@@ -1261,7 +1262,6 @@ class SupervisionServiceTest {
     )
     fun setPolicy_packagePolicyTypeTimeLimit_suspendsAndUnhidesPackage() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
-        mockApplicationInfo(PACKAGE_NAME)
         whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
             .thenReturn(Duration.ofHours(2).toMillis())
         setAndVerifyPackagePolicy(
@@ -1269,6 +1269,7 @@ class SupervisionServiceTest {
             expectedSuspended = true,
             expectedHidden = false,
         )
+        verifyApplicationTimeLimitSetNotification(Duration.ofHours(1))
     }
 
     @Test
@@ -1893,14 +1894,16 @@ class SupervisionServiceTest {
 
         // 3. Clear existing mock invocations from setup phase
         clearInvocations(mockPackageManagerInternal)
+        clearInvocations(mockNotificationManager)
 
         // 4. Simulate a threshold of 5 minutes warning remaining
         val warningRemainingMillis = Duration.ofMinutes(5).toMillis()
         listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, 0L, warningRemainingMillis)
         awaitServiceThreadIdle()
 
-        // 5. Assert that no package suspension occurred
+        // 5. Assert that no package suspension occurred and warning notification sent
         verifyPackageSuspendedBySystemNotCalled()
+        verifyApplicationTimeLimitWarningNotification(Duration.ofMinutes(5))
     }
 
     @Test
@@ -1998,6 +2001,7 @@ class SupervisionServiceTest {
 
         clearInvocations(mockPackageManagerInternal)
         clearInvocations(mockUsageStatsManagerInternal)
+        clearInvocations(mockNotificationManager)
 
         listener.onDailyUsageReset()
         awaitServiceThreadIdle()
@@ -2006,7 +2010,11 @@ class SupervisionServiceTest {
         verifyPackageSuspendedBySystem(suspended = false, userId = USER_ID)
         verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
 
-        // 7. Verify that USER_ID_SECONDARY (not running) is NOT unsuspended or re-registered
+        // 7. Verify that re-applying policies during a daily reset does not trigger redundant UI
+        // notifications
+        verifyNoNotificationPosted()
+
+        // 8. Verify that USER_ID_SECONDARY (not running) is NOT unsuspended or re-registered
         verify(mockPackageManagerInternal, never())
             .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
         verify(mockUsageStatsManagerInternal, never())
@@ -2067,6 +2075,7 @@ class SupervisionServiceTest {
             )
 
         verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
+        verifyApplicationTimeLimitSetNotification(Duration.ofHours(1))
 
         // 2. Update to a new time-limit policy (2 hours)
         val timeLimitPolicyUpdated =
@@ -2075,11 +2084,13 @@ class SupervisionServiceTest {
                 .build()
 
         clearInvocations(mockUsageStatsManagerInternal)
+        clearInvocations(mockNotificationManager)
         service.setPolicy(USER_ID, timeLimitPolicyUpdated)
         awaitServiceThreadIdle()
 
         // 3. Verify that the app usage limit is updated
         verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(2))
+        verifyApplicationTimeLimitSetNotification(Duration.ofHours(2))
     }
 
     @Test
@@ -2107,6 +2118,7 @@ class SupervisionServiceTest {
 
         clearInvocations(mockPackageManagerInternal)
         clearInvocations(mockUsageStatsManagerInternal)
+        clearInvocations(mockNotificationManager)
 
         // 3. Simulate user starting lifecycle
         simulateUserStarting(USER_ID)
@@ -2120,6 +2132,9 @@ class SupervisionServiceTest {
                 eq(PACKAGE_NAME),
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
             )
+        // 5. Verify that re-applying policies during user startup does not trigger redundant UI
+        // notifications
+        verifyNoNotificationPosted()
     }
 
     @Test
@@ -2364,16 +2379,78 @@ class SupervisionServiceTest {
             .setPackagesSuspendedBySystemEntity(any(), any(), any(), any(), any())
     }
 
+    private fun verifyNoNotificationPosted() {
+        verify(mockNotificationManager, never())
+            .notifyAsUser(any(), any<Int>(), any<Notification>(), any())
+    }
+
     private fun verifyApplicationHiddenNotification(
         packageName: String,
         hidden: Boolean,
+        expectedIntent: Intent?,
+    ) {
+        val expectedTitle = context.getString(R.string.supervision_policy_update_title)
+        val expectedText =
+            if (hidden) {
+                context.getString(R.string.supervision_blocked_app_content, "Test App")
+            } else {
+                context.getString(R.string.supervision_unblocked_app_content, "Test App")
+            }
+        verifySupervisionNotification(
+            SupervisionNotificationHelper.NOTIFICATION_ID_POLICY_UPDATE,
+            expectedTitle,
+            expectedText,
+            expectedIntent,
+        )
+    }
+
+    private fun verifyApplicationTimeLimitSetNotification(timeLimit: Duration) {
+        val expectedTitle = context.getString(R.string.supervision_policy_update_title)
+        val expectedText =
+            context.getString(
+                R.string.supervision_app_time_limit_set_content,
+                timeLimit.toMinutes(),
+                "Test App",
+            )
+        val expectedIntent =
+            Intent(SupervisionNotificationHelper.ACTION_MANAGE_SUPERVISION_APP_LIMITS)
+                .setPackage(SupervisionService.SETTINGS_PACKAGE_NAME)
+        verifySupervisionNotification(
+            SupervisionNotificationHelper.NOTIFICATION_ID_POLICY_UPDATE,
+            expectedTitle,
+            expectedText,
+            expectedIntent,
+        )
+    }
+
+    private fun verifyApplicationTimeLimitWarningNotification(remainingUsage: Duration) {
+        val expectedTitle =
+            context.getString(R.string.supervision_app_time_limit_warning_title, "Test App")
+        val expectedMinutes = remainingUsage.toMinutes()
+        val expectedText =
+            context.getString(R.string.supervision_app_time_limit_warning_content, expectedMinutes)
+        val expectedIntent =
+            Intent(SupervisionNotificationHelper.ACTION_MANAGE_SUPERVISION_APP_LIMITS)
+                .setPackage(SupervisionService.SETTINGS_PACKAGE_NAME)
+        verifySupervisionNotification(
+            SupervisionNotificationHelper.NOTIFICATION_ID_TIME_LIMIT_WARNING,
+            expectedTitle,
+            expectedText,
+            expectedIntent,
+        )
+    }
+
+    private fun verifySupervisionNotification(
+        expectedNotificationId: Int,
+        expectedTitle: String,
+        expectedText: String,
         expectedIntent: Intent?,
     ) {
         val notificationCaptor = argumentCaptor<Notification>()
         verify(mockNotificationManager)
             .notifyAsUser(
                 any(),
-                any<Int>(),
+                eq(expectedNotificationId),
                 notificationCaptor.capture(),
                 eq(UserHandle.of(USER_ID)),
             )
@@ -2382,14 +2459,7 @@ class SupervisionServiceTest {
             .isEqualTo(
                 com.android.internal.notification.SystemNotificationChannels.PARENTAL_CONTROLS
             )
-        assertThat(notification.extras.getString(Notification.EXTRA_TITLE))
-            .isEqualTo(context.getString(R.string.supervision_blocked_app_title))
-        val expectedText =
-            if (hidden) {
-                context.getString(R.string.supervision_blocked_app_content, "Test App")
-            } else {
-                context.getString(R.string.supervision_unblocked_app_content, "Test App")
-            }
+        assertThat(notification.extras.getString(Notification.EXTRA_TITLE)).isEqualTo(expectedTitle)
         assertThat(notification.extras.getString(Notification.EXTRA_TEXT)).isEqualTo(expectedText)
         assertThat(notification.extras.getString(Notification.EXTRA_SUBSTITUTE_APP_NAME))
             .isEqualTo(context.getString(R.string.notification_channel_parental_controls))
@@ -2457,7 +2527,6 @@ class SupervisionServiceTest {
     }
 
     private fun setApplicationHiddenSetting(packageName: String, hidden: Boolean) {
-        mockApplicationInfo(packageName)
         whenever(
                 mockPackageManager.getApplicationHiddenSettingAsUser(
                     packageName,
