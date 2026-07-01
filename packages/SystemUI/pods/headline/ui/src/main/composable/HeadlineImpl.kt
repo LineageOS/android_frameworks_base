@@ -75,6 +75,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.onPlaced
@@ -84,6 +85,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -113,6 +115,7 @@ import com.android.compose.theme.PlatformTheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionSource
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -664,6 +667,22 @@ fun HeadlineItemContents(
             when (content) {
                 is HeadlineItemContent.IconItem -> {
                     Icon(content.icon, Modifier.size(IconSize))
+                }
+                is HeadlineItemContent.ClippedIconItem -> {
+                    val modifier =
+                        Modifier.size(width = IconSize * 2, height = IconSize)
+                            .clip(RoundedCornerShape(percent = 50))
+                    val painter =
+                        when (val icon = content.icon) {
+                            is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
+                            is Icon.Resource -> painterResource(icon.resId)
+                        }
+                    Image(
+                        painter = painter,
+                        contentDescription = content.icon.contentDescription?.load(),
+                        modifier = modifier,
+                        contentScale = ContentScale.Crop,
+                    )
                 }
                 is HeadlineItemContent.ImageViewItem -> {
                     StatusBarIcon(content.contentDescription.load()) {
