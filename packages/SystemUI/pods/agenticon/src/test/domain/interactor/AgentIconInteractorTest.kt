@@ -51,7 +51,11 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class AgentIconInteractorTest : SysuiTestCase() {
-    private val kosmos = testKosmosNew()
+    private val kosmos =
+        testKosmosNew().apply {
+            // Make clickable by default
+            setAgentIconClickable(true)
+        }
 
     private val Kosmos.underTest by Kosmos.Fixture { realAgentIconInteractor }
 
@@ -750,6 +754,69 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // BUT the actual icon showing is still the on-demand icon
             assertThat(iconSceneRepository.icon).isEqualTo(stateIcon)
             assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskState_nullClickAction_clickable_replacedByDefaultAction() =
+        kosmos.runTest {
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
+            val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one")
+            val state = AgentTaskStateModel(stateIcon, null)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+
+            assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+            assertThat(iconSceneRepository.icon).isEqualTo(stateIcon)
+            assertThat(iconSceneRepository.clickIntent).isEqualTo(package1DefaultState.clickAction)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskEvent_nullClickAction_clickable_replacedByDefaultAction() =
+        kosmos.runTest {
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val event = AgentTaskEventModel(text = "test", clickAction = null)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+
+            assertThat(whisperSceneRepository.text).isEqualTo("test")
+            assertThat(whisperSceneRepository.clickIntent)
+                .isEqualTo(package1DefaultState.clickAction)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskState_nonNullClickAction_notClickable_madeNull() =
+        kosmos.runTest {
+            setAgentIconClickable(false)
+
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
+            val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one")
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+
+            assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+            assertThat(iconSceneRepository.icon).isEqualTo(stateIcon)
+            assertThat(iconSceneRepository.clickIntent).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTaskEvent_nonNullClickAction_notClickable_madeNull() =
+        kosmos.runTest {
+            setAgentIconClickable(false)
+
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val event = AgentTaskEventModel(text = "test", clickAction = fakeClickAction)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
+
+            assertThat(whisperSceneRepository.text).isEqualTo("test")
+            assertThat(whisperSceneRepository.clickIntent).isNull()
         }
 
     companion object {

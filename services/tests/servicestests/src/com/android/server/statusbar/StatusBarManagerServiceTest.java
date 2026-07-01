@@ -1386,8 +1386,9 @@ public class StatusBarManagerServiceTest {
         enableAgentTaskFeature(TEST_PACKAGE, userId);
         Uri badUri = Uri.parse("content://bad_provider/icon");
         Icon uriIcon = Icon.createWithContentUri(badUri);
-        AgentTaskState state = new AgentTaskState.Builder(uriIcon, "description",
-                createPendingIntent()).build();
+        AgentTaskState state = new AgentTaskState.Builder(uriIcon, "description")
+                .setClickAction(createPendingIntent())
+                .build();
         AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskState(state).build();
 
         // Mock UriGrantsManagerInternal to throw SecurityException for this URI
@@ -1414,7 +1415,8 @@ public class StatusBarManagerServiceTest {
         enableAgentTaskFeature(TEST_PACKAGE, userId);
         Uri badUri = Uri.parse("content://bad_provider/icon");
         Icon uriIcon = Icon.createWithContentUri(badUri);
-        AgentTaskEvent event = new AgentTaskEvent.Builder("text", createPendingIntent())
+        AgentTaskEvent event = new AgentTaskEvent.Builder("text")
+                .setClickAction(createPendingIntent())
                 .setTextBackground(uriIcon)
                 .build();
         AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskEvent(event).build();
@@ -1443,7 +1445,7 @@ public class StatusBarManagerServiceTest {
         enableAgentTaskFeature(TEST_PACKAGE, userId);
         Uri badUri = Uri.parse("content://bad_provider/icon");
         Icon uriIcon = Icon.createWithContentUri(badUri);
-        AgentTaskEvent event = new AgentTaskEvent.Builder("text", createPendingIntent())
+        AgentTaskEvent event = new AgentTaskEvent.Builder("text")
                 .setIcon(uriIcon)
                 .build();
         AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskEvent(event).build();
@@ -1473,8 +1475,7 @@ public class StatusBarManagerServiceTest {
         enableAgentTaskFeature(TEST_PACKAGE, userId);
         Uri goodUri = Uri.parse("content://good_provider/icon");
         Icon uriIcon = Icon.createWithContentUri(goodUri);
-        AgentTaskState state = new AgentTaskState.Builder(uriIcon, "description",
-                createPendingIntent()).build();
+        AgentTaskState state = new AgentTaskState.Builder(uriIcon, "description").build();
         AgentTaskUpdate update = new AgentTaskUpdate.Builder().setAgentTaskState(state).build();
 
         // Mock UriGrantsManagerInternal to succeed (do nothing)
@@ -1781,6 +1782,50 @@ public class StatusBarManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskLaunchSupported_flagDisabled_returnsFalse() {
+        assertFalse(mStatusBarManagerService.doesAgentTaskSupportLaunching());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskLaunchSupported_featureDisabled_returnsFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                false
+        );
+        assertFalse(mStatusBarManagerService.doesAgentTaskSupportLaunching());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskLaunchSupported_launchUnsupported_returnsFalse() {
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                true
+        );
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_doesAgentTaskFeatureSupportLaunching,
+                false
+        );
+        assertFalse(mStatusBarManagerService.doesAgentTaskSupportLaunching());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testIsAgentTaskLaunchSupported_launchSupported_returnsTrue() {
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_isAgentTaskFeatureSupported,
+                true
+        );
+        mContext.getOrCreateTestableResources().addOverride(
+                R.bool.config_doesAgentTaskFeatureSupportLaunching,
+                true
+        );
+        assertTrue(mStatusBarManagerService.doesAgentTaskSupportLaunching());
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testNullAgentTask_ok() throws RemoteException {
         int userId = 0;
@@ -1885,8 +1930,9 @@ public class StatusBarManagerServiceTest {
     }
 
     private AgentTaskUpdate createSimpleAgentTaskUpdate() {
-        AgentTaskState state = new AgentTaskState.Builder(mIcon, "description",
-                createPendingIntent()).build();
+        AgentTaskState state = new AgentTaskState.Builder(mIcon, "description")
+                .setClickAction(createPendingIntent())
+                .build();
         return new AgentTaskUpdate.Builder().setAgentTaskState(state).build();
     }
 

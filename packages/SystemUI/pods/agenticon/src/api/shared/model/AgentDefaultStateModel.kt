@@ -25,5 +25,5 @@ import android.app.PendingIntent
 data class AgentDefaultStateModel(
     val packageName: String,
     val icon: UntrustedIconModel,
-    val clickAction: PendingIntent,
+    val clickAction: PendingIntent?,
 )

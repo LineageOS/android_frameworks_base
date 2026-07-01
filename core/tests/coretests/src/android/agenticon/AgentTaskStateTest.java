@@ -61,8 +61,9 @@ public class AgentTaskStateTest {
 
     @Test
     public void testBuilder_validActivityPendingIntent_succeeds() {
-        AgentTaskState state = new AgentTaskState.Builder(mIcon, "test",
-                mActivityPendingIntent).build();
+        AgentTaskState state = new AgentTaskState.Builder(mIcon, "test")
+                .setClickAction(mActivityPendingIntent)
+                .build();
         assertNotNull(state);
         assertEquals(mActivityPendingIntent, state.getClickAction());
     }
@@ -70,30 +71,17 @@ public class AgentTaskStateTest {
     @Test
     public void testBuilder_invalidBroadcastPendingIntent_throwsException() {
         assertThrows(IllegalArgumentException.class, () -> {
-            new AgentTaskState.Builder(mIcon, "test", mBroadcastPendingIntent);
-        });
-    }
-
-    @Test
-    public void testBuilder_setClickAction_validActivity_succeeds() {
-        AgentTaskState.Builder builder = new AgentTaskState.Builder(mIcon, "test",
-                mActivityPendingIntent);
-        builder.setClickAction(mActivityPendingIntent);
-    }
-
-    @Test
-    public void testBuilder_setClickAction_invalidBroadcast_throwsException() {
-        AgentTaskState.Builder builder = new AgentTaskState.Builder(mIcon, "test",
-                mActivityPendingIntent);
-        assertThrows(IllegalArgumentException.class, () -> {
-            builder.setClickAction(mBroadcastPendingIntent);
+            new AgentTaskState.Builder(mIcon, "test")
+                    .setClickAction(mBroadcastPendingIntent);
         });
     }
 
     @Test
     public void testParcelable() {
-        AgentTaskState state = new AgentTaskState.Builder(mIcon, "test",
-                mActivityPendingIntent).setShouldInterruptPreviousAnimation(true).build();
+        AgentTaskState state = new AgentTaskState.Builder(mIcon, "test")
+                .setClickAction(mActivityPendingIntent)
+                .setShouldInterruptPreviousAnimation(true)
+                .build();
 
         Parcel parcel = Parcel.obtain();
         state.writeToParcel(parcel, 0);
@@ -115,9 +103,7 @@ public class AgentTaskStateTest {
                 Bitmap.createBitmap(maxSize * ratio, maxSize, Bitmap.Config.ARGB_8888)
         );
 
-        AgentTaskState state =
-                new AgentTaskState.Builder(largeIcon, "test", mActivityPendingIntent)
-                .build();
+        AgentTaskState state = new AgentTaskState.Builder(largeIcon, "test").build();
         Bitmap scaledBitmap = state.getIcon().getBitmap();
         assertTrue(scaledBitmap.getWidth() <= maxSize);
         assertTrue(scaledBitmap.getHeight() <= maxSize);
@@ -128,8 +114,7 @@ public class AgentTaskStateTest {
     public void testAllIconsAreChecked() {
         Icon icon = Icon.createWithResource(mContext, android.R.drawable.alert_dark_frame);
 
-        AgentTaskState state = new AgentTaskState.Builder(icon, "", mActivityPendingIntent)
-                .build();
+        AgentTaskState state = new AgentTaskState.Builder(icon, "").build();
 
         IconConsumer consumer = new IconConsumer();
         state.checkPermissionForIcons(consumer);

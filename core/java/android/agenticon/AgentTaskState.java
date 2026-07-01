@@ -19,8 +19,10 @@ package android.agenticon;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.Flags;
 import android.app.PendingIntent;
+import android.app.StatusBarManager;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -42,7 +44,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     @NonNull
     private final CharSequence mContentDescription;
     private final boolean mShouldInterruptPreviousAnimation;
-    @NonNull
+    @Nullable
     private final PendingIntent mClickAction;
 
     private AgentTaskState(Icon icon, CharSequence contentDescription,
@@ -112,17 +114,28 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
     }
 
     /**
-     * {@link PendingIntent} to send when the event text in the status bar is clicked.
+     * {@link PendingIntent} to send when the state icon in the status bar is clicked.
      *
      * <p>The {@link PendingIntent} should target an {@link android.app.Activity}.
      * <p>If the {@link PendingIntent} was created with {@link PendingIntent#FLAG_MUTABLE}, as well
      * as {@link android.content.Intent#FILL_IN_SOURCE_BOUNDS}, then the source bounds will be
      * filled in with the coordinates on screen of the UI element that triggered this intent
      *
+     * <p>Based on the value of {@link StatusBarManager#isAgentTaskLaunchSupported()}, this value
+     * will be used differently by the implementation:
+     * <ul>
+     *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code true}, the value
+     *         will be used as is if {@code non-null}. If the value is {@code null}, the default
+     *         set using {@link StatusBarManager#ACTION_AGENT_TASK_MAIN} will be used as the click
+     *         action for this state.
+     *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code false}, this value
+     *         will be ignored by the implementation, regardless of whether it's {@code null} or
+     *         not.
+     * </ul>
      * @return the action to execute when the element is clicked.
      * @see android.content.Intent#getSourceBounds
      */
-    @NonNull
+    @Nullable
     public PendingIntent getClickAction() {
         return mClickAction;
     }
@@ -168,7 +181,7 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
         private Icon mIcon;
         private CharSequence mContentDescription;
         private boolean mShouldInterruptPreviousAnimation;
-        private PendingIntent mClickAction;
+        private PendingIntent mClickAction = null;
 
         /**
          * Creates a new Builder.
@@ -178,7 +191,12 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * @param action             the action to perform on click.
          * @throws IllegalArgumentException if {@code action} does not target an
          * {@link android.app.Activity}.
+         *
+         * @deprecated use {@link Builder(Icon, CharSequence)} and {@link #setClickAction} as the
+         *             action is optional
          */
+        // STOPSHIP: Remove once all usages have been removed (b/531687675)
+        @Deprecated(forRemoval = true)
         public Builder(
                 @NonNull Icon icon,
                 @NonNull CharSequence contentDescription,
@@ -190,6 +208,20 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
             if (!mClickAction.isActivity()) {
                 throw new IllegalArgumentException("PendingIntent must target an Activity");
             }
+        }
+
+        /**
+         * Creates a new Builder.
+         *
+         * @param icon               the icon to display.
+         * @param contentDescription the content description for accessibility.
+         */
+        public Builder(
+                @NonNull Icon icon,
+                @NonNull CharSequence contentDescription
+        ) {
+            mIcon = Objects.requireNonNull(icon);
+            mContentDescription = Objects.requireNonNull(contentDescription);
         }
 
         /**
@@ -261,15 +293,26 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * well as {@link android.content.Intent#FILL_IN_SOURCE_BOUNDS}, then the source bounds will
          * be filled in with the coordinates on screen of the UI element that triggered this intent.
          *
+         * <p>Based on the value of {@link StatusBarManager#isAgentTaskLaunchSupported()}, this
+         * value will be used differently by the implementation:
+         * <ul>
+         *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code true}, the
+         *         value will be used as is if {@code non-null}. If the value is {@code null}, the
+         *         default set using {@link StatusBarManager#ACTION_AGENT_TASK_MAIN} will be used as
+         *         the click action for this state.
+         *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code false}, this
+         *         value will be ignored by the implementation, regardless of whether it's
+         *         {@code null} or not.
+         * </ul>
          * @param action a {@link PendingIntent} targeting an {@link android.app.Activity}
          * @return this {@link Builder}
          * @throws IllegalArgumentException if {@code action} does not target an
          * {@link android.app.Activity}.
          */
         @NonNull
-        public Builder setClickAction(@NonNull PendingIntent action) {
-            mClickAction = Objects.requireNonNull(action);
-            if (!mClickAction.isActivity()) {
+        public Builder setClickAction(@Nullable PendingIntent action) {
+            mClickAction = action;
+            if (mClickAction != null && !mClickAction.isActivity()) {
                 throw new IllegalArgumentException("PendingIntent must target an Activity");
             }
             return this;

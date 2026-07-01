@@ -19,6 +19,8 @@ package com.android.systemui.agenticon.domain.interactor
 import android.app.role.roleManager
 import android.content.applicationContext
 import android.content.packageManager
+import android.content.res.mainResources
+import android.content.testableContext
 import android.graphics.drawable.Icon
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
@@ -37,9 +39,17 @@ import com.android.systemui.user.domain.interactor.userLockedInteractor
 
 val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
 
-val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository() }
+val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository(mainResources) }
 val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository(agentIconLogger) }
 val Kosmos.whisperSceneRepository by Kosmos.Fixture { WhisperSceneRepository() }
+
+/** This must be called before [agentIconRepository] is created to take effect. */
+fun Kosmos.setAgentIconClickable(clickable: Boolean) {
+    testableContext.orCreateTestableResources.addOverride(
+        com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching,
+        clickable,
+    )
+}
 
 val Kosmos.iconSceneInteractor by
     Kosmos.Fixture { IconSceneInteractorImpl(repository = iconSceneRepository) }

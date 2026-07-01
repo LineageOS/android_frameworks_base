@@ -61,6 +61,8 @@ constructor(
 
     private var whisperTimeoutJob by agentIconRepository::whisperTimeoutJob
 
+    private val supportsClick by agentIconRepository::doesAgentIconSupportClicks
+
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
 
@@ -68,7 +70,12 @@ constructor(
         StatusBarAgentIcon.expectInNewMode()
 
         val oldDefaultState = defaultState
-        defaultState = newDefaultState
+        defaultState =
+            if (supportsClick) {
+                newDefaultState
+            } else {
+                newDefaultState?.copy(clickAction = null)
+            }
 
         if (newDefaultState == null) {
             logger.i({ "Default state changed to null; clearing UI" }) {}
@@ -116,12 +123,13 @@ constructor(
             val stateChanged = transitionToDefaultStateIcon()
             SetAgentTaskResultModel.Outcome(wasStateChanged = stateChanged, wasEventShown = false)
         } else {
-            val event = request.event
+            val event = request.event?.resolveClickAction()
+            val state = request.state?.resolveClickAction()
             if (event != null) {
                 // Events take priority over states
-                processTaskEventAndState(event, request.state)
+                processTaskEventAndState(event, state)
             } else {
-                processTaskStateOnly(request.state)
+                processTaskStateOnly(state)
             }
         }
     }
@@ -257,5 +265,21 @@ constructor(
             )
         )
         whisperTimeoutJob = null
+    }
+
+    private fun AgentTaskStateModel.resolveClickAction(): AgentTaskStateModel {
+        return when {
+            !supportsClick && clickAction != null -> copy(clickAction = null)
+            supportsClick && clickAction == null -> copy(clickAction = defaultState?.clickAction)
+            else -> this
+        }
+    }
+
+    private fun AgentTaskEventModel.resolveClickAction(): AgentTaskEventModel {
+        return when {
+            !supportsClick && clickAction != null -> copy(clickAction = null)
+            supportsClick && clickAction == null -> copy(clickAction = defaultState?.clickAction)
+            else -> this
+        }
     }
 }
