@@ -20803,6 +20803,17 @@ package android.hardware.biometrics {
     method @Nullable public java.security.Signature getSignature();
   }
 
+  @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public final class BiometricPromptStyleSpec implements android.os.Parcelable {
+    ctor public BiometricPromptStyleSpec(@ColorInt int, int, int, int);
+    method public int describeContents();
+    method @ColorInt public int getBackgroundColor();
+    method public int getCornerRadius();
+    method public int getHeight();
+    method public int getWidth();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.hardware.biometrics.BiometricPromptStyleSpec> CREATOR;
+  }
+
   @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public final class EmbeddedBiometricPrompt {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getAllowedAuthenticators();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback getAuthenticationCallback();
@@ -20819,11 +20830,15 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.content.DialogInterface.OnClickListener getNegativeButton();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public java.util.concurrent.Executor getNegativeButtonExecutor();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getNegativeButtonText();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getNextTranslationOffset();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public int getPreviousTranslationOffset();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public android.hardware.biometrics.BiometricPromptStyleSpec getStyleSpec();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getSubtitle();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") @Nullable public CharSequence getTitle();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public boolean isConfirmationRequired();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void pauseAuthentication();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void resumeAuthentication();
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void setNextTranslationOffset(int);
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, int, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_DEFERRED = 2; // 0x2
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE = 0; // 0x0
@@ -20857,6 +20872,8 @@ package android.hardware.biometrics {
     method @NonNull @RequiresPermission(android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED) public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setLogoDescription(@NonNull String);
     method @NonNull @RequiresPermission(android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED) public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setLogoRes(@DrawableRes int);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setNegativeButton(@NonNull CharSequence, @NonNull java.util.concurrent.Executor, @NonNull android.content.DialogInterface.OnClickListener);
+    method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setNextTranslationOffset(int);
+    method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setPreviousTranslationOffset(int);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setSubtitle(@NonNull CharSequence);
     method @NonNull public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setTitle(@NonNull CharSequence);
   }

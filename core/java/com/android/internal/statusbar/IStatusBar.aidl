@@ -237,6 +237,9 @@ oneway interface IStatusBar
     // Used to notify the authentication dialog to delay authentication.
     void setIsAuthenticationDelayed(long sessionId, boolean isDelayed);
 
+    // Used to notify the authentication dialog that the next translation offset has been updated.
+    void onNextTranslationOffsetUpdated(long requestId, int offset);
+
     /* Used to notify the biometric service of events that occur outside of an operation. */
     void setBiometicContextListener(in IBiometricContextListener listener);
 

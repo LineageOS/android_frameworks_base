@@ -538,6 +538,17 @@ public class BiometricPromptTest {
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)
     @Test
+    public void testBiometricPromptStyleSpec_properties() {
+        BiometricPromptStyleSpec spec = new BiometricPromptStyleSpec(
+                0xFF00FF00, 100, 200, 24);
+        assertThat(spec.getBackgroundColor()).isEqualTo(0xFF00FF00);
+        assertThat(spec.getWidth()).isEqualTo(100);
+        assertThat(spec.getHeight()).isEqualTo(200);
+        assertThat(spec.getCornerRadius()).isEqualTo(24);
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
     public void testEmbeddedBiometricPrompt_DoesNotRestoreSession_WhenIdMismatch()
             throws RemoteException {
         final long activeSessionId = 43L;
@@ -621,7 +632,8 @@ public class BiometricPromptTest {
 
         EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .setEmbeddedContentFactory(mock(EmbeddedBiometricPrompt.EmbeddedContentFactory.class))
+                .setEmbeddedContentFactory(
+                        mock(EmbeddedBiometricPrompt.EmbeddedContentFactory.class))
                 .setExistingAuthSessionId(42L)
                 .setAuthenticationCallback(mExecutor, callback)
                 .setService(mService)
@@ -646,6 +658,26 @@ public class BiometricPromptTest {
 
         prompt.pauseAuthentication();
         verify(mService, times(1)).pauseAuthentication(0L);
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    public void testBiometricPromptStyleSpec_parcelable() {
+        BiometricPromptStyleSpec spec = new BiometricPromptStyleSpec(
+                0xFF00FF00, 100, 200, 24);
+
+        android.os.Parcel parcel = android.os.Parcel.obtain();
+        spec.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        BiometricPromptStyleSpec fromParcel = BiometricPromptStyleSpec.CREATOR.createFromParcel(parcel);
+
+        assertThat(fromParcel.getBackgroundColor()).isEqualTo(0xFF00FF00);
+        assertThat(fromParcel.getWidth()).isEqualTo(100);
+        assertThat(fromParcel.getHeight()).isEqualTo(200);
+        assertThat(fromParcel.getCornerRadius()).isEqualTo(24);
+
+        parcel.recycle();
     }
 
     private String generateRandomString(int charNum) {

@@ -1204,6 +1204,14 @@ public class AuthController implements
     }
 
     @Override
+    public void onNextTranslationOffsetUpdated(long requestId, int offset) {
+        final AuthControllerUi authControllerUi = getCurrentDialog();
+        if (authControllerUi != null && authControllerUi.getRequestId() == requestId) {
+            authControllerUi.onNextTranslationOffsetUpdated(offset);
+        }
+    }
+
+    @Override
     public void onHostTokenAvailable(long requestId, int hostDisplayId, IBinder hostToken,
             int maxWidth, int maxHeight) {
         if (mReceiver != null) {

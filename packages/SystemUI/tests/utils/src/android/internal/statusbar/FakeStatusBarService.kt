@@ -482,6 +482,8 @@ class FakeStatusBarService : IStatusBarService.Stub() {
         height: Int,
     ) {}
 
+    override fun onNextTranslationOffsetUpdated(requestId: Long, offset: Int) {}
+
     override fun pauseAuthentication(sessionId: Long) {}
 
     override fun resumeAuthentication(sessionId: Long) {}
