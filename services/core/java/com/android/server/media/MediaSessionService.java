@@ -1396,7 +1396,9 @@ public class MediaSessionService extends SystemService implements Monitor {
             IBinder cbBinder = listener.asBinder();
             OnMediaKeyEventDispatchedListenerRecord cr =
                     mOnMediaKeyEventDispatchedListeners.remove(cbBinder);
-            cbBinder.unlinkToDeath(cr, 0);
+            if (cr != null) {
+                cbBinder.unlinkToDeath(cr, 0);
+            }
         }
 
         public void addOnMediaKeyEventSessionChangedListenerLocked(
@@ -1418,7 +1420,9 @@ public class MediaSessionService extends SystemService implements Monitor {
             IBinder cbBinder = listener.asBinder();
             OnMediaKeyEventSessionChangedListenerRecord cr =
                     mOnMediaKeyEventSessionChangedListeners.remove(cbBinder);
-            cbBinder.unlinkToDeath(cr, 0);
+            if (cr != null) {
+                cbBinder.unlinkToDeath(cr, 0);
+            }
         }
 
         public void dumpLocked(PrintWriter pw, String prefix) {
