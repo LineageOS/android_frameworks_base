@@ -33,7 +33,11 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Represents the state of the source device at the moment a cross-device request was initiated.
+ * Represents the state of the source (originating) device at the moment a cross-device request
+ * was initiated.
+ *
+ * <p>This message is parsed and verified on the target device, and contains the source device's
+ * {@link DeviceId} as recognized by the target device.
  */
 @SystemApi
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
@@ -111,7 +115,8 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     }
 
     /**
-     * Returns the {@link DeviceId} of the device where the request will be processed.
+     * Returns the {@link DeviceId} of the source (originating) device that initiated the request,
+     * as recognized by the local (target) device.
      */
     @NonNull
     public DeviceId getDeviceId() {
@@ -162,7 +167,10 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Creates a new {@link CrossDeviceAuthenticatedMessage.Builder} with the given
-         * {@link DeviceId} where the request will be processed.
+         * {@link DeviceId} of the source (originating) device.
+         *
+         * @param deviceId The {@link DeviceId} of the source device
+         * @return This builder
          */
         public Builder(@NonNull DeviceId deviceId) {
             mDeviceId = Objects.requireNonNull(deviceId);
@@ -170,6 +178,9 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Sets whether the source device has a secure lockscreen.
+         *
+         * @param isDeviceSecure {@code true} if the device is secure, {@code false} otherwise
+         * @return This builder
          */
         @NonNull
         public Builder setDeviceSecure(boolean isDeviceSecure) {
@@ -179,6 +190,9 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Sets whether the source device is currently locked.
+         *
+         * @param isDeviceLocked {@code true} if the device is locked, {@code false} otherwise
+         * @return This builder
          */
         @NonNull
         public Builder setDeviceLocked(boolean isDeviceLocked) {
@@ -188,6 +202,9 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Sets the timestamp this request was created.
+         *
+         * @param timestamp The creation timestamp
+         * @return This builder
          */
         @NonNull
         public Builder setTimestamp(@NonNull Instant timestamp) {
@@ -197,6 +214,9 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Sets information about the app on the source device that is requesting authentication.
+         *
+         * @param callingPackage The calling package information
+         * @return This builder
          */
         @NonNull
         public Builder setCallingPackage(@NonNull CallingPackage callingPackage) {
@@ -206,6 +226,10 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Sets whether the app on the source device had some visible UI in the foreground.
+         *
+         * @param wasCallingPackageInForeground {@code true} if the app was in the foreground,
+         *                                      {@code false} otherwise
+         * @return This builder
          */
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -216,6 +240,8 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
         /**
          * Builds the {@link CrossDeviceAuthenticatedMessage}.
+         *
+         * @return The built {@link CrossDeviceAuthenticatedMessage}
          */
         @NonNull
         public CrossDeviceAuthenticatedMessage build() {
@@ -233,6 +259,12 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         private final String mPackageName;
         private final List<Signature> mSignatures;
 
+        /**
+         * Creates a new {@link CallingPackage}.
+         *
+         * @param packageName The package name of the app
+         * @param signatures The signatures of the app
+         */
         public CallingPackage(@NonNull String packageName,
                 @NonNull List<Signature> signatures) {
             mPackageName = Objects.requireNonNull(packageName);
