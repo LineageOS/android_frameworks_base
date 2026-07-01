@@ -30,15 +30,29 @@ public final class BatteryState implements Parcelable {
 
     private final int mBatteryLevel;
     private final int mBatteryStatus;
+    private final boolean mPluggedIn;
+    private final boolean mBatteryDefenderActive;
+    private final boolean mIncompatibleCharging;
+    private final boolean mPowerSaveEnabled;
+
 
     private BatteryState(Builder builder) {
         this.mBatteryLevel = builder.mBatteryLevel;
         this.mBatteryStatus = builder.mBatteryStatus;
+        this.mPluggedIn = builder.mPluggedIn;
+        this.mBatteryDefenderActive = builder.mBatteryDefenderActive;
+        this.mIncompatibleCharging = builder.mIncompatibleCharging;
+        this.mPowerSaveEnabled = builder.mPowerSaveEnabled;
+
     }
 
     private BatteryState(@NonNull Parcel in) {
         mBatteryLevel = in.readInt();
         mBatteryStatus = in.readInt();
+        mPluggedIn = in.readBoolean();
+        mBatteryDefenderActive = in.readBoolean();
+        mIncompatibleCharging = in.readBoolean();
+        mPowerSaveEnabled = in.readBoolean();
     }
 
     /**
@@ -60,10 +74,51 @@ public final class BatteryState implements Parcelable {
         return mBatteryStatus;
     }
 
+    /**
+     * Returns whether the device is plugged in.
+     *
+     * @return {@code true} if the device is plugged in; {@code false} otherwise
+     */
+    public boolean isPluggedIn() {
+        return mPluggedIn;
+    }
+
+    /**
+     * Returns whether the battery defender is active.
+     *
+     * @return {@code true} if the battery defender is active; {@code false} otherwise
+     */
+    public boolean isBatteryDefenderActive() {
+        return mBatteryDefenderActive;
+    }
+
+    /**
+     * Returns whether incompatible charging is active.
+     *
+     * @return {@code true} if incompatible charging is active; {@code false} otherwise
+     */
+    public boolean isIncompatibleCharging() {
+        return mIncompatibleCharging;
+    }
+
+    /**
+     * Returns whether power save mode is active.
+     *
+     * @return {@code true} if power save mode is active; {@code false} otherwise
+     */
+    public boolean isPowerSaveEnabled() {
+        return mPowerSaveEnabled;
+    }
+
+
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mBatteryLevel);
         dest.writeInt(mBatteryStatus);
+        dest.writeBoolean(mPluggedIn);
+        dest.writeBoolean(mBatteryDefenderActive);
+        dest.writeBoolean(mIncompatibleCharging);
+        dest.writeBoolean(mPowerSaveEnabled);
     }
 
     @Override
@@ -90,6 +145,11 @@ public final class BatteryState implements Parcelable {
     public static final class Builder {
         private int mBatteryLevel;
         private int mBatteryStatus;
+        private boolean mPluggedIn;
+        private boolean mBatteryDefenderActive;
+        private boolean mIncompatibleCharging;
+        private boolean mPowerSaveEnabled;
+
 
         /**
          * Sets the battery level.
@@ -113,6 +173,54 @@ public final class BatteryState implements Parcelable {
             mBatteryStatus = batteryStatus;
             return this;
         }
+
+        /**
+         * Sets whether the device is plugged in.
+         *
+         * @param pluggedIn {@code true} if the device is plugged in; {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPluggedIn(boolean pluggedIn) {
+            mPluggedIn = pluggedIn;
+            return this;
+        }
+
+        /**
+         * Sets whether the battery defender is active.
+         *
+         * @param batteryDefenderActive {@code true} if battery defender is active;
+         *                              {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setBatteryDefenderActive(boolean batteryDefenderActive) {
+            mBatteryDefenderActive = batteryDefenderActive;
+            return this;
+        }
+
+        /**
+         * Sets whether incompatible charging is active.
+         *
+         * @param incompatibleCharging {@code true} if incompatible charging is active;
+         *                             {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setIncompatibleCharging(boolean incompatibleCharging) {
+            mIncompatibleCharging = incompatibleCharging;
+            return this;
+        }
+
+        /**
+         * Sets whether power save mode is active.
+         *
+         * @param powerSaveEnabled {@code true} if power save mode is active;
+         *                         {@code false} otherwise
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPowerSaveEnabled(boolean powerSaveEnabled) {
+            mPowerSaveEnabled = powerSaveEnabled;
+            return this;
+        }
+
 
         /**
          * Builds and returns the {@link BatteryState} instance.

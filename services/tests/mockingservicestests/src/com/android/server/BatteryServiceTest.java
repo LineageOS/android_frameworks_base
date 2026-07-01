@@ -19,6 +19,8 @@ package com.android.server;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -36,7 +38,13 @@ import android.app.ActivityManagerInternal;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.hardware.health.HealthInfo;
+import android.hardware.usb.UsbManager;
+import android.hardware.usb.UsbPort;
+import android.hardware.usb.UsbPortStatus;
+import android.os.BatteryManager;
+import android.os.BatteryProperty;
 import android.os.HandlerThread;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
@@ -60,6 +68,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -118,6 +127,9 @@ public class BatteryServiceTest {
         when(mActivityManagerInternalMock.isSystemReady()).thenReturn(true);
         when(mContextMock.getResources()).thenReturn(
                 InstrumentationRegistry.getInstrumentation().getTargetContext().getResources());
+        when(mContextMock.getContentResolver()).thenReturn(
+                InstrumentationRegistry.getInstrumentation().getTargetContext()
+                        .getContentResolver());
         ExtendedMockito.when(BatteryStatsService.getService()).thenReturn(mIBatteryStatsMock);
 
         doNothing().when(mIBatteryStatsMock).setBatteryState(anyInt(), anyInt(), anyInt(), anyInt(),
@@ -126,6 +138,7 @@ public class BatteryServiceTest {
         doNothing().when(() -> ActivityManager.broadcastStickyIntent(any(),
                 eq(new String[]{mSystemUiPackage}), eq(AppOpsManager.OP_NONE),
                 eq(BatteryService.BATTERY_CHANGED_OPTIONS), eq(UserHandle.USER_ALL)));
+        ExtendedMockito.doCallRealMethod().when(() -> ActivityManager.getService());
 
         addLocalServiceMock(LightsManager.class, mLightsManagerMock);
         addLocalServiceMock(ActivityManagerInternal.class, mActivityManagerInternalMock);
@@ -327,6 +340,9 @@ public class BatteryServiceTest {
                         CURRENT_MAX_CHARGING_CURRENT));
 
         waitForHandlerToExecute();
+
+        mBatteryService.mBatteryPropertiesRegistrar =
+                mBatteryService.new BatteryPropertiesRegistrar();
     }
 
     private void waitForHandlerToExecute() {
@@ -350,5 +366,108 @@ public class BatteryServiceTest {
                         eq(new String[]{mSystemUiPackage}), eq(AppOpsManager.OP_NONE),
                         eq(BatteryService.BATTERY_CHANGED_OPTIONS), eq(UserHandle.USER_ALL)),
                 times(++numberOfTimes));
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_pluggedIn() throws Exception {
+        // Test BATTERY_PROPERTY_PLUGGED_IN
+        // 1. Not plugged in
+        HealthInfo infoUnplugged = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        mBatteryService.update(infoUnplugged);
+        waitForHandlerToExecute();
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_PLUGGED_IN, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+
+        // 2. Plugged in (AC)
+        HealthInfo infoPlugged = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        infoPlugged.chargerAcOnline = true;
+        mBatteryService.update(infoPlugged);
+        waitForHandlerToExecute();
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_PLUGGED_IN, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isTrue();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_batteryDefenderActive()
+            throws Exception {
+        // Test BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE
+        // 1. Not active
+        HealthInfo healthInfo = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        healthInfo.chargingState = BatteryManager.CHARGING_POLICY_DEFAULT;
+        mBatteryService.update(healthInfo);
+        waitForHandlerToExecute();
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+
+        // 2. Active
+        healthInfo.chargingState = BatteryManager.CHARGING_POLICY_ADAPTIVE_LONGLIFE;
+        mBatteryService.update(healthInfo);
+        waitForHandlerToExecute();
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isTrue();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_incompatibleCharging()
+            throws Exception {
+        // Test BATTERY_PROPERTY_INCOMPATIBLE_CHARGING
+        // 1. Not incompatible
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_INCOMPATIBLE_CHARGING, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+
+        // 2. Incompatible
+        UsbManager usbManagerMock = mock(UsbManager.class);
+        when(mContextMock.getSystemService(UsbManager.class)).thenReturn(usbManagerMock);
+        UsbPort usbPortMock = mock(UsbPort.class);
+        when(usbPortMock.supportsComplianceWarnings()).thenReturn(true);
+        UsbPortStatus usbPortStatusMock = mock(UsbPortStatus.class);
+        when(usbPortStatusMock.isConnected()).thenReturn(true);
+        when(usbPortStatusMock.getComplianceWarnings()).thenReturn(new int[]{
+                UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY
+        });
+        when(usbPortMock.getStatus()).thenReturn(usbPortStatusMock);
+        when(usbManagerMock.getPorts()).thenReturn(List.of(usbPortMock));
+
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_INCOMPATIBLE_CHARGING, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isTrue();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_powerSave() throws Exception {
+        // Test BATTERY_PROPERTY_POWER_SAVE
+        // 1. Power save mode disabled
+        PowerManager powerManagerMock = mock(PowerManager.class);
+        when(mContextMock.getSystemService(PowerManager.class)).thenReturn(powerManagerMock);
+        when(powerManagerMock.isPowerSaveMode()).thenReturn(false);
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_POWER_SAVE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+
+        // 2. Power save mode enabled
+        when(powerManagerMock.isPowerSaveMode()).thenReturn(true);
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_POWER_SAVE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isTrue();
     }
 }

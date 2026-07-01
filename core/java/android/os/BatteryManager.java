@@ -585,6 +585,43 @@ public class BatteryManager {
     @FlaggedApi(FLAG_BATTERY_MANUFACTURER_DIAGNOSTICS_API)
     public static final int BATTERY_PROPERTY_VOLTAGE_MIN_DESIGN = 15;
 
+    /**
+     * Return whether the device is plugged in.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_PLUGGED_IN = 16;
+
+    /**
+     * Return whether the battery defender is active.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE = 17;
+
+    /**
+     * Return whether incompatible charging is active.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_INCOMPATIBLE_CHARGING = 18;
+
+    /**
+     * Return whether power save mode is active.
+     * <p>
+     * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public static final int BATTERY_PROPERTY_POWER_SAVE = 19;
+
+
     private final Context mContext;
     private final IBatteryStats mBatteryStats;
     private final IBatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
@@ -616,6 +653,7 @@ public class BatteryManager {
      * going up (or the battery is fully charged).  Changes in this state are matched by
      * broadcasts of {@link #ACTION_CHARGING} and {@link #ACTION_DISCHARGING}.
      */
+    @SuppressLint("RequiresSystemPermission") // Existing API, do not enforce permission
     public boolean isCharging() {
         try {
             return mBatteryStats.isCharging();
@@ -671,6 +709,25 @@ public class BatteryManager {
     }
 
     /**
+     * Same as queryProperty, but for booleans.
+     */
+    private boolean queryBooleanProperty(int id) {
+        if (mBatteryPropertiesRegistrar == null) {
+            return false;
+        }
+
+        try {
+            BatteryProperty prop = new BatteryProperty();
+            if (mBatteryPropertiesRegistrar.getProperty(id, prop) == 0) {
+                return prop.getBoolean();
+            }
+            return false;
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Return the value of a battery property of integer type.
      *
      * @param id identifier of the requested property
@@ -719,6 +776,19 @@ public class BatteryManager {
     @FlaggedApi(FLAG_BATTERY_PART_STATUS_API)
     public String getStringProperty(int id) {
         return queryStringProperty(id);
+    }
+
+    /**
+     * Return the value of a battery property of boolean type.
+     *
+     * @param id identifier of the requested property.
+     *
+     * @return the property value, or {@code false} if not supported or on other error.
+     */
+    @RequiresPermission(permission.BATTERY_STATS)
+    @Hide
+    public boolean getBooleanProperty(int id) {
+        return queryBooleanProperty(id);
     }
 
     /**

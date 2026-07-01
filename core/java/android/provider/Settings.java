@@ -12805,6 +12805,14 @@ public final class Settings {
                 "suppress_auto_battery_saver_suggestion";
 
         /**
+         * Whether the incompatible charger warning is disabled.
+         */
+        @Hide
+        @Readable
+        public static final String INCOMPATIBLE_CHARGER_WARNING_DISABLED =
+                "incompatible_charger_warning_disabled";
+
+        /**
          * List of packages, which data need to be unconditionally cleared before full restore.
          * Type: string
          */
