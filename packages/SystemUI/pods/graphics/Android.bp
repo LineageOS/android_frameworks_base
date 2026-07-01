@@ -58,7 +58,7 @@ android_library {
     static_libs: [
         // go/keep-sorted start
         "SystemUI-res",
-        "SystemUI-tests-base",
+        "SystemUI-tests-res",
         "androidx.test.rules-nodeps",
         "com.android.systemui.graphics_api",
         "com.android.systemui.graphics_main",
