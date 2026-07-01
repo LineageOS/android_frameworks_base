@@ -22,7 +22,6 @@ java_library {
     defaults: ["sysui_api"],
     libs: [
         // go/keep-sorted start
-        "SystemUISharedLib",
         "com.android.systemui.apps_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
