@@ -63,8 +63,10 @@ public final class MultisensoryPlayerDefault {
             MediaPlayer player = new MediaPlayer();
             player.setAudioAttributes(mAudioAttributes);
             player.setDataSource(audioUri);
-            player.prepare();
-            mTokenMediaPlayers.put(tokenConstant, player);
+            player.setOnPreparedListener(mediaPlayer -> {
+                mTokenMediaPlayers.put(tokenConstant, mediaPlayer);
+            });
+            player.prepareAsync();
         } catch (Exception e) {
             Slog.e(TAG, "Failed to prepare MediaPlayer for token " + tokenConstant, e);
         }
