@@ -44,3 +44,14 @@ flag {
     description: "Measures results derived from EnergyConsumed API for anomalies."
     bug: "492385734"
 }
+
+flag {
+    name: "battery_stats_bluetooth_scan_timer_fix"
+    namespace: "backstage_power"
+    description: "Fix BatteryStatsImpl.retrieveBluetoothScanTimesLocked to use per-UID timer"
+    bug: "525322418"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
