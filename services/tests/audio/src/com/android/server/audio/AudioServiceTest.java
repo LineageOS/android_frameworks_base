@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -53,6 +54,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.PermissionChecker;
 import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioManager;
@@ -65,6 +67,7 @@ import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
+import android.permission.PermissionCheckerManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -121,6 +124,7 @@ public class AudioServiceTest {
     @Mock private AudioPolicyFacade mMockAudioPolicy;
     @Mock private PermissionEnforcer mMockPermissionEnforcer;
     @Mock private AudioServerPermissionProvider mMockPermissionProvider;
+    @Mock private PermissionCheckerManager mMockPermissionCheckerManager;
 
     // the class being unit-tested here
     private AudioService mAudioService;
@@ -143,6 +147,20 @@ public class AudioServiceTest {
                 anyString())).thenReturn(true);
         doNothing().when(mContext).enforceCallingOrSelfPermission(
                 anyString(), anyString());
+        doAnswer(invocation -> mContext.checkCallingOrSelfPermission(invocation.getArgument(0)))
+                .when(mContext).checkPermission(anyString(), anyInt(), anyInt());
+        doReturn(Context.PERMISSION_CHECKER_SERVICE).when(mContext)
+                .getSystemServiceName(PermissionCheckerManager.class);
+        doReturn(mMockPermissionCheckerManager).when(mContext)
+                .getSystemService(Context.PERMISSION_CHECKER_SERVICE);
+        when(mMockPermissionCheckerManager.checkPermission(anyString(), any(), any(), anyBoolean(),
+                anyBoolean(), anyBoolean(), anyInt())).thenAnswer(invocation -> {
+                    String perm = invocation.getArgument(0);
+                    if (mContext.checkCallingOrSelfPermission(perm) == PERMISSION_GRANTED) {
+                        return PermissionChecker.PERMISSION_GRANTED;
+                    }
+                    return PermissionChecker.PERMISSION_HARD_DENIED;
+                });
         mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();

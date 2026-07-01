@@ -7610,12 +7610,21 @@
                 android:protectionLevel="signature|privileged"
                 android:permissionFlags="allowedInPrivateComputeCore" />
 
-    <!--@SystemApi Allows control of audio behavior related to Assistant experiences, including
+    <!--Allows control of audio behavior related to Assistant experiences, including
         routing, mode change and volume control of the Assistant audio stream.
         <p>Protection level: signature|role
-        @hide -->
+        @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL) -->
     <permission android:name="android.permission.MANAGE_ASSISTANT_AUDIO"
+                android:featureFlag="!android.media.audio.manage_assistant_audio_permission_special"
                 android:protectionLevel="signature|role" />
+
+    <!--Allows control of audio behavior related to Assistant experiences, including
+        routing, mode change and volume control of the Assistant audio stream.
+        <p>Protection level: signature|preinstalled|role|appop
+        @FlaggedApi(android.media.audio.Flags.FLAG_MANAGE_ASSISTANT_AUDIO_PERMISSION_SPECIAL) -->
+    <permission android:name="android.permission.MANAGE_ASSISTANT_AUDIO"
+        android:featureFlag="android.media.audio.manage_assistant_audio_permission_special"
+        android:protectionLevel="signature|preinstalled|role|appop" />
 
     <!-- @SystemApi Allows an application to access the uplink and downlink audio of an ongoing
         call.
