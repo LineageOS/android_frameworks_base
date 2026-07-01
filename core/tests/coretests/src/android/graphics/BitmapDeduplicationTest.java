@@ -391,6 +391,104 @@ public class BitmapDeduplicationTest {
                 peakMemory >= MIN_EXPECTED_DEDUPE_SIZE_BYTES);
     }
 
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS_V2)
+    public void testSharedBitmapCleanupSpeed() throws Exception {
+        // Allocate many shared bitmaps in a loop, dropping references immediately.
+        // If reclamation is slow, we will accumulate registered native memory and OOM.
+        // If it is fast, we should survive.
+        final int iterations = 500;
+        final int width = 1000;
+        final int height = 2000; // ~8MB
+
+        for (int i = 0; i < iterations; i++) {
+            Bitmap source = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).asShared();
+            // Drop reference
+            source = null;
+            if (i % 50 == 0) {
+                long allocated = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+                long nativeAllocated = android.os.Debug.getNativeHeapAllocatedSize();
+                Log.i(TAG, "CleanupSpeed: Iteration " + i
+                        + ", Java heap: " + (allocated / 1024 / 1024) + " MB"
+                        + ", Native heap: " + (nativeAllocated / 1024 / 1024) + " MB");
+            }
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS_V2)
+    public void measureReclamationLatency() throws Exception {
+        // Clear garbage first
+        System.gc();
+        System.runFinalization();
+        SystemClock.sleep(200);
+
+        int initialSize = getSharedAllocationsMapSize();
+
+        // Allocate one shared bitmap
+        Bitmap bmp = Bitmap.createBitmap(TEST_WIDTH, TEST_HEIGHT, Bitmap.Config.ARGB_8888).asShared();
+        assertEquals(initialSize + 1, getSharedAllocationsMapSize());
+
+        // Drop reference
+        bmp = null;
+
+        // Record start time
+        long startTime = System.nanoTime();
+
+        // Trigger GC
+        System.gc();
+        System.runFinalization();
+
+        // Measure how long it takes for the map size to drop back
+        long endTime = startTime;
+        boolean reclaimed = false;
+        for (int i = 0; i < 1000; i++) {
+            if (getSharedAllocationsMapSize() == initialSize) {
+                endTime = System.nanoTime();
+                reclaimed = true;
+                break;
+            }
+            SystemClock.sleep(1); // Sleep 1ms
+        }
+
+        assertTrue("Memory should be reclaimed", reclaimed);
+        long latencyMs = (endTime - startTime) / 1_000_000;
+        Log.i(TAG, "LATENCY_MEASUREMENT: Reclamation latency: " + latencyMs + " ms");
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS_V2)
+    public void testSharedBitmapCleanupReflection() throws Exception {
+        int initialSize = getSharedAllocationsMapSize();
+
+        final int count = 10;
+        Bitmap[] bitmaps = new Bitmap[count];
+        for (int i = 0; i < count; i++) {
+            bitmaps[i] = Bitmap.createBitmap(100 + i, 100, Bitmap.Config.ARGB_8888).asShared();
+        }
+
+        int activeSize = getSharedAllocationsMapSize();
+        assertEquals("Bitmaps should be registered", initialSize + count, activeSize);
+
+        for (int i = 0; i < count; i++) {
+            bitmaps[i] = null;
+        }
+
+        System.gc();
+        System.runFinalization();
+
+        int finalSize = getSharedAllocationsMapSize();
+        assertEquals("Memory should be reclaimed immediately", initialSize, finalSize);
+    }
+
+    private int getSharedAllocationsMapSize() throws Exception {
+        java.lang.reflect.Field field = Bitmap.class.getDeclaredField("sSharedAllocations");
+        field.setAccessible(true);
+        java.util.concurrent.ConcurrentHashMap<?, ?> map =
+                (java.util.concurrent.ConcurrentHashMap<?, ?>) field.get(null);
+        return map.size();
+    }
+
     private long parseNonMallocedBitmapSize(String meminfo) {
         for (String line : meminfo.split("\n")) {
             if (line.contains("Bitmap (nonmalloced)")) {
