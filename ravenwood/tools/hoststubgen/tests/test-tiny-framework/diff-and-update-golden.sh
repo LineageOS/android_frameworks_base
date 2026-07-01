@@ -32,6 +32,8 @@ SCRIPT_NAME="${0##*/}"
 GOLDEN_DIR=${GOLDEN_DIR:-golden-output}
 mkdir -p $GOLDEN_DIR
 
+TEST_NAME=${TEST_NAME:-tiny-framework-dump-test}
+
 DIFF_CMD=${DIFF_CMD:-./tiny-framework-dump-test.py run-diff}
 
 update=0
@@ -49,7 +51,7 @@ done
 shift $(($OPTIND - 1))
 
 # Build the dump files, which are the input of this test.
-run ${BUILD_CMD:-m} dump-jar tiny-framework-dump-test
+run ${BUILD_CMD:-m} dump-jar $TEST_NAME
 
 # Get the path to the generate text files. (not the golden files.)
 # We get them from $OUT/module-info.json
@@ -59,17 +61,19 @@ import sys
 import os
 import json
 
+test_name = sys.argv[2]
+
 with open(sys.argv[1], "r") as f:
     data = json.load(f)
 
     # Equivalent to:    jq -r '.["tiny-framework-dump-test"]["installed"][]'
-    for path in data["tiny-framework-dump-test"]["installed"]:
+    for path in data[test_name]["installed"]:
 
       if "golden-output" in path:
         continue
       if path.endswith(".txt"):
         print(os.getenv("ANDROID_BUILD_TOP") + "/" + path)
-' $OUT/module-info.json)
+' $OUT/module-info.json $TEST_NAME)
 )
 
 # Next, compare each file and update them in $GOLDEN_DIR
