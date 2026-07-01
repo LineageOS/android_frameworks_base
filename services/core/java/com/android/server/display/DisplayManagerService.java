@@ -2175,7 +2175,7 @@ public final class DisplayManagerService extends SystemService {
             IVirtualDisplayCallback callback, IMediaProjection projection,
             IVirtualDevice virtualDevice, DisplayWindowPolicyController dwpc, String packageName,
             int ownerUid) {
-        final int callingUid = Binder.getCallingUid();
+        final int callingUid = mInjector.getCallingUid();
         if (!validatePackageName(ownerUid, packageName)) {
             throw new SecurityException("packageName must match the owner uid");
         }
@@ -4720,6 +4720,10 @@ public final class DisplayManagerService extends SystemService {
 
         boolean canEnterDesktopMode(Context context) {
             return DesktopModeHelper.canEnterDesktopMode(context);
+        }
+
+        int getCallingUid() {
+            return Binder.getCallingUid();
         }
 
         PersistentDataStoreDelegate getPersistentDataStore() {
