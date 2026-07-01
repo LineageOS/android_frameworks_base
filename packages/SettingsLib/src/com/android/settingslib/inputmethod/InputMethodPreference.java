@@ -173,14 +173,12 @@ public class InputMethodPreference extends PrimarySwitchPreference
             return false;
         }
         if (mImi.isSystem()) {
-            // Enable a system IME. No need to show a security warning dialog,
-            // but we might need to prompt if it's not Direct Boot aware.
-            // TV doesn't doesn't need to worry about this, but other platforms should show
-            // a warning.
-            if (mImi.getServiceInfo().directBootAware || isTv()) {
-                setCheckedInternal(true);
-            } else {
+            // Enable a system IME. No need to show a security warning dialog, but we might need to
+            // show the Direct Boot warning dialog.
+            if (shouldShowDirectBootWarnDialog()) {
                 showDirectBootWarnDialog();
+            } else {
+                setCheckedInternal(true);
             }
         } else {
             // Once security is confirmed, we might prompt if the IME isn't
@@ -264,14 +262,12 @@ public class InputMethodPreference extends PrimarySwitchPreference
                 context.getPackageManager());
         builder.setMessage(context.getString(R.string.ime_security_warning, label));
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> {
-            // The user confirmed to enable a 3rd party IME, but we might
-            // need to prompt if it's not Direct Boot aware.
-            // TV doesn't doesn't need to worry about this, but other platforms should show
-            // a warning.
-            if (mImi.getServiceInfo().directBootAware || isTv()) {
-                setCheckedInternal(true);
-            } else {
+            // The user confirmed to enable a 3rd party IME, but we might need to show the Direct
+            // Boot warning dialog.
+            if (shouldShowDirectBootWarnDialog()) {
                 showDirectBootWarnDialog();
+            } else {
+                setCheckedInternal(true);
             }
         });
         builder.setNegativeButton(android.R.string.cancel, (dialog, which) -> {
@@ -289,6 +285,12 @@ public class InputMethodPreference extends PrimarySwitchPreference
     private boolean isTv() {
         return (getContext().getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION;
+    }
+
+    private boolean shouldShowDirectBootWarnDialog() {
+        // Need to prompt if it's not Direct Boot aware. TV doesn't need to worry about this, but
+        // other platforms should show a warning.
+        return !mImi.getServiceInfo().directBootAware && !isTv();
     }
 
     private void showDirectBootWarnDialog() {
