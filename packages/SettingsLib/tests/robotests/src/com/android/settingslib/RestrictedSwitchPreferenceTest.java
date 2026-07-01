@@ -16,6 +16,7 @@
 
 package com.android.settingslib;
 
+import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES;
 import static android.security.advancedprotection.AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY;
 
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin.createDefaultEnforcedAdminWithRestriction;
@@ -39,10 +40,12 @@ import android.app.admin.SystemAuthority;
 import android.app.admin.flags.Flags;
 import android.app.ecm.EnhancedConfirmationManager;
 import android.content.ComponentName;
+import android.app.supervision.SupervisionManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.View;
@@ -239,4 +242,41 @@ public class RestrictedSwitchPreferenceTest {
         assertThat(mPreference.isEnabled()).isTrue();
         assertThat(mPreference.isDisabledByAdmin()).isFalse();
     }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void onBindViewHolder_supervisionEnabled_addsSupervisionIcon() {
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager).when(mContext).getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(true);
+
+        mPreference.setUserRestriction(UserManager.DISALLOW_FACTORY_RESET);
+        mPreference.onBindViewHolder(mViewHolder);
+
+        ViewGroup widgetFrame = (ViewGroup) mViewHolder.findViewById(android.R.id.widget_frame);
+        assertThat(widgetFrame.getVisibility()).isEqualTo(View.VISIBLE);
+
+        View supervisionIcon = widgetFrame.findViewWithTag(
+                RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+        assertThat(supervisionIcon).isNotNull();
+        assertThat(supervisionIcon.getVisibility()).isEqualTo(View.VISIBLE);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void onBindViewHolder_supervisionDisabled_removesSupervisionIcon() {
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager).when(mContext).getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(false);
+
+        mPreference.setUserRestriction(UserManager.DISALLOW_FACTORY_RESET);
+        mPreference.onBindViewHolder(mViewHolder);
+
+        ViewGroup widgetFrame = (ViewGroup) mViewHolder.findViewById(android.R.id.widget_frame);
+        View supervisionIcon = widgetFrame.findViewWithTag(
+                RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+        assertThat(supervisionIcon).isNull();
+    }
 }
+
+

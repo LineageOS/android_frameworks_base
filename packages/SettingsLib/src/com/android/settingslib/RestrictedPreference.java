@@ -19,10 +19,16 @@ package com.android.settingslib;
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
 import android.app.admin.EnforcingAdmin;
+import android.app.supervision.flags.Flags;
 import android.content.Context;
 import android.os.Process;
 import android.os.UserHandle;
 import android.util.AttributeSet;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -79,6 +85,46 @@ public class RestrictedPreference extends TwoTargetPreference implements
     public void onBindViewHolder(PreferenceViewHolder holder) {
         super.onBindViewHolder(holder);
         mHelper.onBindViewHolder(holder);
+
+        if (Flags.enableSupervisionSettingsSessionUpdates()) {
+            final View widgetFrame = holder.findViewById(android.R.id.widget_frame);
+            if (mHelper.hasTrailingIcon()) {
+                if (widgetFrame instanceof ViewGroup) {
+                    ViewGroup widgetViewGroup = (ViewGroup) widgetFrame;
+                    widgetViewGroup.setVisibility(View.VISIBLE);
+
+                    ImageView trailingIcon = (ImageView) widgetViewGroup.findViewWithTag(
+                            RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+                    if (trailingIcon == null) {
+                        trailingIcon = new ImageView(getContext());
+                        trailingIcon.setTag(RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+                        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT);
+                        params.gravity = Gravity.END;
+                        trailingIcon.setLayoutParams(params);
+
+                        trailingIcon.setImageDrawable(mHelper.getTrailingIcon());
+                        widgetViewGroup.addView(trailingIcon);
+                    } else {
+                        trailingIcon.setVisibility(View.VISIBLE);
+                        trailingIcon.setImageDrawable(mHelper.getTrailingIcon());
+                    }
+                }
+            } else {
+                if (widgetFrame instanceof ViewGroup) {
+                    ViewGroup widgetViewGroup = (ViewGroup) widgetFrame;
+                    View trailingIcon = widgetViewGroup.findViewWithTag(
+                            RestrictedPreferenceHelper.TAG_TRAILING_ICON);
+                    if (trailingIcon != null) {
+                        widgetViewGroup.removeView(trailingIcon);
+                    }
+                    if (widgetViewGroup.getChildCount() == 0 && !mHelper.isDisabledByAdmin()) {
+                        widgetViewGroup.setVisibility(View.GONE);
+                    }
+                }
+            }
+        }
     }
 
     @Override
