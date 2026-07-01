@@ -37,6 +37,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 
 import androidx.annotation.Nullable;
@@ -44,6 +45,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.RankingBuilder;
 import com.android.systemui.statusbar.SbnBuilder;
@@ -320,6 +322,7 @@ public class RankingCoordinatorTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME)
     public void testSilentSectioner_rejects_classified() {
         for (String id : SYSTEM_RESERVED_IDS) {
             assertFalse(mSilentSectioner.isInSection(makeClassifiedNotifEntry(id, IMPORTANCE_LOW)));
