@@ -1667,7 +1667,7 @@ package android.app.admin {
     field public static final int FLAG_SUPPORTED_MODES_DEVICE_OWNER = 4; // 0x4
     field public static final int FLAG_SUPPORTED_MODES_ORGANIZATION_OWNED = 1; // 0x1
     field public static final int FLAG_SUPPORTED_MODES_PERSONALLY_OWNED = 2; // 0x2
-    field @FlaggedApi("android.app.supervision.flags.enable_lock_task_feature_quick_settings") public static final int LOCK_TASK_FEATURE_QUICK_SETTINGS = 128; // 0x80
+    field public static final int LOCK_TASK_FEATURE_QUICK_SETTINGS = 128; // 0x80
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED = 3; // 0x3
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.multi_user_management_device_provisioning") public static final int MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED = 1; // 0x1

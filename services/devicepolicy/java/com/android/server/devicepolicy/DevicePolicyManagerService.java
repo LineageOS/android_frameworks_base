@@ -14401,20 +14401,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         CallerIdentity caller = getCallerIdentity(who, callerPackageName);
 
-        if (android.app.supervision.flags.Flags.enableLockTaskFeatureQuickSettings()) {
-            boolean hasQuickSettings = (flags & LOCK_TASK_FEATURE_QUICK_SETTINGS) != 0;
-            Preconditions.checkArgument(hasNotification || !hasQuickSettings,
-                    "Cannot use LOCK_TASK_FEATURE_QUICK_SETTINGS without "
-                            + "LOCK_TASK_FEATURE_NOTIFICATIONS");
-            synchronized (getLockObject()) {
-                // TODO(b/378102594): Remove access for test admins.
-                final boolean isTestAdmin = hasActiveSupervisionTestAdminLocked(caller.getUserId());
-                Preconditions.checkCallAuthorization(!hasQuickSettings
-                                || isCallerSystemSupervisionRoleHolder(caller)
-                                || isTestAdmin,
-                        "Caller (%s) needs to hold SYSTEM_SUPERVISION role to enable "
-                                + "Quick Settings on LockTask mode", caller);
-            }
+        boolean hasQuickSettings = (flags & LOCK_TASK_FEATURE_QUICK_SETTINGS) != 0;
+        Preconditions.checkArgument(hasNotification || !hasQuickSettings,
+                "Cannot use LOCK_TASK_FEATURE_QUICK_SETTINGS without "
+                        + "LOCK_TASK_FEATURE_NOTIFICATIONS");
+        synchronized (getLockObject()) {
+            // TODO(b/378102594): Remove access for test admins.
+            final boolean isTestAdmin = hasActiveSupervisionTestAdminLocked(caller.getUserId());
+            Preconditions.checkCallAuthorization(!hasQuickSettings
+                            || isCallerSystemSupervisionRoleHolder(caller)
+                            || isTestAdmin,
+                    "Caller (%s) needs to hold SYSTEM_SUPERVISION role to enable "
+                            + "Quick Settings on LockTask mode", caller);
         }
 
         synchronized (getLockObject()) {

@@ -5375,8 +5375,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.supervision.flags.Flags.FLAG_ENABLE_LOCK_TASK_FEATURE_QUICK_SETTINGS)
     public void testSetLockTaskFeatures_invalidFeatureSetForQuickSettings_throwsException()
             throws Exception {
         int flags = LOCK_TASK_FEATURE_HOME | LOCK_TASK_FEATURE_QUICK_SETTINGS;
@@ -5390,8 +5388,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.supervision.flags.Flags.FLAG_ENABLE_LOCK_TASK_FEATURE_QUICK_SETTINGS)
     public void testSetLockTaskFeatures_enableQuickSettingsFeatureAsNonSupervisionApp_fails()
             throws Exception {
         int flags = LOCK_TASK_FEATURE_OVERVIEW | LOCK_TASK_FEATURE_HOME
@@ -5405,8 +5401,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.supervision.flags.Flags.FLAG_ENABLE_LOCK_TASK_FEATURE_QUICK_SETTINGS)
     public void testSetLockTaskFeatures_enableQuickSettingsFeatureAsSupervisionApp_success()
             throws Exception {
         setDeviceOwner();
