@@ -2713,4 +2713,83 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
             assertTrue(event.mChangingView == row1 || event.mChangingView == row2);
         }
     }
+
+    @Test
+    @EnableSceneContainer
+    @DisableFlags(FLAG_ANIMATE_SHADE_LS_ALPHA)
+    public void generateRowStateAnimationEvents() {
+        // GIVEN: Shade is expanded, animations enabled
+        mStackScroller.setIsExpanded(true);
+        mStackScroller.setAnimationsEnabled(true);
+        // AND: new children added, positions have changed
+        ExpandableNotificationRow row1 = createRow();
+        ExpandableNotificationRow row2 = createRow();
+        mStackScroller.addContainerView(row1);
+        mStackScroller.addContainerView(row2);
+        mStackScroller.onUpdateRowStates();
+        mStackScroller.changeViewPosition(row1, 1);
+        mStackScroller.changeViewPosition(row2, 0);
+
+        // WHEN
+        mStackScroller.generatePositionChangeEvents();
+
+        // THEN: Pending animation requests are generated
+        assertThat(mStackScroller.getAnimationEvents()).isNotEmpty();
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void shadeCollapse_clearsRowStateAnimationRequests() {
+        // GIVEN: Shade is expanded, animations enabled
+        mStackScroller.setIsExpanded(true);
+        mStackScroller.setAnimationsEnabled(true);
+        // AND: new children added, positions have changed
+        ExpandableNotificationRow row1 = createRow();
+        ExpandableNotificationRow row2 = createRow();
+        mStackScroller.addContainerView(row1);
+        mStackScroller.addContainerView(row2);
+        mStackScroller.onUpdateRowStates();
+        mStackScroller.changeViewPosition(row1, 1);
+        mStackScroller.changeViewPosition(row2, 0);
+
+        // WHEN: Shade is collapsed
+        mStackScroller.setIsExpanded(false);
+
+        // THEN: Pending animation requests are cleared, no AnimationEvents are generated
+        mStackScroller.generatePositionChangeEvents();
+        assertThat(mStackScroller.getAnimationEvents()).isEmpty();
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void generateGoToFullShadeAnimationEvents() {
+        // GIVEN: Shade is expanded, animations enabled
+        mStackScroller.setIsExpanded(true);
+        mStackScroller.setAnimationsEnabled(true);
+        // AND: goToFullShade animation is requested
+        mStackScroller.animateGoToFullShade();
+
+        // WHEN
+        mStackScroller.generateGoToFullShadeEvent();
+
+        // THEN: Pending animation requests are generated
+        assertThat(mStackScroller.getAnimationEvents()).isNotEmpty();
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void shadeCollapse_clearsGoToFullShadeAnimationRequests() {
+        // GIVEN: Shade is expanded, animations enabled
+        mStackScroller.setIsExpanded(true);
+        mStackScroller.setAnimationsEnabled(true);
+        // AND: goToFullShade animation is requested
+        mStackScroller.animateGoToFullShade();
+
+        // WHEN: Shade is collapsed
+        mStackScroller.setIsExpanded(false);
+
+        // THEN: Pending animation requests are cleared, no AnimationEvents are generated
+        mStackScroller.generateGoToFullShadeEvent();
+        assertThat(mStackScroller.getAnimationEvents()).isEmpty();
+    }
 }

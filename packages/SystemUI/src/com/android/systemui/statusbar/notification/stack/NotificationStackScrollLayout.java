@@ -3981,7 +3981,8 @@ public class NotificationStackScrollLayout
         mHideSensitiveNeedsAnimation = false;
     }
 
-    private void generateGoToFullShadeEvent() {
+    @VisibleForTesting
+    void generateGoToFullShadeEvent() {
         if (mGoToFullShadeNeedsAnimation) {
             mAnimationEvents.add(
                     new AnimationEvent(null, AnimationEvent.ANIMATION_TYPE_GO_TO_FULL_SHADE));
@@ -5214,6 +5215,9 @@ public class NotificationStackScrollLayout
                     resetAllSwipeState();
                 }
                 finalizeClearAllAnimation();
+                if (SceneContainerFlag.isEnabled()) {
+                    clearPendingAnimationRequests();
+                }
             }
             updateNotificationAnimationStates();
             updateChronometers();
@@ -5221,6 +5225,39 @@ public class NotificationStackScrollLayout
             updateUseRoundedRectClipping();
             updateDismissBehavior();
         }
+    }
+
+    /**
+     * Clear pending animation flags and collections when the panel is collapsed,
+     * preserving only animation requests that would be generated regardless of the shade expansion.
+     */
+    private void clearPendingAnimationRequests() {
+        mTopPaddingNeedsAnimation = false;
+        mEverythingNeedsAnimation = false;
+        mGoToFullShadeNeedsAnimation = false;
+        mChildrenChangingPositions.clear();
+
+        mChildrenToAddAnimated.removeIf(child -> !isPinnedHeadsUp(child));
+        if (mChildrenToAddAnimated.isEmpty()) {
+            mFromMoreCardAdditions.clear();
+        }
+
+        mChildrenToRemoveAnimated.removeIf(child -> !isPinnedHeadsUp(child) && !isHeadsUp(child));
+
+        if (!mInHeadsUpPinnedMode) {
+            mNeedViewResizeAnimation = false;
+        }
+
+        if (mExpandedGroupView != null && !mExpandedGroupView.isPinned()) {
+            mExpandedGroupView = null;
+        }
+
+        mNeedsAnimation = mNeedViewResizeAnimation
+                || !mChildrenToAddAnimated.isEmpty()
+                || !mChildrenToRemoveAnimated.isEmpty()
+                || !mHeadsUpChangeAnimations.isEmpty()
+                || mExpandedGroupView != null
+                || mHideSensitiveNeedsAnimation;
     }
 
     private void updateChronometers() {
