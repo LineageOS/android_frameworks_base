@@ -848,6 +848,16 @@ flag {
 }
 
 flag {
+  name: "fullscreen_global_actions_lite"
+  namespace: "systemui"
+  description: "Make the global actions dialog fullscreen"
+  bug: "521993010"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "glanceable_hub_allow_keyguard_when_dreaming"
   namespace: "systemui"
   description: "Allows users to exit dream to keyguard with glanceable hub enabled"
