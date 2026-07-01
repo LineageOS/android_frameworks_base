@@ -41,6 +41,7 @@ import com.android.server.locksettings.recoverablekeystore.TestData;
 import android.hardware.biometrics.BiometricManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.RemoteException;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
@@ -1514,6 +1515,69 @@ public class AgentAuthServiceTest {
             }
             throw new IllegalStateException("OutcomeReceiver timed out waiting for result");
         }
+    }
+
+    @Test
+    public void testParseRequest_nonAgentAssociation_throwsException() throws Exception {
+        // Create a non-agent association
+        final int nonAgentAssocId = 456;
+        final AssociationInfo nonAgentAssociation =
+                new AssociationInfo.Builder(nonAgentAssocId, USER_ID, TEST_PACKAGE)
+                    .setDisplayName("non-agent-device")
+                    .setRemoteAiAgentSupported(false)
+                    .setDeviceId(new DeviceId.Builder().setCustomId("456").build())
+                    .build();
+
+        when(mMockCDMService.isDevicePresent(nonAgentAssocId))
+                .thenReturn(true);
+        when(mMockCDMService.getAssociations(TEST_PACKAGE, USER_ID))
+                .thenReturn(List.of(nonAgentAssociation));
+
+        // Trigger association change
+        mHandler.post(() -> {
+            try {
+                mAssocListener.onAssociationsChanged(List.of(nonAgentAssociation));
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        final byte[] payload = new byte[]{9, 9, 9};
+        when(mParser.deserialize(eq(payload))).thenReturn(info);
+
+        // Simulate message received from the non-agent
+        mHandler.post(() -> {
+            try {
+                mMessageListener.onMessageReceived(nonAgentAssocId, payload);
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        mTestableLooper.processAllMessages();
+
+        // Verify that parsing the request fails for the non-agent association
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(info.getUuidBytes(), TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED);
     }
 
     private byte[] createAndCacheTestRequest(CrossDeviceAuthenticationSourceDeviceInfo info) throws Exception {
