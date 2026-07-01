@@ -18,6 +18,7 @@ package android.media.tv.tuner.filter;
 
 import android.annotation.IntRange;
 import android.annotation.SystemApi;
+import android.media.tv.tuner.TunerVersionChecker;
 
 /**
  * Filter event sent from {@link Filter} objects with download type.
