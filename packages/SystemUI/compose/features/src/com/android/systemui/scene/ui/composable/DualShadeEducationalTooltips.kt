@@ -110,13 +110,12 @@ private fun AnchoredTooltip(
     }
 
     val density = LocalDensity.current
-    val caretSize = TooltipDefaults.caretSize
-    val caretSizePx = with(density) { caretSize.toSize() }
-    val gapBetweenPopupAndAnchor = with(density) { 2.dp.roundToPx() }
+    val caretHeight = with(density) { TooltipDefaults.caretSize.height.roundToPx() }
+    val gapBetweenCaretAndAnchor = with(density) { 2.dp.roundToPx() }
     val displayCutoutTop = WindowInsets.displayCutout.getTop(density)
     TooltipBox(
         positionProvider =
-            remember(caretSizePx, gapBetweenPopupAndAnchor, displayCutoutTop) {
+            remember(caretHeight, gapBetweenCaretAndAnchor, displayCutoutTop) {
                 object : PopupPositionProvider {
                     override fun calculatePosition(
                         anchorBounds: IntRect,
@@ -132,7 +131,9 @@ private fun AnchoredTooltip(
                                     anchorBounds.left -
                                         (popupContentSize.width - anchorBounds.width)
                                 },
-                            y = anchorBounds.bottom - displayCutoutTop,
+                            y =
+                                (anchorBounds.bottom + gapBetweenCaretAndAnchor + caretHeight)
+                                    .coerceAtLeast(displayCutoutTop),
                         )
                     }
                 }
