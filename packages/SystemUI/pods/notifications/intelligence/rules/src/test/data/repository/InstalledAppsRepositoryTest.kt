@@ -19,6 +19,7 @@ package com.android.systemui.notifications.intelligence.rules.data.repository
 import android.content.applicationContext
 import android.content.packageManager
 import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.UserInfo
 import android.os.userManager
@@ -57,8 +58,11 @@ class InstalledAppsRepositoryTest : SysuiTestCase() {
         kosmos.fakeUserVisibleAppsRepository.appsByUserId.value =
             mapOf(
                 SELECTED_USER_ID to
-                    listOf(createUserVisibleAppModel(1), createUserVisibleAppModel(2)),
-                OTHER_USER_ID to listOf(createUserVisibleAppModel(3)),
+                    listOf(
+                        createUserVisibleAppModel(1, mock()),
+                        createUserVisibleAppModel(2, mock()),
+                    ),
+                OTHER_USER_ID to listOf(createUserVisibleAppModel(3, mock())),
             )
     }
 
@@ -228,13 +232,17 @@ class InstalledAppsRepositoryTest : SysuiTestCase() {
             assertThat(result.personalApps).isEmpty()
         }
 
-    private fun createUserVisibleAppModel(tag: Int = 0): UserVisibleAppModel {
+    fun createUserVisibleAppModel(
+        tag: Int = 0,
+        launcherActivityInfo: LauncherActivityInfo,
+    ): UserVisibleAppModel {
+        whenever(launcherActivityInfo.label).thenReturn("App $tag")
         return UserVisibleAppModel(
             uid = tag,
             packageName = "app.$tag",
             className = "class.$tag",
-            launcherLabel = "App $tag",
             applicationIconRes = 0,
+            launcherActivityInfo = launcherActivityInfo,
         )
     }
 

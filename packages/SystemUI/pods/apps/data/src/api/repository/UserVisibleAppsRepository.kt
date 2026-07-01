@@ -17,6 +17,8 @@
 package com.android.systemui.apps.data.repository
 
 import android.annotation.WorkerThread
+import android.content.pm.LauncherActivityInfo
+import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import kotlinx.coroutines.flow.Flow
@@ -43,4 +45,10 @@ interface UserVisibleAppsRepository {
      * to resolve the underlying activity components.
      */
     @WorkerThread fun retrieveUserVisibleApps(userHandle: UserHandle): List<UserVisibleAppModel>
+
+    /** Loads the launchable activity icon. */
+    suspend fun loadAppIcon(launcherActivityInfo: LauncherActivityInfo): Drawable?
+
+    /** Loads the launcher label. */
+    suspend fun loadLabel(launcherActivityInfo: LauncherActivityInfo): CharSequence?
 }

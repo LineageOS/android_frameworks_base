@@ -17,9 +17,12 @@
 package com.android.systemui.apps.data.repository
 
 import android.content.Context
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.UserHandle
+import android.util.Log
 import androidx.annotation.WorkerThread
 import com.android.systemui.apps.shared.model.UserVisibleAppModel
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
@@ -29,8 +32,10 @@ import com.android.systemui.settings.UserTracker
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 
 @SysUISingleton
 class UserVisibleAppsRepositoryImpl
@@ -39,6 +44,7 @@ constructor(
     private val userTracker: UserTracker,
     @Background private val bgExecutor: Executor,
     @Background private val bgHandler: Handler,
+    @Background private val bgDispatcher: CoroutineDispatcher,
     private val launcherApps: LauncherApps,
 ) : UserVisibleAppsRepository {
 
@@ -134,9 +140,35 @@ constructor(
                 uid = launcherActivityInfo.applicationInfo.uid,
                 packageName = launcherActivityInfo.applicationInfo.packageName,
                 className = launcherActivityInfo.componentName.className,
-                launcherLabel = launcherActivityInfo.label,
                 applicationIconRes = launcherActivityInfo.applicationInfo.iconRes,
+                launcherActivityInfo = launcherActivityInfo,
             )
+        }
+    }
+
+    override suspend fun loadAppIcon(launcherActivityInfo: LauncherActivityInfo): Drawable? {
+        return withContext(bgDispatcher) {
+            try {
+                launcherActivityInfo.getIcon(0)
+            } catch (e: Exception) {
+                Log.d(
+                    TAG,
+                    "Failed to load app activity icon for ${launcherActivityInfo.componentName}",
+                    e,
+                )
+                null
+            }
+        }
+    }
+
+    override suspend fun loadLabel(launcherActivityInfo: LauncherActivityInfo): CharSequence? {
+        return withContext(bgDispatcher) {
+            try {
+                launcherActivityInfo.getLabel()
+            } catch (e: Exception) {
+                Log.d(TAG, "Failed to load label for ${launcherActivityInfo.componentName}", e)
+                null
+            }
         }
     }
 
