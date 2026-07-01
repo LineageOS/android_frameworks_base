@@ -23,6 +23,9 @@ import static android.Manifest.permission.TEST_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_ERROR_LOCKOUT;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_ERROR_LOCKOUT_PERMANENT;
+import static android.hardware.biometrics.Flags.agentAuthXdeviceToken;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
 import static android.security.Flags.failedAuthLockToggle;
 import static android.security.Flags.secureLockDevice;
 import static android.security.Flags.secureLockdown;
@@ -93,6 +96,7 @@ import com.android.server.SystemService;
 import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.locksettings.LockSettingsStateListener;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsInternal;
 import com.android.server.security.authenticationpolicy.agent.AgentAuthServiceInternal;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -132,6 +136,7 @@ public class AuthenticationPolicyService extends SystemService {
     private WatchRangingServiceInternal mWatchRangingService;
     @Nullable
     private final AgentAuthServiceInternal mAgentAuthService;
+    private final AuthenticationPolicySettingsInternal mSettings;
 
     @VisibleForTesting
     final SparseIntArray mFailedAttemptsForUser = new SparseIntArray();
@@ -155,6 +160,8 @@ public class AuthenticationPolicyService extends SystemService {
         mWindowManager = Objects.requireNonNull(
                 LocalServices.getService(WindowManagerInternal.class));
         mUserManager = Objects.requireNonNull(LocalServices.getService(UserManagerInternal.class));
+        mSettings = agentAuthXdeviceToken() ? Objects.requireNonNull(
+                LocalServices.getService(AuthenticationPolicySettingsInternal.class)) : null;
         mPackageManager = context.getPackageManager();
 
         // sub-services
@@ -840,6 +847,121 @@ public class AuthenticationPolicyService extends SystemService {
                     Slog.e(TAG, "Failed to call callback onError", e);
                 }
             }
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+        public void setCrossDeviceMessageValidityIntervalMinutes(UserHandle user, int minutes) {
+            setCrossDeviceMessageValidityIntervalMinutes_enforcePermission();
+
+            if (!agentAuthXdeviceToken()) {
+                return;
+            }
+            if (user == null) {
+                throw new IllegalArgumentException("user cannot be null");
+            }
+
+            enforceCrossUserPermission(user, TAG + "#setCrossDeviceMessageValidityIntervalMinutes");
+            if (minutes > AuthenticationPolicyManager.MAX_CROSS_DEVICE_MESSAGE_VALIDITY_MINUTES) {
+                throw new IllegalArgumentException("Interval must be at most "
+                        + AuthenticationPolicyManager.MAX_CROSS_DEVICE_MESSAGE_VALIDITY_MINUTES
+                        + " minutes");
+            }
+
+            if (minutes <= 0) {
+                minutes = DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
+            }
+            mSettings.setCrossDeviceMessageValidityIntervalMinutes(user, minutes);
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+        public int getCrossDeviceMessageValidityIntervalMinutes(UserHandle user) {
+            getCrossDeviceMessageValidityIntervalMinutes_enforcePermission();
+
+            if (!agentAuthXdeviceToken()) {
+                return DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
+            }
+            if (user == null) {
+                throw new IllegalArgumentException("user cannot be null");
+            }
+
+            enforceCrossUserPermission(user, TAG + "#getCrossDeviceMessageValidityIntervalMinutes");
+            return mSettings.getCrossDeviceMessageValidityIntervalMinutes(user);
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+        public void setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                UserHandle user, int minutes) {
+            setCrossDeviceLastStrongAuthenticationIntervalMinutes_enforcePermission();
+
+            if (!agentAuthXdeviceToken()) {
+                return;
+            }
+            if (user == null) {
+                throw new IllegalArgumentException("user cannot be null");
+            }
+
+            enforceCrossUserPermission(user, TAG + "#setCrossDeviceLastStrongAuthenticationIntervalMinutes");
+            if (minutes > AuthenticationPolicyManager.MAX_CROSS_DEVICE_STRONG_AUTH_INTERVAL_MINUTES) {
+                throw new IllegalArgumentException("Interval must be at most "
+                        + AuthenticationPolicyManager.MAX_CROSS_DEVICE_STRONG_AUTH_INTERVAL_MINUTES
+                        + " minutes");
+            }
+
+            if (minutes <= 0) {
+                minutes = DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
+            }
+            mSettings.setCrossDeviceLastStrongAuthenticationIntervalMinutes(user, minutes);
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+        public int getCrossDeviceLastStrongAuthenticationIntervalMinutes(UserHandle user) {
+            getCrossDeviceLastStrongAuthenticationIntervalMinutes_enforcePermission();
+
+            if (!agentAuthXdeviceToken()) {
+                return DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
+            }
+            if (user == null) {
+                throw new IllegalArgumentException("user cannot be null");
+            }
+
+            enforceCrossUserPermission(user, TAG + "#getCrossDeviceLastStrongAuthenticationIntervalMinutes");
+            return mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(user);
+        }
+
+        @Override
+        @EnforcePermission("android.permission.BACKUP")
+        public byte[] getBackupPayload(UserHandle user) {
+            getBackupPayload_enforcePermission();
+
+            if (!agentAuthXdeviceToken()) {
+                return null;
+            }
+            if (user == null) {
+                throw new IllegalArgumentException("user cannot be null");
+            }
+
+            enforceCrossUserPermission(user, TAG + "#getBackupPayload");
+            return mSettings.getBackupPayload(user);
+        }
+
+        @Override
+        @EnforcePermission("android.permission.BACKUP")
+        public void applyRestoredPayload(byte[] payload, UserHandle user) {
+            applyRestoredPayload_enforcePermission();
+
+            if (!agentAuthXdeviceToken()) {
+                return;
+            }
+            if (user == null) {
+                throw new IllegalArgumentException("user cannot be null");
+            }
+
+            enforceCrossUserPermission(user, TAG + "#applyRestoredPayload");
+            mSettings.applyRestoredPayload(payload, user);
         }
 
         @Override

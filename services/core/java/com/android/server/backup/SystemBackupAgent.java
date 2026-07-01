@@ -71,6 +71,7 @@ public class SystemBackupAgent extends BackupAgentHelper {
     private static final String INPUT_HELPER = "input";
     private static final String WEAR_BACKUP_HELPER = "wear";
     private static final String DISPLAY_WINDOW_HELPER = "display_window";
+    private static final String AUTHENTICATION_POLICY_HELPER = "authentication_policy";
 
     /**
      * Helpers that are enabled for "profile" users (such as work profile). See {@link
@@ -86,7 +87,8 @@ public class SystemBackupAgent extends BackupAgentHelper {
                     APP_GENDER_HELPER,
                     SYSTEM_GENDER_HELPER,
                     DISPLAY_HELPER,
-                    DISPLAY_WINDOW_HELPER);
+                    DISPLAY_WINDOW_HELPER,
+                    AUTHENTICATION_POLICY_HELPER);
 
     /** Helpers that are enabled for full, non-system users. */
     private static final Set<String> sEligibleHelpersForNonSystemUser =
@@ -176,6 +178,8 @@ public class SystemBackupAgent extends BackupAgentHelper {
         addHelperIfEligibleForUser(INPUT_HELPER, new InputBackupHelper(mUserId));
         addHelperIfEligibleForUser(DISPLAY_WINDOW_HELPER,
                 new DisplayWindowSettingsBackupHelper(mUserId));
+        addHelperIfEligibleForUser(AUTHENTICATION_POLICY_HELPER,
+                new AuthenticationPolicyBackupHelper(mUserId));
         // Add Wear helper only if the device is a watch
         if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) {
             addHelperIfEligibleForUser(WEAR_BACKUP_HELPER, new WearBackupHelper());

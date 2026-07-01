@@ -69,10 +69,15 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
+
+import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsInternal;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
 
 /**
  * This sub-service contains an internal authentication API for agents running on
@@ -89,8 +94,6 @@ import java.security.cert.CertificateException;
 public class AgentAuthService implements AgentAuthServiceInternal {
     private static final String TAG = "AgentAuthService";
 
-    private static final long MESSAGE_VALIDITY_INTERVAL_MILLIS = TimeUnit.MINUTES.toMillis(5);
-
     private final Context mContext;
     private final Handler mHandler;
     private final StrongAuthListener mStrongAuthListener;
@@ -100,9 +103,10 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private BiometricManager mBiometricManager;
     private KeyguardManager mKeyguardManager;
     private CompanionDeviceManager mCompanionDeviceManager;
+    private AuthenticationPolicySettingsInternal mSettings;
 
     private final Clock mClock;
-    private final long mLastAuthTimeIntervalMillis;
+    private final LongSupplier mMessageValidityIntervalMsProvider;
     private CDMAgentMonitor mAgentMonitor;
     private int mCurrentUserId = UserHandle.USER_NULL;
 
@@ -111,13 +115,19 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private CrossDeviceAuthenticatedMessageParser mPayloadHelper;
 
     AgentAuthService(@NonNull Context context, @NonNull Handler handler,
-            @NonNull Clock clock, @IntRange(from = 0) long lastAuthTimeIntervalMillis) {
+            @NonNull Clock clock) {
         mContext = context;
         mHandler = handler;
         mClock = clock;
-        mLastAuthTimeIntervalMillis = lastAuthTimeIntervalMillis;
+        mMessageValidityIntervalMsProvider = () -> {
+            int minutes = mSettings != null
+                    ? mSettings.getCrossDeviceMessageValidityIntervalMinutes(
+                            UserHandle.of(mCurrentUserId))
+                    : DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
+            return TimeUnit.MINUTES.toMillis(minutes);
+        };
         mAgentSessionList = new AgentSessionMap(
-                mContext, mClock, MESSAGE_VALIDITY_INTERVAL_MILLIS, mCurrentUserId);
+                mContext, mClock, mMessageValidityIntervalMsProvider, mCurrentUserId);
         mStrongAuthListener = new StrongAuthListener(mHandler, (@UserIdInt int userId) -> {
             if (mCurrentUserId == userId) {
                 mAgentSessionList.updateSessionsForStrongAuth();
@@ -137,8 +147,11 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     keyguardManager,
                     mContext.getSystemService(CompanionDeviceManager.class),
                     new CrossDeviceAuthenticatedMessageParser(
-                        packageManager, keyguardManager, mClock),
+                            packageManager, keyguardManager, mClock),
+                    LocalServices.getService(
+                            AuthenticationPolicySettingsInternal.class),
                     ActivityManager.getCurrentUser());
+
         });
     }
 
@@ -149,6 +162,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull KeyguardManager keyguardManager,
             @Nullable CompanionDeviceManager companionDeviceManager,
             @NonNull CrossDeviceAuthenticatedMessageParser payloadHelper,
+            @Nullable AuthenticationPolicySettingsInternal settings, // can be non-null after flag
             @UserIdInt int initialUserId) {
         mLockSettings = lockSettings;
         mPackageManager = packageManager;
@@ -156,6 +170,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         mKeyguardManager = keyguardManager;
         mCompanionDeviceManager = companionDeviceManager;
         mPayloadHelper = payloadHelper;
+        mSettings = settings;
 
         mLockSettings.registerLockSettingsStateListener(
                 mStrongAuthListener.asLockSettingsStateListener());
@@ -192,7 +207,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         mCurrentUserId = userId;
         mAgentSessionList.clear();
         mAgentSessionList = new AgentSessionMap(
-                mContext, mClock, MESSAGE_VALIDITY_INTERVAL_MILLIS, mCurrentUserId);
+                mContext, mClock, mMessageValidityIntervalMsProvider, mCurrentUserId);
         mHandler.removeCallbacksAndMessages(null);
         Slog.d(TAG, "Reset sessions / dropped all pending updates");
 
@@ -227,8 +242,12 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private boolean hasRecentStrongAuth(@IntRange(from = 0) int intervalMillis) {
         try {
             final long now = mClock.millis();
+            final long maxInterval = TimeUnit.MINUTES.toMillis(mSettings != null
+                    ? mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                            UserHandle.of(mCurrentUserId))
+                    : DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES);
             final long interval = intervalMillis > 0 ? Math.min(intervalMillis,
-                    mLastAuthTimeIntervalMillis) : mLastAuthTimeIntervalMillis;
+                    maxInterval) : maxInterval;
             final long lastAuthTime = mBiometricManager.getLastAuthenticationTime(mCurrentUserId,
                     BiometricManager.Authenticators.DEVICE_CREDENTIAL
                             | BiometricManager.Authenticators.BIOMETRIC_STRONG);
@@ -479,7 +498,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         // timestamp check
         final long now = Instant.now(mClock).toEpochMilli();
         final long messageTime = payload.getTimestamp().toEpochMilli();
-        if (Math.abs(now - messageTime) > MESSAGE_VALIDITY_INTERVAL_MILLIS) {
+        if (Math.abs(now - messageTime) > mMessageValidityIntervalMsProvider.getAsLong()) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_INVALID_TIMESTAMP,
                     "Message timestamp is expired: " + messageTime);
@@ -754,8 +773,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
             mService = new AgentAuthService(context,
                     new Handler(BackgroundThread.getHandler().getLooper()),
-                    SystemClock.elapsedRealtimeClock(),
-                    TimeUnit.MINUTES.toMillis(10));
+                    SystemClock.elapsedRealtimeClock());
         }
 
         @Override

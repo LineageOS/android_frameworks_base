@@ -52,7 +52,7 @@ public class AgentSessionMapTest {
     public void setUp() {
         mContext = ApplicationProvider.getApplicationContext();
         mClock = new FakeClock();
-        mAgentSessionMap = new AgentSessionMap(mContext, mClock, VALIDITY_INTERVAL, USER_ID);
+        mAgentSessionMap = new AgentSessionMap(mContext, mClock, () -> VALIDITY_INTERVAL, USER_ID);
     }
 
     @Test

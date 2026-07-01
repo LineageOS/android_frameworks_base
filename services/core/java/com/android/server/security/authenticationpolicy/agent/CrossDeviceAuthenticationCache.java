@@ -26,6 +26,7 @@ import android.util.LruCache;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.function.LongSupplier;
 
 /**
  * Cache for pending cross-device authentication payloads.
@@ -48,31 +49,31 @@ public class CrossDeviceAuthenticationCache {
 
     private final LruCache<UUID, Entry> mCache;
     private final Clock mClock;
-    private final long mValidityIntervalMillis;
+    private final LongSupplier mValidityIntervalMillisProvider;
 
 
     /**
      * Creates a new {@link CrossDeviceAuthenticationCache}.
      *
-     * @param validityIntervalMillis the maximum age of an entry in the cache
+     * @param validityIntervalMillisProvider the provider for maximum age of an entry in the cache
      * @param clock the clock to use for timestamps
      */
-    public CrossDeviceAuthenticationCache(@DurationMillisLong long validityIntervalMillis,
+    public CrossDeviceAuthenticationCache(@NonNull LongSupplier validityIntervalMillisProvider,
             @NonNull Clock clock) {
-        this(validityIntervalMillis, DEFAULT_MAX_CACHE_SIZE, clock);
+        this(validityIntervalMillisProvider, DEFAULT_MAX_CACHE_SIZE, clock);
     }
 
     /**
      * Creates a new {@link CrossDeviceAuthenticationCache}.
      *
-     * @param validityIntervalMillis the maximum age of an entry in the cache
+     * @param validityIntervalMillisProvider the provider for maximum age of an entry in the cache
      * @param maxCacheSize the maximum number of entries of the cache
      * @param clock the clock to use for timestamps
      */
-    public CrossDeviceAuthenticationCache(@DurationMillisLong long validityIntervalMillis,
+    public CrossDeviceAuthenticationCache(@NonNull LongSupplier validityIntervalMillisProvider,
             int maxCacheSize, @NonNull Clock clock) {
         mCache = new LruCache<>(maxCacheSize);
-        mValidityIntervalMillis = validityIntervalMillis;
+        mValidityIntervalMillisProvider = validityIntervalMillisProvider;
         mClock = clock;
     }
 
@@ -103,7 +104,7 @@ public class CrossDeviceAuthenticationCache {
             return null;
         }
 
-        if ((mClock.millis() - entry.mTimestamp) > mValidityIntervalMillis) {
+        if ((mClock.millis() - entry.mTimestamp) > mValidityIntervalMillisProvider.getAsLong()) {
             mCache.remove(uuid);
             return null;
         }
