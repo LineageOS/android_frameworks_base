@@ -164,7 +164,7 @@ run_all_commands() {
     run_test "Exclusion (long option)" run-ravenwood-tests-wrapper --exclude-re '(Test[2345])'
 
     ALL_TESTS="DeviceTest1 DeviceTest2" run_test "Run device tests (-D) " run-ravenwood-tests-wrapper -D
-    ALL_TESTS="DeviceTest1 DeviceTest2" run_test "Run device tests (-D) (long option)" run-ravenwood-tests-wrapper --device-only
+    ALL_TESTS="DeviceTest1 DeviceTest2" run_test "Run device tests (-D) (long option)" run-ravenwood-tests-wrapper --only-device-tests
 
     run_test "Run with disabled tests" run-ravenwood-tests-wrapper -R
     run_test "Run with disabled tests (long option)" run-ravenwood-tests-wrapper --run-disabled
@@ -193,6 +193,10 @@ run_all_commands() {
     M_FAIL=1 run_test "Ravenrunner build only with build failure" run-ravenwood-tests-wrapper -p -b
     run_test "Ravenrunner with debugger fallback" run-ravenwood-tests-wrapper -p -w
     run_test "Ravenrunner with device fallback" run-ravenwood-tests-wrapper -p -D
+
+    run_test "Only tools tests" run-ravenwood-tests-wrapper --only-tools-tests
+    run_test "Only tools tests with ravenrunner" run-ravenwood-tests-wrapper --only-tools-tests -p
+    run_test "Only tools tests with specific targets" run-ravenwood-tests-wrapper --only-tools-tests hoststubgentest RavenwoodCoreTest
 
     RAVENWOOD_LOG_OUT=- run_test "No live logcat" run-ravenwood-tests-wrapper -T
     RAVENWOOD_LOG_OUT=- run_test "No live logcat (long option)" run-ravenwood-tests-wrapper --no-live-log
@@ -241,6 +245,9 @@ run_all_commands() {
 
     run_test "Flags after test modules" run-ravenwood-tests-wrapper TestX TestY TestZ -t --wait-for-debugger
     run_test "Sharding" run-ravenwood-tests-wrapper --sharding 4
+    run_test "Ravenrunner with explicit sharding 0" run-ravenwood-tests-wrapper -p --sharding 0
+    run_test "Explicit sharding 0" run-ravenwood-tests-wrapper --sharding 0
+    run_test "Ravenrunner with explicit sharding 10" run-ravenwood-tests-wrapper -p --sharding 10
 
     run_test "Bash completion" bash -c ". <($target_script --bash-completion) && declare -f _run_ravenwood_tests > /dev/null && echo 'Function _run_ravenwood_tests is defined'"
 
