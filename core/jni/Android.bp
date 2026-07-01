@@ -509,6 +509,7 @@ cc_defaults_for_libandroid_runtime {
                 "android_util_Binder.cpp",
 
                 "android_util_FileObserver.cpp",
+                "com_android_internal_os_ApplicationSharedMemory.cpp",
             ],
             static_libs: [
                 "libbinderthreadstateutils",

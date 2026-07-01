@@ -262,11 +262,13 @@ static void nativeUnmap(JNIEnv* env, jclass, jlong ptr) {
 }
 
 static jint nativeDupAsReadOnly(JNIEnv* env, jclass, jint fd) {
+#ifdef __ANDROID__
     // Duplicate file descriptor
     fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
     if (fd < 0) {
         jniThrowExceptionFmt(env, "java/lang/RuntimeException", "Failed to dup fd: %s",
                              strerror(errno));
+        return -1;
     }
 
     // Set new file descriptor to read-only
@@ -274,18 +276,35 @@ static jint nativeDupAsReadOnly(JNIEnv* env, jclass, jint fd) {
         close(fd);
         jniThrowExceptionFmt(env, "java/lang/RuntimeException",
                              "Failed to ashmem_set_prot_region: %s", strerror(errno));
+        return -1;
     }
 
     return fd;
+#else
+    // On Ravenwood (host), we don't have a real ashmem driver to enforce read-only
+    // protection on a duplicated FD. Instead, we reopen the FD via /proc/self/fd/
+    // with O_RDONLY. This creates a new file description that is truly read-only,
+    // causing subsequent mmap(..., PROT_WRITE, MAP_SHARED, ...) calls to fail with EACCES.
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+    int readonlyFd = open(path, O_RDONLY | O_CLOEXEC);
+    if (readonlyFd < 0) {
+        jniThrowExceptionFmt(env, "java/lang/RuntimeException",
+                             "Failed to reopen fd as read-only on host: %s", strerror(errno));
+        return -1;
+    }
+    return readonlyFd;
+#endif
 }
 
-static void nativeSetLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis(jlong ptr,
-                                                                                 jlong offset) {
+static void nativeSetLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis(
+        CRITICAL_JNI_PARAMS_COMMA jlong ptr, jlong offset) {
     SharedMemory* sharedMemory = reinterpret_cast<SharedMemory*>(ptr);
     sharedMemory->setLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis(offset);
 }
 
-static jlong nativeGetLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis(jlong ptr) {
+static jlong nativeGetLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis(
+        CRITICAL_JNI_PARAMS_COMMA jlong ptr) {
     SharedMemory* sharedMemory = reinterpret_cast<SharedMemory*>(ptr);
     return sharedMemory->getLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis();
 }
@@ -326,12 +345,12 @@ static jint nativeGetIsDeviceUpgrading(JNIEnv* env, jclass*, jlong ptr) {
     return sharedMemory->getIsDeviceUpgrading();
 }
 
-static void nativeSetBitFlag(jlong ptr, jint flagIndex, jboolean val) {
+static void nativeSetBitFlag(CRITICAL_JNI_PARAMS_COMMA jlong ptr, jint flagIndex, jboolean val) {
     SharedMemory* sharedMemory = reinterpret_cast<SharedMemory*>(ptr);
     sharedMemory->setBitFlag(static_cast<uint32_t>(flagIndex), val);
 }
 
-static jboolean nativeGetBitFlag(jlong ptr, jint flagIndex) {
+static jboolean nativeGetBitFlag(CRITICAL_JNI_PARAMS_COMMA jlong ptr, jint flagIndex) {
     SharedMemory* sharedMemory = reinterpret_cast<SharedMemory*>(ptr);
     return sharedMemory->getBitFlag(static_cast<uint32_t>(flagIndex));
 }

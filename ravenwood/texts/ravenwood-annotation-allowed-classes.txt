@@ -748,6 +748,7 @@ com.android.internal.logging.MetricsLogger
 com.android.internal.logging.testing.FakeMetricsLogger
 com.android.internal.logging.testing.UiEventLoggerFake
 com.android.internal.os.AndroidPrintStream
+com.android.internal.os.ApplicationSharedMemory
 com.android.internal.os.BackgroundThread
 com.android.internal.os.BatteryStatsHistory
 com.android.internal.os.BatteryStatsHistoryIterator

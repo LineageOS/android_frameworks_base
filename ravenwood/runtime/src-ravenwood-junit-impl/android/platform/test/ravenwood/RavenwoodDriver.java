@@ -43,6 +43,7 @@ import android.util.Log_ravenwood;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.compat.CompatibilityRules;
+import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.RuntimeInit;
 import com.android.ravenwood.OpenJdkWorkaround;
 import com.android.ravenwood.RavenwoodRuntimeNative;
@@ -283,6 +284,10 @@ public class RavenwoodDriver {
         CompatibilityRules.loadSystemRules();
         timings.mark("CompatibilityRules Init");
 
+        // Initialize ApplicationSharedMemory
+        initApplicationSharedMemory();
+        timings.mark("ApplicationSharedMemory Init");
+
         // Start app lifecycle.
         RavenwoodAppDriver.init();
         timings.mark("AppDriver Init");
@@ -454,5 +459,17 @@ public class RavenwoodDriver {
 
     private static void dumpFrameworkInfo() {
         Log.i(TAG, "MessageQueue implementation=" + MessageQueue.getImplName());
+    }
+
+    private static void initApplicationSharedMemory() throws IOException {
+        // We need to create a mutable instance (gcInstance) first because we cannot
+        // directly create a read-only shared memory region. We use this mutable instance
+        // to obtain a read-only file descriptor, which is then used to initialize the
+        // process-global read-only sInstance. The mutable gcInstance is closed immediately
+        // after as it is no longer needed.
+        ApplicationSharedMemory gcInstance = ApplicationSharedMemory.create();
+        ApplicationSharedMemory.setInstance(ApplicationSharedMemory.fromFileDescriptor(
+                        gcInstance.getReadOnlyFileDescriptor(), /* mutable= */ false));
+        gcInstance.close();
     }
 }
