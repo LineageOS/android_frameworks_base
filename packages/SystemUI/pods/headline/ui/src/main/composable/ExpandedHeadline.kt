@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.Grey30
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineCompactChipWidth
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
@@ -128,11 +129,7 @@ fun ExpandedHeadline(
                                     }
                                     .clip(CircleShape)
                                     .background(Color.Black)
-                                    .border(
-                                        OutlineWidth,
-                                        MaterialTheme.colorScheme.outline,
-                                        CircleShape,
-                                    )
+                                    .border(OutlineWidth, Grey30, CircleShape)
                                     .clickable(
                                         enabled =
                                             transition.currentState ==

@@ -121,6 +121,7 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.shared.HeadlineContentColor
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.Grey30
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHorizontalPadding
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.IconSize
@@ -357,7 +358,7 @@ private fun ContentScope.HeadlinePill(
                     onClick = { onItemClicked(item, item.expandable) },
                     onLongClick = { onItemLongClicked?.invoke(item) },
                 ),
-        borderStroke = BorderStroke(OutlineWidth, MaterialTheme.colorScheme.outline),
+        borderStroke = BorderStroke(OutlineWidth, Grey30),
         expandable = item.expandable,
         priority = priority,
         onClickLabel = clickLabel,
@@ -542,7 +543,7 @@ private fun DotIndicator(
                 this.scaleX = scale.value
                 this.scaleY = scale.value
             }
-            .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
+            .border(OutlineWidth, Grey30, CircleShape)
             .clip(CircleShape)
             .background(color = Color.Black)
     )
@@ -970,8 +971,9 @@ object HeadlineDefaults {
     val DotIndicatorSize = 8.dp
     val DotIndicatorOffset = DotIndicatorSize * 1.5f
     val HeadlineHorizontalPadding: Dp = 8.dp
-    val OutlineWidth: Dp = .5.dp
+    val OutlineWidth: Dp = .4.dp
     val OverscrollMaxDistance: Dp = 4.dp
+    val Grey30 = Color(0xFF474747)
     const val OVERSCROLL_TILT: Float = 10f
     @IdRes val StatusBarIconViewId = View.generateViewId()
 }
