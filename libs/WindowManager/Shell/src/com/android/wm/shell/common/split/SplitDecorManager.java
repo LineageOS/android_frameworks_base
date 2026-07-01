@@ -180,10 +180,10 @@ public class SplitDecorManager extends WindowlessWindowManager {
      * Cancels any currently running animations.
      */
     private void cancelRunningAnimations() {
-        if (mFadeAnimator != null && mFadeAnimator.isRunning()) {
+        if (mFadeAnimator != null) {
             mFadeAnimator.cancel();
         }
-        if (mScreenshotAnimator != null && mScreenshotAnimator.isRunning()) {
+        if (mScreenshotAnimator != null) {
             mScreenshotAnimator.cancel();
         }
     }
@@ -278,9 +278,9 @@ public class SplitDecorManager extends WindowlessWindowManager {
                 && (isResizingDownFromFullscreen || isStretchingPastOriginalBounds);
 
         final boolean update = showVeil != mShown;
-        if (update && mFadeAnimator != null && mFadeAnimator.isRunning()) {
-            // If we need to animate and animator still running, cancel it before we ensure both
-            // background and icon surfaces are non null for next animation.
+        if (update && mFadeAnimator != null) {
+            // If we need to animate and an animator already exists, cancel it early, as it will
+            // release leashes through releaseDecor.
             mFadeAnimator.cancel();
         }
 
@@ -358,7 +358,7 @@ public class SplitDecorManager extends WindowlessWindowManager {
 
     private void animateResized(SurfaceControl.Transaction t,
             @Nullable Consumer<Boolean> animFinishedCallback) {
-        if (mScreenshotAnimator != null && mScreenshotAnimator.isRunning()) {
+        if (mScreenshotAnimator != null) {
             mScreenshotAnimator.cancel();
         }
         if (animFinishedCallback != null) {
@@ -388,8 +388,10 @@ public class SplitDecorManager extends WindowlessWindowManager {
                     animT.apply();
                     animT.close();
                     mScreenshot = null;
-                    mAnimators.remove(mScreenshotAnimator);
-                    mScreenshotAnimator = null;
+                    mAnimators.remove(animation);
+                    if (mScreenshotAnimator == animation) {
+                        mScreenshotAnimator = null;
+                    }
                     updateCallbackStatus(true /*callbackStatus*/, animFinishedCallback);
                 }
             });
@@ -408,7 +410,7 @@ public class SplitDecorManager extends WindowlessWindowManager {
         mOldMainBounds.setEmpty();
         mOldSideBounds.setEmpty();
         mInstantaneousBounds.setEmpty();
-        if (mFadeAnimator != null && mFadeAnimator.isRunning()) {
+        if (mFadeAnimator != null) {
             if (!mShown) {
                 // If fade-out animation is running, just add release callback to it.
                 // Increment mRunningAnimationCount. Without this, the listener in
@@ -497,8 +499,9 @@ public class SplitDecorManager extends WindowlessWindowManager {
                 : ANIMATING_FRONT_APP_VEIL_LAYER);
 
         if (!mShown) {
-            if (mFadeAnimator != null && mFadeAnimator.isRunning()) {
-                // Cancel mFadeAnimator if it is running
+            if (mFadeAnimator != null) {
+                // If an animator already exists, cancel it early, as it will release leashes
+                // through releaseDecor.
                 mFadeAnimator.cancel();
             }
         }
@@ -564,7 +567,7 @@ public class SplitDecorManager extends WindowlessWindowManager {
     /** Screenshot host leash and attach on it if meet some conditions */
     public void screenshotIfNeeded(SurfaceControl.Transaction t) {
         if (!mShown && mIsCurrentlyChanging && !mOldMainBounds.equals(mInstantaneousBounds)) {
-            if (mScreenshotAnimator != null && mScreenshotAnimator.isRunning()) {
+            if (mScreenshotAnimator != null) {
                 mScreenshotAnimator.cancel();
             } else if (mScreenshot != null) {
                 t.remove(mScreenshot);
@@ -582,7 +585,7 @@ public class SplitDecorManager extends WindowlessWindowManager {
         if (screenshot == null || !screenshot.isValid()) return;
 
         if (!mShown && mIsCurrentlyChanging && !mOldMainBounds.equals(mInstantaneousBounds)) {
-            if (mScreenshotAnimator != null && mScreenshotAnimator.isRunning()) {
+            if (mScreenshotAnimator != null) {
                 mScreenshotAnimator.cancel();
             } else if (mScreenshot != null) {
                 t.remove(mScreenshot);
@@ -598,8 +601,8 @@ public class SplitDecorManager extends WindowlessWindowManager {
      * directly. */
     public void fadeOutDecor(Runnable finishedCallback, boolean addDelay) {
         if (mShown) {
-            // If previous animation is running, just cancel it.
-            if (mFadeAnimator != null && mFadeAnimator.isRunning()) {
+            // If previous animation was created, just cancel it.
+            if (mFadeAnimator != null) {
                 mFadeAnimator.cancel();
             }
 
@@ -671,8 +674,10 @@ public class SplitDecorManager extends WindowlessWindowManager {
                 }
                 animT.apply();
                 animT.close();
-                mAnimators.remove(mFadeAnimator);
-                mFadeAnimator = null;
+                mAnimators.remove(animation);
+                if (mFadeAnimator == animation) {
+                    mFadeAnimator = null;
+                }
                 updateCallbackStatus(true /*callbackStatus*/, wrappedFinishCallback);
             }
         });
