@@ -40,6 +40,10 @@
         <option name="push" value="UpdatableSystemFontTest_NotoSerif-Regular.sig->/data/local/tmp/UpdatableSystemFontTest_NotoSerif-Regular.sig" />
         <option name="push" value="UpdatableSystemFontTest_NotoSerif-Bold.sig->/data/local/tmp/UpdatableSystemFontTest_NotoSerif-Bold.sig" />
         <option name="push" value="UpdatableSystemFontTest_NotoSerif-Bold.ttf->/data/local/tmp/UpdatableSystemFontTest_NotoSerif-Bold.ttf" />
+        <option name="push" value="UpdatableSystemFontTest_Roboto-Regular.ttf->/data/local/tmp/UpdatableSystemFontTest_Roboto-Regular.ttf" />
+        <option name="push" value="UpdatableSystemFontTest_Roboto-Regular.sig->/data/local/tmp/UpdatableSystemFontTest_Roboto-Regular.sig" />
+        <option name="push" value="UpdatableSystemFontTest_NoValidBase.ttf->/data/local/tmp/UpdatableSystemFontTest_NoValidBase.ttf" />
+        <option name="push" value="UpdatableSystemFontTest_NoValidBase.sig->/data/local/tmp/UpdatableSystemFontTest_NoValidBase.sig" />
     </target_preparer>
 
     <test class="com.android.tradefed.testtype.AndroidJUnitTest">
