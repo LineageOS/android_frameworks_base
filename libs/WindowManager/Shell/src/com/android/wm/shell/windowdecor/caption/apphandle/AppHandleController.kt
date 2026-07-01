@@ -167,7 +167,8 @@ class AppHandleController(
     private val isRecentsTransitionRunning
         get() =
             recentsTransitionStateTracker
-                .forDisplay(display.displayId)?.isRecentsTransitionRunning() ?: false
+                .forDisplay(display.displayId)
+                ?.isRecentsTransitionRunning() ?: false
 
     private val showInputLayer
         // Don't show the input layer during the recents transition, otherwise it could become
@@ -407,6 +408,8 @@ class AppHandleController(
         }
         return statusBarVisibilityFunction()
     }
+
+    override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean = true
 
     /** Updates app info and creates and displays handle menu window. */
     override fun createHandleMenu(minimumInstancesFound: Boolean) {

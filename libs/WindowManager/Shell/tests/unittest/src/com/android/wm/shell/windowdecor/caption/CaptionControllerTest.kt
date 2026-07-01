@@ -109,7 +109,9 @@ class CaptionControllerTest : ShellTestCase() {
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
-                )
+                ).apply {
+                    shouldExcludeCaptionFromTaskSnapshotValue = true
+                }
 
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -142,7 +144,9 @@ class CaptionControllerTest : ShellTestCase() {
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
-                )
+                ).apply {
+                    shouldExcludeCaptionFromTaskSnapshotValue = true
+                }
 
             val params =
                 WindowDecoration2.RelayoutParams(
@@ -159,6 +163,41 @@ class CaptionControllerTest : ShellTestCase() {
                 wct = mock<WindowContainerTransaction>(),
             )
             doReturn(false).whenever(mockSurfaceControl).isValid
+            runCurrent()
+
+            verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
+        }
+
+    @Test
+    fun relayout_excludeCaptionFromTaskSnapshot_doesNotExcludeLayers() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask()
+
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                ).apply {
+                    shouldExcludeCaptionFromTaskSnapshotValue = false
+                }
+
+            val params =
+                WindowDecoration2.RelayoutParams(
+                    runningTaskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                )
+            target.relayout(
+                params = params,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+                wct = mock<WindowContainerTransaction>(),
+            )
             runCurrent()
 
             verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())

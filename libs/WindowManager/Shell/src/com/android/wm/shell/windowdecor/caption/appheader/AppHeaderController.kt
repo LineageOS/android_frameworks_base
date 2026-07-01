@@ -256,6 +256,14 @@ class AppHeaderController(
             return captionLayout
         }
 
+    override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean {
+        // Keep the caption visible in the snapshot. This is critical for recents/quick-switch
+        // animations where we want the app header to remain visible at all times. In Overview, the
+        // header is occluded by the "Exploded View" launcher-drawn header, so it doesn't matter if
+        // the real header remains visible behind it. See b/521311261.
+        return false
+    }
+
     override fun getCaptionTopPadding(): Int {
         if (!inFullImmersive) {
             return 0
