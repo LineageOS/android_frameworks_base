@@ -130,6 +130,7 @@ public class AuthenticationPolicyService extends SystemService {
     private SecureLockDeviceServiceInternal mSecureLockDeviceService;
     @Nullable
     private WatchRangingServiceInternal mWatchRangingService;
+    @Nullable
     private final AgentAuthServiceInternal mAgentAuthService;
 
     @VisibleForTesting
@@ -167,8 +168,8 @@ public class AuthenticationPolicyService extends SystemService {
         if (!android.hardware.biometrics.Flags.agentAuthXdeviceToken()) {
             Objects.requireNonNull(mWatchRangingService);
         }
-        mAgentAuthService = android.companion.Flags.supportAiAgent() ? Objects.requireNonNull(
-                LocalServices.getService(AgentAuthServiceInternal.class)) : null;
+        mAgentAuthService = android.companion.Flags.supportAiAgent() ?
+                LocalServices.getService(AgentAuthServiceInternal.class) : null;
 
         // settings / config for policy services
         mEnableFailedAuthLock = context.getResources().getBoolean(

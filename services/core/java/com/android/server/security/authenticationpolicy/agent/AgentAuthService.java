@@ -135,7 +135,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     packageManager,
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
                     keyguardManager,
-                    Objects.requireNonNull(mContext.getSystemService(CompanionDeviceManager.class)),
+                    mContext.getSystemService(CompanionDeviceManager.class),
                     new CrossDeviceAuthenticatedMessageParser(
                         packageManager, keyguardManager, mClock),
                     ActivityManager.getCurrentUser());
@@ -147,7 +147,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull PackageManager packageManager,
             @NonNull BiometricManager biometricManager,
             @NonNull KeyguardManager keyguardManager,
-            @NonNull CompanionDeviceManager companionDeviceManager,
+            @Nullable CompanionDeviceManager companionDeviceManager,
             @NonNull CrossDeviceAuthenticatedMessageParser payloadHelper,
             @UserIdInt int initialUserId) {
         mLockSettings = lockSettings;
@@ -197,7 +197,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         Slog.d(TAG, "Reset sessions / dropped all pending updates");
 
         // subscribe to events for this new user
-        if (userId >= 0) {
+        if (userId >= 0 && mCompanionDeviceManager != null) {
             Slog.d(TAG, "Start listening for associated agents with user: " + mCurrentUserId);
 
             mAgentMonitor = new CDMAgentMonitor(mHandler, userId,
@@ -218,6 +218,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                 }
             });
             mAgentMonitor.start();
+        } else {
+            Slog.d(TAG, "Not starting agent monitor for user: " + userId
+                    + " (CompanionDeviceManager is null or user id is invalid)");
         }
     }
 
@@ -291,6 +294,13 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             String requestingPackageName,
             ICreateCrossDeviceAuthenticationCallback callback) {
         try {
+            if (mAgentMonitor == null) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException
+                                .ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
+                        "CompanionDeviceManager is not available");
+            }
+
             final UUID uuid = UUID.randomUUID();
             final byte[] payload = mPayloadHelper.serializeDeviceState(
                     uuid, UserHandle.of(mCurrentUserId), requestingPackageName);
@@ -348,6 +358,13 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             final byte[] payload = mPayloadHelper.serializeSimulatedDeviceState(deviceProps);
 
             if (shouldSendToRemote) {
+                if (mAgentMonitor == null) {
+                    throw new CrossDeviceAuthenticationException(
+                            CrossDeviceAuthenticationException
+                                    .ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
+                            "CompanionDeviceManager is not available");
+                }
+
                 try {
                     mAgentMonitor.sendInitiateAuthMessage(associationId, payload);
                 } catch (Exception e) {
@@ -436,6 +453,12 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private CrossDeviceAuthenticatedMessage verifyRequestOrThrow(
             byte[] encryptedRequest, String originatingPackage)
             throws CrossDeviceAuthenticationException {
+        if (mAgentMonitor == null) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
+                    "CompanionDeviceManager is not available");
+        }
+
         final UUID uuid;
         try {
             uuid = CrossDeviceAuthenticationSourceDeviceInfo.getUuidFromBytes(encryptedRequest);
