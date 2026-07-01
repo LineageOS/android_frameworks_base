@@ -27,6 +27,7 @@ import android.annotation.WorkerThread;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.SystemProperties;
 import android.system.virtualmachine.VirtualMachine;
@@ -131,6 +132,29 @@ public final class AiSealManager {
         } catch (Exception e) {
             Log.e(TAG, "binderFromPreconnectedClient failed", e);
             throw new AiSealException("Failed to connect to sealed service", e);
+        }
+    }
+
+    /**
+     * Checks if memory donation is supported by the hypervisor.
+     *
+     * <p><b>Warning: </b> This method may block and should not be called on the main thread.
+     *
+     * @return true if AiSeal is available and memory donation is supported, false otherwise.
+     */
+    @FlaggedApi(Flags.FLAG_AISEAL_MEMORY_SHARING_API)
+    @WorkerThread
+    @SystemApi
+    @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE")
+    public boolean isMemoryDonationSupported() {
+        if (!isEnabled()) {
+            return false;
+        }
+        try {
+            return connectToHostService().isMemoryDonationSupported();
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to check if memory donation is supported", e);
+            return false;
         }
     }
 
