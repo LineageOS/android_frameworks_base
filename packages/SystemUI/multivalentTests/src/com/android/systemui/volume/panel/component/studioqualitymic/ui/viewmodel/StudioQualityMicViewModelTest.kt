@@ -20,6 +20,8 @@ import android.content.applicationContext
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.uiEventLogger
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.applicationCoroutineScope
@@ -28,6 +30,7 @@ import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopE
 import com.android.systemui.statusbar.quickactions.av.shared.model.DesktopEffectModel
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.repository.userRepository
+import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -59,6 +62,7 @@ class StudioQualityMicViewModelTest : SysuiTestCase() {
                 coroutineScope = kosmos.applicationCoroutineScope,
                 userRepository = kosmos.userRepository,
                 desktopEffectInteractor = desktopEffectInteractor,
+                uiEventLogger = kosmos.uiEventLogger,
             )
     }
 
@@ -87,5 +91,9 @@ class StudioQualityMicViewModelTest : SysuiTestCase() {
             underTest.setIsStudioQualityMicEnabled(true)
 
             verify(desktopEffectInteractor).setStudioQualityMic(userId = userId, newValue = true)
+            val log = kosmos.uiEventLoggerFake.logs.first()
+            assertThat(log.eventId)
+                .isEqualTo(VolumePanelUiEvent.VOLUME_PANEL_STUDIO_QUALITY_MIC_CLICKED.id)
+            assertThat(log.position).isEqualTo(VolumePanelUiEvent.BUTTON_ENABLED)
         }
 }

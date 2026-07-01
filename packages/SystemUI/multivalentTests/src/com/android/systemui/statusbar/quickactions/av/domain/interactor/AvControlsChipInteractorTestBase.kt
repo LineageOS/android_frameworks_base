@@ -29,6 +29,7 @@ import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChi
 import com.android.systemui.statusbar.quickactions.av.shared.model.ScreenShareInfo
 import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.testKosmos
+import org.junit.Before
 import org.junit.runner.RunWith
 
 @SmallTest
@@ -80,4 +81,11 @@ abstract class AvControlsChipInteractorTestBase() : SysuiTestCase() {
 
     protected fun Kosmos.lastModel(): AvControlsChipModel? =
         collectLastValue(underTest.model).invoke()
+
+    @Before
+    fun setUp() {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(com.android.systemui.res.R.bool.config_enableDesktopVCEffects, true)
+    }
 }

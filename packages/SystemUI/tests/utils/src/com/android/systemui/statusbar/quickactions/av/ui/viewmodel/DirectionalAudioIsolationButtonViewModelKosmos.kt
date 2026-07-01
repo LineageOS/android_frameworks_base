@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
 
@@ -24,7 +25,10 @@ val Kosmos.directionalAudioIsolationButtonViewModelFactory:
     Kosmos.Fixture {
         object : DirectionalAudioIsolationButtonViewModel.Factory {
             override fun create(): DirectionalAudioIsolationButtonViewModel {
-                return DirectionalAudioIsolationButtonViewModel(desktopEffectInteractor)
+                return DirectionalAudioIsolationButtonViewModel(
+                    desktopEffectInteractor,
+                    uiEventLogger,
+                )
             }
         }
     }

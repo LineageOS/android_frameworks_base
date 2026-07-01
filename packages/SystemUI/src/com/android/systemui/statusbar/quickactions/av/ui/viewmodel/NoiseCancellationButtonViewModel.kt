@@ -17,8 +17,10 @@
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
+import com.android.systemui.statusbar.quickactions.av.shared.uievents.AvQuickActionsUiEvent
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.map
@@ -33,8 +35,10 @@ import kotlinx.coroutines.flow.map
  */
 class NoiseCancellationButtonViewModel
 @AssistedInject
-constructor(private val desktopEffectInteractor: DesktopEffectInteractor) :
-    ButtonViewModel, HydratedActivatable() {
+constructor(
+    private val desktopEffectInteractor: DesktopEffectInteractor,
+    private val uiEventLogger: UiEventLogger,
+) : ButtonViewModel, HydratedActivatable() {
 
     override val state by
         desktopEffectInteractor.model
@@ -47,8 +51,24 @@ constructor(private val desktopEffectInteractor: DesktopEffectInteractor) :
             }
             .hydratedStateOf(initialValue = ButtonUiState())
 
+    override suspend fun onActivated() {
+        uiEventLogger.log(AvQuickActionsUiEvent.AV_QUICK_ACTIONS_NOISE_CANCELLATION_SHOWN)
+    }
+
+    override suspend fun onDeactivated() {
+        uiEventLogger.log(AvQuickActionsUiEvent.AV_QUICK_ACTIONS_NOISE_CANCELLATION_GONE)
+    }
+
     override suspend fun onClick() {
-        desktopEffectInteractor.setNoiseCancellation(newValue = !state.isEnabled)
+        val nextState = !state.isEnabled
+        uiEventLogger.logWithPosition(
+            AvQuickActionsUiEvent.AV_QUICK_ACTIONS_NOISE_CANCELLATION_CLICKED,
+            /* uid= */ 0,
+            /* packageName= */ null,
+            if (nextState) AvQuickActionsUiEvent.BUTTON_ENABLED
+            else AvQuickActionsUiEvent.BUTTON_DISABLED,
+        )
+        desktopEffectInteractor.setNoiseCancellation(newValue = nextState)
     }
 
     /** A factory to be used to create view model instances. */
