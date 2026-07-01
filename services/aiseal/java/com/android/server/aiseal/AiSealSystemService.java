@@ -112,11 +112,11 @@ public class AiSealSystemService extends SystemService implements ComponentCallb
             mAiSealInternalService = null;
         }
 
-        Slog.d(TAG, "Connecting to AiSeal internal service");
+        Slog.v(TAG, "Connecting to AiSeal internal service");
         mAiSealInternalService = getAiSealInternalService();
 
         if (mAiSealInternalService == null) {
-            Slog.d(TAG, "AiSeal internal service not yet available; trying again");
+            Slog.v(TAG, "AiSeal internal service not yet available; trying again");
             BackgroundThread.getHandler()
                     .postDelayed(
                             () -> {
