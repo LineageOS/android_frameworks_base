@@ -141,13 +141,13 @@ import android.util.Log;
 import android.util.Slog;
 import android.util.Xml;
 
+import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.pm.RoSystemFeatures;
 import com.android.internal.util.UserIcons;
-import com.android.internal.R;
 
 import dalvik.system.VMRuntime;
 
@@ -4481,6 +4481,16 @@ public class ApplicationPackageManager extends PackageManager {
     public int getAppUidForPrivateComputeCoreUid(int pccUid) {
         try {
             return mPM.getAppUidForPrivateComputeCoreUid(pccUid);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @Override
+    public boolean isQualifiedRegisteredAppStore(@NonNull String packageName) {
+        Objects.requireNonNull(packageName);
+        try {
+            return mPM.isQualifiedRegisteredAppStore(packageName, getUserId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

@@ -852,4 +852,7 @@ interface IPackageManager {
     List<String> getAllApexDirectories();
 
     int getAppUidForPrivateComputeCoreUid(int pccUid);
+
+    @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
+    boolean isQualifiedRegisteredAppStore(String packageName, int userId);
 }
