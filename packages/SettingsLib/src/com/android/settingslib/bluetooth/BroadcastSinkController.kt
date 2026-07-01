@@ -442,27 +442,18 @@ constructor(
                     val isLiveCaptionEnabled = isLiveCaptionEnabled()
                     if (isLiveCaptionEnabled && streamingId == broadcastId) {
                         Log.e(TAG, "onSourceStreamSyncFailed: Headsets streaming target, retry...")
+                        unregisterAudioPolicyIfNeeded()
                         scheduleRetry(broadcastId, reason)
                     } else if (isLiveCaptionEnabled && streamingId != null) {
                         Log.d(
                             TAG,
                             "onSourceStreamSyncFailed: target changed, reconciling immediately.",
                         )
+                        unregisterAudioPolicyIfNeeded()
                         reconcileLocalSinkState()
                     } else {
                         Log.d(TAG, "onSourceStreamSyncFailed: Sync failed, cleanup session.")
                         handleSyncFailureAndNotify(broadcastId, reason)
-                    }
-
-                    var shouldUnregister = false
-                    synchronized(lock) {
-                        if (useAudioPolicyForCurrentSync) {
-                            shouldUnregister = true
-                            useAudioPolicyForCurrentSync = false
-                        }
-                    }
-                    if (shouldUnregister) {
-                        unregisterAudioPolicy()
                     }
                 }
             }
@@ -471,16 +462,7 @@ constructor(
                 Log.d(TAG, "onSourceStreamUnsynced: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
                     synchronized(lock) { syncedBroadcastId = null }
-                    var shouldUnregister = false
-                    synchronized(lock) {
-                        if (useAudioPolicyForCurrentSync) {
-                            shouldUnregister = true
-                            useAudioPolicyForCurrentSync = false
-                        }
-                    }
-                    if (shouldUnregister) {
-                        unregisterAudioPolicy()
-                    }
+                    unregisterAudioPolicyIfNeeded()
                     callbacks.forEach { it.onSourceStreamUnsynced(broadcastId) }
                     reconcileLocalSinkState()
                 }
@@ -867,19 +849,11 @@ constructor(
             return
         }
         var shouldStartSearch = false
-        var shouldUnregister = false
         synchronized(lock) {
             if (!isSearching) {
                 isSearching = true
                 shouldStartSearch = true
             }
-            if (useAudioPolicyForCurrentSync) {
-                shouldUnregister = true
-                useAudioPolicyForCurrentSync = false
-            }
-        }
-        if (shouldUnregister) {
-            unregisterAudioPolicy()
         }
         if (shouldStartSearch) {
             val result = sink.startSearchingForSources(emptyList(), null)
@@ -895,17 +869,8 @@ constructor(
     }
 
     private fun handleSyncFailureAndNotify(broadcastId: Int, result: Int) {
-        var shouldUnregister = false
-        synchronized(lock) {
-            if (useAudioPolicyForCurrentSync) {
-                shouldUnregister = true
-                useAudioPolicyForCurrentSync = false
-            }
-            clearTargetSessionLocked()
-        }
-        if (shouldUnregister) {
-            unregisterAudioPolicy()
-        }
+        synchronized(lock) { clearTargetSessionLocked() }
+        unregisterAudioPolicyIfNeeded()
         callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, result) }
     }
 
@@ -943,6 +908,7 @@ constructor(
             )
 
             synchronized(lock) { isSyncInProgress = false }
+            unregisterAudioPolicyIfNeeded()
             startSearchFallback(broadcastId, result)
             return
         }
@@ -955,17 +921,8 @@ constructor(
                     "Retriable error $result"
                 }
             Log.w(TAG, "handleSyncResult: $errorMsg, cleaning up and retrying in 5s...")
-            var shouldUnregister = false
-            synchronized(lock) {
-                isSyncInProgress = false
-                if (useAudioPolicyForCurrentSync) {
-                    shouldUnregister = true
-                    useAudioPolicyForCurrentSync = false
-                }
-            }
-            if (shouldUnregister) {
-                unregisterAudioPolicy()
-            }
+            synchronized(lock) { isSyncInProgress = false }
+            unregisterAudioPolicyIfNeeded()
             scheduleRetry(broadcastId, result)
             return
         }
@@ -1206,6 +1163,19 @@ constructor(
             } catch (exception: Exception) {
                 Log.w(TAG, "unregisterAudioPolicy(): Error stopping audioRecord", exception)
             }
+        }
+    }
+
+    private fun unregisterAudioPolicyIfNeeded() {
+        var shouldUnregister = false
+        synchronized(lock) {
+            if (useAudioPolicyForCurrentSync) {
+                shouldUnregister = true
+                useAudioPolicyForCurrentSync = false
+            }
+        }
+        if (shouldUnregister) {
+            unregisterAudioPolicy()
         }
     }
 
