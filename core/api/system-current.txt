@@ -19017,12 +19017,14 @@ package android.telephony.euicc {
 
   public final class DownloadableSubscription implements android.os.Parcelable {
     method public java.util.List<android.telephony.UiccAccessRule> getAccessRules();
+    method @FlaggedApi("com.android.internal.telephony.flags.downloadable_subscription_include_carrier_identifier") @Nullable public android.service.carrier.CarrierIdentifier getCarrierIdentifier();
     method @Nullable public String getCarrierName();
   }
 
   public static final class DownloadableSubscription.Builder {
     ctor public DownloadableSubscription.Builder();
     method @NonNull public android.telephony.euicc.DownloadableSubscription.Builder setAccessRules(@NonNull java.util.List<android.telephony.UiccAccessRule>);
+    method @FlaggedApi("com.android.internal.telephony.flags.downloadable_subscription_include_carrier_identifier") @NonNull public android.telephony.euicc.DownloadableSubscription.Builder setCarrierIdentifier(@NonNull android.service.carrier.CarrierIdentifier);
     method @NonNull public android.telephony.euicc.DownloadableSubscription.Builder setCarrierName(@NonNull String);
   }
 
