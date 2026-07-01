@@ -279,13 +279,21 @@ public class FontManager {
         List<FontFileUpdateRequest> fontFileUpdateRequests = request.getFontFileUpdateRequests();
         for (int i = 0; i < fontFileUpdateRequests.size(); i++) {
             FontFileUpdateRequest fontFile = fontFileUpdateRequests.get(i);
+            int requestType = fontFile.getType() == FontFileUpdateRequest.TYPE_SUPPLEMENTAL
+                    ? FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE
+                    : FontUpdateRequest.TYPE_UPDATE_FONT_FILE;
             requests.add(new FontUpdateRequest(fontFile.getParcelFileDescriptor(),
-                    fontFile.getSignature()));
+                    fontFile.getSignature(), requestType));
         }
         List<FontFamilyUpdateRequest.FontFamily> fontFamilies = request.getFontFamilies();
         for (int i = 0; i < fontFamilies.size(); i++) {
             FontFamilyUpdateRequest.FontFamily fontFamily = fontFamilies.get(i);
-            requests.add(new FontUpdateRequest(fontFamily.getName(), fontFamily.getFonts()));
+            if (!fontFamily.isFallback()) {
+                requests.add(new FontUpdateRequest(fontFamily.getName(), fontFamily.getFonts()));
+            } else {
+                requests.add(
+                        new FontUpdateRequest(fontFamily.getFonts(), fontFamily.isSupplemental()));
+            }
         }
 
         return requests;

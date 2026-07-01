@@ -6060,18 +6060,24 @@ package android.graphics.fonts {
   public static final class FontFamilyUpdateRequest.FontFamily {
     method @NonNull public java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font> getFonts();
     method @NonNull public String getName();
+    method @FlaggedApi("com.android.text.flags.add_supplemental_font") public boolean isSupplemental();
   }
 
   public static final class FontFamilyUpdateRequest.FontFamily.Builder {
     ctor public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull String, @NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>);
+    ctor @FlaggedApi("com.android.text.flags.add_supplemental_font") public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>, boolean);
     method @NonNull public android.graphics.fonts.FontFamilyUpdateRequest.FontFamily.Builder addFont(@NonNull android.graphics.fonts.FontFamilyUpdateRequest.Font);
     method @NonNull public android.graphics.fonts.FontFamilyUpdateRequest.FontFamily build();
   }
 
   public final class FontFileUpdateRequest {
     ctor public FontFileUpdateRequest(@NonNull android.os.ParcelFileDescriptor, @NonNull byte[]);
+    ctor @FlaggedApi("com.android.text.flags.add_supplemental_font") public FontFileUpdateRequest(@NonNull android.os.ParcelFileDescriptor, @NonNull byte[], int);
     method @NonNull public android.os.ParcelFileDescriptor getParcelFileDescriptor();
     method @NonNull public byte[] getSignature();
+    method @FlaggedApi("com.android.text.flags.add_supplemental_font") public int getType();
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_DEFAULT = 0; // 0x0
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_SUPPLEMENTAL = 1; // 0x1
   }
 
   public class FontManager {
