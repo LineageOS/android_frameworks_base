@@ -38,11 +38,19 @@ message CrossDeviceAuthenticatedMessageProto {
   message CallingPackageProto {
     // The name of the calling package.
     optional string package_name = 1;
-    // The signatures of the calling package.
-    repeated bytes signatures = 2;
+
+    // The current signatures of the package (multiple signers if > 1).
+    repeated bytes current_signatures = 2;
+    // The past signatures of the package (rotation history).
+    repeated bytes past_signatures = 3;
+    // The signature scheme version.
+    optional int32 signature_scheme_version = 4;
+
     // Whether the calling app was in the foreground when the message was
     // created.
-    optional bool calling_package_was_in_foreground = 3;
+    optional bool calling_package_was_in_foreground = 5;
+    // The package name aliases on the remote device.
+    repeated string package_name_aliases = 6;
   }
 
   // The source device's fixed characteristics, like form factor.
@@ -66,4 +74,4 @@ message CrossDeviceAuthenticatedMessageProto {
     optional bool is_device_locked = 2;
   }
 }
-// LINT.ThenChange(frameworks/base/core/java/android/security/authenticationpolicy/CrossDeviceAuthenticationSourceDeviceInfo.java)
+// LINT.ThenChange(/core/java/android/security/authenticationpolicy/CrossDeviceAuthenticationSourceDeviceInfo.java)

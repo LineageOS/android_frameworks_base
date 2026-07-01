@@ -42,7 +42,9 @@ import android.os.UserHandle;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.os.RemoteException;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
@@ -68,6 +70,9 @@ import java.util.UUID;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.cert.CertificateException;
 
 /**
  * This sub-service contains an internal authentication API for agents running on
@@ -502,11 +507,26 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     new String[]{ payload.getPackageName() })[0];
 
             if (!originatingCanonical.equals(payloadCanonical)) {
-                throw new CrossDeviceAuthenticationException(
-                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
-                        "Originating package does not match payload: " +
-                        payload.getPackageName() + " (canonical: " + payloadCanonical + ") vs " +
-                        originatingPackage + " (canonical: " + originatingCanonical + ")");
+                boolean aliasMatch = false;
+                if (payload.getCallingPackageAliases() != null) {
+                    for (String alias : payload.getCallingPackageAliases()) {
+                        String aliasCanonical = mPackageManager.currentToCanonicalPackageNames(
+                                new String[]{ alias })[0];
+                        if (originatingCanonical.equals(aliasCanonical)) {
+                            aliasMatch = true;
+                            break;
+                        }
+                    }
+                }
+                if (!aliasMatch) {
+                    throw new CrossDeviceAuthenticationException(
+                            CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                            "Originating package does not match payload or aliases: "
+                                    + payload.getPackageName()
+                                    + " (canonical: " + payloadCanonical + ") vs "
+                                    + originatingPackage
+                                    + " (canonical: " + originatingCanonical + ")");
+                }
             }
 
             final PackageInfo localPackageInfo = mPackageManager.getPackageInfo(
@@ -519,38 +539,141 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                         "Failed to retrieve local package signing info for " + originatingPackage);
             }
 
-            final Signature[] localSignatures = localPackageInfo.signingInfo.hasMultipleSigners()
-                    ? localPackageInfo.signingInfo.getApkContentsSigners()
-                    : localPackageInfo.signingInfo.getSigningCertificateHistory();
+            final List<Signature> remoteCurrentSignatures = payload.getCurrentSignatures();
+            final List<Signature> remotePastSignatures = payload.getPastSignatures();
 
-            if (localSignatures == null || localSignatures.length == 0) {
+            if (remoteCurrentSignatures == null || remoteCurrentSignatures.isEmpty()) {
                  throw new CrossDeviceAuthenticationException(
                         CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
-                        "No signatures found for local package " + originatingPackage);
+                        "No current signatures found in payload for " + originatingPackage);
             }
 
-            final List<Signature> remoteSignatures = payload.getSignatures();
-            if (remoteSignatures == null || remoteSignatures.isEmpty()) {
-                 throw new CrossDeviceAuthenticationException(
-                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
-                        "No signatures found in payload for " + originatingPackage);
+            // check standard signatures first
+            final String standardVerificationError = verifySignatures(
+                    localPackageInfo, remoteCurrentSignatures, remotePastSignatures,
+                    payload.getSignatureSchemeVersion());
+            if (standardVerificationError == null) {
+                return;
             }
 
-            final Set<Signature> rSigs = Arrays.stream(localSignatures)
-                    .collect(Collectors.toSet());
-            final boolean signatureMatch = remoteSignatures.stream()
-                    .anyMatch(rSigs::contains);
-
-            if (!signatureMatch) {
-                throw new CrossDeviceAuthenticationException(
-                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
-                        "Signature mismatch for package " + originatingPackage);
+            // check trusted signer aliases if standard verification fails
+            Slog.d(TAG, "Standard signature verification failed: " + standardVerificationError);
+            final String trustedSignerError = verifyTrustedCertificate(
+                    originatingPackage, remoteCurrentSignatures);
+            if (trustedSignerError == null) {
+                return;
             }
 
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                    "Signature verification failed. \nStandard error: " + standardVerificationError
+                            + ". \nTrusted signer error: " + trustedSignerError);
         } catch (PackageManager.NameNotFoundException e) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
                     "Package " + originatingPackage + " is not installed on this device", e);
+        } catch (Throwable e) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                    "Failed to verify package and signatures", e);
+        }
+    }
+
+    @Nullable
+    private String verifySignatures(
+            @NonNull PackageInfo localPackageInfo,
+            @NonNull List<Signature> remoteCurrentSignatures,
+            @NonNull List<Signature> remotePastSignatures,
+            int signatureSchemeVersion) {
+        final SigningDetails localDetails = localPackageInfo.signingInfo.getSigningDetails();
+        if (remoteCurrentSignatures.size() > 1) {
+            // Multiple signers
+            if (!localPackageInfo.signingInfo.hasMultipleSigners()) {
+                return "Signature mismatch: remote has multiple signers, local does not";
+            }
+            if (localDetails == null
+                    || !Signature.areExactMatch(
+                            localDetails,
+                            remoteCurrentSignatures.toArray(new Signature[0]))) {
+                return "Signature mismatch: multiple signers do not match";
+            }
+        } else {
+            // Single signer case (potentially rotated)
+            if (localPackageInfo.signingInfo.hasMultipleSigners()) {
+                return "Signature mismatch: remote has single signer, local has multiple";
+            }
+            try {
+                final SigningDetails remoteDetails = new SigningDetails(
+                        remoteCurrentSignatures.toArray(new Signature[0]),
+                        signatureSchemeVersion,
+                        remotePastSignatures.toArray(new Signature[0])
+                );
+                if (localDetails == null || !localDetails.hasCommonAncestor(remoteDetails)) {
+                    return "Signature mismatch: apps do not share a common ancestor";
+                }
+            } catch (CertificateException e) {
+                return "Failed to reconstruct remote signing details: " + e.getMessage();
+            }
+        }
+
+        return null;
+    }
+
+    @Nullable
+    private String verifyTrustedCertificate(
+            @NonNull String localPackageName,
+            @NonNull List<Signature> remoteSignatures) {
+        try {
+            final PackageManager.Property property = mPackageManager.getProperty(
+                    AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES,
+                    localPackageName);
+            if (property == null || !property.isString()) {
+                return "Trusted certificates property is missing or invalid";
+            }
+
+            final String value = property.getString();
+            if (value == null || value.isEmpty()) {
+                return "Trusted certificates property is empty";
+            }
+            final String[] trustedCerts = value.split(",");
+            if (trustedCerts.length > 5) {
+                Slog.w(TAG, "Too many trusted certificates specified for " + localPackageName
+                        + ". Max allowed is 5. Only the first 5 will be checked.");
+            }
+
+            final int limit = Math.min(trustedCerts.length, 5);
+            for (int i = 0; i < limit; i++) {
+                String trustedCert = trustedCerts[i];
+                String cleanTrusted = trustedCert.trim().replace(":", "").toUpperCase();
+                for (Signature remoteSig : remoteSignatures) {
+                    String remoteHash = getSha256Fingerprint(remoteSig);
+                    if (cleanTrusted.equals(remoteHash)) {
+                        Slog.d(TAG, "Trusted certificate matched remote signature");
+                        return null;
+                    }
+                }
+            }
+
+            return "None of the trusted certificates matched the remote signature";
+        } catch (PackageManager.NameNotFoundException e) {
+            return "Trusted certificates property not found in manifest";
+        } catch (Throwable e) {
+            return "Failed to parse trusted certificates: " + e.getMessage();
+        }
+    }
+
+    private static String getSha256Fingerprint(@NonNull Signature signature) {
+        try {
+            final MessageDigest md = MessageDigest.getInstance("SHA-256");
+            final byte[] digest = md.digest(signature.toByteArray());
+            final StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                sb.append(String.format("%02X", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            Slog.e(TAG, "SHA-256 not available", e);
+            return "";
         }
     }
 
@@ -581,7 +704,8 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             if (!authPassed) {
                 throw new CrossDeviceAuthenticationException(
                         CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
-                        "Automotive must be secure and unlocked, or phone must be unlocked recently");
+                        "Automotive must be secure and unlocked, or phone must be unlocked"
+                            + " recently");
             }
         } else {
             throw new CrossDeviceAuthenticationException(

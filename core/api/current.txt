@@ -12253,6 +12253,7 @@ package android.content {
     field public static final String APP_OPS_SERVICE = "appops";
     field public static final String APP_SEARCH_SERVICE = "app_search";
     field public static final String AUDIO_SERVICE = "audio";
+    field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String AUTHENTICATION_POLICY_SERVICE = "authentication_policy";
     field @FlaggedApi("android.service.autofill.public_autofill_service_name") public static final String AUTOFILL_SERVICE = "autofill";
     field public static final String BATTERY_SERVICE = "batterymanager";
     field public static final int BIND_ABOVE_CLIENT = 8; // 0x8
@@ -42975,6 +42976,30 @@ package android.security.advancedprotection {
 
   public static interface AdvancedProtectionManager.Callback {
     method public void onAdvancedProtectionChanged(boolean);
+  }
+
+}
+
+package android.security.authenticationpolicy {
+
+  @FlaggedApi("android.security.secure_lockdown") public final class AuthenticationPolicyManager {
+    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public void createCrossDeviceAuthenticationRequest(@NonNull android.companion.DeviceId, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
+    field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES = "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_CERTIFICATES";
+    field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES = "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_PACKAGES";
+  }
+
+  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticationException extends Exception {
+    ctor public CrossDeviceAuthenticationException(int);
+    ctor public CrossDeviceAuthenticationException(int, @NonNull String);
+    ctor public CrossDeviceAuthenticationException(int, @NonNull String, @NonNull Throwable);
+    method public int getErrorCode();
+    field public static final int ERROR_DECRYPTION_FAILED = 2; // 0x2
+    field public static final int ERROR_INVALID_PACKAGE = 3; // 0x3
+    field public static final int ERROR_INVALID_TIMESTAMP = 4; // 0x4
+    field public static final int ERROR_NOT_IN_FOREGROUND = 6; // 0x6
+    field public static final int ERROR_SERIALIZATION_FAILED = 5; // 0x5
+    field public static final int ERROR_UNAUTHORIZED = 1; // 0x1
+    field public static final int ERROR_UNKNOWN = 0; // 0x0
   }
 
 }

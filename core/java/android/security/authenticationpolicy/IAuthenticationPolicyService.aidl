@@ -63,6 +63,10 @@ interface IAuthenticationPolicyService {
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     void isWatchRangingAvailable(in IProximityResultCallback resultCallback);
 
+    @RequiresNoPermission
+    void createCrossDeviceAuthenticationRequestForCaller(in DeviceId deviceId,
+            in ICreateCrossDeviceAuthenticationCallback callback);
+
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
     void createCrossDeviceAuthenticationRequest(in DeviceId deviceId,
             in String requestingPackageName,

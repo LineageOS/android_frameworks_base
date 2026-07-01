@@ -24,12 +24,14 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.companion.DeviceId;
 import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
-import android.util.Log;
+import android.util.Slog;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
@@ -44,6 +46,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -73,7 +76,9 @@ public class CrossDeviceAuthenticatedMessageParser {
             @NonNull String requestingPackageName) throws CrossDeviceAuthenticationException {
         try {
             // Gather calling package and lock state
-            Signature[] signatures = new Signature[0];
+            Signature[] currentSignatures = new Signature[0];
+            Signature[] pastSignatures = new Signature[0];
+            int schemeVersion = SigningDetails.SignatureSchemeVersion.UNKNOWN;
             try {
                 final PackageInfo packageInfo =
                         mPackageManager.getPackageInfo(
@@ -81,13 +86,32 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 PackageManager.PackageInfoFlags.of(
                                         PackageManager.GET_SIGNING_CERTIFICATES));
                 if (packageInfo != null && packageInfo.signingInfo != null) {
-                    signatures =
-                            packageInfo.signingInfo.hasMultipleSigners()
-                                    ? packageInfo.signingInfo.getApkContentsSigners()
-                                    : packageInfo.signingInfo.getSigningCertificateHistory();
+                    currentSignatures = packageInfo.signingInfo.getApkContentsSigners();
+                    final SigningDetails localDetails = packageInfo.signingInfo.getSigningDetails();
+                    if (localDetails != null) {
+                        schemeVersion = localDetails.getSignatureSchemeVersion();
+                    }
+                    if (!packageInfo.signingInfo.hasMultipleSigners()) {
+                        pastSignatures = packageInfo.signingInfo.getSigningCertificateHistory();
+                    }
                 }
             } catch (PackageManager.NameNotFoundException e) {
-                Log.e(TAG, "Package not found during serialization: " + requestingPackageName, e);
+                Slog.e(TAG, "Package not found during serialization: " + requestingPackageName, e);
+            }
+
+            List<String> aliases = new ArrayList<>();
+            try {
+                final PackageManager.Property property = mPackageManager.getProperty(
+                        AuthenticationPolicyManager.PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES,
+                        requestingPackageName);
+                if (property != null && property.isString()) {
+                    String value = property.getString();
+                    if (value != null && !value.isEmpty()) {
+                        aliases = Arrays.asList(value.split(","));
+                    }
+                }
+            } catch (PackageManager.NameNotFoundException e) {
+                Slog.w(TAG, "Aliases property could not be parsed", e);
             }
 
             final int userId = userHandle.getIdentifier();
@@ -104,13 +128,22 @@ public class CrossDeviceAuthenticatedMessageParser {
             final long callingPackageToken =
                     proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
             proto.write(CallingPackageProto.PACKAGE_NAME, requestingPackageName);
-            if (signatures != null) {
-                for (Signature sig : signatures) {
-                    proto.write(CallingPackageProto.SIGNATURES, sig.toByteArray());
+            if (currentSignatures != null) {
+                for (Signature sig : currentSignatures) {
+                    proto.write(CallingPackageProto.CURRENT_SIGNATURES, sig.toByteArray());
                 }
             }
+            if (pastSignatures != null) {
+                for (Signature sig : pastSignatures) {
+                    proto.write(CallingPackageProto.PAST_SIGNATURES, sig.toByteArray());
+                }
+            }
+            proto.write(CallingPackageProto.SIGNATURE_SCHEME_VERSION, schemeVersion);
             proto.write(CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND,
                     isCallingPackageInForeground(requestingPackageName));
+            for (String alias : aliases) {
+                proto.write(CallingPackageProto.PACKAGE_NAME_ALIASES, alias);
+            }
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -159,15 +192,32 @@ public class CrossDeviceAuthenticatedMessageParser {
             proto.write(
                     CrossDeviceAuthenticatedMessageProto.CallingPackageProto.PACKAGE_NAME,
                     deviceProps.getPackageName());
-            if (deviceProps.getSignatures() != null) {
-                for (Signature sig : deviceProps.getSignatures()) {
+            if (deviceProps.getCurrentSignatures() != null) {
+                for (Signature sig : deviceProps.getCurrentSignatures()) {
                     proto.write(
-                            CrossDeviceAuthenticatedMessageProto.CallingPackageProto.SIGNATURES,
+                            CallingPackageProto.CURRENT_SIGNATURES,
                             sig.toByteArray());
                 }
             }
+            if (deviceProps.getPastSignatures() != null) {
+                for (Signature sig : deviceProps.getPastSignatures()) {
+                    proto.write(
+                            CallingPackageProto.PAST_SIGNATURES,
+                            sig.toByteArray());
+                }
+            }
+            proto.write(
+                    CallingPackageProto.SIGNATURE_SCHEME_VERSION,
+                    deviceProps.getSignatureSchemeVersion());
             proto.write(CrossDeviceAuthenticatedMessageProto.CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND,
                     deviceProps.wasCallingPackageInForeground());
+            if (deviceProps.getCallingPackageAliases() != null) {
+                for (String alias : deviceProps.getCallingPackageAliases()) {
+                    proto.write(
+                            CallingPackageProto.PACKAGE_NAME_ALIASES,
+                            alias);
+                }
+            }
             proto.end(callingPackageToken);
 
             // Device characteristics
@@ -208,7 +258,10 @@ public class CrossDeviceAuthenticatedMessageParser {
 
         byte[] uuid = null;
         String packageName = null;
-        List<Signature> signatures = new ArrayList<>();
+        List<Signature> currentSignatures = new ArrayList<>();
+        List<Signature> pastSignatures = new ArrayList<>();
+        int signatureSchemeVersion = SigningDetails.SignatureSchemeVersion.UNKNOWN;
+        List<String> aliases = new ArrayList<>();
         boolean wasCallingPackageInForeground = false;
         boolean isDeviceSecure = false;
         boolean isDeviceLocked = false;
@@ -237,17 +290,27 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 case (int) CallingPackageProto.PACKAGE_NAME:
                                     packageName = proto.readString(CallingPackageProto.PACKAGE_NAME);
                                     break;
-                                case (int) CallingPackageProto.SIGNATURES:
-                                    signatures.add(
+                                case (int) CallingPackageProto.CURRENT_SIGNATURES:
+                                    currentSignatures.add(
                                             new Signature(
-                                                    proto.readBytes(
-                                                            CrossDeviceAuthenticatedMessageProto
-                                                                    .CallingPackageProto
-                                                                    .SIGNATURES)));
+                                                    proto.readBytes(CallingPackageProto.CURRENT_SIGNATURES)));
+                                    break;
+                                case (int) CallingPackageProto.PAST_SIGNATURES:
+                                    pastSignatures.add(
+                                            new Signature(
+                                                    proto.readBytes(CallingPackageProto.PAST_SIGNATURES)));
+                                    break;
+                                case (int) CallingPackageProto.SIGNATURE_SCHEME_VERSION:
+                                    signatureSchemeVersion = proto.readInt(
+                                            CallingPackageProto.SIGNATURE_SCHEME_VERSION);
                                     break;
                                 case (int) CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND:
                                     wasCallingPackageInForeground = proto.readBoolean(
                                             CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND);
+                                    break;
+                                case (int) CallingPackageProto.PACKAGE_NAME_ALIASES:
+                                    aliases.add(proto.readString(
+                                            CallingPackageProto.PACKAGE_NAME_ALIASES));
                                     break;
                             }
                         }
@@ -303,7 +366,10 @@ public class CrossDeviceAuthenticatedMessageParser {
                     case ProtoInputStream.NO_MORE_FIELDS:
                         return new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
                                 .setPackageName(packageName)
-                                .setSignatures(signatures)
+                                .setCurrentSignatures(currentSignatures)
+                                .setPastSignatures(pastSignatures)
+                                .setSignatureSchemeVersion(signatureSchemeVersion)
+                                .setCallingPackageAliases(aliases)
                                 .setWasCallingPackageInForeground(wasCallingPackageInForeground)
                                 .setTimestamp(timestamp)
                                 .setDevicePc(isPc)
@@ -331,7 +397,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                 .setDeviceLocked(internalPayload.isDeviceLocked())
                 .setTimestamp(internalPayload.getTimestamp())
                 .setCallingPackage(new CrossDeviceAuthenticatedMessage.CallingPackage(
-                        internalPayload.getPackageName(), internalPayload.getSignatures()))
+                        internalPayload.getPackageName(), internalPayload.getCurrentSignatures()))
                 .setWasCallingPackageInForeground(internalPayload.wasCallingPackageInForeground())
                 .build();
     }
@@ -342,7 +408,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                     ActivityManager.getService().getRunningAppProcesses();
 
             if (procs == null) {
-                Log.w(TAG, "No running app processes found");
+                Slog.w(TAG, "No running app processes found");
                 return false;
             }
 
@@ -358,7 +424,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                 }
             }
         } catch (RemoteException e) {
-            Log.w(TAG, "Failed to get running app processes", e);
+            Slog.w(TAG, "Failed to get running app processes", e);
         }
         return false;
     }

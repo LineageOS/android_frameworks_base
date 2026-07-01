@@ -111,7 +111,10 @@ public class CrossDeviceAuthenticationCache {
         // Overwrite the timestamp with the local arrival timestamp
         return new CrossDeviceAuthenticationSourceDeviceInfo.Builder(entry.mInfo.getUuid())
                 .setPackageName(entry.mInfo.getPackageName())
-                .setSignatures(entry.mInfo.getSignatures())
+                .setCurrentSignatures(entry.mInfo.getCurrentSignatures())
+                .setPastSignatures(entry.mInfo.getPastSignatures())
+                .setSignatureSchemeVersion(entry.mInfo.getSignatureSchemeVersion())
+                .setCallingPackageAliases(entry.mInfo.getCallingPackageAliases())
                 .setWasCallingPackageInForeground(entry.mInfo.wasCallingPackageInForeground())
                 .setTimestamp(Instant.ofEpochMilli(entry.mTimestamp))
                 .setDevicePc(entry.mInfo.isDevicePc())

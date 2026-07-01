@@ -5601,8 +5601,7 @@ public abstract class Context {
      * @see #getSystemService
      * @see android.security.authenticationpolicy.AuthenticationPolicyManager
      */
-    @SystemApi
-    @FlaggedApi(FLAG_SECURE_LOCKDOWN)
+    @FlaggedApi(android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN)
     public static final String AUTHENTICATION_POLICY_SERVICE = "authentication_policy";
 
     /**
