@@ -40,7 +40,6 @@ import java.util.Objects;
  * <p>Alert message can be sent from a radio station of technologies such as HD radio to
  * the radio users for some emergency events (see ITU-T X.1303 bis for more info).
  */
-@FlaggedApi(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
 @SystemApi
 public final class RadioAlert implements Parcelable {
 

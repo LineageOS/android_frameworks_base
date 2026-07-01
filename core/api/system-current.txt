@@ -8075,7 +8075,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.ProgramSelector.Identifier> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public final class RadioAlert implements android.os.Parcelable {
+  public final class RadioAlert implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.AlertInfo> getInfoList();
     method public int getMessageType();
@@ -8117,7 +8117,7 @@ package android.hardware.radio {
     field public static final int URGENCY_UNKNOWN = 4; // 0x4
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.AlertArea implements android.os.Parcelable {
+  public static final class RadioAlert.AlertArea implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.Geocode> getGeocodes();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.Polygon> getPolygons();
@@ -8125,7 +8125,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.AlertArea> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.AlertInfo implements android.os.Parcelable {
+  public static final class RadioAlert.AlertInfo implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.AlertArea> getAreas();
     method @NonNull public int[] getCategories();
@@ -8138,7 +8138,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.AlertInfo> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.Coordinate implements android.os.Parcelable {
+  public static final class RadioAlert.Coordinate implements android.os.Parcelable {
     method public int describeContents();
     method @FloatRange(from=-90.0, to=90.0) public double getLatitude();
     method @FloatRange(from=-180.0, to=180.0) public double getLongitude();
@@ -8146,7 +8146,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.Coordinate> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.Geocode implements android.os.Parcelable {
+  public static final class RadioAlert.Geocode implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public String getValue();
     method @NonNull public String getValueName();
@@ -8154,7 +8154,7 @@ package android.hardware.radio {
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.radio.RadioAlert.Geocode> CREATOR;
   }
 
-  @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") public static final class RadioAlert.Polygon implements android.os.Parcelable {
+  public static final class RadioAlert.Polygon implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<android.hardware.radio.RadioAlert.Coordinate> getCoordinates();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -8296,7 +8296,7 @@ package android.hardware.radio {
 
   public static class RadioManager.ProgramInfo implements android.os.Parcelable {
     method public int describeContents();
-    method @FlaggedApi("android.hardware.radio.hd_radio_emergency_alert_system") @Nullable public android.hardware.radio.RadioAlert getAlert();
+    method @Nullable public android.hardware.radio.RadioAlert getAlert();
     method @Deprecated public int getChannel();
     method @Nullable public android.hardware.radio.ProgramSelector.Identifier getLogicallyTunedTo();
     method public android.hardware.radio.RadioMetadata getMetadata();
