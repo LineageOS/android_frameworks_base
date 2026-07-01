@@ -132,3 +132,31 @@ android_test {
         "libcrypto",
     ],
 }
+
+android_test {
+    name: "TrustTokenBenchmarksDevice",
+    defaults: ["trust_token_tests_defaults"],
+    manifest: "configs/AndroidManifest-benchmark.xml",
+    test_config: "configs/AndroidTest-benchmark.xml",
+    srcs: [
+        "src-benchmark/**/*.java",
+    ],
+    static_libs: [
+        "android.security.flags-aconfig-java",
+        "androidx.benchmark_benchmark-common",
+        "androidx.benchmark_benchmark-junit4",
+        "androidx.benchmark_benchmark-macro",
+        "androidx.benchmark_benchmark-macro-junit4",
+        "collector-device-lib",
+        "platform-parametric-runner-lib-no-robo",
+        "services.core",
+    ],
+    required: ["perf-setup"],
+    test_suites: ["general-tests"],
+    // The tests cannot load the system's private native libraries, so we
+    // need to include them in the APK.
+    jni_libs: [
+        "libtrust_token_jni",
+        "libcrypto",
+    ],
+}
