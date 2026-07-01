@@ -330,6 +330,8 @@ public class CachedAppOptimizer {
     @VisibleForTesting static final long DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB = 150 * 1024L;
     @VisibleForTesting static final int DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB = 60;
     @VisibleForTesting static final int DEFAULT_ZRAM_WRITEBACK_DMABUF_MEM_THRESHOLD_KB = 0;
+    // The window length for zRAM writeback alarms to allow batching (10 minutes)
+    private static final long ZRAM_WRITEBACK_ALARM_WINDOW_MS = 10 * 60 * 1000;
     @VisibleForTesting static final long DEFAULT_COMPACT_THROTTLE_MIN_OOM_ADJ = CACHED_APP_MIN_ADJ;
     @VisibleForTesting static final long DEFAULT_COMPACT_THROTTLE_MAX_OOM_ADJ = CACHED_APP_MAX_ADJ;
     // The sampling rate to push app compaction events into statsd for upload.
@@ -2401,10 +2403,18 @@ public class CachedAppOptimizer {
                         AlarmManager alarmManager = Flags.zramWritebackUseAlarmManager()
                                 && !mZramWritebackForceDisableAlarmManager
                                 ? mAm.mContext.getSystemService(AlarmManager.class) : null;
+                        // We use AlarmManager to track the delay in ELAPSED_REALTIME,
+                        // which continues counting even while the device is asleep (unlike
+                        // Handlers, which stop counting during CPU sleep).
                         if (alarmManager != null) {
-                            alarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                            // We use setWindow to specify an inexact alarm window. Since precise
+                            // timing isn't required for zRAM writeback, this allows the OS to
+                            // align and batch this alarm with other system alarms to reduce
+                            // CPU wakeups and save power.
+                            alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME,
                                     SystemClock.elapsedRealtime()
                                             + mZramWritebackWaitSeconds * 1000,
+                                    ZRAM_WRITEBACK_ALARM_WINDOW_MS,
                                     "ZramWriteback",
                                     () -> maybeWritebackZram(data.app(), data.pid(),
                                             data.processName(), data.packageName(),
