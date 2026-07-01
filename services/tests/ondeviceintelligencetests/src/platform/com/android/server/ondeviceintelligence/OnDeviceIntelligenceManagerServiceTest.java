@@ -22,11 +22,16 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.ActivityManager;
+import android.app.ondeviceintelligence.Feature;
+import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
+import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -36,6 +41,7 @@ import android.os.UserHandle;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.internal.infra.AndroidFuture;
 import com.android.server.FgThread;
 
 import org.junit.Before;
@@ -45,14 +51,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
 public class OnDeviceIntelligenceManagerServiceTest {
@@ -96,6 +97,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE;
         mMockServiceInfo.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
 
+        when(mMockContext.bindService(any(), anyInt(), any(), any()))
+                .thenReturn(true);
         mService = new OnDeviceIntelligenceManagerService(mMockContext);
         mService.ensureRemoteInferenceServiceInitialized(true);
 
@@ -225,6 +228,29 @@ public class OnDeviceIntelligenceManagerServiceTest {
         FgThread.getHandler().post(latch::countDown);
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new TimeoutException("Timed out waiting for foreground thread.");
+        }
+    }
+
+    @Test
+    public void testScanContent_trackJobs() throws Exception {
+        android.os.IBinder binder = mService.getOnDeviceIntelligenceManagerService();
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(binder);
+
+        int callingUid = android.os.Binder.getCallingUid();
+        Feature feature = new Feature.Builder(1).build();
+        android.app.ondeviceintelligence.Content content =
+                new android.app.ondeviceintelligence.Content(java.util.List.of());
+        ProtectionRequest request = new ProtectionRequest(content);
+        AndroidFuture<Void> cancellationSignalFuture = new AndroidFuture<>();
+
+        service.scanContent(
+                feature, request, cancellationSignalFuture, mock(IContentProtectionCallback.class));
+
+        synchronized (mService.mPriorityBindingLock) {
+            assertEquals("Jobs map: " + mService.mJobCountsByUid + ", callingUid: " + callingUid,
+                    1, (int) mService.mJobCountsByUid.getOrDefault(callingUid, 0));
+            mService.mJobCountsByUid.clear();
         }
     }
 }

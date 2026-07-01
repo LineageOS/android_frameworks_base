@@ -31,6 +31,7 @@ import android.app.ondeviceintelligence.embedding.IEmbeddingModelListCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
 
 
 /**
@@ -59,4 +60,6 @@ oneway interface IOnDeviceIntelligenceService {
     void fetchEmbeddingModel(int callerUid, in String modelSignature, in IEmbeddingModelCallback callback);
     void listImageDescriptionModels(int callerUid, in IImageDescriptionModelListCallback callback);
     void fetchImageDescriptionModel(int callerUid, in String modelSignature, in IImageDescriptionModelCallback callback);
+    void fetchContentProtectionModel(int callerUid, in IContentProtectionModelCallback callback);
 }
+

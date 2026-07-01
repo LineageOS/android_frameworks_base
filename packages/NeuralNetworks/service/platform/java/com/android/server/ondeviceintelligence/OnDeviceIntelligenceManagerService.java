@@ -32,7 +32,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
-import android.app.AppGlobals;
 import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.DownloadCallback;
 import android.app.ondeviceintelligence.Feature;
@@ -40,24 +39,27 @@ import android.app.ondeviceintelligence.FeatureDetails;
 import android.app.ondeviceintelligence.IDownloadCallback;
 import android.app.ondeviceintelligence.IFeatureCallback;
 import android.app.ondeviceintelligence.IFeatureDetailsCallback;
+import android.app.ondeviceintelligence.ILifecycleListener;
 import android.app.ondeviceintelligence.IListFeaturesCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
 import android.app.ondeviceintelligence.IProcessingSignal;
 import android.app.ondeviceintelligence.IResponseCallback;
 import android.app.ondeviceintelligence.IStreamingResponseCallback;
 import android.app.ondeviceintelligence.ITokenInfoCallback;
-import android.app.ondeviceintelligence.ILifecycleListener;
 import android.app.ondeviceintelligence.InferenceInfo;
+import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
+import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
+import android.app.ondeviceintelligence.contentprotection.IContentProtectionModelCallback;
+import android.app.ondeviceintelligence.contentprotection.ProtectionRequest;
+import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.embedding.IEmbeddingCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelCallback;
 import android.app.ondeviceintelligence.embedding.IEmbeddingModelListCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelCallback;
 import android.app.ondeviceintelligence.imagedescription.IImageDescriptionModelListCallback;
-import android.app.ondeviceintelligence.embedding.EmbeddingRequest;
 import android.app.ondeviceintelligence.imagedescription.ImageDescriptionRequest;
-import android.app.ondeviceintelligence.OnDeviceIntelligenceManager;
-import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -72,11 +74,10 @@ import android.os.ICancellationSignal;
 import android.os.IRemoteCallback;
 import android.os.Looper;
 import android.os.Message;
-import android.os.RemoteCallbackList;
-import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteCallback;
+import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
@@ -118,11 +119,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * This is the system service for handling calls on the
@@ -174,7 +173,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
     private final Context mContext;
     protected final Object mLock = new Object();
-    private final Object mPriorityBindingLock = new Object();
+    @VisibleForTesting
+    final Object mPriorityBindingLock = new Object();
 
     private final InferenceInfoStore mInferenceInfoStore;
     private final ServiceThread mServiceThread;
@@ -1015,6 +1015,47 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             }
 
             @Override
+            public void fetchContentProtectionModel(IContentProtectionModelCallback callback)
+                    throws RemoteException {
+                mContext.enforceCallingPermission(
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, TAG);
+                int callerUid = Binder.getCallingUid();
+                Slog.i(TAG, "OnDeviceIntelligenceManagerInternal fetchContentProtectionModel");
+                Objects.requireNonNull(callback);
+                var executor =
+                        new IntelligenceServiceExecutor.Builder()
+                                .onFailure(
+                                        type -> {
+                                            switch (type) {
+                                                case SERVICE_UNAVAILABLE ->
+                                                        callback.onFailure(
+                                                                STATUS_UNAVAILABLE,
+                                                                "OnDeviceIntelligenceManagerService"
+                                                                    + " is unavailable",
+                                                                PersistableBundle.EMPTY);
+                                                case REMOTE_FAILURE ->
+                                                        callback.onFailure(
+                                                                STATUS_CONNECTION_FAILED,
+                                                                "Remote call failed",
+                                                                PersistableBundle.EMPTY);
+                                                case TIMEOUT ->
+                                                        callback.onFailure(
+                                                                STATUS_TIMEOUT,
+                                                                "Remote call timed out",
+                                                                PersistableBundle.EMPTY);
+                                            }
+                                        })
+                                .build();
+                var unused = executor.execute(
+                        service -> {
+                            AndroidFuture<Void> future = new AndroidFuture<>();
+                            service.fetchContentProtectionModel(callerUid,
+                                    CallbackUtil.wrapWithCompletion(callback, future));
+                            return future.orTimeout(getIdleTimeoutMs(), TimeUnit.MILLISECONDS);
+                        });
+            }
+
+            @Override
             public void fetchImageDescriptionModel(String modelSignature,
                     IImageDescriptionModelCallback callback)
                     throws RemoteException {
@@ -1236,6 +1277,81 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                                 request.close();
                             } catch (Exception e) {
                                 Slog.w(TAG, "Error closing ImageDescriptionRequest", e);
+                            }
+                        });
+                    }
+                }
+            }
+
+            @Override
+            public void scanContent(
+                    Feature feature,
+                    ProtectionRequest request,
+                    AndroidFuture cancellationSignalFuture,
+                    IContentProtectionCallback callback)
+                    throws RemoteException {
+                mContext.enforceCallingPermission(
+                        Manifest.permission.USE_ON_DEVICE_INTELLIGENCE, TAG);
+                AndroidFuture<?> result = null;
+                int callerUid = Binder.getCallingUid();
+                try {
+                    Slog.i(TAG, "OnDeviceIntelligenceManagerInternal scanContent");
+                    Objects.requireNonNull(feature);
+                    Objects.requireNonNull(request);
+                    Objects.requireNonNull(callback);
+                    var executor =
+                            new InferenceServiceExecutor.Builder()
+                                    .onFailure(
+                                            type -> {
+                                                switch (type) {
+                                                    case SERVICE_UNAVAILABLE ->
+                                                            callback.onFailure(
+                                                                    STATUS_UNAVAILABLE,
+                                                                "OnDeviceIntelligenceManagerService"
+                                                                        + " is unavailable",
+                                                                    PersistableBundle.EMPTY);
+                                                    case REMOTE_FAILURE ->
+                                                            callback.onFailure(
+                                                                    STATUS_CONNECTION_FAILED,
+                                                                    "Remote call failed",
+                                                                    PersistableBundle.EMPTY);
+                                                    case TIMEOUT ->
+                                                            callback.onFailure(
+                                                                    STATUS_TIMEOUT,
+                                                                    "Remote call timed out",
+                                                                    PersistableBundle.EMPTY);
+                                                }
+                                            })
+                                    .build();
+                    result = executor.execute(
+                            service -> {
+                                AndroidFuture<Void> future = new AndroidFuture<>();
+                                try {
+                                    service.scanContent(
+                                            callerUid,
+                                            feature,
+                                            request,
+                                            wrapCancellationFuture(cancellationSignalFuture),
+                                            CallbackUtil.wrapWithCompletion(callback, future));
+                                } finally {
+                                    resourceClosingExecutor.execute(() -> {
+                                        try {
+                                            request.close();
+                                        } catch (Exception e) {
+                                            Slog.w(TAG, "Error closing ProtectionRequest", e);
+                                        }
+                                    });
+                                }
+                                return future.orTimeout(getIdleTimeoutMs(), TimeUnit.MILLISECONDS);
+                            });
+                    trackInferenceJob(callerUid, result);
+                } finally {
+                    if (result == null) {
+                        resourceClosingExecutor.execute(() -> {
+                            try {
+                                request.close();
+                            } catch (Exception e) {
+                                Slog.w(TAG, "Error closing ProtectionRequest", e);
                             }
                         });
                     }
