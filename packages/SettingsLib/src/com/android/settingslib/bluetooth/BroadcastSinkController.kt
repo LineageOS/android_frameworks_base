@@ -89,6 +89,7 @@ constructor(
         val broadcastCode: ByteArray?,
         val selectedChannels: Long,
         val silenceAudio: Boolean = false,
+        val retryCount: Int = 0,
     )
 
     @Volatile private var targetSession: TargetSession? = null
@@ -106,6 +107,8 @@ constructor(
     private var syncedBroadcastId: Int? = null
     private var isSyncInProgress = false
 
+    private var isRetryScheduled = false
+
     private var audioPolicy: AudioPolicy? = null
     private var audioRecord: AudioRecord? = null
     private var audioRecordReadThread: Thread? = null
@@ -120,6 +123,43 @@ constructor(
                 isSearchTimingOut = true
             }
             localLeBroadcastSink?.stopSearchingForSources()
+            scheduleRetry(targetId, BluetoothStatusCodes.ERROR_TIMEOUT)
+        }
+    }
+
+    private val retryReconcileRunnable = Runnable {
+        Log.d(TAG, "retryReconcileRunnable: Retrying local sink sync...")
+        synchronized(lock) { isRetryScheduled = false }
+        reconcileLocalSinkState()
+    }
+
+    private fun scheduleRetry(broadcastId: Int, reason: Int) {
+        synchronized(lock) {
+            if (isRetryScheduled) {
+                Log.d(TAG, "scheduleRetry: Retry already scheduled, ignoring request.")
+                return
+            }
+            val currentTarget = targetSession
+            if (currentTarget == null) {
+                Log.d(TAG, "scheduleRetry: No target session, skipping retry schedule.")
+                return
+            }
+            if (currentTarget.broadcastId != broadcastId) {
+                Log.d(TAG, "scheduleRetry: Target session ID mismatch, skipping retry.")
+                return
+            }
+            if (currentTarget.retryCount >= MAX_RETRY_LIMIT) {
+                Log.w(TAG, "scheduleRetry: Max retry limit reached, failing sync.")
+                mainHandler.post { handleSyncFailureAndNotify(broadcastId, reason) }
+                return
+            }
+            targetSession = currentTarget.copy(retryCount = currentTarget.retryCount + 1)
+            isRetryScheduled = true
+            Log.d(
+                TAG,
+                "scheduleRetry: Scheduling retry in 5s (retryCount=${targetSession?.retryCount})",
+            )
+            mainHandler.postDelayed(retryReconcileRunnable, RETRY_DELAY_MS)
         }
     }
 
@@ -132,8 +172,10 @@ constructor(
         isSearching = false
         targetSourceFound = false
         isSearchTimingOut = false
+        isRetryScheduled = false
         isSyncInProgress = false
         mainHandler.removeCallbacks(searchTimeoutRunnable)
+        mainHandler.removeCallbacks(retryReconcileRunnable)
     }
 
     private val captioningManager: CaptioningManager? =
@@ -382,7 +424,9 @@ constructor(
                     synchronized(lock) {
                         syncedBroadcastId = broadcastId
                         isSyncInProgress = false
+                        isRetryScheduled = false
                     }
+                    mainHandler.removeCallbacks(retryReconcileRunnable)
                     callbacks.forEach { it.onSourceStreamSynced(broadcastId) }
                 }
             }
@@ -393,6 +437,21 @@ constructor(
                     synchronized(lock) {
                         syncedBroadcastId = null
                         isSyncInProgress = false
+                    }
+                    val streamingId = getStreamingBroadcastId()
+                    val isLiveCaptionEnabled = isLiveCaptionEnabled()
+                    if (isLiveCaptionEnabled && streamingId == broadcastId) {
+                        Log.e(TAG, "onSourceStreamSyncFailed: Headsets streaming target, retry...")
+                        scheduleRetry(broadcastId, reason)
+                    } else if (isLiveCaptionEnabled && streamingId != null) {
+                        Log.d(
+                            TAG,
+                            "onSourceStreamSyncFailed: target changed, reconciling immediately.",
+                        )
+                        reconcileLocalSinkState()
+                    } else {
+                        Log.d(TAG, "onSourceStreamSyncFailed: Sync failed, cleanup session.")
+                        handleSyncFailureAndNotify(broadcastId, reason)
                     }
 
                     var shouldUnregister = false
@@ -405,7 +464,6 @@ constructor(
                     if (shouldUnregister) {
                         unregisterAudioPolicy()
                     }
-                    callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, reason) }
                 }
             }
 
@@ -490,6 +548,10 @@ constructor(
             mainHandler.post { reconcileLocalSinkState() }
             return
         }
+
+        synchronized(lock) { isRetryScheduled = false }
+        mainHandler.removeCallbacks(retryReconcileRunnable)
+
         val captionEnabled = isLiveCaptionEnabled()
         val streamingId = getStreamingBroadcastId()
         val isStreaming = streamingId != null
@@ -645,7 +707,13 @@ constructor(
         synchronized(lock) {
             if (targetSession?.broadcastId == broadcastId) {
                 targetSession =
-                    TargetSession(broadcastId, broadcastCode, selectedChannels, silenceAudio)
+                    TargetSession(
+                        broadcastId,
+                        broadcastCode,
+                        selectedChannels,
+                        silenceAudio,
+                        targetSession?.retryCount ?: 0,
+                    )
                 sessionValid = true
             }
         }
@@ -787,7 +855,7 @@ constructor(
         }
         mainHandler.removeCallbacks(searchTimeoutRunnable)
         if (targetId != null) {
-            handleSyncFailureAndNotify(targetId!!, reason)
+            scheduleRetry(targetId!!, reason)
         }
     }
 
@@ -878,7 +946,36 @@ constructor(
             startSearchFallback(broadcastId, result)
             return
         }
+
+        if (isRetriableError(result)) {
+            val errorMsg =
+                if (result == BluetoothStatusCodes.ERROR_ANOTHER_ACTIVE_REQUEST) {
+                    "Another active request in progress"
+                } else {
+                    "Retriable error $result"
+                }
+            Log.w(TAG, "handleSyncResult: $errorMsg, cleaning up and retrying in 5s...")
+            var shouldUnregister = false
+            synchronized(lock) {
+                isSyncInProgress = false
+                if (useAudioPolicyForCurrentSync) {
+                    shouldUnregister = true
+                    useAudioPolicyForCurrentSync = false
+                }
+            }
+            if (shouldUnregister) {
+                unregisterAudioPolicy()
+            }
+            scheduleRetry(broadcastId, result)
+            return
+        }
+
         handleSyncFailureAndNotify(broadcastId, result)
+    }
+
+    private fun isRetriableError(result: Int): Boolean {
+        return result == BluetoothStatusCodes.ERROR_ANOTHER_ACTIVE_REQUEST ||
+            result == BluetoothStatusCodes.ERROR_UNKNOWN
     }
 
     private fun registerAudioPolicyIfNeeded(broadcastId: Int, silenceAudio: Boolean): Boolean {
@@ -1118,5 +1215,7 @@ constructor(
         private const val BIS_INDEX_NONE = 0L
         private const val BIS_INDEX_DEFAULT = 1L
         private const val INVALID_BIS_INDEX_MASK = 0xFFFFFFFFL
+        private const val RETRY_DELAY_MS = 5000L
+        private const val MAX_RETRY_LIMIT = 3
     }
 }
