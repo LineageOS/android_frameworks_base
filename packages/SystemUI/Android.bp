@@ -522,6 +522,7 @@ android_library {
         "SystemUI-shared-utils",
         "SystemUI-statsd",
         "SystemUI-tags",
+        "SystemUI_tunable",
         "SystemUIClocks-CommonLib",
         "SystemUICommon",
         "SystemUICustomizationLib",
@@ -645,6 +646,7 @@ android_library {
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
         "libmonet",
+        "libprotobuf-java-lite",
         "libprotobuf-java-nano",
         "lottie",
         "lottie_compose",
@@ -1361,4 +1363,22 @@ filegroup {
 filegroup {
     name: "sysui-android-bp-files",
     srcs: ["**/Android.bp"],
+}
+
+genrule {
+    name: "SystemUI_tunable_gen",
+    defaults: ["tunable_definitions_gen_defaults"],
+    srcs: [
+        "tunable/**/*.defaults.txtpb",
+        "tunable/**/*.proto",
+    ],
+    out: ["SystemUI_tunable_definitions.srcjar"],
+}
+
+java_library {
+    name: "SystemUI_tunable",
+    defaults: ["tunable_definitions_defaults"],
+    srcs: [
+        ":SystemUI_tunable_gen",
+    ],
 }
