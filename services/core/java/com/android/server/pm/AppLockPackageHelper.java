@@ -16,12 +16,20 @@
 
 package com.android.server.pm;
 
+import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED;
+import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_UPDATES;
+import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_LOCKED_APP_REINSTALLED;
+import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_UNKNOWN;
+import static com.android.internal.util.FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_USER_SETTINGS;
+
 import android.Manifest;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
+import android.app.StatsManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
@@ -42,11 +50,13 @@ import android.util.Log;
 import android.util.PackageUtils;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.StatsEvent;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.AppLockActivity;
 import com.android.internal.pm.pkg.component.ParsedActivity;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
 import com.android.server.pm.pkg.AndroidPackage;
@@ -55,8 +65,11 @@ import com.android.server.pm.pkg.PackageUserStateInternal;
 import com.android.server.pm.pkg.mutate.PackageStateMutator;
 import com.android.server.pm.pkg.mutate.PackageUserStateWrite;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
 /** Helper class for PackageManager to handle logic related to App Lock */
@@ -68,6 +81,7 @@ public final class AppLockPackageHelper {
     private final PackageManagerService mPms;
     private final BroadcastHelper mBroadcastHelper;
     private final Injector mInjector;
+    private final AppLockFrameworkStatsLogger mFrameworkStatsLogger;
 
     private static Boolean sIsSupportedDeviceForAppLock = null;
     private static ArraySet<String> sAppLockExemptPackages = null;
@@ -77,6 +91,27 @@ public final class AppLockPackageHelper {
     private final SparseArray<ArrayMap<String, byte[]>> mUninstalledPackagesWithAppLockEnabled =
             new SparseArray<>();
 
+    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_UNKNOWN =
+            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_UNKNOWN;
+    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_USER_SETTINGS =
+            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_USER_SETTINGS;
+    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_UPDATES =
+            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_UPDATES;
+    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED =
+            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED;
+    private static final int APP_LOCK_ENABLED_STATE_CHANGE_REASON_LOCKED_APP_REINSTALLED =
+            APP_LOCK_ENABLED_STATE_CHANGED__CHANGE_REASON__CHANGE_REASON_LOCKED_APP_REINSTALLED;
+
+    @IntDef(prefix = {"APP_LOCK_ENABLED_STATE_CHANGE_REASON_"}, value = {
+            APP_LOCK_ENABLED_STATE_CHANGE_REASON_UNKNOWN,
+            APP_LOCK_ENABLED_STATE_CHANGE_REASON_USER_SETTINGS,
+            APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_UPDATES,
+            APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED,
+            APP_LOCK_ENABLED_STATE_CHANGE_REASON_LOCKED_APP_REINSTALLED,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    private @interface AppLockEnabledStateChangeReason {}
+
     @VisibleForTesting
     @SuppressWarnings("StaticAssignmentInConstructor") // Test constructor only
     AppLockPackageHelper(Context context, PackageManagerService packageManagerService,
@@ -85,6 +120,7 @@ public final class AppLockPackageHelper {
         mPms = packageManagerService;
         mBroadcastHelper = broadcastHelper;
         mInjector = injector;
+        mFrameworkStatsLogger = injector.getAppLockFrameworkStatsLogger();
         // Reset the static cached value to ensure that each test starts with a clean slate.
         sIsSupportedDeviceForAppLock = null;
     }
@@ -119,6 +155,13 @@ public final class AppLockPackageHelper {
     public AppLockPackageHelper(Context context, PackageManagerService packageManagerService,
             BroadcastHelper broadcastHelper) {
         this(context, packageManagerService, broadcastHelper, new InjectorImpl());
+    }
+
+    /**
+     * Called when the system is ready to perform late initialization.
+     */
+    public void systemReady() {
+        registerStatsCallback();
     }
 
     // Use the static version to set the ApplicationInfo field
@@ -377,7 +420,8 @@ public final class AppLockPackageHelper {
         }
         // Otherwise, disable App Lock for all packages for the user
         final List<String> packages = getAppLockEnabledPackages(snapshot, userId);
-        storeAppLockStateForMultiplePackages(packages, userId, /* enabled= */ false);
+        storeAppLockStateForMultiplePackages(snapshot, packages, userId, /* enabled= */ false,
+                APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED);
         synchronized (mUninstalledPackagesWithAppLockEnabled) {
             mUninstalledPackagesWithAppLockEnabled.remove(userId);
         }
@@ -424,30 +468,47 @@ public final class AppLockPackageHelper {
                     callingUid, "setPackageAppLockEnabled can only be called by the system");
         }
 
-        Computer snapshot = snapshotSupplier.get();
-        boolean currentEnabled = isPackageAppLockEnabled(snapshot, packageName, userId);
-        boolean canSetPackageAppLockEnabledState = isAppLockSupported(packageName, userId, snapshot)
-                && mInjector.isDeviceSecure(mContext, userId);
+        final Computer snapshot = snapshotSupplier.get();
+        // Enforce package visibility check. Non-system/non-root callers (such as test apps with
+        // the TEST_LOCK_APPS permission) must only be allowed to modify the App Lock state of
+        // packages they have visibility to.
+        final PackageStateInternal packageState = snapshot.getPackageStateFiltered(
+                packageName, callingUid, userId);
+        if (packageState == null) {
+            if (DEBUG) {
+                Slog.d(TAG, "packageName=" + packageName
+                        + " not found or not visible to callingUid=" + callingUid);
+            }
+            return false;
+        }
+        // Resolve package UID using appId from PackageStateInternal
+        final int packageUid = UserHandle.getUid(userId, packageState.getAppId());
+        final boolean currentEnabled = isPackageAppLockEnabled(snapshot, packageName, userId);
+        final boolean isDeviceSecure = mInjector.isDeviceSecure(mContext, userId);
+        final boolean canSetPackageAppLockEnabledState =
+                isAppLockSupported(packageName, userId, snapshot) && isDeviceSecure;
 
-        // TODO(b/454876719): proactively listen to events that could disable App Lock, e.g. user
-        // removal, device credential removal, an app becoming headless, etc. and update App Lock
-        // enablement state accordingly
         if (!canSetPackageAppLockEnabledState) {
             // Disable App Lock for the package, because the conditions to keep App Lock enabled are
             // no longer satisfied.
             if (currentEnabled) {
-                storeAppLockState(packageName, userId, /* enabled= */ false);
+                final int reason = !isDeviceSecure
+                        ? APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_CREDENTIAL_CHANGED
+                        : APP_LOCK_ENABLED_STATE_CHANGE_REASON_DEVICE_UPDATES;
+                storeAppLockState(packageName, packageUid, userId, /* enabled= */ false, reason);
             }
             return !enabled;
         }
 
         if (enabled != currentEnabled) {
-            storeAppLockState(packageName, userId, enabled);
+            storeAppLockState(packageName, packageUid, userId, enabled,
+                    APP_LOCK_ENABLED_STATE_CHANGE_REASON_USER_SETTINGS);
         }
         return true;
     }
 
-    private void storeAppLockState(String packageName, int userId, boolean enabled) {
+    private void storeAppLockState(String packageName, int packageUid, int userId,
+            boolean enabled, @AppLockEnabledStateChangeReason int stateChangeReason) {
         PackageStateMutator.InitialState state = mPms.recordInitialState();
         mPms.commitPackageStateMutation(state, mutator -> {
             final PackageUserStateWrite userState = mutator.forPackage(packageName).userState(
@@ -456,10 +517,12 @@ public final class AppLockPackageHelper {
         });
         mPms.scheduleWritePackageRestrictions(userId);
         mBroadcastHelper.sendPackageAppLockStateChangedForUser(packageName, userId, enabled);
+        mFrameworkStatsLogger.logEnabledStateChanged(packageUid, enabled, stateChangeReason);
     }
 
-    private void storeAppLockStateForMultiplePackages(@NonNull List<String> packages, int userId,
-            boolean enabled) {
+    private void storeAppLockStateForMultiplePackages(@NonNull Computer snapshot,
+            @NonNull List<String> packages, int userId, boolean enabled,
+            @AppLockEnabledStateChangeReason int stateChangeReason) {
         if (packages.isEmpty()) {
             return;
         }
@@ -472,10 +535,17 @@ public final class AppLockPackageHelper {
             }
         });
         mPms.scheduleWritePackageRestrictions(userId);
+
         for (int i = packages.size() - 1; i >= 0; i--) {
             final String packageName = packages.get(i);
-            mBroadcastHelper.sendPackageAppLockStateChangedForUser(packageName, userId,
-                    enabled);
+            mBroadcastHelper.sendPackageAppLockStateChangedForUser(packageName, userId, enabled);
+            // Resolve package UID from PackageStateInternal. This is a system-initiated cleanup
+            // path (device credential removal), so package visibility filtering is not applicable.
+            final PackageStateInternal packageState = snapshot.getPackageStateInternal(packageName);
+            final int packageUid = packageState != null
+                    ? UserHandle.getUid(userId, packageState.getAppId())
+                    : Process.INVALID_UID;
+            mFrameworkStatsLogger.logEnabledStateChanged(packageUid, enabled, stateChangeReason);
         }
     }
 
@@ -540,7 +610,12 @@ public final class AppLockPackageHelper {
                     packageName, digest, PackageManager.CERT_INPUT_SHA256);
 
             if (signaturesMatch && mInjector.isDeviceSecure(mContext, userId)) {
-                storeAppLockState(packageName, userId, /* enabled= */ true);
+                // Resolve package UID using appId from PackageStateInternal. This is a
+                // system-initiated package restore path, so package visibility filtering is not
+                // applicable.
+                final int packageUid = UserHandle.getUid(userId, ps.getAppId());
+                storeAppLockState(packageName, packageUid, userId, /* enabled= */ true,
+                        APP_LOCK_ENABLED_STATE_CHANGE_REASON_LOCKED_APP_REINSTALLED);
                 synchronized (mUninstalledPackagesWithAppLockEnabled) {
                     ArrayMap<String, byte[]> packages = mUninstalledPackagesWithAppLockEnabled.get(
                             userId);
@@ -610,8 +685,29 @@ public final class AppLockPackageHelper {
 
 
     @VisibleForTesting
+    static class AppLockFrameworkStatsLogger {
+        void logEnabledStateChanged(int packageUid, boolean enabled, int changeReason) {
+            FrameworkStatsLog.write(FrameworkStatsLog.APP_LOCK_ENABLED_STATE_CHANGED,
+                    packageUid, enabled, changeReason);
+        }
+
+        StatsEvent buildDailySnapshotEvent(int userId, int enabledAppCount) {
+            return FrameworkStatsLog.buildStatsEvent(FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT,
+                    userId, enabledAppCount);
+        }
+    }
+
+    @VisibleForTesting
     interface Injector {
         boolean isDeviceSecure(Context context, int userId);
+
+        default AppLockFrameworkStatsLogger getAppLockFrameworkStatsLogger() {
+            return new AppLockFrameworkStatsLogger();
+        }
+
+        default Executor getBackgroundExecutor(PackageManagerService pms) {
+            return runnable -> pms.mBackgroundHandler.post(runnable);
+        }
     }
 
     private static final class InjectorImpl implements Injector {
@@ -620,5 +716,47 @@ public final class AppLockPackageHelper {
             final KeyguardManager keyguardManager = context.getSystemService(KeyguardManager.class);
             return keyguardManager != null && keyguardManager.isDeviceSecure(userId);
         }
+    }
+
+    private void registerStatsCallback() {
+        final StatsManager statsManager = mContext.getSystemService(StatsManager.class);
+        if (statsManager != null) {
+            statsManager.setPullAtomCallback(
+                    FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT,
+                    null, // use default PullAtomMetadata values
+                    mInjector.getBackgroundExecutor(mPms),
+                    this::onPullAtom
+            );
+        }
+    }
+
+    private int onPullAtom(int atomTag, @NonNull List<StatsEvent> data) {
+        if (atomTag != FrameworkStatsLog.APP_LOCK_DAILY_SNAPSHOT) {
+            if (DEBUG) {
+                Slog.d(TAG, "onPullAtom: Unsupported atom tag " + atomTag);
+            }
+            return StatsManager.PULL_SKIP;
+        }
+        final Computer snapshot = mPms.snapshotComputer();
+        final UserManagerInternal umInternal = LocalServices.getService(UserManagerInternal.class);
+        if (umInternal == null) {
+            if (DEBUG) {
+                Slog.d(TAG, "onPullAtom: UserManagerInternal is null");
+            }
+            return StatsManager.PULL_SKIP;
+        }
+        final int[] userIds = umInternal.getUserIds();
+        for (int i = 0; i < userIds.length; i++) {
+            final int userId = userIds[i];
+            // App Lock is only supported for full users. Skip other user types (e.g. profiles) to
+            // optimize daily telemetry logging.
+            if (!isFullUser(userId)) {
+                continue;
+            }
+            final List<String> packages = getAppLockEnabledPackages(snapshot, userId);
+            final int enabledAppCount = packages.size();
+            data.add(mFrameworkStatsLogger.buildDailySnapshotEvent(userId, enabledAppCount));
+        }
+        return StatsManager.PULL_SUCCESS;
     }
 }
