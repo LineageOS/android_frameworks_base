@@ -207,7 +207,6 @@ import static com.android.server.am.AppProfiler.TAG_PSS;
 import static com.android.server.am.CachedAppOptimizer.getUnfreezeReasonCodeFromOomAdjReason;
 import static com.android.server.am.Flags.FLAG_FGS_DELEGATE_SYSTEM_API;
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
-import static com.android.server.am.LogcatFetcher.LOGCAT_TIMEOUT_SEC;
 import static com.android.server.am.LogcatFetcher.RESERVED_BYTES_PER_LOGCAT_LINE;
 import static com.android.server.am.ProcessList.ProcStartHandler;
 import static com.android.server.am.ProcessList.TAG_PROCESS_OBSERVERS;
@@ -590,7 +589,6 @@ import java.io.FileDescriptor;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.time.Duration;
@@ -10988,19 +10986,8 @@ public class ActivityManagerService extends IActivityManager.Stub
 
                 if (shouldAddLogs) {
                     sb.append("\n");
-                    if (Flags.limitLogcatCollection()) {
-                        LogcatFetcher.appendLogcatLogs(sb, dropboxMaxSize -  sb.length(),
-                                errorTimestamp, logcatLines, kernelLogLines);
-                    } else {
-                        if (logcatLines > 0) {
-                            fetchLogcatBuffers(sb, logcatLines, LOGCAT_TIMEOUT_SEC,
-                                    List.of("events", "system", "main", "crash"));
-                        }
-                        if (kernelLogLines > 0) {
-                            fetchLogcatBuffers(sb, kernelLogLines, LOGCAT_TIMEOUT_SEC / 2,
-                                    List.of("kernel"));
-                        }
-                    }
+                    LogcatFetcher.appendLogcatLogs(sb, dropboxMaxSize - sb.length(),
+                            errorTimestamp, logcatLines, kernelLogLines);
                 }
 
                 dbox.addText(dropboxTag, sb.toString());
@@ -11283,67 +11270,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                 Binder.getCallingPid(), state);
     }
 
-    /**
-     * Retrieves logs from specified logcat buffers and appends them to a StringBuilder
-     * in the supplied order. The method executes a logcat command to fetch specific
-     * log entries from the supplied buffers.
-     *
-     * @param sb the StringBuilder to append the logcat output to.
-     * @param lines the number of lines to retrieve.
-     * @param timeout the maximum allowed time in seconds for logcat to run before being terminated.
-     * @param buffers the list of log buffers from which to retrieve logs.
-     */
-    private static void fetchLogcatBuffers(StringBuilder sb, int lines,
-            int timeout, List<String> buffers) {
-
-        if (buffers.size() == 0 || lines <= 0 || timeout <= 0) {
-            return;
-        }
-
-        List<String> command = new ArrayList<>(10 + (2 * buffers.size()));
-        // Time out after 10s of inactivity, but kill logcat with SEGV
-        // so we can investigate why it didn't finish.
-        command.add("/system/bin/timeout");
-        command.add("-i");
-        command.add("-s");
-        command.add("SEGV");
-        command.add(timeout + "s");
-
-        // Merge several logcat streams, and take the last N lines.
-        command.add("/system/bin/logcat");
-        command.add("-v");
-        // This adds a timestamp and thread info to each log line.
-        // Also change the timestamps to use UTC time.
-        command.add("threadtime,UTC");
-        for (String buffer : buffers) {
-            command.add("-b");
-            command.add(buffer);
-        }
-        // Limit the output to the last N lines.
-        command.add("-t");
-        command.add(String.valueOf(lines));
-
-        try {
-            java.lang.Process proc =
-                    new ProcessBuilder(command).redirectErrorStream(true).start();
-
-            // Close the output stream immediately as we do not send input to the process.
-            try {
-                proc.getOutputStream().close();
-            } catch (IOException e) {
-            }
-
-            try (InputStreamReader reader = new InputStreamReader(proc.getInputStream())) {
-                char[] buffer = new char[8192];
-                int numRead;
-                while ((numRead = reader.read(buffer, 0, buffer.length)) > 0) {
-                    sb.append(buffer, 0, numRead);
-                }
-            }
-        } catch (IOException e) {
-            Slog.e(TAG, "Error running logcat", e);
-        }
-    }
 
     /**
      * Check if the calling process has the permission to dump given package,
