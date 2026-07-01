@@ -20,10 +20,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.RemoteException;
-import android.os.SystemProperties;
 import android.util.ArrayMap;
 import android.util.Log;
 
@@ -40,10 +37,7 @@ import java.util.function.Consumer;
 public final class CrossWindowBlurListeners {
     private static final String TAG = "CrossWindowBlurListeners";
 
-    // property for background blur support in surface flinger
-    private static final String BLUR_PROPERTY = "ro.surface_flinger.supports_background_blur";
-    public static final boolean CROSS_WINDOW_BLUR_SUPPORTED =
-            SystemProperties.getBoolean(BLUR_PROPERTY, false);
+    public static final boolean CROSS_WINDOW_BLUR_SUPPORTED = true;
 
     private static volatile CrossWindowBlurListeners sInstance;
     private static final Object sLock = new Object();
