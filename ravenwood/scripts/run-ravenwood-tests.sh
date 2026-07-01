@@ -101,8 +101,10 @@ $my_command: Run all or specified ravenwood tests
         Exclude large tests (@LargeTest and :large tests in the policy files)
      -r, --only-fbr
         Only run tests under frameworks/base/ravenwood/
-     -D, --device-only
-        Only run device tests under frameworks/base/ravenwood/
+     --only-tools-tests
+        Only run non-ravenwood host tests under f/b/ravenwood
+     -D, --only-device-tests
+        Only run device tests under f/b/ravenwood/
      -R, --run-disabled
         Run disabled tests too
      -S, --run-disabled-as-skip
@@ -166,7 +168,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --test -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner -h --help --bash-completion"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --test -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --only-device-tests -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner --only-tools-tests -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -198,7 +200,7 @@ EOF
 
 # Parse options
 TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW:p \
-  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,test,build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,help,bash-completion \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,test,build,wait-for-debugger,exclude-large,only-fbr,only-device-tests,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,only-tools-tests,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -220,9 +222,10 @@ atest_opts=()
 list_options=""
 with_tools_tests=1
 no_experimental_api=0
-sharding=0
+sharding=-1
 target_args=()
 use_ravenrunner=0
+only_tools_tests=0
 build_required=1
 test_required=1
 
@@ -282,7 +285,7 @@ while true; do
             list_options="$list_options -r"
             shift
             ;;
-        -D|--device-only)
+        -D|--only-device-tests)
             list_options="$list_options -D"
             with_tools_tests=0
             echo "Warning: Ravenrunner doesn't support device tests! Switching to atest."
@@ -372,10 +375,10 @@ while true; do
             ;;
         -p|--ravenrunner)
             use_ravenrunner=1
-            with_tools_tests=0
-            if (( 0$sharding == 0 )) ; then
-                sharding=40 # default shard count
-            fi
+            shift
+            ;;
+        --only-tools-tests)
+            only_tools_tests=1
             shift
             ;;
         -h|--help)
@@ -418,14 +421,40 @@ host_tests=(
     ravenrunner-test
 )
 
+# Ravenrunner can't run non-ravenwood tests, so force atest.
+if (( $only_tools_tests )) ; then
+    use_ravenrunner=0
+    with_tools_tests=1
+fi
+
+# Figure out default sharding count.
+if (( $sharding == 0 )) ; then
+    # Explicit `--sharding 0` case.
+    echo "Sharding disabled: Force enabling atest"
+    use_ravenrunner=0
+elif (( $sharding < 0 )); then
+    # --sharding not specified. Set the default.
+    if (( $use_ravenrunner )) ; then
+        sharding=50
+    else
+        sharding=0 # don't use sharding with atest.
+    fi
+fi
+
+if (( $use_ravenrunner )) ; then
+    # Ravenrunner can't run non-ravenwood tests.
+    with_tools_tests=0
+fi
+
 if (( $with_tools_tests )) ; then
     all_tests+=("${host_tests[@]}")
 fi
 
-# Allow replacing 'list-ravenwood-tests.sh' with  $LIST_TEST_COMMAND.
-all_raven_tests=( $( "${LIST_TEST_COMMAND:=./list-ravenwood-tests.sh}" $list_options ) )
-
-all_tests+=( "${all_raven_tests[@]}" )
+if (( ! $only_tools_tests )) ; then
+    # (Allow replacing 'list-ravenwood-tests.sh' with  $LIST_TEST_COMMAND for testing)
+    all_raven_tests=( $( "${LIST_TEST_COMMAND:=./list-ravenwood-tests.sh}" $list_options ) )
+    all_tests+=( "${all_raven_tests[@]}" )
+fi
 
 # ROLLING_TF_SUBPROCESS_OUTPUT is often quite behind for large tests.
 # let's disable it by default.

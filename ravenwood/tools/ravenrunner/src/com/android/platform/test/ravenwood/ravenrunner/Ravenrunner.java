@@ -59,6 +59,7 @@ public class Ravenrunner {
             Collections.synchronizedList(new ArrayList<>());
     private static volatile boolean sShowLogPath = false;
     private static volatile boolean sProgressEnabled = TerminalUtils.isStdoutTerminal();
+    private static volatile boolean sProgressOpsEnabled = false;
     private static final Map<String, ActiveClassStatus> sActiveClasses =
             new ConcurrentHashMap<>();
     private static int sTerminalColumns = 80;
@@ -207,6 +208,15 @@ public class Ravenrunner {
         Boolean progressEnabled = parser.getProgressEnabled();
         sProgressEnabled = (progressEnabled != null)
                 ? progressEnabled : TerminalUtils.isStdoutTerminal();
+        if (sProgressEnabled) {
+            if (System.getenv("GEMINI_CLI") != null
+                    || System.getenv("ANTIGRAVITY_AGENT") != null
+                    || System.getenv("AI_AGENT") != null) {
+                sProgressEnabled = false;
+            }
+        }
+        log("Progress bar enabled: " + sProgressEnabled);
+        sProgressOpsEnabled = sProgressEnabled && (TerminalUtils.isStdoutTerminal() || IS_TESTING);
 
         // Setup progress bar if enabled (mimicking Soong UI)
         if (sProgressEnabled) {
@@ -239,14 +249,16 @@ public class Ravenrunner {
                     }));
 
                     // Spawn progress updater thread
-                    sProgressExecutor = Executors.newSingleThreadScheduledExecutor(
-                            r -> {
-                                Thread t = new Thread(r);
-                                t.setDaemon(true);
-                                return t;
-                            });
-                    sProgressExecutor.scheduleAtFixedRate(
-                            Ravenrunner::updateProgress, 1, 1, TimeUnit.SECONDS);
+                    if (!IS_TESTING) {
+                        sProgressExecutor = Executors.newSingleThreadScheduledExecutor(
+                                r -> {
+                                    Thread t = new Thread(r);
+                                    t.setDaemon(true);
+                                    return t;
+                                });
+                        sProgressExecutor.scheduleAtFixedRate(
+                                Ravenrunner::updateProgress, 1, 1, TimeUnit.SECONDS);
+                    }
                 }
             }
         }
@@ -395,6 +407,9 @@ public class Ravenrunner {
             executor.shutdown();
         }
         if (IS_TESTING) {
+            if (sProgressOpsEnabled) {
+                System.out.println();
+            }
             System.out.println("#RAVENRUNNER-UNSTABLE-END");
         }
     }
@@ -495,7 +510,7 @@ public class Ravenrunner {
     private static boolean runTestClass(String moduleName, File testJar,
             String className, File logDir, File runtimeDir,
             String methodFilter) throws Exception {
-        if (sProgressEnabled && TerminalUtils.isStdoutTerminal()) {
+        if (sProgressOpsEnabled) {
             sActiveClasses.put(className, new ActiveClassStatus(moduleName, className));
             updateProgress();
         }
@@ -653,8 +668,8 @@ public class Ravenrunner {
             boolean sawClassFinish = false;
             String simpleClassName = className.substring(className.lastIndexOf('.') + 1);
 
-            ActiveClassStatus status = sProgressEnabled && TerminalUtils.isStdoutTerminal()
-                     ? sActiveClasses.get(className) : null;
+            ActiveClassStatus status = sProgressOpsEnabled
+                    ? sActiveClasses.get(className) : null;
 
             // Open the pipe.
             FileReader fileReader = new FileReader(pipeFile);
@@ -781,7 +796,7 @@ public class Ravenrunner {
 
             return (failed == 0) && (exitCode == 0);
         } finally {
-            if (sProgressEnabled && TerminalUtils.isStdoutTerminal()) {
+            if (sProgressOpsEnabled) {
                 removeActiveClass(className);
                 updateProgress();
             }
