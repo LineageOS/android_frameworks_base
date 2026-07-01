@@ -709,6 +709,34 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         assertThat(latest!!.level).isEqualTo(4)
     }
 
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedIcon_levelNotZero_whenNotInService_withLevel() = runTest {
+        val latest by underTest.signalLevelIcon.collectLastValue()
+
+        connectionRepo.isNonTerrestrial.setValue(true)
+        connectionRepo.satelliteLevel.setValue(4)
+        connectionRepo.isInService.setValue(false)
+
+        assertThat(latest!!.level).isEqualTo(4)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedResource_noExclamation_whenNotInService_withLevel() = runTest {
+        val latest by underTest.signalLevelIcon.collectLastValue()
+
+        connectionRepo.isNonTerrestrial.setValue(true)
+        connectionRepo.isInService.setValue(false)
+        connectionRepo.satelliteLevel.setValue(4)
+
+        assertThat(
+                (latest as SignalIconModel.CellularTypeIconModel.SatelliteV2)
+                    .showExclamationMark
+            )
+            .isFalse()
+    }
+
     companion object {
         private const val GSM_LEVEL = 1
         private const val CDMA_LEVEL = 2

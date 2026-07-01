@@ -344,18 +344,21 @@ class MobileIconInteractorKairosImpl(
             isDefaultConnectionFailed,
             isInService,
             isSatelliteRestrictedOrConstrained,
+            connectionRepository.satelliteLevel,
         ) {
             isDefaultDataEnabled,
             isDefaultConnectionFailed,
             isInService,
-            isSatelliteRestrictedOrConstrained ->
+            isSatelliteRestrictedOrConstrained,
+            satelliteLevel ->
             val defaultConnectionFailed =
                 if (isSatelliteRestrictedOrConstrained) {
                     false
                 } else {
                     isDefaultConnectionFailed
                 }
-            !isDefaultDataEnabled || defaultConnectionFailed || !isInService
+            val serviceState = isInService || (satelliteLevel > 0)
+            !isDefaultDataEnabled || defaultConnectionFailed || !serviceState
         }
 
     private val cellularShownLevel: State<Int> =
@@ -376,7 +379,7 @@ class MobileIconInteractorKairosImpl(
             isInService,
             connectionRepository.inflateSignalStrength,
         ) { level, inService, inflate ->
-            if (inService) {
+            if (inService || level > 0) {
                 if (inflate) level + 1 else level
             } else {
                 0
