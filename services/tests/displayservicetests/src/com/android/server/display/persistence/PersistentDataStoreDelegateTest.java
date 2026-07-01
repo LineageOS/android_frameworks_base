@@ -290,13 +290,26 @@ public class PersistentDataStoreDelegateTest {
 
     @Before
     public void setUp() {
-        mLooperManager = InstrumentationRegistry.getInstrumentation().acquireLooperManager(mLooper);
+        try {
+            mLooperManager =
+                    InstrumentationRegistry.getInstrumentation().acquireLooperManager(mLooper);
+        } catch (Throwable t) {
+            if (mLooperManager != null) {
+                mLooperManager.release();
+            }
+            throw t;
+        }
     }
 
     @After
     public void tearDown() throws Exception {
-        flushLoopers(mLooperManager);
-        mLooperManager.release();
+        try {
+            flushLoopers(mLooperManager);
+        } finally {
+            if (mLooperManager != null) {
+                mLooperManager.release();
+            }
+        }
     }
 
     @Test

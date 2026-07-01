@@ -586,74 +586,90 @@ public class DisplayManagerServiceTest {
         when(mContext.getContentResolver()).thenReturn(resolver);
         resolver.addProvider(Settings.AUTHORITY, mFakeSettingsProvider);
         mResources = Mockito.spy(mContext.getResources());
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                Looper.getMainLooper()));
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                DisplayThread.get().getLooper()));
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                BackgroundThread.getHandler().getLooper()));
-        mLooperManagers.add(InstrumentationRegistry.getInstrumentation().acquireLooperManager(
-                UiThread.getHandler().getLooper()));
-        manageDisplaysPermission(/* granted= */ false);
-        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
-                .checkCallingPermission(eq(ADD_TRUSTED_DISPLAY));
-        when(mContext.getResources()).thenReturn(mResources);
-        doReturn(60).when(mResources).getInteger(
-                com.android.internal.R.integer.config_defaultPeakRefreshRate);
-        doReturn(60).when(mResources).getInteger(
-                com.android.internal.R.integer.config_defaultRefreshRate);
-        mUserManager = Mockito.spy(mContext.getSystemService(UserManager.class));
-        when(mMockDisplayDeviceConfig.getTempSensor()).thenReturn(
-                SensorData.loadTempSensorUnspecifiedConfig());
-        when(mMockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
-                com.android.server.display.config.RefreshRateData.DEFAULT_REFRESH_RATE_DATA);
-        when(mMockDisplayDeviceConfig.getLowDisplayBrightnessThresholds()).thenReturn(new float[0]);
-        when(mMockDisplayDeviceConfig.getLowAmbientBrightnessThresholds()).thenReturn(new float[0]);
-        when(mMockDisplayDeviceConfig.getHighDisplayBrightnessThresholds()).thenReturn(
-                new float[0]);
-        when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
-                new float[0]);
+        try {
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(Looper.getMainLooper()));
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(DisplayThread.get().getLooper()));
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(BackgroundThread.getHandler().getLooper()));
+            mLooperManagers.add(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(UiThread.getHandler().getLooper()));
+            manageDisplaysPermission(/* granted= */ false);
+            doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                    .checkCallingPermission(eq(ADD_TRUSTED_DISPLAY));
+            when(mContext.getResources()).thenReturn(mResources);
+            doReturn(60).when(mResources).getInteger(
+                    com.android.internal.R.integer.config_defaultPeakRefreshRate);
+            doReturn(60).when(mResources).getInteger(
+                    com.android.internal.R.integer.config_defaultRefreshRate);
+            mUserManager = Mockito.spy(mContext.getSystemService(UserManager.class));
+            when(mMockDisplayDeviceConfig.getTempSensor()).thenReturn(
+                    SensorData.loadTempSensorUnspecifiedConfig());
+            when(mMockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
+                    com.android.server.display.config.RefreshRateData.DEFAULT_REFRESH_RATE_DATA);
+            when(mMockDisplayDeviceConfig.getLowDisplayBrightnessThresholds())
+                    .thenReturn(new float[0]);
+            when(mMockDisplayDeviceConfig.getLowAmbientBrightnessThresholds())
+                    .thenReturn(new float[0]);
+            when(mMockDisplayDeviceConfig.getHighDisplayBrightnessThresholds()).thenReturn(
+                    new float[0]);
+            when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
+                    new float[0]);
 
-        when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
-                ActivityManager.LOCK_TASK_MODE_NONE);
+            when(mMockActivityTaskManagerInternal.getLockTaskModeState()).thenReturn(
+                    ActivityManager.LOCK_TASK_MODE_NONE);
 
-        doReturn(Context.PERMISSION_ENFORCER_SERVICE).when(mContext).getSystemServiceName(
-                eq(PermissionEnforcer.class));
-        doReturn(mPermissionEnforcer).when(mContext).getSystemService(
-                eq(Context.PERMISSION_ENFORCER_SERVICE));
-        doReturn(mock(JobScheduler.class)).when(mContext).getSystemService(JobScheduler.class);
-        doAnswer(invocationOnMock -> mock(SmallAreaDetectionController.class)).when(
-                () -> SmallAreaDetectionController.create(any(Context.class)));
+            doReturn(Context.PERMISSION_ENFORCER_SERVICE).when(mContext).getSystemServiceName(
+                    eq(PermissionEnforcer.class));
+            doReturn(mPermissionEnforcer).when(mContext).getSystemService(
+                    eq(Context.PERMISSION_ENFORCER_SERVICE));
+            doReturn(mock(JobScheduler.class)).when(mContext).getSystemService(JobScheduler.class);
+            doAnswer(invocationOnMock -> mock(SmallAreaDetectionController.class)).when(
+                    () -> SmallAreaDetectionController.create(any(Context.class)));
 
-        VirtualDeviceManager vdm = new VirtualDeviceManager(mIVirtualDeviceManager, mContext);
-        when(mContext.getSystemService(VirtualDeviceManager.class)).thenReturn(vdm);
-        when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
-        // Disable binder caches in this process.
-        PropertyInvalidatedCache.disableForTestMode();
-        setUpDisplay();
+            VirtualDeviceManager vdm = new VirtualDeviceManager(mIVirtualDeviceManager, mContext);
+            when(mContext.getSystemService(VirtualDeviceManager.class)).thenReturn(vdm);
+            when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+            // Disable binder caches in this process.
+            PropertyInvalidatedCache.disableForTestMode();
+            setUpDisplay();
 
-        when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any()))
-                .thenReturn(true);
+            when(mMockModeRequestManager.onUserPreferredModesRequestedLocked(any(), any()))
+                    .thenReturn(true);
 
-        // Setup for CallbackRecord tests
-        IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
-        IBinder mockBinder = mock(IBinder.class);
-        when(mockCallback.asBinder()).thenReturn(mockBinder);
-        mCallbackRecord = new DisplayManagerService(mContext, mBasicInjector).new CallbackRecord(
-                CALLBACK_RECORD_PID, CALLBACK_RECORD_UID,
-                mockCallback, -1L,
-                ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
+            // Setup for CallbackRecord tests
+            IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
+            IBinder mockBinder = mock(IBinder.class);
+            when(mockCallback.asBinder()).thenReturn(mockBinder);
+            mCallbackRecord =
+                    new DisplayManagerService(mContext, mBasicInjector).new CallbackRecord(
+                            CALLBACK_RECORD_PID, CALLBACK_RECORD_UID,
+                            mockCallback, -1L,
+                            ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
+        } catch (Throwable t) {
+            releaseLooperManagers();
+            throw t;
+        }
     }
 
     @After
     public void tearDown() {
-        if (mDisplayManager != null) {
-            mDisplayManager.stop();
+        try {
+            if (mDisplayManager != null) {
+                mDisplayManager.stop();
+            }
+            flushHandlers();
+        } finally {
+            releaseLooperManagers();
         }
-        flushHandlers();
+    }
+
+    private void releaseLooperManagers() {
         for (TestLooperManager tlm : mLooperManagers) {
             tlm.release();
         }
+        mLooperManagers.clear();
     }
 
     private void setUpDisplay() {
@@ -7599,6 +7615,7 @@ public class DisplayManagerServiceTest {
                         any(), any(), eq(Process.SYSTEM_UID), any(), any(), any(), anyInt(), any(), eq(true));
     }
 
+    @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
     @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
