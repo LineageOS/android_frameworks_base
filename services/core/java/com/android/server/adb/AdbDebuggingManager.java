@@ -109,7 +109,6 @@ public class AdbDebuggingManager {
     private final ContentResolver mContentResolver;
     @VisibleForTesting final AdbDebuggingHandler mHandler;
     private boolean mAdbUsbEnabled = false;
-    // TODO(b/463227765) Consider removing field after flag cleanup.
     // The field tracks the toggle of the wireless debugging setting.
     private boolean mAdbWifiEnabled = false;
     private String mFingerprints;
@@ -271,7 +270,7 @@ public class AdbDebuggingManager {
         private NotificationManager mNotificationManager;
         private boolean mAdbNotificationShown;
 
-        private final AdbNetworkMonitor mAdbNetworkMonitor;
+        private final AdbWifiNetworkMonitor mAdbNetworkMonitor;
 
         private static final String ADB_NOTIFICATION_CHANNEL_ID_TV = "usbdevicemanager.adb.tv";
 
@@ -412,11 +411,7 @@ public class AdbDebuggingManager {
                 thread.setHandler(this);
             }
             mThread = thread;
-            if (com.android.server.adb.Flags.allowAdbWifiReconnect()) {
-                mAdbNetworkMonitor = new AdbWifiNetworkMonitor(mContext, this);
-            } else {
-                mAdbNetworkMonitor = new AdbBroadcastReceiver(mContext, mAdbConnectionInfo);
-            }
+            mAdbNetworkMonitor = new AdbWifiNetworkMonitor(mContext, this);
 
             // On system without wifi, we can't register anything or take the multicast wakelock
             // TODO(b/373819573): Consider how to handle Ethernet for wireless debugging,
@@ -444,6 +439,42 @@ public class AdbDebuggingManager {
                 mAdbNotificationShown = false;
                 mNotificationManager.cancelAsUser(null, id, UserHandle.ALL);
             }
+        }
+
+        /**
+         * This method directly starts ADB Wifi. It should only be called when we know we are on a
+         * network trusted by the user (a.k.a, from MSG_ADBWIFI_ALLOW handler or
+         * startAdbWifiIfTrusted).
+         */
+        private void startTlsService(AdbConnectionInfo info) {
+            mAdbConnectionInfo.copy(info);
+            ensureAdbDebuggingThreadAlive();
+            startTLSPortPoller();
+            startAdbdWifi();
+        }
+
+        /**
+         * Checks if the device is currently connected to a Wi-Fi network and if so, verifies
+         * whether it is a trusted network for wireless debugging. If trusted, it starts the TLS
+         * service and returns true. If not trusted, it prompts the user and returns false.
+         */
+        private boolean startAdbWifiIfTrusted() {
+            AdbConnectionInfo currentInfo = getCurrentWifiApInfo();
+            if (currentInfo == null) {
+                return false;
+            }
+
+            if (!isTrustedWifiNetworkOrPrompt(currentInfo.getBSSID(), currentInfo.getSSID())) {
+                // This means that the network is not in the list of trusted networks.
+                // At this point, the user is being asynchronously asked to either trust or distrust
+                // this network (via isTrustedWifiNetworkOrPrompt). A callback will resume the
+                // operation. For now we just deny starting ADB Wifi and report that failure to
+                // start.
+                return false;
+            }
+
+            startTlsService(currentInfo);
+            return true;
         }
 
         private void startAdbdWifi() {
@@ -647,42 +678,15 @@ public class AdbDebuggingManager {
                         break;
                     }
 
-                    boolean allowReconnect = com.android.server.adb.Flags.allowAdbWifiReconnect();
-                    // If reconnect flag is enabled, we enable the setting and register the
-                    // AdbNetworkMonitor immediately.
+                    // We enable the setting and register the AdbNetworkMonitor immediately.
                     // This allows the AdbNetworkMonitor to handle network changes even if
                     // we aren't currently connected to a trusted network.
-                    if (allowReconnect) {
-                        mAdbWifiEnabled = true;
-                        mAdbNetworkMonitor.register();
-                    }
-
-                    AdbConnectionInfo currentInfo = getCurrentWifiApInfo();
-                    if (currentInfo == null) {
-                        if (!allowReconnect) {
-                            Settings.Global.putInt(
-                                    mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
-                        }
-                        break;
-                    }
-
-                    if (!verifyWifiNetwork(currentInfo.getBSSID(), currentInfo.getSSID())) {
-                        // This means that the network is not in the list of trusted networks.
-                        // We'll give user a prompt on whether to allow wireless debugging on
-                        // the current wifi network.
-                        if (!allowReconnect) {
-                            Settings.Global.putInt(
-                                    mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
-                        }
-                        break;
-                    }
-
-                    mAdbConnectionInfo.copy(currentInfo);
-                    mAdbNetworkMonitor.register();
-                    ensureAdbDebuggingThreadAlive();
-                    startTLSPortPoller();
-                    startAdbdWifi();
                     mAdbWifiEnabled = true;
+                    mAdbNetworkMonitor.register();
+
+                    if (!startAdbWifiIfTrusted()) {
+                        break;
+                    }
                     logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_ENABLED);
                     Slog.i(TAG, "adb start wireless adb");
                 }
@@ -703,19 +707,9 @@ public class AdbDebuggingManager {
                         break;
                     }
 
-                    AdbConnectionInfo currentInfo = getCurrentWifiApInfo();
-                    if (currentInfo == null) {
+                    if (!startAdbWifiIfTrusted()) {
                         break;
                     }
-
-                    if (!verifyWifiNetwork(currentInfo.getBSSID(), currentInfo.getSSID())) {
-                        break;
-                    }
-
-                    mAdbConnectionInfo.copy(currentInfo);
-                    ensureAdbDebuggingThreadAlive();
-                    startTLSPortPoller();
-                    startAdbdWifi();
                     logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_AUTO_ENABLED);
                 }
                 case MSG_STOP_TLS_SERVICE -> {
@@ -730,11 +724,6 @@ public class AdbDebuggingManager {
                     logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_AUTO_DISABLED);
                 }
                 case MSG_ADBWIFI_ALLOW -> {
-                    if (!com.android.server.adb.Flags.allowAdbWifiReconnect()) {
-                        if (mAdbWifiEnabled) {
-                            break;
-                        }
-                    }
                     Bundle bundle = (Bundle) msg.obj;
                     String bssid = bundle.getString("bssid");
                     String ssid = bundle.getString("ssid");
@@ -754,24 +743,11 @@ public class AdbDebuggingManager {
                         break;
                     }
 
-                    mAdbConnectionInfo.copy(newInfo);
-                    if (!com.android.server.adb.Flags.allowAdbWifiReconnect()) {
-                        Settings.Global.putInt(
-                                mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 1);
-                    }
-                    mAdbNetworkMonitor.register();
-                    ensureAdbDebuggingThreadAlive();
-                    startTLSPortPoller();
-                    startAdbdWifi();
-                    mAdbWifiEnabled = true;
+                    startTlsService(newInfo);
                     logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_ENABLED);
                     Slog.i(TAG, "adb start wireless adb");
                 }
                 case MSG_ADBWIFI_DENY -> {
-                    if (!com.android.server.adb.Flags.allowAdbWifiReconnect()) {
-                        Settings.Global.putInt(
-                                mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
-                    }
                     sendServerConnectionState(false, -1);
                     logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_DENY_NETWORK);
                 }
@@ -859,29 +835,17 @@ public class AdbDebuggingManager {
                 case MSG_ADBD_SOCKET_CONNECTED -> {
                     Slog.d(TAG, "adbd socket connected");
                     if (mAdbWifiEnabled) {
-                        if (com.android.server.adb.Flags.allowAdbWifiReconnect()) {
-                            Slog.d(TAG, "Starting TLS service after adbd socket connected");
-                            mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_START_TLS_SERVICE);
-                        } else {
-                            startTLSPortPoller();
-                            if (wifiLifeCycleOverAdbdauthSupported()) {
-                                mThread.sendResponse(MSG_START_ADB_WIFI);
-                            }
-                        }
+                        Slog.d(TAG, "Starting TLS service after adbd socket connected");
+                        mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_START_TLS_SERVICE);
                     }
                 }
                 case MSG_ADBD_SOCKET_DISCONNECTED -> {
                     Slog.d(TAG, "adbd socket disconnected");
                     stopTLSPortPoller();
-                    if (com.android.server.adb.Flags.allowAdbWifiReconnect()) {
-                        mAdbdServicesManager.unregisterAll();
-                        if (mAdbWifiEnabled) {
-                            Slog.d(TAG, "Stopping TLS service after adbd socket disconnected");
-                            mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_STOP_TLS_SERVICE);
-                        }
-                    } else if (mAdbWifiEnabled) {
-                        onAdbdWifiServerDisconnected(-1);
-                        mAdbdServicesManager.unregisterAll();
+                    mAdbdServicesManager.unregisterAll();
+                    if (mAdbWifiEnabled) {
+                        Slog.d(TAG, "Stopping TLS service after adbd socket disconnected");
+                        mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_STOP_TLS_SERVICE);
                     }
                 }
                 case MESSAGE_KEY_FILES_UPDATED -> {
@@ -1042,7 +1006,14 @@ public class AdbDebuggingManager {
             return new AdbConnectionInfo(bssid, ssid);
         }
 
-        private boolean verifyWifiNetwork(String bssid, String ssid) {
+        /**
+         * Checks if the specified Wi-Fi network is in the list of user-trusted networks. If the
+         * network is not trusted, it automatically displays an authorization prompt to the user to
+         * confirm if they want to allow wireless debugging on this network.
+         *
+         * @return true if the network is trusted, false otherwise.
+         */
+        private boolean isTrustedWifiNetworkOrPrompt(String bssid, String ssid) {
             // Check against a list of user-trusted networks.
             if (mAdbKeyStore.isTrustedNetwork(bssid, ssid)) {
                 Slog.d(
