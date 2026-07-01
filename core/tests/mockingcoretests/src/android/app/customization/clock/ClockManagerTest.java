@@ -26,7 +26,10 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -59,13 +62,13 @@ public class ClockManagerTest {
 
     @Mock private Context mContext;
     @Mock private IClockManagerService mMockService;
-    @Mock private ClockInstance mMockClockInstance;
-    @Mock private ClockDescription mMockClockDescription;
-    @Mock private IClockManagerCallback mMockCallback;
 
     private ClockManager mClockManager;
     private AutoCloseable mCloseable;
     private Constructor<ClockManager> mClockManagerConstructor;
+    private ClockDescription mClockDescription;
+    private ClockInstance mClockInstance;
+    private IClockManagerCallback mCallback;
 
     @Before
     public void setUp() throws Exception {
@@ -76,15 +79,28 @@ public class ClockManagerTest {
 
         when(mContext.getUserId()).thenReturn(USER_ID);
         // Bypass ClassLoader security for initGlobals using Reflection
-        Method initGlobalsMethod =
-                ClockManager.class.getDeclaredMethod("initGlobals", IClockManagerService.class);
-        initGlobalsMethod.setAccessible(true);
-        initGlobalsMethod.invoke(null, mMockService);
+        invokeInitGlobals();
         mClockManagerConstructor =
                 ClockManager.class.getDeclaredConstructor(
                         IClockManagerService.class, Context.class);
         mClockManagerConstructor.setAccessible(true);
         mClockManager = mClockManagerConstructor.newInstance(mMockService, mContext);
+
+        mClockDescription =
+                new ClockDescription(
+                        /* componentName= */ new ComponentName("test.package", "test.Clock"),
+                        /* id= */ "clock1",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+        mClockInstance = new ClockInstance(mClockDescription, /* assets= */ null);
+        mCallback =
+                new IClockManagerCallback.Stub() {
+                    @Override
+                    public void onClockChanged() {}
+                };
     }
 
     @After
@@ -104,11 +120,11 @@ public class ClockManagerTest {
 
     @Test
     public void testGetClockInstance_success() throws Exception {
-        when(mMockService.getClockInstance(USER_ID)).thenReturn(mMockClockInstance);
+        when(mMockService.getClockInstance(USER_ID)).thenReturn(mClockInstance);
 
         ClockInstance result = mClockManager.getClockInstance();
 
-        assertEquals(mMockClockInstance, result);
+        assertEquals(mClockInstance, result);
         verify(mMockService).getClockInstance(USER_ID);
     }
 
@@ -133,39 +149,27 @@ public class ClockManagerTest {
     @Test
     public void testSetClock_noAssets_success() throws Exception {
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenReturn(null);
 
-        mClockManager.setClock(mMockClockDescription, new HashMap<>(), mMockCallback);
+        mClockManager.setClock(mClockDescription, new HashMap<>(), mCallback);
 
         verify(mMockService)
                 .setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID));
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID));
     }
 
     @Test
     public void testSetClock_emptyAssets_success() throws Exception {
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenReturn(new HashMap<>());
 
-        mClockManager.setClock(mMockClockDescription, new HashMap<>(), mMockCallback);
+        mClockManager.setClock(mClockDescription, new HashMap<>(), mCallback);
 
         verify(mMockService)
                 .setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID));
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID));
     }
 
     @Test
@@ -174,17 +178,14 @@ public class ClockManagerTest {
         ParcelFileDescriptor[] pipes = ParcelFileDescriptor.createPipe();
         assetPipes.put("asset1", pipes[1]);
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenReturn(assetPipes);
         Map<String, Bitmap> assets = new HashMap<>();
         Bitmap mockBitmap = mock(Bitmap.class);
         when(mockBitmap.compress(eq(Bitmap.CompressFormat.PNG), eq(100), any())).thenReturn(true);
         assets.put("asset1", mockBitmap);
 
-        mClockManager.setClock(mMockClockDescription, assets, mMockCallback);
+        mClockManager.setClock(mClockDescription, assets, mCallback);
 
         verify(mockBitmap).compress(eq(Bitmap.CompressFormat.PNG), eq(100), any());
         pipes[0].close();
@@ -196,10 +197,7 @@ public class ClockManagerTest {
         ParcelFileDescriptor[] pipes = ParcelFileDescriptor.createPipe();
         assetPipes.put("asset1", pipes[1]);
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenReturn(assetPipes);
         Map<String, Bitmap> assets = new HashMap<>();
 
@@ -207,7 +205,7 @@ public class ClockManagerTest {
                 assertThrows(
                         IllegalArgumentException.class,
                         () -> {
-                            mClockManager.setClock(mMockClockDescription, assets, mMockCallback);
+                            mClockManager.setClock(mClockDescription, assets, mCallback);
                         });
         assertEquals("Missing bitmap in assets map for: asset1", ex.getMessage());
         pipes[0].close();
@@ -219,10 +217,7 @@ public class ClockManagerTest {
         ParcelFileDescriptor[] pipes = ParcelFileDescriptor.createPipe();
         assetPipes.put("asset1", pipes[1]);
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenReturn(assetPipes);
         Map<String, Bitmap> assets = new HashMap<>();
         Bitmap mockBitmap = mock(Bitmap.class);
@@ -233,7 +228,7 @@ public class ClockManagerTest {
                 assertThrows(
                         IOException.class,
                         () -> {
-                            mClockManager.setClock(mMockClockDescription, assets, mMockCallback);
+                            mClockManager.setClock(mClockDescription, assets, mCallback);
                         });
         assertEquals("Failed to compress bitmap for asset: asset1", ex.getMessage());
         pipes[0].close();
@@ -243,16 +238,13 @@ public class ClockManagerTest {
     public void testSetClock_remoteException() throws Exception {
         RemoteException remoteException = new RemoteException("Test Exception");
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenThrow(remoteException);
 
         assertThrows(
                 RuntimeException.class,
                 () -> {
-                    mClockManager.setClock(mMockClockDescription, new HashMap<>(), mMockCallback);
+                    mClockManager.setClock(mClockDescription, new HashMap<>(), mCallback);
                 });
     }
 
@@ -267,28 +259,25 @@ public class ClockManagerTest {
         doThrow(new IOException()).when(mockPfd).close();
         assetPipes.put("asset1", mockPfd);
         when(mMockService.setClockWithAssets(
-                        eq(mMockClockDescription),
-                        any(Bundle.class),
-                        eq(mMockCallback),
-                        eq(USER_ID)))
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))
                 .thenReturn(assetPipes);
 
         Map<String, Bitmap> assets = new HashMap<>();
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> mClockManager.setClock(mMockClockDescription, assets, mMockCallback));
+                () -> mClockManager.setClock(mClockDescription, assets, mCallback));
         verify(mockPfd).close();
     }
 
     @Test
     public void testInitGlobals_multipleCalls() throws Exception {
         clearGlobals();
-        ClockManager.initGlobals(mMockService);
+        invokeInitGlobals();
         Field globalsField = ClockManager.class.getDeclaredField("sGlobals");
         globalsField.setAccessible(true);
         Object firstGlobals = globalsField.get(null);
-        ClockManager.initGlobals(mMockService);
+        invokeInitGlobals();
         Object secondGlobals = globalsField.get(null);
 
         // Instance initialization is skipped on subsequent calls, so they should be identical
@@ -298,18 +287,29 @@ public class ClockManagerTest {
     @Test
     public void testGlobals_onClockChangedIsCallable() throws Exception {
         clearGlobals();
-        ClockManager.initGlobals(mMockService);
+        invokeInitGlobals();
         Field globalsField = ClockManager.class.getDeclaredField("sGlobals");
         globalsField.setAccessible(true);
         Object globals = globalsField.get(null);
 
         assertNotNull(globals);
-        ((IClockManagerCallback) globals).onClockChanged();
+
+        IClockManagerCallback spyGlobals = spy((IClockManagerCallback) globals);
+        spyGlobals.onClockChanged();
+
+        verify(spyGlobals, times(1)).onClockChanged();
     }
 
     private void clearGlobals() throws Exception {
         Field globalsField = ClockManager.class.getDeclaredField("sGlobals");
         globalsField.setAccessible(true);
         globalsField.set(null, null);
+    }
+
+    private void invokeInitGlobals() throws Exception {
+        Method initGlobalsMethod =
+                ClockManager.class.getDeclaredMethod("initGlobals", IClockManagerService.class);
+        initGlobalsMethod.setAccessible(true);
+        initGlobalsMethod.invoke(null, mMockService);
     }
 }
