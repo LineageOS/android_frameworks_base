@@ -76,9 +76,6 @@ static const char OEM_BOOTANIMATION_FILE[] = "/oem/media/bootanimation.zip";
 static const char PRODUCT_BOOTANIMATION_DIR[] = "/product/media/";
 static const char PRODUCT_BOOTANIMATION_DARK_FILE[] = "bootanimation-dark.zip";
 static const char PRODUCT_BOOTANIMATION_FILE[] = "bootanimation.zip";
-// TODO: Move these to default filenames once 2026 bootanim is rolled out (b/503522147)
-static const char PRODUCT_2026_BOOTANIMATION_DARK_FILE[] = "bootanimation-dark-2026.zip";
-static const char PRODUCT_2026_BOOTANIMATION_FILE[] = "bootanimation-2026.zip";
 static const char SYSTEM_BOOTANIMATION_FILE[] = "/system/media/bootanimation.zip";
 static const char APEX_BOOTANIMATION_FILE[] = "/apex/com.android.bootanimation/etc/bootanimation.zip";
 static const char OEM_SHUTDOWNANIMATION_FILE[] = "/oem/media/shutdownanimation.zip";
@@ -163,7 +160,6 @@ BootAnimation::BootAnimation(sp<Callbacks> callbacks)
         mTimeFormat12Hour(false), mTimeCheckThread(nullptr), mCallbacks(callbacks) {
     ATRACE_CALL();
     mSession = sp<SurfaceComposerClient>::make();
-    mCustomShaderEnabled = com::android::graphics::bootanimation::flags::boot_animation_2026();
     mMultithreadedImgDecodeEnabled =
         com::android::graphics::bootanimation::flags::multithreaded_image_load();
 
@@ -792,10 +788,6 @@ void BootAnimation::findBootAnimationFile() {
 
     std::vector<std::string> bootFiles;
     bootFiles.push_back(APEX_BOOTANIMATION_FILE);
-    if (mCustomShaderEnabled) {
-        bootFiles.push_back(std::string(PRODUCT_BOOTANIMATION_DIR) +
-            (playDarkAnim ? PRODUCT_2026_BOOTANIMATION_DARK_FILE : PRODUCT_2026_BOOTANIMATION_FILE));
-    }
     if (productFile.empty()) {
         bootFiles.push_back(std::string(PRODUCT_BOOTANIMATION_DIR) +
             (playDarkAnim ? PRODUCT_BOOTANIMATION_DARK_FILE : PRODUCT_BOOTANIMATION_FILE));
@@ -887,28 +879,21 @@ void BootAnimation::initShaders() {
     const GLchar* fragmentShaderSource = nullptr;
 
     // Custom shader means bootanimation uses a shader.txt included in the .zip
-    // If there is no shader.txt, fallback to dynamic coloring or passthrough
-    if (mCustomShaderEnabled) {
-        if (mAnimation != nullptr && readFile(mAnimation->zip, "shader.txt", shaderString)) {
-            fragmentShaderSource = (const GLchar *)shaderString.c_str();
-        } else if (dynamicColoringEnabled) {
-            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE_2026;
-        } else {
-            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_SHADER_SOURCE_2026;
-        }
+    // If there is no shader.txt, fallback to dynamic coloring or bounded shader
+    if (mAnimation != nullptr && readFile(mAnimation->zip, "shader.txt", shaderString)) {
+        fragmentShaderSource = (const GLchar*)shaderString.c_str();
+    } else if (dynamicColoringEnabled) {
+        fragmentShaderSource = (const GLchar*)IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE;
+    } else if (mAnimation != nullptr) {
+        fragmentShaderSource = (const GLchar*)IMAGE_FRAG_BOUNDED_SHADER_SOURCE;
     } else {
-        if (dynamicColoringEnabled) {
-            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_DYNAMIC_COLORING_SHADER_SOURCE;
-        } else {
-            fragmentShaderSource = (const GLchar *)IMAGE_FRAG_SHADER_SOURCE;
-        }
+        fragmentShaderSource = (const GLchar*)IMAGE_FRAG_SHADER_SOURCE;
     }
 
-    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, (const GLchar *)VERTEX_SHADER_SOURCE);
+    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, (const GLchar*)VERTEX_SHADER_SOURCE);
     GLuint imageFragmentShader = compileShader(GL_FRAGMENT_SHADER, fragmentShaderSource);
-    GLuint textFragmentShader = compileShader(GL_FRAGMENT_SHADER, mCustomShaderEnabled
-        ? (const GLchar *)TEXT_FRAG_SHADER_SOURCE_2026
-        : (const GLchar *)TEXT_FRAG_SHADER_SOURCE);
+    GLuint textFragmentShader = compileShader(GL_FRAGMENT_SHADER,
+            (const GLchar*)TEXT_FRAG_SHADER_SOURCE);
 
     // Initialize image shader.
     mImageShader = linkShader(vertexShader, imageFragmentShader);
@@ -916,10 +901,8 @@ void BootAnimation::initShaders() {
     GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
     mImageTextureLocation = glGetUniformLocation(mImageShader, U_TEXTURE);
     mImageFadeLocation = glGetUniformLocation(mImageShader, U_FADE);
-    if (mCustomShaderEnabled) {
-        mImageBoundingBoxLocation = glGetUniformLocation(mImageShader, U_IMAGE_BOUNDING_BOX);
-        mDisplaySizeLocation = glGetUniformLocation(mImageShader, U_DISPLAY_SIZE);
-    }
+    mImageBoundingBoxLocation = glGetUniformLocation(mImageShader, U_IMAGE_BOUNDING_BOX);
+    mDisplaySizeLocation = glGetUniformLocation(mImageShader, U_DISPLAY_SIZE);
     glEnableVertexAttribArray(positionLocation);
     glVertexAttribPointer(positionLocation, 2,  GL_FLOAT, GL_FALSE, 0, quadPositions);
     glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
@@ -931,10 +914,8 @@ void BootAnimation::initShaders() {
     uvLocation = glGetAttribLocation(mTextShader, A_UV);
     mTextTextureLocation = glGetUniformLocation(mTextShader, U_TEXTURE);
     mTextCropAreaLocation = glGetUniformLocation(mTextShader, U_CROP_AREA);
-    if (mCustomShaderEnabled) {
-        mTextBoundingBoxLocation = glGetUniformLocation(mTextShader, U_IMAGE_BOUNDING_BOX);
-        mTextDisplaySizeLocation = glGetUniformLocation(mTextShader, U_DISPLAY_SIZE);
-    }
+    mTextBoundingBoxLocation = glGetUniformLocation(mTextShader, U_IMAGE_BOUNDING_BOX);
+    mTextDisplaySizeLocation = glGetUniformLocation(mTextShader, U_DISPLAY_SIZE);
     glEnableVertexAttribArray(positionLocation);
     glVertexAttribPointer(positionLocation, 2,  GL_FLOAT, GL_FALSE, 0, quadPositions);
     glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
@@ -1204,26 +1185,22 @@ void BootAnimation::drawText(const char* str, const Font& font, bool bold,
         float v1 = v0 + 1.0f / FONT_NUM_ROWS / 2;
         float u1 = u0 + 1.0f / FONT_NUM_COLS;
         glUniform4f(mTextCropAreaLocation, u0, v0, u1, v1);
-        if (mCustomShaderEnabled) {
-            glUniform2f(mTextDisplaySizeLocation,
-                        static_cast<float>(display.width),
-                        static_cast<float>(display.height));
-            glUniform4f(mTextBoundingBoxLocation,
-                        static_cast<float>(*x),
-                        static_cast<float>(*y),
-                        static_cast<float>(font.char_width),
-                        static_cast<float>(font.char_height));
-            GLint positionLocation = glGetAttribLocation(mTextShader, A_POSITION);
-            glEnableVertexAttribArray(positionLocation);
-            glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
-                                  fullScreenQuadPositions);
-            GLint uvLocation = glGetAttribLocation(mTextShader, A_UV);
-            glEnableVertexAttribArray(uvLocation);
-            glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
-            glDrawArrays(GL_TRIANGLES, 0, 6);
-        } else {
-            drawTexturedQuad(*x, *y, font.char_width, font.char_height, display);
-        }
+        glUniform2f(mTextDisplaySizeLocation,
+                    static_cast<float>(display.width),
+                    static_cast<float>(display.height));
+        glUniform4f(mTextBoundingBoxLocation,
+                    static_cast<float>(*x),
+                    static_cast<float>(*y),
+                    static_cast<float>(font.char_width),
+                    static_cast<float>(font.char_height));
+        GLint positionLocation = glGetAttribLocation(mTextShader, A_POSITION);
+        glEnableVertexAttribArray(positionLocation);
+        glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
+                              fullScreenQuadPositions);
+        GLint uvLocation = glGetAttribLocation(mTextShader, A_UV);
+        glEnableVertexAttribArray(uvLocation);
+        glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
 
         *x += font.char_width;
     }
@@ -1811,35 +1788,9 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                 for (const auto& display : mDisplays) {
                     eglMakeCurrent(mEgl, display.eglSurface, display.eglSurface, mEglContext);
 
-                    double ratioW;
-                    double ratioH;
-                    int animationX;
-                    int animationY;
-
-                    if (mCustomShaderEnabled) {
-                        ratioW = static_cast<double>(display.width) / animation.width;
-                        ratioH = static_cast<double>(display.height) / animation.height;
-                        animationX = 0;
-                        animationY = 0;
-                    } else {
-                        ratioW = static_cast<double>(display.width) / display.initWidth;
-                        ratioH = static_cast<double>(display.height) / display.initHeight;
-                        animationX = (display.width - animation.width * ratioW) / 2;
-                        animationY = (display.height - animation.height * ratioH) / 2;
-                    }
-
-                    const int trimWidth = frame.trimWidth * ratioW;
-                    const int trimHeight = frame.trimHeight * ratioH;
-                    const int trimX = frame.trimX * ratioW;
-                    const int trimY = frame.trimY * ratioH;
-                    const int xc = animationX + trimX;
-                    const int yc = animationY + trimY;
                     projectSceneToWindow(display);
                     handleViewport(frameDuration, display);
                     glClear(GL_COLOR_BUFFER_BIT);
-                    // specify the y center as ceiling((height - frame.trimHeight) / 2)
-                    // which is equivalent to height - (yc + frame.trimHeight)
-                    const int frameDrawY = display.height - (yc + trimHeight);
 
                     glUseProgram(mImageShader);
                     glUniform1i(mImageTextureLocation, 0);
@@ -1848,31 +1799,25 @@ bool BootAnimation::playAnimation(const Animation& animation) {
                         glUniform1f(mImageColorProgressLocation, colorProgress);
                     }
 
-                    if (mCustomShaderEnabled) {
-                        // Use animation resolution for rendering even at hi-dpi display resolution
-                        glUniform2f(mDisplaySizeLocation,
-                                    static_cast<float>(animation.width),
-                                    static_cast<float>(animation.height));
-                        glUniform4f(mImageBoundingBoxLocation,
-                                    static_cast<float>(frame.trimX),
-                                    static_cast<float>(frame.trimY),
-                                    static_cast<float>(frame.trimWidth),
-                                    static_cast<float>(frame.trimHeight));
-                        GLint positionLocation = glGetAttribLocation(mImageShader, A_POSITION);
-                        glEnableVertexAttribArray(positionLocation);
-                        glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
-                                              fullScreenQuadPositions);
-                        GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
-                        glEnableVertexAttribArray(uvLocation);
-                        glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
-                        glEnable(GL_BLEND);
-                        glDrawArrays(GL_TRIANGLES, 0, 6);
-                        glDisable(GL_BLEND);
-                    } else {
-                        glEnable(GL_BLEND);
-                        drawTexturedQuad(xc, frameDrawY, trimWidth, trimHeight, display);
-                        glDisable(GL_BLEND);
-                    }
+                    // Use animation resolution for rendering even at hi-dpi display resolution
+                    glUniform2f(mDisplaySizeLocation,
+                                static_cast<float>(animation.width),
+                                static_cast<float>(animation.height));
+                    glUniform4f(mImageBoundingBoxLocation,
+                                static_cast<float>(frame.trimX),
+                                static_cast<float>(frame.trimY),
+                                static_cast<float>(frame.trimWidth),
+                                static_cast<float>(frame.trimHeight));
+                    GLint positionLocation = glGetAttribLocation(mImageShader, A_POSITION);
+                    glEnableVertexAttribArray(positionLocation);
+                    glVertexAttribPointer(positionLocation, 2, GL_FLOAT, GL_FALSE, 0,
+                                          fullScreenQuadPositions);
+                    GLint uvLocation = glGetAttribLocation(mImageShader, A_UV);
+                    glEnableVertexAttribArray(uvLocation);
+                    glVertexAttribPointer(uvLocation, 2, GL_FLOAT, GL_FALSE, 0, quadUVs);
+                    glEnable(GL_BLEND);
+                    glDrawArrays(GL_TRIANGLES, 0, 6);
+                    glDisable(GL_BLEND);
 
                     if (mClockEnabled && mTimeIsAccurate && validClock(part)) {
                         drawClock(animation.clockFont, part.clockPosX, part.clockPosY, display);
