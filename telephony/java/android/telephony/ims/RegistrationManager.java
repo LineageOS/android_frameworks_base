@@ -120,7 +120,6 @@ public interface RegistrationManager {
      * RATs marked as unavailable if the IMS service is registered to the carrier network.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ADD_RAT_RELATED_SUGGESTED_ACTION_TO_IMS_REGISTRATION)
     int SUGGESTED_ACTION_TRIGGER_RAT_BLOCK = 3;
 
     /**
@@ -128,7 +127,6 @@ public interface RegistrationManager {
      * an available RAT that meets the carrier requirements.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ADD_RAT_RELATED_SUGGESTED_ACTION_TO_IMS_REGISTRATION)
     int SUGGESTED_ACTION_TRIGGER_CLEAR_RAT_BLOCKS = 4;
 
     /**
