@@ -972,8 +972,26 @@ public final class KeyChain {
             throw new NullPointerException("alias == null");
         }
 
-        final byte[] certificateBytes;
-        final byte[] certChainBytes;
+        X509Certificate[] userChain = getUserCertificateChain(context, alias);
+
+        // Fallback: if not found in user KeyChain, check device KeyChain if enabled.
+        if (userChain == null && android.security.Flags.enableDeviceCertificates()) {
+            KeyChainManager keyChainManager = context.getSystemService(KeyChainManager.class);
+            if (keyChainManager != null) {
+                List<X509Certificate> chain = keyChainManager.getCertificateChain(alias,
+                        KeyChainManager.KEYPAIR_SCOPE_DEVICE);
+                return chain.isEmpty() ? null : chain.toArray(new X509Certificate[0]);
+            }
+        }
+
+        return userChain;
+    }
+
+    @Nullable
+    private static X509Certificate[] getUserCertificateChain(@NonNull Context context,
+            @NonNull String alias) throws KeyChainException, InterruptedException {
+        byte[] certificateBytes = null;
+        byte[] certChainBytes = null;
         try (KeyChainConnection keyChainConnection = bind(context.getApplicationContext())) {
             IKeyChainService keyChainService = keyChainConnection.getService();
             certificateBytes = keyChainService.getCertificate(alias);
@@ -988,16 +1006,22 @@ public final class KeyChain {
             throw new KeyChainException(e);
         }
 
+        List<X509Certificate> chain = parseCertificateChain(certificateBytes, certChainBytes);
+        return chain.toArray(new X509Certificate[0]);
+    }
+
+    @NonNull
+    static List<X509Certificate> parseCertificateChain(
+            @NonNull byte[] certificateBytes, @Nullable byte[] certChainBytes)
+            throws KeyChainException {
         try {
             X509Certificate leafCert = toCertificate(certificateBytes);
-            // If the keypair is installed with a certificate chain by either
-            // DevicePolicyManager.installKeyPair or CertInstaller, return that chain.
             if (certChainBytes != null && certChainBytes.length != 0) {
                 Collection<X509Certificate> chain = toCertificates(certChainBytes);
-                ArrayList<X509Certificate> fullChain = new ArrayList<>(chain.size() + 1);
+                List<X509Certificate> fullChain = new ArrayList<>(chain.size() + 1);
                 fullChain.add(leafCert);
                 fullChain.addAll(chain);
-                return fullChain.toArray(new X509Certificate[fullChain.size()]);
+                return fullChain;
             } else {
                 // If there isn't a certificate chain, either due to a pre-existing keypair
                 // installed before N, or no chain is explicitly installed under the new logic,
@@ -1010,8 +1034,7 @@ public final class KeyChain {
                 // in that sense this change introduces no regression. Besides the returned chain
                 // is still valid so the consumer of the chain should have no problem verifying it.
                 TrustedCertificateStore store = new TrustedCertificateStore();
-                List<X509Certificate> chain = store.getCertificateChain(leafCert);
-                return chain.toArray(new X509Certificate[chain.size()]);
+                return store.getCertificateChain(leafCert);
             }
         } catch (CertificateException | RuntimeException e) {
             throw new KeyChainException(e);
