@@ -462,8 +462,6 @@ public class MenuView extends FrameLayout implements
 
     void loadLayoutResources() {
         mMenuViewAppearance.update();
-
-        mTargetFeaturesView.setContentDescription(mMenuViewAppearance.getContentDescription());
         setBackground(mMenuViewAppearance.getMenuBackground());
         setElevation(mMenuViewAppearance.getMenuElevation());
         onItemSizeChanged();
