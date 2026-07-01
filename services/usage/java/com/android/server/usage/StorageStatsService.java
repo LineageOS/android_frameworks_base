@@ -531,7 +531,7 @@ public class StorageStatsService extends IStorageStatsManager.Stub {
                             codePaths = ArrayUtils.appendElement(String.class, codePaths,
                                     appInfo.getCodePath());
                         }
-                        if (Flags.getAppBytesByDataTypeApi()) {
+                        if (Flags.getAppBytesByDataTypeApi() && appInfo.sourceDir != null) {
                             computeAppStatsByDataTypes(
                                     stats, appInfo.sourceDir, packageNames[i]);
                         }
@@ -1063,11 +1063,17 @@ public class StorageStatsService extends IStorageStatsManager.Stub {
 
     private void computeAppStatsByDataTypes(
         PackageStats stats, String sourceDirName, String packageName) {
+        if (sourceDirName == null) {
+            return;
+        }
 
         // Get apk, lib, dm file sizes.
         File srcDir = new File(sourceDirName);
         if (srcDir.isFile()) {
             sourceDirName = srcDir.getParent();
+            if (sourceDirName == null) {
+                return;
+            }
             srcDir = new File(sourceDirName);
         }
 
