@@ -26,6 +26,7 @@ import com.android.systemui.statusbar.systemstatusicons.domain.interactor.System
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** A place to define the blocklist/allowlist for home status bar icons */
@@ -40,13 +41,26 @@ constructor(@Main res: Resources, secureSettingsRepository: SecureSettingsReposi
     private val vibrateIconSlot = res.getString(com.android.internal.R.string.status_bar_volume)
     private val muteIconSlot = res.getString(com.android.internal.R.string.status_bar_mute)
 
+    private val showRingerSettings = res.getBoolean(R.bool.config_statusbar_ringer_icon_supported)
+
     /** Tracks the user setting [Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON] */
     private val shouldShowVibrateIcon: Flow<Boolean> =
-        secureSettingsRepository.boolSetting(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, false)
+        if (showRingerSettings) {
+            secureSettingsRepository.boolSetting(
+                Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON,
+                false,
+            )
+        } else {
+            flowOf(false)
+        }
 
     /** Tracks the user setting [Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON] */
     private val shouldShowMuteIcon: Flow<Boolean> =
-        secureSettingsRepository.boolSetting(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, true)
+        if (showRingerSettings) {
+            secureSettingsRepository.boolSetting(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, true)
+        } else {
+            flowOf(false)
+        }
 
     override val blockedIconSlots: Flow<Set<String>> =
         combine(shouldShowVibrateIcon, shouldShowMuteIcon) { showVibrate, showMute ->

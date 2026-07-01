@@ -124,4 +124,46 @@ class HomeStatusBarIconBlockListInteractorTest : SysuiTestCase() {
             // THEN the mute is in the blocklist
             assertThat(latest).containsExactly("test1", "test2", muteSlot)
         }
+
+    @Test
+    fun iconBlockList_ringerSettingsDisabled_vibrateIconAlwaysBlocked() =
+        kosmos.runTest {
+            overrideResource(
+                R.array.config_collapsed_statusbar_icon_blocklist,
+                arrayOf("test1", "test2"),
+            )
+            overrideResource(R.bool.config_statusbar_ringer_icon_supported, false)
+
+            // GIVEN the vibrate icon is set to be shown (1)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, 1)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, 1)
+
+            val latest by collectLastValue(underTest.iconBlockList)
+
+            val muteSlot = mContext.getString(com.android.internal.R.string.status_bar_mute)
+
+            // THEN both vibrate (volume) and mute icons are in the blocklist
+            assertThat(latest).containsExactly("test1", "test2", "volume", muteSlot)
+        }
+
+    @Test
+    fun iconBlockList_ringerSettingsDisabled_muteIconAlwaysBlocked() =
+        kosmos.runTest {
+            overrideResource(
+                R.array.config_collapsed_statusbar_icon_blocklist,
+                arrayOf("test1", "test2"),
+            )
+            overrideResource(R.bool.config_statusbar_ringer_icon_supported, false)
+
+            // GIVEN the mute icon is set to be shown (1)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, 1)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, 1)
+
+            val latest by collectLastValue(underTest.iconBlockList)
+
+            val muteSlot = mContext.getString(com.android.internal.R.string.status_bar_mute)
+
+            // THEN both vibrate (volume) and mute icons are in the blocklist
+            assertThat(latest).containsExactly("test1", "test2", "volume", muteSlot)
+        }
 }
