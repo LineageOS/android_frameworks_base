@@ -658,4 +658,9 @@ public interface ParsingPackage {
      * @hide
      */
     boolean hasProcessMemoryBudget();
+
+    /**
+     * Sets whether this package is a candidate to be a registered app store.
+     */
+    ParsingPackage setRegisteredAppStoreCandidate(boolean value);
 }
