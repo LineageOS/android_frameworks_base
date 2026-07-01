@@ -457,3 +457,9 @@ flag {
     bug: "542622771"
 }
 
+flag {
+     name: "empty_hsu_activities_allowlist_doesnt_disable_it"
+     namespace: "package_manager_service"
+     description: "Keep the allowlist enabled even when the permanent (but not temporary) list is empty."
+     bug: "412176703"
+}

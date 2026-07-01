@@ -169,6 +169,11 @@ public abstract class GenericAllowlist<E> {
      * List of immutable elements that are permanently allowed (i.e., they survive reboots).
      *
      * <p>Typically obtained from an overlayable config array.
+     *
+     * <p>If the permanent allowlist (read-only + writable) is empty and the
+     * {@code keep_empty_allowlist_enabled} flag is off, the allowlist is disabled (and all elements
+     * are allowed). If the flag is on, an empty permanent list will effectively deny all elements
+     * (unless allowlisted by the temporary list or writable list).
      */
     private final String[] mReadOnlyPermanentAllowlist;
 
@@ -321,9 +326,9 @@ public abstract class GenericAllowlist<E> {
     /**
      * Returns whether the given element is allowed.
      *
-     * <p> It will check the temporary list first (if set), then the permanent one. If the checked
-     * list is empty, then allowlisting is disabled and all elements (except {@code null}) are
-     * allowed.
+     * <p>It will check the temporary list first (if set), then the permanent one. If the checked
+     * list is empty, then allowlisting is disabled (all elements allowed), unless it's the
+     * permanent list and the {@code keep_empty_allowlist_enabled} flag is on.
      *
      * <p>NOTE: this method should only be used when the result is not logged afterwards (for
      * example, on shell commands); most usages should call {@link #getAllowlistStatus(Object)} and
@@ -386,7 +391,7 @@ public abstract class GenericAllowlist<E> {
             permanentListIsEmpty = mReadOnlyPermanentAllowlist.length == 0;
         }
 
-        if (permanentListIsEmpty) {
+        if (permanentListIsEmpty && !Flags.emptyHsuActivitiesAllowlistDoesntDisableIt()) {
             if (DEBUG) {
                 Slogf.d(mTag, "isAllowed(%s): returning true because permanent allowlist "
                         + "is empty, so any %s is allowed", normalizedName, mSingularName);
@@ -574,7 +579,7 @@ public abstract class GenericAllowlist<E> {
         }
         boolean permanentListIsEmpty = mReadOnlyPermanentAllowlist.length == 0
                 && (mWritablePermanentAllowlist == null || mWritablePermanentAllowlist.isEmpty());
-        if (permanentListIsEmpty) {
+        if (permanentListIsEmpty && !Flags.emptyHsuActivitiesAllowlistDoesntDisableIt()) {
             writer.println("disabled (empty permanent list)");
         } else {
             writer.println("using permanent allowlist");
