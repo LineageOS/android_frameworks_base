@@ -104,6 +104,13 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ DataLeakPrevention.SCREEN_CAPTURE_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        DeviceConnectivityManagement.BLUETOOTH_SHARING,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_BLUETOOTH_SHARING),
+                        /* trueValue= */ DeviceConnectivityManagement.BLUETOOTH_SHARING_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.BLUETOOTH_SHARING_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         DeviceConnectivityManagement.NETWORK_RESET,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_NETWORK_RESET),
@@ -111,25 +118,21 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ DeviceConnectivityManagement.NETWORK_RESET_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        DeviceConnectivityManagement.USB_DATA_SIGNALING,
+                        DeviceConnectivityManagement.Usb.USB_DATA_SIGNALING,
                         PolicyDefinition.USB_DATA_SIGNALING,
-                        /* trueValue= */ DeviceConnectivityManagement.USB_DATA_SIGNALING_ALLOWED,
-                        /* falseValue= */ DeviceConnectivityManagement
+                        /* trueValue= */ DeviceConnectivityManagement.Usb
+                                .USB_DATA_SIGNALING_ALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.Usb
                                 .USB_DATA_SIGNALING_DISALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        DeviceConnectivityManagement.USB_FILE_TRANSFER,
+                        DeviceConnectivityManagement.Usb.USB_FILE_TRANSFER,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_USB_FILE_TRANSFER),
-                        /* trueValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_DISALLOWED,
-                        /* falseValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.BLUETOOTH_SHARING,
-                        delegate.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_BLUETOOTH_SHARING),
-                        /* trueValue= */ PolicyIdentifier.BLUETOOTH_SHARING_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.BLUETOOTH_SHARING_ALLOWED));
+                        /* trueValue= */ DeviceConnectivityManagement.Usb
+                                .USB_FILE_TRANSFER_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.Usb
+                                .USB_FILE_TRANSFER_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.EASTER_EGGS,

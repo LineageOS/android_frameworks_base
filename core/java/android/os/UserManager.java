@@ -827,31 +827,34 @@ public class UserManager {
     /**
      * Specifies if a user is disallowed from transferring files over USB.
      *
-     * <p>This restriction can only be set by a <a href="https://developers.google.com/android/work/terminology#device_owner_do">
-     * device owner</a> or a <a href="https://developers.google.com/android/work/terminology#profile_owner_po">
-     * profile owner</a> on the primary user's profile or a profile owner of an organization-owned
-     * <a href="https://developers.google.com/android/work/terminology#managed_profile">managed profile</a> on the parent profile.
-     * When it is set by a device owner, it applies globally. When it is set by a profile owner
-     * on the primary user or by a profile owner of an organization-owned managed profile on
-     * the parent profile, it disables the primary user from transferring files over USB. No other
-     * user on the device is able to use file transfer over USB because the UI for file transfer
-     * is always associated with the primary user.
+     * <p>This restriction can only be set by a <a
+     * href="https://developers.google.com/android/work/terminology#device_owner_do">device
+     * owner</a> or a <a
+     * href="https://developers.google.com/android/work/terminology#profile_owner_po">profile
+     * owner</a> on the primary user's profile or a profile owner of an organization-owned <a
+     * href="https://developers.google.com/android/work/terminology#managed_profile">managed
+     * profile</a> on the parent profile. When it is set by a device owner, it applies globally.
+     * When it is set by a profile owner on the primary user or by a profile owner of an
+     * organization-owned managed profile on the parent profile, it disables the primary user from
+     * transferring files over USB. No other user on the device is able to use file transfer over
+     * USB because the UI for file transfer is always associated with the primary user.
      *
-     * <p>Holders of the permission
-     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER}
-     * can set this restriction using the DevicePolicyManager APIs mentioned below.
+     * <p>Holders of the permission {@link
+     * android.Manifest.permission#MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER} can set this restriction
+     * using the DevicePolicyManager APIs mentioned below.
      *
      * <p>The default value is <code>false</code>.
      *
-     * {@if (flag(
-     *         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)) {
-     * <p>Note: This restriction shares internal state with the policy
-     * {@link android.app.admin.policy.DeviceConnectivityManagement#USB_FILE_TRANSFER}. Using both
-     * simultaneously will cause undefined behavior.
-     * }}
+     * <p>{@if (flag(
+     * android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)) {
+     * <p>Note: This restriction shares internal state with the policy {@link
+     * android.app.admin.policy.DeviceConnectivityManagement.Usb#USB_FILE_TRANSFER}. Using both
+     * simultaneously will cause undefined behavior. }}
      *
      * <p>Key for user restrictions.
+     *
      * <p>Type: Boolean
+     *
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()

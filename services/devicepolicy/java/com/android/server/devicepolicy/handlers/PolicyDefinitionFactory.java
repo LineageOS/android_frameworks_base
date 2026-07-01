@@ -245,11 +245,24 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
-                DeviceConnectivityManagement.CELLULAR_DATA_USAGE,
+                DeviceConnectivityManagement.BLUETOOTH_SHARING,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                DeviceConnectivityManagement.MobileNetworks.CELLULAR_DATA_USAGE,
                 builder -> {
                     return builder.get()
                             .setEnforcerCallback(
                                     PolicyEnforcerCallbacks::setCellularDataUsagePolicy)
+                            .build();
+                });
+        addFactory(
+                DeviceConnectivityManagement.MobileNetworks.PHYSICAL_SIM,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
                             .build();
                 });
         addFactory(
@@ -259,26 +272,13 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
-                DeviceConnectivityManagement.PHYSICAL_SIM,
-                builder -> {
-                    return builder.get()
-                            .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
-                            .build();
-                });
-        addFactory(
-                DeviceConnectivityManagement.USB_DATA_SIGNALING,
+                DeviceConnectivityManagement.Usb.USB_DATA_SIGNALING,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
                 });
         addFactory(
-                DeviceConnectivityManagement.USB_FILE_TRANSFER,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.BLUETOOTH_SHARING,
+                DeviceConnectivityManagement.Usb.USB_FILE_TRANSFER,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
