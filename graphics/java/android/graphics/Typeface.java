@@ -1398,6 +1398,10 @@ public class Typeface {
 
     private static Typeface getSystemDefaultTypeface(@NonNull String familyName) {
         Typeface tf = sSystemFontMap.get(familyName);
+        if (tf == null) {
+            Log.w(TAG, "System defined fallback for " + familyName + " is not found. "
+                    + "Using default typeface (" + DEFAULT_FAMILY + ") instead.");
+        }
         return tf == null ? Typeface.DEFAULT : tf;
     }
 
