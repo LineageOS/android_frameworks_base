@@ -24,6 +24,13 @@ import android.bluetooth.BluetoothLeBroadcastSink
 import android.bluetooth.BluetoothLeBroadcastSinkSettings
 import android.bluetooth.BluetoothStatusCodes
 import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.audiopolicy.AudioMix
+import android.media.audiopolicy.AudioMixingRule
+import android.media.audiopolicy.AudioPolicy
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -81,6 +88,7 @@ constructor(
         val broadcastId: Int,
         val broadcastCode: ByteArray?,
         val selectedChannels: Long,
+        val silenceAudio: Boolean = false,
     )
 
     @Volatile private var targetSession: TargetSession? = null
@@ -97,6 +105,11 @@ constructor(
 
     private var syncedBroadcastId: Int? = null
     private var isSyncInProgress = false
+
+    private var audioPolicy: AudioPolicy? = null
+    private var audioRecord: AudioRecord? = null
+    private var audioRecordReadThread: Thread? = null
+    private var useAudioPolicyForCurrentSync = false
 
     private val searchTimeoutRunnable = Runnable {
         Log.w(TAG, "Search timeout reached, stopping search")
@@ -282,6 +295,7 @@ constructor(
                 Log.d(TAG, "onSourceFound: broadcastId=${metadata.broadcastId}")
                 var code: ByteArray? = null
                 var selectedChannels: Long = 0
+                var silenceAudio = false
                 val shouldSyncTarget =
                     synchronized(lock) {
                         val session = targetSession
@@ -296,6 +310,7 @@ constructor(
                             targetSourceFound = true
                             code = session.broadcastCode ?: metadata.broadcastCode
                             selectedChannels = session.selectedChannels
+                            silenceAudio = session.silenceAudio
                             true
                         } else {
                             false
@@ -314,6 +329,10 @@ constructor(
                     isSyncInProgress = true
                 }
                 mainHandler.removeCallbacks(searchTimeoutRunnable)
+
+                if (!registerAudioPolicyIfNeeded(metadata.broadcastId, silenceAudio)) {
+                    return
+                }
 
                 try {
                     val settings =
@@ -375,6 +394,17 @@ constructor(
                         syncedBroadcastId = null
                         isSyncInProgress = false
                     }
+
+                    var shouldUnregister = false
+                    synchronized(lock) {
+                        if (useAudioPolicyForCurrentSync) {
+                            shouldUnregister = true
+                            useAudioPolicyForCurrentSync = false
+                        }
+                    }
+                    if (shouldUnregister) {
+                        unregisterAudioPolicy()
+                    }
                     callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, reason) }
                 }
             }
@@ -383,6 +413,16 @@ constructor(
                 Log.d(TAG, "onSourceStreamUnsynced: broadcastId=$broadcastId, reason=$reason")
                 mainHandler.post {
                     synchronized(lock) { syncedBroadcastId = null }
+                    var shouldUnregister = false
+                    synchronized(lock) {
+                        if (useAudioPolicyForCurrentSync) {
+                            shouldUnregister = true
+                            useAudioPolicyForCurrentSync = false
+                        }
+                    }
+                    if (shouldUnregister) {
+                        unregisterAudioPolicy()
+                    }
                     callbacks.forEach { it.onSourceStreamUnsynced(broadcastId) }
                     reconcileLocalSinkState()
                 }
@@ -431,6 +471,7 @@ constructor(
         unregisterAssistantCallback()
         captioningManager?.removeCaptioningChangeListener(captioningListener)
         clearTargetSession()
+        unregisterAudioPolicy()
     }
 
     /** Registers a callback to be notified of sink events. */
@@ -445,6 +486,10 @@ constructor(
 
     /** Reconcile whether to sync or unsync the local broadcast sink. */
     open fun reconcileLocalSinkState() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { reconcileLocalSinkState() }
+            return
+        }
         val captionEnabled = isLiveCaptionEnabled()
         val streamingId = getStreamingBroadcastId()
         val isStreaming = streamingId != null
@@ -513,6 +558,7 @@ constructor(
                         broadcastId = streamingId,
                         broadcastCode = null,
                         selectedChannels = BIS_INDEX_DEFAULT,
+                        silenceAudio = true,
                     )
             }
             executeLocalSinkUnsync(oldSyncedId)
@@ -527,6 +573,7 @@ constructor(
                             broadcastId = streamingId,
                             broadcastCode = null,
                             selectedChannels = BIS_INDEX_DEFAULT,
+                            silenceAudio = true,
                         )
                 } else {
                     Log.d(
@@ -563,6 +610,7 @@ constructor(
         val broadcastId = session.broadcastId
         var broadcastCode = session.broadcastCode
         var selectedChannels = session.selectedChannels
+        val silenceAudio = session.silenceAudio
 
         val deviceAndState =
             if (broadcastCode == null || selectedChannels == BIS_INDEX_DEFAULT) {
@@ -596,7 +644,8 @@ constructor(
         var sessionValid = false
         synchronized(lock) {
             if (targetSession?.broadcastId == broadcastId) {
-                targetSession = TargetSession(broadcastId, broadcastCode, selectedChannels)
+                targetSession =
+                    TargetSession(broadcastId, broadcastCode, selectedChannels, silenceAudio)
                 sessionValid = true
             }
         }
@@ -620,6 +669,10 @@ constructor(
         }
 
         synchronized(lock) { isSyncInProgress = true }
+
+        if (!registerAudioPolicyIfNeeded(broadcastId, silenceAudio)) {
+            return
+        }
 
         try {
             val settings =
@@ -746,11 +799,19 @@ constructor(
             return
         }
         var shouldStartSearch = false
+        var shouldUnregister = false
         synchronized(lock) {
             if (!isSearching) {
                 isSearching = true
                 shouldStartSearch = true
             }
+            if (useAudioPolicyForCurrentSync) {
+                shouldUnregister = true
+                useAudioPolicyForCurrentSync = false
+            }
+        }
+        if (shouldUnregister) {
+            unregisterAudioPolicy()
         }
         if (shouldStartSearch) {
             val result = sink.startSearchingForSources(emptyList(), null)
@@ -766,7 +827,17 @@ constructor(
     }
 
     private fun handleSyncFailureAndNotify(broadcastId: Int, result: Int) {
-        clearTargetSession()
+        var shouldUnregister = false
+        synchronized(lock) {
+            if (useAudioPolicyForCurrentSync) {
+                shouldUnregister = true
+                useAudioPolicyForCurrentSync = false
+            }
+            clearTargetSessionLocked()
+        }
+        if (shouldUnregister) {
+            unregisterAudioPolicy()
+        }
         callbacks.forEach { it.onSourceStreamSyncFailed(broadcastId, result) }
     }
 
@@ -808,6 +879,237 @@ constructor(
             return
         }
         handleSyncFailureAndNotify(broadcastId, result)
+    }
+
+    private fun registerAudioPolicyIfNeeded(broadcastId: Int, silenceAudio: Boolean): Boolean {
+        if (!silenceAudio) {
+            var shouldUnregister = false
+            synchronized(lock) {
+                if (useAudioPolicyForCurrentSync) {
+                    shouldUnregister = true
+                    useAudioPolicyForCurrentSync = false
+                }
+            }
+            if (shouldUnregister) {
+                unregisterAudioPolicy()
+            }
+            return true
+        }
+        synchronized(lock) { useAudioPolicyForCurrentSync = true }
+        val registered = registerAudioPolicy()
+        if (!registered) {
+            handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
+            return false
+        }
+        return true
+    }
+
+    // TODO: b/530104321 - Offload PackageManager query and AudioPolicy IPC to background thread to
+    // prevent UI jank/ANRs.
+    private fun registerAudioPolicy(): Boolean {
+        unregisterAudioPolicyInternal(keepSyncState = true)
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        if (audioManager == null) {
+            Log.e(TAG, "registerAudioPolicy(): AudioManager is null")
+            return false
+        }
+
+        try {
+            val bluetoothPackageName =
+                try {
+                    context.getString(com.android.internal.R.string.config_systemBluetoothStack)
+                } catch (e: Exception) {
+                    "com.android.bluetooth"
+                }
+            val packageInfo = context.packageManager.getPackageInfo(bluetoothPackageName, 0)
+            val bluetoothUid =
+                packageInfo?.applicationInfo?.uid
+                    ?: throw PackageManager.NameNotFoundException(
+                        "Bluetooth application info is null"
+                    )
+            Log.d(TAG, "registerAudioPolicy(): Found Bluetooth UID: $bluetoothUid")
+
+            val rule =
+                AudioMixingRule.Builder()
+                    .addMixRule(AudioMixingRule.RULE_MATCH_UID, bluetoothUid)
+                    .build()
+
+            val mix =
+                AudioMix.Builder(rule)
+                    .setFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(16000)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                            .build()
+                    )
+                    .setRouteFlags(AudioMix.ROUTE_FLAG_LOOP_BACK)
+                    .build()
+
+            val localPolicy = AudioPolicy.Builder(context).addMix(mix).build()
+
+            val result = audioManager.registerAudioPolicy(localPolicy)
+            if (result != AudioManager.SUCCESS) {
+                Log.e(TAG, "registerAudioPolicy(): Failed to register policy, result=$result")
+                return false
+            }
+            Log.d(TAG, "registerAudioPolicy(): Audio policy registered successfully")
+            var setupCompleted = false
+            var localRecord: AudioRecord? = null
+            var shouldAbort = false
+            try {
+                localRecord = localPolicy.createAudioRecordSink(mix)
+                if (localRecord == null) {
+                    Log.e(TAG, "registerAudioPolicy(): Failed to create AudioRecord sink")
+                    return false
+                }
+
+                localRecord.startRecording()
+
+                val localThread =
+                    Thread(
+                        {
+                            android.os.Process.setThreadPriority(
+                                android.os.Process.THREAD_PRIORITY_URGENT_AUDIO
+                            )
+                            val buffer = ByteArray(1024)
+                            Log.d(TAG, "registerAudioPolicy(): Start reading sink")
+                            try {
+                                while (!Thread.currentThread().isInterrupted) {
+                                    val policyToCheck = synchronized(lock) { audioPolicy }
+                                    if (policyToCheck != localPolicy) {
+                                        break
+                                    }
+                                    val read = localRecord.read(buffer, 0, buffer.size)
+                                    if (read < 0) {
+                                        Log.e(TAG, "registerAudioPolicy(): Read error: $read")
+                                        break
+                                    }
+                                }
+                            } finally {
+                                try {
+                                    localRecord.release()
+                                } catch (exception: Exception) {
+                                    Log.w(TAG, "Error releasing localRecord in thread", exception)
+                                }
+                                synchronized(lock) {
+                                    if (audioRecord == localRecord) {
+                                        audioRecord = null
+                                    }
+                                }
+                                Log.d(TAG, "registerAudioPolicy(): Read thread finished")
+                            }
+                        },
+                        "AudioRecordReadThread",
+                    )
+
+                synchronized(lock) {
+                    if (targetSession == null || !useAudioPolicyForCurrentSync) {
+                        shouldAbort = true
+                    } else {
+                        audioPolicy = localPolicy
+                        audioRecord = localRecord
+                        audioRecordReadThread = localThread
+                    }
+                }
+
+                if (shouldAbort) {
+                    Log.w(
+                        TAG,
+                        "registerAudioPolicy(): Session cleared or sync disabled, aborting setup",
+                    )
+                    return false
+                }
+
+                localThread.start()
+                setupCompleted = true
+            } finally {
+                if (!setupCompleted) {
+                    Log.e(TAG, "registerAudioPolicy(): Failed to complete setup, cleaning up")
+                    synchronized(lock) {
+                        if (audioPolicy == localPolicy) {
+                            audioPolicy = null
+                        }
+                        if (audioRecord != null && audioRecord == localRecord) {
+                            audioRecord = null
+                        }
+                        if (
+                            audioRecordReadThread != null && audioRecordReadThread?.isAlive == false
+                        ) {
+                            audioRecordReadThread = null
+                        }
+                    }
+                    try {
+                        if (
+                            localRecord?.state == AudioRecord.STATE_INITIALIZED &&
+                                localRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                        ) {
+                            localRecord.stop()
+                        }
+                    } catch (exception: Exception) {
+                        Log.w(TAG, "Failed to stop localRecord", exception)
+                    }
+                    try {
+                        localRecord?.release()
+                    } catch (exception: Exception) {
+                        Log.w(TAG, "Failed to release localRecord", exception)
+                    }
+                    audioManager.unregisterAudioPolicy(localPolicy)
+                }
+            }
+        } catch (exception: PackageManager.NameNotFoundException) {
+            Log.e(TAG, "registerAudioPolicy(): Bluetooth package not found", exception)
+            return false
+        } catch (exception: Exception) {
+            Log.e(TAG, "registerAudioPolicy(): Error registering audio policy", exception)
+            return false
+        }
+        return true
+    }
+
+    // TODO: b/530103411 - Implement safe synchronous teardown for AudioRecordReadThread to prevent
+    // crashes/deadlocks in AudioFlinger during rapid audio policy toggling.
+    private fun unregisterAudioPolicy() {
+        unregisterAudioPolicyInternal(keepSyncState = false)
+    }
+
+    private fun unregisterAudioPolicyInternal(keepSyncState: Boolean) {
+        var localPolicy: AudioPolicy? = null
+        var localRecord: AudioRecord? = null
+        var localThread: Thread? = null
+        synchronized(lock) {
+            localPolicy = audioPolicy
+            audioPolicy = null
+            localRecord = audioRecord
+            audioRecord = null
+            localThread = audioRecordReadThread
+            audioRecordReadThread = null
+            if (!keepSyncState) {
+                useAudioPolicyForCurrentSync = false
+            }
+        }
+
+        localThread?.interrupt()
+
+        if (localPolicy != null) {
+            val audioManager = context.getSystemService(AudioManager::class.java)
+            audioManager?.unregisterAudioPolicy(localPolicy)
+            Log.d(TAG, "unregisterAudioPolicy(): Audio policy unregistered")
+        }
+        if (localRecord != null) {
+            try {
+                if (
+                    localRecord.state == AudioRecord.STATE_INITIALIZED &&
+                        localRecord.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                ) {
+                    localRecord.stop()
+                }
+            } catch (exception: IllegalStateException) {
+                Log.d(TAG, "unregisterAudioPolicy(): AudioRecord was already released")
+            } catch (exception: Exception) {
+                Log.w(TAG, "unregisterAudioPolicy(): Error stopping audioRecord", exception)
+            }
+        }
     }
 
     companion object {
