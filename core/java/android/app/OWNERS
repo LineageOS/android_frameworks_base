@@ -119,6 +119,7 @@ per-file IInstantAppResolver.aidl = file:/services/core/java/com/android/server/
 per-file InstantAppResolveInfo.aidl = file:/services/core/java/com/android/server/pm/OWNERS
 
 # Performance
+per-file *MemoryBudget* = file:/PERFORMANCE_OWNERS
 per-file PropertyInvalidatedCache.java = file:/PERFORMANCE_OWNERS
 per-file *ApplicationStartInfo* = file:/PERFORMANCE_OWNERS
 per-file ApplicationExitInfo* = file:/PERFORMANCE_OWNERS
