@@ -192,6 +192,12 @@ public final class ApplicationExitInfo implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_MEMORY_LIMITER_APP_EXITINFO)
     public static final int REASON_MEMORY_LIMITER = 17;
+
+    /**
+     * Application process violated a system resource anomaly rule and was terminated.
+     */
+    @FlaggedApi(Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public static final int REASON_ANOMALY = 18;
     // LINT.ThenChange(:ReasonToString, :ReasonIntDef)
 
     // LINT.IfChange(SubReasons)
@@ -871,6 +877,7 @@ public final class ApplicationExitInfo implements Parcelable {
         REASON_PACKAGE_STATE_CHANGE,
         REASON_PACKAGE_UPDATED,
         REASON_MEMORY_LIMITER,
+        REASON_ANOMALY,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Reason {
@@ -1655,6 +1662,8 @@ public final class ApplicationExitInfo implements Parcelable {
                 return "PACKAGE UPDATED";
             case REASON_MEMORY_LIMITER:
                 return "SYSTEM MEMORY LIMIT EXCEEDED";
+            case REASON_ANOMALY:
+                return "ANOMALY";
             case REASON_UNKNOWN:
             default:
                 return "UNKNOWN";

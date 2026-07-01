@@ -229,6 +229,13 @@ public class ApplicationExitInfoTest {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_ANOMALY_TREATMENTS_PLATFORM)
+    public void testAnomalyReasonToString() {
+        assertEquals("ANOMALY", ApplicationExitInfo.reasonCodeToString(
+                ApplicationExitInfo.REASON_ANOMALY));
+    }
+
+    @Test
     public void testApplicationExitInfoPcc() throws Exception {
         mAppExitInfoTracker.clearProcessExitInfo(true);
         mAppExitInfoTracker.mAppExitInfoLoaded.set(true);
