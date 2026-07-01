@@ -26,6 +26,7 @@ import android.graphics.Rect;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.LocaleList;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.util.ArrayMap;
@@ -145,6 +146,35 @@ public class SelectionToolbarProviderFactory {
                     }
                 } else {
                     Log.w(LOG_TAG, "closeSession: service is null");
+                }
+            });
+        }
+
+        void selectTextSession(@NonNull SelectionToolbarClientWrapper clientWrapper,
+                @NonNull CharSequence text, int start, int end, @NonNull LocaleList locales) {
+            mSerialExecutor.execute(() -> {
+                if (mService != null) {
+                    try {
+                        mService.selectTextSession(clientWrapper, text, start, end, locales);
+                    } catch (RemoteException e) {
+                        Log.e(LOG_TAG, "Failed to call selectTextSession", e);
+                    }
+                } else {
+                    Log.w(LOG_TAG, "selectTextSession: service is null");
+                }
+            });
+        }
+
+        void clearTextSelectionSession(@NonNull SelectionToolbarClientWrapper clientWrapper) {
+            mSerialExecutor.execute(() -> {
+                if (mService != null) {
+                    try {
+                        mService.clearTextSelectionSession(clientWrapper);
+                    } catch (RemoteException e) {
+                        Log.e(LOG_TAG, "Failed to call clearTextSelectionSession", e);
+                    }
+                } else {
+                    Log.w(LOG_TAG, "clearTextSelectionSession: service is null");
                 }
             });
         }

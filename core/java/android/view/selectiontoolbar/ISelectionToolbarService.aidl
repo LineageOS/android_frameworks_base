@@ -17,6 +17,7 @@
 package android.view.selectiontoolbar;
 
 import android.graphics.Rect;
+import android.os.LocaleList;
 import android.view.selectiontoolbar.ISelectionToolbarClient;
 import android.view.selectiontoolbar.SelectionToolbarRequest;
 import android.view.selectiontoolbar.ToolbarMenuItem;
@@ -30,4 +31,6 @@ oneway interface ISelectionToolbarService {
     void updateSession(in ISelectionToolbarClient client, boolean layoutRequired, in List<ToolbarMenuItem> menuItems, in Rect contentRect, int suggestedWidth);
     void hideSession(in ISelectionToolbarClient client);
     void closeSession(in ISelectionToolbarClient client);
+    void selectTextSession(in ISelectionToolbarClient client, in CharSequence text, int start, int end, in LocaleList locales);
+    void clearTextSelectionSession(in ISelectionToolbarClient client);
 }

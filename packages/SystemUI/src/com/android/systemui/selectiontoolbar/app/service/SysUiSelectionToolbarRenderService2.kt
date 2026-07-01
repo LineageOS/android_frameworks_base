@@ -17,6 +17,7 @@
 package com.android.systemui.selectiontoolbar.app.service
 
 import android.os.IBinder
+import android.os.LocaleList
 import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService2
 import android.util.IndentingPrintWriter
@@ -80,6 +81,28 @@ constructor(
         if (session != null) {
             verboseLog("onHide() for token: $client")
             session.onHide()
+        }
+    }
+
+    override fun onSelectText(
+        client: IBinder,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        locales: LocaleList,
+    ) {
+        verboseLog("onSelectText() for token: $client, text: $text")
+        val session = sessions[client]
+        if (session != null) {
+            session.onSelectText(text, start, end, locales)
+        }
+    }
+
+    override fun onClearTextSelection(client: IBinder) {
+        verboseLog("onClearTextSelection() for token: $client")
+        val session = sessions[client]
+        if (session != null) {
+            session.onClearTextSelection()
         }
     }
 
