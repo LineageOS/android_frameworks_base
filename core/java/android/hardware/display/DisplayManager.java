@@ -1665,6 +1665,34 @@ public final class DisplayManager {
     }
 
     /**
+     * Sets the brightness range override for the display.
+     *
+     * <p>The override can be expressed as a range of allowed brightness values and will be active
+     * until it's replaced by another request with the same reason. To remove the override a new
+     * request with the same reason and unset min and max brightness should be used.
+     *
+     * <p>The display brightness will be adjusted to the closest value within the override range and
+     * will not be allowed outside that range while the override is active. If the brightness is
+     * already within the range then nothing will change.
+     *
+     * <p>The brightness range can be specified in any supported {@link BrightnessUnit}.
+     * If multiple overrides are active the system will enforce the intersection of the ranges.
+     * The lowest max brightness limit has priority in case of empty intersection.
+     *
+     * <p>This range is still subject to the device's minimum and maximum brightness values set by
+     * other system components (e.g. lux level, thermal throttling, etc).
+     *
+     * @param displayId The id of the display
+     * @param request   The brightness range override.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
+    public void setBrightnessRangeOverride(int displayId,
+            @NonNull BrightnessRangeOverrideRequest request) {
+        mGlobal.setBrightnessRangeOverride(displayId, request);
+    }
+
+    /**
      * Sets the brightness of the specified display.
      * <p>
      * Requires the {@link android.Manifest.permission#CONTROL_DISPLAY_BRIGHTNESS}

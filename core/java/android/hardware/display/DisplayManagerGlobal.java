@@ -1261,6 +1261,24 @@ public final class DisplayManagerGlobal {
     }
 
     /**
+     * Sets the brightness range override for the display.
+     *
+     * @see DisplayManager#setBrightnessRangeOverride
+     * @param displayId The id of the display
+     * @param request   The brightness range override.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
+    public void setBrightnessRangeOverride(int displayId,
+            @NonNull BrightnessRangeOverrideRequest request) {
+        try {
+            mDm.setBrightnessRangeOverride(displayId, request);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Sets the brightness of the display.
      *
      * @param brightness The brightness value from 0.0f to 1.0f.
