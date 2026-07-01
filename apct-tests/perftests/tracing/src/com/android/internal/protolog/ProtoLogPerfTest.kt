@@ -226,6 +226,24 @@ class ProtoLogPerfTest(logType: LogType) {
     }
 
     @Test
+    fun log_Processed_WithThrowable() {
+        val syncLogger = createSyncProcessedLogger()
+        val state = perfStatusReporter.benchmarkState
+        val dummyThrowable = Exception("Test ProtoLog Throwable")
+
+        while (state.keepRunning()) {
+            syncLogger.log(
+                dummyThrowable,
+                LogLevel.INFO,
+                TEST_GROUP,
+                123L,
+                0L,
+                null as Array<Any?>?,
+            )
+        }
+    }
+
+    @Test
     fun log_Unprocessed_NoArgs() {
         val state = perfStatusReporter.benchmarkState
         while (state.keepRunning()) {
@@ -254,6 +272,16 @@ class ProtoLogPerfTest(logType: LogType) {
         val state = perfStatusReporter.benchmarkState
         while (state.keepRunning()) {
             ProtoLog.d(TEST_GROUP, "Test message %s, %d, %b", "arg1", 2, true)
+        }
+    }
+
+    @Test
+    fun log_Unprocessed_WithThrowable() = runWithSyncController {
+        val state = perfStatusReporter.benchmarkState
+        val dummyThrowable = Exception("Test ProtoLog Throwable")
+
+        while (state.keepRunning()) {
+            ProtoLog.d(dummyThrowable, TEST_GROUP, "Unprocessed message with throwable")
         }
     }
 
