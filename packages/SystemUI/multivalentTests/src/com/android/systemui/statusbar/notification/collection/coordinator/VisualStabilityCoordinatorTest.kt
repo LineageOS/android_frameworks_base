@@ -15,10 +15,12 @@
  */
 package com.android.systemui.statusbar.notification.collection.coordinator
 
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.systemui.Flags.FLAG_VISUAL_STABILITY_USE_STACK_EXPANSION_FLOW
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.shared.model.CommunalScenes
@@ -27,6 +29,7 @@ import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.WakefulnessLifecycle
+import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
@@ -85,6 +88,7 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4::class)
 @RunWithLooper
+@EnableFlags(FLAG_VISUAL_STABILITY_USE_STACK_EXPANSION_FLOW)
 class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos().apply { testCase = this@VisualStabilityCoordinatorTest }
 
@@ -974,6 +978,15 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
                     else -> Scenes.Gone
                 }
             kosmos.setSceneTransition(Idle(scene))
+
+            if (!VisualStabilityUseStackExpansionFlow.isEnabled) {
+                val step = makeLockscreenTransitionStep(lockscreenShowing)
+                kosmos.fakeKeyguardTransitionRepository.sendTransitionStep(
+                    step,
+                    validateStep = false,
+                )
+                statusBarStateListener.onExpandedChanged(panelExpanded)
+            }
         } else {
             statusBarStateListener.onExpandedChanged(panelExpanded || lockscreenShowing > 0.0f)
         }

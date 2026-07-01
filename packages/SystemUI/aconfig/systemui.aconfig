@@ -2236,6 +2236,16 @@ flag {
 }
 
 flag {
+    name: "visual_stability_use_stack_expansion_flow"
+    namespace: "systemui"
+    description: "Use isStackExpanded flow from NotificationStackAppearanceInteractor for visual stability instead of keyguard transition flows."
+    bug: "517788522"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "volume_dialog_horizontal_no_buttons"
    namespace: "systemui"
    description: "Correct sizing and padding when the volume dialog has no buttons"

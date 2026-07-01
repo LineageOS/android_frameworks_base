@@ -48,6 +48,7 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.OnBefo
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager;
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor;
+import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackVisibilityInteractor;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.concurrency.DelayableExecutor;
 import com.android.systemui.util.kotlin.BooleanFlowOperators;
@@ -84,16 +85,28 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     private final ShadeInteractor mShadeInteractor;
     private final KeyguardTransitionInteractor mKeyguardTransitionInteractor;
     private final KeyguardStateController mKeyguardStateController;
+    private final NotificationStackVisibilityInteractor mNotificationStackVisibilityInteractor;
     private final VisualStabilityCoordinatorLogger mLogger;
 
     private boolean mSleepy = true;
     private boolean mFullyDozed;
+    private boolean mStackVisible;
+
+    /**
+     * TODO (b/517788522): delete when {@link VisualStabilityUseStackExpansionFlow is enabled}
+     */
     private boolean mPanelExpanded;
     private boolean mPulsing;
     private boolean mNotifPanelCollapsing;
     private boolean mNotifPanelLaunchingActivity;
     private boolean mCommunalShowing = false;
+    /**
+     * TODO (b/517788522): delete when {@link VisualStabilityUseStackExpansionFlow is enabled}
+     */
     private boolean mLockscreenShowing = false;
+    /**
+     * TODO (b/517788522): delete when {@link VisualStabilityUseStackExpansionFlow is enabled}
+     */
     private String mLockscreenShowingReason = "unset";
     private boolean mLockscreenInGoneTransition = false;
     private Set<String> mHeadsUpGroupKeys = new HashSet<>();
@@ -133,6 +146,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
             ShadeInteractor shadeInteractor,
             KeyguardTransitionInteractor keyguardTransitionInteractor,
             KeyguardStateController keyguardStateController,
+            NotificationStackVisibilityInteractor notificationStackVisibilityInteractor,
             VisualStabilityCoordinatorLogger logger) {
         mHeadsUpRepository = headsUpRepository;
         mShadeAnimationInteractor = shadeAnimationInteractor;
@@ -148,6 +162,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         mShadeInteractor = shadeInteractor;
         mKeyguardTransitionInteractor = keyguardTransitionInteractor;
         mKeyguardStateController = keyguardStateController;
+        mNotificationStackVisibilityInteractor = notificationStackVisibilityInteractor;
         mLogger = logger;
 
         dumpManager.registerDumpable(this);
@@ -177,13 +192,19 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         pipeline.addOnBeforeRenderListListener(mOnBeforeRenderListListener);
 
         if (SceneContainerFlag.isEnabled()) {
-            mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.transitionValue(
-                            KeyguardState.LOCKSCREEN),
-                    this::onLockscreenKeyguardStateTransitionValueChanged);
+            if (VisualStabilityUseStackExpansionFlow.isEnabled()) {
+                mJavaAdapter.alwaysCollectFlow(
+                        mNotificationStackVisibilityInteractor.isStackAtAllVisible(),
+                        this::onStackVisibilityChanged);
+            } else {
+                mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.transitionValue(
+                                KeyguardState.LOCKSCREEN),
+                        this::onLockscreenKeyguardStateTransitionValueChanged);
 
-            mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.isFinishedIn(
-                            Scenes.Gone, KeyguardState.GONE),
-                    this::onFinishedInGone);
+                mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.isFinishedIn(
+                                Scenes.Gone, KeyguardState.GONE),
+                        this::onFinishedInGone);
+            }
 
             mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.isInTransition(
                             Edge.create(KeyguardState.LOCKSCREEN, Scenes.Gone), null),
@@ -196,6 +217,8 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     }
 
     private void setLockscreenShowing(boolean isShowing, String reason) {
+        VisualStabilityUseStackExpansionFlow.assertInLegacyMode();
+
         mLockscreenShowing = isShowing;
         mLockscreenShowingReason = reason;
     }
@@ -460,9 +483,10 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         return (sleepyAndDozed || !stackShowing || mCommunalShowing) && !mPulsing;
     }
 
-    /** @return true when the notification stack is visible to the user */
     private boolean isStackShowing() {
-        if (SceneContainerFlag.isEnabled()) {
+        if (VisualStabilityUseStackExpansionFlow.isEnabled()) {
+            return mStackVisible;
+        } else if (SceneContainerFlag.isEnabled()) {
             return mPanelExpanded || mLockscreenShowing;
         } else {
             return mPanelExpanded;
@@ -555,6 +579,9 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public void onExpandedChanged(boolean expanded) {
+                    if (VisualStabilityUseStackExpansionFlow.isEnabled()) {
+                        return;
+                    }
                     mPanelExpanded = expanded;
                     updateAllowedStates("panelExpanded", expanded);
                 }
@@ -592,6 +619,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         pw.println("reorderingAllowed: " + mReorderingAllowed);
         pw.println("  sleepy: " + mSleepy);
         pw.println("  fullyDozed: " + mFullyDozed);
+        pw.println("  stackVisible: " + mStackVisible);
         pw.println("  panelExpanded: " + mPanelExpanded);
         pw.println("  lockscreenShowing: " + mLockscreenShowing);
         pw.println("  lockscreenShowingReason: " + mLockscreenShowingReason);
@@ -632,6 +660,8 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
             return;
         }
 
+        VisualStabilityUseStackExpansionFlow.assertInLegacyMode();
+
         final boolean isShowing = value > 0.0f;
         if (isShowing == mLockscreenShowing) {
             return;
@@ -645,12 +675,27 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
             return;
         }
+
+        VisualStabilityUseStackExpansionFlow.assertInLegacyMode();
         if (isFinishedInGone) {
             if (mLockscreenShowing) {
                 setLockscreenShowing(false, "inGone");
             }
             updateAllowedStates("onFinishedInGone", false);
         }
+    }
+
+    private void onStackVisibilityChanged(boolean isVisible) {
+        if (VisualStabilityUseStackExpansionFlow.isUnexpectedlyInLegacyMode()) {
+            return;
+        }
+
+        if (mStackVisible == isVisible) {
+            return;
+        }
+
+        mStackVisible = isVisible;
+        updateAllowedStates("stackVisible", isVisible);
     }
 
 
