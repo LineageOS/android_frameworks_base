@@ -147,10 +147,18 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
 
             if (!NotificationAddXOnHoverToDismiss.isEnabled()) {
-                if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null) {
-                    draw(canvas, mBlurDrawable);
+                if (mBackground != null) {
+                    Rect bounds = calculateBackgroundBoundsInLegacyMode();
+                    if (isLockscreenBlurForNotificationsEnabled() && mBlurDrawable != null
+                            && mShouldBlurBehind) {
+                        mBlurDrawable.setBounds(bounds.left, bounds.top, bounds.right,
+                                bounds.bottom);
+                        mBlurDrawable.draw(canvas);
+                    }
+
+                    mBackground.setBounds(bounds);
+                    mBackground.draw(canvas);
                 }
-                draw(canvas, mBackground);
                 canvas.restore();
                 return;
             }
@@ -244,33 +252,31 @@ public class NotificationBackgroundView extends View implements Dumpable,
         return isLayoutRtl();
     }
 
-    private void draw(Canvas canvas, Drawable drawable) {
+    private Rect calculateBackgroundBoundsInLegacyMode() {
         NotificationAddXOnHoverToDismiss.assertInLegacyMode();
 
-        if (drawable != null) {
-            int top = 0;
-            int bottom = getActualHeight();
-            if (mBottomIsRounded
-                    && mBottomAmountClips
-                    && !mExpandAnimationRunning) {
-                bottom -= Math.max(mClipBottomAmount, mBottomOverlap);
-            }
-
-            final boolean alignedToRight = isAlignedToRight();
-            final int width = getWidth();
-            final int actualWidth = getActualWidth();
-
-            int left = alignedToRight ? width - actualWidth : 0;
-            int right = alignedToRight ? width : actualWidth;
-
-            if (mExpandAnimationRunning) {
-                // Horizontally center this background view inside of the container
-                left = (int) ((width - actualWidth) / 2.0f);
-                right = (int) (left + actualWidth);
-            }
-            drawable.setBounds(left, top, right, bottom);
-            drawable.draw(canvas);
+        int top = 0;
+        int bottom = getActualHeight();
+        if (mBottomIsRounded
+                && mBottomAmountClips
+                && !mExpandAnimationRunning) {
+            bottom -= Math.max(mClipBottomAmount, mBottomOverlap);
         }
+
+        final boolean alignedToRight = isAlignedToRight();
+        final int width = getWidth();
+        final int actualWidth = getActualWidth();
+
+        int left = alignedToRight ? width - actualWidth : 0;
+        int right = alignedToRight ? width : actualWidth;
+
+        if (mExpandAnimationRunning) {
+            // Horizontally center this background view inside of the container
+            left = (int) ((width - actualWidth) / 2.0f);
+            right = (int) (left + actualWidth);
+        }
+
+        return new Rect(left, top, right, bottom);
     }
 
     @Override
@@ -322,7 +328,6 @@ public class NotificationBackgroundView extends View implements Dumpable,
             mBlurDrawable.setVisible(mShouldBlurBehind, false);
             if (!mShouldBlurBehind) {
                 mBlurDrawable.setBounds(0, 0, 0, 0);
-                mBlurDrawable.setCornerRadius(0);
             }
         }
     }
