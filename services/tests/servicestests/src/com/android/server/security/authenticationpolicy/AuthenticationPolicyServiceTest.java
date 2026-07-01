@@ -146,7 +146,9 @@ public class AuthenticationPolicyServiceTest {
         mResources = spy(mContext.getResources());
 
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
-        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)).thenReturn(false);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE))
+                .thenReturn(false);
+
         when(mContext.getResources()).thenReturn(mResources);
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableFailedAuthLock)).thenReturn(true);
@@ -155,9 +157,6 @@ public class AuthenticationPolicyServiceTest {
                 .thenReturn(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS);
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableFailedAuthLockToggle)).thenReturn(true);
-
-        assumeTrue("Adaptive auth is disabled on device",
-                !mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE));
 
         when(mContext.getSystemService(BiometricManager.class)).thenReturn(mBiometricManager);
         when(mContext.getSystemService(KeyguardManager.class)).thenReturn(mKeyguardManager);
