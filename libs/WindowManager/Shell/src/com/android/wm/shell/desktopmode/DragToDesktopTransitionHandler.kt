@@ -21,7 +21,6 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.os.IBinder
 import android.os.SystemClock
-import android.os.SystemProperties
 import android.os.UserHandle
 import android.view.Choreographer
 import android.view.Display.DEFAULT_DISPLAY
@@ -36,7 +35,6 @@ import android.window.TransitionInfo.Change
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
-import com.android.internal.dynamicanimation.animation.SpringForce
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN
@@ -49,6 +47,11 @@ import com.android.wm.shell.animation.FloatProperties
 import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.bubbles.transitions.BubbleTransitions
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.POSITION_SPRING_DAMPING_RATIO
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.POSITION_SPRING_STIFFNESS
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.SIZE_SPRING_DAMPING_RATIO
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.SIZE_SPRING_STIFFNESS
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.propertyValue
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_CANCEL_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_START_DRAG_TO_DESKTOP
@@ -1641,46 +1644,5 @@ constructor(
         /** The freeform tasks animation offset relative to the whole animation duration. */
         private val FREEFORM_TASKS_ANIM_OFFSET =
             propertyValue("freeform_tasks_anim_offset", scale = 100f, default = 0.5f)
-
-        /** The spring force stiffness used to place the window into the final position. */
-        val POSITION_SPRING_STIFFNESS =
-            propertyValue("position_stiffness", default = SpringForce.STIFFNESS_LOW)
-
-        /** The spring force damping ratio used to place the window into the final position. */
-        val POSITION_SPRING_DAMPING_RATIO =
-            propertyValue(
-                "position_damping_ratio",
-                scale = 100f,
-                default = SpringForce.DAMPING_RATIO_LOW_BOUNCY,
-            )
-
-        /** The spring force stiffness used to resize the window into the final bounds. */
-        val SIZE_SPRING_STIFFNESS =
-            propertyValue("size_stiffness", default = SpringForce.STIFFNESS_LOW)
-
-        /** The spring force damping ratio used to resize the window into the final bounds. */
-        val SIZE_SPRING_DAMPING_RATIO =
-            propertyValue(
-                "size_damping_ratio",
-                scale = 100f,
-                default = SpringForce.DAMPING_RATIO_NO_BOUNCY,
-            )
-
-        /** Drag to desktop transition system properties group. */
-        @VisibleForTesting
-        const val SYSTEM_PROPERTIES_GROUP = "persist.wm.debug.desktop_transitions.drag_to_desktop"
-
-        /**
-         * Drag to desktop transition system property value with [name].
-         *
-         * @param scale an optional scale to apply to the value read from the system property.
-         * @param default a default value to return if the system property isn't set.
-         */
-        @VisibleForTesting
-        fun propertyValue(name: String, scale: Float = 1f, default: Float = 0f): Float =
-            SystemProperties.getInt(
-                /* key= */ "$SYSTEM_PROPERTIES_GROUP.$name",
-                /* def= */ (default * scale).toInt(),
-            ) / scale
     }
 }
