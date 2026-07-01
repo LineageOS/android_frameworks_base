@@ -104,8 +104,10 @@ public class FontManagerShellCommand extends ShellCommand {
         w.println("    Dump all font files in the specified family name.");
         w.println("    Dump current system font configuration if no family name was specified.");
         w.println();
-        w.println("update [font file path] [signature file path]");
+        w.println("update [--supplemental] [font file path] [signature file path]");
         w.println("    Update installed font files with new font file.");
+        w.println("    If --supplemental is specified, the font file is updated as a");
+        w.println("    supplemental font file.");
         w.println();
         w.println("update-family [family definition XML path]");
         w.println("    Update font families with the new definitions.");
@@ -387,6 +389,18 @@ public class FontManagerShellCommand extends ShellCommand {
     }
 
     private int update(ShellCommand shell) throws SystemFontException {
+        boolean supplemental = false;
+        String opt;
+        while ((opt = shell.getNextOption()) != null) {
+            if (opt.equals("--supplemental")) {
+                supplemental = true;
+            } else {
+                throw new SystemFontException(
+                        FontManager.RESULT_ERROR_INVALID_SHELL_ARGUMENT,
+                        "Unknown option: " + opt);
+            }
+        }
+
         String fontPath = shell.getNextArg();
         if (fontPath == null) {
             throw new SystemFontException(
@@ -433,8 +447,11 @@ public class FontManagerShellCommand extends ShellCommand {
                         FontManager.RESULT_ERROR_INVALID_SIGNATURE_FILE,
                         "Failed to read signature file.", e);
             }
+            int type = supplemental
+                    ? FontUpdateRequest.TYPE_UPDATE_SUPPLEMENTAL_FONT_FILE
+                    : FontUpdateRequest.TYPE_UPDATE_FONT_FILE;
             mService.update(
-                    -1, Collections.singletonList(new FontUpdateRequest(fontFd, signature)));
+                    -1, Collections.singletonList(new FontUpdateRequest(fontFd, signature, type)));
         } catch (IOException e) {
             // We should reach here only when close() threw IOException.
             // shell.openFileForSystem() and FontManagerService.update() don't throw IOException.
@@ -473,6 +490,15 @@ public class FontManagerShellCommand extends ShellCommand {
      * <pre>{@code
      *   <fontFamilyUpdateRequest>
      *       <family name="family-name">
+     *           <font name="postScriptName"/>
+     *       </family>
+     *   </fontFamilyUpdateRequest>
+     * }</pre>
+     *
+     * <p>The format for updating a supplemental font family is like:
+     * <pre>{@code
+     *   <fontFamilyUpdateRequest>
+     *       <family supplemental="true">
      *           <font name="postScriptName"/>
      *       </family>
      *   </fontFamilyUpdateRequest>
