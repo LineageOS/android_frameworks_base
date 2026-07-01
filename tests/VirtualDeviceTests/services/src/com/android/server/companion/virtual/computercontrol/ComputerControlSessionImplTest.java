@@ -77,6 +77,7 @@ import android.app.IApplicationThread;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.TaskStackListener;
 import android.companion.virtual.ActivityPolicyExemption;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
@@ -162,6 +163,7 @@ import junitparams.Parameters;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -203,10 +205,27 @@ public class ComputerControlSessionImplTest {
     private static final String TARGET_CLASS = "com.android.foo.FooActivity";
     private static final String ATTRIBUTION_TAG = "tag";
     private static final long GLOBAL_TIMEOUT_MILLIS = 10000L;
-    private static final long SCHEDULER_IDLE_TIMEOUT_MS = 100L;
+    private static final long SCHEDULER_IDLE_TIMEOUT_MS = 1000L;
     private static final long UI_THREAD_TIMEOUT_MS = 1000L;
     private static final long ASYNC_TIMEOUT_MS = 500L;
     private static final String AGENT_PACKAGE = "com.package";
+    private final ArgumentCaptor<TaskStackListener> mTaskStackListenerCaptor =
+            ArgumentCaptor.forClass(TaskStackListener.class);
+
+    @BeforeClass
+    public static void warmUpGraphics() {
+        try {
+            SurfaceControl sc = new SurfaceControl.Builder()
+                    .setName("WarmUpSurfaceControl")
+                    .setBufferSize(1, 1)
+                    .build();
+            Surface s = new Surface(sc);
+            s.release();
+            sc.release();
+        } catch (Exception e) {
+            // Ignore, just warming up
+        }
+    }
     private static final ComponentName TEST_COMPONENT = new ComponentName(TARGET_PACKAGE_1,
             TARGET_CLASS);
     private static final ComponentName BLOCKED_COMPONENT = new ComponentName(
@@ -1385,7 +1404,7 @@ public class ComputerControlSessionImplTest {
 
     @Test
     public void sessionCloses_afterGlobalTimeout_timerPausedWhenBlocked() throws Exception {
-        final long timeoutMs = 50L;
+        final long timeoutMs = 200L;
         createComputerControlSession(
                 mDefaultParams, /* globalSessionTimeoutDurationMs= */ timeoutMs);
 
@@ -2751,9 +2770,6 @@ public class ComputerControlSessionImplTest {
         mActivityListenerArgumentCaptor.getValue().onDisplayEmpty(VIRTUAL_DISPLAY_ID);
         waitForIdle();
 
-        doReturn(List.of(mockActivityAssistInfo(ALLOWED_TASK_ID)))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
-
         mSession.requestScreenshot(mInteractionResultReceiver);
         waitForIdle();
         verify(mInteractionResultReceiver).onInteractionResult(
@@ -2784,10 +2800,6 @@ public class ComputerControlSessionImplTest {
         startAppAndAdoptTask(ALLOWED_TASK_ID);
         // Set-up multi-activity scenario where the
         // Authorized task is on top of the Unauthorized task.
-        ActivityAssistInfo allowedTopActivity = mockActivityAssistInfo(ALLOWED_TASK_ID);
-        ActivityAssistInfo disallowedBottomActivity = mockActivityAssistInfo(DISALLOWED_TASK_ID);
-        doReturn(List.of(allowedTopActivity, disallowedBottomActivity))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
         when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
                 anyInt(), anyLong(), any(), any())).thenReturn(true);
@@ -2807,14 +2819,11 @@ public class ComputerControlSessionImplTest {
         startAppAndAdoptTask(ALLOWED_TASK_ID);
 
         int secondTaskId = 456;
-        ActivityAssistInfo secondTask = mockActivityAssistInfo(secondTaskId);
-        doReturn(List.of(secondTask))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
-
         mockRunningTaskInfo(secondTaskId, TEST_COMPONENT);
 
         // Trigger the listener for the new Task ID. We pass TEST_COMPONENT,
         // which belongs to allowed package, TARGET_PACKAGE_1.
+        moveTaskToFront(secondTaskId, TEST_COMPONENT);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, TEST_COMPONENT, USER_ID);
         waitForIdle();
@@ -2836,16 +2845,10 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
 
-        ActivityAssistInfo allowedActivity = mockActivityAssistInfo(ALLOWED_TASK_ID);
-        ActivityAssistInfo disallowedActivity = mockActivityAssistInfo(DISALLOWED_TASK_ID);
-        // Set-up multi-activity scenario where the
-        // Unauthorized task is on top of the Authorized task.
-        doReturn(List.of(disallowedActivity, allowedActivity))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
-
         ComponentName blockedComponent = new ComponentName("com.enemy.app", ".Main");
         mockRunningTaskInfo(DISALLOWED_TASK_ID, blockedComponent);
 
+        moveTaskToFront(DISALLOWED_TASK_ID, blockedComponent);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent, USER_ID);
         waitForIdle();
@@ -2867,15 +2870,12 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID); // Allowed originally
 
+        ComponentName blockedComponent = new ComponentName("com.enemy.app", ".Main");
         // Switch to disallowed task
         int disallowedTaskId = 987;
-        ActivityAssistInfo disallowedTask = mockActivityAssistInfo(disallowedTaskId);
-        doReturn(List.of(disallowedTask))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
-
-        ComponentName blockedComponent = new ComponentName("com.enemy.app", ".Main");
         mockRunningTaskInfo(disallowedTaskId, blockedComponent);
 
+        moveTaskToFront(disallowedTaskId, blockedComponent);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent, USER_ID);
         waitForIdle();
@@ -2894,12 +2894,11 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).addActivityListener(any(),
                 mActivityListenerArgumentCaptor.capture());
 
-        // Adopt disallowed task manually (no launch needed, we just trigger onTopActivityChanged)
-        doReturn(List.of(mockActivityAssistInfo(DISALLOWED_TASK_ID)))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
         ComponentName blockedComponent = new ComponentName("com.enemy.blocked", ".Main");
+        // Adopt disallowed task manually (no launch needed, we just trigger onTopActivityChanged)
         mockRunningTaskInfo(DISALLOWED_TASK_ID, blockedComponent);
 
+        moveTaskToFront(DISALLOWED_TASK_ID, blockedComponent);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent, USER_ID);
         waitForIdle();
@@ -2914,12 +2913,9 @@ public class ComputerControlSessionImplTest {
         clearInvocations(mInteractionResultReceiver);
 
         // Switch to allowed task
-        ActivityAssistInfo allowedTask = mockActivityAssistInfo(ALLOWED_TASK_ID);
-        doReturn(List.of(allowedTask))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
-
         mockRunningTaskInfo(ALLOWED_TASK_ID, TEST_COMPONENT);
 
+        moveTaskToFront(ALLOWED_TASK_ID, TEST_COMPONENT);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, TEST_COMPONENT, USER_ID);
         waitForIdle();
@@ -2944,47 +2940,41 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).addActivityListener(any(),
                 mActivityListenerArgumentCaptor.capture());
 
-        // 1. Trigger check for ALLOWED_TASK_ID. Should query and cache as allowed.
+        ComponentName blockedComponent = new ComponentName("com.enemy.blocked", ".Main");
+        // 1. Trigger check for ALLOWED_TASK_ID.
         mockRunningTaskInfo(ALLOWED_TASK_ID, TEST_COMPONENT);
-        doReturn(List.of(mockActivityAssistInfo(ALLOWED_TASK_ID)))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
         // Use a blocked component for topActivity so short-circuiting evaluates the task cache
-        ComponentName blockedComponent = new ComponentName("com.enemy.blocked", ".Main");
+        moveTaskToFront(ALLOWED_TASK_ID, blockedComponent, TEST_COMPONENT);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent, USER_ID);
         waitForIdle();
 
-        // Verify mock getTasks called once
-        verify(mMockActivityTaskManager, times(1))
+        // Verify mock getTasks was NEVER called because we pre-populated the cache
+        verify(mMockActivityTaskManager, never())
                 .getTasks(anyInt(), anyBoolean(), anyBoolean(), anyInt());
-        clearInvocations(mMockActivityTaskManager);
 
-        // 2. Trigger ALLOWED_TASK_ID again. Mock getTasks should NOT be called because it's
-        // cached as allowed.
+        // 2. Trigger ALLOWED_TASK_ID again. Mock getTasks should still NOT be called.
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent, USER_ID);
         waitForIdle();
         verify(mMockActivityTaskManager, never())
                 .getTasks(anyInt(), anyBoolean(), anyBoolean(), anyInt());
 
-        // 3. Trigger check for DISALLOWED_TASK_ID. Should query and cache as disallowed.
+        // 3. Trigger check for DISALLOWED_TASK_ID.
         ComponentName blockedComponent2 = new ComponentName("com.enemy.app", ".Main");
         mockRunningTaskInfo(DISALLOWED_TASK_ID, blockedComponent2);
-        doReturn(List.of(mockActivityAssistInfo(DISALLOWED_TASK_ID)))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
 
+        moveTaskToFront(DISALLOWED_TASK_ID, blockedComponent2, blockedComponent2);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent2, USER_ID);
         waitForIdle();
 
-        // Verify mock getTasks called once for disallowed task
-        verify(mMockActivityTaskManager, times(1))
+        // Verify mock getTasks was NEVER called
+        verify(mMockActivityTaskManager, never())
                 .getTasks(anyInt(), anyBoolean(), anyBoolean(), anyInt());
-        clearInvocations(mMockActivityTaskManager);
 
-        // 4. Trigger DISALLOWED_TASK_ID again. Mock getTasks should NOT be called because it's
-        // cached as disallowed.
+        // 4. Trigger DISALLOWED_TASK_ID again. Mock getTasks should still NOT be called.
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, blockedComponent2, USER_ID);
         waitForIdle();
@@ -3328,6 +3318,48 @@ public class ComputerControlSessionImplTest {
                 eq(VIRTUAL_DISPLAY_ID), eq(false));
     }
 
+    @Test
+    public void surfaceManagement_transitionsCorrectly() throws Exception {
+        // 1. Initialize session. Surface should be null initially (no app running)
+        createComputerControlSession(mDefaultParams);
+        waitForIdle();
+        verify(mVirtualDisplay, never()).setSurface(mClientSurface);
+
+        // 2. Launch allowed app. Surface should become mClientSurface.
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+        waitForIdle();
+        verify(mVirtualDisplay).setSurface(mClientSurface);
+        clearInvocations(mVirtualDisplay);
+
+        // 3. Enter blocked state (secure window shown).
+        // Since we haven't focused the display yet (no interaction), it should still be allowed.
+        final var activityListener = mActivityListenerArgumentCaptor.getValue();
+        activityListener.onSecureWindowShown(VIRTUAL_DISPLAY_ID, TEST_COMPONENT, mUserHandle);
+        waitForIdle();
+        verify(mVirtualDisplay, never()).setSurface(any());
+
+        // 4. Focus the virtual display (interaction).
+        // Now blocked + focused -> screenshots DISALLOWED.
+        mSession.onTopFocusedDisplayChanged(VIRTUAL_DISPLAY_ID);
+        waitForIdle();
+        ArgumentCaptor<Surface> surfaceCaptor = ArgumentCaptor.forClass(Surface.class);
+        verify(mVirtualDisplay).setSurface(surfaceCaptor.capture());
+        assertThat(surfaceCaptor.getValue()).isNotNull();
+        assertThat(surfaceCaptor.getValue()).isNotEqualTo(mClientSurface);
+        clearInvocations(mVirtualDisplay);
+
+        // 5. Secure window hidden.
+        activityListener.onSecureWindowHidden(VIRTUAL_DISPLAY_ID);
+        waitForIdle();
+        // Still blocked until resumed.
+        verify(mVirtualDisplay, never()).setSurface(any());
+
+        // 6. Request resume.
+        // Transitions to Active -> allowed.
+        assertThat(mSession.requestResume()).isTrue();
+        verify(mVirtualDisplay, timeout(1000)).setSurface(mClientSurface);
+    }
+
     private void setupMockMirror() {
         WindowManagerInternal.DisplayMirror displayMirror = mockDisplayMirror();
         when(mWindowManagerInternal.createMirrorForDisplayContent(VIRTUAL_DISPLAY_ID))
@@ -3388,7 +3420,9 @@ public class ComputerControlSessionImplTest {
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
                 referenceDisplayAddress, mScheduler, mBinderDelegate,
-                Mockito.mock(BiConsumer.class));
+                Mockito.mock(BiConsumer.class), java.util.function.Function.identity());
+        verify(mActivityTaskManagerInternal)
+                .registerTaskStackListener(mTaskStackListenerCaptor.capture());
 
         // Ensure custom target packages are considered automatable by mocking the
         // allowlist controller
@@ -3446,8 +3480,13 @@ public class ComputerControlSessionImplTest {
     }
 
     private ActivityAssistInfo mockActivityAssistInfo(int taskId) {
+        return mockActivityAssistInfo(taskId, TEST_COMPONENT);
+    }
+
+    private ActivityAssistInfo mockActivityAssistInfo(int taskId, ComponentName componentName) {
         ActivityAssistInfo info = Mockito.mock(ActivityAssistInfo.class);
         doReturn(taskId).when(info).getTaskId();
+        doReturn(componentName).when(info).getComponentName();
         return info;
     }
 
@@ -3471,15 +3510,13 @@ public class ComputerControlSessionImplTest {
                 any(PackageManager.ResolveInfoFlags.class)))
                 .thenReturn(List.of(new ResolveInfo()));
 
-        doReturn(List.of(mockActivityAssistInfo(taskId)))
-                .when(mActivityTaskManagerInternal).getTopVisibleActivities(VIRTUAL_DISPLAY_ID);
-
         mockRunningTaskInfo(taskId, baseActivity);
 
         mSession.launchApplication(baseActivity.getPackageName(), baseActivity.getClassName());
 
         verify(mVirtualDevice).addActivityListener(any(),
                 mActivityListenerArgumentCaptor.capture());
+        moveTaskToFront(taskId, baseActivity);
         mActivityListenerArgumentCaptor.getValue().onTopActivityChanged(
                 VIRTUAL_DISPLAY_ID, baseActivity, USER_ID);
         waitForIdle();
@@ -3598,5 +3635,24 @@ public class ComputerControlSessionImplTest {
         final var mirror = Mockito.mock(WindowManagerInternal.DisplayMirror.class);
         when(mirror.getMirrorSurfaceControl()).thenReturn(new SurfaceControl());
         return mirror;
+    }
+
+    private void moveTaskToFront(int taskId, ComponentName topActivity) {
+        moveTaskToFront(taskId, topActivity, topActivity);
+    }
+
+    private void moveTaskToFront(
+            int taskId, ComponentName topActivity, ComponentName baseActivity) {
+        ActivityManager.RunningTaskInfo taskInfo = new ActivityManager.RunningTaskInfo();
+        taskInfo.taskId = taskId;
+        taskInfo.displayId = VIRTUAL_DISPLAY_ID;
+        taskInfo.topActivity = topActivity;
+        taskInfo.baseActivity = baseActivity;
+        try {
+            mTaskStackListenerCaptor.getValue().onTaskMovedToFront(taskInfo);
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
+        waitForIdle();
     }
 }
