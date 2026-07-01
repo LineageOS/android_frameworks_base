@@ -18,12 +18,12 @@ package com.android.systemui.scene.ui.viewmodel
 
 import android.app.ActivityManager
 import android.content.Context
-import androidx.compose.ui.unit.IntRect
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.DualShadeEducationInteractor
 import com.android.systemui.scene.domain.model.DualShadeEducationModel
-import com.android.systemui.scene.shared.model.DualShadeEducationElement
+import com.android.systemui.scene.shared.model.DualShadeEducationElement.Notifications
+import com.android.systemui.scene.shared.model.DualShadeEducationElement.QuickSettings
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -61,43 +61,30 @@ constructor(
                 null
             } else {
                 when (interactor.education) {
-                    DualShadeEducationModel.ForNotificationsShade -> notificationsTooltip()
-                    DualShadeEducationModel.ForQuickSettingsShade -> quickSettingsTooltip()
+                    DualShadeEducationModel.ForNotificationsShade -> {
+                        val anchorBounds = interactor.elementBounds[Notifications] ?: return null
+                        DualShadeEducationalTooltipViewModel(
+                            text =
+                                context.getString(R.string.dual_shade_educational_tooltip_notifs),
+                            anchorBounds = anchorBounds,
+                            onShown = interactor::recordNotificationsShadeTooltipImpression,
+                            onDismissed = interactor::dismissNotificationsShadeTooltip,
+                        )
+                    }
+
+                    DualShadeEducationModel.ForQuickSettingsShade -> {
+                        val anchorBounds = interactor.elementBounds[QuickSettings] ?: return null
+                        DualShadeEducationalTooltipViewModel(
+                            text = context.getString(R.string.dual_shade_educational_tooltip_qs),
+                            anchorBounds = anchorBounds,
+                            onShown = interactor::recordQuickSettingsShadeTooltipImpression,
+                            onDismissed = interactor::dismissQuickSettingsShadeTooltip,
+                        )
+                    }
+
                     else -> null
                 }
             }
-
-    private fun notificationsTooltip(): DualShadeEducationalTooltipViewModel? {
-        val bounds =
-            interactor.elementBounds[DualShadeEducationElement.Notifications] ?: return null
-
-        return object : DualShadeEducationalTooltipViewModel {
-            override val text: String =
-                context.getString(R.string.dual_shade_educational_tooltip_notifs)
-
-            override val anchorBounds: IntRect = bounds
-
-            override val onShown: () -> Unit = interactor::recordNotificationsShadeTooltipImpression
-
-            override val onDismissed: () -> Unit = interactor::dismissNotificationsShadeTooltip
-        }
-    }
-
-    private fun quickSettingsTooltip(): DualShadeEducationalTooltipViewModel? {
-        val bounds =
-            interactor.elementBounds[DualShadeEducationElement.QuickSettings] ?: return null
-
-        return object : DualShadeEducationalTooltipViewModel {
-            override val text: String =
-                context.getString(R.string.dual_shade_educational_tooltip_qs)
-
-            override val anchorBounds: IntRect = bounds
-
-            override val onShown: () -> Unit = interactor::recordQuickSettingsShadeTooltipImpression
-
-            override val onDismissed: () -> Unit = interactor::dismissQuickSettingsShadeTooltip
-        }
-    }
 
     @AssistedFactory
     interface Factory {
