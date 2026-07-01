@@ -10769,6 +10769,8 @@ public class AudioManager {
     /**
      * Checks if the calling app can manage assistant audio.
      *
+     * <p>To request access, use {@link android.provider.Settings#ACTION_MANAGE_ASSISTANT_AUDIO}
+     *
      * @return true if the calling app can manage assistant audio, false otherwise.
      */
     @SuppressLint("RequiresPermission")
