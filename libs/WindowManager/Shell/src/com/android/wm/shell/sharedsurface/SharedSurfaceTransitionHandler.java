@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
 import android.os.IBinder;
+import android.util.Pair;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
@@ -29,15 +30,12 @@ import android.window.TransitionRequestInfo;
 import android.window.WindowContainerTransaction;
 import android.window.sharedsurface.CommonAnimator;
 import android.window.sharedsurface.SharedAnimationParams;
-import android.window.sharedsurface.SharedSurfaceProviderInfo;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.transition.Transitions;
-
-import java.util.List;
 
 /**
  * Transition handler that handles shared surface animations.
@@ -76,37 +74,19 @@ public class SharedSurfaceTransitionHandler implements Transitions.TransitionHan
             @NonNull SurfaceControl.Transaction startTransaction,
             @NonNull SurfaceControl.Transaction finishTransaction,
             @NonNull Transitions.TransitionFinishCallback transitionFinishCallback) {
-        TransitionInfo.Change providerChange = null;
-        SharedSurfaceProviderInfo sharedSurfaceProviderInfo = null;
-        final List<TransitionInfo.Change> changes = info.getChanges();
-        for (int i = changes.size() - 1; i >= 0; --i) {
-            final TransitionInfo.Change change = changes.get(i);
-            final TransitionInfo.AnimationOptions options = change.getAnimationOptions();
-            if (options == null) {
-                continue;
-            }
-            final SharedSurfaceProviderInfo tmpInfo = options.getSharedSurfaceProviderInfo();
-            if (tmpInfo == null) {
-                continue;
-            } else if (tmpInfo.mPivotToken == null || tmpInfo.mISharedAnimationProvider == null) {
-                break;
-            }
-            sharedSurfaceProviderInfo = tmpInfo;
-            providerChange = change;
-            break;
-        }
-        if (providerChange == null || sharedSurfaceProviderInfo == null) {
+        final Pair<TransitionInfo.Change, TransitionInfo.Change> sharedPair =
+                SharedSurfaceTransitionUtil.findSharedChange(info);
+        if (sharedPair == null) {
             return false;
         }
-        final TransitionInfo.Change pivotChange =
-                info.getChange(sharedSurfaceProviderInfo.mPivotToken);
-        if (pivotChange == null) {
-            return false;
-        }
+        final TransitionInfo.Change providerChange = sharedPair.first;
+        final TransitionInfo.Change pivotChange = sharedPair.second;
         final SharedAnimationState state = new SharedAnimationState(transition, info,
-                providerChange, transitionFinishCallback,
+                providerChange, () -> transitionFinishCallback.onTransitionFinished(null /* wct */),
                 mMainExecutor, mAnimExecutor, mMaxAnimationDurationMs);
-        if (!prepareSharedAnimation(state, startTransaction, finishTransaction)) {
+
+        if (!prepareSharedAnimation(state, startTransaction, finishTransaction,
+                transitionFinishCallback)) {
             return false;
         }
         startTransaction.show(pivotChange.getLeash());
@@ -122,18 +102,21 @@ public class SharedSurfaceTransitionHandler implements Transitions.TransitionHan
 
     private boolean prepareSharedAnimation(@NonNull SharedAnimationState state,
             SurfaceControl.Transaction startTransaction,
-            SurfaceControl.Transaction finishTransaction) {
+            SurfaceControl.Transaction finishTransaction,
+            Transitions.TransitionFinishCallback transitionFinishCallback) {
         return state.requestSharedSurface(startTransaction,
-                () -> onClientReady(state, startTransaction, finishTransaction));
+                () -> onClientReady(state, startTransaction, finishTransaction,
+                        transitionFinishCallback));
     }
 
     private void onClientReady(SharedAnimationState state,
             SurfaceControl.Transaction startTransaction,
-            SurfaceControl.Transaction finishTransaction) {
+            SurfaceControl.Transaction finishTransaction,
+            @NonNull Transitions.TransitionFinishCallback transitionFinishCallback) {
         if (state.mHandlerInfo == null) {
             startInternalFallbackAnimation(state.mTransition, state.mInfo,
                     startTransaction, finishTransaction,
-                    state.mFinishCallback);
+                    transitionFinishCallback);
             return;
         }
 
@@ -145,7 +128,7 @@ public class SharedSurfaceTransitionHandler implements Transitions.TransitionHan
 
         final SparseArray<CommonAnimator> commonAnimators = params.createAnimators();
         final SharedSurfaceTransitionUtil.FrameTransform frameTransform =
-                state.createAnimation(commonAnimators);
+                state.createAnimation(null /* startFrom */, commonAnimators);
 
         final Rect cropRect = new Rect();
         final float startWidth = startBounds.width();
@@ -156,6 +139,7 @@ public class SharedSurfaceTransitionHandler implements Transitions.TransitionHan
             final SurfaceControl.Transaction transaction = mTransactionPool.acquire();
             SharedSurfaceTransitionUtil.updateAnimation(startWidth, startHeight,
                     taskLeash, state.mCanvas, transaction, cropRect, frameTransform, isFirst);
+            transaction.apply();
             mTransactionPool.release(transaction);
             if (isFirst) {
                 firstUpdate[0] = true;
@@ -188,7 +172,7 @@ public class SharedSurfaceTransitionHandler implements Transitions.TransitionHan
             @Override
             public void onAnimationRepeat(@NonNull Animator animation) {}
         });
-        state.mAnimExecutor.execute(state.mVaAnimator::start);
+        state.startAnimator();
     }
 
     private void startInternalFallbackAnimation(

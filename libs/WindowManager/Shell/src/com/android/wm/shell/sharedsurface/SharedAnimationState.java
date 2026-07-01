@@ -20,6 +20,7 @@ import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.ArraySet;
@@ -27,6 +28,7 @@ import android.util.MathUtils;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
+import android.window.WindowAnimationState;
 import android.window.sharedsurface.CommonAnimator;
 import android.window.sharedsurface.ISharedAnimationProvider;
 import android.window.sharedsurface.ISharedAnimationReady;
@@ -40,7 +42,6 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.TransitionUtil;
-import com.android.wm.shell.transition.Transitions;
 
 import java.util.NoSuchElementException;
 
@@ -58,7 +59,7 @@ final class SharedAnimationState {
     final TransitionInfo mInfo;
     final TransitionInfo.Change mChange;
     final SharedSurfaceProviderInfo mProviderInfo;
-    final Transitions.TransitionFinishCallback mFinishCallback;
+    @Nullable Runnable mFinishCallback;
     boolean mProviderInfoHandled = false;
     final SurfaceControl mCanvas;
     @Nullable
@@ -69,17 +70,17 @@ final class SharedAnimationState {
     boolean mAnimFinished = false;
     final ValueAnimator mVaAnimator = ValueAnimator.ofFloat(0.0f, 1.0f);
     final ShellExecutor mMainExecutor;
-    final ShellExecutor mAnimExecutor;
+    private final ShellExecutor mAnimExecutor;
 
     SharedAnimationState(IBinder transition, TransitionInfo info,
             TransitionInfo.Change change,
-            Transitions.TransitionFinishCallback transitionFinishCallback,
+            @Nullable Runnable finishCallback,
             ShellExecutor mainExecutor,
             ShellExecutor animExecutor, long maxAnimationDurationMs) {
         mTransition = transition;
         mInfo = info;
         mChange = change;
-        mFinishCallback = transitionFinishCallback;
+        mFinishCallback = finishCallback;
         mProviderInfo = change.getAnimationOptions().getSharedSurfaceProviderInfo();
         mCanvas = buildCanvasSurface(change);
         mMainExecutor = mainExecutor;
@@ -90,7 +91,7 @@ final class SharedAnimationState {
     @VisibleForTesting
     SharedAnimationState(IBinder transition, TransitionInfo info,
             TransitionInfo.Change change, SharedSurfaceProviderInfo providerInfo,
-            Transitions.TransitionFinishCallback transitionFinishCallback,
+            @Nullable Runnable finishCallback,
             ShellExecutor mainExecutor,
             ShellExecutor animExecutor,
             SurfaceControl canvas,
@@ -99,7 +100,7 @@ final class SharedAnimationState {
         mInfo = info;
         mChange = change;
         mProviderInfo = providerInfo;
-        mFinishCallback = transitionFinishCallback;
+        mFinishCallback = finishCallback;
         mMainExecutor = mainExecutor;
         mAnimExecutor = animExecutor;
         mVaAnimator.setDuration(maxAnimationDurationMs);
@@ -119,7 +120,9 @@ final class SharedAnimationState {
     }
 
     void onTransitionFinished() {
-        mFinishCallback.onTransitionFinished(null /* wct */);
+        if (mFinishCallback != null) {
+            mFinishCallback.run();
+        }
     }
 
     void performCleanupOnMain() {
@@ -154,7 +157,7 @@ final class SharedAnimationState {
         mSharedAnimators.add(commonAnimator);
     }
 
-    boolean requestSharedSurface(SurfaceControl.Transaction startTransaction,
+    boolean requestSharedSurface(@Nullable SurfaceControl.Transaction startTransaction,
             Runnable onReadyListener) {
         final ISharedAnimationProvider isp = mProviderInfo.mISharedAnimationProvider;
         final SharedAnimationFilter filter = mProviderInfo.mFilter;
@@ -204,13 +207,26 @@ final class SharedAnimationState {
         return true;
     }
 
+    void startAnimator() {
+        mAnimExecutor.execute(mVaAnimator::start);
+    }
+
+    void cancelAnimatorIfAny() {
+        mAnimExecutor.execute(() -> {
+            if (mVaAnimator.isStarted() || mVaAnimator.isRunning()) {
+                mVaAnimator.cancel();
+            }
+        });
+    }
+
     SharedSurfaceTransitionUtil.FrameTransform createAnimation(
+            @Nullable WindowAnimationState startFrom,
             SparseArray<CommonAnimator> commonAnimators) {
         int remainAnimationType = SharedAnimationParams.ANIMATION_GEOMETRIC;
-        final SharedSurfaceTransitionUtil.FrameTransform
-                frameTransform = new SharedSurfaceTransitionUtil.FrameTransform(isOpening());
+        final SharedSurfaceTransitionUtil.FrameTransform frameTransform =
+                new SharedSurfaceTransitionUtil.FrameTransform(isOpening());
         remainAnimationType = deployAnimators(commonAnimators, remainAnimationType,
-                frameTransform);
+                frameTransform, startFrom);
 
         // Complement missed geometric animation.
         final int geometric = remainAnimationType & SharedAnimationParams.ANIMATION_GEOMETRIC;
@@ -220,27 +236,33 @@ final class SharedAnimationState {
                     SharedAnimationParams.INTERPOLATOR_LINEAR);
             final SparseArray<CommonAnimator> supplementParamsAnimators =
                     supplementParams.createAnimators();
-            deployAnimators(supplementParamsAnimators, remainAnimationType, frameTransform);
+            deployAnimators(supplementParamsAnimators, remainAnimationType,
+                    frameTransform, startFrom);
         }
         return frameTransform;
     }
 
     private int deployAnimators(SparseArray<CommonAnimator> commonAnimators,
-            int remainAnimationType, SharedSurfaceTransitionUtil.FrameTransform frameTransform) {
+            int remainAnimationType, SharedSurfaceTransitionUtil.FrameTransform frameTransform,
+            @Nullable WindowAnimationState startFrom) {
         final SharedSurfaceHandlerInfo handlerInfo = mHandlerInfo;
         for (int i = commonAnimators.size() - 1; i >= 0; --i) {
             final CommonAnimator commonAnimator = commonAnimators.valueAt(i);
             final int animationType = commonAnimators.keyAt(i);
             if (animationType == SharedAnimationParams.ANIMATION_CROSS_FADE) {
-                trackAndDeployAnimator(animationType, commonAnimator, frameTransform,
-                        handlerInfo != null ? handlerInfo.getInitialAlpha() : 0f,
+                final float initialAlpha = startFrom != null ? startFrom.alpha
+                        : (handlerInfo != null ? handlerInfo.getInitialAlpha() : 0f);
+                trackAndDeployAnimator(animationType, commonAnimator, frameTransform, startFrom,
+                        initialAlpha,
                         handlerInfo != null ? handlerInfo.getFinalAlpha() : 1f);
             } else if (animationType == SharedAnimationParams.ANIMATION_CORNER_RADIUS) {
-                trackAndDeployAnimator(animationType, commonAnimator, frameTransform,
-                        handlerInfo != null ? handlerInfo.getInitialCornerRadius() : 0f,
+                final float initialRadius = startFrom != null ? startFrom.topLeftRadius
+                        : (handlerInfo != null ? handlerInfo.getInitialCornerRadius() : 0f);
+                trackAndDeployAnimator(animationType, commonAnimator, frameTransform, startFrom,
+                        initialRadius,
                         handlerInfo != null ? handlerInfo.getFinalCornerRadius() : 0f);
             } else {
-                trackAndDeployAnimator(animationType, commonAnimator, frameTransform,
+                trackAndDeployAnimator(animationType, commonAnimator, frameTransform, startFrom,
                         0f, 1f);
             }
             remainAnimationType &= ~animationType;
@@ -250,14 +272,16 @@ final class SharedAnimationState {
 
     private void trackAndDeployAnimator(int animationType, CommonAnimator commonAnimator,
             SharedSurfaceTransitionUtil.FrameTransform frameTransform,
-            float fromValue, float toValue) {
-        deployAnimator(animationType, commonAnimator, frameTransform, fromValue, toValue);
+            @Nullable WindowAnimationState startFrom, float fromValue, float toValue) {
+        deployAnimator(animationType, commonAnimator, frameTransform, startFrom,
+                fromValue, toValue);
         trackAnimator(commonAnimator);
     }
 
     @VisibleForTesting
     void deployAnimator(int animationType, CommonAnimator sharedAnimator,
             SharedSurfaceTransitionUtil.FrameTransform frameTransform,
+            @Nullable WindowAnimationState startFrom,
             float fromValue, float toValue) {
         // Check possible animations.
         final boolean isTranslateX = (animationType
@@ -270,39 +294,52 @@ final class SharedAnimationState {
         final boolean isCornerRadius =
                 (animationType & SharedAnimationParams.ANIMATION_CORNER_RADIUS) != 0;
 
+        if (isTranslateX) {
+            frameTransform.mAnimatorX = sharedAnimator;
+        }
+        if (isTranslateY) {
+            frameTransform.mAnimatorY = sharedAnimator;
+        }
+
         final Rect endBounds = getEndBounds();
-        final Rect startBounds = getStartBounds();
+        final RectF startBounds = startFrom != null
+                ? new RectF(startFrom.bounds) : new RectF(getStartBounds());
         final boolean opening = isOpening();
 
-        final float xScale = ((float) endBounds.width()) / ((float) startBounds.width());
-        final float yScale = ((float) endBounds.height()) / ((float) startBounds.height());
+        final float uniformScale = startFrom != null ? startFrom.scale : 1.0f;
+        final float targetScaleX = ((float) endBounds.width()) / startBounds.width();
+        final float targetScaleY = ((float) endBounds.height()) / startBounds.height();
         final CommonAnimator.OnUpdateListener updateListener =
                 (value, velocity) -> {
+                    final float fraction = MathUtils.constrain(value, 0f, 1f);
                     if (isTranslateX) {
                         frameTransform.mPositionX = opening
-                                ? MathUtils.lerp(endBounds.left, startBounds.left, value)
-                                : MathUtils.lerp(startBounds.left, endBounds.left, value);
+                                ? MathUtils.lerp(endBounds.left, startBounds.left, fraction)
+                                : MathUtils.lerp(startBounds.left, endBounds.left, fraction);
                     }
                     if (isTranslateY) {
                         frameTransform.mPositionY = opening
-                                ? MathUtils.lerp(endBounds.top, startBounds.top, value)
-                                : MathUtils.lerp(startBounds.top, endBounds.top, value);
+                                ? MathUtils.lerp(endBounds.top, startBounds.top, fraction)
+                                : MathUtils.lerp(startBounds.top, endBounds.top, fraction);
                     }
                     if (isScale) {
                         frameTransform.setScaleX(opening
-                                ? MathUtils.lerp(xScale, 1.0f, value)
-                                : MathUtils.lerp(1.0f, xScale, value));
+                                ? MathUtils.lerp(targetScaleX, uniformScale, fraction)
+                                : MathUtils.lerp(uniformScale, targetScaleX, fraction));
                         frameTransform.setScaleY(opening
-                                ? MathUtils.lerp(yScale, 1.0f, value)
-                                : MathUtils.lerp(1.0f, yScale, value));
+                                ? MathUtils.lerp(targetScaleY, uniformScale, fraction)
+                                : MathUtils.lerp(uniformScale, targetScaleY, fraction));
                     }
                     if (isCrossFade) {
-                        frameTransform.setAlpha(MathUtils.lerp(fromValue, toValue, value));
+                        frameTransform.setAlpha(MathUtils.lerp(fromValue, toValue, fraction));
                     }
                     if (isCornerRadius) {
-                        frameTransform.setCornerRadius(MathUtils.lerp(fromValue, toValue, value));
+                        frameTransform.setCornerRadius(MathUtils.lerp(fromValue, toValue,
+                                fraction));
                     }
                 };
+        // Set initial value to frameTransform.
+        updateListener.onUpdate(0.0f, 0.0f);
         sharedAnimator.addUpdateListener(updateListener);
     }
 

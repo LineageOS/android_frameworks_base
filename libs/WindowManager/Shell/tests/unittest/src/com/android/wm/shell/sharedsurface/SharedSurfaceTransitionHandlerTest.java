@@ -16,6 +16,10 @@
 
 package com.android.wm.shell.sharedsurface;
 
+import static com.android.wm.shell.sharedsurface.SharedSurfaceTestUtil.TestSharedAnimationProvider;
+import static com.android.wm.shell.sharedsurface.SharedSurfaceTestUtil.createProviderInfo;
+import static com.android.wm.shell.sharedsurface.SharedSurfaceTestUtil.createTransitionInfo;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,25 +33,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.graphics.Rect;
-import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 import android.window.sharedsurface.CommonAnimator;
-import android.window.sharedsurface.ISharedAnimationProvider;
-import android.window.sharedsurface.ISharedAnimationReady;
-import android.window.sharedsurface.SharedAnimationFilter;
 import android.window.sharedsurface.SharedAnimationParams;
 import android.window.sharedsurface.SharedSurfaceHandlerInfo;
 import android.window.sharedsurface.SharedSurfaceProviderInfo;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
 import com.android.wm.shell.shared.TransactionPool;
@@ -274,8 +271,7 @@ public class SharedSurfaceTransitionHandlerTest extends ShellTestCase {
                 new SharedAnimationState(
                         mock(IBinder.class), mock(TransitionInfo.class), change,
                         mock(SharedSurfaceProviderInfo.class),
-                        mock(Transitions.TransitionFinishCallback.class),
-                        mMainExecutor, mAnimExecutor, canvas,
+                        () -> {}, mMainExecutor, mAnimExecutor, canvas,
                         1000 /* maxAnimationDurationMs */);
         state.mHandlerInfo = handlerInfo;
 
@@ -283,7 +279,7 @@ public class SharedSurfaceTransitionHandlerTest extends ShellTestCase {
                 new SharedSurfaceTransitionUtil.FrameTransform(true /* isOpening */);
 
         state.deployAnimator(SharedAnimationParams.ANIMATION_SCALE,
-                commonAnimator, frameTransform, 0f, 1f);
+                commonAnimator, frameTransform, null /* startFrom */, 0f, 1f);
 
         // Capture the update listener attached by deployAnimator
         final ArgumentCaptor<CommonAnimator.OnUpdateListener> listenerCaptor =
@@ -311,33 +307,6 @@ public class SharedSurfaceTransitionHandlerTest extends ShellTestCase {
         }
     }
 
-    private TransitionInfo createTransitionInfo(SharedSurfaceProviderInfo providerInfo) {
-        final TransitionInfoBuilder builder = new TransitionInfoBuilder(
-                android.view.WindowManager.TRANSIT_OPEN, 0);
-        final TransitionInfo.Change change = new TransitionInfo.Change(
-                mock(android.window.WindowContainerToken.class), mock(SurfaceControl.class));
-        change.setMode(android.view.WindowManager.TRANSIT_OPEN);
-        change.setStartAbsBounds(new Rect(0, 0, 100, 100));
-
-        final SurfaceControl leash = mock(SurfaceControl.class);
-        when(leash.isValid()).thenReturn(true);
-        change.setLeash(leash);
-
-        final TransitionInfo.AnimationOptions options =
-                TransitionInfo.AnimationOptions.makeCommonAnimOptions("test");
-        options.setSharedAnimationProvider(providerInfo);
-        change.setAnimationOptions(options);
-
-        final SurfaceControl pivotLeash = mock(SurfaceControl.class);
-        when(pivotLeash.isValid()).thenReturn(true);
-        final TransitionInfo.Change pivotChange = new TransitionInfo.Change(
-                providerInfo.mPivotToken, pivotLeash);
-
-        builder.addChange(change);
-        builder.addChange(pivotChange);
-        return builder.build();
-    }
-
     private TransitionInfo.Change getAnimationChange(TransitionInfo info) {
         for (int i = info.getChanges().size() - 1; i >= 0; --i) {
             if (info.getChanges().get(i).getAnimationOptions() != null) {
@@ -345,57 +314,5 @@ public class SharedSurfaceTransitionHandlerTest extends ShellTestCase {
             }
         }
         return null;
-    }
-
-    private SharedSurfaceProviderInfo createProviderInfo(ISharedAnimationProvider provider) {
-        final SharedSurfaceProviderInfo providerInfo = new SharedSurfaceProviderInfo();
-        providerInfo.mISharedAnimationProvider = provider;
-        providerInfo.mFilter = new SharedAnimationFilter.Builder().setPackageName("test").build();
-        providerInfo.mSharedAnimationParams = new SharedAnimationParams();
-        providerInfo.mPivotToken = mock(android.window.WindowContainerToken.class);
-        if (org.mockito.Mockito.mockingDetails(provider).isMock()) {
-            when(provider.asBinder()).thenReturn(mock(IBinder.class));
-        }
-        return providerInfo;
-    }
-
-    static class TestSharedAnimationProvider extends ISharedAnimationProvider.Stub {
-
-        private final IBinder mBinder = new Binder();
-        private boolean mSimulateTimeout = false;
-        private SharedSurfaceHandlerInfo mHandlerInfo;
-        private ISharedAnimationReady mReadyCallback;
-
-        TestSharedAnimationProvider() {
-            mHandlerInfo = mock(SharedSurfaceHandlerInfo.class);
-            when(mHandlerInfo.getSharedSurfaceBounds()).thenReturn(new Rect(0, 0, 100, 100));
-        }
-
-        void setSimulateTimeout(boolean simulateTimeout) {
-            mSimulateTimeout = simulateTimeout;
-        }
-
-        void setHandlerInfo(@Nullable SharedSurfaceHandlerInfo handlerInfo) {
-            mHandlerInfo = handlerInfo;
-        }
-
-        ISharedAnimationReady getReadyCallback() {
-            return mReadyCallback;
-        }
-
-        @Override
-        public IBinder asBinder() {
-            return mBinder;
-        }
-
-        @Override
-        public void createSurfaceHandler(@NonNull SharedAnimationFilter filter,
-                @NonNull SurfaceControl canvas, int width, int height,
-                @NonNull ISharedAnimationReady ready) throws RemoteException {
-            mReadyCallback = ready;
-            if (!mSimulateTimeout) {
-                ready.onHandlerReady(mHandlerInfo);
-            }
-        }
     }
 }
