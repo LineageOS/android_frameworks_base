@@ -25,7 +25,6 @@ import static android.content.res.Configuration.ORIENTATION_UNDEFINED;
 
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ActivityRecordProto.IN_SIZE_COMPAT_MODE;
 import static com.android.server.wm.AppCompatSandboxingPolicy.ConfigOverrideHint;
-import static com.android.server.wm.AppCompatUtils.isDesktopFirst;
 import static com.android.server.wm.AppCompatUtils.isInDesktopMode;
 
 import android.annotation.NonNull;
@@ -652,21 +651,21 @@ class AppCompatSizeCompatModePolicy {
      * enabled in specific scenarios to prevent the app from becoming too small in a parent window,
      * such as when:
      * - Moving from an external display to a smaller phone screen.
-     * - Transitioning from desktop mode to fullscreen.
+     * - Transitioning from desktop mode to fullscreen on a desktop-first device.
      * This treatment is not applied to fullscreen-first, internal displays that ignore orientation
      * requests to maintain consistent scaling behavior with orientation changes on those displays.
      */
     private boolean shouldAllowUpscalingForDisplayOrWindowingModeChange(boolean isInDesktopMode) {
-        final boolean launchedInAndExitedFromDesktop  = getAppCompatDisplayInsets() != null
-                && getAppCompatDisplayInsets().mInDesktopMode && !isInDesktopMode;
+        final boolean launchedInDesktopFirstDesktopAndExitedFromDesktop =
+                getAppCompatDisplayInsets() != null
+                && getAppCompatDisplayInsets().mInDesktopFirstDesktopMode && !isInDesktopMode;
         final boolean hasMovedBetweenDisplays = mActivityRecord.mAppCompatController
                 .getDisplayCompatPolicy().getDisplayChangedWithoutRestart();
         final boolean isOnIgnoreOrientationRequestInternalDisplay = isOnInternalDisplay()
                 && mActivityRecord.getDisplayContent().getIgnoreOrientationRequest();
 
-        return (launchedInAndExitedFromDesktop || hasMovedBetweenDisplays)
-                && (!isOnIgnoreOrientationRequestInternalDisplay
-                        || isDesktopFirst(mActivityRecord.getDisplayArea()));
+        return launchedInDesktopFirstDesktopAndExitedFromDesktop || (hasMovedBetweenDisplays
+                && !isOnIgnoreOrientationRequestInternalDisplay);
     }
 
     /** Returns whether the activity is on an internal display. */
