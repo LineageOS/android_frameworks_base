@@ -62,7 +62,7 @@ import android.view.DisplayAdjustments;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.GrowingArrayUtils;
 
-import libcore.util.NativeAllocationRegistry;
+import dalvik.system.VMRuntime;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -72,6 +72,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
+import java.lang.ref.Reference;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -1535,9 +1536,7 @@ public class ResourcesImpl {
         return new ThemeImpl();
     }
 
-    private static final NativeAllocationRegistry sThemeRegistry =
-            NativeAllocationRegistry.createMalloced(ResourcesImpl.class.getClassLoader(),
-                    AssetManager.getThemeFreeFunction());
+
 
     void dump(PrintWriter pw, String prefix) {
         pw.println(prefix + "class=" + getClass());
@@ -1546,13 +1545,31 @@ public class ResourcesImpl {
     }
 
     public class ThemeImpl {
+        // Representative estimate of native C++ Theme struct (64 bytes) plus initial style table
+        // vectors in jemalloc/scudo memory buckets. Avoids JNI overhead of malloc_usable_size().
+        private static final int THEME_NATIVE_ALLOCATION_SIZE_BYTES = 300;
+
+        /**
+         * Shared mutable state holding the active AssetManager.
+         * Since ThemeDestroyer cannot refer to ThemeImpl (to avoid GC leaks) and
+         * ThemeImpl does not keep a reference to ThemeDestroyer, this shared
+         * container allows ThemeImpl.rebase() to update the AssetManager reference
+         * that ThemeDestroyer will use when releasing the theme.
+         */
+        private static final class ThemeState {
+            AssetManager mAssets;
+            ThemeState(AssetManager assets) {
+                mAssets = assets;
+            }
+        }
+
         /**
          * Unique key for the series of styles applied to this theme.
          */
         private final Resources.ThemeKey mKey = new Resources.ThemeKey();
 
         @SuppressWarnings("hiding")
-        private AssetManager mAssets;
+        private final ThemeState mThemeState;
         private final long mTheme;
 
         /**
@@ -1561,15 +1578,37 @@ public class ResourcesImpl {
         private int mThemeResId = 0;
 
         /*package*/ ThemeImpl() {
-            mAssets = ResourcesImpl.this.mAssets;
-            mTheme = mAssets.createTheme();
-            sThemeRegistry.registerNativeAllocation(this, mTheme);
+            mThemeState = new ThemeState(ResourcesImpl.this.mAssets);
+            mTheme = mThemeState.mAssets.createTheme();
+            VMRuntime.getRuntime().registerNativeAllocation(THEME_NATIVE_ALLOCATION_SIZE_BYTES);
+            AssetManager.getCleaner().register(this,
+                    new ThemeDestroyer(mTheme, mThemeState));
         }
 
-        @Override
-        protected void finalize() throws Throwable {
-            super.finalize();
-            mAssets.releaseTheme(mTheme);
+        private static final class ThemeDestroyer implements Runnable {
+            private final long mTheme;
+            private final ThemeState mThemeState;
+
+            ThemeDestroyer(long theme, ThemeState themeState) {
+                mTheme = theme;
+                mThemeState = themeState;
+            }
+
+            @Override
+            public void run() {
+                if (mTheme != 0) {
+                    synchronized (mThemeState) {
+                        mThemeState.mAssets.releaseTheme(mTheme);
+                    }
+                    VMRuntime.getRuntime().registerNativeFree(THEME_NATIVE_ALLOCATION_SIZE_BYTES);
+                }
+            }
+        }
+
+        private AssetManager getAssets() {
+            synchronized (mThemeState) {
+                return mThemeState.mAssets;
+            }
         }
 
         /*package*/ Resources.ThemeKey getKey() {
@@ -1587,22 +1626,35 @@ public class ResourcesImpl {
         @StyleRes
         /*package*/ int getParentThemeIdentifier(@StyleRes int resId) {
             if (resId > 0) {
-                return mAssets.getParentThemeIdentifier(resId);
+                try {
+                    return getAssets().getParentThemeIdentifier(resId);
+                } finally {
+                    Reference.reachabilityFence(this);
+                }
             }
             return 0;
         }
 
         void applyStyle(int resId, boolean force) {
-            mAssets.applyStyleToTheme(mTheme, resId, force);
-            mThemeResId = resId;
-            mKey.append(resId, force);
+            try {
+                getAssets().applyStyleToTheme(mTheme, resId, force);
+                mThemeResId = resId;
+                mKey.append(resId, force);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         void setTo(ThemeImpl other) {
-            mAssets.setThemeTo(mTheme, other.mAssets, other.mTheme);
+            try {
+                getAssets().setThemeTo(mTheme, other.getAssets(), other.mTheme);
 
-            mThemeResId = other.mThemeResId;
-            mKey.setTo(other.getKey());
+                mThemeResId = other.mThemeResId;
+                mKey.setTo(other.getKey());
+            } finally {
+                Reference.reachabilityFence(this);
+                Reference.reachabilityFence(other);
+            }
         }
 
         @NonNull
@@ -1619,8 +1671,12 @@ public class ResourcesImpl {
             // out the attributes from the XML file (applying type information
             // contained in the resources and such).
             final XmlBlock.Parser parser = (XmlBlock.Parser) set;
-            mAssets.applyStyle(mTheme, defStyleAttr, defStyleRes, parser, attrs,
-                    array.mDataAddress, array.mIndicesAddress);
+            try {
+                getAssets().applyStyle(mTheme, defStyleAttr, defStyleRes, parser, attrs,
+                        array.mDataAddress, array.mIndicesAddress);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
             array.mTheme = wrapper;
             array.mXml = parser;
             return array;
@@ -1637,44 +1693,68 @@ public class ResourcesImpl {
             }
 
             final TypedArray array = TypedArray.obtain(wrapper.getResources(), len);
-            mAssets.resolveAttrs(mTheme, 0, 0, values, attrs, array.mData, array.mIndices);
+            try {
+                getAssets().resolveAttrs(mTheme, 0, 0, values, attrs, array.mData, array.mIndices);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
             array.mTheme = wrapper;
             array.mXml = null;
             return array;
         }
 
         boolean resolveAttribute(int resid, TypedValue outValue, boolean resolveRefs) {
-            return mAssets.getThemeValue(mTheme, resid, outValue, resolveRefs);
+            try {
+                return getAssets().getThemeValue(mTheme, resid, outValue, resolveRefs);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         int[] getAllAttributes() {
-            return mAssets.getStyleAttributes(getAppliedStyleResId());
+            try {
+                return getAssets().getStyleAttributes(getAppliedStyleResId());
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         @Config int getChangingConfigurations() {
-            final @NativeConfig int nativeChangingConfig =
-                    AssetManager.nativeThemeGetChangingConfigurations(mTheme);
-            return ActivityInfo.activityInfoConfigNativeToJava(nativeChangingConfig);
+            try {
+                final @NativeConfig int nativeChangingConfig =
+                        AssetManager.nativeThemeGetChangingConfigurations(mTheme);
+                return ActivityInfo.activityInfoConfigNativeToJava(nativeChangingConfig);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         public void dump(int priority, String tag, String prefix) {
-            mAssets.dumpTheme(mTheme, priority, tag, prefix);
+            try {
+                getAssets().dumpTheme(mTheme, priority, tag, prefix);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         String[] getTheme() {
-            final int n = mKey.mCount;
-            final String[] themes = new String[n * 2];
-            for (int i = 0, j = n - 1; i < themes.length; i += 2, --j) {
-                final int resId = mKey.mResId[j];
-                final boolean forced = mKey.mForce[j];
-                try {
-                    themes[i] = getResourceName(resId);
-                } catch (NotFoundException e) {
-                    themes[i] = Integer.toHexString(i);
+            try {
+                final int n = mKey.mCount;
+                final String[] themes = new String[n * 2];
+                for (int i = 0, j = n - 1; i < themes.length; i += 2, --j) {
+                    final int resId = mKey.mResId[j];
+                    final boolean forced = mKey.mForce[j];
+                    try {
+                        themes[i] = getResourceName(resId);
+                    } catch (NotFoundException e) {
+                        themes[i] = Integer.toHexString(i);
+                    }
+                    themes[i + 1] = forced ? "forced" : "not forced";
                 }
-                themes[i + 1] = forced ? "forced" : "not forced";
+                return themes;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return themes;
         }
 
         /**
@@ -1683,7 +1763,11 @@ public class ResourcesImpl {
          * {@link #applyStyle(int, boolean)}.
          */
         void rebase() {
-            rebase(mAssets);
+            try {
+                rebase(getAssets());
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         /**
@@ -1694,7 +1778,14 @@ public class ResourcesImpl {
          * {@link #applyStyle(int, boolean)}.
          */
         void rebase(AssetManager newAssets) {
-            mAssets = mAssets.rebaseTheme(mTheme, newAssets, mKey.mResId, mKey.mForce, mKey.mCount);
+            try {
+                synchronized (mThemeState) {
+                    mThemeState.mAssets = mThemeState.mAssets.rebaseTheme(
+                            mTheme, newAssets, mKey.mResId, mKey.mForce, mKey.mCount);
+                }
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         /**
@@ -1718,8 +1809,12 @@ public class ResourcesImpl {
         @Nullable
         public int[] getAttributeResolutionStack(@AttrRes int defStyleAttr,
                 @StyleRes int defStyleRes, @StyleRes int explicitStyleRes) {
-            return mAssets.getAttributeResolutionStack(
-                    mTheme, defStyleAttr, defStyleRes, explicitStyleRes);
+            try {
+                return getAssets().getAttributeResolutionStack(
+                        mTheme, defStyleAttr, defStyleRes, explicitStyleRes);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
     }
 

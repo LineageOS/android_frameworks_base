@@ -2036,18 +2036,18 @@ public class Resources {
     }
 
     @Hide
-    @VisibleForTesting
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public static class ThemeKey implements Cloneable {
         @Hide
-        @VisibleForTesting
+        @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public int[] mResId;
 
         @Hide
-        @VisibleForTesting
+        @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public boolean[] mForce;
 
         @Hide
-        @VisibleForTesting
+        @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public int mCount;
 
         private int mHashCode = 0;
