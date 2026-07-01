@@ -28,6 +28,7 @@ import android.os.UserHandle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.renderer.InsightRendererService;
+import android.service.personalcontext.understander.ContextUnderstanderService;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -69,8 +70,12 @@ public class ContextComponentManager
     public static final String ACTION_REFINER_SERVICE =
             "android.service.personalcontext.RefinerService";
 
+    /**
+     * Understander action used by legacy understanders. New understanders use {@link
+     * ContextUnderstanderService#SERVICE_INTERFACE}
+     */
     public static final String ACTION_UNDERSTANDER_SERVICE =
-            "android.service.personalcontext.understander.ContextUnderstanderService";
+            "android.service.personalcontext.UnderstanderService";
 
     private static final String TAG = "ContextComponentManager";
 
@@ -209,29 +214,34 @@ public class ContextComponentManager
             }
         }
 
-        for (ServiceInfo serviceInfo : getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
-            if (Flags.surfaceBasedWorkflows()) {
+        if (Flags.surfaceBasedWorkflows()) {
+            // Register OEM/Agent understanders.
+            for (ServiceInfo serviceInfo :
+                    getServiceInfo(ContextUnderstanderService.SERVICE_INTERFACE, packageName)) {
                 registerUnderstanderComponent(serviceInfo);
-            } else {
-                registerComponent(
-                        serviceInfo,
-                        AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
-                                | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
-                                | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
-                                | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
-                                | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
-                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
-                        new ServiceClientUnderstanderLegacy(
-                                mContext,
-                                mAccessController,
-                                UUID.randomUUID(),
-                                serviceInfo,
-                                mUserHandle,
-                                mOperatingModeProvider),
-                        mRefiners,
-                        serviceInfo.packageName,
-                        mRefinersByPackage);
             }
+        }
+        // Register legacy understanders.
+        for (ServiceInfo serviceInfo :
+                getServiceInfo(ACTION_UNDERSTANDER_SERVICE, packageName)) {
+            registerComponent(
+                    serviceInfo,
+                    AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE
+                            | AccessController.ACCESS_RECEIVE_HINTS_ALLOWLIST
+                            | AccessController.ACCESS_RECEIVE_HINTS_PERMISSION
+                            | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
+                            | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
+                            | AccessController.ACCESS_BIND_CONTEXT_PERMISSION,
+                    new ServiceClientUnderstanderLegacy(
+                            mContext,
+                            mAccessController,
+                            UUID.randomUUID(),
+                            serviceInfo,
+                            mUserHandle,
+                            mOperatingModeProvider),
+                    mRefiners,
+                    serviceInfo.packageName,
+                    mRefinersByPackage);
         }
 
         for (ServiceInfo serviceInfo :
