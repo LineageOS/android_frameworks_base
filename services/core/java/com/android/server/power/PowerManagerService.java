@@ -1528,9 +1528,7 @@ public final class PowerManagerService extends SystemService
                 // Shouldn't happen since in-process.
             }
 
-            if (!com.android.server.power.feature.flags.Flags.deferLowPowerStandbySystemReady()) {
-                mLowPowerStandbyController.systemReady();
-            }
+
 
             // Go.
             readConfigurationLocked();
@@ -1561,9 +1559,7 @@ public final class PowerManagerService extends SystemService
         }
         mFaceDownDetector.systemReady(mContext);
         mScreenUndimDetector.systemReady(mContext);
-        if (com.android.server.power.feature.flags.Flags.deferLowPowerStandbySystemReady()) {
-            mLowPowerStandbyController.systemReady();
-        }
+        mLowPowerStandbyController.systemReady();
 
         // Register for settings changes.
         resolver.registerContentObserver(Settings.Secure.getUriFor(
