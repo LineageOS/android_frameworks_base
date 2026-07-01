@@ -21,6 +21,7 @@ import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 import android.app.AlarmManager;
 import android.app.StatusBarManager;
 import android.content.res.Resources;
+import android.graphics.Insets;
 import android.hardware.SensorPrivacyManager;
 import android.provider.Settings;
 import android.text.format.DateFormat;
@@ -33,7 +34,6 @@ import androidx.annotation.VisibleForTesting;
 import androidx.compose.ui.platform.ComposeView;
 
 import com.android.app.displaylib.PerDisplayRepository;
-
 import com.android.systemui.ambient.statusbar.shared.flag.OngoingActivityChipsOnDream;
 import com.android.systemui.ambient.statusbar.ui.binder.AmbientStatusBarViewBinder;
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
@@ -52,6 +52,8 @@ import com.android.systemui.privacy.PrivacyType;
 import com.android.systemui.res.R;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CrossFadeHelper;
+import com.android.systemui.statusbar.layout.StatusBarContentInsetsChangedListener;
+import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider;
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore;
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractor;
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel;
@@ -153,6 +155,10 @@ public class AmbientStatusBarViewController extends ViewController<AmbientStatus
     private final PrivacyItemController.Callback mPrivacyItemControllerCallback =
             this::onPrivacyItemsChanged;
 
+    private final StatusBarContentInsetsProvider mStatusBarContentInsetsProvider;
+    private final StatusBarContentInsetsChangedListener mStatusBarContentInsetsChangedListener =
+            this::updatePaddings;
+
     private final ArrayList<DisposableHandle> mFlows = new ArrayList<>();
 
     @Inject
@@ -189,6 +195,7 @@ public class AmbientStatusBarViewController extends ViewController<AmbientStatus
         SystemUIDisplaySubcomponent displaySubComponent =
                 perDisplaySubcomponentRepository.getOrDefault(displayId);
         mStatusBarWindowStateController = displaySubComponent.getStatusBarWindowStateController();
+        mStatusBarContentInsetsProvider = displaySubComponent.getStatusBarContentInsetsProvider();
         mStatusBarItemsProvider = statusBarItemsProvider;
         mZenModeController = zenModeController;
         mDreamOverlayStateController = dreamOverlayStateController;
@@ -262,10 +269,14 @@ public class AmbientStatusBarViewController extends ViewController<AmbientStatus
         mStatusBarItemsProvider.addCallback(mStatusBarItemsProviderCallback);
 
         mDreamOverlayStateController.addCallback(mDreamOverlayStateCallback);
+
+        mStatusBarContentInsetsProvider.addCallback(mStatusBarContentInsetsChangedListener);
+        updatePaddings();
     }
 
     @Override
     protected void onViewDetached() {
+        mStatusBarContentInsetsProvider.removeCallback(mStatusBarContentInsetsChangedListener);
         mZenModeController.removeCallback(mZenModeCallback);
         mSensorPrivacyController.removeCallback(mSensorCallback);
         mNextAlarmController.removeCallback(mNextAlarmCallback);
@@ -281,6 +292,13 @@ public class AmbientStatusBarViewController extends ViewController<AmbientStatus
         }
         mFlows.clear();
         mIsAttached = false;
+    }
+
+    private void updatePaddings() {
+        final Insets insets =
+                mStatusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation();
+        mView.setPadding(
+                insets.left, mView.getPaddingTop(), insets.right, mView.getPaddingBottom());
     }
 
     /**
