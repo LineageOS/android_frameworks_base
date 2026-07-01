@@ -82,6 +82,7 @@ public class RavenwoodExperimentalApiChecker {
      * Only tests owned by the ravenwood team should be listed here.
      */
     private static final List<String> EXP_API_ENABLED_MODULE = Arrays.asList(
+            "CtsViewTestCasesRavenwood_exp",
             "RavenwoodUiTest_exp"
     );
 

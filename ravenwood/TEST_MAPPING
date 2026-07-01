@@ -285,6 +285,10 @@
   // are broken, or something else.
   "ravenwood-presubmit-nonblocking": [
     {
+      "name": "CtsViewTestCasesRavenwood_exp",
+      "host": true
+    },
+    {
       "name": "RavenwoodUiTest_exp",
       "host": true
     },

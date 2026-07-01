@@ -15,6 +15,7 @@
  */
 package android.platform.test.ravenwood;
 
+import static com.android.ravenwood.common.RavenwoodInternalUtils.getRavenwoodRuntimePath;
 import static com.android.ravenwood.common.RavenwoodInternalUtils.isTestMethod;
 import static com.android.ravenwood.common.RavenwoodInternalUtils.parseClassNameWildcard;
 import static com.android.ravenwood.common.RavenwoodInternalUtils.toCanonicalTestName;
@@ -30,6 +31,7 @@ import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
+import com.android.ravenwood.common.RavenwoodInternalUtils.RefCache;
 import com.android.ravenwood.common.SneakyThrow;
 
 import org.junit.Assume;
@@ -225,23 +227,31 @@ public abstract class RavenwoodEnablementChecker {
     }
 
     /**
-     * Optional, enablement policy files. On CI server, it's always empty.
+     * Optional, enablement policy files.
+     *
+     * Special case on the CI server: We always enable the policy file for
+     * CtsViewTestCasesRavenwood_exp, which is contained in ravenwood-runtime.
      */
     private static String[] getPolicyFiles() {
+        if (RavenwoodEnvironment.getInstance().isOnCiServer()) {
+            return new String[]{ getRavenwoodRuntimePath()
+                    + "/ravenwood-data/enablement-policy-CtsViewTestCasesRavenwood_exp.txt"
+            };
+        }
         return RavenwoodEnvironment.getInstance().getArrayEnvVar(
                 "RAVENWOOD_TEST_ENABLEMENT_POLICY");
     }
 
     private static volatile RavenwoodEnablementCheckerImpl sInstance;
-    private static final RavenwoodEnablementCheckerImpl sStandardChecker =
-            new RavenwoodEnablementCheckerImpl(
+    private static final RefCache<RavenwoodEnablementCheckerImpl> sStandardChecker =
+            RefCache.with(() -> new RavenwoodEnablementCheckerImpl(
                     RunMode.Normal,
                     getPolicyFiles(),
                     null, // filter regex
                     false, // dump only
                     false, // exclude flaky tests
                     false // exclude large tests
-            );
+            ));
 
     /**
      * @return the singleton instance.
@@ -259,7 +269,7 @@ public abstract class RavenwoodEnablementChecker {
      * disablement annotations, and the disablement policy file.
      */
     public static RavenwoodEnablementChecker getStandardChecker() {
-        return sStandardChecker;
+        return sStandardChecker.get();
     }
 
     /**
@@ -970,7 +980,7 @@ class EnablementTextPolicyParser {
             Log.i(TAG, "Skip " + file);
             return false;
         }
-        Log.i(TAG, "Parsing " + file);
+        Log.w(TAG, "Activating enablement policy file: " + file);
         return true;
     }
 }

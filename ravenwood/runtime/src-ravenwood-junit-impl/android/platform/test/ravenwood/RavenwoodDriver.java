@@ -383,6 +383,8 @@ public class RavenwoodDriver {
         sb.append("  targetPackageName=").append(env.getTargetPackageName()).append("\n");
         sb.append("  testPackageName=").append(env.getInstPackageName()).append("\n");
         sb.append("  targetSdkLevel=").append(env.getTargetSdkLevel()).append("\n");
+        sb.append("  Exp-API=").append(RavenwoodExperimentalApiChecker.isExperimentalApiEnabled()
+                ? "enabled" : "disabled").append("\n");
         Log.i(TAG, sb.toString().trim());
     }
 
