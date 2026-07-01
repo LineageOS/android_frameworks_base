@@ -366,39 +366,16 @@ constructor(
 
                 Log.d(TAG, "onSourceFound: found target broadcast, stopping search and syncing")
                 localLeBroadcastSink?.stopSearchingForSources()
-                synchronized(lock) {
-                    isSearching = false
-                    isSyncInProgress = true
-                }
+                synchronized(lock) { isSearching = false }
                 mainHandler.removeCallbacks(searchTimeoutRunnable)
 
-                if (!registerAudioPolicyIfNeeded(metadata.broadcastId, silenceAudio)) {
-                    return
-                }
-
-                try {
-                    val settings =
-                        BluetoothLeBroadcastSinkSettings.Builder()
-                            .setBroadcastId(metadata.broadcastId)
-                            .setBroadcastCode(code)
-                            .setSelectedChannels(selectedChannels)
-                            .build()
-                    val result =
-                        localLeBroadcastSink?.syncSourceStream(settings)
-                            ?: BluetoothStatusCodes.ERROR_PROFILE_SERVICE_NOT_BOUND
-                    handleSyncResult(
-                        metadata.broadcastId,
-                        result,
-                        fallbackToSearchOnFailure = false,
-                    )
-                } catch (exception: Exception) {
-                    Log.e(TAG, "onSourceFound: failed to sync stream or bad parameters", exception)
-                    handleSyncResult(
-                        metadata.broadcastId,
-                        BluetoothStatusCodes.ERROR_UNKNOWN,
-                        fallbackToSearchOnFailure = false,
-                    )
-                }
+                syncSourceStreamInternal(
+                    metadata.broadcastId,
+                    code,
+                    selectedChannels,
+                    silenceAudio = silenceAudio,
+                    fallbackToSearchOnFailure = false,
+                )
             }
 
             override fun onSourceLost(broadcastId: Int) {
@@ -708,44 +685,13 @@ constructor(
             return
         }
 
-        val sink = localLeBroadcastSink
-        if (sink == null || !sink.isProfileReady) {
-            Log.w(TAG, "executeLocalSinkSync: BroadcastSink profile not connected")
-            handleSyncFailureAndNotify(
-                broadcastId,
-                BluetoothStatusCodes.ERROR_PROFILE_SERVICE_NOT_BOUND,
-            )
-            return
-        }
-
-        synchronized(lock) { isSyncInProgress = true }
-
-        if (!registerAudioPolicyIfNeeded(broadcastId, silenceAudio)) {
-            return
-        }
-
-        try {
-            val settings =
-                BluetoothLeBroadcastSinkSettings.Builder()
-                    .setBroadcastId(broadcastId)
-                    .setBroadcastCode(broadcastCode)
-                    .setSelectedChannels(selectedChannels)
-                    .build()
-            val result = sink.syncSourceStream(settings)
-            handleSyncResult(broadcastId, result, fallbackToSearchOnFailure = true)
-        } catch (exception: Exception) {
-            Log.e(
-                TAG,
-                "executeLocalSinkSync: failed to build settings or direct sync, " +
-                    "falling back to search",
-                exception,
-            )
-            handleSyncResult(
-                broadcastId,
-                BluetoothStatusCodes.ERROR_UNKNOWN,
-                fallbackToSearchOnFailure = true,
-            )
-        }
+        syncSourceStreamInternal(
+            broadcastId,
+            broadcastCode,
+            selectedChannels,
+            silenceAudio = silenceAudio,
+            fallbackToSearchOnFailure = true,
+        )
     }
 
     private fun executeLocalSinkUnsync(broadcastId: Int) {
@@ -902,9 +848,9 @@ constructor(
         ) {
             Log.d(
                 TAG,
-                "handleSyncResult: syncSourceStream returned error $result," +
-                    " fallbackToSearchOnFailure=$fallbackToSearchOnFailure." +
-                    " Starting fallback search",
+                "handleSyncResult: syncSourceStream returned error $result, " +
+                    "fallbackToSearchOnFailure=$fallbackToSearchOnFailure, " +
+                    "starting fallback search",
             )
 
             synchronized(lock) { isSyncInProgress = false }
@@ -935,7 +881,7 @@ constructor(
             result == BluetoothStatusCodes.ERROR_UNKNOWN
     }
 
-    private fun registerAudioPolicyIfNeeded(broadcastId: Int, silenceAudio: Boolean): Boolean {
+    private fun setupAudioSilencing(silenceAudio: Boolean): Boolean {
         if (!silenceAudio) {
             var shouldUnregister = false
             synchronized(lock) {
@@ -950,12 +896,55 @@ constructor(
             return true
         }
         synchronized(lock) { useAudioPolicyForCurrentSync = true }
-        val registered = registerAudioPolicy()
-        if (!registered) {
-            handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
-            return false
+        return registerAudioPolicy()
+    }
+
+    private fun syncSourceStreamInternal(
+        broadcastId: Int,
+        broadcastCode: ByteArray?,
+        selectedChannels: Long,
+        silenceAudio: Boolean,
+        fallbackToSearchOnFailure: Boolean,
+    ) {
+        val sink = localLeBroadcastSink
+        if (sink == null || !sink.isProfileReady) {
+            Log.w(TAG, "syncSourceStreamInternal: BroadcastSink profile not connected")
+            handleSyncFailureAndNotify(
+                broadcastId,
+                BluetoothStatusCodes.ERROR_PROFILE_SERVICE_NOT_BOUND,
+            )
+            return
         }
-        return true
+
+        synchronized(lock) { isSyncInProgress = true }
+
+        try {
+            if (!setupAudioSilencing(silenceAudio)) {
+                handleSyncFailureAndNotify(broadcastId, BluetoothStatusCodes.ERROR_UNKNOWN)
+                return
+            }
+            val settings =
+                BluetoothLeBroadcastSinkSettings.Builder()
+                    .setBroadcastId(broadcastId)
+                    .setBroadcastCode(broadcastCode)
+                    .setSelectedChannels(selectedChannels)
+                    .build()
+            val result = sink.syncSourceStream(settings)
+            handleSyncResult(broadcastId, result, fallbackToSearchOnFailure)
+        } catch (exception: Exception) {
+            val logSuffix =
+                if (fallbackToSearchOnFailure) "falling back to search" else "failing/retrying"
+            Log.e(
+                TAG,
+                "syncSourceStreamInternal: failed to build settings or direct sync, $logSuffix",
+                exception,
+            )
+            handleSyncResult(
+                broadcastId,
+                BluetoothStatusCodes.ERROR_UNKNOWN,
+                fallbackToSearchOnFailure,
+            )
+        }
     }
 
     // TODO: b/530104321 - Offload PackageManager query and AudioPolicy IPC to background thread to
