@@ -106,6 +106,7 @@ public class ScreenMediaRecorder {
     private final Context mContext;
     private final ScreenMediaRecorderListener mListener;
     private final MediaProjectionCallback mMediaProjectionCallback;
+    private final @Nullable Uri mOutputUri;
 
     public ScreenMediaRecorder(
             Context context,
@@ -114,6 +115,7 @@ public class ScreenMediaRecorder {
             ScreenRecordingAudioSource audioSource,
             MediaProjectionCaptureTarget captureRegion,
             int displayId,
+            @Nullable Uri outputUri,
             ScreenMediaRecorderListener listener) {
         mContext = context;
         mHandler = handler;
@@ -122,6 +124,7 @@ public class ScreenMediaRecorder {
         mListener = listener;
         mAudioSource = audioSource;
         mDisplayId = displayId;
+        mOutputUri = outputUri;
         mMediaProjectionCallback = new MediaProjectionCallback(
                 mListener, mHandler, mContext.getUserId());
         AudioManager audioManager = context.getSystemService(AudioManager.class);
@@ -373,10 +376,13 @@ public class ScreenMediaRecorder {
     }
 
     public SavedRecording save() throws IOException, IllegalStateException {
-        return save(createRecordingUri());
+        return save(getRecordingUri());
     }
 
-    public Uri createRecordingUri() {
+    public Uri getRecordingUri() {
+        if (mOutputUri != null) {
+            return mOutputUri;
+        }
         String saveDate = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
         String fileName = mStartTimeMillis > 0L
                 ? String.format("screen-%s-%d.mp4", saveDate, mStartTimeMillis)
@@ -401,6 +407,9 @@ public class ScreenMediaRecorder {
     public SavedRecording save(Uri itemUri)
             throws IOException, IllegalStateException {
         Log.d(TAG, itemUri.toString());
+        if (!ContentResolver.SCHEME_CONTENT.equals(itemUri.getScheme())) {
+            throw new IllegalArgumentException("Only content URIs are allowed");
+        }
         ContentResolver resolver = mContext.getContentResolver();
         if (mAudioSource == MIC_AND_INTERNAL || mAudioSource == INTERNAL) {
             try {

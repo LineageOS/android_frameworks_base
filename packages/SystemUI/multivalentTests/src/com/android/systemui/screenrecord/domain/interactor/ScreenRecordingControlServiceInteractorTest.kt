@@ -87,6 +87,7 @@ class ScreenRecordingControlServiceInteractorTest : SysuiTestCase() {
                 RecordingUiParameters(
                     isScreenshotAllowed = false,
                     defaultRecordingTarget = RecordingTarget.SINGLE_APP,
+                    outputUri = "content://test".toUri(),
                 )
 
             applicationCoroutineScope.launch {
@@ -145,20 +146,23 @@ class ScreenRecordingControlServiceInteractorTest : SysuiTestCase() {
     @Test
     fun showScreenRecordingUi_withCallback_observesRecordingSaved() =
         kosmos.runTest {
+            val recordingServiceStatus by collectLastValue(fakeScreenRecordingService.status)
+            val uri = "content://test".toUri()
             // use testScope to timeout when showScreenRecordingUi doesn't finish for some reason
-            testScope.launch { underTest.showScreenRecordingUi(null, callback) }
-
+            testScope.launch {
+                underTest.showScreenRecordingUi(RecordingUiParameters(outputUri = uri), callback)
+            }
             screenRecordingServiceRepository.startRecording(
                 ScreenRecordingParameters(
                     captureTarget = null,
                     audioSource = ScreenRecordingAudioSource.NONE,
                     displayId = 0,
                     shouldShowTaps = false,
+                    outputUri = uri,
                 )
             )
             underTest.stopScreenRecording()
 
-            val uri = "content://test".toUri()
             with(fakeScreenRecordingService.currentCallback!!) {
                 onSavingRecording(uri, 1)
                 onRecordingSaved(uri, mock {}, 1)

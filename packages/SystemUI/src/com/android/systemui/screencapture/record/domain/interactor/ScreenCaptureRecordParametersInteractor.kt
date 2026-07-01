@@ -16,6 +16,7 @@
 
 package com.android.systemui.screencapture.record.domain.interactor
 
+import android.net.Uri
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureScope
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
@@ -42,6 +43,8 @@ constructor(
 ) {
 
     private val recordingUiParameters: RecordingUiParameters = parameters.recordingUiParameters
+
+    val outputUri: Uri? = recordingUiParameters.outputUri
 
     val isDeviceAudioAllowed: Boolean = recordingUiParameters.deviceAudio.isAllowed
 

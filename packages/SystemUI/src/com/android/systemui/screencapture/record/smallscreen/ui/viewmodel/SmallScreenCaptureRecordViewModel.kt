@@ -313,6 +313,7 @@ constructor(
                         displayId = target.displayId,
                         shouldShowTaps = shouldShowTaps,
                         audioSource = audioSource,
+                        outputUri = recordDetailsParametersViewModel.outputUri,
                     )
                 )
             }
@@ -349,6 +350,7 @@ constructor(
                         displayId = displayId,
                         shouldShowTaps = false,
                         audioSource = audioSource,
+                        outputUri = recordDetailsParametersViewModel.outputUri,
                     )
                 )
             }

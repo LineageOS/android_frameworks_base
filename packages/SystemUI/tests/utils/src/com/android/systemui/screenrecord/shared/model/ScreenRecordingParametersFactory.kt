@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenrecord.shared.model
 
+import android.net.Uri
 import android.view.Display
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
@@ -28,11 +29,13 @@ object ScreenRecordingParametersFactory {
         audioSource: ScreenRecordingAudioSource = ScreenRecordingAudioSource.NONE,
         displayId: Int = Display.DEFAULT_DISPLAY,
         shouldShowTaps: Boolean = false,
+        outputUri: Uri? = null,
     ): ScreenRecordingParameters =
         ScreenRecordingParameters(
             captureTarget = captureTarget,
             audioSource = audioSource,
             displayId = displayId,
             shouldShowTaps = shouldShowTaps,
+            outputUri = outputUri,
         )
 }

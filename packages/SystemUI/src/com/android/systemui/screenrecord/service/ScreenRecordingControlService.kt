@@ -18,6 +18,7 @@ package com.android.systemui.screenrecord.service
 
 import android.content.Intent
 import android.os.IBinder
+import android.os.Process
 import com.android.systemui.screencapture.record.control.ICallback
 import com.android.systemui.screencapture.record.control.IScreenRecordingControlService
 import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
@@ -32,23 +33,32 @@ constructor(
     private val screenRecordingControlServiceInteractor: ScreenRecordingControlServiceInteractor
 ) : ComponentService() {
 
-    private val binder = Binder()
+    private val binder = BinderImpl()
 
     override fun onBind(intent: Intent?): IBinder = binder
 
-    private inner class Binder() : IScreenRecordingControlService.Stub() {
+    private inner class BinderImpl : IScreenRecordingControlService.Stub() {
 
         override fun showScreenRecordingUi(
             parameters: RecordingUiParameters?,
             callback: ICallback?,
         ) {
+            enforceSystemOrSelf()
             coroutineScope.launch {
                 screenRecordingControlServiceInteractor.showScreenRecordingUi(parameters, callback)
             }
         }
 
         override fun stopScreenRecording() {
+            enforceSystemOrSelf()
             screenRecordingControlServiceInteractor.stopScreenRecording()
+        }
+
+        private fun enforceSystemOrSelf() {
+            val callingUid = getCallingUid()
+            if (callingUid != Process.SYSTEM_UID && callingUid != Process.myUid()) {
+                throw SecurityException("Only system service can call this API")
+            }
         }
     }
 }

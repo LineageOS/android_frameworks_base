@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenrecord.shared.model
 
+import android.net.Uri
 import android.os.Parcel
 import android.os.Parcelable
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget
@@ -32,6 +33,7 @@ constructor(
     val shouldShowSeconds: Boolean = false,
     val notificationId: Int? = null,
     val recordingStrings: RecordingServiceStrings? = null,
+    val outputUri: Uri? = null,
 ) : Parcelable {
 
     constructor(
@@ -53,6 +55,7 @@ constructor(
             RecordingServiceStrings::class.java.classLoader,
             RecordingServiceStrings::class.java,
         ),
+        parcel.readParcelable(Uri::class.java.classLoader, Uri::class.java),
     )
 
     override fun describeContents(): Int = 0
@@ -71,6 +74,7 @@ constructor(
                 writeInt(0)
             }
             writeParcelable(recordingStrings, flags)
+            writeParcelable(outputUri, flags)
         }
 
     companion object CREATOR : Parcelable.Creator<ScreenRecordingParameters> {

@@ -383,6 +383,7 @@ constructor(
                     audioSource = toolbarViewModel.recordParametersViewModel.audioSource,
                     displayId = displayId,
                     shouldShowTaps = toolbarViewModel.recordParametersViewModel.shouldShowTaps,
+                    outputUri = toolbarViewModel.recordParametersViewModel.outputUri,
                 )
             )
         }
