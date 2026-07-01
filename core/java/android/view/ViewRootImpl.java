@@ -8821,7 +8821,7 @@ public final class ViewRootImpl implements ViewParent,
                     return true;
                 }
             } else {
-                if (mView.restoreDefaultFocus()) {
+                if (mView.requestFocus(direction)) {
                     return true;
                 } else if (moveFocusToAdjacentWindow(direction)) {
                     return true;
