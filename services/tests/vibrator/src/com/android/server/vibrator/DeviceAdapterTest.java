@@ -466,7 +466,11 @@ public class DeviceAdapterTest {
                         configBuilder.build(),
                         mFallbackEffects,
                         new SparseArray<>());
-        DeviceAdapter adapter = new DeviceAdapter(settings, mAdapter.getAvailableVibrators());
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(BASIC_VIBRATOR_ID, createVibratorHelperWithEffects(
+                IVibrator.CAP_COMPOSE_EFFECTS, IVibrator.CAP_AMPLITUDE_CONTROL)
+                .newInitializedHalVibrator(BASIC_VIBRATOR_ID, mHalCallbacks));
+        DeviceAdapter adapter = new DeviceAdapter(settings, vibrators);
 
         // Gap between Step(1f, 10ms) at t=0 and the OFF segment (fallback for THUD) at t=1234ms.
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
@@ -496,12 +500,8 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    @EnableFlags({Flags.FLAG_HAPTICS_FALLBACK_SUPPORT, Flags.FLAG_COMPOSITION_API})
     public void testPrimitiveUnsupported_withHapticsFallbackSupport_replacesUnsupportedPrimitive() {
-        // Assume SDK >= 26Q4 (Cinnamon Bun 2) for this test to be effective
-        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT_FULL >=
-                android.os.Build.VERSION_CODES_FULL.CINNAMON_BUN + 2);
-
         SparseArray<VibrationEffect> primitiveFallbackEffects = new SparseArray<>();
         primitiveFallbackEffects.put(PRIMITIVE_CLICK, VibrationEffect.createWaveform(
                 new long[]{10, 20}, new int[]{100, 200}, -1));
@@ -516,17 +516,50 @@ public class DeviceAdapterTest {
         vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
         DeviceAdapter adapter = new DeviceAdapter(settings, vibrators);
 
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .build();
+
+        VibrationEffect adapted = adapter.adaptToVibrator(EMPTY_VIBRATOR_ID, effect);
+
+        assertThat(adapted).isNotNull();
+        // Verify it was replaced by fallback (steps)
+        List<VibrationEffectSegment> adaptedSegments =
+                ((VibrationEffect.Composed) adapted).getSegments();
+        // The fallback segments (10ms and 20ms) are mapped to DEFAULT_AMPLITUDE (-1f) because
+        // the empty vibrator lacks amplitude control, and then merged into a single 30ms step.
+        assertThat(adaptedSegments.size()).isEqualTo(1);
+        assertThat(adaptedSegments.get(0)).isEqualTo(new StepSegment(-1f, 30, 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPrimitiveUnsupported_withFallback_legacyEffect_returnsNull() {
+        SparseArray<VibrationEffect> primitiveFallbackEffects = new SparseArray<>();
+        primitiveFallbackEffects.put(PRIMITIVE_CLICK, VibrationEffect.createWaveform(
+                new long[]{10, 20}, new int[]{100, 200}, -1));
+
+        VibrationSettings settings = new VibrationSettings(
+                ApplicationProvider.getApplicationContext(),
+                new Handler(mTestLooper.getLooper()),
+                new VibrationConfig(ApplicationProvider.getApplicationContext().getResources()),
+                mFallbackEffects, primitiveFallbackEffects);
+
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
+        DeviceAdapter adapter = new DeviceAdapter(settings, vibrators);
+
+        // First segment has start time -1 (legacy)
         VibrationEffect.Composed effect = new VibrationEffect.Composed(Arrays.asList(
                 new PrimitiveSegment(PRIMITIVE_CLICK, 1f, 0)),
                 /* repeatIndex= */ -1);
 
         VibrationEffect adapted = adapter.adaptToVibrator(EMPTY_VIBRATOR_ID, effect);
 
-        assertThat(adapted).isNotNull();
-        // Verify it was replaced by fallback (steps)
-        assertThat(
-                ((VibrationEffect.Composed) adapted).getSegments().get(0))
-                .isInstanceOf(StepSegment.class);
+        // Should return null because it's legacy and new fallback is not applied,
+        // and legacy chain doesn't support primitive fallback.
+        assertThat(adapted).isNull();
     }
 
     @Test
@@ -553,6 +586,27 @@ public class DeviceAdapterTest {
 
         // Without the new fallback adapter, it should fail validation and return null
         assertThat(adapted).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPrebakedUnsupported_withFallback_legacyEffect_replacesPrebaked() {
+        mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
+                new long[] { 10, 10, 10, 10 }, -1));
+        // Legacy effect (start time -1)
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(Arrays.asList(
+                new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
+                new PrebakedSegment(EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_STRONG)),
+                /* repeatIndex= */ 1);
+        VibrationEffect.Composed adaptedEffect = new VibrationEffect.Composed(Arrays.asList(
+                new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
+                new StepSegment(0, 10),
+                new StepSegment(DEFAULT_AMPLITUDE, 10),
+                new StepSegment(0, 10),
+                new StepSegment(DEFAULT_AMPLITUDE, 10)),
+                /* repeatIndex= */ 1);
+
+        assertThat(mAdapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect)).isEqualTo(adaptedEffect);
     }
 
     private HalVibrator createEmptyVibrator(int vibratorId) {
