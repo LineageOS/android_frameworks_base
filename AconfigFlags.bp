@@ -583,14 +583,8 @@ aconfig_declarations {
         "core/java/android/security/flags.aconfig",
         "core/java/android/security/keychain_flags.aconfig",
         "core/java/android/security/responsible_apis_flags.aconfig",
-    ] + select(release_flag("RELEASE_CONSCRYPT_NSC"), {
-        true: [
-            "core/java/android/security/conscrypt_nsc_on.aconfig",
-        ],
-        default: [
-            "core/java/android/security/conscrypt_nsc_off.aconfig",
-        ],
-    }),
+        "core/java/android/security/conscrypt.aconfig",
+    ],
 }
 
 aconfig_declarations {
