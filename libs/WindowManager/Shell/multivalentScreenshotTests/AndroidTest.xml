@@ -15,6 +15,12 @@
 -->
 <configuration description="Runs Tests for WindowManagerShellLib">
     <target_preparer class="com.android.tradefed.targetprep.RootTargetPreparer" />
+    <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
+        <!-- Change the system default font to Roboto before starting the application. -->
+        <option name="run-command" value="cmd font generic-family set sans-serif roboto" />
+        <!-- Restore the default font to the system default after the test finishes (calling 'set' without arguments resets it). -->
+        <option name="teardown-command" value="cmd font generic-family set sans-serif" />
+    </target_preparer>
     <target_preparer class="com.android.tradefed.targetprep.suite.SuiteApkInstaller">
         <option name="cleanup-apks" value="true" />
         <option name="install-arg" value="-t" />
