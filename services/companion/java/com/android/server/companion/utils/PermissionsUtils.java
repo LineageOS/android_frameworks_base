@@ -324,7 +324,7 @@ public final class PermissionsUtils {
         throw new SecurityException("Caller (uid=" + getCallingUid() + ") does not have "
                 + "permissions to "
                 + (actionDescription != null ? actionDescription : "manage associations")
-                + " for u" + userId + "/" + packageName);
+                + " for the requested association");
     }
 
     /**
