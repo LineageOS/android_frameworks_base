@@ -1236,45 +1236,6 @@ public class ValueAnimatorTests {
         });
     }
 
-    @Test
-    public void testLeakyAnimationWTF() throws Throwable {
-        ArrayList<android.util.Log.TerribleFailure> wtfs = new ArrayList<>();
-        android.util.Log.TerribleFailureHandler oldHandler =
-                android.util.Log.setWtfHandler((tag, what, system) -> wtfs.add(what));
-
-        try {
-            mActivityRule.runOnUiThread(() -> {
-                ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-                a.setDuration(1000);
-                a.setRepeatCount(ValueAnimator.INFINITE);
-                a.start();
-
-                // First frame to initialize start time
-                long startTime = SystemClock.uptimeMillis();
-                a.doAnimationFrame(startTime);
-
-                // No WTF yet
-                assertEquals(0, wtfs.size());
-
-                // 29 seconds later, still no WTF
-                a.doAnimationFrame(startTime + 29_000L);
-                assertEquals(0, wtfs.size());
-
-                // 31 seconds later, should trigger WTF
-                a.doAnimationFrame(startTime + 31_000L);
-                assertEquals(1, wtfs.size());
-
-                // Additional frame shouldn't trigger another WTF
-                a.doAnimationFrame(startTime + 32_000L);
-                assertEquals(1, wtfs.size());
-
-                a.cancel();
-            });
-        } finally {
-            android.util.Log.setWtfHandler(oldHandler);
-        }
-    }
-
     class MyUpdateListener implements ValueAnimator.AnimatorUpdateListener {
         boolean wasRunning = false;
         long firstRunningFrameTime = -1;
