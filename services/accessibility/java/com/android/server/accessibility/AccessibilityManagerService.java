@@ -77,6 +77,7 @@ import static com.android.internal.accessibility.util.AccessibilityUtils.isUserS
 import static com.android.internal.util.FunctionalUtils.ignoreRemoteException;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 import static com.android.server.accessibility.AccessibilityUserState.doesShortcutTargetsStringContain;
+import static com.android.server.accessibility.Flags.enableConcurrentUiAutomation;
 import static com.android.server.pm.UserManagerService.enforceCurrentUserIfVisibleBackgroundEnabled;
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
@@ -89,6 +90,7 @@ import android.accessibilityservice.MagnificationConfig;
 import android.accessibilityservice.TouchInteractionController;
 import android.annotation.EnforcePermission;
 import android.annotation.Hide;
+import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
@@ -165,6 +167,7 @@ import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.view.IWindow;
 import android.view.InputDevice;
@@ -440,6 +443,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @Nullable // only set when device supports visible background users
     private final SparseBooleanArray mVisibleBgUserIds;
 
+    /**
+     * Local cache mapping display IDs to their assigned user IDs.
+     * Caching avoids querying {@link UserManagerInternal#getUserAssignedToDisplay} while holding
+     * {@link #mLock}, which risks lock inversion with {@code UserVisibilityMediator#mLock}.
+     */
+    @NonNull
+    @GuardedBy("mLock")
+    private final SparseIntArray mDisplayToAssignedUser = new SparseIntArray(0);
+
     //TODO: Remove this hack
     private boolean mInitialized;
 
@@ -620,6 +632,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         mSecurityPolicy = securityPolicy;
         mSystemActionPerformer = systemActionPerformer;
         mA11yWindowManager = a11yWindowManager;
+        mUmi = LocalServices.getService(UserManagerInternal.class);
         mA11yDisplayListener = new AccessibilityDisplayListener(displayManagerWrapper,
                 new MainHandler(Looper.getMainLooper()));
         mMagnificationController = magnificationController;
@@ -631,7 +644,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mHasInputFilter = true;
         }
         mFlashNotificationsController = new FlashNotificationsController(mContext);
-        mUmi = LocalServices.getService(UserManagerInternal.class);
         // TODO(b/255426725): not used on tests
         mVisibleBgUserIds = null;
         mInputManager = context.getSystemService(InputManager.class);
@@ -666,6 +678,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 this, LocalServices.getService(PackageManagerInternal.class));
         mA11yWindowManager = new AccessibilityWindowManager(mLock, mMainHandler,
                 mWindowManagerService, this, mSecurityPolicy, this, mTraceManager);
+        mUmi = LocalServices.getService(UserManagerInternal.class);
         mA11yDisplayListener = new AccessibilityDisplayListener(
                 new AccessibilityDisplayListener.DisplayManagerWrapper(mContext), mMainHandler);
         mMagnificationController = new MagnificationController(
@@ -681,14 +694,16 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         mProxyManager = new ProxyManager(mLock, mA11yWindowManager, mContext, mMainHandler,
                 this);
         mFlashNotificationsController = new FlashNotificationsController(mContext);
-        mUmi = LocalServices.getService(UserManagerInternal.class);
         mInputManager = context.getSystemService(InputManager.class);
 
         if (UserManager.isVisibleBackgroundUsersEnabled()) {
             mVisibleBgUserIds = new SparseBooleanArray();
-            mUmi.addUserVisibilityListener((u, v) -> onUserVisibilityChanged(u, v));
         } else {
             mVisibleBgUserIds = null;
+        }
+        if (UserManager.isVisibleBackgroundUsersEnabled()
+                || enableConcurrentUiAutomation()) {
+            mUmi.addUserVisibilityListener((u, v) -> onUserVisibilityChanged(u, v));
         }
         if (com.android.settingslib.flags.Flags.hearingDevicesInputRoutingControl()) {
             mHearingDeviceNotificationController = new HearingDevicePhoneCallNotificationController(
@@ -787,9 +802,22 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     @GuardedBy("mLock")
     @Override
     public int getUserAssignedToDisplayLocked(int displayId) {
-        // TODO(b/433826890): Avoid calling mUmi under mLock by caching display-to-user
-        // mappings locally.
-        return mUmi.getUserAssignedToDisplay(displayId);
+        if (!enableConcurrentUiAutomation()) {
+            // getUserAssignedToDisplayLocked() should not be called when the flag is disabled,
+            // but let's be cautious.
+            return mUmi.getUserAssignedToDisplay(displayId);
+        }
+        final int index = mDisplayToAssignedUser.indexOfKey(displayId);
+        if (index >= 0) {
+            return mDisplayToAssignedUser.valueAt(index);
+        }
+        // Because valid displays are populated into both mDisplaysList and mDisplayToAssignedUser
+        // atomically when initialized or added, any cache miss here indicates an invalid or
+        // untracked display. We safely return USER_NULL rather than querying mUmi under mLock,
+        // which would risk lock inversion with UserVisibilityMediator#mLock.
+        Slog.w(LOG_TAG, "No assigned user cached for display " + displayId
+                + "; returning USER_NULL");
+        return UserHandle.USER_NULL;
     }
 
     @Override
@@ -3855,11 +3883,71 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         if (DEBUG) {
             Slogf.d(LOG_TAG, "onUserVisibilityChanged(): %d => %b", userId, visible);
         }
+        // Post onto mMainHandler to serialize display-to-user cache updates with display lifecycle
+        // events (onDisplayAdded/onDisplayRemoved), which also run on mMainHandler.
+        mMainHandler.post(this::updateDisplayAssignedUsers);
         synchronized (mLock) {
-            if (visible) {
-                mVisibleBgUserIds.put(userId, visible);
-            } else {
-                mVisibleBgUserIds.delete(userId);
+            if (mVisibleBgUserIds != null) {
+                if (visible) {
+                    mVisibleBgUserIds.put(userId, visible);
+                } else {
+                    mVisibleBgUserIds.delete(userId);
+                }
+            }
+        }
+    }
+
+    @MainThread
+    private void updateDisplayAssignedUsers() {
+        final boolean isMainThread = Looper.getMainLooper().isCurrentThread();
+        final String errorMessage =
+                "updateDisplayAssignedUsers must be called from the main thread";
+        if (Build.IS_USERDEBUG || Build.IS_ENG) {
+            Preconditions.checkState(isMainThread, errorMessage);
+        } else if (!isMainThread) {
+            Slog.e(LOG_TAG, errorMessage);
+        }
+        updateDisplayAssignedUsers(getValidDisplayList());
+    }
+
+    /**
+     * Updates the cached display-to-user mappings for the given list of displays.
+     *
+     * @param displays The list of displays to update the mappings for.
+     */
+    private void updateDisplayAssignedUsers(@Nullable List<Display> displays) {
+        updateDisplayAssignedUsers(displays, /* clear= */ false);
+    }
+
+    /**
+     * Updates the cached display-to-user mappings for the given list of displays.
+     *
+     * @param displays The list of displays to update the mappings for.
+     * @param clear If {@code true}, clears the existing cached mappings before adding the new ones.
+     *              This is useful for full initialization or refresh. If {@code false}, only
+     *              updates or adds the mappings for the provided list of displays.
+     */
+    private void updateDisplayAssignedUsers(@Nullable List<Display> displays, boolean clear) {
+        if (!enableConcurrentUiAutomation() || displays == null) {
+            return;
+        }
+        final SparseIntArray displayToUser = new SparseIntArray(displays.size());
+        for (int i = 0; i < displays.size(); i++) {
+            final Display display = displays.get(i);
+            if (display != null) {
+                if (mA11yDisplayListener != null && !mA11yDisplayListener.isValidDisplay(display)) {
+                    continue;
+                }
+                final int displayId = display.getDisplayId();
+                displayToUser.put(displayId, mUmi.getUserAssignedToDisplay(displayId));
+            }
+        }
+        synchronized (mLock) {
+            if (clear) {
+                mDisplayToAssignedUser.clear();
+            }
+            for (int i = 0; i < displayToUser.size(); i++) {
+                mDisplayToAssignedUser.put(displayToUser.keyAt(i), displayToUser.valueAt(i));
             }
         }
     }
@@ -6124,6 +6212,11 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * @return An array list containing all valid logical displays.
      */
     public ArrayList<Display> getValidDisplayList() {
+        if (mA11yDisplayListener == null) {
+            // mA11yDisplayListener can be null during AccessibilityManagerService constructor
+            // initialization before field assignment completes or if listener callbacks run early.
+            return new ArrayList<>();
+        }
         return mA11yDisplayListener.getValidDisplayList();
     }
 
@@ -6182,24 +6275,29 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
          */
         public ArrayList<Display> getValidDisplayList() {
             synchronized (mLock) {
-                return mDisplaysList;
+                // Return a copy to prevent concurrent modification exceptions during
+                // unsynchronized iterations outside mLock when displays are added/removed.
+                return new ArrayList<>(mDisplaysList);
             }
         }
 
         private void initializeDisplayList() {
             final Display[] displays = mDisplayManager.getDisplays();
-            synchronized (mLock) {
-                mDisplaysList.clear();
-                for (int i = 0; i < displays.length; i++) {
-                    // Exclude overlay virtual displays. The display list is for A11yInputFilter
-                    // to create event handler per display. The events should be handled by the
-                    // display which is overlaid by it.
-                    final Display display = displays[i];
-                    if (isValidDisplay(display)) {
-                        mDisplaysList.add(display);
-                    }
+            final ArrayList<Display> validDisplays = new ArrayList<>(displays.length);
+            for (int i = 0; i < displays.length; i++) {
+                final Display display = displays[i];
+                // Exclude overlay virtual displays. The display list is for A11yInputFilter
+                // to create event handler per display. The events should be handled by the
+                // display which is overlaid by it.
+                if (isValidDisplay(display)) {
+                    validDisplays.add(display);
                 }
             }
+            synchronized (mLock) {
+                mDisplaysList.clear();
+                mDisplaysList.addAll(validDisplays);
+            }
+            updateDisplayAssignedUsers(validDisplays, /* clear= */ true);
         }
 
         @Override
@@ -6207,7 +6305,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             final boolean isMainThread = Looper.getMainLooper().isCurrentThread();
             final String errorMessage = "onDisplayAdded must be called from the main thread";
             if (Build.IS_USERDEBUG || Build.IS_ENG) {
-                Preconditions.checkArgument(isMainThread, errorMessage);
+                Preconditions.checkState(isMainThread, errorMessage);
             } else if (!isMainThread) {
                 Slog.e(LOG_TAG, errorMessage);
             }
@@ -6216,9 +6314,18 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 return;
             }
 
+            // Querying mUmi outside mLock avoids lock inversion with UserManager locks.
+            // Note: Because onDisplayAdded and updateDisplayAssignedUsers (posted by
+            // onUserVisibilityChanged) both execute serialized on mMainHandler, this prevents
+            // late-writer TOCTOU races and ensures the cached mapping matches the final state.
+            final int assignedUser = enableConcurrentUiAutomation()
+                    ? mUmi.getUserAssignedToDisplay(displayId) : UserHandle.USER_NULL;
             final List<AccessibilityServiceConnection> services;
             synchronized (mLock) {
                 mDisplaysList.add(display);
+                if (enableConcurrentUiAutomation()) {
+                    mDisplayToAssignedUser.put(displayId, assignedUser);
+                }
                 mA11yOverlayLayers.put(
                         displayId, mWindowManagerService.getA11yOverlayLayer(displayId));
                 if (mInputFilter != null) {
@@ -6243,13 +6350,16 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             final boolean isMainThread = Looper.getMainLooper().isCurrentThread();
             final String errorMessage = "onDisplayRemoved must be called from the main thread";
             if (Build.IS_USERDEBUG || Build.IS_ENG) {
-                Preconditions.checkArgument(isMainThread, errorMessage);
+                Preconditions.checkState(isMainThread, errorMessage);
             } else if (!isMainThread) {
                 Slog.e(LOG_TAG, errorMessage);
             }
             synchronized (mLock) {
                 if (!removeDisplayFromList(displayId)) {
                     return;
+                }
+                if (enableConcurrentUiAutomation()) {
+                    mDisplayToAssignedUser.delete(displayId);
                 }
                 mA11yOverlayLayers.remove(displayId);
                 if (mInputFilter != null) {
