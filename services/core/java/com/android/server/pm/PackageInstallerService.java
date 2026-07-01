@@ -236,6 +236,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     @NonNull
     private final DeveloperVerifierController mDeveloperVerifierController;
     private final InstallDependencyHelper mInstallDependencyHelper;
+    private final RegisteredAppStoreController mRegisteredAppStoreController;
 
     private final HandlerThread mInstallThread;
     private final Handler mInstallHandler;
@@ -367,6 +368,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 mInstallHandler, developerVerificationServiceProvider);
         mInstallDependencyHelper = new InstallDependencyHelper(mContext,
                 mPm.mInjector.getSharedLibrariesImpl(), this);
+        mRegisteredAppStoreController = new RegisteredAppStoreController(mContext,
+                mPm.mInjector.getBackgroundHandler(),
+                mPm::snapshotComputer);
 
         LocalServices.getService(SystemServiceManager.class).startService(
                 new Lifecycle(context, this));
@@ -380,6 +384,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         return mInstallDependencyHelper;
     }
 
+    RegisteredAppStoreController getRegisteredAppStoreController() {
+        return mRegisteredAppStoreController;
+    }
+
     boolean okToSendBroadcasts()  {
         return mOkToSendBroadcasts;
     }
@@ -387,6 +395,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     public void systemReady() {
         mAppOps = mContext.getSystemService(AppOpsManager.class);
         mGentleUpdateHelper.systemReady();
+        mRegisteredAppStoreController.initialize();
 
         final int[] users = mPm.mUserManager.getUserIds();
         mSessionsLock.lock();
@@ -2361,19 +2370,24 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return false;
         }
 
-        synchronized (mSessions) {
+        mSessionsLock.lock();
+        try {
             PackageInstallerSession session = mSessions.get(sessionId);
             if (session != null) {
-                if (!session.isRegisteredAppStoreCandidate()) {
+                if (!session.isRegisteredAppStoreCandidate()
+                        || session.getPackageName() == null
+                        || session.getSigningDetails() == null) {
                     return false;
                 }
-                // TODO(b/452944332): check allowlist status
-                return true;
+                return mRegisteredAppStoreController.isPackageAllowlisted(
+                        session.getPackageName(), session.getSigningDetails());
             } else {
                 Slog.e(TAG, "Session " + sessionId + " not found when checking"
                         + " isInstallingRegisteredAppStore");
                 return false;
             }
+        } finally {
+            mSessionsLock.unlock();
         }
     }
 
@@ -2389,8 +2403,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return false;
         }
 
-        // TODO(b/452944332): implement allowlist validation
-        return false;
+        return mRegisteredAppStoreController.isPackageAllowlisted(packageName, signingDetails);
     }
 
     @Override
@@ -2405,8 +2418,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return null;
         }
 
-        // TODO(b/452944332): get allowlisted registered app store info.
-        return null;
+        return mRegisteredAppStoreController.getRegisteredAppStoreInfo(packageName);
     }
 
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
