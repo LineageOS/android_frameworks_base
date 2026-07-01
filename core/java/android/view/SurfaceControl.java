@@ -567,6 +567,15 @@ public final class SurfaceControl implements Parcelable {
         public static final int JANK_OTHER = 1 << 2;
 
         /**
+         * The presentation time is unset.
+         *
+         * @see #getDesiredPresentTimeNanos()
+         * @see #getPresentTimeNanos()
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
+        public static final long PRESENTATION_TIME_UNSET = 0;
+
+        /**
          * The presentation time is unknown.
          *
          * @see #getPresentTimeNanos()
@@ -584,8 +593,8 @@ public final class SurfaceControl implements Parcelable {
         private final @DurationNanosLong long mPresentDelayNs;
         private final @DurationNanosLong long mActualPresentDeltaNs;
         private final double mJankScore;
-        private final @DurationNanosLong long mDesiredPresentTimeNs;
-        private final @DurationNanosLong long mPresentTimeNs;
+        private final long mDesiredPresentTimeNs;
+        private final long mPresentTimeNs;
 
         @Hide
         public JankData(long frameVsyncId, @JankType int jankTypeLegacy,
@@ -594,7 +603,8 @@ public final class SurfaceControl implements Parcelable {
                 long presentDelayNs, long actualPresentDeltaNs, double jankScore) {
             this(frameVsyncId, jankTypeLegacy, jankType, frameIntervalNs,
                     scheduledAppFrameTimeNs, actualAppFrameTimeNs, presentDelayNs,
-                    actualPresentDeltaNs, jankScore, 0L, 0L);
+                    actualPresentDeltaNs, jankScore, PRESENTATION_TIME_UNSET,
+                    PRESENTATION_TIME_UNKNOWN);
         }
 
         @Hide
@@ -715,25 +725,27 @@ public final class SurfaceControl implements Parcelable {
 
         /**
          * Returns the time in nanoseconds the frame was intended to be presented, such as the one
-         * set by {@link Transaction#setDesiredPresentTime}. Will be 0 if a desired present time
-         * was not set for this frame.
+         * set by {@link Transaction#setDesiredPresentTime}. Will be
+         * {@link #PRESENTATION_TIME_UNSET} if a desired present time was not set for this frame.
          *
          * @return the desired present time in ns
          */
         @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
-        public @DurationNanosLong long getDesiredPresentTimeNanos() {
+        public long getDesiredPresentTimeNanos() {
             return mDesiredPresentTimeNs;
         }
 
         /**
          * Returns the time in nanoseconds the frame was actually presented. If the frame was not
-         * presented, this value will be 0. If the presentation status of the frame is unknown, this
-         * value will be {@link #PRESENTATION_TIME_UNKNOWN}.
+         * presented (for example, if it was replaced by a new frame before being sent to the
+         * display), this value will be {@link #PRESENTATION_TIME_UNSET}. If the presentation status
+         * of the frame is unknown (for example, if the device does not support display present
+         * fences), this value will be {@link #PRESENTATION_TIME_UNKNOWN}.
          *
          * @return the present time in ns
          */
         @FlaggedApi(com.android.window.flags.Flags.FLAG_EXTENDED_JANK_API)
-        public @DurationNanosLong long getPresentTimeNanos() {
+        public long getPresentTimeNanos() {
             return mPresentTimeNs;
         }
 
