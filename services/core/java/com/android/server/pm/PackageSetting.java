@@ -1885,8 +1885,13 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     @NonNull
     @Override
     public PackageUserState getStateForUser(@NonNull UserHandle user) {
-        PackageUserState userState = getUserStates().get(user.getIdentifier());
-        return userState == null ? PackageUserState.DEFAULT : userState;
+        return readUserState(user.getIdentifier());
+    }
+
+    @NonNull
+    @Override
+    public PackageUserStateInternal getUserStateOrDefault(@UserIdInt int userId) {
+        return readUserState(userId);
     }
 
     @Nullable
