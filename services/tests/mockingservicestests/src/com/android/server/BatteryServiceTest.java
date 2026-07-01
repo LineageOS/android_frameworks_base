@@ -49,6 +49,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -88,11 +89,13 @@ public class BatteryServiceTest {
     private static final int CURRENT_MAX_CHARGING_CURRENT = 298125;
     private static final int UPDATED_MAX_CHARGING_CURRENT = 398125;
     private static final int HANDLER_IDLE_TIME_MS = 5000;
+    private static final long TEST_BATTERY_TIME_REMAINING_ESTIMATE_MS = 3600000L;
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .mockStatic(SystemProperties.class)
             .mockStatic(ActivityManager.class)
             .mockStatic(BatteryStatsService.class)
+            .mockStatic(Settings.System.class)
             .build();
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -469,5 +472,100 @@ public class BatteryServiceTest {
                 BatteryManager.BATTERY_PROPERTY_POWER_SAVE, prop);
         assertThat(result).isEqualTo(0);
         assertThat(prop.getBoolean()).isTrue();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_pluggedType() throws Exception {
+        // Test BATTERY_PROPERTY_PLUGGED_TYPE
+        // 1. Not plugged in
+        HealthInfo infoUnplugged = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        mBatteryService.update(infoUnplugged);
+        waitForHandlerToExecute();
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getLong()).isEqualTo((long) BatteryManager.BATTERY_PLUGGED_NONE);
+
+        // 2. Plugged in (USB)
+        HealthInfo infoPluggedUsb = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        infoPluggedUsb.chargerUsbOnline = true;
+        mBatteryService.update(infoPluggedUsb);
+        waitForHandlerToExecute();
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getLong()).isEqualTo((long) BatteryManager.BATTERY_PLUGGED_USB);
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_extremePowerSave() throws Exception {
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_EXTREME_POWER_SAVE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_stateUnknown() throws Exception {
+        // 1. Battery present
+        HealthInfo infoPresent = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        infoPresent.batteryPresent = true;
+        mBatteryService.update(infoPresent);
+        waitForHandlerToExecute();
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_STATE_UNKNOWN, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+
+        // 2. Battery not present
+        HealthInfo infoNotPresent = createHealthInfo(CURRENT_BATTERY_VOLTAGE, CURRENT_BATTERY_TEMP,
+                CURRENT_CHARGE_COUNTER, CURRENT_BATTERY_HEALTH, CURRENT_MAX_CHARGING_CURRENT);
+        infoNotPresent.batteryPresent = false;
+        mBatteryService.update(infoNotPresent);
+        waitForHandlerToExecute();
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_STATE_UNKNOWN, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isTrue();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_showBatteryPercentSetting()
+            throws Exception {
+        BatteryProperty prop = new BatteryProperty();
+
+        // 1. Disabled
+        ExtendedMockito.doReturn(0).when(() -> Settings.System.getIntForUser(
+                any(), eq(Settings.System.SHOW_BATTERY_PERCENT), anyInt(), anyInt()));
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isFalse();
+
+        // 2. Enabled
+        ExtendedMockito.doReturn(1).when(() -> Settings.System.getIntForUser(
+                any(), eq(Settings.System.SHOW_BATTERY_PERCENT), anyInt(), anyInt()));
+        result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getBoolean()).isTrue();
+    }
+
+    @Test
+    public void testBatteryPropertiesRegistrar_getProperty_batteryTimeRemainingEstimate()
+            throws Exception {
+        when(mIBatteryStatsMock.computeBatteryTimeRemaining())
+                .thenReturn(TEST_BATTERY_TIME_REMAINING_ESTIMATE_MS);
+        BatteryProperty prop = new BatteryProperty();
+        int result = mBatteryService.mBatteryPropertiesRegistrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE, prop);
+        assertThat(result).isEqualTo(0);
+        assertThat(prop.getLong()).isEqualTo(TEST_BATTERY_TIME_REMAINING_ESTIMATE_MS);
     }
 }

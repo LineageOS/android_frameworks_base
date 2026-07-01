@@ -36,6 +36,11 @@ final class BatteryStateFlags {
             FLAG_BATTERY_DEFENDER_ACTIVE,
             FLAG_INCOMPATIBLE_CHARGING,
             FLAG_POWER_SAVE,
+            FLAG_EXTREME_POWER_SAVE,
+            FLAG_STATE_UNKNOWN,
+            FLAG_SHOW_BATTERY_PERCENT_SETTING,
+            FLAG_BATTERY_TIME_REMAINING_ESTIMATE,
+            FLAG_PLUGGED_TYPE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface BatteryStateFlag {}
@@ -46,6 +51,11 @@ final class BatteryStateFlags {
     static final int FLAG_BATTERY_DEFENDER_ACTIVE = 1 << 3;
     static final int FLAG_INCOMPATIBLE_CHARGING = 1 << 4;
     static final int FLAG_POWER_SAVE = 1 << 5;
+    static final int FLAG_EXTREME_POWER_SAVE = 1 << 6;
+    static final int FLAG_STATE_UNKNOWN = 1 << 7;
+    static final int FLAG_SHOW_BATTERY_PERCENT_SETTING = 1 << 8;
+    static final int FLAG_BATTERY_TIME_REMAINING_ESTIMATE = 1 << 9;
+    static final int FLAG_PLUGGED_TYPE = 1 << 10;
 
     private BatteryStateFlags() {}
 }
