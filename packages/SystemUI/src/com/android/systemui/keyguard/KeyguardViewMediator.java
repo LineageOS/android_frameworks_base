@@ -1961,7 +1961,9 @@ public class KeyguardViewMediator implements CoreStartable,
                             || !mLockPatternUtils.isSecure(currentUser);
             long timeout = getLockTimeout(mSelectedUserInteractor.getSelectedUserId());
             mLockLater = false;
-            if (mShowing && !mKeyguardStateController.isKeyguardGoingAway()) {
+            boolean skipReset = SceneContainerFlag.isEnabled()
+                    && mLockPatternUtils.isLockScreenDisabled(currentUser);
+            if (mShowing && !mKeyguardStateController.isKeyguardGoingAway() && !skipReset) {
                 // If we are going to sleep but the keyguard is showing (and will continue to be
                 // showing, not in the process of going away) then reset its state. Otherwise, let
                 // this fall through and explicitly re-lock the keyguard.
