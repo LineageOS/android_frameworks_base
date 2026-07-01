@@ -34,6 +34,7 @@ import static android.content.ComponentName.createRelative;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_ACK;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_CANCEL;
 import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_INIT;
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_OOB_REQ;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
 import android.annotation.NonNull;
@@ -53,6 +54,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
+import android.util.IntArray;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -81,6 +83,7 @@ public class TrustPairingResponderProcessor {
     private final ComponentName mTrustPairingResponderActivity;
     @NonNull
     private final TrustKeyStore mTrustKeyStore;
+    private final BluetoothOobPairingResponderProcessor mBluetoothOobPairingResponderProcessor;
 
     @GuardedBy("mLock")
     private final SparseArray<PairingState> mPairingStates = new SparseArray<>();
@@ -108,6 +111,8 @@ public class TrustPairingResponderProcessor {
         mCompanionAppBinder = companionAppBinder;
         mPackageManagerInternal = packageManagerInternal;
         mTrustKeyStore = trustKeyStore;
+        mBluetoothOobPairingResponderProcessor = new BluetoothOobPairingResponderProcessor(
+                mContext, mAssociationStore, mTransportManager);
         mTrustPairingResponderActivity = createRelative(
                 mContext.getString(R.string.config_companionDeviceManagerPackage),
                 ".TrustPairingResponderActivity");
@@ -131,6 +136,9 @@ public class TrustPairingResponderProcessor {
                         onTrustPairingAckMsgReceived(associationId, data);
                     } else if (data[0] == TRUST_PAIRING_MSG_CANCEL) {
                         onTrustPairingCancelMsgReceived(associationId, data);
+                    } else if (data[0] == TRUST_PAIRING_MSG_OOB_REQ) {
+                        mBluetoothOobPairingResponderProcessor
+                                .onTrustPairingOobReqMsgReceived(associationId, data);
                     } else {
                         Slog.w(TAG, "Received unknown trust pairing message flag on responder: "
                                 + data[0]);
@@ -143,14 +151,15 @@ public class TrustPairingResponderProcessor {
                 @Override
                 @RequiresNoPermission
                 public void onTransportsChanged(List<AssociationInfo> associations) {
-                    synchronized (mLock) {
-                        Set<Integer> attachedIds = new HashSet<>();
-                        if (associations != null) {
-                            for (AssociationInfo association : associations) {
-                                attachedIds.add(association.getId());
-                            }
+                    Set<Integer> attachedIds = new HashSet<>();
+                    if (associations != null) {
+                        for (AssociationInfo association : associations) {
+                            attachedIds.add(association.getId());
                         }
+                    }
 
+                    IntArray detachedIds = null;
+                    synchronized (mLock) {
                         for (int i = mPairingStates.size() - 1; i >= 0; i--) {
                             int associationId = mPairingStates.keyAt(i);
                             if (!attachedIds.contains(associationId)) {
@@ -158,12 +167,21 @@ public class TrustPairingResponderProcessor {
                                         + associationId + "] during trust pairing on responder, "
                                         + "cancelling pairing.");
                                 mPairingStates.removeAt(i);
-
-                                AssociationInfo association = mAssociationStore
-                                        .getAssociationById(associationId);
-                                postOnDeviceTrustFailure(association,
-                                        ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                                if (detachedIds == null) {
+                                    detachedIds = new IntArray();
+                                }
+                                detachedIds.add(associationId);
                             }
+                        }
+                    }
+
+                    if (detachedIds != null) {
+                        for (int i = 0; i < detachedIds.size(); i++) {
+                            int associationId = detachedIds.get(i);
+                            AssociationInfo association = mAssociationStore
+                                    .getAssociationById(associationId);
+                            postOnDeviceTrustFailure(association,
+                                    ERROR_TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
                         }
                     }
                 }
@@ -171,15 +189,19 @@ public class TrustPairingResponderProcessor {
 
     private void onTrustPairingAckMsgReceived(int associationId, byte[] data) {
         Slog.i(TAG, "onTrustPairingAckMsgReceived id=[" + associationId + "] on responder");
+        boolean readyToComplete = false;
         synchronized (mLock) {
             PairingState state = mPairingStates.get(associationId);
             if (state != null) {
                 state.mRemoteAckReceived = true;
-                checkAndCompleteTrustPairingLocked(associationId, state);
+                readyToComplete = state.mLocalConsented;
             } else {
                 Slog.w(TAG, "Pairing state is null when receiving remote ACK on responder for id=["
                         + associationId + "]");
             }
+        }
+        if (readyToComplete) {
+            checkAndCompleteTrustPairing(associationId);
         }
     }
 
@@ -225,39 +247,43 @@ public class TrustPairingResponderProcessor {
         }
     }
 
-    @GuardedBy("mLock")
-    private void checkAndCompleteTrustPairingLocked(int associationId,
-            @NonNull PairingState state) {
-        if (state.mLocalConsented && state.mRemoteAckReceived) {
-            Slog.i(TAG, "Both local consent and remote ACK received on responder. "
-                    + "Updating association id=[" + associationId + "] to trusted.");
-            mAssociationStore.updateAssociation(associationId,
-                    a -> new AssociationInfo.Builder(a).setTrusted(true)
-                            .setTrustTypes(state.mTrustTypes).build());
-            AssociationInfo updatedAssociation = mAssociationStore
-                    .getAssociationById(associationId);
-            if (mTrustKeyStore != null && updatedAssociation != null) {
-                Transport transport = mTransportManager.getTransport(associationId);
-                if (transport != null && transport.getSessionKey() != null) {
-                    mTrustKeyStore.storeSessionUnique(updatedAssociation.getUserId(),
-                            associationId, transport.getSessionKey());
-                }
-            }
-            if (updatedAssociation != null) {
-                mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
-                        updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(),
-                        null);
-                CompanionServiceConnector connector = mCompanionAppBinder
-                        .getPrimaryServiceConnector(updatedAssociation.getUserId(),
-                                updatedAssociation.getPackageName());
-                if (connector != null) {
-                    connector.postOnDeviceTrusted(updatedAssociation);
-                } else {
-                    Slog.e(TAG, "Could not get primary service connector to post "
-                            + "onDeviceTrusted on responder");
-                }
+    private void checkAndCompleteTrustPairing(int associationId) {
+        PairingState state;
+        synchronized (mLock) {
+            state = mPairingStates.get(associationId);
+            if (state == null || !state.mLocalConsented || !state.mRemoteAckReceived) {
+                return;
             }
             mPairingStates.remove(associationId);
+        }
+
+        Slog.i(TAG, "Both local consent and remote ACK received on responder. "
+                + "Updating association id=[" + associationId + "] to trusted.");
+        mAssociationStore.updateAssociation(associationId,
+                a -> new AssociationInfo.Builder(a).setTrusted(true)
+                        .setTrustTypes(state.mTrustTypes).build());
+        AssociationInfo updatedAssociation = mAssociationStore
+                .getAssociationById(associationId);
+        if (mTrustKeyStore != null && updatedAssociation != null) {
+            Transport transport = mTransportManager.getTransport(associationId);
+            if (transport != null && transport.getSessionKey() != null) {
+                mTrustKeyStore.storeSessionUnique(updatedAssociation.getUserId(),
+                        associationId, transport.getSessionKey());
+            }
+        }
+        if (updatedAssociation != null) {
+            mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
+                    updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(),
+                    null);
+            CompanionServiceConnector connector = mCompanionAppBinder
+                    .getPrimaryServiceConnector(updatedAssociation.getUserId(),
+                            updatedAssociation.getPackageName());
+            if (connector != null) {
+                connector.postOnDeviceTrusted(updatedAssociation);
+            } else {
+                Slog.e(TAG, "Could not get primary service connector to post "
+                        + "onDeviceTrusted on responder");
+            }
         }
     }
 
@@ -442,12 +468,12 @@ public class TrustPairingResponderProcessor {
                                                 mPairingStates.remove(associationId);
                                             }
                                         } else {
+                                            boolean readyToComplete = false;
                                             synchronized (mLock) {
                                                 PairingState state = mPairingStates.get(associationId);
                                                 if (state != null) {
                                                     state.mLocalConsented = true;
-                                                    checkAndCompleteTrustPairingLocked(associationId,
-                                                            state);
+                                                    readyToComplete = state.mRemoteAckReceived;
                                                 } else {
                                                     Slog.w(TAG, "Pairing state is null when receiving "
                                                             + "local consent on responder for id=["
@@ -455,6 +481,9 @@ public class TrustPairingResponderProcessor {
                                                     postOnDeviceTrustFailure(association,
                                                             ERROR_TRUST_UNKNOWN);
                                                 }
+                                            }
+                                            if (readyToComplete) {
+                                                checkAndCompleteTrustPairing(associationId);
                                             }
                                         }
                                     });

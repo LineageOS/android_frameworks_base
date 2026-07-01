@@ -35,5 +35,15 @@ public final class TrustPairingConstants {
      */
     public static final byte TRUST_PAIRING_MSG_CANCEL = 0x03;
 
+    /**
+     * Payload byte indicating the trust pairing message is an OOB pairing request.
+     */
+    public static final byte TRUST_PAIRING_MSG_OOB_REQ = 0x04;
+
+    /**
+     * Payload byte indicating the trust pairing message is an OOB pairing response.
+     */
+    public static final byte TRUST_PAIRING_MSG_OOB_RSP = 0x05;
+
     private TrustPairingConstants() {}
 }

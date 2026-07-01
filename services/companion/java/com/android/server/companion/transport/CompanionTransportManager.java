@@ -66,6 +66,7 @@ public class CompanionTransportManager {
     private final SparseArray<Transport> mTransports = new SparseArray<>();
 
     @NonNull
+    @GuardedBy("mTransportsListeners")
     private final RemoteCallbackList<IOnTransportsChangedListener> mTransportsListeners =
             new RemoteCallbackList<>();
 
@@ -143,7 +144,9 @@ public class CompanionTransportManager {
      */
     public void addListener(IOnTransportsChangedListener listener) {
         Slog.i(TAG, "Registering OnTransportsChangedListener");
-        mTransportsListeners.register(listener);
+        synchronized (mTransportsListeners) {
+            mTransportsListeners.register(listener);
+        }
         final List<AssociationInfo> associations = getAssociationsWithTransport();
         try {
             listener.onTransportsChanged(associations);
@@ -218,7 +221,9 @@ public class CompanionTransportManager {
      * Remove the listener for receiving callbacks when any of the transports is changed
      */
     public void removeListener(IOnTransportsChangedListener listener) {
-        mTransportsListeners.unregister(listener);
+        synchronized (mTransportsListeners) {
+            mTransportsListeners.unregister(listener);
+        }
     }
 
     /**
@@ -226,7 +231,7 @@ public class CompanionTransportManager {
      */
     public void removeListener(int messageType, IOnMessageReceivedListener listener) {
         synchronized (mMessageListeners) {
-            if (!mMessageListeners.contains(messageType)) {
+             if (!mMessageListeners.contains(messageType)) {
                 return;
             }
             mMessageListeners.get(messageType).remove(listener);
@@ -342,12 +347,14 @@ public class CompanionTransportManager {
 
     private void notifyOnTransportsChanged() {
         final List<AssociationInfo> associations = getAssociationsWithTransport();
-        mTransportsListeners.broadcast(listener -> {
-            try {
-                listener.onTransportsChanged(associations);
-            } catch (RemoteException ignored) {
-            }
-        });
+        synchronized (mTransportsListeners) {
+            mTransportsListeners.broadcast(listener -> {
+                try {
+                    listener.onTransportsChanged(associations);
+                } catch (RemoteException ignored) {
+                }
+            });
+        }
     }
 
     private void initializeTransport(AssociationInfo association,
