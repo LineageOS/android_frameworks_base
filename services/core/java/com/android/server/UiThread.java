@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.Trace;
+import android.os.LooperDoctor;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -51,6 +52,7 @@ public final class UiThread extends ServiceThread {
             sInstance.start();
             final Looper looper = sInstance.getLooper();
             looper.setTraceTag(Trace.TRACE_TAG_SYSTEM_SERVER);
+            LooperDoctor.install(sInstance);
             looper.setSlowLogThresholdMs(
                     SLOW_DISPATCH_THRESHOLD_MS, SLOW_DELIVERY_THRESHOLD_MS);
             sHandler = makeSharedHandler(sInstance.getLooper());
