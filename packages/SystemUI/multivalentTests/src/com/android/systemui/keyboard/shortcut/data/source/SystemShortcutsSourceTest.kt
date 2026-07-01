@@ -36,7 +36,6 @@ import android.view.KeyEvent.META_META_ON
 import android.view.KeyEvent.META_SHIFT_ON
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.hardware.input.Flags.FLAG_ENABLE_NOTE_TAKING_KEYBOARD_SHORTCUT
 import com.android.systemui.Flags.FLAG_SHORTCUT_HELPER_KEY_GLYPH
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
@@ -169,7 +168,6 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_NOTE_TAKING_KEYBOARD_SHORTCUT)
     fun shortcutGroups_notesRoleAvailable_containsNotesShortcuts() {
         testScope.runTest {
             whenever(roleManager.isRoleAvailable(RoleManager.ROLE_NOTES)).thenReturn(true)
@@ -190,7 +188,6 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_NOTE_TAKING_KEYBOARD_SHORTCUT)
     fun shortcutGroups_notesRoleUnavailable_doesNotContainNotesShortcuts() {
         testScope.runTest {
             whenever(roleManager.isRoleAvailable(RoleManager.ROLE_NOTES)).thenReturn(false)

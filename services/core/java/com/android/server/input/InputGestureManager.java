@@ -23,7 +23,6 @@ import static com.android.hardware.input.Flags.enableContextualInputTrigger;
 import static com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints;
 import static com.android.hardware.input.Flags.enableNotesRoleBookmarksKbShortcut;
 import static com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints;
-import static com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut;
 import static com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
@@ -420,9 +419,8 @@ final class InputGestureManager {
                             /* allowCaptureByFocusedWindow= */ true));
         }
         if (!enableNotesRoleBookmarksKbShortcut()) {
-            if (enableNoteTakingKeyboardShortcut()
-                        && mContext.getSystemService(
-                                RoleManager.class).isRoleAvailable(RoleManager.ROLE_NOTES)) {
+            if (mContext.getSystemService(
+                            RoleManager.class).isRoleAvailable(RoleManager.ROLE_NOTES)) {
                 systemShortcuts.add(
                         createKeyGesture(
                                 KeyEvent.KEYCODE_N,

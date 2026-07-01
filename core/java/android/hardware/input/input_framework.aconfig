@@ -140,13 +140,6 @@ flag {
 }
 
 flag {
-    name: "enable_note_taking_keyboard_shortcut"
-    namespace: "note"
-    description: "Enables the keyboard shorcut for accessing the note-taking app"
-    bug: "443222861"
-}
-
-flag {
     name: "enable_new_26q2_keycodes"
     namespace: "input"
     description: "Enables new 26Q2 keycodes"
