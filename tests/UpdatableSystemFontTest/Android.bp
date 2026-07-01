@@ -52,6 +52,10 @@ android_test {
         ":UpdatableSystemFontTest_NotoSerif-Regular.sig",
         ":UpdatableSystemFontTest_NotoSerif-Bold.ttf",
         ":UpdatableSystemFontTest_NotoSerif-Bold.sig",
+        ":UpdatableSystemFontTest_Roboto-Regular.ttf",
+        ":UpdatableSystemFontTest_Roboto-Regular.sig",
+        ":UpdatableSystemFontTest_NoValidBase.ttf",
+        ":UpdatableSystemFontTest_NoValidBase.sig",
     ],
     sdk_version: "test_current",
 }

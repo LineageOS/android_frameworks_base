@@ -38,6 +38,16 @@ filegroup {
 }
 
 filegroup {
+    name: "UpdatableSystemFontTest_Roboto-Regular.ttf",
+    srcs: ["UpdatableSystemFontTest_Roboto-Regular.ttf"],
+}
+
+filegroup {
+    name: "UpdatableSystemFontTest_NoValidBase.ttf",
+    srcs: ["UpdatableSystemFontTest_NoValidBase.ttf"],
+}
+
+filegroup {
     name: "UpdatableSystemFontTestKeyPem",
     srcs: ["UpdatableSystemFontTestKey.pem"],
 }
@@ -138,4 +148,18 @@ genrule {
     defaults: ["updatable_system_font_sig_gen_default"],
     srcs: ["UpdatableSystemFontTest_NotoSerif-Bold.ttf"],
     out: ["UpdatableSystemFontTest_NotoSerif-Bold.sig"],
+}
+
+genrule {
+    name: "UpdatableSystemFontTest_Roboto-Regular.sig",
+    defaults: ["updatable_system_font_sig_gen_default"],
+    srcs: [":UpdatableSystemFontTest_Roboto-Regular.ttf"],
+    out: ["UpdatableSystemFontTest_Roboto-Regular.sig"],
+}
+
+genrule {
+    name: "UpdatableSystemFontTest_NoValidBase.sig",
+    defaults: ["updatable_system_font_sig_gen_default"],
+    srcs: [":UpdatableSystemFontTest_NoValidBase.ttf"],
+    out: ["UpdatableSystemFontTest_NoValidBase.sig"],
 }
