@@ -6149,10 +6149,9 @@ final class ActivityRecord extends WindowToken {
             return false;
         }
 
-        // Check if the activity is on a sleeping display and keyguard is not going away (to
-        // align with TaskFragment#shouldSleepActivities), canTurnScreenOn will also check keyguard
-        // visibility
-        if (mDisplayContent.isSleeping() && !mDisplayContent.isKeyguardGoingAway()) {
+        // Align sleep check with TaskFragment#shouldSleepActivities(). Note that canTurnScreenOn()
+        // will also check keyguard visibility.
+        if (isSleeping()) {
             return canTurnScreenOn();
         } else {
             return mTaskSupervisor.getKeyguardController().checkKeyguardVisibility(this);
