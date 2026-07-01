@@ -1206,4 +1206,94 @@ public class BackgroundActivityStartControllerExemptionTests {
         assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
                 BAL_ALLOW_PERMISSION);
     }
+
+    @Test
+    public void testCaller_appHasVisibleWallpaper_allowedWithoutInteractionOnWatch() {
+        // Configure mock PackageManager for this test
+        android.content.pm.PackageManager packageManager =
+                mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(packageManager);
+        when(packageManager.hasSystemFeature(
+                android.content.pm.PackageManager.FEATURE_WATCH)).thenReturn(true);
+
+        // Construct a new controller with the updated mock context
+        TestableBackgroundActivityStartController watchController =
+                new TestableBackgroundActivityStartController(mService, mSupervisor);
+
+        int callingUid = REGULAR_UID_1;
+        int callingPid = REGULAR_PID_1;
+        final String callingPackage = REGULAR_PACKAGE_1;
+        int realCallingUid = REGULAR_UID_2;
+        int realCallingPid = REGULAR_PID_2;
+
+        // setup state: visible wallpaper, but NO interaction
+        mActiveUids.onNonAppSurfaceVisibilityChanged(callingUid,
+                WindowManager.LayoutParams.TYPE_WALLPAPER, true);
+
+        when(mService.getBalAppSwitchesState()).thenReturn(APP_SWITCH_ALLOW);
+
+        // prepare call
+        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
+        boolean allowBalExemptionForSystemProcess = false;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = mCheckedOptions;
+        BackgroundActivityStartController.BalState balState =
+                watchController.new BalState(callingUid, callingPid, callingPackage,
+                        realCallingUid, realCallingPid, mCallerApp, originatingPendingIntent,
+                        allowBalExemptionForSystemProcess, mResultRecord, intent, checkedOptions);
+
+        // call
+        BalVerdict callerVerdict = watchController.checkBackgroundActivityStartAllowedByCaller(
+                balState);
+        balState.setResultForCaller(callerVerdict);
+
+        // assertions: should be ALLOWED because it's a watch, even without interaction
+        assertWithMessage(balState.toString()).that(callerVerdict.getCode()).isEqualTo(
+                BAL_ALLOW_WALLPAPER);
+    }
+
+    @Test
+    public void testRealCaller_appHasVisibleWallpaper_allowedWithoutInteractionOnWatch() {
+        // Configure mock PackageManager for this test
+        android.content.pm.PackageManager packageManager =
+                mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(packageManager);
+        when(packageManager.hasSystemFeature(
+                android.content.pm.PackageManager.FEATURE_WATCH)).thenReturn(true);
+
+        // Construct a new controller with the updated mock context
+        TestableBackgroundActivityStartController watchController =
+                new TestableBackgroundActivityStartController(mService, mSupervisor);
+
+        int callingUid = REGULAR_UID_1;
+        int callingPid = REGULAR_PID_1;
+        final String callingPackage = REGULAR_PACKAGE_1;
+        int realCallingUid = REGULAR_UID_2;
+        int realCallingPid = REGULAR_PID_2;
+
+        // setup state: visible wallpaper, but NO interaction
+        mActiveUids.onNonAppSurfaceVisibilityChanged(realCallingUid,
+                WindowManager.LayoutParams.TYPE_WALLPAPER, true);
+
+        when(mService.getBalAppSwitchesState()).thenReturn(APP_SWITCH_ALLOW);
+
+        // prepare call
+        PendingIntentRecord originatingPendingIntent = mPendingIntentRecord;
+        boolean allowBalExemptionForSystemProcess = false;
+        Intent intent = TEST_INTENT;
+        ActivityOptions checkedOptions = mCheckedOptions;
+        BackgroundActivityStartController.BalState balState =
+                watchController.new BalState(callingUid, callingPid, callingPackage,
+                        realCallingUid, realCallingPid, mCallerApp, originatingPendingIntent,
+                        allowBalExemptionForSystemProcess, mResultRecord, intent, checkedOptions);
+
+        // call
+        BalVerdict realCallerVerdict =
+                watchController.checkBackgroundActivityStartAllowedByRealCaller(balState);
+        balState.setResultForRealCaller(realCallerVerdict);
+
+        // assertions: should be ALLOWED because it's a watch, even without interaction
+        assertWithMessage(balState.toString()).that(realCallerVerdict.getCode()).isEqualTo(
+                BAL_ALLOW_WALLPAPER);
+    }
 }
