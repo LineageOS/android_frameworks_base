@@ -119,6 +119,7 @@ public class AuthenticationPolicyService extends SystemService {
     private final LockSettingsInternal mLockSettings;
     private final BiometricManager mBiometricManager;
     private final KeyguardManager mKeyguardManager;
+    private final PackageManager mPackageManager;
     private final WindowManagerInternal mWindowManager;
     private final UserManagerInternal mUserManager;
     private final boolean mEnableFailedAuthLock;
@@ -153,6 +154,7 @@ public class AuthenticationPolicyService extends SystemService {
         mWindowManager = Objects.requireNonNull(
                 LocalServices.getService(WindowManagerInternal.class));
         mUserManager = Objects.requireNonNull(LocalServices.getService(UserManagerInternal.class));
+        mPackageManager = context.getPackageManager();
 
         // sub-services
         if (secureLockdown()) {
@@ -737,6 +739,40 @@ public class AuthenticationPolicyService extends SystemService {
                 try {
                     proximityResultCallback.onError(
                         ProximityResultCode.PRIMARY_DEVICE_RANGING_NOT_SUPPORTED);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
+                }
+            }
+        }
+
+        @Override
+        public void createCrossDeviceAuthenticationRequestForCaller(
+                DeviceId deviceId,
+                ICreateCrossDeviceAuthenticationCallback callback) {
+            final int callingUid = Binder.getCallingUid();
+            final String[] packages = mPackageManager.getPackagesForUid(callingUid);
+            if (packages == null || packages.length == 0) {
+                try {
+                    callback.onError(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                            "Unknown calling package for UID " + callingUid);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
+                }
+                return;
+            }
+            if (packages.length > 1) {
+                Slog.w(TAG, "Multiple packages found for UID " + callingUid
+                        + ", using the first: " + packages[0]);
+            }
+            final String callingPackageName = packages[0];
+
+            if (mAgentAuthService != null) {
+                mAgentAuthService.createCrossDeviceAuthenticationRequest(
+                        deviceId, callingPackageName, callback);
+            } else {
+                try {
+                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                            "AgentAuthService is not available");
                 } catch (RemoteException e) {
                     Slog.e(TAG, "Failed to call callback onError", e);
                 }

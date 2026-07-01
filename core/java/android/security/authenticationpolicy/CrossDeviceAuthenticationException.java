@@ -28,7 +28,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /** Exception thrown when cross-device authentication fails. */
-@SystemApi
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
 public final class CrossDeviceAuthenticationException extends Exception {
 

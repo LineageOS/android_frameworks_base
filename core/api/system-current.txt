@@ -4798,7 +4798,6 @@ package android.content {
     field public static final String APP_PREDICTION_SERVICE = "app_prediction";
     field @FlaggedApi("com.android.input.flags.enable_attention_service_apis") public static final String ATTENTION_SERVICE = "attention";
     field public static final String AUDIO_DEVICE_VOLUME_SERVICE = "audio_device_volume";
-    field @FlaggedApi("android.security.secure_lockdown") public static final String AUTHENTICATION_POLICY_SERVICE = "authentication_policy";
     field public static final String BACKUP_SERVICE = "backup";
     field public static final String BATTERY_STATS_SERVICE = "batterystats";
     field public static final int BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS = 1048576; // 0x100000
@@ -14432,20 +14431,6 @@ package android.security.authenticationpolicy {
     method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage> CREATOR;
-  }
-
-  @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticationException extends Exception {
-    ctor public CrossDeviceAuthenticationException(int);
-    ctor public CrossDeviceAuthenticationException(int, @NonNull String);
-    ctor public CrossDeviceAuthenticationException(int, @NonNull String, @NonNull Throwable);
-    method public int getErrorCode();
-    field public static final int ERROR_DECRYPTION_FAILED = 2; // 0x2
-    field public static final int ERROR_INVALID_PACKAGE = 3; // 0x3
-    field public static final int ERROR_INVALID_TIMESTAMP = 4; // 0x4
-    field public static final int ERROR_NOT_IN_FOREGROUND = 6; // 0x6
-    field public static final int ERROR_SERIALIZATION_FAILED = 5; // 0x5
-    field public static final int ERROR_UNAUTHORIZED = 1; // 0x1
-    field public static final int ERROR_UNKNOWN = 0; // 0x0
   }
 
   @FlaggedApi("android.security.secure_lockdown") public final class DisableSecureLockDeviceParams implements android.os.Parcelable {

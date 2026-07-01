@@ -45,6 +45,8 @@ import android.proximity.IProximityResultCallback;
 import android.proximity.ProximityResultCode;
 import android.security.authenticationpolicy.IAuthenticationPolicyService;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 
 import android.annotation.SuppressLint;
 import android.app.KeyguardManager;
@@ -129,6 +131,8 @@ public class AuthenticationPolicyServiceTest {
     private WatchRangingServiceInternal mWatchRangingService;
     @Mock
     private AgentAuthServiceInternal mAgentAuthService;
+    @Mock
+    private PackageManager mPackageManager;
 
     @Captor
     ArgumentCaptor<LockSettingsStateListener> mLockSettingsStateListenerCaptor;
@@ -141,6 +145,8 @@ public class AuthenticationPolicyServiceTest {
         mContext = spy(ApplicationProvider.getApplicationContext());
         mResources = spy(mContext.getResources());
 
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)).thenReturn(false);
         when(mContext.getResources()).thenReturn(mResources);
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableFailedAuthLock)).thenReturn(true);
@@ -670,5 +676,44 @@ public class AuthenticationPolicyServiceTest {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .dropShellPermissionIdentity();
         }
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testCreateCrossDeviceAuthenticationRequestForCaller_success() throws Exception {
+        DeviceId deviceId = new DeviceId.Builder()
+            .setCustomId("device_id")
+            .build();
+        ICreateCrossDeviceAuthenticationCallback callback =
+                mock(ICreateCrossDeviceAuthenticationCallback.class);
+
+        when(mPackageManager.getPackagesForUid(anyInt()))
+                .thenReturn(new String[]{"com.example.app"});
+
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        binder.createCrossDeviceAuthenticationRequestForCaller(deviceId, callback);
+
+        verify(mAgentAuthService).createCrossDeviceAuthenticationRequest(
+                eq(deviceId), eq("com.example.app"), eq(callback));
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testCreateCrossDeviceAuthenticationRequestForCaller_unknownPackage_callsOnError() throws Exception {
+        DeviceId deviceId = new DeviceId.Builder()
+                .setCustomId("device_id")
+                .build();
+        ICreateCrossDeviceAuthenticationCallback callback =
+                mock(ICreateCrossDeviceAuthenticationCallback.class);
+
+        when(mPackageManager.getPackagesForUid(anyInt())).thenReturn(null);
+
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        binder.createCrossDeviceAuthenticationRequestForCaller(deviceId, callback);
+
+        verify(callback).onError(
+                eq(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE), any());
+        verify(mAgentAuthService, never())
+                .createCrossDeviceAuthenticationRequest(any(), any(), any());
     }
 }
