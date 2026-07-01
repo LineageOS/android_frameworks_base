@@ -16,7 +16,6 @@
 
 package com.android.server.am;
 
-import static com.android.aconfig_new_storage.Flags.enableAconfigStorageDaemon;
 import static com.android.aconfig_new_storage.Flags.enableAconfigdFromMainline;
 import static com.android.aconfig_new_storage.Flags.supportImmediateLocalOverrides;
 import static com.android.server.am.Flags.rolloutPixelFaceauth;
@@ -216,10 +215,7 @@ public class SettingsToPropertiesMapper {
             (DeviceConfig.Properties properties) -> {
 
               // send prop stage request to new storage
-              if (enableAconfigStorageDaemon()) {
-                  stageFlagsInNewStorage(properties);
-                  return;
-              }
+              stageFlagsInNewStorage(properties);
         });
 
         // add prop sync callback for flag local overrides
@@ -227,10 +223,7 @@ public class SettingsToPropertiesMapper {
             NAMESPACE_LOCAL_OVERRIDES,
             AsyncTask.THREAD_POOL_EXECUTOR,
             (DeviceConfig.Properties properties) -> {
-                if (enableAconfigStorageDaemon()) {
-                    setLocalOverridesInNewStorage(properties);
-                    return;
-                }
+                setLocalOverridesInNewStorage(properties);
         });
     }
 
