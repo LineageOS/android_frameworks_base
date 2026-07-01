@@ -42,6 +42,16 @@ flag {
 }
 
 flag {
+    name: "bal_restrict_companion_bal"
+    namespace: "responsible_apis"
+    description: "Restrict companion apps from launching activities from the background."
+    bug: "525133623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bal_send_intent_with_options"
     namespace: "responsible_apis"
     description: "Add options parameter to IntentSender.sendIntent."
