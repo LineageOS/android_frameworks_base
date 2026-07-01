@@ -15660,7 +15660,7 @@ package android.service.personalcontext {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PersonalContextManager {
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public static android.content.Intent createRequestEnableUnderstanderIntent(@NonNull android.content.ComponentName, int);
-    method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS) public boolean isEnabled();
+    method @FlaggedApi("android.service.personalcontext.public_apis") public boolean isEnabled();
     method @RequiresPermission(android.Manifest.permission.QUERY_ALL_PACKAGES) public boolean isPersonalContextModeEnabled(@NonNull String);
     method @NonNull public android.service.personalcontext.Token mintToken();
     method @NonNull public android.service.personalcontext.hint.PublishedContextHint preparePublishedHint(@NonNull android.service.personalcontext.hint.ContextHint, @Nullable java.util.List<android.service.personalcontext.hint.ContextHint>);
