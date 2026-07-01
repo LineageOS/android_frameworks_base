@@ -39,6 +39,7 @@ java_library {
     static_libs: [
         "com.android.systemui.agenticon.ui_testlib",
         "com.android.systemui.agenticon_testlib",
+        "com.android.systemui.apps.apppicker_testlib",
         "com.android.systemui.auth.biometrics.prompt.ui_testlib",
         "com.android.systemui.brightness_testlib",
         "com.android.systemui.dump_testlib",
@@ -70,6 +71,7 @@ filegroup {
         // go/keep-sorted start
         ":com.android.systemui.agenticon.ui_fixtureFiles",
         ":com.android.systemui.agenticon_fixtureFiles",
+        ":com.android.systemui.apps.apppicker_fixtureFiles",
         ":com.android.systemui.auth.biometrics.prompt.ui_fixtureFiles",
         ":com.android.systemui.brightness_fixtureFiles",
         ":com.android.systemui.commandqueue_fixtureFiles",
