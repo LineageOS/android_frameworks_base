@@ -32,6 +32,7 @@ import java.util.UUID;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -48,7 +49,7 @@ public class AgentSessionMap {
     private final Context mContext;
     private final Clock mClock;
     private final int mUserId;
-    private final long mValidityIntervalMillis;
+    private final LongSupplier mValidityIntervalMillisProvider;
 
     // maps connected/known devices to AgentSessions (i.e. session metadata)
     private final Map<Key, AgentSession> mAgentSessionList =
@@ -64,10 +65,10 @@ public class AgentSessionMap {
      * @param userId user id
      */
     public AgentSessionMap(@NonNull Context context, @NonNull Clock clock,
-            @DurationMillisLong long validityIntervalMillis, @UserIdInt int userId) {
+            @NonNull LongSupplier validityIntervalMillisProvider, @UserIdInt int userId) {
         mContext = context;
         mClock = clock;
-        mValidityIntervalMillis = validityIntervalMillis;
+        mValidityIntervalMillisProvider = validityIntervalMillisProvider;
         mUserId = userId;
     }
 
@@ -109,7 +110,7 @@ public class AgentSessionMap {
             long timestamp) {
         CrossDeviceAuthenticationCache cache = mPayloadCache.get(key);
         if (cache == null) {
-            cache = new CrossDeviceAuthenticationCache(mValidityIntervalMillis, mClock);
+            cache = new CrossDeviceAuthenticationCache(mValidityIntervalMillisProvider, mClock);
             mPayloadCache.put(key, cache);
         }
 

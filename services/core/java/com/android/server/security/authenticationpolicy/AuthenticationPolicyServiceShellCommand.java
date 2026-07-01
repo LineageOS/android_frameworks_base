@@ -66,6 +66,14 @@ class AuthenticationPolicyServiceShellCommand extends ShellCommand {
                     return getSecureLockDeviceAvailability(pw);
                 case "set-secure-lock-device-test-status":
                     return setSecureLockDeviceTestStatus(pw);
+                case "set-cross-device-message-validity-interval":
+                    return setCrossDeviceMessageValidityInterval(pw);
+                case "get-cross-device-message-validity-interval":
+                    return getCrossDeviceMessageValidityInterval(pw);
+                case "set-cross-device-last-strong-auth-interval":
+                    return setCrossDeviceLastStrongAuthInterval(pw);
+                case "get-cross-device-last-strong-auth-interval":
+                    return getCrossDeviceLastStrongAuthInterval(pw);
             }
         } catch (RemoteException e) {
             pw.println("Remote exception: " + e);
@@ -89,6 +97,10 @@ class AuthenticationPolicyServiceShellCommand extends ShellCommand {
         pw.println("  get-secure-lock-device-availability");
         pw.println("  on-strong-face-auth-success-confirmed");
         pw.println("  set-secure-lock-device-test-status [true/false]");
+        pw.println("  set-cross-device-message-validity-interval [minutes]");
+        pw.println("  get-cross-device-message-validity-interval");
+        pw.println("  set-cross-device-last-strong-auth-interval [minutes]");
+        pw.println("  get-cross-device-last-strong-auth-interval");
     }
 
     @SuppressLint("AndroidFrameworkRequiresPermission")
@@ -141,6 +153,41 @@ class AuthenticationPolicyServiceShellCommand extends ShellCommand {
         boolean isTestMode = getNextArgRequired().equals("true");
         mService.setSecureLockDeviceTestStatus(isTestMode);
         pw.println("setSecureLockDeviceTestStatus(isTestMode = " + isTestMode + ")");
+        return 0;
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private int setCrossDeviceMessageValidityInterval(
+            @NonNull PrintWriter pw) throws RemoteException {
+        final int minutes = Integer.parseInt(getNextArgRequired());
+        mService.setCrossDeviceMessageValidityIntervalMinutes(mCallingUser, minutes);
+        pw.println("Cross-device message validity interval set to " + minutes + " minutes");
+        return 0;
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private int getCrossDeviceMessageValidityInterval(
+            @NonNull PrintWriter pw) throws RemoteException {
+        final int minutes = mService.getCrossDeviceMessageValidityIntervalMinutes(mCallingUser);
+        pw.println("Cross-device message validity interval is " + minutes + " minutes");
+        return 0;
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private int setCrossDeviceLastStrongAuthInterval(
+            @NonNull PrintWriter pw) throws RemoteException {
+        final int minutes = Integer.parseInt(getNextArgRequired());
+        mService.setCrossDeviceLastStrongAuthenticationIntervalMinutes(mCallingUser, minutes);
+        pw.println("Cross-device last strong auth interval set to " + minutes + " minutes");
+        return 0;
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private int getCrossDeviceLastStrongAuthInterval(
+            @NonNull PrintWriter pw) throws RemoteException {
+        final int minutes = mService
+                .getCrossDeviceLastStrongAuthenticationIntervalMinutes(mCallingUser);
+        pw.println("Cross-device last strong auth interval is " + minutes + " minutes");
         return 0;
     }
 }

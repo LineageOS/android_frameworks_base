@@ -17,6 +17,8 @@
 package com.android.server.security.authenticationpolicy;
 
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_ERROR_LOCKOUT;
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
+import static android.hardware.biometrics.Flags.agentAuthXdeviceToken;
 import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 import static android.security.Flags.secureLockdown;
@@ -24,6 +26,8 @@ import static android.security.authenticationpolicy.AuthenticationPolicyManager.
 
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_ADAPTIVE_AUTH_REQUEST;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -37,10 +41,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
-import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
+
 import android.proximity.IProximityResultCallback;
 import android.proximity.ProximityResultCode;
 import android.security.authenticationpolicy.IAuthenticationPolicyService;
@@ -69,7 +74,7 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
-import androidx.test.InstrumentationRegistry;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -133,6 +138,8 @@ public class AuthenticationPolicyServiceTest {
     private AgentAuthServiceInternal mAgentAuthService;
     @Mock
     private PackageManager mPackageManager;
+    @Mock
+    private AuthenticationPolicySettingsInternal mSettings;
 
     @Captor
     ArgumentCaptor<LockSettingsStateListener> mLockSettingsStateListenerCaptor;
@@ -142,6 +149,9 @@ public class AuthenticationPolicyServiceTest {
     @SuppressLint("VisibleForTests")
     @Before
     public void setUp() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity(
+                        android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES);
         mContext = spy(ApplicationProvider.getApplicationContext());
         mResources = spy(mContext.getResources());
 
@@ -171,6 +181,10 @@ public class AuthenticationPolicyServiceTest {
         LocalServices.addService(WatchRangingServiceInternal.class, mWatchRangingService);
         LocalServices.removeServiceForTest(AgentAuthServiceInternal.class);
         LocalServices.addService(AgentAuthServiceInternal.class, mAgentAuthService);
+        if (agentAuthXdeviceToken()) {
+            LocalServices.removeServiceForTest(AuthenticationPolicySettingsInternal.class);
+            LocalServices.addService(AuthenticationPolicySettingsInternal.class, mSettings);
+        }
 
         if (secureLockdown()) {
             LocalServices.removeServiceForTest(SecureLockDeviceServiceInternal.class);
@@ -202,9 +216,16 @@ public class AuthenticationPolicyServiceTest {
 
     @After
     public void tearDown() throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .dropShellPermissionIdentity();
         LocalServices.removeServiceForTest(LockSettingsInternal.class);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.removeServiceForTest(WatchRangingServiceInternal.class);
+        LocalServices.removeServiceForTest(AgentAuthServiceInternal.class);
+        if (agentAuthXdeviceToken()) {
+            LocalServices.removeServiceForTest(AuthenticationPolicySettingsInternal.class);
+        }
         if (secureLockdown()) {
             LocalServices.removeServiceForTest(SecureLockDeviceServiceInternal.class);
         }
@@ -714,5 +735,104 @@ public class AuthenticationPolicyServiceTest {
                 eq(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE), any());
         verify(mAgentAuthService, never())
                 .createCrossDeviceAuthenticationRequest(any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testSetCrossDeviceMessageValidityIntervalMinutes_success() throws Exception {
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        binder.setCrossDeviceMessageValidityIntervalMinutes(UserHandle.of(PRIMARY_USER_ID), 15);
+        verify(mSettings).setCrossDeviceMessageValidityIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)), eq(15));
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testSetCrossDeviceMessageValidityIntervalMinutes_resetToDefault() throws Exception {
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        binder.setCrossDeviceMessageValidityIntervalMinutes(UserHandle.of(PRIMARY_USER_ID), 0);
+        verify(mSettings).setCrossDeviceMessageValidityIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)),
+                eq(DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES));
+
+        binder.setCrossDeviceMessageValidityIntervalMinutes(UserHandle.of(PRIMARY_USER_ID), -5);
+        verify(mSettings, times(2)).setCrossDeviceMessageValidityIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)),
+                eq(DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES));
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testSetCrossDeviceMessageValidityIntervalMinutes_invalidValues_throwsException()
+            throws Exception {
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        assertThrows(IllegalArgumentException.class,
+                () -> binder.setCrossDeviceMessageValidityIntervalMinutes(
+                        UserHandle.of(PRIMARY_USER_ID), 61));
+        verify(mSettings, never()).setCrossDeviceMessageValidityIntervalMinutes(
+                any(UserHandle.class), anyInt());
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testGetCrossDeviceMessageValidityIntervalMinutes_success() throws Exception {
+        when(mSettings.getCrossDeviceMessageValidityIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)))).thenReturn(20);
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        assertEquals(20, binder.getCrossDeviceMessageValidityIntervalMinutes(
+                UserHandle.of(PRIMARY_USER_ID)));
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testSetCrossDeviceLastStrongAuthenticationIntervalMinutes_success()
+            throws Exception {
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        binder.setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                UserHandle.of(PRIMARY_USER_ID), 30);
+        verify(mSettings).setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)), eq(30));
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testSetCrossDeviceLastStrongAuthenticationIntervalMinutes_resetToDefault()
+            throws Exception {
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        binder.setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                UserHandle.of(PRIMARY_USER_ID), 0);
+        verify(mSettings).setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)),
+                eq(DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES));
+
+        binder.setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                UserHandle.of(PRIMARY_USER_ID), -5);
+        verify(mSettings, times(2)).setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)),
+                eq(DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES));
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void
+        testSetCrossDeviceLastStrongAuthenticationIntervalMinutes_invalidValues_throwsException()
+                throws Exception {
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        assertThrows(IllegalArgumentException.class,
+                () -> binder.setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                        UserHandle.of(PRIMARY_USER_ID), 61));
+        verify(mSettings, never()).setCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                any(UserHandle.class), anyInt());
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testGetCrossDeviceLastStrongAuthenticationIntervalMinutes_success()
+            throws Exception {
+        when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                eq(UserHandle.of(PRIMARY_USER_ID)))).thenReturn(45);
+        IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
+        assertEquals(45, binder.getCrossDeviceLastStrongAuthenticationIntervalMinutes(
+                UserHandle.of(PRIMARY_USER_ID)));
     }
 }

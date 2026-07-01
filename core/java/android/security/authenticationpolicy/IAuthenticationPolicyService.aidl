@@ -83,4 +83,22 @@ interface IAuthenticationPolicyService {
             in DeviceId deviceId,
             boolean shouldSendToRemote,
             in ICreateCrossDeviceAuthenticationCallback callback);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    void setCrossDeviceMessageValidityIntervalMinutes(in UserHandle user, int minutes);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    int getCrossDeviceMessageValidityIntervalMinutes(in UserHandle user);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    void setCrossDeviceLastStrongAuthenticationIntervalMinutes(in UserHandle user, int minutes);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    int getCrossDeviceLastStrongAuthenticationIntervalMinutes(in UserHandle user);
+
+    @EnforcePermission("BACKUP")
+    byte[] getBackupPayload(in UserHandle user);
+
+    @EnforcePermission("BACKUP")
+    void applyRestoredPayload(in byte[] payload, in UserHandle user);
 }

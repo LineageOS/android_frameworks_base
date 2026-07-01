@@ -59,6 +59,7 @@ import android.provider.Settings;
 import android.test.mock.MockContentResolver;
 import android.testing.TestableLooper;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsInternal;
 import com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
 
 import java.nio.ByteBuffer;
@@ -106,7 +107,7 @@ public class AgentAuthServiceTest {
             throw new RuntimeException(e);
         }
     }
-    private static final long AUTH_INTERVAL = TimeUnit.SECONDS.toMillis(10);
+    private static final long AUTH_INTERVAL = TimeUnit.MINUTES.toMillis(1);
     private static final DeviceId TEST_DEVICE_ID =
             new DeviceId.Builder().setCustomId("123").build();
 
@@ -126,6 +127,8 @@ public class AgentAuthServiceTest {
     private PackageManager mPackageManager;
     @Mock
     private CrossDeviceAuthenticatedMessageParser mParser;
+    @Mock
+    private AuthenticationPolicySettingsInternal mSettings;
 
     private CompanionDeviceManager mCompanionDeviceManager;
     private Handler mHandler;
@@ -182,13 +185,16 @@ public class AgentAuthServiceTest {
         when(mMockCDMService.isDevicePresent(123)).thenReturn(true);
         when(mMockCDMService.isSystemDataTransportAttached(123)).thenReturn(true);
 
-        mService = new AgentAuthService(mMockContext, mHandler, mClock, AUTH_INTERVAL);
+        mService = new AgentAuthService(mMockContext, mHandler, mClock);
+
+        when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(any()))
+                .thenReturn((int) TimeUnit.MILLISECONDS.toMinutes(AUTH_INTERVAL));
 
         when(mBiometricManager.getLastAuthenticationTime(anyInt(), anyInt()))
                 .thenReturn(mClock.millis());
 
         mService.start(mLockSettings, mPackageManager, mBiometricManager, mKeyguardManager,
-                mCompanionDeviceManager, mParser, USER_ID);
+                mCompanionDeviceManager, mParser, mSettings, USER_ID);
 
         // Process the user switch scheduled during start() to trigger CDMAgentMonitor instantiation
         mTestableLooper.processAllMessages();
@@ -1472,6 +1478,60 @@ public class AgentAuthServiceTest {
                 .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
     }
 
+
+    @Test
+    public void testParseRequest_autoValid_phoneUnlockedAtConnection_stillValidAfterTimeout()
+            throws Exception {
+        // Set the last strong auth timeout to 2 minutes
+        final int timeoutMinutes = 2;
+        when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(any()))
+                .thenReturn(timeoutMinutes);
+        when(mSettings.getCrossDeviceMessageValidityIntervalMinutes(any()))
+                .thenReturn(5);
+
+        // Mock strong auth at current time (T = 0)
+        when(mBiometricManager.getLastAuthenticationTime(eq(USER_ID), anyInt()))
+                .thenReturn(mClock.millis());
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(true)
+                    .setDeviceSecure(false) // Requires recent phone unlock
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
+                    .setCallingPackage(
+                        new CrossDeviceAuthenticatedMessage.CallingPackage(
+                            TEST_PACKAGE, List.of(TEST_SIGNATURE)))
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(false)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
+
+        // Connect (last strong auth is true since last auth is T=0 and timeout is 2m)
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+
+        // Advance by 3 minutes (beyond the 2-minute timeout but within 5-minute validity)
+        mClock.advanceBy(TimeUnit.MINUTES.toMillis(timeoutMinutes + 1));
+
+        // Parse request should succeed because trust is established on connection
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.isDeviceSecure()).isFalse();
+    }
 
 
 
