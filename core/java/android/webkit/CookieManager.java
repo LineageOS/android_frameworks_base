@@ -220,7 +220,7 @@ public abstract class CookieManager {
      * <p>
      * This method is asynchronous.
      * If a {@link ValueCallback} is provided,
-     * {@link ValueCallback#onReceiveValue(T) onReceiveValue()} will be called on the current
+     * {@link ValueCallback#onReceiveValue onReceiveValue()} will be called on the current
      * thread's {@link android.os.Looper} once the operation is complete.
      * The value provided to the callback indicates whether any cookies were removed.
      * You can pass {@code null} as the callback if you don't need to know when the operation
@@ -242,7 +242,7 @@ public abstract class CookieManager {
      * <p>
      * This method is asynchronous.
      * If a {@link ValueCallback} is provided,
-     * {@link ValueCallback#onReceiveValue(T) onReceiveValue()} will be called on the current
+     * {@link ValueCallback#onReceiveValue onReceiveValue()} will be called on the current
      * thread's {@link android.os.Looper} once the operation is complete.
      * The value provided to the callback indicates whether any cookies were removed.
      * You can pass {@code null} as the callback if you don't need to know when the operation
