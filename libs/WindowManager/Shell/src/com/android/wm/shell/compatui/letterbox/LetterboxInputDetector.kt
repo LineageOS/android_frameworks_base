@@ -67,8 +67,7 @@ class LetterboxInputDetector(
             if (tmpState.start(tx)) {
                 state = tmpState
             } else {
-                // protolog:skip-transform
-                ProtoLog.v(WM_SHELL_APP_COMPAT, "$TAG not started for %s on %s", source, key)
+                ProtoLog.v(WM_SHELL_APP_COMPAT, "not started for %s on %s", source, key)
             }
         }
     }

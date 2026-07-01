@@ -78,7 +78,8 @@ class DesktopRepositoryInitializerImpl(
                         persistentRepository.getDesktopRepositoryState(userId) ?: continue
                     val desksToRestore = getDesksToRestore(desktopRepositoryState, userId)
                     val preservedDesksToRestore = getPreservedDesksToRestore(desktopRepositoryState)
-                    logV(
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
                         "initialize() will restore desks=%s preservedDesks=%s user=%d",
                         desksToRestore.map { it.desktopId },
                         preservedDesksToRestore.map { it.desktopId },
@@ -110,7 +111,10 @@ class DesktopRepositoryInitializerImpl(
                             )
                         }
                     } else {
-                        logV("initialize() skipping desk restoration due to fresh start on reboot")
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
+                            "initialize() skipping desk restoration due to fresh start on reboot",
+                        )
                     }
                     if (Flags.enableRememberedBounds()) {
                         restoreRememberedBoundsRatio(desktopRepositoryState, repository)
@@ -166,7 +170,11 @@ class DesktopRepositoryInitializerImpl(
         if (!desktopSupportedOnDefaultDisplay && newDisplayId == DEFAULT_DISPLAY) {
             // If a desk is somehow going to the default display on an
             // unsupported device, skip it.
-            logV("desk=%d is going to the default display, skipping", deskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "desk=%d is going to the default display, skipping",
+                deskId,
+            )
             return
         }
         if (newDisplayId != DEFAULT_DISPLAY) {
@@ -191,7 +199,8 @@ class DesktopRepositoryInitializerImpl(
                 deskId = deskId,
             )
         if (newDeskId != null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Re-created desk=%d in uniqueDisplayId=%s using new" +
                     " deskId=%d and displayId=%d",
                 deskId,
@@ -201,11 +210,16 @@ class DesktopRepositoryInitializerImpl(
             )
         }
         if (newDeskId == null || newDeskId != deskId) {
-            logV("Removing obsolete desk from persistence under deskId=%d", deskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Removing obsolete desk from persistence under deskId=%d",
+                deskId,
+            )
             persistentRepository.removeDesktop(userId, deskId)
         }
         if (newDeskId == null) {
-            logW(
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
                 "Could not re-create desk=%d from uniqueDisplayId=%s in displayId=%d",
                 deskId,
                 uniqueDisplayId,
@@ -278,8 +292,14 @@ class DesktopRepositoryInitializerImpl(
                             task.taskId,
                             newDeskId,
                         )
-                    DesktopTaskTilingState.NONE -> logV("Restoring non-tiled task")
-                    else -> logV("Unexpected tiling state=%s", task.desktopTaskTilingState.name)
+                    DesktopTaskTilingState.NONE ->
+                        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Restoring non-tiled task")
+                    else ->
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
+                            "Unexpected tiling state=%s",
+                            task.desktopTaskTilingState.name,
+                        )
                 }
             }
         val activeDeskId =
@@ -349,7 +369,8 @@ class DesktopRepositoryInitializerImpl(
         desktopSupportedOnDefaultDisplay: Boolean,
         wasPreservedDisplay: Boolean,
     ): DisplayRedirectResult {
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "desk=%d: displayId for uniqueDisplayId=%s not found; handling",
             deskId,
             currentUniqueDisplayId,
@@ -364,7 +385,11 @@ class DesktopRepositoryInitializerImpl(
         // only be used for preservation for a future restore. It will be
         // deleted after and is not to inform any listeners of any actions.
         if (transientDesk) {
-            logV("Desk=%d will be restored as a transient desk.", deskId)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Desk=%d will be restored as a transient desk.",
+                deskId,
+            )
         }
 
         return DisplayRedirectResult(
@@ -381,20 +406,6 @@ class DesktopRepositoryInitializerImpl(
 
     private fun getTaskLimit(persistedDesk: Desktop): Int =
         desktopConfig.maxTaskLimit.takeIf { it > 0 } ?: persistedDesk.zOrderedTasksCount
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     /**
      * Data class to hold the results of the display redirection logic.

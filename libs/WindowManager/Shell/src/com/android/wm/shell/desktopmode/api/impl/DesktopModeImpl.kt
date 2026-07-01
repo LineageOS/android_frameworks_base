@@ -102,8 +102,7 @@ class DesktopModeImpl(
         displayId: Int,
         transitionSource: DesktopModeTransitionSource,
     ) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: moveFocusedTaskToDesktop")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveFocusedTaskToDesktop")
         mainExecutor.execute {
             desktopTasksController
                 .getOrNull()
@@ -118,8 +117,7 @@ class DesktopModeImpl(
         displayId: Int,
         transitionSource: DesktopModeTransitionSource,
     ) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: moveFocusedTaskToFullscreen")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveFocusedTaskToFullscreen")
         mainExecutor.execute {
             desktopTasksController
                 .getOrNull()
@@ -128,8 +126,7 @@ class DesktopModeImpl(
     }
 
     override fun moveFocusedTaskToStageSplit(displayId: Int, leftOrTop: Boolean) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: moveFocusedTaskToStageSplit")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveFocusedTaskToStageSplit")
         mainExecutor.execute {
             desktopTasksController
                 .getOrNull()
@@ -141,8 +138,7 @@ class DesktopModeImpl(
         displayId: Int,
         transitionSource: DesktopModeTransitionSource,
     ) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: toggleFocusedTaskFullscreenState")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "toggleFocusedTaskFullscreenState")
         mainExecutor.execute {
             desktopTasksController
                 .getOrNull()
@@ -154,8 +150,7 @@ class DesktopModeImpl(
     }
 
     override fun registerDesktopFirstListener(listener: DesktopFirstListener) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: registerDesktopFirstListener")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "registerDesktopFirstListener")
         if (desktopFirstListenerManager.isEmpty) {
             throw UnsupportedOperationException(
                 "DesktopFirstListenerManager is not available on this device"
@@ -165,8 +160,7 @@ class DesktopModeImpl(
     }
 
     override fun unregisterDesktopFirstListener(listener: DesktopFirstListener) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: unregisterDesktopFirstListener")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "unregisterDesktopFirstListener")
         if (desktopFirstListenerManager.isEmpty) {
             throw UnsupportedOperationException(
                 "DesktopFirstListenerManager is not available on this device"
@@ -183,15 +177,13 @@ class DesktopModeImpl(
 
     override fun togglePeek(displayId: Int) {
         if (displayId != DEFAULT_DISPLAY) {
-            // protolog:skip-transform
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "$TAG: togglePeek currently only supported on default display",
+                "togglePeek currently only supported on default display",
             )
             return
         }
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "$TAG: togglePeek")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "togglePeek")
         mainExecutor.execute {
             if (desktopHomeScreenPeekController.isPeeking(displayId)) {
                 desktopHomeScreenPeekController.unpeek(displayId)

@@ -164,7 +164,12 @@ class DesktopDisplayModeController(
             object : UserChangeListener {
                 override fun onUserChanged(newUserId: Int, userContext: Context) {
                     val displayIds = rootTaskDisplayAreaOrganizer.displayIds.toSet()
-                    logV("onUserChanged newUserId=%d displays=%s", newUserId, displayIds)
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
+                        "onUserChanged newUserId=%d displays=%s",
+                        newUserId,
+                        displayIds,
+                    )
                     // Changing a user results in reconfiguring a display so we here ensure the
                     // windowing mode.
                     displayIds.forEach { displayId ->
@@ -198,7 +203,8 @@ class DesktopDisplayModeController(
         // A non-organized display (e.g., non-trusted virtual displays used in CTS) doesn't have
         // TDA.
         if (tdaInfo == null) {
-            logW(
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
                 "updateDisplayWindowingMode cannot find DisplayAreaInfo for displayId=%d. This " +
                     " could happen when the display is a non-trusted virtual display.",
                 displayId,
@@ -220,7 +226,8 @@ class DesktopDisplayModeController(
             return
         }
 
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "Changing display#%d's windowing mode from %s to %s",
             displayId,
             windowingModeToString(currentDisplayWindowingMode),
@@ -258,22 +265,25 @@ class DesktopDisplayModeController(
     // [isDisplayDesktopFirst] instead.
     private fun canDesktopFirstModeBeEnabledOnDefaultDisplay(): Boolean {
         if (FORCE_DESKTOP_FIRST_ON_DEFAULT_DISPLAY) {
-            logW(
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
                 "FORCE_DESKTOP_FIRST_ON_DEFAULT_DISPLAY is enabled. Forcing desktop-first for " +
-                    " testing purposes."
+                    " testing purposes.",
             )
             return true
         }
 
         val isDefaultDisplayDesktopEligible = isDefaultDisplayDesktopEligible()
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDefaultDisplayDesktopEligible=%b",
             isDefaultDisplayDesktopEligible,
         )
         if (isDefaultDisplayDesktopEligible) {
             val isExtendedDisplayEnabled = isExtendedDisplayEnabled()
             val hasExternalDisplay = hasExternalDisplay()
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "canDesktopFirstModeBeEnabledOnDefaultDisplay: isExtendedDisplayEnabled=%b" +
                     " hasExternalDisplay=%b",
                 isExtendedDisplayEnabled,
@@ -284,7 +294,8 @@ class DesktopDisplayModeController(
             }
             val hasAnyTouchpadDevice = hasAnyTouchpadDevice()
             val hasAnyPhysicalKeyboardDevice = hasAnyPhysicalKeyboardDevice()
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "canDesktopFirstModeBeEnabledOnDefaultDisplay: hasAnyTouchpadDevice=%b" +
                     " hasAnyPhysicalKeyboardDevice=%b",
                 hasAnyTouchpadDevice,
@@ -293,7 +304,8 @@ class DesktopDisplayModeController(
             if (hasAnyTouchpadDevice && hasAnyPhysicalKeyboardDevice) {
                 return true
             }
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDesktopFirstDeviceState=%b",
                 isDesktopFirstDeviceState,
             )
@@ -350,20 +362,6 @@ class DesktopDisplayModeController(
 
     private fun isDefaultDisplayDesktopEligible(): Boolean {
         return desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     private fun dump(originalWriter: PrintWriter, prefix: String) {

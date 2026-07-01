@@ -39,8 +39,7 @@ constructor(
     personalContextEngineCujHandler: ContextEngineCujHandler,
 ) :
     GenericRepository<CujHandlerId, CujHandler> by MemoryRepositoryImpl(
-        // protolog:skip-transform
-        logger = { msg -> ProtoLog.v(WM_SHELL_DESKTOP_AI, "$TAG: CujHandlerRegistry: %s", msg) }
+        logger = { msg -> ProtoLog.v(WM_SHELL_DESKTOP_AI, "CujHandlerRegistry: %s", msg) }
     ) {
 
     init {

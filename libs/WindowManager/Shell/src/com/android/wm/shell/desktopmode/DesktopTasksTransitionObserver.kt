@@ -284,7 +284,8 @@ class DesktopTasksTransitionObserver(
                             taskInfo.componentNameForRememberedBounds?.packageName
                                 ?: return@forEachLoop
                         desktopRepository.clearRememberedBoundsRatio(packageName)
-                        logV(
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
                             "Remembered bounds is cleared as task#%d is unresizable",
                             taskInfo.taskId,
                         )
@@ -307,14 +308,16 @@ class DesktopTasksTransitionObserver(
                     // TODO: b/477848767 - Remember only position if the task is unresizable.
                     // Is resizable.
                     if (!taskInfo.isResizeable) {
-                        logV(
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
                             "Remembered bounds is NOT updated as task#%d is unresizable",
                             taskInfo.taskId,
                         )
                         return@forEachLoop
                     }
                     if (taskInfo.appCompatTaskInfo?.hasIsExcludeCaptionInsets() == true) {
-                        logV(
+                        ProtoLog.v(
+                            WM_SHELL_DESKTOP_MODE,
                             "Remembered bounds is NOT updated as task#%d has " +
                                 "isExcludeCaptionInsets",
                             taskInfo.taskId,
@@ -346,7 +349,8 @@ class DesktopTasksTransitionObserver(
                             bottom =
                                 (bounds.bottom - stableBounds.top) / stableBounds.height().toFloat()
                         }
-                    logV(
+                    ProtoLog.v(
+                        WM_SHELL_DESKTOP_MODE,
                         "Remembered bounds for package=%s is updated as task#%d was resized to " +
                             "%s: boundsRatio=%s",
                         packageName,
@@ -369,13 +373,6 @@ class DesktopTasksTransitionObserver(
 
     private fun TaskInfo.isDesktopTask(): Boolean =
         isFreeform && pinnedLayerController?.isNotPinned(taskId) == true
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     private companion object {
         const val TAG = "DesktopTasksTransitionObserver"

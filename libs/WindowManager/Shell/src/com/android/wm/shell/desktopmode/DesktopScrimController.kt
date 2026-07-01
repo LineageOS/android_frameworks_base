@@ -133,7 +133,12 @@ class DesktopScrimController(
      * @param isVisible whether the divider bar is visible.
      */
     fun onTilingDividerBarStateChanged(displayId: Int, isVisible: Boolean) {
-        logD("onTilingDividerBarStateChanged: displayId=%d, isVisible=%b", displayId, isVisible)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onTilingDividerBarStateChanged: displayId=%d, isVisible=%b",
+            displayId,
+            isVisible,
+        )
         if (tilingDividerBarVisible[displayId] == isVisible) {
             return
         }
@@ -160,7 +165,8 @@ class DesktopScrimController(
         pendingTaskBounds: Rect? = null,
         ignoreVisibility: Boolean = false,
     ) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "updateDesktopScrimIfNeeded: displayId=%d, userId=%d, excludeTaskId=%s, " +
                 "targetDeskId=%s, pendingTaskBounds=%s, ignoreVisibility=%b",
             displayId,
@@ -200,7 +206,8 @@ class DesktopScrimController(
 
                 else -> isAnyTaskMaximizedOrTiled(displayId, userId, excludeTaskId)
             }
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "updateDesktopScrimIfNeeded: applyLightOutEffect=%b, isPeeking=%b, " +
                 "dividerBarVisible=%s",
             applyLightOutEffect,
@@ -238,7 +245,11 @@ class DesktopScrimController(
     }
 
     override fun onKeyguardLockedStateChanged(isKeyguardLocked: Boolean) {
-        logD("onKeyguardLockedStateChanged: isKeyguardLocked=%b", isKeyguardLocked)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onKeyguardLockedStateChanged: isKeyguardLocked=%b",
+            isKeyguardLocked,
+        )
         rootTaskDisplayAreaOrganizer.displayIds.forEach { displayId ->
             if (isKeyguardLocked) {
                 updateDesktopScrim(displayId, false)
@@ -262,26 +273,26 @@ class DesktopScrimController(
     }
 
     override fun onOverviewHidden(displayId: Int) {
-        logD("onOverviewHidden: displayId=%d", displayId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onOverviewHidden: displayId=%d", displayId)
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
     }
 
     override fun onOverviewShown(displayId: Int) {
-        logD("onOverviewShown: displayId=%d", displayId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onOverviewShown: displayId=%d", displayId)
         updateDesktopScrim(displayId, false)
     }
 
     override fun onPeekStarted(deskId: Int) {
         val displayId =
             userRepositories.getProfile(shellController.currentUserId).getDisplayForDesk(deskId)
-        logD("onPeekStarted: displayId=%d", displayId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onPeekStarted: displayId=%d", displayId)
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId, targetDeskId = deskId)
     }
 
     override fun onUnpeekFinished(deskId: Int) {
         val displayId =
             userRepositories.getProfile(shellController.currentUserId).getDisplayForDesk(deskId)
-        logD("onUnpeekFinished: displayId=%d", displayId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onUnpeekFinished: displayId=%d", displayId)
         updateDesktopScrimIfNeeded(displayId, shellController.currentUserId, targetDeskId = deskId)
     }
 
@@ -292,7 +303,8 @@ class DesktopScrimController(
         shouldRestoreToSnap: Boolean,
         destinationBounds: Rect,
     ) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "handleToggleTaskSize: taskId=%d, willMaximize=%b, shouldRestoreToSnap=%b",
             taskInfo.taskId,
             willMaximize,
@@ -343,7 +355,8 @@ class DesktopScrimController(
             val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
 
             if (bounds.top - stableBounds.top <= SCRIM_ANIMATION_THRESHOLD_PX) {
-                logD(
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
                     "onTaskAnimationBoundsChanged: maximizing task threshold crossed, taskId=%d",
                     taskId,
                 )
@@ -359,7 +372,7 @@ class DesktopScrimController(
      * @param taskId the ID of the task that finished animating.
      */
     fun onTaskAnimationFinished(taskId: Int) {
-        logD("onTaskAnimationFinished: taskId=%d", taskId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onTaskAnimationFinished: taskId=%d", taskId)
         if (!Flags.desktopScrimAnimationDrivenMaximize()) return
         if (maximizingTasks.contains(taskId)) {
             val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
@@ -375,7 +388,8 @@ class DesktopScrimController(
      * [newBounds].
      */
     fun updateDesktopScrimOnResize(displayId: Int, taskId: Int, newBounds: Rect) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "updateDesktopScrimOnResize: displayId=%d, taskId=%d, newBounds=%s",
             displayId,
             taskId,
@@ -410,7 +424,8 @@ class DesktopScrimController(
     }
 
     fun handleOnSnapped(isTiled: Boolean, taskInfo: RunningTaskInfo, position: SnapPosition) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "handleOnSnapped: taskId=%d, isTiled=%b, position=%s",
             taskInfo.taskId,
             isTiled,
@@ -457,7 +472,8 @@ class DesktopScrimController(
     }
 
     fun handleExitCleanUp(displayId: Int, shouldEndUpAtHome: Boolean, exitReason: ExitReason) {
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "handleExitCleanUp: displayId=%d, shouldEndUpAtHome=%b, exitReason=%s",
             displayId,
             shouldEndUpAtHome,
@@ -479,8 +495,16 @@ class DesktopScrimController(
         val displayLayout = displayController.getDisplayLayout(displayId) ?: return false
         val isSnappedToHalfScreen = isTaskTiledToHalfScreen(displayLayout, taskBounds)
         val isMaximizedToBothEdges = isMaximizedToStableBoundsEdges(displayLayout, taskBounds)
-        logD("isTaskSnappedToHalfScreen(taskInfo) = %b", isSnappedToHalfScreen)
-        logD("isMaximizedToStableBoundsEdges(taskInfo, stableBounds) = %b", isMaximizedToBothEdges)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "isTaskSnappedToHalfScreen(taskInfo) = %b",
+            isSnappedToHalfScreen,
+        )
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "isMaximizedToStableBoundsEdges(taskInfo, stableBounds) = %b",
+            isMaximizedToBothEdges,
+        )
         return isSnappedToHalfScreen || isMaximizedToBothEdges
     }
 
@@ -498,11 +522,15 @@ class DesktopScrimController(
                 .filterNot { taskId -> taskId == excludeTaskId }
                 .any { taskId ->
                     val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: return@any false
-                    logD("taskInfo = %s", taskInfo)
+                    ProtoLog.d(WM_SHELL_DESKTOP_MODE, "taskInfo = %s", taskInfo)
                     val taskBounds = taskInfo.configuration.windowConfiguration.bounds
                     doesTaskMaximizedOrSnapped(displayId, taskBounds)
                 }
-        logD("doesAnyTaskMaximizedOrSnapped = %b", doesAnyTaskRequireScrim)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "doesAnyTaskMaximizedOrSnapped = %b",
+            doesAnyTaskRequireScrim,
+        )
         return doesAnyTaskRequireScrim
     }
 
@@ -525,7 +553,8 @@ class DesktopScrimController(
         val deskId =
             if (targetDeskId != null) {
                 if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "isAnyTaskMaximized: target desk %d does not belong to display %d",
                         targetDeskId,
                         displayId,
@@ -564,7 +593,8 @@ class DesktopScrimController(
         val deskId =
             if (targetDeskId != null) {
                 if (!repository.getDeskIds(displayId).contains(targetDeskId)) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "isAnyTaskTiled: target desk %d does not belong to display %d",
                         targetDeskId,
                         displayId,
@@ -652,7 +682,12 @@ class DesktopScrimController(
     }
 
     fun trackTransitionToUpdateScrim(transition: IBinder, ignoreAborted: Boolean = false) {
-        logD("trackTransitionToUpdateScrim: %s, ignoreAborted=%b", transition, ignoreAborted)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "trackTransitionToUpdateScrim: %s, ignoreAborted=%b",
+            transition,
+            ignoreAborted,
+        )
         if (ignoreAborted) {
             trackedTransitionsIgnoreAborted.add(transition)
         } else {
@@ -661,7 +696,7 @@ class DesktopScrimController(
     }
 
     override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
-        logD("onTransitionMerged: %s, into %s", merged, playing)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onTransitionMerged: %s, into %s", merged, playing)
         if (trackedTransitions.contains(merged)) {
             trackedTransitions.add(playing)
             trackedTransitions.remove(merged)
@@ -679,26 +714,16 @@ class DesktopScrimController(
         if (isTrackedIgnoreAborted || isTracked) {
             val shouldAbort = !isTrackedIgnoreAborted && aborted
             if (!shouldAbort) {
-                logD("onTransitionFinished - Tracked Transition %s", transition)
+                ProtoLog.d(
+                    WM_SHELL_DESKTOP_MODE,
+                    "onTransitionFinished - Tracked Transition %s",
+                    transition,
+                )
                 for (displayId in rootTaskDisplayAreaOrganizer.displayIds) {
                     updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
                 }
             }
         }
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", "DesktopScrimController", *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", "DesktopScrimController", *arguments)
     }
 
     companion object {

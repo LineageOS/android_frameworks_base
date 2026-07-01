@@ -18,7 +18,6 @@ package com.android.wm.shell.common.pip
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
-import android.window.DesktopExperienceFlags
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.DisplayLayout
@@ -50,7 +49,8 @@ class PipDesktopState(
                     @RecentsTransitionState state: Int,
                     displayId: Int,
                 ) {
-                    logD(
+                    ProtoLog.d(
+                        ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                         "Recents transition state changed: %s",
                         RecentsTransitionStateListener.stateToString(state),
                     )
@@ -92,7 +92,8 @@ class PipDesktopState(
         }
 
         val displayId = pipDisplayLayoutState.displayId
-        logD(
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
             "isPipInDesktopMode isAnyDeskActive=%b isDisplayDesktopFirst=%b",
             desktopUserRepositoriesOptional.get().current.isAnyDeskActive(displayId),
             isDisplayDesktopFirst(displayId),
@@ -112,7 +113,8 @@ class PipDesktopState(
      */
     fun isFreeFloatingPipEnabled(): Boolean {
         val displayId = pipDisplayLayoutState.displayId
-        logD(
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
             "isFreeFloatingPipEnabled displayId=%d isDisplayDesktopFirst=%b",
             displayId,
             isDisplayDesktopFirst(displayId),
@@ -130,8 +132,9 @@ class PipDesktopState(
         // Temporary workaround for b/409201669: Always expand to fullscreen if we're exiting PiP
         // in the middle of Recents animation from Desktop session.
         if (isRecentsAnimating() && isInDesktop) {
-            logD(
-                "getOutPipWindowingMode forcing WINDOWING_MODE_FULLSCREEN due to Recents animating"
+            ProtoLog.d(
+                ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "getOutPipWindowingMode forcing WINDOWING_MODE_FULLSCREEN due to Recents animating",
             )
             return WINDOWING_MODE_FULLSCREEN
         }
@@ -146,7 +149,8 @@ class PipDesktopState(
         // If we are exiting PiP while the device is in Desktop mode, the task should expand to
         // desktop mode. Set the windowing mode to UNDEFINED so it will resolve the windowing mode
         // to the root desk's windowing mode (which is always FREEFORM).
-        logD(
+        ProtoLog.d(
+            ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
             "getOutPipWindowingMode isInDesktop=%b isDisplayInFreeform=%b",
             isInDesktop,
             isDisplayInFreeform(),
@@ -166,13 +170,6 @@ class PipDesktopState(
 
     /** Returns the id associated with the display where PiP window is in. */
     fun getCurrentDisplayId(): Int = pipDisplayLayoutState.displayId
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE, "%s: $msg", TAG, *arguments)
-    }
 
     companion object {
         private const val TAG = "PipDesktopState"

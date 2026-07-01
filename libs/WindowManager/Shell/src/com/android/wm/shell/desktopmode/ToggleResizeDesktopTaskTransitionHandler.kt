@@ -298,7 +298,11 @@ class ToggleResizeDesktopTaskTransitionHandler(
                     c.taskInfo?.taskId == taskIdToAnimate
             }
         if (matchingChanges.size != 1) {
-            logE("Expected 1 relevant change but found: %d", matchingChanges.size)
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
+                "Expected 1 relevant change but found: %d",
+                matchingChanges.size,
+            )
             return null
         }
         return matchingChanges.first()
@@ -325,13 +329,6 @@ class ToggleResizeDesktopTaskTransitionHandler(
         } else {
             false
         }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
 
     companion object {
         private const val TAG = "ToggleResizeDesktopTaskTransitionHandler"

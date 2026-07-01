@@ -35,13 +35,13 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionHandler
 import com.android.wm.shell.transition.Transitions.TransitionObserver
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
-import com.android.wm.shell.shared.animation.Interpolators
 import java.io.PrintWriter
 
 /**
@@ -99,14 +99,15 @@ class DesktopImmersiveController(
     fun moveTaskToImmersive(taskInfo: RunningTaskInfo) {
         check(taskInfo.isFreeform) { "Task must already be in freeform" }
         if (inProgress) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Cannot start entry because transition(s) already in progress: %s",
                 pendingImmersiveTransitions,
             )
             return
         }
         val wct = WindowContainerTransaction().apply { setBounds(taskInfo.token, Rect()) }
-        logV("Moving task %d into immersive mode", taskInfo.taskId)
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Moving task %d into immersive mode", taskInfo.taskId)
         val transition = transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ this)
         addPendingImmersiveTransition(
             taskId = taskInfo.taskId,
@@ -120,7 +121,8 @@ class DesktopImmersiveController(
     fun moveTaskToNonImmersive(taskInfo: RunningTaskInfo, reason: ExitReason) {
         check(taskInfo.isFreeform) { "Task must already be in freeform" }
         if (inProgress) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Cannot start exit because transition(s) already in progress: %s",
                 pendingImmersiveTransitions,
             )
@@ -131,7 +133,12 @@ class DesktopImmersiveController(
             WindowContainerTransaction().apply {
                 setBounds(taskInfo.token, getExitDestinationBounds(taskInfo))
             }
-        logV("Moving task %d out of immersive mode, reason: %s", taskInfo.taskId, reason)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "Moving task %d out of immersive mode, reason: %s",
+            taskInfo.taskId,
+            reason,
+        )
         val transition = transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ this)
         addPendingImmersiveTransition(
             taskId = taskInfo.taskId,
@@ -180,7 +187,8 @@ class DesktopImmersiveController(
         }
         val taskInfo =
             shellTaskOrganizer.getRunningTaskInfo(immersiveTask) ?: return ExitResult.NoExit
-        logV(
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
             "Appending immersive exit for task: %d in display: %d for reason: %s",
             immersiveTask,
             displayId,
@@ -217,7 +225,12 @@ class DesktopImmersiveController(
             // A full immersive task is being minimized, make sure the immersive state is broken
             // (i.e. resize back to max bounds).
             wct.setBounds(taskInfo.token, getExitDestinationBounds(taskInfo))
-            logV("Appending immersive exit for task: %d for reason: %s", taskInfo.taskId, reason)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Appending immersive exit for task: %d for reason: %s",
+                taskInfo.taskId,
+                reason,
+            )
             return ExitResult.Exit(
                 exitingTask = taskInfo.taskId,
                 runOnTransitionStart = { transition ->
@@ -268,7 +281,7 @@ class DesktopImmersiveController(
     ): Boolean {
         val immersiveTransition = getImmersiveTransition(transition) ?: return false
         if (!immersiveTransition.animate) return false
-        logD("startAnimation transition=%s", transition)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "startAnimation transition=%s", transition)
         animateResize(
             targetTaskId = immersiveTransition.taskId,
             info = info,
@@ -289,14 +302,18 @@ class DesktopImmersiveController(
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
     ) {
-        logD("animateResize for task#%d", targetTaskId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "animateResize for task#%d", targetTaskId)
         val change =
             info.changes.firstOrNull { c ->
                 val taskInfo = c.taskInfo
                 return@firstOrNull taskInfo != null && taskInfo.taskId == targetTaskId
             }
         if (change == null) {
-            logD("Did not find change for task#%d to animate", targetTaskId)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "Did not find change for task#%d to animate",
+                targetTaskId,
+            )
             startTransaction.apply()
             finishCallback.onTransitionFinished(/* wct= */ null)
             return
@@ -319,7 +336,13 @@ class DesktopImmersiveController(
         val leash = change.leash
         val startBounds = change.startAbsBounds
         val endBounds = change.endAbsBounds
-        logD("Animating resize change for task#%d from %s to %s", taskId, startBounds, endBounds)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "Animating resize change for task#%d from %s to %s",
+            taskId,
+            startBounds,
+            endBounds,
+        )
 
         val surfaceControlPropertyValuesHolder =
             onTaskResizeAnimationListener?.onAnimationCreate(taskId, startBounds, endBounds)
@@ -403,14 +426,16 @@ class DesktopImmersiveController(
             val taskId = pendingTransition.taskId
             val immersiveChange = info.getTaskChange(taskId = taskId)
             if (immersiveChange == null) {
-                logV(
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
                     "Transition for task#%d in %s direction missing immersive change.",
                     taskId,
                     pendingTransition.direction,
                 )
                 return
             }
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Immersive transition for task#%d in %s direction verified",
                 taskId,
                 pendingTransition.direction,
@@ -439,7 +464,11 @@ class DesktopImmersiveController(
             .filter { c -> desktopRepository.isTaskInFullImmersiveState(c.taskInfo!!.taskId) }
             .filter { c -> c.startRotation != c.endRotation }
             .forEach { c ->
-                logV("Detected immersive exit due to rotation for task#%d", c.taskInfo!!.taskId)
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Detected immersive exit due to rotation for task#%d",
+                    c.taskInfo!!.taskId,
+                )
                 desktopRepository.setTaskInFullImmersiveState(
                     displayId = c.taskInfo!!.displayId,
                     taskId = c.taskInfo!!.taskId,
@@ -454,7 +483,8 @@ class DesktopImmersiveController(
                 pendingTransition.transition == merged
             }
         if (pendingTransition != null) {
-            logV(
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
                 "Pending transition %s for task#%d merged into %s",
                 merged,
                 pendingTransition.taskId,
@@ -467,7 +497,12 @@ class DesktopImmersiveController(
     override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
         val pendingTransition = getImmersiveTransition(transition)
         if (pendingTransition != null) {
-            logV("Pending exit transition %s for task#%s finished", transition, pendingTransition)
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "Pending exit transition %s for task#%s finished",
+                transition,
+                pendingTransition,
+            )
             pendingImmersiveTransitions.remove(pendingTransition)
         }
     }
@@ -545,20 +580,6 @@ class DesktopImmersiveController(
         TASK_LAUNCH, // A task launched/moved on top of the immersive task.
         MINIMIZED, // The immersive task was minimized.
         CLOSED, // The immersive task was closed.
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     companion object {
