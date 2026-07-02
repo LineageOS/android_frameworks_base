@@ -10977,7 +10977,8 @@ public class NotificationManagerService extends SystemService {
             boolean wasPosted = removeFromNotificationListsLocked(r);
             cancelNotificationLocked(r, false, REASON_SNOOZED, wasPosted, null,
                     SystemClock.elapsedRealtime());
-            mAttentionHelper.updateLightsLocked();
+            mAttentionHelper.updateLightsLocked(
+                    NotificationAttentionHelper.LIGHT_REASON_SNOOZE_NOTIFICATION);
             if (isSnoozable(r)) {
                 if (mSnoozeCriterionId != null) {
                     mAssistants.notifyAssistantSnoozedLocked(r, mSnoozeCriterionId);
@@ -11132,7 +11133,8 @@ public class NotificationManagerService extends SystemService {
                                 NotificationManagerService::isChildOfCurrentGroupChecker,
                                 r.getGroupKey(), mReason, mCancellationElapsedTimeMs);
                     }
-                    mAttentionHelper.updateLightsLocked();
+                    mAttentionHelper.updateLightsLocked(
+                            NotificationAttentionHelper.LIGHT_REASON_CANCEL_NOTIFICATION);
                     if (mShortcutHelper != null) {
                         mShortcutHelper.maybeListenForShortcutChangesForBubbles(r,
                                 true /* isRemoved */);
@@ -13069,7 +13071,8 @@ public class NotificationManagerService extends SystemService {
                             cancellationElapsedTimeMs);
                 }
             }
-            mAttentionHelper.updateLightsLocked();
+            mAttentionHelper.updateLightsLocked(
+                    NotificationAttentionHelper.LIGHT_REASON_CANCEL_NOTIFICATION);
         }
     }
 

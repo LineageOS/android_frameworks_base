@@ -165,6 +165,51 @@ public final class NotificationAttentionHelper {
     @Retention(RetentionPolicy.SOURCE)
     @interface MuteReason {}
 
+    // Generic reasons for showing/preventing light.
+    static final int LIGHT_REASON_OK = 0; // Will have lights.
+    static final int LIGHT_REASON_NO_LIGHT_AVAILABLE = 1; // No suitable hardware.
+    static final int LIGHT_REASON_SYSTEM_NOT_READY = 2;
+    static final int LIGHT_REASON_PULSE_DISABLED = 3;
+    static final int LIGHT_REASON_NOTIFICATION_BELOW_THRESHOLD = 4;
+    static final int LIGHT_REASON_SUPPRESSED_EFFECT = 5;
+    static final int LIGHT_REASON_SUPPRESSED_BY_GROUPING = 6;
+    static final int LIGHT_REASON_IN_CALL = 7;
+    static final int LIGHT_REASON_NOTIFICATION_OTHER_USER = 8;
+    static final int LIGHT_REASON_USER_PRESENT = 9; // Can stop lights, but not prevent them.
+    static final int LIGHT_REASON_CLEAR_EFFECTS_ALL = 10; // Can stop lights.
+    static final int LIGHT_REASON_CLEAR_EFFECTS_NOTIFICATION = 11; // Can stop lights.
+    static final int LIGHT_REASON_CANCEL_NOTIFICATION = 12; // Can stop lights.
+    static final int LIGHT_REASON_SNOOZE_NOTIFICATION = 13; // Can stop lights.
+    // Specific for regular lights.
+    static final int LIGHT_REASON_NOTIFICATION_NO_LIGHT = 101;
+    // Specific for priority-call notifications.
+    static final int LIGHT_REASON_NOT_CALL = 201;
+    static final int LIGHT_REASON_CALL_NOT_FAVORITE = 202;
+    static final int LIGHT_REASON_CALL_LIGHT_DISABLED = 203;
+
+    @IntDef(prefix = { "LIGHT_REASON_" }, value = {
+        LIGHT_REASON_OK,
+        LIGHT_REASON_NO_LIGHT_AVAILABLE,
+        LIGHT_REASON_SYSTEM_NOT_READY,
+        LIGHT_REASON_PULSE_DISABLED,
+        LIGHT_REASON_NOTIFICATION_BELOW_THRESHOLD,
+        LIGHT_REASON_SUPPRESSED_EFFECT,
+        LIGHT_REASON_SUPPRESSED_BY_GROUPING,
+        LIGHT_REASON_IN_CALL,
+        LIGHT_REASON_NOTIFICATION_OTHER_USER,
+        LIGHT_REASON_USER_PRESENT,
+        LIGHT_REASON_CLEAR_EFFECTS_ALL,
+        LIGHT_REASON_CLEAR_EFFECTS_NOTIFICATION,
+        LIGHT_REASON_CANCEL_NOTIFICATION,
+        LIGHT_REASON_SNOOZE_NOTIFICATION,
+        LIGHT_REASON_NOTIFICATION_NO_LIGHT,
+        LIGHT_REASON_NOT_CALL,
+        LIGHT_REASON_CALL_NOT_FAVORITE,
+        LIGHT_REASON_CALL_LIGHT_DISABLED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface LightReason {}
+
     static final int FAVORITE_CALL_LIGHT_SETTING_VALUE_ON = 1;
     static final int FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF = 0;
 
@@ -435,7 +480,7 @@ public final class NotificationAttentionHelper {
         synchronized (mLock) {
             if (mNotificationPulseEnabled != pulseEnabled) {
                 mNotificationPulseEnabled = pulseEnabled;
-                updateLightsLocked();
+                updateLightsLocked(LIGHT_REASON_PULSE_DISABLED);
             }
         }
 
@@ -506,7 +551,7 @@ public final class NotificationAttentionHelper {
                         mFavoritesIncomingCallLightsForWorkEnabled =
                                 favoritesIncomingCallLightsForWorkEnabled;
 
-                        updateLightsLocked();
+                        updateLightsLocked(LIGHT_REASON_CALL_LIGHT_DISABLED);
                     }
                 }
 
@@ -640,38 +685,36 @@ public final class NotificationAttentionHelper {
         }
 
         // lights
-        boolean canShowAnyLight = canShowAnyLightLocked(record, signals, aboveThreshold);
-        boolean canShowNotificationLight = favoritesIncomingCallLights()
-                ? canShowAnyLight && mNotificationPulseEnabled && usesNotificationLight(record)
-                : canShowAnyLight && usesNotificationLight(record);
-        boolean canShowPriorityNotificationLight =
-                canShowAnyLight && usesPriorityLight(record);
+        @LightReason int baseLightReason = canShowAnyLightLocked(record, signals, aboveThreshold);
+        @LightReason int notificationLightReason = shouldShowNotificationLight(record,
+                baseLightReason);
+        @LightReason int priorityLightReason = shouldShowPriorityLight(record, baseLightReason);
 
         boolean wasNotificationLight = key != null && key.equals(mNotificationLightKey);
         boolean wasPriorityNotificationLight =
                 key != null && key.equals(mPriorityNotificationLightKey);
 
-        if (canShowNotificationLight && !isSilentUpdate(record)) {
+        if (notificationLightReason == LIGHT_REASON_OK && !isSilentUpdate(record)) {
             mNotificationLightKey = key;
-            updateLightsLocked();
+            updateLightsLocked(LIGHT_REASON_OK);
             blink = true;
         }
 
-        if (!canShowNotificationLight && wasNotificationLight) {
+        if (notificationLightReason != LIGHT_REASON_OK && wasNotificationLight) {
             mNotificationLightKey = null;
             stopNotificationLight();
         }
 
-        if (canShowPriorityNotificationLight
+        if (priorityLightReason == LIGHT_REASON_OK
                 && !wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = key;
             startPriorityNotificationLight(record);
             blink = true;
         }
 
-        if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
+        if (priorityLightReason != LIGHT_REASON_OK && wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = null;
-            stopPriorityNotificationLight();
+            stopPriorityNotificationLight(priorityLightReason);
         }
 
         if (buzz || beep || blink) {
@@ -705,9 +748,11 @@ public final class NotificationAttentionHelper {
                     .setCategory(MetricsEvent.NOTIFICATION_ALERT)
                     .setType(MetricsEvent.TYPE_OPEN)
                     .setSubtype(buzzBeepBlinkLoggingCode));
-            EventLogTags.writeNotificationAlert(key, buzz ? 1 : 0, beep ? 1 : 0, blink ? 1 : 0,
-                    getPolitenessState(record), shouldMuteReason);
         }
+
+        EventLogTags.writeNotificationAlert(key, buzz ? 1 : 0, beep ? 1 : 0, blink ? 1 : 0,
+                getPolitenessState(record), shouldMuteReason, notificationLightReason,
+                priorityLightReason);
 
         // Update last alert time
         if (buzz || beep) {
@@ -1045,7 +1090,7 @@ public final class NotificationAttentionHelper {
         // light
         mNotificationLightKey = null;
         mPriorityNotificationLightKey = null;
-        updateLightsLocked();
+        updateLightsLocked(LIGHT_REASON_CLEAR_EFFECTS_ALL);
     }
 
     public void clearEffectsLocked(String key) {
@@ -1065,7 +1110,7 @@ public final class NotificationAttentionHelper {
             clearLights = true;
         }
         if (clearLights) {
-            updateLightsLocked();
+            updateLightsLocked(LIGHT_REASON_CLEAR_EFFECTS_NOTIFICATION);
         }
     }
 
@@ -1085,37 +1130,37 @@ public final class NotificationAttentionHelper {
                         ? record.getImportance() > NotificationManager.IMPORTANCE_DEFAULT
                         : record.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
 
-        boolean canShowPriorityNotificationLight =
-                canShowAnyLightLocked(record, signals, aboveThreshold) && usesPriorityLight(record);
+        @LightReason int priorityLightReason = shouldShowPriorityLight(record,
+                canShowAnyLightLocked(record, signals, aboveThreshold));
 
         String key = record.getKey();
-
-        boolean wasPriorityNotificationLight =
-                key != null && key.equals(mPriorityNotificationLightKey);
+        boolean wasPriorityNotificationLight = key.equals(mPriorityNotificationLightKey);
 
         // EvaluateLateCallLightLocked is called only if contact affinity changes.
         // So Light can be shown even if notification is silentUpdate at this stage.
-        if (canShowPriorityNotificationLight && !wasPriorityNotificationLight) {
+        if (priorityLightReason == LIGHT_REASON_OK && !wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = key;
             startPriorityNotificationLight(record);
         }
 
-        if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
+        if (priorityLightReason != LIGHT_REASON_OK && wasPriorityNotificationLight) {
             mPriorityNotificationLightKey = null;
-            stopPriorityNotificationLight();
+            stopPriorityNotificationLight(priorityLightReason);
         }
     }
 
     // Handles stopping the priority notification light.
     // Priority notification light should not be restarted once stopped.
-    private void updatePriorityNotificationLightLocked() {
+    private void updatePriorityNotificationLightLocked(@LightReason int possibleReason) {
         if (mPriorityNotificationLight == null) {
             return;
         }
-        // Stop light if user is present, or in call.
-        if (mPriorityNotificationLightKey == null || isInCall()) {
+        // Stop light if user is in call or someone cleared the key because of `possibleReason`.
+        if (mPriorityNotificationLightKey == null) {
+            stopPriorityNotificationLight(possibleReason);
+        } else if (isInCall()) {
             mPriorityNotificationLightKey = null;
-            stopPriorityNotificationLight();
+            stopPriorityNotificationLight(LIGHT_REASON_IN_CALL);
         }
     }
 
@@ -1146,10 +1191,10 @@ public final class NotificationAttentionHelper {
         }
     }
 
-    void updateLightsLocked() {
+    void updateLightsLocked(@LightReason int possibleReason) {
         updateNotificationLightLocked();
         if (favoritesIncomingCallLights()) {
-            updatePriorityNotificationLightLocked();
+            updatePriorityNotificationLightLocked(possibleReason);
         }
     }
 
@@ -1202,68 +1247,107 @@ public final class NotificationAttentionHelper {
         }
     }
 
-    private void stopPriorityNotificationLight() {
+    private void stopPriorityNotificationLight(@LightReason int reason) {
         if (mPriorityNotificationLight != null) {
             mPriorityNotificationLight.turnOff();
             if (DEBUG) {
-                Slog.d(TAG, "STOP.  stopPriorityNotificationLight");
+                Slog.d(TAG, "STOP. stopPriorityNotificationLight (if previously on!), reason="
+                        + reason);
             }
         }
     }
 
-    boolean canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
+    @LightReason
+    private int canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
         if (!mSystemReady) {
-            return false;
+            return LIGHT_REASON_SYSTEM_NOT_READY;
         }
 
         // no light available on device
         if (!mHasNotificationLight && mPriorityNotificationLight == null) {
-            return false;
+            return LIGHT_REASON_NO_LIGHT_AVAILABLE;
         }
 
         if (!favoritesIncomingCallLights()) {
             // User turned LED lights off globally. Does not apply to incoming call lights.
             if (!mNotificationPulseEnabled) {
-                return false;
+                return LIGHT_REASON_PULSE_DISABLED;
             }
         }
 
         // unimportant notification
         if (!aboveThreshold) {
-            return false;
+            return LIGHT_REASON_NOTIFICATION_BELOW_THRESHOLD;
         }
         // suppressed due to DND
         if ((record.getSuppressedVisualEffects() & SUPPRESSED_EFFECT_LIGHTS) != 0) {
-            return false;
+            return LIGHT_REASON_SUPPRESSED_EFFECT;
         }
         // Suppressed because another notification in its group handles alerting
         if (record.getSbn().isGroup() && record.getNotification().suppressAlertingDueToGrouping()) {
-            return false;
+            return LIGHT_REASON_SUPPRESSED_BY_GROUPING;
         }
         // not if in call
         if (isInCall()) {
-            return false;
+            return LIGHT_REASON_IN_CALL;
         }
         // check current user
         if (!isNotificationForCurrentUser(record, signals)) {
-            return false;
+            return LIGHT_REASON_NOTIFICATION_OTHER_USER;
         }
         // Light, but only when the screen is off
-        return true;
+        return LIGHT_REASON_OK;
     }
 
-    // Indicates that notification should not start any new alerts.
-    private boolean isSilentUpdate(final NotificationRecord record) {
-        final Notification notification = record.getNotification();
-        return record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0;
+    @LightReason
+    private int shouldShowNotificationLight(NotificationRecord record,
+            @LightReason int baseReason) {
+        if (baseReason != LIGHT_REASON_OK) {
+            return baseReason; // Already disqualified.
+        }
+        if (!mHasNotificationLight) {
+            return LIGHT_REASON_NO_LIGHT_AVAILABLE;
+        }
+        if (!mNotificationPulseEnabled) {
+            return LIGHT_REASON_PULSE_DISABLED;
+        }
+        if (record.getLight() == null) {
+            return LIGHT_REASON_NOTIFICATION_NO_LIGHT;
+        }
+        return LIGHT_REASON_OK;
     }
 
-    private boolean usesNotificationLight(final NotificationRecord record) {
-        return mHasNotificationLight && record.getLight() != null;
+    @LightReason
+    private int shouldShowPriorityLight(NotificationRecord record, @LightReason int baseReason) {
+        if (baseReason != LIGHT_REASON_OK) {
+            return baseReason; // Already disqualified.
+        }
+        if (!favoritesIncomingCallLights()) {
+            return LIGHT_REASON_NO_LIGHT_AVAILABLE; // Not strictly true but reasonable enough.
+        }
+        if (mPriorityNotificationLight == null) {
+            return LIGHT_REASON_NO_LIGHT_AVAILABLE;
+        }
+        if (!record.isRealCallIncomingNotification()) {
+            return LIGHT_REASON_NOT_CALL;
+        }
+        if (record.getContactAffinity() < NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT) {
+            return LIGHT_REASON_CALL_NOT_FAVORITE;
+        }
+        if (!isFavoritesIncomingCallLightsEnabled(record)) {
+            return LIGHT_REASON_CALL_LIGHT_DISABLED;
+        }
+        return LIGHT_REASON_OK;
     }
 
-   private boolean usesPriorityLight(NotificationRecord record) {
+    private boolean isFavoritesIncomingCallLightsEnabled(NotificationRecord record) {
+        return isNotificationForWorkProfile(record)
+                ? mFavoritesIncomingCallLightsForWorkEnabled
+                : mFavoritesIncomingCallLightsEnabled;
+    }
+
+    private boolean usesPriorityLight(NotificationRecord record) {
         if (!favoritesIncomingCallLights() || mPriorityNotificationLight == null) return false;
 
         if (record == null
@@ -1271,7 +1355,6 @@ public final class NotificationAttentionHelper {
                 || record.getNotification() == null) {
             return false;
         }
-
 
         boolean isFavoriteCall =
                 record.getContactAffinity() >= NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
@@ -1281,6 +1364,13 @@ public final class NotificationAttentionHelper {
                         : mFavoritesIncomingCallLightsEnabled;
 
         return isFavoriteCall && isFavoritesIncomingCallLightsEnabled;
+    }
+
+
+    // Indicates that notification should not start any new alerts.
+    private boolean isSilentUpdate(final NotificationRecord record) {
+        final Notification notification = record.getNotification();
+        return record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0;
     }
 
     private String disableNotificationEffects(NotificationRecord record, int listenerHints) {
@@ -1939,13 +2029,13 @@ public final class NotificationAttentionHelper {
                 mInCallStateOffHook = TelephonyManager.EXTRA_STATE_OFFHOOK
                         .equals(intent.getStringExtra(TelephonyManager.EXTRA_STATE));
                 synchronized (mLock) {
-                    updateLightsLocked();
+                    updateLightsLocked(LIGHT_REASON_IN_CALL);
                 }
             } else if (action.equals(Intent.ACTION_USER_PRESENT)) {
                 mUserPresent = true;
                 // turn off LED when user passes through lock screen
                 stopNotificationLight();
-                stopPriorityNotificationLight();
+                stopPriorityNotificationLight(LIGHT_REASON_USER_PRESENT);
             } else if (action.equals(Intent.ACTION_USER_ADDED)
                         || action.equals(Intent.ACTION_USER_REMOVED)
                         || action.equals(Intent.ACTION_USER_SWITCHED)
@@ -2004,7 +2094,7 @@ public final class NotificationAttentionHelper {
                 synchronized (mLock) {
                     if (mNotificationPulseEnabled != pulseEnabled) {
                         mNotificationPulseEnabled = pulseEnabled;
-                        updateLightsLocked();
+                        updateLightsLocked(LIGHT_REASON_PULSE_DISABLED);
                     }
                 }
             }
@@ -2031,7 +2121,7 @@ public final class NotificationAttentionHelper {
                 }
 
                 synchronized (mLock) {
-                    updateLightsLocked();
+                    updateLightsLocked(LIGHT_REASON_CALL_LIGHT_DISABLED);
                 }
             }
             if (NOTIFICATION_COOLDOWN_ENABLED_URI.equals(uri)) {

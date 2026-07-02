@@ -115,10 +115,13 @@ import android.view.accessibility.IAccessibilityManagerClient;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.R;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.IntPair;
 import com.android.internal.util.VibrationStatsWriter;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.EventLogTags;
 import com.android.server.UiServiceTestCase;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
@@ -132,7 +135,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatcher;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
+import org.mockito.quality.Strictness;
 import org.mockito.verification.VerificationMode;
 
 import java.util.List;
@@ -148,6 +151,13 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule(order = Integer.MAX_VALUE)
     public TestWithLooperRule mLooperRule = new TestWithLooperRule();
+
+    @Rule
+    public final ExtendedMockitoRule extendedMockitoRule =
+            new ExtendedMockitoRule.Builder(this)
+                    .setStrictness(Strictness.LENIENT)
+                    .spyStatic(EventLogTags.class)
+                    .build();
 
     @Mock AudioManager mAudioManager;
     @Mock Vibrator mVibrator;
@@ -208,7 +218,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
         POLITE_VOLUME = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_notifVolumePolitePercentage) / 100f;
 
@@ -707,6 +716,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyLights();
         assertTrue(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_OK), anyInt()));
     }
 
     @Test
@@ -1619,10 +1631,15 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testLightsInCall() {
         mAttentionHelper.setInCallStateOffHook(true);
         NotificationRecord r = getLightsNotification();
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_IN_CALL), anyInt()));
     }
 
     @Test
@@ -1715,19 +1732,30 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testLightsUnimportant() {
         NotificationRecord r = getLightsNotification();
         r.setSystemImportance(IMPORTANCE_LOW);
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_NOTIFICATION_BELOW_THRESHOLD),
+                anyInt()));
     }
 
     @Test
     public void testLightsNoLights() {
         NotificationRecord r = getQuietNotification();
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_NOTIFICATION_NO_LIGHT), anyInt()));
     }
 
     @Test
@@ -1735,10 +1763,15 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         mAttentionHelper.mHasNotificationLight = false;
         mAttentionHelper.setLights(null);
         NotificationRecord r = getLightsNotification();
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_NO_LIGHT_AVAILABLE), anyInt()));
     }
 
     @Test
@@ -1746,12 +1779,16 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_LIGHT_PULSE, 0);
         initAttentionHelper();
-
         NotificationRecord r = getLightsNotification();
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_PULSE_DISABLED), anyInt()));
     }
 
     @Test
@@ -1774,10 +1811,15 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testLightsDndIntercepted() {
         NotificationRecord r = getLightsNotification();
         r.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
+
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_SUPPRESSED_EFFECT), anyInt()));
     }
 
     @Test
@@ -1789,6 +1831,11 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverLights();
         assertFalse(child.isInterruptive());
         assertEquals(-1, child.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(
+                () -> EventLogTags.writeNotificationAlert(eq(child.getKey()), anyInt(),
+                        anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                        eq(NotificationAttentionHelper.LIGHT_REASON_SUPPRESSED_BY_GROUPING),
+                        anyInt()));
     }
 
     @Test
@@ -1825,6 +1872,11 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverLights();
         assertFalse(summary.isInterruptive());
         assertEquals(-1, summary.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(
+                () -> EventLogTags.writeNotificationAlert(eq(summary.getKey()), anyInt(),
+                        anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                        eq(NotificationAttentionHelper.LIGHT_REASON_SUPPRESSED_BY_GROUPING),
+                        anyInt()));
     }
 
     @Test
@@ -1874,6 +1926,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verifyNeverLights();
         assertFalse(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                eq(NotificationAttentionHelper.LIGHT_REASON_NOTIFICATION_OTHER_USER), anyInt()));
     }
 
     @Test
@@ -2998,25 +3053,27 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     public void testVibrationIntensity_politeNotif() throws Exception {
         initAttentionHelper();
-
         NotificationRecord r = getBuzzyBeepyNotification();
 
         // set up internal state
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        verifyDelayedVibrate(r.getVibration());
         VibratorHelper vibratorHelper = mAttentionHelper.getVibratorHelper();
-        Mockito.reset(vibratorHelper);
+        Mockito.clearInvocations(mVibrator, vibratorHelper);
 
         // update should buzz at 50% intensity
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         verify(vibratorHelper, times(1)).scale(any(), eq(POLITE_VOLUME));
-        Mockito.reset(vibratorHelper);
+        verify(mVibrator, timeout(MAX_VIBRATION_DELAY).times(1)).vibrate(anyInt(), anyString(),
+                any(), anyString(), any(VibrationAttributes.class));
+        Mockito.clearInvocations(mVibrator, vibratorHelper);
 
         // 2nd update should buzz at 0% intensity
         int buzzBeepBlink = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyNeverVibrate();
+        verifyDelayedNeverVibrate();
         assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_MUTED | MUTE_REASON_COOLDOWN);
     }
 
@@ -3366,6 +3423,39 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 .setFlashing(
                         eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
         assertThat(r.isInterruptive()).isTrue();
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_notRealIncomingCall_noPriorityLight() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setIsRealCallIncomingNotification(false);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(0);
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_NOT_CALL)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_suppressedLights_noPriorityLight() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(0);
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_SUPPRESSED_EFFECT)));
     }
 
     @Test
@@ -3380,6 +3470,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
         verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(1), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_OK)));
     }
 
     @Test
@@ -3456,6 +3549,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verify(mPriorityNotificationLight, never())
                 .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
         assertThat(r.isInterruptive()).isFalse();
+        ExtendedMockito.verify(() -> EventLogTags.writeNotificationAlert(
+                eq(r.getKey()), anyInt(), anyInt(), /* blink= */ eq(0), anyInt(), anyInt(),
+                anyInt(), eq(NotificationAttentionHelper.LIGHT_REASON_CALL_NOT_FAVORITE)));
     }
 
     @Test
@@ -3539,7 +3635,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // Stop light
         mAttentionHelper.setInCallStateOffHook(true);
-        mAttentionHelper.updateLightsLocked();
+        mAttentionHelper.updateLightsLocked(NotificationAttentionHelper.LIGHT_REASON_IN_CALL);
 
         verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
     }
