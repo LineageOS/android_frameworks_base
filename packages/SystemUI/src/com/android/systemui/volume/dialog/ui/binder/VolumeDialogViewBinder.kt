@@ -40,7 +40,6 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.util.kotlin.awaitCancellationThenDispose
 import com.android.systemui.util.view.listenToComputeInternalInsets
-import com.android.systemui.volume.dialog.VolumeDialog.Companion.NO_WINDOW_ANIMATION
 import com.android.systemui.volume.dialog.captions.ui.viewmodel.VolumeDialogCaptionsButtonViewModel
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
@@ -79,7 +78,7 @@ constructor(
     private val settingsButtonViewModel: VolumeDialogSettingsButtonViewModel,
     private val jankListenerFactory: JankListenerFactory,
     private val tracer: VolumeTracer,
-    @VolumeDialog private val viewBinders: List<@JvmSuppressWildcards ViewBinder>,
+    @param:VolumeDialog private val viewBinders: List<@JvmSuppressWildcards ViewBinder>,
 ) {
 
     private val halfOpenedOffsetPx: Float =
@@ -127,7 +126,7 @@ constructor(
     fun CoroutineScope.bind(
         dialog: Dialog,
         isVolumeDialogVertical: Boolean = true,
-        windowAnimation: Int = NO_WINDOW_ANIMATION,
+        shouldAnimateVisibility: Boolean = true,
     ) {
         // Root view of the Volume Dialog.
         val root: ViewGroup = dialog.requireViewById(R.id.volume_dialog)
@@ -144,7 +143,7 @@ constructor(
             view = root,
             dialog = dialog,
             visibilityModel = viewModel.dialogVisibilityModel,
-            shouldAnimateVisibility = windowAnimation == NO_WINDOW_ANIMATION,
+            shouldAnimateVisibility = shouldAnimateVisibility,
         )
 
         viewModel.dialogTitle
