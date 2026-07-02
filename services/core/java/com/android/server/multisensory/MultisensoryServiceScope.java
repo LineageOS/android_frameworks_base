@@ -124,10 +124,12 @@ public class MultisensoryServiceScope {
 
     /** Initialize the scope by initializing its internal variables */
     public void initialize(
-            @NonNull Vibrator deviceVibrator, @NonNull ContentResolver contentResolver) {
+            @NonNull Vibrator deviceVibrator,
+            @NonNull ContentResolver contentResolver,
+            boolean asyncLoadAudioResources) {
         mRepository.initialize(deviceVibrator, contentResolver);
         int[] tokens = MultisensoryManager.getMultisensoryTokens();
-        Future<?> unused = SystemServerInitThreadPool.submit(
+        Runnable initRunnable =
                 () -> {
                     for (int tokenConstant : tokens) {
                         String audioEffect = mRepository.getSoundEffect(tokenConstant);
@@ -137,8 +139,24 @@ public class MultisensoryServiceScope {
                             }
                         }
                     }
-                },
-                TAG + ".initialize");
+                };
+        if (asyncLoadAudioResources) {
+            // Attempt asynchronous loading, but load immediately if not possible
+            try {
+                Future<?> unused =
+                        SystemServerInitThreadPool.submit(initRunnable, TAG + ".initialize");
+            } catch (IllegalStateException e) {
+                Slog.w(
+                        TAG,
+                        "SystemServerInitThreadPool shut down, running initialization"
+                            + " synchronously",
+                        e);
+                initRunnable.run();
+            }
+        } else {
+            // Load right away
+            initRunnable.run();
+        }
     }
 
     private void onRemotePlayerDropped(long droppedPlayerId) {
