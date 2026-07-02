@@ -6306,6 +6306,17 @@ final class ActivityRecord extends WindowToken {
             if (DEBUG_VISIBILITY) {
                 Slog.v(TAG_VISIBILITY, "Pause visible activity, " + this);
             }
+            // An activity could transition from invisible to visible while paused
+            // (e.g., when a PIP window becomes visible after unlocking the device).
+            // Therefore, the process info must be updated to ensure the process state
+            // accurately reflects this visibility change.
+            // Notifying before `startPausing` to unfreeze the process before sending the
+            // TransactionItem to the client.
+            if (app != null) {
+                app.updateProcessInfo(false /* updateServiceConnectionActivities */,
+                        true /* activityChange */, true /* updateOomAdj */,
+                        true /* addPendingTopUid */);
+            }
             getTaskFragment().startPausing(false /* userLeaving */, false /* uiSleeping */,
                     this /* pausing */, null /* resuming */, "make-active");
         } else if (shouldStartActivity()) {
