@@ -35,6 +35,7 @@ import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
@@ -162,6 +163,7 @@ constructor(
                 addAction(ACTION_AMBIENT_TOGGLE)
                 addAction(ACTION_AMBIENT_DOWN)
                 addAction(ACTION_AMBIENT_UP)
+                addAction(Intent.ACTION_SCREEN_ON)
             }
         return broadcastDispatcher
             .broadcastFlow(intentFilter, UserHandle.ALL, Context.RECEIVER_NOT_EXPORTED) { intent, _
@@ -191,6 +193,10 @@ constructor(
                     }
                     ACTION_AMBIENT_UP -> {
                         handleAmbientAdjust(1)
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        Log.i(TAG, "Screen turned on, refreshing notification")
+                        refreshNotificationImmediately()
                     }
                 }
             }
@@ -314,6 +320,12 @@ constructor(
     }
 
     private fun postNotification(device: CachedBluetoothDevice) {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!powerManager.isInteractive) {
+            Log.d(TAG, "postNotification: Screen is not interactive, deferring notify")
+            return
+        }
+
         val cachedDevices = trackedDevices
 
         // Checks preset feature status
@@ -428,7 +440,6 @@ constructor(
             Log.d(TAG, "postNotification: Content identical, skipping notify")
             return
         }
-
         lastNotificationState = currentState
 
         val builder =
