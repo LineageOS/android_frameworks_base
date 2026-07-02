@@ -36,6 +36,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
+import android.os.Flags;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
@@ -206,7 +207,12 @@ public class CrossProfileAppsTest {
         setValidTargetProfile(PERSONAL_PROFILE);
 
         mCrossProfileApps.getProfileSwitchingIconDrawable(PERSONAL_PROFILE);
-        verify(mResources).getDrawable(R.drawable.ic_account_circle, null);
+
+        int expectedDrawableId =
+                Flags.materialDefaultUserIcon()
+                        ? R.drawable.material_ic_account_circle
+                        : R.drawable.ic_account_circle;
+        verify(mResources).getDrawable(expectedDrawableId, null);
     }
 
     @Test(expected = SecurityException.class)
