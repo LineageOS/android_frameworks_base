@@ -59,7 +59,7 @@ import static android.media.audio.Flags.autoPublicVolumeApiHardening;
 import static android.media.audio.Flags.bleHearingAidDevice;
 import static android.media.audio.Flags.blePeripheralDevices;
 import static android.media.audio.Flags.concurrentAudioRecordBypassPermission;
-import static android.media.audio.Flags.deviceVolumeApis;
+
 import static android.media.audio.Flags.featureSpatialAudioHeadtrackingLowLatency;
 import static android.media.audio.Flags.focusFreezeTestApi;
 import static android.media.audio.Flags.roForegroundAudioControl;
@@ -5347,7 +5347,7 @@ public class AudioService extends IAudioService.Stub
         }
 
         int index = vi.getVolumeIndex();
-        boolean hasMuteState = deviceVolumeApis() ? vi.hasMuteState() : vi.hasMuteCommand();
+        boolean hasMuteState = vi.hasMuteState();
         if (index == VolumeInfo.INDEX_NOT_SET && !hasMuteState && !forAdjust) {
             throw new IllegalArgumentException(
                     "changing device volume requires a volume index or mute command");
@@ -5363,7 +5363,7 @@ public class AudioService extends IAudioService.Stub
 
         // if a stream is not muted but the VolumeInfo is for muting, set the volume index
         // for the device to min volume
-        boolean hasMuteState = deviceVolumeApis() ? vi.hasMuteState() : vi.hasMuteCommand();
+        boolean hasMuteState = vi.hasMuteState();
         Slog.v(TAG,
                 "setDeviceVolumeInt from caller " + caller + " changeMute " + changeMute + " index "
                         + index + " muteState " + (hasMuteState ? vi.isMuted() : "no state")
@@ -5379,7 +5379,7 @@ public class AudioService extends IAudioService.Stub
                         changeMute);
                 return;
             }
-            if (deviceVolumeApis() && changeMute && vi.isMuted() != streamMuted) {
+            if (changeMute && vi.isMuted() != streamMuted) {
                 adjustStreamVolumeWithAttribution(streamType,
                         vi.isMuted() ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE, flags,
                         getPackageNameForUid(Binder.getCallingUid()), /*attributionTag=*/null);
@@ -11546,7 +11546,7 @@ public class AudioService extends IAudioService.Stub
                         mVolumeGroupState.updateVolumeIndex(groupIndex, device);
                         // Only propage mute of stream when applicable
                         if (isMutable()) {
-                            if (deviceVolumeApis() && device != getDeviceForStream(mStreamType)) {
+                            if (device != getDeviceForStream(mStreamType)) {
                                 // only mute if the device is active
                                 return;
                             }
