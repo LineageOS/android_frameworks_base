@@ -55,7 +55,6 @@ class TrackedGraphTest {
                 containingClassFqn = "com.example.TypeA",
                 fieldTypeFqn = "com.example.TypeB",
                 fieldName = "fieldB",
-                id = 0,
                 isNested = true,
             )
         val rawFieldInt =
@@ -63,7 +62,6 @@ class TrackedGraphTest {
                 containingClassFqn = "com.example.TypeA",
                 fieldTypeFqn = "int",
                 fieldName = "fieldInt",
-                id = 1,
             )
 
         val rawTypeB = TrackedType(classFqn = "com.example.TypeB")
@@ -72,7 +70,6 @@ class TrackedGraphTest {
                 containingClassFqn = "com.example.TypeB",
                 fieldTypeFqn = "com.example.TypeA",
                 fieldName = "fieldA",
-                id = 0,
                 isNested = true,
             )
 
@@ -104,7 +101,7 @@ class TrackedGraphTest {
             TrackedType(
                 classFqn = "com.example.Child",
                 parentClassFqn = "com.example.Parent",
-                trackedParent = TrackedParent.Inlined(0),
+                trackedParent = TrackedParent.Inlined,
             )
 
         val graph = TrackedGraph(listOf(rawParent, rawChild), emptyList())
@@ -128,7 +125,6 @@ class TrackedGraphTest {
             TrackedField(
                 containingClassFqn = "com.example.MyClass",
                 fieldName = "mField",
-                id = 42,
                 fieldTypeFqn = "int",
                 isNested = false,
                 collectionType = CollectionType.LIST,
@@ -148,7 +144,6 @@ class TrackedGraphTest {
 
         val field = type.fields[0]
         assertThat(field.name).isEqualTo(rawField.fieldName)
-        assertThat(field.id).isEqualTo(rawField.id)
         assertThat(field.type.fqn).isEqualTo(rawField.fieldTypeFqn)
         assertThat(field.isNested).isEqualTo(rawField.isNested)
         assertThat(field.collectionType).isEqualTo(rawField.collectionType)

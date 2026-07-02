@@ -159,7 +159,7 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
             }
 
         instrumentation.collectionSetDirtyExpr =
-            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${trackedField.id});"
+            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${requireNotNull(trackedField.dirtyBitIndex)});"
 
         return instrumentation
     }
@@ -187,7 +187,7 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
         }
 
         val setDirtyCall =
-            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${trackedField.id});"
+            "${setDirtyQualifier}${InjectedNames.setDirtyMethod(trackedField.containingClass.fqn)}(${requireNotNull(trackedField.dirtyBitIndex)});"
 
         instrumentation.fieldSetDirtyExpr =
             if (trackedField.type.fqn in PRIMITIVE_TYPES) {

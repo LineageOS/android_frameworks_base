@@ -31,7 +31,6 @@ enum class TransformType {
 data class TrackedField(
     val containingClassFqn: String,
     val fieldName: String,
-    val id: Int,
     val fieldTypeFqn: String,
     val isNested: Boolean = false,
     val collectionType: CollectionType = CollectionType.NONE,
@@ -46,9 +45,9 @@ data class TrackedField(
 sealed interface TrackedParent {
     data object None : TrackedParent
 
-    data class Inlined(val id: Int) : TrackedParent
+    data object Inlined : TrackedParent
 
-    data class Proto(val id: Int, val protoPath: List<String>) : TrackedParent
+    data class Proto(val protoPath: List<String>) : TrackedParent
 }
 
 data class TrackedType(
@@ -58,14 +57,6 @@ data class TrackedType(
     val isPolymorphic: Boolean = false,
     val trackedParent: TrackedParent = TrackedParent.None,
 )
-
-val TrackedParent.id: Int
-    get() =
-        when (this) {
-            is TrackedParent.Inlined -> id
-            is TrackedParent.Proto -> id
-            TrackedParent.None -> error("None has no ID")
-        }
 
 fun TrackedType.hasTrackedParent(): Boolean = this.trackedParent !is TrackedParent.None
 

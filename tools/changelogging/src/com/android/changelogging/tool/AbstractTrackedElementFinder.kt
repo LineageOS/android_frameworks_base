@@ -47,16 +47,13 @@ abstract class AbstractTrackedElementFinder {
             return null
         }
 
-        var nextId = 0
-        val idGenerator = { nextId++ }
-
-        val trackedType = parseTrackedType(clazz, idGenerator)
-        val trackedFields = fields.map { field -> parseTrackedField(field, idGenerator()) }
+        val trackedType = parseTrackedType(clazz)
+        val trackedFields = fields.map { field -> parseTrackedField(field) }
 
         return Pair(trackedFields, trackedType)
     }
 
-    private fun parseTrackedField(field: PsiField, id: Int): TrackedField {
+    private fun parseTrackedField(field: PsiField): TrackedField {
         val annotation =
             field.annotations.first { it.qualifiedName.equals("android.annotation.TrackedField") }
 
@@ -83,7 +80,6 @@ abstract class AbstractTrackedElementFinder {
             TrackedField(
                 containingClassFqn = requireNotNull(field.containingClass?.qualifiedName),
                 fieldName = field.name,
-                id = id,
                 fieldTypeFqn = fieldTypeFqn,
                 isNested = isNested,
                 collectionType = collectionType,
@@ -100,7 +96,7 @@ abstract class AbstractTrackedElementFinder {
         return trackedField
     }
 
-    private fun parseTrackedType(clazz: PsiClass, idGenerator: () -> Int): TrackedType {
+    private fun parseTrackedType(clazz: PsiClass): TrackedType {
         if (!clazz.hasTrackedTypeAnnotation()) {
             return createDefaultTrackedType(clazz)
         }
@@ -139,9 +135,9 @@ abstract class AbstractTrackedElementFinder {
 
         val trackedParent =
             if (isParentProtoInlined) {
-                TrackedParent.Inlined(idGenerator())
+                TrackedParent.Inlined
             } else if (parsedParentProto.isNotEmpty()) {
-                TrackedParent.Proto(idGenerator(), parsedParentProto)
+                TrackedParent.Proto(parsedParentProto)
             } else {
                 TrackedParent.None
             }

@@ -90,25 +90,21 @@ class ExternalTrackedElementFinder(private val project: Project) : AbstractTrack
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "left",
-                                id = 0,
                                 fieldTypeFqn = "int",
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "top",
-                                id = 1,
                                 fieldTypeFqn = "int",
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "right",
-                                id = 2,
                                 fieldTypeFqn = "int",
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Rect",
                                 fieldName = "bottom",
-                                id = 3,
                                 fieldTypeFqn = "int",
                             ),
                         ),
@@ -119,13 +115,11 @@ class ExternalTrackedElementFinder(private val project: Project) : AbstractTrack
                             TrackedField(
                                 containingClassFqn = "android.graphics.Point",
                                 fieldName = "x",
-                                id = 0,
                                 fieldTypeFqn = "int",
                             ),
                             TrackedField(
                                 containingClassFqn = "android.graphics.Point",
                                 fieldName = "y",
-                                id = 1,
                                 fieldTypeFqn = "int",
                             ),
                         ),

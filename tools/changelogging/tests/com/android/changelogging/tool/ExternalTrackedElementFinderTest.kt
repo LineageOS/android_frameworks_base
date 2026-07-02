@@ -83,14 +83,12 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     fieldTypeFqn = "com.external.ExternalB",
                     isNested = true,
                     nullable = true,
-                    id = 0,
                     proto = listOf("0L"),
                 ),
                 TrackedField(
                     containingClassFqn = "com.external.ExternalB",
                     fieldName = "mFieldInt",
                     fieldTypeFqn = "int",
-                    id = 0,
                     proto = listOf("1L"),
                 ),
             )
@@ -133,7 +131,6 @@ class ExternalTrackedElementFinderTest : TestBase() {
                 containingClassFqn = "com.external.ExternalParent",
                 fieldName = "mParentField",
                 fieldTypeFqn = "int",
-                id = 0,
                 proto = listOf("0L"),
             )
 
@@ -198,7 +195,6 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     fieldTypeFqn = "com.external.ExternalB",
                     isNested = true,
                     nullable = true,
-                    id = 0,
                     proto = listOf("0L"),
                 ),
                 TrackedField(
@@ -207,7 +203,6 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     fieldTypeFqn = "com.external.ExternalA",
                     isNested = true,
                     nullable = true,
-                    id = 0,
                     proto = listOf("1L"),
                 ),
             )
@@ -312,13 +307,11 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     containingClassFqn = "android.graphics.Point",
                     fieldTypeFqn = "int",
                     fieldName = "x",
-                    id = 0,
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Point",
                     fieldTypeFqn = "int",
                     fieldName = "y",
-                    id = 1,
                 ),
             )
 
@@ -328,25 +321,21 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "left",
-                    id = 0,
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "top",
-                    id = 1,
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "right",
-                    id = 2,
                 ),
                 TrackedField(
                     containingClassFqn = "android.graphics.Rect",
                     fieldTypeFqn = "int",
                     fieldName = "bottom",
-                    id = 3,
                 ),
             )
 
@@ -401,7 +390,6 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     containingClassFqn = "android.graphics.Insets",
                     fieldTypeFqn = "int",
                     fieldName = "left",
-                    id = 0,
                     proto = listOf("0L"),
                 )
             )
@@ -452,7 +440,6 @@ class ExternalTrackedElementFinderTest : TestBase() {
                     containingClassFqn = "com.external.ExternalWithTransform",
                     fieldTypeFqn = "java.lang.Object",
                     fieldName = "mField",
-                    id = 0,
                     transform = TransformType.IDENTITY_HASH_CODE,
                     isNested = false,
                     nullable = true,
