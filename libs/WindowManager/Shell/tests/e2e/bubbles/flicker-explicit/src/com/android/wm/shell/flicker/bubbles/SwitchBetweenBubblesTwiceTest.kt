@@ -71,10 +71,7 @@ import org.junit.runners.Parameterized.Parameters
 //  supported in desktop mode.
 // TODO(b/502625345) Migrate tests to execute with pinning enabled.
 @RequiresFlagsDisabled(FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING, FLAG_ENABLE_BUBBLE_PINNING)
-@RequiresFlagsEnabled(
-    Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK,
-)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit

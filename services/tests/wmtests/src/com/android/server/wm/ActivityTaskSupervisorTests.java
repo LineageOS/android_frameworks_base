@@ -66,7 +66,6 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 
 import androidx.test.filters.MediumTest;
 
@@ -610,31 +609,6 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    public void testTaskInfoHelper_fillAndReturnTop_flagDisabled_cookieAddedForOrganizedTask() {
-        // Setup a task created by an organizer with an activity that has a launch cookie.
-        final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
-        final Task childTask = createLeafTaskWithActivity(rootTask,
-                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
-        final ActivityRecord activity = childTask.getTopMostActivity();
-        final IBinder launchCookie = new Binder();
-        activity.mLaunchCookie = launchCookie;
-
-        final ActivityTaskSupervisor.TaskInfoHelper helper =
-                new ActivityTaskSupervisor.TaskInfoHelper();
-        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
-        taskInfo.launchCookies.clear();
-
-        // Execute the method to be tested.
-        helper.fillAndReturnTop(rootTask, taskInfo);
-
-        // When the flag is disabled, the cookie should be added even if the task is created by an
-        // organizer.
-        assertThat(taskInfo.launchCookies).containsExactly(launchCookie);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     public void testTaskInfoHelper_fillAndReturnTop_flagEnabled_notByOrganizer_cookieAdded() {
         // Setup a task NOT created by an organizer with an activity that has a launch cookie.
         final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(false).build();
@@ -658,7 +632,6 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     public void testTaskInfoHelper_fillAndReturnTop_flagEnabled_byOrganizer_cookieNotAdded() {
         // Setup a task created by an organizer with an activity that has a launch cookie.
         final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();

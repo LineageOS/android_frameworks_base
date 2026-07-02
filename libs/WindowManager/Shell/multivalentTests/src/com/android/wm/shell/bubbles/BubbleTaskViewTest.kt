@@ -27,7 +27,6 @@ import android.platform.test.flag.junit.FlagsParameterization
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.filters.SmallTest
-import com.android.window.flags.Flags as WindowFlags
 import com.android.wm.shell.Flags
 import com.android.wm.shell.Flags.FLAG_BUG_DONT_REMOVE_TASK_BUBBLE
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
@@ -118,11 +117,7 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         verify(taskView).removeTask()
     }
 
-    @EnableFlags(
-        FLAG_ENABLE_CREATE_ANY_BUBBLE,
-        WindowFlags.FLAG_ENABLE_BUBBLE_ROOT_TASK,
-        FLAG_BUG_DONT_REMOVE_TASK_BUBBLE,
-    )
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
     @Test
     fun cleanup_regularBubbleTask_unregistersTask_bubbleAnythingEnabled() {
         bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)
@@ -180,11 +175,7 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         }
     }
 
-    @EnableFlags(
-        FLAG_ENABLE_CREATE_ANY_BUBBLE,
-        WindowFlags.FLAG_ENABLE_BUBBLE_ROOT_TASK,
-        FLAG_BUG_DONT_REMOVE_TASK_BUBBLE,
-    )
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
     @Test
     fun cleanup_taskMarkedForRemoval_taskRemoved() {
         bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)
@@ -197,11 +188,7 @@ class BubbleTaskViewTest(flags: FlagsParameterization) {
         verify(taskView, never()).unregisterTask()
     }
 
-    @EnableFlags(
-        FLAG_ENABLE_CREATE_ANY_BUBBLE,
-        WindowFlags.FLAG_ENABLE_BUBBLE_ROOT_TASK,
-        FLAG_BUG_DONT_REMOVE_TASK_BUBBLE,
-    )
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_BUG_DONT_REMOVE_TASK_BUBBLE)
     @Test
     fun cleanup_taskNotMarkedForRemoval_taskNotRemoved() {
         bubbleTaskView.listener.onTaskCreated(123 /* taskId */, componentName)

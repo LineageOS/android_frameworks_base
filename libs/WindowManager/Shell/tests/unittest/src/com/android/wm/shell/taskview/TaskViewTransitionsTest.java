@@ -23,7 +23,6 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
-import static com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
 import static com.android.wm.shell.Flags.FLAG_FIX_TASK_VIEW_ROTATION_BOUNDS;
@@ -664,7 +663,7 @@ public class TaskViewTransitionsTest extends ShellTestCase {
         assertThat(finishCalled[0]).isFalse();
     }
 
-    @EnableFlags({FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK})
+    @EnableFlags({FLAG_ENABLE_CREATE_ANY_BUBBLE})
     @Test
     public void testUpdateTaskViewTaskBounds_rootTask() {
         WindowContainerToken rootTaskToken = new MockToken().token();

@@ -23,7 +23,6 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
-import static com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK;
 import static com.android.window.flags.Flags.enableHandlersDebuggingMode;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
 import static com.android.wm.shell.transition.TransitionDispatchState.CAPTURED_UNRELATED_CHANGE;
@@ -102,8 +101,7 @@ public class TaskViewTransitionStartAnimationTest extends ShellTestCase {
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
         return FlagsParameterization.progressionOf(
-                FLAG_ENABLE_CREATE_ANY_BUBBLE,
-                FLAG_ENABLE_BUBBLE_ROOT_TASK);
+                FLAG_ENABLE_CREATE_ANY_BUBBLE);
     }
 
     @Mock

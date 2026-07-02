@@ -11764,24 +11764,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
-    fun addMoveToBubbleFromDesktopChange_disableRootTaskForBubble_reparentToTda() {
-        val task = setUpFreeformTask()
-        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
-        val wct = WindowContainerTransaction()
-
-        controller.addMoveToBubbleFromDesktopChange(
-            wct,
-            task,
-            transition = mock<IBinder>(IBinder::class.java),
-        )
-
-        wct.assertHop(ReparentPredicate(token = task.token, parentToken = tda.token, toTop = true))
-        verify(desksOrganizer).removeDesk(wct, deskId = 0, task.userId)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     fun addMoveToBubbleFromDesktopChange_enableAllFlags_reorder() {
         val task = setUpFreeformTask()
         val wct = WindowContainerTransaction()
@@ -11797,7 +11779,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
     fun addMoveToBubbleFromDesktopChange_multiTasks_notExitDesktop() {
         val task = setUpFreeformTask()
         setUpFreeformTask()

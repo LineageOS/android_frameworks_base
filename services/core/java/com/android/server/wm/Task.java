@@ -2249,7 +2249,7 @@ class Task extends TaskFragment {
 
         final boolean pipChanging = wasInPictureInPicture != inPinnedWindowingMode();
         if (pipChanging) {
-            if (wasInPictureInPicture && com.android.window.flags.Flags.enableBubbleRootTask()) {
+            if (wasInPictureInPicture) {
                 notifyExitPipMode();
             }
             mTaskSupervisor.scheduleUpdatePictureInPictureModeIfNeeded(this, getRootTask());
@@ -4960,10 +4960,7 @@ class Task extends TaskFragment {
             likelyResolvedMode = parent != null ? parent.getWindowingMode()
                     : WINDOWING_MODE_FULLSCREEN;
         }
-        if (currentMode == WINDOWING_MODE_PINNED
-                && !com.android.window.flags.Flags.enableBubbleRootTask()) {
-            notifyExitPipMode();
-        }
+
         if (likelyResolvedMode == WINDOWING_MODE_PINNED) {
             if (taskDisplayArea.getRootPinnedTask() != null) {
                 // Can only have 1 pip at a time, so replace an existing pip

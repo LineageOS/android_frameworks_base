@@ -636,7 +636,7 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
                         transition, enterBubbleTask.getTaskInfo(),
                         closingBubble.getTaskInfo(), onInflatedCallback);
                 return true;
-            } else if (com.android.window.flags.Flags.enableBubbleRootTask()) {
+            } else {
                 // Switch the expanded Bubble Task (Case 3/6)
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Animating a mixed transition"
                         + " for switching the expanded bubble");

@@ -23,7 +23,6 @@ import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
-import static com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK;
 import static com.android.window.flags.Flags.FLAG_TRANSIT_MIXPATCHER_BASE;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_ANYTHING;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
@@ -1186,7 +1185,6 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_BUBBLE_ROOT_TASK)
     public void testLaunchOrConvert_withRootTaskForBubble_setsAlpha() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         doReturn(mPendingIntent).when(mBubble).getPendingIntent();
@@ -1227,7 +1225,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_processChangesFindMatching_mutuallyExclusiveAlpha() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         doReturn(mPendingIntent).when(mBubble).getPendingIntent();
@@ -1266,7 +1264,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_plan() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         doReturn(mPendingIntent).when(mBubble).getPendingIntent();
@@ -1313,7 +1311,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_plan_animation() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         doReturn(mPendingIntent).when(mBubble).getPendingIntent();
@@ -1434,7 +1432,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_plan_usesWindowAnimationState() {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         when(mLayerView.canExpandView(mBubble)).thenReturn(true);
@@ -1482,7 +1480,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_detach_defaultState() throws Exception {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         when(mLayerView.canExpandView(mBubble)).thenReturn(true);
@@ -1545,7 +1543,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_BUBBLE_ROOT_TASK, FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
+    @EnableFlags({FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER})
     public void testLaunchOrConvert_detach_withState() throws Exception {
         final ActivityManager.RunningTaskInfo taskInfo = setupAppBubble();
         when(mLayerView.canExpandView(mBubble)).thenReturn(true);
@@ -1819,7 +1817,7 @@ public class BubbleTransitionsTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_BUBBLE_ROOT_TASK})
+    @EnableFlags({FLAG_ENABLE_CREATE_ANY_BUBBLE})
     public void testStartNewBubbleTaskFromExistingBubble() {
         // Setup a Bubble that's currently expanded
         final Bubble expandedBubble = mock(Bubble.class);

@@ -23,7 +23,6 @@ import android.tools.NavBar
 import android.tools.traces.component.IComponentNameMatcher
 import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.NewTasksAppHelper
-import com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK
 import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
 import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
@@ -72,10 +71,7 @@ import org.junit.runners.MethodSorters
 //  supported in desktop mode.
 // TODO(b/502625345) Migrate tests to execute with pinning enabled.
 @RequiresFlagsDisabled(FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING, FLAG_ENABLE_BUBBLE_PINNING)
-@RequiresFlagsEnabled(
-    FLAG_ENABLE_CREATE_ANY_BUBBLE,
-    FLAG_ENABLE_BUBBLE_ROOT_TASK,
-)
+@RequiresFlagsEnabled(FLAG_ENABLE_CREATE_ANY_BUBBLE)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
