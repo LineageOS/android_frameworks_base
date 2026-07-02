@@ -145,9 +145,7 @@ public class BluetoothPasskeyProvider implements PskProvider {
         MacAddress address = MacAddress.fromString(device.getAddress());
         int pairingVariant = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, -1);
         int pairingKey = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_KEY, -1);
-        int algorithm = com.android.bluetooth.flags.Flags.providePairingAlgo()
-                ? intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_ALGORITHM, -1)
-                : -1;
+        int algorithm = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_ALGORITHM, -1);
 
         if (!isAcceptablePairingVariant(pairingVariant, algorithm)) {
             Slog.w(TAG, "Pairing variant for device: " + device.getAnonymizedAddress()
