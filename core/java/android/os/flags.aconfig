@@ -410,6 +410,13 @@ flag {
 }
 
 flag {
+    name: "remote_callback_list_unfrozen_callback"
+    namespace: "backstage_power"
+    description: "Guards the RemoteCallbackList unfrozen callback API."
+    bug: "489090096"
+}
+
+flag {
     name: "remove_app_profiler_pss_collection"
     is_exported: true
     namespace: "backstage_power"
