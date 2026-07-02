@@ -12167,9 +12167,7 @@ public class CarrierConfigManager {
         sDefaults.putStringArray(KEY_READ_ONLY_APN_TYPES_STRING_ARRAY, new String[] {"dun"});
         sDefaults.putStringArray(KEY_READ_ONLY_APN_FIELDS_STRING_ARRAY, null);
         sDefaults.putStringArray(KEY_APN_SETTINGS_DEFAULT_APN_TYPES_STRING_ARRAY, null);
-        if (Flags.enableCarrierConfigApnStringRestriction()) {
-            sDefaults.putStringArray(KEY_DISALLOW_ADDING_APN_STRING_ARRAY, null);
-        }
+        sDefaults.putStringArray(KEY_DISALLOW_ADDING_APN_STRING_ARRAY, null);
         sDefaults.putAll(Apn.getDefaults());
 
         sDefaults.putBoolean(KEY_BROADCAST_EMERGENCY_CALL_STATE_CHANGES_BOOL, false);
