@@ -559,6 +559,8 @@ abstract class CaptionController<T>(
             mainControllerScope.cancel()
             captionInsets?.remove(wct)
             captionInsets = null
+            windowDecorationInsets?.remove(wct)
+            windowDecorationInsets = null
             windowDecorationViewHolder = null
 
             val viewHost = captionViewHost ?: return false
