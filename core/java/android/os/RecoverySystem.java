@@ -16,8 +16,10 @@
 
 package android.os;
 
+import static android.telephony.TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -40,8 +42,10 @@ import android.content.pm.PackageManager;
 import android.hardware.display.DisplayManager;
 import android.os.image.DynamicSystemManager;
 import android.provider.Settings;
+import android.security.Flags;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
+import android.telephony.TelephonyManager;
 import android.telephony.euicc.EuiccManager;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
@@ -104,6 +108,8 @@ public class RecoverySystem {
             45000L; // 45 s
     private static final long MIN_EUICC_REMOVING_INVISIBLE_PROFILES_TIMEOUT_MILLIS = 15000L; // 15 s
     private static final long MAX_EUICC_REMOVING_INVISIBLE_PROFILES_TIMEOUT_MILLIS = 90000L; // 90 s
+
+    private static final long DEFAULT_SIM_PIN_UNENROLLMENT_TIMEOUT_MILLIS = 5000L; // 5 s
 
     /** Used to communicate with recovery.  See bootable/recovery/recovery.cpp. */
     private static final File RECOVERY_DIR = new File("/cache/recovery");
@@ -891,7 +897,9 @@ public class RecoverySystem {
      * partitions.  This is sometimes called a "factory reset", which
      * is something of a misnomer because the system partition is not
      * restored to its factory state.  Requires the
-     * {@link android.Manifest.permission#REBOOT} permission.
+     * {@link Manifest.permission#REBOOT} permission.
+     * Also requires the {@link Manifest.permission#CONTROL_SIM_AUTO_PIN_MANAGEMENT} permission
+     * for removing platform-managed PINs from SIM cards that have it set.
      *
      * @param context   the Context to use
      * @param shutdown  if true, the device will be powered down after
@@ -907,6 +915,7 @@ public class RecoverySystem {
      * fails, or if the reboot itself fails.
      * @throws SecurityException if the current user is not allowed to wipe data.
      */
+    @RequiresPermission(Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
     @Hide
     public static void rebootWipeUserData(Context context, boolean shutdown, String reason,
             boolean force, boolean wipeEuicc, boolean keepMemtagMode) throws IOException {
@@ -920,13 +929,16 @@ public class RecoverySystem {
         if (dsuManager.isInUse()) {
             throw new SecurityException("Wiping data is not allowed while in DSU mode.");
         }
+
+        unenrollSimsFromAutomaticPinManagement(context);
+
         final ConditionVariable condition = new ConditionVariable();
 
         Intent intent = new Intent("android.intent.action.MASTER_CLEAR_NOTIFICATION");
         intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND
                 | Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND);
         context.sendOrderedBroadcastAsUser(intent, UserHandle.SYSTEM,
-                android.Manifest.permission.MASTER_CLEAR,
+                Manifest.permission.MASTER_CLEAR,
                 new BroadcastReceiver() {
                     @Override
                     public void onReceive(Context context, Intent intent) {
@@ -962,6 +974,70 @@ public class RecoverySystem {
 
         final String localeArg = "--locale=" + Locale.getDefault().toLanguageTag() ;
         bootCommand(context, shutdownArg, "--wipe_data", reasonArg, localeArg, memtagArg);
+    }
+
+    /**
+     *  Unenrolls all SIM cards from automatic PIN management. It makes sense to do this without
+     *  additional user confirmation because:
+     *  * The user has just authenticated with their LSKF to authorize factory reset.
+     *  * _Not_ unenrolling would put the user in a bad situation where they will need the
+     *    platform-set PIN immediately after the factory reset but they may not have it or have
+     *    a way to recover it (from password manager or backup).
+     *
+     * @param context The context for the needed system services.
+     */
+    @RequiresPermission(Manifest.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT)
+    private static void unenrollSimsFromAutomaticPinManagement(Context context) {
+        if (!Flags.simPinAutoManagementAdditions()) {
+            return;
+        }
+
+        SubscriptionManager sm = context.getSystemService(SubscriptionManager.class);
+        TelephonyManager tm = context.getSystemService(TelephonyManager.class);
+
+        List<SubscriptionInfo> subscriptions = sm.getActiveSubscriptionInfoList();
+        if (subscriptions == null) {
+            return;
+        }
+
+        for (SubscriptionInfo subscriptionInfo : subscriptions) {
+            int subId = subscriptionInfo.getSubscriptionId();
+            TelephonyManager subTm = tm.createForSubscriptionId(subId);
+            if (!subscriptionInfo.isEmbedded()
+                    && subTm.getSimAutoPinManagementEnrollmentStatus()
+                    == SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED) {
+                Log.i(TAG, "Unenrolling subscription " + subId + " from auto PIN management.");
+                CountDownLatch unenrollmentLatch = new CountDownLatch(1);
+                subTm.unenrollSimFromAutoPinManagement(
+                        context.getMainExecutor(), new OutcomeReceiver<>() {
+                            public void onResult(Void result) {
+                                Log.i(TAG, "Unenrollment successful for sub: " + subId);
+                                unenrollmentLatch.countDown();
+                            }
+
+                            public void onError(
+                                    @NonNull TelephonyManager.SimAutoPinManagementException error) {
+                                Log.i(
+                                        TAG,
+                                        "Unenrollment failed for subscription: "
+                                                + subId
+                                                + " with error: "
+                                                + error.getErrorCode());
+                                unenrollmentLatch.countDown();
+                            }
+                        });
+                try {
+                    if (!unenrollmentLatch.await(DEFAULT_SIM_PIN_UNENROLLMENT_TIMEOUT_MILLIS,
+                            TimeUnit.MILLISECONDS)) {
+                        Log.e(TAG, "Timed out unenrolling SIM from automatic PIN management for "
+                                + subId);
+                    }
+                } catch (InterruptedException e) {
+                    Log.e(TAG, "Unenrolling SIM from auto PIN management interrupted", e);
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
     }
 
     /**
