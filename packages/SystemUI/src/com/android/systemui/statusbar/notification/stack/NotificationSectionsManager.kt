@@ -34,7 +34,6 @@ import com.android.systemui.notifications.stack.shared.PriorityBucket
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.notification.SourceType
-import com.android.systemui.statusbar.notification.SourceType.Companion.from
 import com.android.systemui.statusbar.notification.collection.render.MediaContainerController
 import com.android.systemui.statusbar.notification.collection.render.SectionHeaderController
 import com.android.systemui.statusbar.notification.dagger.AlertingHeader
@@ -54,15 +53,15 @@ import javax.inject.Inject
 class NotificationSectionsManager
 @Inject
 internal constructor(
-    @ShadeDisplayAware private val configurationController: ConfigurationController,
+    @param:ShadeDisplayAware private val configurationController: ConfigurationController,
     private val keyguardMediaController: KeyguardMediaController,
     private val mediaContainerController: MediaContainerController,
     private val notificationRoundnessManager: NotificationRoundnessManager,
-    @IncomingHeader private val incomingHeaderController: SectionHeaderController,
-    @PeopleHeader private val peopleHeaderController: SectionHeaderController,
-    @AlertingHeader private val alertingHeaderController: SectionHeaderController,
-    @SilentHeader private val silentHeaderController: SectionHeaderController,
-    @HighlightsHeader private val highlightsHeaderController: SectionHeaderController,
+    @param:IncomingHeader private val incomingHeaderController: SectionHeaderController,
+    @param:PeopleHeader private val peopleHeaderController: SectionHeaderController,
+    @param:AlertingHeader private val alertingHeaderController: SectionHeaderController,
+    @param:SilentHeader private val silentHeaderController: SectionHeaderController,
+    @param:HighlightsHeader private val highlightsHeaderController: SectionHeaderController,
 ) : SectionProvider {
 
     private val roundedClusterDisabledBuckets = buildSet {
@@ -157,14 +156,14 @@ internal constructor(
             previous !is OnboardingAffordanceView
 
     private fun getBucket(view: View?): Int? =
-        when {
-            view === silentHeaderView -> BUCKET_SILENT
-            view === incomingHeaderView -> BUCKET_HEADS_UP
-            view === mediaControlsView -> BUCKET_MEDIA_CONTROLS
-            view === peopleHeaderView -> BUCKET_PEOPLE
-            view === alertingHeaderView -> BUCKET_ALERTING
-            view === highlightsHeaderView -> BUCKET_HIGHLIGHTS
-            view is ExpandableNotificationRow -> view.entryAdapter?.sectionBucket
+        when (view) {
+            silentHeaderView -> BUCKET_SILENT
+            incomingHeaderView -> BUCKET_HEADS_UP
+            mediaControlsView -> BUCKET_MEDIA_CONTROLS
+            peopleHeaderView -> BUCKET_PEOPLE
+            alertingHeaderView -> BUCKET_ALERTING
+            highlightsHeaderView -> BUCKET_HIGHLIGHTS
+            is ExpandableNotificationRow -> view.entryAdapter.sectionBucket
             else -> null
         }
 
@@ -175,13 +174,6 @@ internal constructor(
         data class One(val lone: ExpandableView) : SectionBounds()
 
         object None : SectionBounds()
-
-        fun addNotif(notif: ExpandableView): SectionBounds =
-            when (this) {
-                is None -> One(notif)
-                is One -> Many(lone, notif)
-                is Many -> copy(last = notif)
-            }
 
         fun updateSection(section: NotificationSection): Boolean =
             when (this) {
@@ -383,24 +375,11 @@ internal constructor(
         }
     }
 
-    fun getFirstVisibleSection(): NotificationSection? {
-        for (section in sections) {
-            if (section.getFirstVisibleChild() != null) {
-                return section
-            }
-        }
-        return null
-    }
+    fun getFirstVisibleSection(): NotificationSection? =
+        sections.firstOrNull { it.firstVisibleChild != null }
 
-    fun getLastVisibleSection(): NotificationSection? {
-        for (i in sections.indices.reversed()) {
-            val section: NotificationSection = sections[i]
-            if (section.getLastVisibleChild() != null) {
-                return section
-            }
-        }
-        return null
-    }
+    fun getLastVisibleSection(): NotificationSection? =
+        sections.lastOrNull { it.lastVisibleChild != null }
 
     companion object {
         private const val TAG = "NotifSectionsManager"
@@ -409,7 +388,7 @@ internal constructor(
         @JvmStatic
         val ROUNDED_CLUSTERS_ENABLED_SECTION = SourceType.from("Rounded Clusters Enabled Section")
         val BUNDLE = SourceType.from("Bundle")
-        val PREVIOUS: SourceType = from("Previous view bottom rounded")
-        val FOLLOWING: SourceType = from("Following view top rounded")
+        val PREVIOUS = SourceType.from("Previous view bottom rounded")
+        val FOLLOWING = SourceType.from("Following view top rounded")
     }
 }
