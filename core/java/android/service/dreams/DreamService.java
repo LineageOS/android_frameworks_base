@@ -17,6 +17,7 @@
 package android.service.dreams;
 
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.service.dreams.Flags.dreamOverlayTriggerActionsFromKeyEvents;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -52,6 +53,7 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.service.controls.flags.Flags;
 import android.service.dreams.utils.DreamAccessibility;
+import android.service.dreams.utils.DreamServiceHelper;
 import android.util.Log;
 import android.util.MathUtils;
 import android.util.Slog;
@@ -295,6 +297,62 @@ public class DreamService extends Service implements Window.Callback {
 
     private Integer mTrackingConfirmKey = null;
 
+    private final KeyEvent.DispatcherState mKeyDispatcherState = new KeyEvent.DispatcherState();
+
+    private final KeyEvent.Callback mConfirmKeyEventCallback = new KeyEvent.Callback() {
+        @Override
+        public boolean onKeyDown(int keyCode, KeyEvent event) {
+            if (dreamSwitcherKeyboardEventsEnabled()) {
+                event.startTracking();
+            }
+            return true;
+        }
+
+        @Override
+        public boolean onKeyLongPress(int keyCode, KeyEvent event) {
+            if (dreamSwitcherKeyboardEventsEnabled()) {
+                triggerDreamSwitcherDialog();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onKeyUp(int keyCode, KeyEvent event) {
+            if (event.isCanceled()) {
+                return true;
+            }
+
+            final KeyguardManager keyguardManager = getSystemService(KeyguardManager.class);
+
+            // Simply wake up in the case the device is not locked.
+            if (!keyguardManager.isKeyguardLocked()) {
+                wakeUp();
+                return true;
+            }
+
+            keyguardManager.requestDismissKeyguard(
+                    getActivity(),
+                    new KeyguardManager.KeyguardDismissCallback() {
+                        @Override
+                        public void onDismissError() {
+                            Log.e(TAG, "Could not dismiss keyguard on confirm key");
+                        }
+
+                        @Override
+                        public void onDismissSucceeded() {
+                            wakeUp();
+                        }
+                    });
+            return true;
+        }
+
+        @Override
+        public boolean onKeyMultiple(int keyCode, int count, KeyEvent event) {
+            return false;
+        }
+    };
+
     private boolean mRedirectWake;
 
     private boolean mDismissInteractiveDreamOnMouseMove;
@@ -432,51 +490,59 @@ public class DreamService extends Service implements Window.Callback {
             return true;
         }
 
-        // If the key is a confirm key and on up, either unlock (no auth) or show bouncer.
-        if (KeyEvent.isConfirmKey(event.getKeyCode())) {
-            switch (event.getAction()) {
-                case KeyEvent.ACTION_DOWN -> {
-                    if (mTrackingConfirmKey != null) {
-                        return true;
-                    }
-
-                    mTrackingConfirmKey = event.getKeyCode();
-                }
-                case KeyEvent.ACTION_UP -> {
-                    if (mTrackingConfirmKey == null
-                            || mTrackingConfirmKey != event.getKeyCode()) {
-                        return true;
-                    }
-
-                    mTrackingConfirmKey = null;
-
-                    final KeyguardManager keyguardManager =
-                            getSystemService(KeyguardManager.class);
-
-                    // Simply wake up in the case the device is not locked.
-                    if (!keyguardManager.isKeyguardLocked()) {
-                        wakeUp();
-                        return true;
-                    }
-
-                    keyguardManager.requestDismissKeyguard(getActivity(),
-                            new KeyguardManager.KeyguardDismissCallback() {
-                                @Override
-                                public void onDismissError() {
-                                    Log.e(TAG, "Could not dismiss keyguard on confirm key");
-                                }
-
-                                @Override
-                                public void onDismissSucceeded() {
-                                    wakeUp();
-                                }
-                            });
-                }
+        if (dreamOverlayTriggerActionsFromKeyEvents()) {
+            // Delegate routing to our Callback and DispatcherState
+            if (KeyEvent.isConfirmKey(event.getKeyCode())) {
+                return event.dispatch(mConfirmKeyEventCallback, mKeyDispatcherState, this);
             }
 
-            // All key events for matching key codes should be consumed to prevent other actions
-            // from triggering.
-            return true;
+        } else {
+            // If the key is a confirm key and on up, either unlock (no auth) or show bouncer.
+            if (KeyEvent.isConfirmKey(event.getKeyCode())) {
+                switch (event.getAction()) {
+                    case KeyEvent.ACTION_DOWN -> {
+                        if (mTrackingConfirmKey != null) {
+                            return true;
+                        }
+
+                        mTrackingConfirmKey = event.getKeyCode();
+                    }
+                    case KeyEvent.ACTION_UP -> {
+                        if (mTrackingConfirmKey == null
+                                || mTrackingConfirmKey != event.getKeyCode()) {
+                            return true;
+                        }
+
+                        mTrackingConfirmKey = null;
+
+                        final KeyguardManager keyguardManager =
+                                getSystemService(KeyguardManager.class);
+
+                        // Simply wake up in the case the device is not locked.
+                        if (!keyguardManager.isKeyguardLocked()) {
+                            wakeUp();
+                            return true;
+                        }
+
+                        keyguardManager.requestDismissKeyguard(getActivity(),
+                                new KeyguardManager.KeyguardDismissCallback() {
+                                    @Override
+                                    public void onDismissError() {
+                                        Log.e(TAG, "Could not dismiss keyguard on confirm key");
+                                    }
+
+                                    @Override
+                                    public void onDismissSucceeded() {
+                                        wakeUp();
+                                    }
+                                });
+                    }
+                }
+
+                // All key events for matching key codes should be consumed to prevent other actions
+                // from triggering.
+                return true;
+            }
         }
 
         if (!mInteractive) {
@@ -1841,6 +1907,33 @@ public class DreamService extends Service implements Window.Callback {
             return value;
         }
         return MathUtils.constrain(value, PowerManager.BRIGHTNESS_MIN, PowerManager.BRIGHTNESS_MAX);
+    }
+
+    private boolean dreamSwitcherKeyboardEventsEnabled() {
+        return DreamServiceHelper.dreamSwitcherKeyboardEventsEnabled(mInjector.getResources());
+    }
+
+    private void triggerDreamSwitcherDialog() {
+        if (!dreamSwitcherKeyboardEventsEnabled()) return;
+
+        if (mOverlayConnection != null) {
+            Consumer<IDreamOverlayClient> triggerSwitcherConsumer =
+                    new Consumer<IDreamOverlayClient>() {
+                        @Override
+                        public void accept(IDreamOverlayClient client) {
+                            try {
+                                client.triggerDreamSwitcherDialog();
+                            } catch (RemoteException e) {
+                                Log.e(TAG, "Failed to trigger Dream Switcher dialog", e);
+                            }
+
+                            if (mOverlayConnection != null) {
+                                mOverlayConnection.removeConsumer(this);
+                            }
+                        }
+                    };
+            mOverlayConnection.addConsumer(triggerSwitcherConsumer);
+        }
     }
 
     /**

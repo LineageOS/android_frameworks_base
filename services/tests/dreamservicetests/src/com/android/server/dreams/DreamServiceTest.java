@@ -38,8 +38,11 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.dreams.DreamService;
+import android.service.dreams.Flags;
 import android.service.dreams.IDreamOverlayCallback;
 import android.testing.TestableLooper;
 import android.view.InputDevice;
@@ -248,6 +251,79 @@ public class DreamServiceTest {
 
         // Ensure service does not crash from only receiving up event.
         environment.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE));
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS,
+        Flags.FLAG_DREAMS_SWITCHER
+    })
+    public void testConfirmKeyLongPressAllFlagsEnabledTriggersDreamSwitcher() throws Exception {
+        verifyConfirmKeyLongPressSwitcherBehavior(
+                /* switcherConfigEnabled= */ true, /* expectedTriggered= */ true);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS)
+    @EnableFlags({Flags.FLAG_DREAMS_SWITCHER})
+    public void testConfirmKeyLongPressTriggerActionsFromKeyEventsDisabledDoesNotTrigger()
+            throws Exception {
+        verifyConfirmKeyLongPressSwitcherBehavior(
+                /* switcherConfigEnabled= */ true, /* expectedTriggered= */ false);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DREAMS_SWITCHER)
+    @EnableFlags({
+        Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS
+    })
+    public void testConfirmKeyLongPressDreamsSwitcherDisabledDoesNotTrigger() throws Exception {
+        verifyConfirmKeyLongPressSwitcherBehavior(
+                /* switcherConfigEnabled= */ true, /* expectedTriggered= */ false);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DREAM_OVERLAY_TRIGGER_ACTIONS_FROM_KEY_EVENTS,
+        Flags.FLAG_DREAMS_SWITCHER
+    })
+    public void testConfirmKeyLongPressConfigDisabledDoesNotTrigger() throws Exception {
+        verifyConfirmKeyLongPressSwitcherBehavior(
+                /* switcherConfigEnabled= */ false, /* expectedTriggered= */ false);
+    }
+
+    private void verifyConfirmKeyLongPressSwitcherBehavior(
+            boolean switcherConfigEnabled, boolean expectedTriggered) throws Exception {
+        TestDreamEnvironment environment =
+                new TestDreamEnvironment.Builder(mTestableLooper)
+                        .setDreamOverlayPresent(true)
+                        .setDreamSwitcherEnabledConfig(switcherConfigEnabled)
+                        .build();
+        environment.advance(TestDreamEnvironment.DREAM_STATE_STARTED);
+
+        // Send initial press
+        environment.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+
+        // Send long press repeat event
+        KeyEvent longPressEvent =
+                new KeyEvent(
+                        0,
+                        0,
+                        KeyEvent.ACTION_DOWN,
+                        KeyEvent.KEYCODE_ENTER,
+                        1,
+                        0,
+                        0,
+                        0,
+                        KeyEvent.FLAG_LONG_PRESS);
+        environment.dispatchKeyEvent(longPressEvent);
+
+        // Verify dream switcher dialog triggered
+        if (expectedTriggered) {
+            verify(environment.getDreamOverlayClient()).triggerDreamSwitcherDialog();
+        } else {
+            verify(environment.getDreamOverlayClient(), never()).triggerDreamSwitcherDialog();
+        }
     }
 
     @Test

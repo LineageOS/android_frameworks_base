@@ -26,6 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.IntDef;
+import android.app.KeyguardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -124,6 +125,7 @@ public class TestDreamEnvironment {
         private boolean mOverlayPresent;
         private boolean mWindowless;
         private boolean mDismissInteractiveDreamOnMouseMove;
+        private boolean mDreamSwitcherEnabledConfig = true;
 
         public Builder(TestableLooper looper) {
             mLooper = looper;
@@ -167,9 +169,20 @@ public class TestDreamEnvironment {
         /**
          * Builds the a {@link TestDreamEnvironment} based on the builder.
          */
+        public Builder setDreamSwitcherEnabledConfig(boolean enabled) {
+            mDreamSwitcherEnabledConfig = enabled;
+            return this;
+        }
+
+        /** Builds the a {@link TestDreamEnvironment} based on the builder. */
         public TestDreamEnvironment build() throws Exception {
-            return new TestDreamEnvironment(mLooper, mShouldShowComplications,
-                    mOverlayPresent, mWindowless, mDismissInteractiveDreamOnMouseMove);
+            return new TestDreamEnvironment(
+                    mLooper,
+                    mShouldShowComplications,
+                    mOverlayPresent,
+                    mWindowless,
+                    mDismissInteractiveDreamOnMouseMove,
+                    mDreamSwitcherEnabledConfig);
         }
     }
 
@@ -194,7 +207,8 @@ public class TestDreamEnvironment {
                 IDreamManager dreamManager,
                 DreamOverlayConnectionHandler dreamOverlayConnectionHandler,
                 boolean shouldShowComplications,
-                boolean dismissInteractiveDreamOnMouseMove) {
+                boolean dismissInteractiveDreamOnMouseMove,
+                boolean dreamSwitcherEnabledConfig) {
             MockitoAnnotations.initMocks(this);
             mHandler = new Handler(looper);
             mDreamManager = dreamManager;
@@ -212,6 +226,8 @@ public class TestDreamEnvironment {
             when(mResources.getBoolean(
                     eq(R.bool.config_dismissInteractiveDreamOnMouseMove)))
                     .thenReturn(dismissInteractiveDreamOnMouseMove);
+            when(mResources.getBoolean(eq(com.android.internal.R.bool.config_dreamSwitcherEnabled)))
+                    .thenReturn(dreamSwitcherEnabledConfig);
         }
         @Override
         public void init(Context context) {
@@ -268,6 +284,9 @@ public class TestDreamEnvironment {
     private IDreamManager mDreamManager;
 
     @Mock
+    private KeyguardManager mKeyguardManager;
+
+    @Mock
     private DreamOverlayConnectionHandler mDreamOverlayConnectionHandler;
 
     @Mock
@@ -299,17 +318,22 @@ public class TestDreamEnvironment {
             boolean shouldShowComplications,
             boolean overlayPresent,
             boolean windowless,
-            boolean dismissInteractiveDreamOnMouseMove
-    ) {
+            boolean dismissInteractiveDreamOnMouseMove,
+            boolean dreamSwitcherEnabledConfig) {
         MockitoAnnotations.initMocks(this);
 
         mOverlayPresent = overlayPresent;
         mWindowless = windowless;
 
         mTestableLooper = looper;
-        final DreamService.Injector injector = new TestInjector(mTestableLooper.getLooper(),
-                mDreamManager, mDreamOverlayConnectionHandler, shouldShowComplications,
-                dismissInteractiveDreamOnMouseMove);
+        final DreamService.Injector injector =
+                new TestInjector(
+                        mTestableLooper.getLooper(),
+                        mDreamManager,
+                        mDreamOverlayConnectionHandler,
+                        shouldShowComplications,
+                        dismissInteractiveDreamOnMouseMove,
+                        dreamSwitcherEnabledConfig);
 
         when(mDreamActivity.getWindow()).thenReturn(mActivityWindow);
         when(mActivityWindow.getAttributes()).thenReturn(mock(WindowManager.LayoutParams.class));
@@ -326,6 +350,7 @@ public class TestDreamEnvironment {
                 mock(WindowInsetsController.class));
 
         mService = new TestDreamService(injector);
+        mService.setKeyguardManager(mKeyguardManager);
     }
 
     /**

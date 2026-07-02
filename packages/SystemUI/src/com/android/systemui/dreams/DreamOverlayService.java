@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
 import android.os.PowerManager;
+import android.service.dreams.utils.DreamServiceHelper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -79,6 +80,7 @@ import com.android.systemui.dreams.shared.DreamOcclusionRefactor;
 import com.android.systemui.dreams.shared.model.OcclusionReason;
 import com.android.systemui.dreams.touch.DismissTouchHandler;
 import com.android.systemui.dreams.ui.binder.DreamOverlayContainerViewBinder;
+import com.android.systemui.dreams.ui.viewmodel.DreamDialogController;
 import com.android.systemui.dreams.ui.viewmodel.DreamOverlayContainerViewModel;
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.navigationbar.gestural.domain.GestureInteractor;
@@ -142,6 +144,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
     // A reference to the {@link Window} used to hold the dream overlay.
     private Window mWindow;
+    private DreamDialogController mDialogController;
 
     /**
      * True if a dream has bound to the service and dream overlay service has started. Does not
@@ -371,6 +374,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             }
 
             mWindow = null;
+            mDialogController = null;
 
             // Always unregister the any set DreamActivity from being blocked from gestures.
             mGestureInteractor.removeGestureBlockedMatcher(DREAM_TYPE_MATCHER,
@@ -646,6 +650,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
         mDreamOverlayContainerViewController =
                 dreamOverlayComponent.getDreamOverlayContainerViewController();
+        mDialogController = viewModel;
 
         final boolean shouldSupportDreamSwitcher = shouldSupportDreamSwitcher(dreamComponent);
         if (shouldSupportDreamSwitcher || DreamOcclusionRefactor.isEnabled()) {
@@ -992,5 +997,20 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
                 && !isDreamInPreviewMode()
                 && dreamComponent != null
                 && !dreamComponent.equals(mLowLightDreamComponent);
+    }
+
+    /** Requests the dream switcher dialog be triggered. */
+    @Override
+    public void triggerDreamSwitcherDialog() {
+        if (DreamServiceHelper.dreamSwitcherKeyboardEventsEnabled(mContext.getResources())
+                && shouldSupportDreamSwitcher(getDreamComponent())) {
+            dreamScopedExecute(
+                    () -> {
+                        if (mDialogController != null) {
+                            mDialogController.showDialog();
+                        }
+                    },
+                    "triggering dream switcher from key event");
+        }
     }
 }
