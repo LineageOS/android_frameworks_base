@@ -80,16 +80,13 @@ public class BootImageProfileTest implements IDeviceTest {
 
     @Test
     public void testSystemServerProfile() throws Exception {
-        // Set boot image profiling properties.
-        setProperty("profilebootclasspath", "true");
-        setProperty("profilesystemserver", "true");
-        setProperty("extra-opts", DALVIK_VM_EXTRA_OPTS);
-        validateProperties();
-
-        // Restart shell and wait for system boot.
+        // Set boot image profiling properties and restart shell and wait for system boot.
         String res;
         res = mTestDevice.executeShellCommand("stop");
         assertTrue("stop shell: " + res, res.length() == 0);
+        setProperty("profilebootclasspath", "true");
+        setProperty("profilesystemserver", "true");
+        setProperty("extra-opts", DALVIK_VM_EXTRA_OPTS);
         // Reset dev.bootcomplete since waitForDeviceAvailable() checks that property.
         mTestDevice.executeShellCommand("setprop dev.bootcomplete 0");
         res = mTestDevice.executeShellCommand("start");
