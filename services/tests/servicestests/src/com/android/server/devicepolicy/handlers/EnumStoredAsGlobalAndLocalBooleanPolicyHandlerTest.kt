@@ -23,10 +23,12 @@ import android.app.admin.DevicePolicyManager.POLICY_SCOPE_PARENT_USER
 import android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER
 import android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE
 import android.app.admin.DevicePolicyManager.RESOURCE_PER_USER
+import android.app.admin.IntegerPolicyValue
 import android.app.admin.NoArgsPolicyKey
 import android.app.admin.PolicyValueTransport
 import com.android.server.devicepolicy.BooleanPolicySerializer
 import com.android.server.devicepolicy.IPermissionChecker
+import com.android.server.devicepolicy.IntegerPolicySerializer
 import com.android.server.devicepolicy.MostRecent
 import com.android.server.devicepolicy.PolicyDefinition
 import com.android.server.devicepolicy.PolicyEnforcerCallbacks
@@ -38,10 +40,12 @@ import kotlin.test.assertFailsWith
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
 @RunWith(TestParameterInjector::class)
@@ -69,6 +73,14 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
             BooleanPolicySerializer(),
         )
 
+    private val enumDefinition =
+        PolicyDefinition<Int>(
+            NoArgsPolicyKey(EnumPolicy.name),
+            MostRecent<Int>(),
+            PolicyEnforcerCallbacks::noOp,
+            IntegerPolicySerializer(),
+        )
+
     private val enumMetadata =
         EnumPolicy.metadata.copy(
             allowedScopes = setOf(POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE, POLICY_SCOPE_PARENT_USER),
@@ -88,7 +100,7 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
             )
         handler.initialize(
             mockDelegate,
-            null,
+            enumDefinition,
             enumMetadata.copy(affectedResource = affectedResource),
         )
         return handler
@@ -112,6 +124,7 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
 
         handler.setPolicyUnchecked(anyCaller, scope, null)
         verify(mockDelegate).clearPolicy(anyCaller, expectedDefinition, scope)
+        verify(mockDelegate).clearPolicy(anyCaller, enumDefinition, scope)
     }
 
     @Test
@@ -151,8 +164,8 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
         @TestParameter testCase: StoreAndGetPolicyTestCase
     ) {
         val handler = createHandler()
-        val expectedDefinition = getDefinition(isGlobal = testCase.isGlobal)
-        val unexpectedDefinition = getDefinition(isGlobal = !testCase.isGlobal)
+        val expectedBooleanDefinition = getDefinition(isGlobal = testCase.isGlobal)
+        val unexpectedBooleanDefinition = getDefinition(isGlobal = !testCase.isGlobal)
 
         handler.setPolicyUnchecked(
             anyCaller,
@@ -163,27 +176,50 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
         verify(mockDelegate)
             .storePolicy(
                 any(),
-                eq(expectedDefinition),
+                eq(enumDefinition),
                 eq(testCase.scope),
-                eq(BooleanPolicyValue(testCase.boolValue)),
+                eq(IntegerPolicyValue(testCase.intValue)),
             )
-        verify(mockDelegate, never()).storePolicy(any(), eq(unexpectedDefinition), any(), any())
+
+        if (testCase.boolValue) {
+            verify(mockDelegate)
+                .storePolicy(
+                    any(),
+                    eq(expectedBooleanDefinition),
+                    eq(testCase.scope),
+                    eq(BooleanPolicyValue(true)),
+                )
+        } else {
+            verify(mockDelegate)
+                .clearPolicy(any(), eq(expectedBooleanDefinition), eq(testCase.scope))
+        }
+
+        verify(mockDelegate, never())
+            .storePolicy(any(), eq(unexpectedBooleanDefinition), any(), any())
+        verify(mockDelegate, never()).clearPolicy(any(), eq(unexpectedBooleanDefinition), any())
     }
 
     @Test
-    fun getPolicyValue_shouldUseCorrectDefinition(
-        @TestParameter testCase: StoreAndGetPolicyTestCase
+    fun getPolicyValue_shouldReadFromEnum(
+        @TestParameter(valuesProvider = ScopesProvider::class) scope: Int,
+        @TestParameter("1", "2") value: Int,
     ) {
         val handler = createHandler()
-        val expectedDefinition = getDefinition(isGlobal = testCase.isGlobal)
+        stubPolicySetByAdmin(scope, value)
 
-        doReturn(testCase.boolValue)
-            .`when`(mockDelegate)
-            .getPolicySetByAdmin(any(), eq(expectedDefinition), eq(testCase.scope))
+        val result = handler.getPolicyUnchecked(anyCaller, scope)
 
-        val result = handler.getPolicyUnchecked(anyCaller, testCase.scope)
+        assertThat(result?.getIntegerField()).isEqualTo(value)
+    }
 
-        assertThat(result?.getIntegerField()).isEqualTo(testCase.intValue)
+    @Test
+    fun getPolicyUnchecked_getUnsetValue(
+        @TestParameter(valuesProvider = ScopesProvider::class) scope: Int
+    ) {
+        val handler = createHandler()
+        stubPolicySetByAdmin(scope, null)
+
+        assertThat(handler.getPolicyUnchecked(anyCaller, scope)).isNull()
     }
 
     @Test
@@ -204,68 +240,64 @@ class EnumStoredAsGlobalAndLocalBooleanPolicyHandlerTest {
     }
 
     @Test
-    fun getPolicyUnchecked_getUnsetValue(
-        @TestParameter(valuesProvider = ScopesProvider::class) scope: Int
-    ) {
-        val handler = createHandler()
-        val expectedDefinition = getDefinition(isGlobal = scope == POLICY_SCOPE_DEVICE)
-
-        doReturn(null)
-            .`when`(mockDelegate)
-            .getPolicySetByAdmin(any(), eq(expectedDefinition), eq(scope))
-
-        assertThat(handler.getPolicyUnchecked(anyCaller, scope)).isNull()
-    }
-
-    enum class ResolveTestCase(
-        val globalValue: Boolean?,
-        val localValue: Boolean?,
-        val expectedValue: Int?,
-    ) {
-        NULL_NULL(null, null, null),
-        NULL_TRUE(null, true, VALUE_TRUE),
-        NULL_FALSE(null, false, VALUE_FALSE),
-        TRUE_NULL(true, null, VALUE_TRUE),
-        TRUE_TRUE(true, true, VALUE_TRUE),
-        TRUE_FALSE(true, false, VALUE_TRUE),
-        FALSE_NULL(false, null, VALUE_FALSE),
-        FALSE_TRUE(false, true, VALUE_TRUE),
-        FALSE_FALSE(false, false, VALUE_FALSE),
-    }
-
-    @Test
-    fun getResolvedPerUserPolicyValue_shouldResolveBetweenBothDefinitions(
-        @TestParameter testCase: ResolveTestCase
-    ) {
+    fun getResolvedPerUserPolicyValue_shouldReadFromEnum() {
         val handler = createHandler()
         val userId = 10
-
-        doReturn(testCase.globalValue)
-            .`when`(mockDelegate)
-            .getResolvedPerUserPolicy(eq(userId), eq(globalDefinition))
-        doReturn(testCase.localValue)
-            .`when`(mockDelegate)
-            .getResolvedPerUserPolicy(eq(userId), eq(localDefinition))
+        stubResolvedPerUserPolicy(VALUE_TRUE)
 
         val result = handler.getResolvedPerUserPolicyUnchecked(userId)
-        assertThat(result?.getIntegerField()).isEqualTo(testCase.expectedValue)
+        assertThat(result?.getIntegerField()).isEqualTo(VALUE_TRUE)
     }
 
     @Test
-    fun getResolvedDeviceWidePolicyValue_shouldResolveBetweenBothDefinitions(
-        @TestParameter testCase: ResolveTestCase
-    ) {
+    fun getResolvedDeviceWidePolicyValue_shouldReadFromEnum() {
         val handler = createHandler(affectedResource = RESOURCE_DEVICE_WIDE)
-
-        doReturn(testCase.globalValue)
-            .`when`(mockDelegate)
-            .getResolvedDeviceWidePolicy(eq(globalDefinition))
-        doReturn(testCase.localValue)
-            .`when`(mockDelegate)
-            .getResolvedDeviceWidePolicy(eq(localDefinition))
+        stubResolvedDeviceWidePolicy(VALUE_FALSE)
 
         val result = handler.getResolvedDeviceWidePolicyUnchecked()
-        assertThat(result?.getIntegerField()).isEqualTo(testCase.expectedValue)
+        assertThat(result?.getIntegerField()).isEqualTo(VALUE_FALSE)
+    }
+
+    private fun stubPolicySetByAdmin(scope: Int, value: Int?) {
+        mockDelegate.stub {
+            on { getPolicySetByAdmin<Int>(any(), eq(enumDefinition), eq(scope)) } doReturn value
+            on { getPolicySetByAdmin<Boolean>(any(), eq(globalDefinition), eq(scope)) } doAnswer
+                {
+                    throw AssertionError("Should not read the boolean value")
+                }
+            on { getPolicySetByAdmin<Boolean>(any(), eq(localDefinition), eq(scope)) } doAnswer
+                {
+                    throw AssertionError("Should not read the boolean value")
+                }
+        }
+    }
+
+    private fun stubResolvedPerUserPolicy(value: Int?) {
+        mockDelegate.stub {
+            on { getResolvedPerUserPolicy<Int>(any(), eq(enumDefinition)) } doReturn value
+            on { getResolvedPerUserPolicy<Boolean>(any(), eq(globalDefinition)) } doAnswer
+                {
+                    throw AssertionError("Should not read the boolean value")
+                }
+            on { getResolvedPerUserPolicy<Boolean>(any(), eq(localDefinition)) } doAnswer
+                {
+                    throw AssertionError("Should not read the boolean value")
+                }
+        }
+    }
+
+    private fun stubResolvedDeviceWidePolicy(value: Int?) {
+        mockDelegate.stub {
+            on { getResolvedDeviceWidePolicy<Int>(enumDefinition) } doReturn value
+            on { getResolvedDeviceWidePolicy<Boolean>(globalDefinition) } doAnswer
+                {
+                    throw AssertionError("Should not read the boolean value")
+                }
+            on { getResolvedDeviceWidePolicy<Boolean>(localDefinition) } doAnswer
+                {
+                    throw AssertionError("Should not read the boolean value")
+                }
+        }
     }
 
     private class ScopesProvider : TestParameterValuesProvider() {
