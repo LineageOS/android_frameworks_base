@@ -456,12 +456,34 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     @Override
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group, long messageHash,
             long paramsMask, @Nullable Object[] args) {
+        if (android.tracing.Flags.javaNativeProtolog()) {
+            final int level = logLevel.ordinal() + 1;
+            final Object[] argsSafety = args == null ? new Object[0] : args;
+            ProtoLogNative.log(level, group.getTag(), messageHash, paramsMask, argsSafety);
+
+            if (group.isLogToLogcat()) {
+                logToLogcat(group.getTag(), logLevel, new Message(messageHash, paramsMask), args);
+            }
+            return;
+        }
+
         log(logLevel, group, new Message(messageHash, paramsMask), args);
     }
 
     @Override
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull String messageString, @NonNull Object... args) {
+        if (android.tracing.Flags.javaNativeProtolog()) {
+            final int level = logLevel.ordinal() + 1;
+            final Object[] argsSafety = args == null ? new Object[0] : args;
+            ProtoLogNative.log(level, group.getTag(), messageString, argsSafety);
+
+            if (group.isLogToLogcat()) {
+                logToLogcat(group.getTag(), logLevel, messageString, args);
+            }
+            return;
+        }
+
         try {
             log(logLevel, group, new Message(messageString), args);
         } catch (InvalidFormatStringException e) {
@@ -616,16 +638,6 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
 
     private void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull Message message, @Nullable Object[] args) {
-        if (android.tracing.Flags.javaNativeProtolog()) {
-            logToProtoNative(logLevel, group, message, args);
-
-            if (group.isLogToLogcat()) {
-                logToLogcat(group.getTag(), logLevel, message, args);
-            }
-
-            return;
-        }
-
         if (isProtoEnabled() || mAsyncInitInProgress) {
             long tsNanos = SystemClock.elapsedRealtimeNanos();
             final String stacktrace;
@@ -677,17 +689,6 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         }
     }
 
-    private void logToProtoNative(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
-            @NonNull Message message, @Nullable Object[] args) {
-        final int level = logLevel.ordinal() + 1;
-        final Object[] argsSafety = args == null ? new Object[0] : args;
-        if (message.mMessageHash != null) {
-            ProtoLogNative.log(level, group.getTag(), message.mMessageHash,
-                    message.getMessageMask(), argsSafety);
-        } else {
-            ProtoLogNative.log(level, group.getTag(), message.getMessage(), argsSafety);
-        }
-    }
 
     private void snapshotMutableArgsToStringInPlace(@NonNull Object[] args) {
         for (int i = 0; i < args.length; i++) {
