@@ -16,10 +16,10 @@
 package com.android.wm.shell.desktopmode.clientfullscreenrequest
 
 import android.app.ActivityManager.RunningTaskInfo
-import android.content.Context
 import android.app.FullscreenRequestHandler.RESULT_FAILED_NOT_SUPPORTED
 import android.app.WindowConfiguration
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
@@ -43,6 +43,7 @@ import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.animation.DesktopToFullscreenTaskAnimator
 import com.android.wm.shell.desktopmode.animation.EnterDesktopTaskAnimator
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DesksController
@@ -138,9 +139,9 @@ open class DesktopFullscreenRequestHandler(
             task.taskId,
             task.displayId,
             WindowConfiguration.windowingModeToString(task.windowingMode),
-            activeDesk,
+            activeDesk ?: INVALID_DESK_ID,
             isActiveTaskInDesk,
-            deskIdFromTaskInfo,
+            deskIdFromTaskInfo ?: INVALID_DESK_ID,
         )
 
         if (!isActiveTaskInDesk || activeDesk != deskIdFromTaskInfo) {
@@ -151,14 +152,15 @@ open class DesktopFullscreenRequestHandler(
             return null
         }
         // The task requesting fullscreen is a desktop task in the active desk, accept the request.
-        val exitAction = deskExitPolicy.getDeskExitAction(
-            triggerTaskId = task.taskId,
-            deskId = activeDesk,
-            displayId = task.displayId,
-            userId = task.userId,
-            triggerSite = "DesktopFullscreenRequestHandler#handleEnterFullscreen",
-            forceExitDesktop = true,
-        )
+        val exitAction =
+            deskExitPolicy.getDeskExitAction(
+                triggerTaskId = task.taskId,
+                deskId = activeDesk,
+                displayId = task.displayId,
+                userId = task.userId,
+                triggerSite = "DesktopFullscreenRequestHandler#handleEnterFullscreen",
+                forceExitDesktop = true,
+            )
         val wct = WindowContainerTransaction()
         desktopTasksController
             .addMoveToFullscreenChanges(
@@ -194,8 +196,8 @@ open class DesktopFullscreenRequestHandler(
             task.taskId,
             task.displayId,
             WindowConfiguration.windowingModeToString(task.windowingMode),
-            activeDesk,
-            deskIdFromTaskInfo,
+            activeDesk ?: INVALID_DESK_ID,
+            deskIdFromTaskInfo ?: INVALID_DESK_ID,
             restorableState,
         )
         if (restorableState == null) {
@@ -324,10 +326,10 @@ open class DesktopFullscreenRequestHandler(
             task.taskId,
             task.displayId,
             WindowConfiguration.windowingModeToString(task.windowingMode),
-            activeDesk,
+            activeDesk ?: INVALID_DESK_ID,
             isActiveTask,
             isActiveTaskInDesk,
-            deskIdFromTaskInfo,
+            deskIdFromTaskInfo ?: INVALID_DESK_ID,
         )
         // TODO: b/446235140 - During an exit-request, if the desk the task belonged to was deleted
         //  while the task was in fullscreen, then WM core doesn't know where to reparent the task
@@ -410,20 +412,21 @@ open class DesktopFullscreenRequestHandler(
             "handleRequest taskId=%d displayId=%d activeDeskId=%d taskDeskId=%d userId=%d",
             taskId,
             displayId,
-            activeDeskId,
-            taskDeskId,
+            activeDeskId ?: INVALID_DESK_ID,
+            taskDeskId ?: INVALID_DESK_ID,
             userId,
         )
         when {
             task.isFullscreen -> {
-                val exitAction = deskExitPolicy.getDeskExitAction(
-                    triggerTaskId = task.taskId,
-                    deskId = repository.getDeskIdForTask(task.taskId),
-                    displayId = task.displayId,
-                    userId = task.userId,
-                    triggerSite = "DesktopFullscreenRequestHandler#handleRequest",
-                    forceExitDesktop = true,
-                )
+                val exitAction =
+                    deskExitPolicy.getDeskExitAction(
+                        triggerTaskId = task.taskId,
+                        deskId = repository.getDeskIdForTask(task.taskId),
+                        displayId = task.displayId,
+                        userId = task.userId,
+                        triggerSite = "DesktopFullscreenRequestHandler#handleRequest",
+                        forceExitDesktop = true,
+                    )
                 val wct = WindowContainerTransaction()
                 desktopTasksController
                     .addMoveToFullscreenChanges(

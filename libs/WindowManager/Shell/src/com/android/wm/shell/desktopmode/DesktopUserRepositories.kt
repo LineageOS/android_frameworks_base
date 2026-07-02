@@ -186,7 +186,7 @@ class DesktopUserRepositories(
                 ProtoLog.e(
                     WM_SHELL_DESKTOP_MODE,
                     "An exception occurred while updating the persistent repository \n%s",
-                    exception.stackTrace,
+                    exception.stackTraceToString(),
                 )
             }
         }

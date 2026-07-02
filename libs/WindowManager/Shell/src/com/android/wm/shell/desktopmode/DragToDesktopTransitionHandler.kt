@@ -516,8 +516,8 @@ sealed class DragToDesktopTransitionHandler(
             } else if (TransitionInfo.isIndependent(change, info)) {
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
-                    "Independent change: taskId=%s, change=%s",
-                    change.taskInfo?.taskId?.toString(),
+                    "Independent change: taskId=%d, change=%s",
+                    change.taskInfo?.taskId ?: INVALID_TASK_ID,
                     change,
                 )
                 // Root(s).
@@ -570,8 +570,8 @@ sealed class DragToDesktopTransitionHandler(
             } else if (leafTaskFilter.test(change)) {
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
-                    "Leaf task: taskId=%s, change=%s",
-                    change.taskInfo?.taskId?.toString(),
+                    "Leaf task: taskId=%d, change=%s",
+                    change.taskInfo?.taskId ?: INVALID_TASK_ID,
                     change,
                 )
                 // When dragging one of the split tasks, the dragged leaf needs to be re-parented
@@ -1157,11 +1157,7 @@ sealed class DragToDesktopTransitionHandler(
             Rect(/* left= */ 0, /* top= */ 0, /* right= */ screenWidth, /* bottom= */ screenHeight)
         // Reset the task's scale
         tx.setScale(sc, /* scaleX= */ 1F, /* scaleY= */ 1F)
-        onTaskResizeAnimationListener.onAnimationStart(
-            draggedTaskChange,
-            tx,
-            startAnimationBounds,
-        )
+        onTaskResizeAnimationListener.onAnimationStart(draggedTaskChange, tx, startAnimationBounds)
         tx.apply()
 
         return ValueAnimator.ofObject(rectEvaluator, startAnimationBounds, endAnimationBounds)

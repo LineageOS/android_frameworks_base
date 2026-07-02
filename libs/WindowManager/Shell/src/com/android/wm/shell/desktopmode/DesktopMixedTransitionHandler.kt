@@ -391,8 +391,8 @@ class DesktopMixedTransitionHandler(
         }
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "Animating mixed close transition task#%s",
-            closeChange.taskInfo?.taskId.toString(),
+            "Animating mixed close transition task#%d",
+            closeChange.taskInfo?.taskId ?: INVALID_TASK_ID,
         )
         if (isWallpaperActivityClosing(info)) {
             // If the wallpaper activity is closing then the desktop is closing, animate the closing
@@ -489,10 +489,10 @@ class DesktopMixedTransitionHandler(
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
             "Animating mixed launch transition task#%d, " +
-                "closingTopTransparentTask#%s immersiveExitTask#%s",
+                "closingTopTransparentTask#%d immersiveExitTask#%d",
             launchChange.taskInfo!!.taskId,
-            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId.toString(),
-            immersiveExitChange?.taskInfo?.taskId.toString(),
+            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
+            immersiveExitChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
         )
         if (pending.dragEvent != null) {
             return desktopModeDragAndDropTransitionHandler.startAnimation(
@@ -506,8 +506,8 @@ class DesktopMixedTransitionHandler(
             systemModalsTransitionHandler.ifPresent { handler ->
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
-                    "Animating system modal close: taskId=%s",
-                    closeTopTransparentFullscreenTaskChange.taskInfo?.taskId.toString(),
+                    "Animating system modal close: taskId=%d",
+                    closeTopTransparentFullscreenTaskChange.taskInfo?.taskId ?: INVALID_TASK_ID,
                 )
                 topTransparentAnimationCount = 1
                 // Animate the modal closure separately.
@@ -652,14 +652,14 @@ class DesktopMixedTransitionHandler(
             "Animating mixed client exit fullscreen transition task#%d, " +
                 "closingTopTransparentTask#%d",
             toDesktopChange.taskInfo!!.taskId,
-            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId,
+            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId ?: INVALID_TASK_ID,
         )
         if (closeTopTransparentFullscreenTaskChange != null) {
             systemModalsTransitionHandler.ifPresent { handler ->
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,
                     "Animating system modal close: taskId=%d",
-                    closeTopTransparentFullscreenTaskChange.taskInfo?.taskId,
+                    closeTopTransparentFullscreenTaskChange.taskInfo?.taskId ?: INVALID_TASK_ID,
                 )
                 // Animate the modal closure separately.
                 info.changes.remove(closeTopTransparentFullscreenTaskChange)
