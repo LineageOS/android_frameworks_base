@@ -2635,10 +2635,8 @@ public final class JobStatus {
         if (hasConstraintFlag(unsatisfiedConstraints, CONSTRAINT_WITHIN_QUOTA)) {
             reasons.addLast(JobScheduler.PENDING_JOB_REASON_QUOTA);
         }
-        if (android.app.job.Flags.getPendingJobReasonsApi()) {
-            if (hasConstraintFlag(unsatisfiedConstraints, CONSTRAINT_DEADLINE)) {
-                reasons.addLast(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_DEADLINE);
-            }
+        if (hasConstraintFlag(unsatisfiedConstraints, CONSTRAINT_DEADLINE)) {
+            reasons.addLast(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_DEADLINE);
         }
 
         return reasons;
