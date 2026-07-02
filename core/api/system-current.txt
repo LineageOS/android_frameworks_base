@@ -70,6 +70,7 @@ package android {
     field public static final String BIND_CELL_BROADCAST_SERVICE = "android.permission.BIND_CELL_BROADCAST_SERVICE";
     field @FlaggedApi("android.companion.message_receiver") public static final String BIND_COMPANION_MESSAGE_SERVICE = "android.permission.BIND_COMPANION_MESSAGE_SERVICE";
     field @Deprecated public static final String BIND_CONNECTION_SERVICE = "android.permission.BIND_CONNECTION_SERVICE";
+    field @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public static final String BIND_CONTENT_CAPTURE_PROCESSING_CONFIGURATION_PROVIDER = "android.permission.BIND_CONTENT_CAPTURE_PROCESSING_CONFIGURATION_PROVIDER";
     field public static final String BIND_CONTENT_CAPTURE_SERVICE = "android.permission.BIND_CONTENT_CAPTURE_SERVICE";
     field public static final String BIND_CONTENT_SUGGESTIONS_SERVICE = "android.permission.BIND_CONTENT_SUGGESTIONS_SERVICE";
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String BIND_CONTEXT_COMPONENT_SERVICE = "android.permission.BIND_CONTEXT_COMPONENT_SERVICE";
@@ -15005,6 +15006,34 @@ package android.service.contentcapture {
     field public static final int TYPE_ACTIVITY_STOPPED = 23; // 0x17
   }
 
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public final class ContentCaptureAllowlistEntry implements android.os.Parcelable {
+    ctor public ContentCaptureAllowlistEntry(@NonNull android.content.ComponentName);
+    ctor public ContentCaptureAllowlistEntry(@NonNull String);
+    method public int describeContents();
+    method @Nullable public android.content.ComponentName getComponentName();
+    method @Nullable public String getPackageName();
+    method public boolean isWholePackage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.ContentCaptureAllowlistEntry> CREATOR;
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public abstract class ContentCaptureProcessingConfigurationProviderService extends android.app.Service {
+    ctor public ContentCaptureProcessingConfigurationProviderService();
+    method @Nullable public android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @NonNull public abstract java.util.List<android.service.contentcapture.ContentCaptureAllowlistEntry> onGetAllowlist();
+    method @NonNull public abstract java.util.List<android.service.contentcapture.ContentCaptureProcessingRule> onGetRules();
+    field public static final String SERVICE_INTERFACE = "android.service.contentcapture.ContentCaptureProcessingConfigurationProviderService";
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public abstract class ContentCaptureProcessingRule implements android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.ContentCaptureProcessingRule> CREATOR;
+    field public static final int TYPE_CONVERSATION_RULE = 1; // 0x1
+    field public static final int TYPE_MEMORY_RECENT_VIEW_RULE = 2; // 0x2
+    field public static final int TYPE_MEMORY_USER_INPUT_RULE = 3; // 0x3
+  }
+
   public abstract class ContentCaptureService extends android.app.Service {
     ctor public ContentCaptureService();
     method public final void disableSelf();
@@ -15033,6 +15062,19 @@ package android.service.contentcapture {
   public interface DataShareReadAdapter {
     method public void onError(int);
     method public void onStart(@NonNull android.os.ParcelFileDescriptor);
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public final class MemoryRecentViewRule extends android.service.contentcapture.ContentCaptureProcessingRule {
+    ctor public MemoryRecentViewRule(@NonNull String);
+    method @NonNull public String getPackageName();
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.MemoryRecentViewRule> CREATOR;
+  }
+
+  @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public final class MemoryUserInputRule extends android.service.contentcapture.ContentCaptureProcessingRule {
+    ctor public MemoryUserInputRule(@NonNull String, @NonNull String);
+    method @NonNull public String getPackageName();
+    method @NonNull public String getViewId();
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.contentcapture.MemoryUserInputRule> CREATOR;
   }
 
   public final class SnapshotData implements android.os.Parcelable {
@@ -21472,6 +21514,7 @@ package android.view.contentcapture {
 
   public final class ContentCaptureManager {
     method public boolean isContentCaptureFeatureEnabled();
+    method @FlaggedApi("android.view.contentcapture.flags.enable_content_capture_processing_service") public void notifyContentCaptureProcessingConfigurationChanged();
     method @FlaggedApi("android.view.contentprotection.flags.set_content_protection_allowlist_enabled") @RequiresPermission(android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST) public void setContentProtectionAllowlist(@NonNull java.util.Set<String>);
     field public static final int NO_SESSION_ID = 0; // 0x0
   }

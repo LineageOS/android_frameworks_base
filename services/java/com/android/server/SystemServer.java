@@ -3781,7 +3781,18 @@ public final class SystemServer implements Dumpable {
 
         // Then check if OEM overlaid the resource that defines the service.
         if (!explicitlyEnabled) {
-            if (!deviceHasConfigString(context, R.string.config_defaultContentCaptureService)) {
+            boolean hasConfig = deviceHasConfigString(
+                    context, R.string.config_defaultContentCaptureService);
+            boolean processingServiceEnabled = android.view.contentcapture.flags.Flags
+                    .enableContentCaptureProcessingService();
+            boolean processingConfigEnabled = DeviceConfig.getBoolean(
+                    DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
+                    ContentCaptureManager
+                            .DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_CAPTURE_PROCESSING,
+                    context.getResources().getBoolean(
+                            R.bool.config_enableContentCaptureProcessing));
+
+            if (!hasConfig && (!processingServiceEnabled || !processingConfigEnabled)) {
                 Slog.d(TAG, "ContentCaptureService disabled because resource is not overlaid");
                 return;
             }

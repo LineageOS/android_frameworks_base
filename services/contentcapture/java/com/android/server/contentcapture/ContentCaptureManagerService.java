@@ -126,6 +126,8 @@ import com.android.server.contentprotection.ContentProtectionConsentManager;
 import com.android.server.contentprotection.RemoteContentProtectionService;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
+import com.android.server.infra.ServiceNameResolver;
+import com.android.server.contentcapture.processing.ContentCaptureProcessingService;
 
 import java.io.FileDescriptor;
 import java.io.IOException;
@@ -274,9 +276,46 @@ public class ContentCaptureManagerService extends
     @Nullable
     private ContentProtectionConsentManager mContentProtectionConsentManager;
 
+    private static ServiceNameResolver getServiceNameResolver(@NonNull Context context) {
+        if (android.view.contentcapture.flags.Flags.enableContentCaptureProcessingService()
+                && DeviceConfig.getBoolean(
+                        DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
+                        ContentCaptureManager
+                                .DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_CAPTURE_PROCESSING,
+                        context.getResources()
+                                .getBoolean(
+                                        com.android.internal.R.bool
+                                                .config_enableContentCaptureProcessing))) {
+            return new ServiceNameResolver() {
+                @Override
+                public String getDefaultServiceName(int userId) {
+                    return null;
+                }
+
+                @Override
+                public String[] getDefaultServiceNameList(int userId) {
+                    return new String[0];
+                }
+
+                @Override
+                public void dumpShort(PrintWriter pw) {
+                    pw.print("");
+                }
+
+                @Override
+                public void dumpShort(PrintWriter pw, int userId) {
+                    pw.print("");
+                }
+            };
+        }
+        return new FrameworkResourcesServiceNameResolver(
+                context, com.android.internal.R.string.config_defaultContentCaptureService);
+    }
+
     public ContentCaptureManagerService(@NonNull Context context) {
-        super(context, new FrameworkResourcesServiceNameResolver(context,
-                com.android.internal.R.string.config_defaultContentCaptureService),
+        super(
+                context,
+                getServiceNameResolver(context),
                 UserManager.DISALLOW_CONTENT_CAPTURE,
                 /*packageUpdatePolicy=*/ PACKAGE_UPDATE_POLICY_NO_REFRESH);
 
@@ -410,8 +449,8 @@ public class ContentCaptureManagerService extends
 
             VoiceInteractionManagerInternal.HotwordDetectionServiceIdentity
                     hotwordDetectionServiceIdentity =
-                    LocalServices.getService(VoiceInteractionManagerInternal.class)
-                            .getHotwordDetectionServiceIdentity();
+                            LocalServices.getService(VoiceInteractionManagerInternal.class)
+                                    .getHotwordDetectionServiceIdentity();
 
             if (callingUid != hotwordDetectionServiceIdentity.getIsolatedUid()) {
                 super.assertCalledByPackageOwner(packageName);
@@ -456,7 +495,7 @@ public class ContentCaptureManagerService extends
                 case ContentCaptureManager.DEVICE_CONFIG_PROPERTY_LOG_HISTORY_SIZE:
                 case ContentCaptureManager.DEVICE_CONFIG_PROPERTY_TEXT_CHANGE_FLUSH_FREQUENCY:
                 case ContentCaptureManager.DEVICE_CONFIG_PROPERTY_IDLE_UNBIND_TIMEOUT:
-                    // Content protection below
+                // Content protection below
                 case DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_PROTECTION_RECEIVER:
                 case DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_BUFFER_SIZE:
                 case DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_REQUIRED_GROUPS_CONFIG:
@@ -631,9 +670,9 @@ public class ContentCaptureManagerService extends
 
     private void setLoggingLevelFromDeviceConfig() {
         mDevCfgLoggingLevel = DeviceConfig.getInt(
-                DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
-                ContentCaptureManager.DEVICE_CONFIG_PROPERTY_LOGGING_LEVEL,
-                ContentCaptureHelper.getDefaultLoggingLevel());
+                        DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
+                        ContentCaptureManager.DEVICE_CONFIG_PROPERTY_LOGGING_LEVEL,
+                        ContentCaptureHelper.getDefaultLoggingLevel());
         ContentCaptureHelper.setLoggingLevel(mDevCfgLoggingLevel);
         verbose = ContentCaptureHelper.sVerbose;
         debug = ContentCaptureHelper.sDebug;
@@ -647,7 +686,7 @@ public class ContentCaptureManagerService extends
         setLoggingLevelFromDeviceConfig();
         setFineTuneParamsFromDeviceConfig();
         final String enabled = DeviceConfig.getProperty(DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
-                ContentCaptureManager.DEVICE_CONFIG_PROPERTY_SERVICE_EXPLICITLY_ENABLED);
+                        ContentCaptureManager.DEVICE_CONFIG_PROPERTY_SERVICE_EXPLICITLY_ENABLED);
         setDisabledByDeviceConfig(enabled);
         setActivityStartAssistDataEnabled();
     }
@@ -655,7 +694,7 @@ public class ContentCaptureManagerService extends
     private void setActivityStartAssistDataEnabled() {
         synchronized (mLock) {
             this.activityStartAssistDataEnabled = DeviceConfig.getBoolean(
-                    DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
+                            DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
                     DEVICE_CONFIG_ENABLE_ACTIVITY_START_ASSIST_CONTENT, false);
         }
     }
@@ -773,14 +812,14 @@ public class ContentCaptureManagerService extends
 
     void updateOptions(String packageName, ContentCaptureOptions options) {
         mCallbacks.broadcast((callback, cookie) -> {
-            if (isCallbackCookieFor(cookie, packageName)) {
-                try {
-                    callback.setContentCaptureOptions(options);
-                } catch (RemoteException e) {
-                    Slog.w(TAG, "Unable to send setContentCaptureOptions(): " + e);
-                }
-            }
-        });
+                    if (isCallbackCookieFor(cookie, packageName)) {
+                        try {
+                            callback.setContentCaptureOptions(options);
+                        } catch (RemoteException e) {
+                            Slog.w(TAG, "Unable to send setContentCaptureOptions(): " + e);
+                        }
+                    }
+                });
     }
 
     private ActivityManagerInternal getAmInternal() {
@@ -822,7 +861,7 @@ public class ContentCaptureManagerService extends
 
         if (callingUid != serviceUid) {
             Slog.e(TAG, methodName + ": called by UID " + callingUid + ", but service UID is "
-                    + serviceUid);
+                            + serviceUid);
             return false;
         }
 
@@ -854,7 +893,8 @@ public class ContentCaptureManagerService extends
     private boolean isDefaultServiceLocked(int userId) {
         final String defaultServiceName = mServiceNameResolver.getDefaultServiceName(userId);
         if (defaultServiceName == null) {
-            return false;
+            return android.view.contentcapture.flags.Flags.enableContentCaptureProcessingService()
+                    && mServiceNameResolver.getServiceName(userId) == null;
         }
 
         final String currentServiceName = mServiceNameResolver.getServiceName(userId);
@@ -1415,6 +1455,19 @@ public class ContentCaptureManagerService extends
                     Slog.w(TAG, "Unable to send setContentCaptureOptions(): " + e);
                 }
             });
+        }
+
+        @Override
+        public void notifyContentCaptureProcessingConfigurationChanged(
+                @NonNull String packageName) {
+            assertCalledByPackageOwner(packageName);
+            final int userId = getCallingUserId();
+            synchronized (mLock) {
+                final ContentCapturePerUserService service = getServiceForUserLocked(userId);
+                if (service != null) {
+                    service.notifyContentCaptureProcessingConfigurationChangedLocked(packageName);
+                }
+            }
         }
     }
 
