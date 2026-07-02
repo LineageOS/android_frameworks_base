@@ -1033,6 +1033,18 @@ public final class DocumentsContract {
         @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
         public static final int FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE = 1 << 21;
 
+        /**
+         * Flag indicating that this root is unmountable.
+         * <p>
+         * This flag is used to represent a connected storage volume that exists but cannot be
+         * read or mounted normally.
+         *
+         * @see #COLUMN_FLAGS
+         */
+        @SystemApi
+        @FlaggedApi(Flags.FLAG_ENABLE_FLAG_UNMOUNTABLE)
+        public static final int FLAG_UNMOUNTABLE = 1 << 22;
+
     }
 
     /**
