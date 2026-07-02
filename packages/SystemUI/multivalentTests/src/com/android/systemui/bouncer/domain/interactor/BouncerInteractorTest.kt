@@ -57,7 +57,6 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.transitionState
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeGlobalSettings
-
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -590,7 +589,6 @@ class BouncerInteractorTest : SysuiTestCase() {
             testScope.runCurrent()
             assertThat(isRequired).isFalse()
         }
-
 
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
