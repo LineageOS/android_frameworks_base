@@ -1165,7 +1165,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         final boolean isBottomSplit = !splitScreenController.isLeftRightSplit()
                 && splitScreenController.getSplitPosition(taskInfo.taskId)
                 == SPLIT_POSITION_BOTTOM_OR_RIGHT;
-        relayoutParams.mIsInsetSource = (isAppHeader && !inFullImmersiveMode) || isBottomSplit;
+        relayoutParams.mIsInsetSource = !shouldExcludeCaptionFromAppBounds
+                && ((isAppHeader && !inFullImmersiveMode) || isBottomSplit);
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             relayoutParams.mInputFeatures |=
                     WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;

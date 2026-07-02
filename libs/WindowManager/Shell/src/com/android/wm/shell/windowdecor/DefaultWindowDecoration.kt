@@ -552,12 +552,13 @@ constructor(
                 (splitScreenController.getSplitPosition(taskInfo.taskId) ==
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
         val isInsetSource =
-            (isAppHeader && !inFullImmersive) ||
-                isPinnedLayer ||
-                isBottomSplit ||
-                (Flags.enableCustomHeaderInFullscreen() &&
-                    isFullscreenHeader &&
-                    taskInfo.isTransparentCaptionBarAppearance)
+            !shouldExcludeCaptionFromAppBounds &&
+                ((isAppHeader && !inFullImmersive) ||
+                    isPinnedLayer ||
+                    isBottomSplit ||
+                    (Flags.enableCustomHeaderInFullscreen() &&
+                        isFullscreenHeader &&
+                            taskInfo.isTransparentCaptionBarAppearance))
         var inputFeatures = 0
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             inputFeatures =

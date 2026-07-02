@@ -134,9 +134,6 @@ import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
 
-import java.util.List;
-import java.util.function.Supplier;
-
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
@@ -154,6 +151,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Tests for {@link DesktopModeWindowDecoration}.
@@ -707,6 +707,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 .isTrue();
         // Exclude caption from app bounds is true.
         assertThat(relayoutParams.mShouldSetAppBounds).isTrue();
+        // The caption is not an inset source.
+        assertThat(relayoutParams.mIsInsetSource).isFalse();
     }
 
     @Test
@@ -1192,7 +1194,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
     }
 
     @Test
-    public void relayout_shouldSetAppBounds_startsTransition() {
+    public void relayout_excludeCaptionFromAppBounds_doesNotStartTransition() {
         final ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(/* visible= */ true);
         final DesktopModeWindowDecoration spyWindowDecor =
                 spy(createWindowDecoration(taskInfo, new FakeLayoutMenuFactory(), /* relayout= */
@@ -1202,7 +1204,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
 
         spyWindowDecor.relayout(taskInfo, true /* hasGlobalFocus */, mExclusionRegion);
 
-        verify(mTransitions).startTransition(eq(TRANSIT_CHANGE), any(), any());
+        verify(mTransitions, never()).startTransition(eq(TRANSIT_CHANGE), any(), any());
     }
 
     @Test
