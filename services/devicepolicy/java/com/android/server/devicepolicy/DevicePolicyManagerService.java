@@ -6250,7 +6250,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                             throw new ServiceSpecificException(
                                     DevicePolicyManager.KEY_GEN_STRONGBOX_UNAVAILABLE,
                                     TextUtils.formatSimple("KeyChain error: %d", generationResult));
-                        case KeyChain.KEY_ATTESTATION_CANNOT_ATTEST_IDS:
+                        case KeyChain.KEY_GEN_CANNOT_ATTEST_IDS:
                             throw new UnsupportedOperationException(
                                 "Device does not support Device ID attestation.");
                         default:
