@@ -88,3 +88,30 @@ android_library {
         // go/keep-sorted end
     ],
 }
+
+android_library {
+    name: "com.android.systemui.notifications.stack.emptyshade.ui_testlib",
+    defaults: ["sysui_testlib"],
+    package_name: "com.android.systemui.notifications.stack.emptyshade.ui",
+    static_libs: [
+        // go/keep-sorted start
+        "PlatformAnimationLib",
+        "PlatformComposeCore",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-test",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-unit",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.common.ui.compose_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.notifications.stack.emptyshade.ui_api",
+        "com.android.systemui.notifications.stack.emptyshade.ui_main",
+        "kotlinx_coroutines",
+        "truth",
+        // go/keep-sorted end
+    ],
+}
