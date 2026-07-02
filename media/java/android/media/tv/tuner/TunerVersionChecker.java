@@ -16,12 +16,10 @@
 
 package android.media.tv.tuner;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
-import android.media.tv.flags.Flags;
 import android.util.Log;
 
 import java.lang.annotation.Retention;
@@ -67,7 +65,6 @@ public final class TunerVersionChecker {
     /**
      * Tuner version 4.0.
      */
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     public static final int TUNER_VERSION_4_0 = (4 << 16);
 
     /**

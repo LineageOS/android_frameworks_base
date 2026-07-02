@@ -36,7 +36,6 @@ import android.hardware.tv.tuner.Constant64Bit;
 import android.hardware.tv.tuner.FrontendScanType;
 import android.media.MediaCodec;
 import android.media.tv.TvInputService;
-import android.media.tv.flags.Flags;
 import android.media.tv.tuner.dvr.DvrPlayback;
 import android.media.tv.tuner.dvr.DvrRecorder;
 import android.media.tv.tuner.dvr.OnPlaybackStatusChangedListener;
@@ -2578,7 +2577,6 @@ public class Tuner implements AutoCloseable  {
      * @see #tune(FrontendSettings)
      */
     @Result
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     @RequiresPermission(
         allOf = {"android.permission.TUNER_RESOURCE_ACCESS", "android.permission.ACCESS_TV_TUNER"})
     public int applyFrontendByType(@FrontendSettings.Type int desiredFrontendType) {

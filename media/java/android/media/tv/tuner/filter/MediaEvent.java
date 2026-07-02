@@ -25,7 +25,6 @@ import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.media.AudioPresentation;
 import android.media.MediaCodec.LinearBlock;
-import android.media.tv.flags.Flags;
 import android.media.tv.tuner.TunerVersionChecker;
 
 import java.util.Collections;
@@ -257,7 +256,6 @@ public class MediaEvent extends FilterEvent {
      * @see #getDataGroupId()
      * @see #getLinearBlock()
      */
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     @IntRange(from = 0)
     public int getNumDataPieces() {
         return mNumDataPieces;
@@ -278,7 +276,6 @@ public class MediaEvent extends FilterEvent {
      * @see #getDataGroupId()
      * @see #getLinearBlock()
      */
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     @IntRange(from = 0)
     public int getIndexInDataGroup() {
         return mIndexInDataGroup;
@@ -299,7 +296,6 @@ public class MediaEvent extends FilterEvent {
      * @see #getIndexInDataGroup()
      * @see #getLinearBlock()
      */
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     public int getDataGroupId() {
         return mDataGroupId;
     }

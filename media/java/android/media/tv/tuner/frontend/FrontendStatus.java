@@ -23,7 +23,6 @@ import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
-import android.media.tv.flags.Flags;
 import android.media.tv.tuner.Lnb;
 import android.media.tv.tuner.TunerVersionChecker;
 
@@ -315,7 +314,6 @@ public class FrontendStatus {
     /**
      * Standard extension.
      */
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     public static final int FRONTEND_STATUS_TYPE_STANDARD_EXTENSION =
             android.hardware.tv.tuner.FrontendStatusType.STANDARD_EXT;
 
@@ -1296,7 +1294,6 @@ public class FrontendStatus {
      * @return The current standard extension.
      */
     @NonNull
-    @FlaggedApi(Flags.FLAG_TUNER_W_APIS)
     public StandardExtension getStandardExtension() {
         TunerVersionChecker.checkHigherOrEqualVersionTo(
                 TunerVersionChecker.TUNER_VERSION_4_0, "StandardExtension status");
