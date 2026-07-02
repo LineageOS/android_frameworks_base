@@ -36786,7 +36786,7 @@ package android.os {
 
   public class Process {
     ctor public Process();
-    method @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public static final boolean areEquivalentUids(int, int);
+    method @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public static final boolean areUidsForSameApplication(int, int);
     method @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public static final int getAppUidForPrivateComputeCoreUid(int);
     method public static final int getAppUidForSdkSandboxUid(int);
     method public static final long getElapsedCpuTime();
