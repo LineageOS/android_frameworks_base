@@ -21,6 +21,16 @@ flag {
 
 
 
+flag {
+  name: "dream_overlay_trigger_actions_from_key_events"
+  namespace: "systemui"
+  description: "This flag enables the dream service to trigger actions from the dream overlay."
+  bug: "494443019"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
 
 flag {
     name: "dreams_v2"
