@@ -1718,7 +1718,7 @@ please see styles_device_defaults.xml.
     <!-- @hide -->
     <style name="NotificationExpandedMetricValue" parent="NotificationMetricValue">
         <item name="textSize">28sp</item>
-        <item name="fontFamily">variable-display-small-emphasized-narrow</item>
+        <item name="fontFamily">variable-display-small-emphasized</item>
         <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
