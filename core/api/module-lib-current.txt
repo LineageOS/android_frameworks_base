@@ -710,6 +710,7 @@ package android.telephony {
 
   public class SubscriptionManager {
     method public void addSubscriptionInfoRecord(@NonNull String, @Nullable String, int, int);
+    method @FlaggedApi("com.android.telephony.flags.enable_ons_mainline_api") @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int getPreferredDataSubscriptionId();
     method public void removeSubscriptionInfoRecord(@NonNull String, int);
   }
 

@@ -3908,7 +3908,8 @@ public class SubscriptionManager {
      * @return preferred subscription id for cellular data. {@link DEFAULT_SUBSCRIPTION_ID} if
      * there's no prefered subscription.
      */
-    @Hide
+    @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+    @FlaggedApi(com.android.telephony.flags.Flags.FLAG_ENABLE_ONS_MAINLINE_API)
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     public int getPreferredDataSubscriptionId() {
         int preferredSubId = SubscriptionManager.DEFAULT_SUBSCRIPTION_ID;
