@@ -30,11 +30,14 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.text.TextUtils;
 
+import com.android.media.flags.Flags;
+
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import javax.annotation.concurrent.GuardedBy;
 
@@ -68,6 +71,8 @@ public class StubMediaRoute2ProviderService extends MediaRoute2ProviderService {
     public static final String ROUTE_NAME_FIXED_VOLUME = "Fixed Volume Route";
     public static final String ROUTE_ID_VARIABLE_VOLUME = "route_variable_volume";
     public static final String ROUTE_NAME_VARIABLE_VOLUME = "Variable Volume Route";
+    public static final String ROUTE_ID_AUDIO_PROJECTION = "route_audio_projection";
+    public static final String ROUTE_NAME_AUDIO_PROJECTION = "Audio Projection Route";
 
     public static final String FEATURE_SAMPLE =
             "com.android.mediaroutertest.FEATURE_SAMPLE";
@@ -135,6 +140,17 @@ public class StubMediaRoute2ProviderService extends MediaRoute2ProviderService {
         mRoutes.put(routeSpecial.getId(), routeSpecial);
         mRoutes.put(fixedVolumeRoute.getId(), fixedVolumeRoute);
         mRoutes.put(variableVolumeRoute.getId(), variableVolumeRoute);
+
+        if (Flags.enableMirroringInMediaRouter2()) {
+            MediaRoute2Info audioProjectionRoute =
+                    new MediaRoute2Info.Builder(
+                                    ROUTE_ID_AUDIO_PROJECTION, ROUTE_NAME_AUDIO_PROJECTION)
+                            .addFeature(FEATURE_SAMPLE)
+                            .setSupportedRoutingTypes(
+                                    Set.of(MediaRoute2Info.ROUTING_TYPE_AUDIO_PROJECTION))
+                            .build();
+            mRoutes.put(audioProjectionRoute.getId(), audioProjectionRoute);
+        }
     }
 
     public static StubMediaRoute2ProviderService getInstance() {
