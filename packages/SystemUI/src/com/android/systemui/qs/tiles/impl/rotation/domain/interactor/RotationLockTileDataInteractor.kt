@@ -70,7 +70,8 @@ constructor(
             )
         }
 
-    override fun availability(user: UserHandle): Flow<Boolean> = flowOf(true)
+    override fun availability(user: UserHandle): Flow<Boolean> =
+        flowOf(rotationLockController.isRotationLockAffordanceVisible)
 
     private fun hasSufficientPermission(): Boolean {
         return packageManager.rotationResolverPackageName?.let {
