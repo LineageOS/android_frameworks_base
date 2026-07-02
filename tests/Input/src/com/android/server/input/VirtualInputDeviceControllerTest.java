@@ -23,6 +23,7 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -39,6 +40,7 @@ import android.hardware.input.IInputDevicesChangedListener;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
+import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputManagerGlobal;
 import android.hardware.input.ViewBehaviorConfig;
@@ -140,6 +142,9 @@ public class VirtualInputDeviceControllerTest {
         doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
                 .openUinputTouchscreen(anyString(), anyInt(), anyInt(), anyString(), anyInt(),
                         anyInt());
+        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
+                .openUinputTouchpad(anyString(), anyInt(), anyInt(), anyString(), anyInt(),
+                        anyInt(), anyInt(), anyInt());
         doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
                 .openUinputStylus(anyString(), anyInt(), anyInt(), anyString(), anyInt(),
                         anyInt());
@@ -243,6 +248,18 @@ public class VirtualInputDeviceControllerTest {
     }
 
     @Test
+    public void createVirtualTouchpad_opensUinput() {
+        final int height = 50;
+        final int width = 60;
+        final int density = 160;
+        mInputController.createVirtualTouchpad(NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1,
+                height, width, density, density);
+        verify(mNativeWrapperMock)
+                .openUinputTouchpad(eq(NAME), eq(VENDOR_ID), eq(PRODUCT_ID), anyString(),
+                        eq(height), eq(width), eq(density), eq(density));
+    }
+
+    @Test
     public void createRotaryEncoder_opensUinput() {
         mInputController.createRotaryEncoder(
                 NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* viewBehaviorConfig= */ null);
@@ -254,7 +271,7 @@ public class VirtualInputDeviceControllerTest {
     public void createNavigationTouchpad_setsDeviceConfigurationAssociation() {
         ViewBehaviorConfig viewBehaviorConfig = createViewBehaviorConfig();
         mInputController.createNavigationTouchpad(NAME, VENDOR_ID, PRODUCT_ID, TOKEN_1,
-                DISPLAY_ID_1, /* touchpadHeight= */ 50, /* touchpadWidth= */ 50,
+                DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
                 viewBehaviorConfig);
         verify(mInputManagerService).setConfigurationOverride(
                 startsWith("virtualNavigationTouchpad:"), mConfigurationOverrideCaptor.capture());
@@ -445,6 +462,42 @@ public class VirtualInputDeviceControllerTest {
     }
 
     @Test
+    public void sendTouchpadEvent_writesEvent() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+        final int pointerId = 1;
+        final float x = 10.5f;
+        final float y = 20.5f;
+        final float pressure = 1.0f;
+        final float majorAxisSize = 10.0f;
+        when(mNativeWrapperMock.writeTouchpadEvent(PTR, pointerId,
+                VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, x, y, pressure,
+                majorAxisSize, EVENT_TIMESTAMP))
+                .thenReturn(true);
+        when(mNativeWrapperMock.writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP))
+                .thenReturn(true);
+
+        assertThat(touchpad.sendTouchEvents(new VirtualTouchEvent[] {
+                new VirtualTouchEvent.Builder()
+                        .setX(x)
+                        .setY(y)
+                        .setAction(VirtualTouchEvent.ACTION_DOWN)
+                        .setPointerId(pointerId)
+                        .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                        .setPressure(pressure)
+                        .setMajorAxisSize(majorAxisSize)
+                        .setEventTimeNanos(EVENT_TIMESTAMP)
+                        .build()
+                }))
+                .isTrue();
+        verify(mNativeWrapperMock).writeTouchpadEvent(PTR, pointerId,
+                VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, x, y, pressure,
+                majorAxisSize, EVENT_TIMESTAMP);
+        verify(mNativeWrapperMock).writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP);
+    }
+
+    @Test
     public void sendTouchEvent_writesEvent() throws Exception {
         IVirtualTouchscreen touchscreen = mInputController.createTouchscreen(NAME, VENDOR_ID,
                 PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
@@ -500,6 +553,124 @@ public class VirtualInputDeviceControllerTest {
         verify(mNativeWrapperMock).writeTouchEvent(PTR, pointerId,
                 VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_UP, x, y, Float.NaN,
                 Float.NaN, EVENT_TIMESTAMP);
+    }
+
+    @Test
+    public void sendTouchpadEvent_withoutPressureOrMajorAxisSize_writesEvent() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+        final int pointerId = 1;
+        final float x = 10.5f;
+        final float y = 20.5f;
+        when(mNativeWrapperMock.writeTouchpadEvent(PTR, pointerId,
+                VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, x, y, Float.NaN,
+                Float.NaN, EVENT_TIMESTAMP))
+                .thenReturn(true);
+        when(mNativeWrapperMock.writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP))
+                .thenReturn(true);
+
+        assertThat(touchpad.sendTouchEvents(new VirtualTouchEvent[] {
+                new VirtualTouchEvent.Builder()
+                        .setX(x)
+                        .setY(y)
+                        .setAction(VirtualTouchEvent.ACTION_DOWN)
+                        .setPointerId(pointerId)
+                        .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                        .setEventTimeNanos(EVENT_TIMESTAMP)
+                        .build()
+                }))
+                .isTrue();
+        verify(mNativeWrapperMock).writeTouchpadEvent(PTR, pointerId,
+                VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, x, y, Float.NaN,
+                Float.NaN, EVENT_TIMESTAMP);
+        verify(mNativeWrapperMock).writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP);
+    }
+
+    @Test
+    public void sendTouchpadEvent_emptyEvents_throwsException() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> touchpad.sendTouchEvents(new VirtualTouchEvent[0]));
+    }
+
+    @Test
+    public void sendTouchpadEvent_nullEvent_throwsException() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> touchpad.sendTouchEvents(new VirtualTouchEvent[] { null }));
+    }
+
+    @Test
+    public void sendTouchpadEvent_inconsistentTimestamps_throwsException() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> touchpad.sendTouchEvents(new VirtualTouchEvent[] {
+                        new VirtualTouchEvent.Builder()
+                                .setX(10f)
+                                .setY(20f)
+                                .setAction(VirtualTouchEvent.ACTION_DOWN)
+                                .setPointerId(1)
+                                .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                                .setEventTimeNanos(EVENT_TIMESTAMP)
+                                .build(),
+                        new VirtualTouchEvent.Builder()
+                                .setX(30f)
+                                .setY(40f)
+                                .setAction(VirtualTouchEvent.ACTION_DOWN)
+                                .setPointerId(2)
+                                .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                                .setEventTimeNanos(EVENT_TIMESTAMP + 1)
+                                .build()
+                }));
+    }
+
+    @Test
+    public void sendTouchpadEvent_multiplePointersWriteFailure_sendsSyncEvent() throws Exception {
+        IVirtualTouchpad touchpad = mInputController.createVirtualTouchpad(NAME, VENDOR_ID,
+                PRODUCT_ID, TOKEN_1, DISPLAY_ID_1, /* height= */ 50, /* width= */ 50,
+                /* densityXDpi= */ 160, /* densityYDpi= */ 160);
+
+        // Failure for first pointer, success for second.
+        when(mNativeWrapperMock.writeTouchpadEvent(eq(PTR), eq(1), anyInt(), anyInt(),
+                anyFloat(), anyFloat(), anyFloat(), anyFloat(), eq(EVENT_TIMESTAMP)))
+                .thenReturn(false);
+        when(mNativeWrapperMock.writeTouchpadEvent(eq(PTR), eq(2), anyInt(), anyInt(),
+                anyFloat(), anyFloat(), anyFloat(), anyFloat(), eq(EVENT_TIMESTAMP)))
+                .thenReturn(true);
+        when(mNativeWrapperMock.writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP))
+                .thenReturn(true);
+
+        VirtualTouchEvent event1 = new VirtualTouchEvent.Builder()
+                .setPointerId(1)
+                .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                .setAction(VirtualTouchEvent.ACTION_DOWN)
+                .setX(10f).setY(20f).setEventTimeNanos(EVENT_TIMESTAMP).build();
+        VirtualTouchEvent event2 = new VirtualTouchEvent.Builder()
+                .setPointerId(2)
+                .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                .setAction(VirtualTouchEvent.ACTION_DOWN)
+                .setX(30f).setY(40f).setEventTimeNanos(EVENT_TIMESTAMP).build();
+
+        assertThat(touchpad.sendTouchEvents(new VirtualTouchEvent[] { event1, event2 }))
+                .isFalse();
+
+        verify(mNativeWrapperMock).writeTouchpadEvent(PTR, 1,
+                VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, 10f, 20f,
+                Float.NaN, Float.NaN, EVENT_TIMESTAMP);
+        verify(mNativeWrapperMock).writeTouchpadEvent(PTR, 2,
+                VirtualTouchEvent.TOOL_TYPE_FINGER, VirtualTouchEvent.ACTION_DOWN, 30f, 40f,
+                Float.NaN, Float.NaN, EVENT_TIMESTAMP);
+        verify(mNativeWrapperMock).writeSyncTouchpadEvent(PTR, EVENT_TIMESTAMP);
     }
 
     @Test

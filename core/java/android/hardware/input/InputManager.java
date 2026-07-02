@@ -18,6 +18,7 @@ package android.hardware.input;
 
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
+import static com.android.hardware.input.Flags.enableVirtualTouchpadApi;
 import static com.android.hardware.input.Flags.keyboardGlyphMap;
 import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
 
@@ -1270,6 +1271,25 @@ public final class InputManager {
     @RequiresPermission(Manifest.permission.INJECT_EVENTS)
     public boolean injectInputEvent(InputEvent event, int mode, int targetUid) {
         return mGlobal.injectInputEvent(event, mode, targetUid);
+    }
+
+    /**
+     * Creates a {@link VirtualTouchpad} and returns it to the caller.
+     *
+     * See {@link android.hardware.input.VirtualTouchpadConfig} for additional
+     * configurations available, e.g. display association.
+     *
+     * @param config the touchpad configuration
+     * @return the created {@link VirtualTouchpad}
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.INJECT_EVENTS)
+    @NonNull
+    public VirtualTouchpad createVirtualTouchpad(@NonNull VirtualTouchpadConfig config) {
+        if (!enableVirtualTouchpadApi()) {
+            throw new UnsupportedOperationException("Virtual Touchpad is not enabled");
+        }
+        return mGlobal.createVirtualTouchpad(config);
     }
 
     /**
