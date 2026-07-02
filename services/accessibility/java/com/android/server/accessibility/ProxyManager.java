@@ -183,11 +183,11 @@ public class ProxyManager {
             Slog.v(LOG_TAG, "Register proxy for display id: " + displayId);
         }
 
-        VirtualDeviceManager vdm = mContext.getSystemService(VirtualDeviceManager.class);
-        if (vdm == null) {
+        final VirtualDeviceManagerInternal localVdm = getLocalVdm();
+        if (localVdm == null) {
             return;
         }
-        final int deviceId = vdm.getDeviceIdForDisplayId(displayId);
+        final int deviceId = localVdm.getDeviceIdForDisplayId(displayId);
 
         // Set a default AccessibilityServiceInfo that is used before the proxy's info is
         // populated. A proxy has the touch exploration and window capabilities.
@@ -207,10 +207,7 @@ public class ProxyManager {
             mProxyA11yServiceConnections.put(displayId, connection);
             if (mAppsOnVirtualDeviceListener == null) {
                 mAppsOnVirtualDeviceListener = this::notifyProxyOfRunningAppsChange;
-                final VirtualDeviceManagerInternal localVdm = getLocalVdm();
-                if (localVdm != null) {
-                    localVdm.registerAppsOnVirtualDeviceListener(mAppsOnVirtualDeviceListener);
-                }
+                localVdm.registerAppsOnVirtualDeviceListener(mAppsOnVirtualDeviceListener);
             }
             if (mProxyA11yServiceConnections.size() == 1) {
                 registerVirtualDeviceListener();
@@ -990,11 +987,6 @@ public class ProxyManager {
             mLocalVdm = LocalServices.getService(VirtualDeviceManagerInternal.class);
         }
         return mLocalVdm;
-    }
-
-    @VisibleForTesting
-    void setLocalVirtualDeviceManager(VirtualDeviceManagerInternal localVdm) {
-        mLocalVdm = localVdm;
     }
 
     /**
