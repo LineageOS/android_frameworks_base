@@ -24,17 +24,22 @@ import static android.os.ParcelFileDescriptor.MODE_READ_ONLY;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assume.assumeTrue;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 
 import android.app.UiAutomation;
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.fonts.FontFamilyUpdateRequest;
 import android.graphics.fonts.FontFileUpdateRequest;
 import android.graphics.fonts.FontManager;
 import android.graphics.fonts.FontStyle;
 import android.os.ParcelFileDescriptor;
 import android.platform.test.annotations.RootPermissionTest;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.text.FontConfig;
 import android.util.Log;
 import android.util.Pair;
@@ -51,6 +56,7 @@ import com.android.compatibility.common.util.SystemUtil;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -114,9 +120,22 @@ public class UpdatableSystemFontTest {
     private static final String NOTO_SERIF_BOLD_SIG =
             "/data/local/tmp/UpdatableSystemFontTest_NotoSerif-Bold.sig";
 
+    private static final String TEST_ROBOTO_REGULAR_TTF =
+            "/data/local/tmp/UpdatableSystemFontTest_Roboto-Regular.ttf";
+    private static final String TEST_ROBOTO_REGULAR_SIG =
+            "/data/local/tmp/UpdatableSystemFontTest_Roboto-Regular.sig";
+
+    private static final String TEST_NO_VALID_BASE_TTF =
+            "/data/local/tmp/UpdatableSystemFontTest_NoValidBase.ttf";
+    private static final String TEST_NO_VALID_BASE_SIG =
+            "/data/local/tmp/UpdatableSystemFontTest_NoValidBase.sig";
+
     private static final String EMOJI_RENDERING_TEST_APP_ID = "com.android.emojirenderingtestapp";
     private static final String EMOJI_RENDERING_TEST_ACTIVITY =
             EMOJI_RENDERING_TEST_APP_ID + "/.EmojiRenderingTestActivity";
+    private static final String SUPPLEMENTAL_FONT_TEST_ACTIVITY =
+            EMOJI_RENDERING_TEST_APP_ID + "/.SupplementalFontTestActivity";
+    private static final String EXTRA_CODEPOINT = "extra_codepoint";
     // This should be the same as the one in EmojiRenderingTestActivity.
     private static final String TEST_NOTO_SERIF = "test-noto-serif";
     private static final long ACTIVITY_TIMEOUT_MILLIS = SECONDS.toMillis(50);
@@ -132,6 +151,9 @@ public class UpdatableSystemFontTest {
 
     private FontManager mFontManager;
     private UiDevice mUiDevice;
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -365,6 +387,124 @@ public class UpdatableSystemFontTest {
         assertThat(isFileOpenedBy(fontPath, EMOJI_RENDERING_TEST_APP_ID)).isFalse();
     }
 
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_baseFontNotFound() throws Exception {
+        // Try to install a supplemental font for a PostScript name that doesn't exist.
+        // This should fail with RESULT_ERROR_BASE_FONT_NOT_FOUND.
+        int result = updateSupplementalFontFile(TEST_NO_VALID_BASE_TTF, TEST_NO_VALID_BASE_SIG);
+        assertThat(result).isEqualTo(FontManager.RESULT_ERROR_BASE_FONT_NOT_FOUND);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_oldRevision() throws Exception {
+        // Try to install a supplemental font with a revision (0) lower than the system font.
+        // NotoColorEmojiV0 has revision 0.
+        int result = updateSupplementalFontFile(
+                TEST_NOTO_COLOR_EMOJI_V0_TTF, TEST_NOTO_COLOR_EMOJI_V0_SIG);
+        assertThat(result).isEqualTo(FontManager.RESULT_ERROR_OLD_SUPPLEMENTAL_FONT);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_supplementalFontNotFound() throws Exception {
+        // Try to register a supplemental family for "Roboto-Regular" without installing the file.
+        // This should fail because the supplemental font file is missing.
+        List<FontFamilyUpdateRequest.Font> fonts = Collections.singletonList(
+                new FontFamilyUpdateRequest.Font.Builder("Roboto-Regular",
+                        new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)).build());
+
+        FontFamilyUpdateRequest.FontFamily fontFamily =
+                new FontFamilyUpdateRequest.FontFamily.Builder(fonts, /* isSupplemental= */ true)
+                        .build();
+
+        int result = SystemUtil.runWithShellPermissionIdentity(() -> {
+            FontConfig fontConfig = mFontManager.getFontConfig();
+            return mFontManager.updateFontFamily(new FontFamilyUpdateRequest.Builder()
+                    .addFontFamily(fontFamily)
+                    .build(), fontConfig.getConfigVersion());
+        });
+
+        assertThat(result).isEqualTo(FontManager.RESULT_ERROR_SUPPLEMENTAL_FONT_NOT_FOUND);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_operationNotSupported() throws Exception {
+        // Try to add a fallback family with isSupplemental = false.
+        // This is currently unsupported and should return RESULT_ERROR_OPERATION_NOT_SUPPORTED.
+        List<FontFamilyUpdateRequest.Font> fonts = Collections.singletonList(
+                new FontFamilyUpdateRequest.Font.Builder("Roboto-Regular",
+                        new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)).build());
+
+        // Use the fallback family constructor: Builder(fonts, isSupplemental)
+        FontFamilyUpdateRequest.FontFamily fontFamily =
+                new FontFamilyUpdateRequest.FontFamily.Builder(fonts, /* isSupplemental= */ false)
+                        .build();
+
+        int result = SystemUtil.runWithShellPermissionIdentity(() -> {
+            FontConfig fontConfig = mFontManager.getFontConfig();
+            return mFontManager.updateFontFamily(new FontFamilyUpdateRequest.Builder()
+                    .addFontFamily(fontFamily)
+                    .build(), fontConfig.getConfigVersion());
+        });
+
+        assertThat(result).isEqualTo(FontManager.RESULT_ERROR_OPERATION_NOT_SUPPORTED);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_success() throws Exception {
+        assertThat(updateRobotoSupplementalFamily()).isEqualTo(FontManager.RESULT_SUCCESS);
+
+        String fontPath = getSupplementalFontPath("Roboto-Regular");
+        assertThat(fontPath).startsWith(DATA_FONTS_DIR);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_showNewGlyph_supplementalFontOpened() throws Exception {
+        assumeTrue("Skipping test because the codepoint U+EE00 already exists in the system font.",
+                !(new Paint()).hasGlyph("\uEE00"));
+
+        assertThat(updateRobotoSupplementalFamily()).isEqualTo(FontManager.RESULT_SUCCESS);
+        String supplementalPath = getSupplementalFontPath("Roboto-Regular");
+        assertThat(supplementalPath).startsWith(DATA_FONTS_DIR);
+
+        // Only supplemental font has U+EE00, so the supplemental font should be opened.
+        startSupplementalFontTestActivity("EE00");
+        // Wait to ensure the app has started and laid out.
+        SystemUtil.eventually(
+                () -> assertThat(isFileOpenedBy(supplementalPath, EMOJI_RENDERING_TEST_APP_ID))
+                        .isTrue(),
+                ACTIVITY_TIMEOUT_MILLIS);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.text.flags.Flags.FLAG_ADD_SUPPLEMENTAL_FONT)
+    public void updateSupplementalFont_showOldGlyph_supplementalFontNotOpened() throws Exception {
+        String preinstalledPath = getFontPath("Roboto-Regular");
+        assertThat(preinstalledPath).startsWith(SYSTEM_FONTS_DIR);
+
+        assertThat(updateRobotoSupplementalFamily()).isEqualTo(FontManager.RESULT_SUCCESS);
+        String supplementalPath = getSupplementalFontPath("Roboto-Regular");
+        assertThat(supplementalPath).startsWith(DATA_FONTS_DIR);
+
+        // Render 'a' (U+0061). This character exists in both the preinstalled and supplemental
+        // fonts, so the supplemental font should not be opened.
+        startSupplementalFontTestActivity("61");
+        // Eventually it should be opened.
+        SystemUtil.eventually(
+                () -> {
+                    assertThat(isFileOpenedBy(preinstalledPath, EMOJI_RENDERING_TEST_APP_ID))
+                            .isTrue();
+                    assertThat(isFileOpenedBy(supplementalPath, EMOJI_RENDERING_TEST_APP_ID))
+                            .isFalse();
+                },
+                ACTIVITY_TIMEOUT_MILLIS);
+    }
+
     private static void insertCert(String certPath) throws Exception {
         // /data/local/tmp is not readable by system server. Copy a cert file to /data/fonts
         final String copiedCert = "/data/fonts/debug_cert.der";
@@ -390,6 +530,46 @@ public class UpdatableSystemFontTest {
                         .addFontFileUpdateRequest(new FontFileUpdateRequest(fd, signature))
                         .build(),
                 configVersion);
+    }
+
+    private int updateSupplementalFontFile(String fontPath, String signaturePath)
+            throws IOException {
+        byte[] signature = Files.readAllBytes(Paths.get(signaturePath));
+        try (ParcelFileDescriptor fd =
+                ParcelFileDescriptor.open(new File(fontPath), MODE_READ_ONLY)) {
+            return SystemUtil.runWithShellPermissionIdentity(() -> {
+                int configVersion = mFontManager.getFontConfig().getConfigVersion();
+                return mFontManager.updateFontFamily(
+                new FontFamilyUpdateRequest.Builder()
+                        .addFontFileUpdateRequest(
+                                new FontFileUpdateRequest(fd, signature,
+                                        FontFileUpdateRequest.TYPE_SUPPLEMENTAL))
+                        .build(),
+                configVersion);
+            });
+        }
+    }
+
+    private int updateRobotoSupplementalFamily() throws IOException {
+        List<FontFamilyUpdateRequest.Font> fonts = Collections.singletonList(
+                new FontFamilyUpdateRequest.Font.Builder("Roboto-Regular",
+                        new FontStyle(FONT_WEIGHT_NORMAL, FONT_SLANT_UPRIGHT)).build());
+        FontFamilyUpdateRequest.FontFamily fontFamily =
+                new FontFamilyUpdateRequest.FontFamily.Builder(fonts, /* isSupplemental= */ true)
+                        .build();
+        byte[] signature = Files.readAllBytes(Paths.get(TEST_ROBOTO_REGULAR_SIG));
+        try (ParcelFileDescriptor fd = ParcelFileDescriptor.open(
+                new File(TEST_ROBOTO_REGULAR_TTF), MODE_READ_ONLY)) {
+            return SystemUtil.runWithShellPermissionIdentity(() -> {
+                FontConfig fontConfig = mFontManager.getFontConfig();
+                return mFontManager.updateFontFamily(new FontFamilyUpdateRequest.Builder()
+                        .addFontFileUpdateRequest(
+                                new FontFileUpdateRequest(fd, signature,
+                                        FontFileUpdateRequest.TYPE_SUPPLEMENTAL))
+                        .addFontFamily(fontFamily)
+                        .build(), fontConfig.getConfigVersion());
+            });
+        }
     }
 
     private int updateNotoSerifAs(String familyName) throws IOException {
@@ -422,10 +602,23 @@ public class UpdatableSystemFontTest {
     private String getFontPath(String psName) {
         FontConfig fontConfig =
                 SystemUtil.runWithShellPermissionIdentity(mFontManager::getFontConfig);
-        final List<FontConfig.FontFamily> namedFamilies = fontConfig.getNamedFamilyLists().stream()
-                .flatMap(namedFamily -> namedFamily.getFamilies().stream()).toList();
+        Stream<FontConfig.FontFamily> namedFamilies = fontConfig.getNamedFamilyLists().stream()
+                .flatMap(namedFamily -> namedFamily.getFamilies().stream());
+        Stream<FontConfig.FontFamily> allFamilies =
+                Stream.concat(fontConfig.getFontFamilies().stream(), namedFamilies);
+        return filterFontPath(psName, allFamilies);
+    }
 
-        return Stream.concat(fontConfig.getFontFamilies().stream(), namedFamilies.stream())
+    private String getSupplementalFontPath(String psName) {
+        FontConfig fontConfig =
+                SystemUtil.runWithShellPermissionIdentity(mFontManager::getFontConfig);
+        Stream<FontConfig.FontFamily> supplementalFamilies =
+                fontConfig.getFontFamilies().stream().filter(FontConfig.FontFamily::isSupplemental);
+        return filterFontPath(psName, supplementalFamilies);
+    }
+
+    private String filterFontPath(String psName, Stream<FontConfig.FontFamily> families) {
+        return families
                 .flatMap(family -> family.getFontList().stream())
                 .filter(font -> {
                     Log.e("Debug", "PsName = " + font.getPostScriptName());
@@ -453,6 +646,12 @@ public class UpdatableSystemFontTest {
     private static void startActivity(String appId, String activityId) throws Exception {
         expectCommandToSucceed("am force-stop " + appId);
         expectCommandToSucceed("am start-activity -W -n " + activityId);
+    }
+
+    private static void startSupplementalFontTestActivity(String hexCodepoint) throws Exception {
+        expectCommandToSucceed("am force-stop " + EMOJI_RENDERING_TEST_APP_ID);
+        expectCommandToSucceed("am start-activity -W -n " + SUPPLEMENTAL_FONT_TEST_ACTIVITY
+                + " --es " + EXTRA_CODEPOINT + " " + hexCodepoint);
     }
 
     private static String expectCommandToSucceed(String cmd) throws IOException {

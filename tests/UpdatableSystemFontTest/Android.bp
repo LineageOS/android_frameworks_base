@@ -30,8 +30,10 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.uiautomator_uiautomator",
         "compatibility-device-util-axt",
+        "flag-junit",
         "platform-test-annotations",
         "truth",
+        "com.android.text.flags-aconfig-java",
     ],
     test_suites: [
         "general-tests",

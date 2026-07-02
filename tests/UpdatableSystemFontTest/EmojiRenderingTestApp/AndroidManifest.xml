@@ -20,5 +20,6 @@
     <application>
         <activity android:name=".EmojiRenderingTestActivity"/>
         <activity android:name=".GetAvailableFontsTestActivity"/>
+        <activity android:name=".SupplementalFontTestActivity"/>
     </application>
 </manifest>
