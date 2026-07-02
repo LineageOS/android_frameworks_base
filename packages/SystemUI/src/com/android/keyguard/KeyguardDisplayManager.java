@@ -43,6 +43,7 @@ import com.android.systemui.dagger.qualifiers.UiBackground;
 import com.android.systemui.display.data.repository.DisplayRepository;
 import com.android.systemui.navigationbar.NavigationBarController;
 import com.android.systemui.navigationbar.views.NavigationBarView;
+import com.android.systemui.res.R;
 import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.shade.ShadeDisplayAware;
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository;
@@ -156,6 +157,15 @@ public class KeyguardDisplayManager {
             Log.i(TAG, "Cannot show Keyguard on null display");
             return false;
         }
+
+        display.getDisplayInfo(mTmpDisplayInfo);
+        if (!mTmpDisplayInfo.canHostTasks
+                && mContext.getResources().getBoolean(
+                        R.bool.config_disableKeyguardPresentationOnMirrorDisplays)) {
+            Log.i(TAG, "Do not show KeyguardPresentation on a mirror display");
+            return false;
+        }
+
         if (display.getDisplayId() == shadeDisplayId) {
             Log.i(
                 TAG,
@@ -165,7 +175,6 @@ public class KeyguardDisplayManager {
 
             return false;
         }
-        display.getDisplayInfo(mTmpDisplayInfo);
         if ((mTmpDisplayInfo.flags & Display.FLAG_PRIVATE) != 0) {
             if (Flags.showLockScreenOnPrivateMirrorDisplays()) {
                 if ((mTmpDisplayInfo.flags & Display.FLAG_AUTO_MIRROR) == 0) {

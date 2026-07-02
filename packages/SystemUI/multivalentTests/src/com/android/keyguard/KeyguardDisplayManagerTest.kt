@@ -326,4 +326,48 @@ class KeyguardDisplayManagerTest : SysuiTestCase() {
         manager.show()
         verify(presentationFactory, never()).create(eq(mirroringDisplay))
     }
+
+    @Test
+    fun hide_mirroringDisplay_whenConfigIsDisabled() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.systemui.res.R.bool.config_disableKeyguardPresentationOnMirrorDisplays,
+            true,
+        )
+        val mirroringDisplayInfo = DisplayInfo()
+        mirroringDisplayInfo.displayId = Display.DEFAULT_DISPLAY + 5
+        mirroringDisplayInfo.canHostTasks = false
+        val mirroringDisplay =
+            Display(
+                DisplayManagerGlobal.getInstance(),
+                Display.DEFAULT_DISPLAY + 5,
+                mirroringDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS,
+            )
+        displayTracker.allDisplays = arrayOf(mirroringDisplay)
+
+        manager.show()
+        verify(presentationFactory, never()).create(eq(mirroringDisplay))
+    }
+
+    @Test
+    fun show_mirroringDisplay_whenConfigIsDisabled() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.systemui.res.R.bool.config_disableKeyguardPresentationOnMirrorDisplays,
+            false,
+        )
+        val mirroringDisplayInfo = DisplayInfo()
+        mirroringDisplayInfo.displayId = Display.DEFAULT_DISPLAY + 5
+        mirroringDisplayInfo.canHostTasks = false
+        val mirroringDisplay =
+            Display(
+                DisplayManagerGlobal.getInstance(),
+                Display.DEFAULT_DISPLAY + 5,
+                mirroringDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS,
+            )
+        displayTracker.allDisplays = arrayOf(mirroringDisplay)
+
+        manager.show()
+        verify(presentationFactory).create(eq(mirroringDisplay))
+    }
 }
