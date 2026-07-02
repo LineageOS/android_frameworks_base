@@ -19,66 +19,34 @@ import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.window.WindowContainerToken
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.modes.Mode
-import com.android.wm.shell.hierarchy.modes.PresentationState
 import com.android.wm.shell.hierarchy.properties.DisplayAreaContainerProperties
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 
-/**
- * Utility functions to support querying/manipulating the hierarchy.
- */
+/** Utility functions to support querying/manipulating the hierarchy. */
 class HierarchyUtils {
     companion object {
-        /**
-         * Returns the root container of the hierarchy given any container in the hierarchy.
-         * The root of any container hierarchy must be a container with
-         * {@link RootContainerProperties}.
-         */
-        fun getRoot(container: Container): Container {
-            var c: Container? = container
-            while (c?.parent != null) {
-                c = c.parent
-            }
-            if (c!!.props !is RootContainerProperties) {
-                throw IllegalArgumentException(
-                    "Expected root, but found a ${c.javaClass.simpleName}"
-                )
-            }
-            return c
-        }
-
-        /**
-         * Returns a container that is a descendant of root with the given token.
-         */
+        /** Returns a container that is a descendant of root with the given token. */
         fun getContainer(root: Container, token: WindowContainerToken): Container? {
             val containers = mutableListOf<Container>()
-            forEachContainer(
-                root,
-                {},
-                { it.token == token },
-                containers
-            )
+            forEachContainer(root, {}, { it.token == token }, containers)
             return containers.firstOrNull()
         }
 
-        /**
-         * Returns a display container that is a descendant of root with the given display id.
-         */
+        /** Returns a display container that is a descendant of root with the given display id. */
         fun getDisplay(root: Container, displayId: Int): Container? {
             val displays = mutableListOf<Container>()
             forEachContainer(
                 root,
                 {},
                 { it.isDisplay() && it.displayProps().displayId == displayId },
-                displays
+                displays,
             )
             return displays.firstOrNull()
         }
 
-        /**
-         * Returns the ancestor display container for this container.
-         */
+        /** Returns the ancestor display container for this container. */
         fun getAncestorDisplay(container: Container): Container? {
             var ancestor: Container? = container
             while (ancestor != null) {
@@ -105,28 +73,19 @@ class HierarchyUtils {
                     val display = getAncestorDisplay(c)!!
                     return@forEachContainer display.displayProps().displayId == displayId
                 },
-                displayAreas
+                displayAreas,
             )
             return displayAreas.firstOrNull()
         }
 
-        /**
-         * Returns a task container that is a descendant of root with the given task id.
-         */
+        /** Returns a task container that is a descendant of root with the given task id. */
         fun getTask(root: Container, taskId: Int): Container? {
             val tasks = mutableListOf<Container>()
-            forEachContainer(
-                root,
-                {},
-                { it.isTask() && it.taskProps().taskId == taskId },
-                tasks
-            )
+            forEachContainer(root, {}, { it.isTask() && it.taskProps().taskId == taskId }, tasks)
             return tasks.firstOrNull()
         }
 
-        /**
-         * Returns the mode that is directly or indirectly associated with this container.
-         */
+        /** Returns the mode that is directly or indirectly associated with this container. */
         fun getMode(container: Container): Mode? {
             var c: Container? = container
             while (c != null) {
@@ -154,8 +113,8 @@ class HierarchyUtils {
         }
 
         /**
-         * Returns a list of containers in top-down breadth-first traversal order.
-         * Includes the provided root container.
+         * Returns a list of containers in top-down breadth-first traversal order. Includes the
+         * provided root container.
          */
         fun toContainersList(root: Container): List<Container> {
             val containers = mutableListOf<Container>()
@@ -182,7 +141,7 @@ class HierarchyUtils {
             root: Container,
             consumer: (Container) -> Unit,
             test: ((Container) -> Boolean)? = null,
-            collector: MutableCollection<Container>? = null
+            collector: MutableCollection<Container>? = null,
         ) {
             var index = 0
             val containers = mutableListOf(root)
@@ -210,9 +169,7 @@ class HierarchyUtils {
             return removedContainers.filter { it.isDisplay() }
         }
 
-        /**
-         * Returns the expected parent of the given container.
-         */
+        /** Returns the expected parent of the given container. */
         fun resolveParentForContainer(
             root: Container,
             container: Container,
