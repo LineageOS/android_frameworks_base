@@ -27,7 +27,6 @@ import android.companion.virtualcamera.IVirtualCameraService;
 import android.companion.virtualcamera.SupportedStreamConfiguration;
 import android.companion.virtualcamera.VirtualCameraConfiguration;
 import android.companion.virtualcamera.VirtualCameraMetadata;
-import android.companion.virtualdevice.flags.Flags;
 import android.graphics.ImageFormat;
 import android.graphics.PixelFormat;
 import android.hardware.camera2.CameraCaptureSession;
@@ -80,10 +79,8 @@ final class VirtualCameraConversionUtil {
                 cameraConfig.isPerFrameCameraMetadataEnabled();
         serviceConfiguration.cameraCharacteristics = convertToVirtualCameraMetadata(
                 cameraConfig.getCameraCharacteristics());
-        if (Flags.cameraMultipleInputStreams()) {
-            serviceConfiguration.isMultiInputStreamEnabled =
-                    cameraConfig.isConcurrentStreamConfigSupported();
-        }
+        serviceConfiguration.isMultiInputStreamEnabled =
+                cameraConfig.isConcurrentStreamConfigSupported();
         return serviceConfiguration;
     }
 
