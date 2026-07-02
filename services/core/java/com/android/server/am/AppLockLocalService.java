@@ -23,9 +23,13 @@ import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessState;
 import android.app.AppLockInternal;
 import android.app.KeyguardManager;
+import android.app.admin.DevicePolicyManagerInternal;
+import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
+import android.content.res.Resources;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -84,6 +88,7 @@ public final class AppLockLocalService implements AppLockInternal,
     private static final boolean DEBUG = Build.isDebuggable() && Log.isLoggable(TAG, Log.DEBUG);
 
     private volatile long mAppLockGracePeriodMs;
+    private volatile Boolean mIsAppLockSupportedForDevice = null;
 
     private final Object mLock = new Object();
     // Array where indices are userId and values are (map of package name -> AppLockLockedState)
@@ -102,9 +107,10 @@ public final class AppLockLocalService implements AppLockInternal,
     @GuardedBy("mLock")
     private final ArrayList<PackageLockedStateListener> mPackageLockedStateListeners =
             new ArrayList<>();
-    @VisibleForTesting final ActivityManagerService mAmService;
+    private final Context mContext;
     private final ActivityTaskManagerInternal mAtmInternal;
     private final Injector mInjector;
+    @VisibleForTesting final ActivityManagerService mAmService;
     @VisibleForTesting
     final PackageMonitor mPackageMonitor = new AppLockPackageMonitor(this);
     // Note: PackageManagerInternal is not available at the time of construction. Use
@@ -118,6 +124,7 @@ public final class AppLockLocalService implements AppLockInternal,
     @VisibleForTesting
     AppLockLocalService(final ActivityManagerService service, Injector injector) {
         mAmService = service;
+        mContext = service.mContext;
         mAtmInternal = service.mAtmInternal;
         mInjector = injector;
     }
@@ -129,9 +136,8 @@ public final class AppLockLocalService implements AppLockInternal,
         Trace.beginSection(TAG + ".systemServicesReady");
         try {
             initAppLockLockedStates();
-            final Context context = mAmService.mContext;
 
-            mAppLockGracePeriodMs = mInjector.getAppLockGracePeriodMs(context);
+            mAppLockGracePeriodMs = mInjector.getAppLockGracePeriodMs(mContext);
             if (mAppLockGracePeriodMs < 0) {
                 Slog.w(TAG, "systemServicesReady: App Lock grace period is negative, setting it"
                         + " to 0: " + mAppLockGracePeriodMs + " ms");
@@ -142,8 +148,9 @@ public final class AppLockLocalService implements AppLockInternal,
                         + mAppLockGracePeriodMs + " ms");
             }
 
-            mPackageMonitor.register(context, UserHandle.ALL, BackgroundThread.getHandler());
-            final KeyguardManager keyguardManager = context.getSystemService(KeyguardManager.class);
+            mPackageMonitor.register(mContext, UserHandle.ALL, BackgroundThread.getHandler());
+            final KeyguardManager keyguardManager = mContext.getSystemService(
+                    KeyguardManager.class);
             keyguardManager.addDeviceLockedStateListener(BackgroundThread.getExecutor(),
                     /* listener= */ this);
         } finally {
@@ -1133,6 +1140,83 @@ public final class AppLockLocalService implements AppLockInternal,
                 mService.dispatchPackageLockedStateChanged(listenersToNotify, packageName, userId,
                         /* locked= */ false);
             });
+        }
+    }
+
+    @Override
+    public boolean isAppLockSupportedForDevice() {
+        if (mIsAppLockSupportedForDevice != null) {
+            return mIsAppLockSupportedForDevice;
+        }
+        boolean isAppLockEnabledByConfig = false;
+        try {
+            isAppLockEnabledByConfig = mContext.getResources().getBoolean(
+                    com.android.internal.R.bool.config_enableAppLock);
+        } catch (Resources.NotFoundException e) {
+            // Fallback to false if the resource is missing
+        }
+        if (!isAppLockEnabledByConfig) {
+            mIsAppLockSupportedForDevice = false;
+            return false;
+        }
+        final PackageManager pm = mContext.getPackageManager();
+        mIsAppLockSupportedForDevice =
+                !pm.hasSystemFeature(PackageManager.FEATURE_WATCH)
+                        && !pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                        && !pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+        return mIsAppLockSupportedForDevice;
+    }
+
+    @Override
+    public boolean isAppLockSupportedForUser(int userId) {
+        if (!isAppLockSupportedForDevice()) {
+            return false;
+        }
+
+        // App Lock is not supported for profile users.
+        if (!isFullUser(userId)) {
+            return false;
+        }
+
+        // App Lock is not supported on enterprise users.
+        if (isEnterpriseUser(userId)) {
+            return false;
+        }
+
+        // App Lock is not supported for supervised users.
+        if (isSupervisedUser(userId)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private boolean isFullUser(int userId) {
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        if (umi == null) {
+            return false;
+        }
+        final UserInfo userInfo = umi.getUserInfo(userId);
+        return userInfo != null && userInfo.isFull();
+    }
+
+    private boolean isEnterpriseUser(int userId) {
+        final DevicePolicyManagerInternal dpmi = LocalServices.getService(
+                DevicePolicyManagerInternal.class);
+        return dpmi != null && dpmi.isUserOrganizationManaged(userId);
+    }
+
+    private boolean isSupervisedUser(int userId) {
+        final SupervisionManagerInternal smInternal = LocalServices.getService(
+                SupervisionManagerInternal.class);
+        if (smInternal == null) {
+            return false;
+        }
+        final long token = Binder.clearCallingIdentity();
+        try {
+            return smInternal.isSupervisionEnabledForUser(userId);
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
     }
 

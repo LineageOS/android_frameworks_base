@@ -27,19 +27,16 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
+import android.app.AppLockInternal;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.app.StatsManager;
-import android.app.admin.DevicePolicyManagerInternal;
-import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
-import android.content.pm.UserInfo;
-import android.content.res.Resources;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Process;
@@ -83,8 +80,9 @@ public final class AppLockPackageHelper {
     private final Injector mInjector;
     private final AppLockFrameworkStatsLogger mFrameworkStatsLogger;
 
-    private static Boolean sIsSupportedDeviceForAppLock = null;
     private static ArraySet<String> sAppLockExemptPackages = null;
+    private static volatile AppLockInternal sAppLockInternal;
+
     // Array where indices are userId and values are (map of package name -> SHA-256 primary
     // signing certificate digest bytes)
     @GuardedBy("mUninstalledPackagesWithAppLockEnabled")
@@ -113,7 +111,6 @@ public final class AppLockPackageHelper {
     private @interface AppLockEnabledStateChangeReason {}
 
     @VisibleForTesting
-    @SuppressWarnings("StaticAssignmentInConstructor") // Test constructor only
     AppLockPackageHelper(Context context, PackageManagerService packageManagerService,
             BroadcastHelper broadcastHelper, Injector injector) {
         mContext = context;
@@ -121,35 +118,6 @@ public final class AppLockPackageHelper {
         mBroadcastHelper = broadcastHelper;
         mInjector = injector;
         mFrameworkStatsLogger = injector.getAppLockFrameworkStatsLogger();
-        // Reset the static cached value to ensure that each test starts with a clean slate.
-        sIsSupportedDeviceForAppLock = null;
-    }
-
-    /**
-     * Initializes the device-level support state for App Lock. This must be called early during
-     * PackageManagerService construction to ensure the state is available for static package
-     * parsing.
-     */
-    @VisibleForTesting
-    static void initializeAppLockSupportedState(
-            @NonNull Context context, @NonNull PackageManagerService pms) {
-        if (sIsSupportedDeviceForAppLock != null) {
-            return;
-        }
-        boolean isAppLockEnabledByConfig = false;
-        try {
-            isAppLockEnabledByConfig =
-                    context.getResources()
-                            .getBoolean(com.android.internal.R.bool.config_enableAppLock);
-        } catch (Resources.NotFoundException e) {
-            // Fallback to false if the resource is missing
-        }
-
-        sIsSupportedDeviceForAppLock =
-                isAppLockEnabledByConfig
-                        && !pms.hasSystemFeature(PackageManager.FEATURE_WATCH, 0)
-                        && !pms.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE, 0)
-                        && !pms.hasSystemFeature(PackageManager.FEATURE_LEANBACK, 0);
     }
 
     public AppLockPackageHelper(Context context, PackageManagerService packageManagerService,
@@ -162,6 +130,22 @@ public final class AppLockPackageHelper {
      */
     public void systemReady() {
         registerStatsCallback();
+    }
+
+    private static AppLockInternal getAppLockInternal() {
+        if (sAppLockInternal == null) {
+            sAppLockInternal = LocalServices.getService(AppLockInternal.class);
+        }
+        return sAppLockInternal;
+    }
+
+    /**
+     * Resets the cached AppLockInternal service instance.
+     * Only to be used in tests to avoid test isolation/leak issues.
+     */
+    @VisibleForTesting
+    public static void resetAppLockInternalForTesting() {
+        sAppLockInternal = null;
     }
 
     // Use the static version to set the ApplicationInfo field
@@ -188,8 +172,8 @@ public final class AppLockPackageHelper {
      */
     public static boolean isAppLockSupported(String pkgName, int userId,
             List<ParsedActivity> activities) {
-        // App Lock is not supported on certain form factors (e.g. watches, cars, TVs).
-        if (!isSupportedDeviceForAppLock()) {
+        final AppLockInternal appLockInternal = getAppLockInternal();
+        if (appLockInternal == null || !appLockInternal.isAppLockSupportedForDevice()) {
             return false;
         }
 
@@ -198,18 +182,7 @@ public final class AppLockPackageHelper {
             return false;
         }
 
-        // App Lock is not supported for profile users.
-        if (!isFullUser(userId)) {
-            return false;
-        }
-
-        // App Lock is not supported on enterprise devices
-        if (isEnterpriseDevice(userId)) {
-            return false;
-        }
-
-        // App Lock is not supported for supervised users.
-        if (isSupervisedUser(userId)) {
+        if (!appLockInternal.isAppLockSupportedForUser(userId)) {
             return false;
         }
 
@@ -217,46 +190,11 @@ public final class AppLockPackageHelper {
         return InstallPackageHelper.hasLauncherEntry(activities);
     }
 
-    private static boolean isSupportedDeviceForAppLock() {
-        if (sIsSupportedDeviceForAppLock == null) {
-            Slog.w(TAG, "isSupportedDeviceForAppLock accessed before initialization, defaulting to "
-                        + "false.");
-            return false;
-        }
-        return sIsSupportedDeviceForAppLock;
-    }
-
     private static boolean isPackageExemptInSystemConfig(String packageName) {
         if (sAppLockExemptPackages == null) {
             sAppLockExemptPackages = SystemConfig.getInstance().getAppLockExemptPackages();
         }
         return sAppLockExemptPackages.contains(packageName);
-    }
-
-    private static boolean isFullUser(int userId) {
-        final UserManagerInternal umInternal = LocalServices.getService(UserManagerInternal.class);
-        if (umInternal == null) {
-            return false;
-        }
-        UserInfo userInfo = umInternal.getUserInfo(userId);
-        return userInfo != null && userInfo.isFull();
-    }
-
-    private static boolean isEnterpriseDevice(int userId) {
-        DevicePolicyManagerInternal dpmi = LocalServices.getService(
-                DevicePolicyManagerInternal.class);
-        return (dpmi != null && dpmi.isUserOrganizationManaged(userId));
-    }
-
-    private static boolean isSupervisedUser(int userId) {
-        final SupervisionManagerInternal smInternal = LocalServices.getService(
-                SupervisionManagerInternal.class);
-        final long token = Binder.clearCallingIdentity();
-        try {
-            return smInternal != null && smInternal.isSupervisionEnabledForUser(userId);
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
     }
 
     /**
@@ -739,18 +677,18 @@ public final class AppLockPackageHelper {
         }
         final Computer snapshot = mPms.snapshotComputer();
         final UserManagerInternal umInternal = LocalServices.getService(UserManagerInternal.class);
-        if (umInternal == null) {
+        final AppLockInternal appLockInternal = getAppLockInternal();
+        if (umInternal == null || appLockInternal == null) {
             if (DEBUG) {
-                Slog.d(TAG, "onPullAtom: UserManagerInternal is null");
+                Slog.d(TAG, "onPullAtom: UserManagerInternal or AppLockInternal is null");
             }
             return StatsManager.PULL_SKIP;
         }
         final int[] userIds = umInternal.getUserIds();
         for (int i = 0; i < userIds.length; i++) {
             final int userId = userIds[i];
-            // App Lock is only supported for full users. Skip other user types (e.g. profiles) to
-            // optimize daily telemetry logging.
-            if (!isFullUser(userId)) {
+            // Skip if user is not App Lock supported to optimize daily telemetry logging.
+            if (!appLockInternal.isAppLockSupportedForUser(userId)) {
                 continue;
             }
             final List<String> packages = getAppLockEnabledPackages(snapshot, userId);

@@ -19,9 +19,14 @@ package com.android.server.security.applock;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
 import android.os.Process;
 import android.os.UserHandle;
 import android.security.applock.IPackageLockedStateListener;
@@ -55,6 +60,8 @@ public class AppLockServiceTest {
     private static final int APP_UID = 12345;
 
     @Mock
+    private Context mContext;
+    @Mock
     private AppLockLocalService mLocalService;
     @Mock
     private IPackageLockedStateListener mListener;
@@ -62,17 +69,21 @@ public class AppLockServiceTest {
     private AppLockService.Injector mInjector;
 
     private AppLockService mAppLockService;
+    private AutoCloseable mAutoCloseable;
 
     @Before
     public void setUp() {
-        MockitoAnnotations.openMocks(this);
+        mAutoCloseable = MockitoAnnotations.openMocks(this);
         AppLockService.setInjectorForTesting(mInjector);
-        mAppLockService = new AppLockService(mLocalService);
+        mAppLockService = new AppLockService(mContext, mLocalService);
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
         AppLockService.setInjectorForTesting(null);
+        if (mAutoCloseable != null) {
+            mAutoCloseable.close();
+        }
     }
 
     @Test
@@ -154,6 +165,56 @@ public class AppLockServiceTest {
 
         assertThrows(SecurityException.class,
                 () -> mAppLockService.unregisterPackageLockedStateListener(mListener));
+    }
+    @Test
+    public void isAppLockSupportedForDevice_delegatesToLocalService() {
+        when(mLocalService.isAppLockSupportedForDevice()).thenReturn(true);
+
+        final boolean isSupported = mAppLockService.isAppLockSupportedForDevice();
+
+        assertThat(isSupported).isTrue();
+        verify(mLocalService).isAppLockSupportedForDevice();
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_sameUser_delegatesToLocalService() {
+        final int callingUid = UserHandle.getUid(TEST_USER_ID, APP_UID);
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+        when(mLocalService.isAppLockSupportedForUser(TEST_USER_ID)).thenReturn(true);
+
+        final boolean isSupported = mAppLockService.isAppLockSupportedForUser(TEST_USER_ID);
+
+        assertThat(isSupported).isTrue();
+        verify(mLocalService).isAppLockSupportedForUser(TEST_USER_ID);
+        verify(mContext, never()).enforceCallingOrSelfPermission(anyString(), anyString());
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_differentUser_withPermission_delegatesToLocalService() {
+        final int callingUid = UserHandle.getUid(TEST_USER_ID + 1, APP_UID);
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+        when(mLocalService.isAppLockSupportedForUser(TEST_USER_ID)).thenReturn(true);
+
+        final boolean isSupported = mAppLockService.isAppLockSupportedForUser(TEST_USER_ID);
+
+        assertThat(isSupported).isTrue();
+        verify(mLocalService).isAppLockSupportedForUser(TEST_USER_ID);
+        verify(mContext).enforceCallingOrSelfPermission(
+                eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                anyString());
+    }
+
+    @Test
+    public void isAppLockSupportedForUser_differentUser_withoutPermission_throwsException() {
+        final int callingUid = UserHandle.getUid(TEST_USER_ID + 1, APP_UID);
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+        doThrow(new SecurityException("Cross-user queries require INTERACT_ACROSS_USERS"))
+                .when(mContext).enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                        anyString());
+
+        assertThrows(SecurityException.class,
+                () -> mAppLockService.isAppLockSupportedForUser(TEST_USER_ID));
     }
 
     private static class UnauthorizedUidProvider extends TestParameterValuesProvider {
