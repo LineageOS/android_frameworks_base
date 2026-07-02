@@ -1,3 +1,4 @@
+
 /*
  * Copyright (C) 2018 The Android Open Source Project
  *
@@ -67,6 +68,7 @@ import android.util.SparseBooleanArray;
 import android.view.contentcapture.ContentCaptureCondition;
 import android.view.contentcapture.DataRemovalRequest;
 import android.view.contentcapture.DataShareRequest;
+import android.view.contentcapture.flags.Flags;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -74,6 +76,7 @@ import com.android.internal.os.IResultReceiver;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
+import com.android.server.contentcapture.processing.ContentCaptureProcessingService;
 import com.android.server.contentcapture.RemoteContentCaptureService.ContentCaptureServiceCallbacks;
 import com.android.server.infra.AbstractPerUserSystemService;
 
@@ -109,6 +112,10 @@ final class ContentCapturePerUserService
     @Nullable
     RemoteContentCaptureService mRemoteService;
 
+    @GuardedBy("mLock")
+    @Nullable
+    ContentCaptureProcessingService mProcessingService;
+
     @VisibleForTesting
     final ContentCaptureServiceRemoteCallback mRemoteServiceCallback =
             new ContentCaptureServiceRemoteCallback();
@@ -143,18 +150,49 @@ final class ContentCapturePerUserService
      */
     private void updateRemoteServiceLocked(boolean disabled) {
         if (mMaster.verbose) Slog.v(TAG, "updateRemoteService(disabled=" + disabled + ")");
-        if (mRemoteService != null) {
-            if (mMaster.debug) Slog.d(TAG, "updateRemoteService(): destroying old remote service");
-            mRemoteService.destroy();
-            mRemoteService = null;
+        if (mRemoteService != null || mProcessingService != null) {
+            if (mMaster.debug) Slog.d(TAG, "updateRemoteService(): destroying old service");
+            if (mRemoteService != null) {
+                mRemoteService.destroy();
+                mRemoteService = null;
+            }
+            if (mProcessingService != null) {
+                mProcessingService.destroy();
+                mProcessingService = null;
+            }
             resetContentCaptureWhitelistLocked();
         }
 
         // Updates the component name
         final ComponentName serviceComponentName = updateServiceInfoLocked();
 
+        if (mMaster.debug) {
+            Slog.d(
+                    TAG,
+                    "updateRemoteServiceLocked(): resolved serviceComponentName="
+                            + serviceComponentName
+                            + ", CCProcessingEnabled="
+                            + Flags.enableContentCaptureProcessingService()
+                            + ", CCProcessingEnabled="
+                            + Flags.enableContentCaptureProcessingService()
+                            + ", disabled="
+                            + disabled);
+        }
+
         if (serviceComponentName == null) {
             if (mMaster.debug) Slog.d(TAG, "updateRemoteService(): no service component name");
+            if (!disabled
+                    && Flags.enableContentCaptureProcessingService()
+                    && mProcessingService == null) {
+                if (mMaster.debug)
+                    Slog.d(
+                            TAG,
+                            "updateRemoteServiceLocked(): creating"
+                                    + " ContentCaptureProcessingService");
+                mProcessingService =
+                        new ContentCaptureProcessingService(
+                                getContext(), mUserId, mRemoteServiceCallback);
+            }
             return;
         }
 
@@ -168,6 +206,16 @@ final class ContentCapturePerUserService
                     mRemoteServiceCallback, mUserId, this, mMaster.isBindInstantServiceAllowed(),
                     mMaster.verbose, mMaster.mDevCfgIdleUnbindTimeoutMs);
         }
+    }
+
+    @Override
+    @GuardedBy("mLock")
+    protected boolean isEnabledLocked() {
+        return super.isEnabledLocked()
+                || (Flags.enableContentCaptureProcessingService()
+                        && isSetupCompletedLocked()
+                        && !isDisabledByUserRestrictionsLocked()
+                        && getComponentNameLocked() == null);
     }
 
     @Override // from PerUserSystemService
@@ -298,7 +346,7 @@ final class ContentCapturePerUserService
                     /* isChildSession= */ false);
             return;
         }
-        if (serviceComponentName == null) {
+        if (serviceComponentName == null && mProcessingService == null) {
             // TODO(b/111276913): this happens when the system service is starting, we should
             // probably handle it in a more elegant way (like waiting for boot_complete or
             // something like that
@@ -337,11 +385,10 @@ final class ContentCapturePerUserService
             return;
         }
 
-        if (mRemoteService == null) {
+        if (mRemoteService == null && mProcessingService == null) {
             updateRemoteServiceLocked(/* disabled= */ false); // already checked for isEnabled
         }
-
-        if (mRemoteService == null) {
+        if (mRemoteService == null && mProcessingService == null) {
             Slog.w(TAG, "startSession(id=" + existingSession + ", token=" + activityToken
                     + ": ignoring because service is not set");
             setClientState(clientReceiver, STATE_DISABLED | STATE_NO_SERVICE,
@@ -355,8 +402,9 @@ final class ContentCapturePerUserService
         }
 
         // Make sure service is bound, just in case the initial connection failed somehow
-        mRemoteService.ensureBoundLocked();
-
+        if (mRemoteService != null) {
+            mRemoteService.ensureBoundLocked();
+        }
         final ActivityId activityId = new ActivityId(taskId, shareableActivityToken);
         final ContentCaptureServerSession newSession = new ContentCaptureServerSession(mLock,
                 activityToken, activityId, this, componentName,
@@ -392,7 +440,11 @@ final class ContentCapturePerUserService
             return;
         }
         assertCallerLocked(request.getPackageName());
-        mRemoteService.onDataRemovalRequest(request);
+        if (mRemoteService != null) {
+            mRemoteService.onDataRemovalRequest(request);
+        } else if (mProcessingService != null) {
+            mProcessingService.onDataRemovalRequest(request);
+        }
     }
 
     @GuardedBy("mLock")
@@ -402,7 +454,11 @@ final class ContentCapturePerUserService
             return;
         }
         assertCallerLocked(request.getPackageName());
-        mRemoteService.onDataShareRequest(request, dataShareCallback);
+        if (mRemoteService != null) {
+            mRemoteService.onDataShareRequest(request, dataShareCallback);
+        } else if (mProcessingService != null) {
+            mProcessingService.onDataShareRequest(request, dataShareCallback);
+        }
     }
 
     @GuardedBy("mLock")
@@ -423,7 +479,16 @@ final class ContentCapturePerUserService
         if (!isEnabledLocked()) {
             return;
         }
-        // TODO(b/508133031): Propagate to ContentCaptureConfigurationFetcher and force a re-fetch.
+        if (mProcessingService == null) {
+            if (mMaster.debug) {
+                Slog.d(
+                        TAG,
+                        "notifyContentCaptureProcessingConfigurationChangedLocked(): processing"
+                                + " service is not present, ignoring.");
+            }
+            return;
+        }
+        mProcessingService.notifyContentCaptureProcessingConfigurationChanged(packageName);
     }
 
     /**
@@ -482,8 +547,21 @@ final class ContentCapturePerUserService
         // present or not since a content capture session is not required for this functionality
         if (mRemoteService != null) {
             mRemoteService.onActivitySnapshotRequest(NO_SESSION_ID, snapshotData);
-            Slog.d(TAG, "Notified activity assist data for activity: "
-                    + activityToken + " without a session Id");
+            if (mMaster.debug)
+                Slog.d(
+                        TAG,
+                        "Notified activity assist data for activity: "
+                                + activityToken
+                                + " without a session Id");
+            return true;
+        } else if (mProcessingService != null) {
+            mProcessingService.onActivitySnapshotRequest(NO_SESSION_ID, snapshotData);
+            if (mMaster.debug)
+                Slog.d(
+                        TAG,
+                        "Notified activity assist data for activity: "
+                                + activityToken
+                                + " without a session Id");
             return true;
         }
 
@@ -533,6 +611,9 @@ final class ContentCapturePerUserService
         if (mRemoteService != null) {
             mRemoteService.destroy();
         }
+        if (mProcessingService != null) {
+            mProcessingService.destroy();
+        }
         destroySessionsLocked();
     }
 
@@ -572,23 +653,27 @@ final class ContentCapturePerUserService
     }
 
     @GuardedBy("mLock")
-    void onActivityEventLocked(@NonNull ActivityId activityId,
-            @NonNull ComponentName componentName, @ActivityEventType int type) {
-        if (mRemoteService == null) {
+    void onActivityEventLocked(
+            @NonNull ActivityId activityId,
+            @NonNull ComponentName componentName,
+            @ActivityEventType int type) {
+        if (mRemoteService == null && mProcessingService == null) {
             if (mMaster.debug) Slog.d(mTag, "onActivityEvent(): no remote service");
             return;
         }
-        if (mRemoteService.getServiceInterface() == null) {
+        if (mRemoteService != null && mRemoteService.getServiceInterface() == null) {
             if (mMaster.debug) Slog.d(mTag, "onActivityEvent(): remote service is dead or unbound");
             return;
         }
         final ActivityEvent event = new ActivityEvent(activityId, componentName, type);
 
         if (mMaster.verbose) Slog.v(mTag, "onActivityEvent(): " + event);
-
-        mRemoteService.onActivityLifecycleEvent(event);
+        if (mRemoteService != null) {
+            mRemoteService.onActivityLifecycleEvent(event);
+        } else {
+            mProcessingService.onActivityLifecycleEvent(event);
+        }
     }
-
     @Override
     protected void dumpLocked(String prefix, PrintWriter pw) {
         super.dumpLocked(prefix, pw);
@@ -601,11 +686,19 @@ final class ContentCapturePerUserService
             pw.println();
             mInfo.dump(prefix2, pw);
         }
-        pw.print(prefix); pw.print("Zombie: "); pw.println(mZombie);
+        pw.print(prefix);
+        pw.print("Zombie: ");
+        pw.println(mZombie);
 
         if (mRemoteService != null) {
-            pw.print(prefix); pw.println("remote service:");
+            pw.print(prefix);
+            pw.println("remote service:");
             mRemoteService.dump(prefix2, pw);
+        }
+
+        if (mProcessingService != null) {
+            pw.print(prefix);
+            pw.println("processing service");
         }
 
         if (mSessions.size() == 0) {
@@ -728,7 +821,7 @@ final class ContentCapturePerUserService
         @Override
         @SuppressWarnings({"rawtypes", "unchecked"})
         public void setContentCaptureVersions(Map packages, Map activities) {
-            if (!android.view.contentcapture.flags.Flags.ccapiNextEnabled()) {
+            if (!Flags.ccapiNextEnabled()) {
                 return;
             }
             if (mMaster.verbose) {

@@ -124,17 +124,20 @@ final class ContentCaptureServerSession {
      */
     @GuardedBy("mLock")
     public void notifySessionStartedLocked(@NonNull IResultReceiver clientReceiver) {
-        if (mService.mRemoteService == null) {
+        if (mService.mRemoteService == null && mService.mProcessingService == null) {
             Slog.w(TAG, "notifySessionStartedLocked(): no remote service");
             return;
         }
-        mService.mRemoteService.onSessionStarted(mContentCaptureContext, mId, mUid, clientReceiver,
-                STATE_ACTIVE);
+        if (mService.mRemoteService != null) {
+            mService.mRemoteService.onSessionStarted(
+                    mContentCaptureContext, mId, mUid, clientReceiver, STATE_ACTIVE);
+        } else {
+            mService.mProcessingService.onSessionStarted(
+                    mContentCaptureContext, mId, mUid, clientReceiver, STATE_ACTIVE);
+        }
     }
 
-    /**
-     * Changes the {@link ContentCaptureService} enabled state.
-     */
+    /** Changes the {@link ContentCaptureService} enabled state. */
     @GuardedBy("mLock")
     public void setContentCaptureEnabledLocked(boolean enabled) {
         try {
@@ -146,9 +149,7 @@ final class ContentCaptureServerSession {
         }
     }
 
-    /**
-     * Notifies the {@link ContentCaptureService} of a snapshot of an activity.
-     */
+    /** Notifies the {@link ContentCaptureService} of a snapshot of an activity. */
     @GuardedBy("mLock")
     public void sendActivitySnapshotLocked(@NonNull SnapshotData snapshotData) {
         final LocalLog logHistory = mService.getMaster().mRequestsHistory;
@@ -156,19 +157,22 @@ final class ContentCaptureServerSession {
             logHistory.log("snapshot: id=" + mId);
         }
 
-        if (mService.mRemoteService == null) {
+        if (mService.mRemoteService == null && mService.mProcessingService == null) {
             Slog.w(TAG, "sendActivitySnapshotLocked(): no remote service");
             return;
         }
-        mService.mRemoteService.onActivitySnapshotRequest(mId, snapshotData);
+        if (mService.mRemoteService != null) {
+            mService.mRemoteService.onActivitySnapshotRequest(mId, snapshotData);
+        } else {
+            mService.mProcessingService.onActivitySnapshotRequest(mId, snapshotData);
+        }
     }
 
     /**
      * Cleans up the session and removes it from the service.
      *
      * @param notifyRemoteService whether it should trigger a {@link
-     * ContentCaptureService#onDestroyContentCaptureSession(ContentCaptureSessionId)}
-     * request.
+     *     ContentCaptureService#onDestroyContentCaptureSession(ContentCaptureSessionId)} request.
      */
     @GuardedBy("mLock")
     public void removeSelfLocked(boolean notifyRemoteService) {
@@ -183,8 +187,7 @@ final class ContentCaptureServerSession {
      * Cleans up the session, but not removes it from the service.
      *
      * @param notifyRemoteService whether it should trigger a {@link
-     * ContentCaptureService#onDestroyContentCaptureSession(ContentCaptureSessionId)}
-     * request.
+     *     ContentCaptureService#onDestroyContentCaptureSession(ContentCaptureSessionId)} request.
      */
     @GuardedBy("mLock")
     public void destroyLocked(boolean notifyRemoteService) {
@@ -193,30 +196,50 @@ final class ContentCaptureServerSession {
         }
         // TODO(b/111276913): must call client to set session as FINISHED_BY_SERVER
         if (notifyRemoteService) {
-            if (mService.mRemoteService == null) {
+            if (mService.mRemoteService == null && mService.mProcessingService == null) {
                 Slog.w(TAG, "destroyLocked(): no remote service");
                 return;
             }
-            mService.mRemoteService.onSessionFinished(mId);
+            if (mService.mRemoteService != null) {
+                mService.mRemoteService.onSessionFinished(mId);
+            } else {
+                mService.mProcessingService.onSessionFinished(mId);
+            }
         }
     }
 
-    /**
-     * Called to restore the active state of a session that was paused while the service died.
-     */
+    /** Called to restore the active state of a session that was paused while the service died. */
     @GuardedBy("mLock")
     public void resurrectLocked() {
         final RemoteContentCaptureService remoteService = mService.mRemoteService;
-        if (remoteService == null) {
-            Slog.w(TAG, "destroyLocked(: no remote service");
+        if (remoteService != null) {
+            if (mService.isVerbose()) {
+                Slog.v(TAG, "resurrecting " + mActivityToken + " on " + remoteService);
+            }
+            remoteService.onSessionStarted(
+                    new ContentCaptureContext(
+                            mContentCaptureContext, ContentCaptureContext.FLAG_RECONNECTED),
+                    mId,
+                    mUid,
+                    mSessionStateReceiver,
+                    STATE_ACTIVE | STATE_SERVICE_RESURRECTED);
+        } else if (mService.mProcessingService != null) {
+            if (mService.isVerbose()) {
+                Slog.v(
+                        TAG,
+                        "resurrecting " + mActivityToken + " on " + mService.mProcessingService);
+            }
+            mService.mProcessingService.onSessionStarted(
+                    new ContentCaptureContext(
+                            mContentCaptureContext, ContentCaptureContext.FLAG_RECONNECTED),
+                    mId,
+                    mUid,
+                    mSessionStateReceiver,
+                    STATE_ACTIVE | STATE_SERVICE_RESURRECTED);
+        } else {
+            Slog.w(TAG, "destroyLocked(: no remote or processing service");
             return;
         }
-        if (mService.isVerbose()) {
-            Slog.v(TAG, "resurrecting " + mActivityToken + " on " + remoteService);
-        }
-        remoteService.onSessionStarted(new ContentCaptureContext(mContentCaptureContext,
-                ContentCaptureContext.FLAG_RECONNECTED), mId, mUid, mSessionStateReceiver,
-                STATE_ACTIVE | STATE_SERVICE_RESURRECTED);
     }
 
     /**
