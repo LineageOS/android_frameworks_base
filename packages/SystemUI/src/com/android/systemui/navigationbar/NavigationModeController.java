@@ -189,9 +189,6 @@ public class NavigationModeController implements Dumpable {
             Log.d(TAG, "getCurrentUserContext: contextUser=" + mContext.getUserId()
                     + " currentUser=" + userId);
         }
-        if (mContext.getUserId() == userId) {
-            return mContext;
-        }
         try {
             return mContext.createPackageContextAsUser(mContext.getPackageName(),
                     0 /* flags */, UserHandle.of(userId));
